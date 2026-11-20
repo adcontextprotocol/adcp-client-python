@@ -314,6 +314,10 @@ DERIVED: tuple[tuple[str, tuple[str, ...]], ...] = (
         ("src/adcp/types/_generated.py", "src/adcp/types/_adapter.py"),
     ),
     ("src/adcp/migrate/v3_to_v4.py", ("src/adcp/types/__init__.py",)),
+    (
+        "src/adcp/types/compat.py",
+        ("survey/alias-surface-9.6.1.tsv", "src/adcp/types/_generated.py"),
+    ),
 )
 
 #: How far behind each artefact may fall, counted in commits that touched its inputs.
@@ -326,6 +330,14 @@ BEHIND: dict[str, int] = {
     "tests/fixtures/public_api_declarations.json": 0,
     "tests/fixtures/public_api_snapshot.json": 40,
     "src/adcp/migrate/v3_to_v4.py": 120,
+    # **FOUND BY ASKING THE CLAUSE'S OWN QUESTION OF A WIDER SET.** `compat.py` is generated
+    # from `survey/alias-surface-9.6.1.tsv` by `survey/alias_surface.py` and the re-join did
+    # NOT regenerate it: last written 2026-11-09, 7 commits behind its inputs, and three of
+    # its import statements name an object that no longer exists --
+    # `adcp.types.brand.ClaimEntry`, `adcp.types.content_standards.AssetAccess` and
+    # `adcp.types.core.AppliesTo` -- so `import adcp.types.compat` raises. Same shape as
+    # `aliases.py:126`. Bounded at 7 rather than 0 because `src/adcp/types/` is sanitise's.
+    "src/adcp/types/compat.py": 7,
 }
 
 #: The file that excuses a published name for not resolving. Read by
