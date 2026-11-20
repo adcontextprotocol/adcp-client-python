@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import ast
 import collections
+import concurrent.futures
 import enum
 import functools
 import importlib
@@ -60,6 +61,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import types
 from collections.abc import Mapping
 from dataclasses import replace
@@ -7239,6 +7241,93 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
     claimed("modules naming HttpUrl", imported[constraints_module.HTTP_URL])
 
 
+class _Compiled(NamedTuple):
+    """One child compile: which seed it ran at, and the interval it occupied.
+
+    ``started`` and ``finished`` are ``time.monotonic`` readings, and they exist to say
+    whether two compiles OVERLAPPED. They are never compared against a threshold --
+    :func:`once_each_and_overlapping` makes a structural claim about two intervals and no
+    claim about how long either took. A duration assertion would fail on a loaded box and
+    pass on an idle one, which is the opposite of what a guard is for.
+    """
+
+    seed: str
+    started: float
+    finished: float
+    tree: dict[str, str]
+    report: str
+    progress: str
+
+
+def once_each_and_overlapping(compiles: list[_Compiled], seeds: tuple[str, ...]) -> None:
+    """Raise unless each seed compiled exactly once and the compiles ran at the same time.
+
+    **The work count is the first half, and it is what a concurrency change can break
+    silently.** A thread pool that is handed the same seed twice, or a future that is
+    submitted and never collected, leaves the property comparing a tree with itself or
+    with nothing. Both pass the equality below. So the seeds that actually ran are counted
+    against the seeds that were asked for, which is the one reading that distinguishes
+    them.
+
+    **The overlap is the second half, and it is why this test is fast rather than merely
+    passing.** Two compiles that do not overlap are a ``for`` loop, whatever the code
+    around them looks like, and the next reader to simplify the pool back into one is the
+    reason this is asserted rather than trusted. Intervals intersect when the later start
+    precedes the earlier finish; that is the whole predicate, and it holds at any speed.
+
+    Both directions are graded:
+    :func:`test_the_concurrency_guard_reddens_on_a_serial_pair` constructs the shapes this
+    refuses.
+    """
+    counted = collections.Counter(compiled.seed for compiled in compiles)
+    assert counted == collections.Counter(seeds), (
+        "the two compiles did not happen once each, so the trees compared below are not "
+        f"one per seed: asked for {sorted(seeds)}, ran {sorted(counted.elements())}"
+    )
+    latest_start = max(compiled.started for compiled in compiles)
+    earliest_finish = min(compiled.finished for compiled in compiles)
+    assert latest_start < earliest_finish, (
+        "THE TWO COMPILES DID NOT OVERLAP, so they ran one after the other and this "
+        "property costs twice what it needs to.\n"
+        + "\n".join(
+            f"  seed {compiled.seed:>6}  started {compiled.started:.3f}  "
+            f"finished {compiled.finished:.3f}"
+            for compiled in sorted(compiles, key=lambda c: c.started)
+        )
+        + "\nThe two seeds share no state: separate output directories, separate "
+        "environments. See docs/plan/xdist-wedge.md section 6."
+    )
+
+
+def test_the_concurrency_guard_reddens_on_a_serial_pair() -> None:
+    """The red direction for :func:`once_each_and_overlapping`, both of its halves.
+
+    The intervals are CONSTRUCTED rather than measured, and that is the point: proving the
+    guard reddens by running two real serial compiles would cost the eight minutes this
+    change exists to remove, and would itself exceed the suite's timeout. What is being
+    graded here is the predicate, and a predicate takes values.
+    """
+    serial = [
+        _Compiled("0", 0.0, 100.0, {"a.py": "x"}, "r", "p"),
+        _Compiled("12345", 100.0, 200.0, {"a.py": "x"}, "r", "p"),
+    ]
+    with pytest.raises(AssertionError, match="DID NOT OVERLAP"):
+        once_each_and_overlapping(serial, ("0", "12345"))
+
+    one_seed_twice = [
+        _Compiled("0", 0.0, 100.0, {"a.py": "x"}, "r", "p"),
+        _Compiled("0", 1.0, 101.0, {"a.py": "x"}, "r", "p"),
+    ]
+    with pytest.raises(AssertionError, match="once each"):
+        once_each_and_overlapping(one_seed_twice, ("0", "12345"))
+
+    overlapping = [
+        _Compiled("0", 0.0, 100.0, {"a.py": "x"}, "r", "p"),
+        _Compiled("12345", 1.0, 99.0, {"a.py": "x"}, "r", "p"),
+    ]
+    once_each_and_overlapping(overlapping, ("0", "12345"))
+
+
 def test_the_output_is_a_function_of_its_inputs_and_of_nothing_else() -> None:
     """P7: determinism is a precondition of grading, not a fix.
 
@@ -7284,25 +7373,49 @@ def test_the_output_is_a_function_of_its_inputs_and_of_nothing_else() -> None:
     status at all -- but the published bundle is still what the argument means, and a
     report with one fewer line about its own input is the one a reader of two runs wants.
     """
+    # **THE TWO SEEDS RUN AT THE SAME TIME, and this was a ``for`` loop until
+    # ``docs/plan/xdist-wedge.md`` measured what the loop cost.**  One full-bundle compile
+    # passed 3m56s of CPU while still running, and two of them in sequence put this test
+    # past the suite's 300 s timeout -- where pytest-timeout killed its xdist worker,
+    # xdist restarted the worker, ``--dist loadfile`` handed it this file again, and the
+    # run froze at 99 % forever.  Nothing in the property wants the compiles ordered: the
+    # seeds differ, the output directories differ, the environments differ, and the
+    # comparison below is an equality over the pair.  So they are submitted together.
+    #
+    # Threads and not processes, because each thread's work is ``subprocess.run`` waiting
+    # on a child -- the GIL is released for all of it and the compiles are separate
+    # interpreters anyway.  ``executor.map`` preserves the argument order, so ``[0]`` is
+    # still seed ``0`` and a reader comparing this with the loop it replaced sees the same
+    # two positions.  Nothing here asserts a DURATION; the guard is
+    # :func:`once_each_and_overlapping` and it reads the pair's intervals.
     cmd = [sys.executable, "-m", "codegen", "--bundle", str(fresh.PUBLISHED), "--tree"]
-    trees = []
-    reports = []
-    progress = []
-    for seed in ("0", "12345"):
+    seeds = ("0", "12345")
+
+    def compile_at(seed: str) -> _Compiled:
         into = Path(tempfile.mkdtemp())
         env = {**os.environ, "PYTHONHASHSEED": seed, "PYTHONPATH": SUBPROCESS_PATH}
+        started = time.monotonic()
         done = subprocess.run(
             [*cmd, str(into), *population()], check=False, cwd=REPO, env=env, capture_output=True
         )
+        finished = time.monotonic()
         assert done.returncode == 0, (
             f"the run exited {done.returncode} at PYTHONHASHSEED={seed}, so the tree and "
             "the report compared below are whatever it managed before dying:\n"
             f"{done.stdout.decode()[-2000:]}\n{done.stderr.decode()[-4000:]}"
         )
-        trees.append({str(p.relative_to(into)): p.read_text() for p in sorted(into.rglob("*.py"))})
-        reports.append(done.stdout.decode())
-        progress.append(done.stderr.decode())
+        tree = {str(p.relative_to(into)): p.read_text() for p in sorted(into.rglob("*.py"))}
         shutil.rmtree(into)
+        return _Compiled(seed, started, finished, tree, done.stdout.decode(), done.stderr.decode())
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(seeds)) as pool:
+        compiles = list(pool.map(compile_at, seeds))
+
+    once_each_and_overlapping(compiles, seeds)
+
+    trees = [compiled.tree for compiled in compiles]
+    reports = [compiled.report for compiled in compiles]
+    progress = [compiled.progress for compiled in compiles]
     assert trees[0] and trees[0] == trees[1]
     assert reports[0] and reports[0] == reports[1]
 
