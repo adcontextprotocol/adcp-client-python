@@ -1044,7 +1044,9 @@ def _wrapped(
     return _UNREACHED
 
 
-def _candidates(published: Mapping, patched: Mapping, witness: object) -> tuple[object, ...]:
+def _candidates(
+    published: Mapping, patched: Mapping, witness: object, registry: Any = None
+) -> tuple[object, ...]:
     """The values :func:`_direction` offers at the pointer, nearest cause first.
 
     **Derived from the two nodes and from the entry, and nothing is listed per keyword
@@ -1069,9 +1071,14 @@ def _candidates(published: Mapping, patched: Mapping, witness: object) -> tuple[
     for candidate in (
         witness,
         base,
-        *(v for v, _, _ in harness.refused_witnesses(dict(patched), base)),
-        *(v for v, _, _ in harness.refused_witnesses(dict(published), base)),
-        *(v for v, _, _ in harness.refused_witnesses(dict(patched), _an_instance(patched))),
+        *(v for v, _, _ in harness.refused_witnesses(dict(patched), base, registry=registry)),
+        *(v for v, _, _ in harness.refused_witnesses(dict(published), base, registry=registry)),
+        *(
+            v
+            for v, _, _ in harness.refused_witnesses(
+                dict(patched), _an_instance(patched), registry=registry
+            )
+        ),
     ):
         if not any(_same(candidate, held) for held in seen):
             seen.append(candidate)
@@ -1097,8 +1104,33 @@ class Widening(NamedTuple):
     how: str
 
 
+def _registry(harness: Any, bundle_dir: Path | None) -> Any:
+    """The bundle's documents as a registry, or ``None`` where there is nothing to resolve.
+
+    Two bundles need none and neither is a failure. A caller with no ``bundle_dir`` holds a
+    document and not a bundle -- a fixture, a probe -- and a bundle whose references are
+    all LOCAL has no absolute URI for a registry to key on, which is what
+    :func:`base_uri` refuses to invent. Both answer ``None``, and a validator with no
+    registry resolves a local pointer by itself.
+    """
+    if bundle_dir is None:
+        return None
+    try:
+        prefix = base_uri(bundle_dir)
+    except ValueError:
+        return None
+    return harness.registry_for(bundle_dir, prefix)
+
+
 def _direction(
-    at: str, root: Mapping, pointer: str, keyword: str, value: object, witness: object, ask: str
+    at: str,
+    root: Mapping,
+    pointer: str,
+    keyword: str,
+    value: object,
+    witness: object,
+    ask: str,
+    bundle_dir: Path | None = None,
 ) -> None:
     """**THE ADMISSIBILITY OF AN ASSERTING ENTRY: it may only NARROW, proved by value.**
 
@@ -1125,13 +1157,26 @@ def _direction(
     The grader owns it and
     ``tests/test_an_asserting_override_may_only_narrow.py`` is where it is read.
     """
-    conforms, _ = _screen()
+    conforms, harness = _screen()
+    #: **THE BUNDLE'S OWN DOCUMENTS, REACHED AS A REGISTRY AND NOT AS A WEBSITE**
+    #: (``harness.registry_for``, which carries the measurement). The search screens every
+    #: (carrier, candidate) pair against BOTH documents, and a validator built with no
+    #: registry retrieves each absolute ``$ref`` it meets -- 66 retrievals and 57.5 s of
+    #: 57.6 s for one entry of ``patches/ejmg``, all 66 for one url already on disk. The
+    #: registry is memoized per bundle directory, so sixteen entries build it once.
+    #:
+    #: ``bundle_dir`` is optional so a caller holding a document and no bundle -- a
+    #: fixture, a probe -- still gets a verdict. Without it the references stay absolute
+    #: and jsonschema reaches for the network, which is the behaviour
+    #: ``tests_emit/test_the_direction_proof_reads_no_network.py`` uses as its own
+    #: mutation check.
+    registry = _registry(harness, bundle_dir)
     patched_root = added_at(dict(root), pointer, keyword, value)
     routed = _route(root, pointer)
     published_node = routed[1] if routed else {}
     patched_node = {**published_node, keyword: stated_after(published_node, keyword, value)}
     carriers = _carriers(root, pointer)
-    candidates = _candidates(published_node, patched_node, witness)
+    candidates = _candidates(published_node, patched_node, witness, registry)
     widening: Widening | None = None
     proved = False
     screened = 0
@@ -1143,8 +1188,8 @@ def _direction(
             if instance is _UNREACHED:
                 continue
             screened += 1
-            before = conforms(dict(root), instance)
-            after = conforms(patched_root, instance)
+            before = conforms(dict(root), instance, registry=registry)
+            after = conforms(patched_root, instance, registry=registry)
             if after is True and before is False and widening is None:
                 widening = Widening(candidate, instance, how)
             if before is True and after is False and _same(candidate, witness):
@@ -1204,8 +1249,8 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
       would send a reader to re-check a witness that is fine.
 
       **AND NO ENTRY OF THIS SET HAS EARNED THAT INSTRUCTION YET**: the only bundle the
-      clause fires on is ``schemas/cache/3.3``, built at ``9c32fa997`` -- a commit on the FORK's branch
-      ``schemas/title-data-subject-contestation-8735``, OUR ask #8735, which upstream has
+      clause fires on is ``schemas/cache/3.3``, built at ``9c32fa997`` -- a commit on the
+      FORK's branch ``schemas/title-data-subject-contestation-8735``, OUR ask #8735, which upstream has
       not landed.  Against the three bundles that ARE upstream's (3.2.4, 3.2.8 and
       3.3.0-beta.4) all 18 entries APPLY and 0 are already-landed, so a reader meeting this
       refusal today is meeting our own ask reflected back and not a protocol fix;
@@ -1279,7 +1324,16 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
                 f"the key and take the annotation's own proof ({ask})"
             )
         if asserts:
-            _direction(at, root, pointer, keyword, entry["value"], entry["narrows"], ask)
+            _direction(
+                at,
+                root,
+                pointer,
+                keyword,
+                entry["value"],
+                entry["narrows"],
+                ask,
+                bundle_dir=published,
+            )
         out.append(
             Addition(
                 document, pointer, keyword, entry["value"], defect, ask,
