@@ -164,6 +164,29 @@ def validate_materialization_target(
         raise failure("CURRENT_REVISION_CHANGED")
 
 
+#: What :meth:`ReportingRevisionVerifier._runtime` derived, keyed on the inputs it reads --
+#: one entry per installed contract, held for the life of the process. The same hold
+#: ``_HELD_HINTS`` takes in ``adcp.reporting.ledger.delivery_models``, for the same reason:
+#: a derivation from frozen inputs re-run per operation.
+#:
+#: **MEASURED, 2026-11-20** (``adcp-client-python-ilzs``) over
+#: ``tests/conformance/reporting/test_reporting_materializer_verification.py``: 502
+#: ``_runtime`` calls over 83 verifier instances -- 6.0 per instance -- and **0 of the 83
+#: ever moved their three byte fields between calls.** Each of those calls re-parsed three
+#: byte fields, re-ran the golden-vector preamble and built a ``Draft202012Validator``, so
+#: the file built **502 validators for ONE distinct schema** and spent 1.09 s of 19.62 s
+#: inside the method.
+#:
+#: **THE KEY IS THE VALUE AND NEVER THE INSTANCE'S ADDRESS.** It is the whole of
+#: ``ReportingRevisionVerifier``'s field set -- the key, the three byte blobs, the limits --
+#: every one of them a frozen hashable dataclass of strings and tuples, and together every
+#: input :meth:`_runtime` reads. So there is no hidden input, and two instances that hit one
+#: entry are equal in everything the derivation looks at. Keying on ``id(self)`` would be
+#: wrong twice: it is not the derivation's input, and CPython reuses an address once the
+#: object dies, which is the trap recorded in this row's commit message.
+_HELD_RUNTIMES: dict[tuple[Any, ...], _Canonicalizer] = {}
+
+
 @dataclass(frozen=True, slots=True)
 class ReportingRevisionVerifier(_ClosedValue):
     """One exact installed contract using the SDK's safe-integer JCS subset.
@@ -195,7 +218,20 @@ class ReportingRevisionVerifier(_ClosedValue):
         if error:
             raise failure("UNSUPPORTED_VERIFICATION")
 
+    def _held(self) -> tuple[Any, ...]:
+        """This verifier's every field, which is this derivation's every input."""
+        return (
+            self.key,
+            self.definition_bytes,
+            self.schema_bytes,
+            self.canonicalization_bytes,
+            self.limits,
+        )
+
     def _runtime(self) -> _Canonicalizer:
+        held = _HELD_RUNTIMES.get(self._held())
+        if held is not None:
+            return held
         key, definition = self.key, self.key.definition
         if key.capability.format not in {"jsonl", None}:
             raise failure("UNSUPPORTED_VERIFICATION")
@@ -339,6 +375,9 @@ class ReportingRevisionVerifier(_ClosedValue):
             or not _unordered_members(order_rows)
         ):
             raise failure("UNSUPPORTED_VERIFICATION")
+        #: Held only HERE, after every check above has passed, so a contract this boundary
+        #: refuses is never held and every construction that carries it raises again.
+        _HELD_RUNTIMES[self._held()] = runtime
         return runtime
 
     def canonicalize(
