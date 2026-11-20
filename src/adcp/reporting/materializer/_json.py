@@ -34,13 +34,47 @@ class ReportingVerificationLimits:
 DEFAULT_LIMITS = ReportingVerificationLimits()
 
 
-def strict_reporting_json(
+def enforce_reporting_json(
     value: object, limits: ReportingVerificationLimits = DEFAULT_LIMITS
-) -> bytes:
-    """Encode exact JSON types, without coercion, subclass hooks or Unicode normalization.
+) -> int:
+    """Every refusal and every limit of the profile, with NO encode. Returns the
+    canonical length in bytes.
 
-    Integers must be JS-safe; exact decimals are strings. Floats, tuples,
-    subclasses and lone surrogates are deliberately outside this SDK profile.
+    **THIS EXISTS BECAUSE THE LIMITS WERE BEING ENFORCED BY DOING THE EXPENSIVE THING AND
+    DROPPING IT** (``adcp-client-python-ilzs``). :func:`parse_reporting_json` ended with
+    ``strict_reporting_json(value, limits)`` and discarded the bytes: it canonicalised
+    purely to validate. Measured over
+    ``tests/conformance/reporting/test_reporting_materializer_verification.py``, that one
+    statement was **182,257 of 396,681 calls, 45.9 %**, and every one of them ran on a
+    value whose canonical bytes the caller was already holding -- so
+    ``_Canonicalizer.canonicalize`` encoded each row, parsed those exact bytes back, and
+    encoded the result again to throw it away.
+
+    **THE WALK IS WHAT ENFORCES, AND THREE OF ITS CHECKS HAVE NO OTHER HOME.** The repair
+    is this split rather than a deletion, because :func:`parse_reporting_json`'s own
+    byte-level checks do not reach them:
+
+    * ``max_items`` -- the byte scan bounds nesting DEPTH and never counts items;
+    * a lone surrogate arriving through a ``\\uD800`` ESCAPE -- ``payload.decode("utf-8")``
+      refuses a surrogate encoded in the bytes, and ``json.loads`` builds one happily from
+      an escape, so ``SOURCE_INVALID`` is raised here or nowhere;
+    * an integer past ``MAX_SAFE_INTEGER`` -- ``json.loads`` returns Python's unbounded
+      ``int``.
+
+    **AND THE BYTE CEILING NEEDS NO ENCODE EITHER, WHICH IS MEASURED.** The accumulation
+    below is an EXACT model of the canonical length -- quotes and the seven two-character
+    escapes, six bytes for the remaining C0 controls, UTF-8 width otherwise, brackets plus
+    commas, braces plus commas and colons. Over 4,034 values covering every branch
+    (``reports/row-c-predicate/probe_walk_models_encode.py``) the accumulation and
+    ``len(canonical_json_utf8_v1(value))`` disagree **zero** times, so
+    :func:`strict_reporting_json`'s check on ``len(result)`` is implied by the ceiling
+    raised here and a caller that needs only the limits needs only this.
+
+    Nothing admitted here can be refused by the encode: the walk accepts exactly ``str``
+    with no lone surrogate, JS-safe ``int``, ``None``, ``bool``, ``list``, and ``dict``
+    with ``str`` keys, and :func:`canonical_json_utf8_v1` represents all of those. So the
+    encode is a pure function of an already-validated value, which is what makes it
+    separable.
     """
     stack = [(value, 0)]
     count, encoded_bytes = 0, 0
@@ -94,7 +128,26 @@ def strict_reporting_json(
             raise failure("SOURCE_INVALID")
         if encoded_bytes > limits.max_value_bytes:
             raise failure("LIMIT_EXCEEDED")
+    return encoded_bytes
+
+
+def strict_reporting_json(
+    value: object, limits: ReportingVerificationLimits = DEFAULT_LIMITS
+) -> bytes:
+    """Encode exact JSON types, without coercion, subclass hooks or Unicode normalization.
+
+    Integers must be JS-safe; exact decimals are strings. Floats, tuples,
+    subclasses and lone surrogates are deliberately outside this SDK profile.
+
+    The refusals and the limits are :func:`enforce_reporting_json`'s, which is also the
+    entry point for a caller that needs them WITHOUT the bytes.
+    """
+    enforce_reporting_json(value, limits)
     result = canonical_json_utf8_v1(value)
+    #: Kept although :func:`enforce_reporting_json`'s accumulation is an exact model of
+    #: this length and has already raised on the ceiling. It costs one ``len`` on bytes
+    #: that exist, and a ceiling asserted at the boundary that emits the bytes is the one
+    #: a reader looks for.
     if len(result) > limits.max_value_bytes:
         raise failure("LIMIT_EXCEEDED")
     return result
@@ -150,5 +203,11 @@ def parse_reporting_json(
         invalid = True
     if invalid:
         raise failure("SOURCE_INVALID")
-    strict_reporting_json(value, limits)
+    #: The profile and the limits over the PARSED form, which the byte-level checks above
+    #: do not reach: item count, a lone surrogate from a ``\uD800`` escape, and an integer
+    #: past ``MAX_SAFE_INTEGER``. This was ``strict_reporting_json(value, limits)`` with the
+    #: bytes discarded -- 45.9 % of every canonicalisation in the reporting suite, spent on
+    #: a value the caller already holds the canonical bytes for
+    #: (``adcp-client-python-ilzs``).
+    enforce_reporting_json(value, limits)
     return cast(JsonValue, value)

@@ -16,6 +16,7 @@ from adcp.reporting.ledger.delivery_models import (
 )
 from adcp.reporting.materializer._json import (
     ReportingVerificationLimits,
+    enforce_reporting_json,
     parse_reporting_json,
     strict_reporting_json,
 )
@@ -106,6 +107,7 @@ __all__ = [
     "parse_reporting_json",
     "reference_digest",
     "reference_verifier",
+    "enforce_reporting_json",
     "strict_reporting_json",
     "validate_materialization_target",
 ]
