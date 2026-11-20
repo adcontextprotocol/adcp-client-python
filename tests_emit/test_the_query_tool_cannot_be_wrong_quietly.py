@@ -54,9 +54,9 @@ def test_the_population_is_the_compilers_own_and_not_a_directory_walk(q) -> None
     """
     documents = q.documents()
     assert len(documents) == 1020, f"the stating population moved: {len(documents)}"
-    assert not [d for d in documents if "bundled/" in d], (
-        "a bundled/ copy is in the population, which is how 503 became 14,662"
-    )
+    assert not [
+        d for d in documents if "bundled/" in d
+    ], "a bundled/ copy is in the population, which is how 503 became 14,662"
 
 
 def test_a_model_with_no_node_raises_and_is_never_a_row(q) -> None:
@@ -85,9 +85,9 @@ def test_a_node_with_no_class_is_only_a_row_where_the_position_owes_one(q) -> No
     """
     from codegen import keywords
 
-    assert q.owes_a_class({"oneOf": [{}, {}]}, keywords.Position.RULE) is False, (
-        "a RULE position mints nothing -- §3a -- so it can never owe a class"
-    )
+    assert (
+        q.owes_a_class({"oneOf": [{}, {}]}, keywords.Position.RULE) is False
+    ), "a RULE position mints nothing -- §3a -- so it can never owe a class"
     assert q.owes_a_class({"properties": {"a": {}}}, keywords.Position.PROP) is True
 
 
@@ -104,9 +104,9 @@ def test_the_three_surfaces_are_separate_and_a_default_is_not_a_behaviour(q) -> 
     assert {str(s) for s in q.Surface} == {"document", "constructor", "published", "validation"}
     facts = q.constructor(Product, {})
     held = facts["fields"]["format_ids"]
-    assert "OmittedNotNull" in held["markers"], (
-        "the annotation marker is the behaviour and this surface must report it"
-    )
+    assert (
+        "OmittedNotNull" in held["markers"]
+    ), "the annotation marker is the behaviour and this surface must report it"
     assert held["default"] is not None, (
         "and the default is reported BESIDE it, not instead of it -- the two disagree here, "
         "which is the whole lesson"
@@ -156,3 +156,52 @@ def test_whose_class_is_asked_because_867_pairs_never_said(q) -> None:
     )
     assert q.whose("adcp.types._schemas.core.product.Product") == "ours"
     assert q.whose("something.else.Entirely") == "unknown"
+
+
+def test_the_strip_and_the_form_are_named_because_each_changes_the_answer(q) -> None:
+    """A restatement question has no answer until you name the strip and the form.
+
+    `adcp-client-python-t7va` asks which nested nodes restate a titled document. The figure
+    moves by two orders of magnitude across readings that all sound like "strip the
+    annotations", so the tool makes both choices explicit and records what each one gives.
+    """
+    assert set(q.STRIPS) == {
+        "documentation",
+        "documentation-and-schema",
+        "admission-neutral",
+        "annotations",
+    }
+    assert q.CHANGES_ADMISSION == {"default", "discriminator"}, (
+        "these two names change what a node admits in this project, so an "
+        "admission-neutral strip keeps them"
+    )
+    body = {"title": "T", "$schema": "s", "type": "string", "default": "d"}
+    assert q.stripped(body, "documentation") == {"$schema": "s", "type": "string", "default": "d"}
+    assert q.stripped(body, "documentation-and-schema") == {"type": "string", "default": "d"}
+    assert q.stripped(body, "admission-neutral") == {"type": "string", "default": "d"}
+    assert q.stripped(body, "annotations") == {"type": "string"}
+
+
+def test_pydantic_undefined_never_reaches_a_reader_as_a_default(q) -> None:
+    """`PydanticUndefined` is the absence of a default, not a default.
+
+    The first tally over `adcp-client-python-0z0u`'s 50 rows read the sentinel as a value
+    and reported 50 of 50 carrying a default on the constructor surface. The true figure is
+    zero. `is_required()` is the question this reader asks.
+    """
+    from adcp.types._schemas.core.product import Product
+
+    held = q.where_the_default_lives(Product, "format_ids")
+    assert held["constructor"]["default"] != "PydanticUndefined"
+    assert set(held) == {"field", "constructor", "published", "validation"}
+
+    required = q.where_the_default_lives(
+        __import__(
+            "adcp.types._schemas.account.list_accounts_response",
+            fromlist=["ListAccountsResponse"],
+        ).ListAccountsResponse,
+        "status",
+    )
+    assert required["constructor"]["required"] is True
+    assert required["constructor"]["carries_a_default"] is False
+    assert required["constructor"]["default"] == "no default"
