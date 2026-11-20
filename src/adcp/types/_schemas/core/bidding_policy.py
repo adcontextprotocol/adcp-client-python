@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, PropertyCount, Rule
-from adcp.types.constraints import FloatGt0
+from adcp.types.constraints import FloatGt0, UnpublishedDefault
 
 from ..enums.outcome_target_cost_strength import OutcomeTargetCostStrength
 
@@ -59,7 +59,7 @@ class BiddingPolicy(AdCPBaseModel):
         PropertyCount(minimum=1, maximum=None),
         ForbiddenGroups((('automatic', 'bid_amount'), ('automatic', 'max_bid'), ('automatic', 'cost_per'), ('automatic', 'roas'), ('bid_amount', 'max_bid'), ('bid_amount', 'cost_per'), ('bid_amount', 'roas'), ('cost_per', 'roas'))),
     )
-    automatic: Annotated[Literal[True] | None, Field(description='Explicitly use seller/provider automatic bidding at this authored scope. At package scope this is a complete override of a media-buy policy, not inheritance. It MUST be the only field in the block and MUST be preserved on readback.'), OmittedNotNull] = None
+    automatic: Annotated[Literal[True] | None, Field(description='Explicitly use seller/provider automatic bidding at this authored scope. At package scope this is a complete override of a media-buy policy, not inheritance. It MUST be the only field in the block and MUST be preserved on readback.'), OmittedNotNull, UnpublishedDefault] = None
     bid_amount: Annotated[FloatGt0 | None, Field(description="Manual auction bid denominated in the media-buy currency and expressed per the selected pricing option's auction unit. For example, a CPM option interprets the amount per thousand impressions. This is the amount submitted to the auction, not a promise that the clearing price equals it. Requires an auction-priced pricing option whose currency equals the media-buy currency."), OmittedNotNull] = None
     max_bid: Annotated[FloatGt0 | None, Field(description="Hard per-auction ceiling denominated in the media-buy currency and expressed per the selected pricing option's auction unit. This is the only canonical hard auction ceiling and MUST NOT be translated into an average outcome-cost control. Requires an auction-priced pricing option whose currency equals the media-buy currency. May stand alone or supplement cost_per/roas only when the relevant scope capability advertises that combination."), OmittedNotNull] = None
     cost_per: Annotated[CostPer | None, Field(description="Average cost control per result of the scope-bound primary optimization goal. At seller-optimized media-buy scope it binds to budget_allocation.optimization_goals; at package scope it binds to that package's optimization_goals; at fixed media-buy scope it binds independently to each inheriting package and is valid only when their primary-goal result units are compatible. Metric goals are compatible only when metric and every result-defining qualifier match; vendor_metric goals only when vendor and metric_id match; event goals only when the event_type/custom_event_name set and resolved attribution_window match. Primary is the earliest array entry among goals tied for the lowest explicit numeric priority; unprioritized goals follow explicitly prioritized goals; when all priorities are absent, the first entry is primary."), OmittedNotNull] = None

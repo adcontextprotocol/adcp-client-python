@@ -7,6 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
 from adcp.types._runtime import Dependencies, PropertyCount, Rule
+from adcp.types.constraints import UnpublishedDefault
 
 from .media_buy_frequency_cap_requirement import MediaBuyFrequencyCapRequirement
 
@@ -23,7 +24,7 @@ class ProductMediaBuySupportRequirements(AdCPBaseModel):
         Dependencies('frequency_cap_constraints', ('frequency_cap',)),
         PropertyCount(minimum=1, maximum=None),
     )
-    frequency_cap: Annotated[Literal[True] | None, Field(description='Require product participation in one shared MediaBuy frequency-cap counter.'), OmittedNotNull] = None
+    frequency_cap: Annotated[Literal[True] | None, Field(description='Require product participation in one shared MediaBuy frequency-cap counter.'), OmittedNotNull, UnpublishedDefault] = None
     frequency_cap_constraints: Annotated[MediaBuyFrequencyCapRequirement | None, OmittedNotNull] = None
 
 

@@ -14,6 +14,7 @@ from adcp.types.constraints import (
     NonEmptyList,
     StrMediaBuyChangeTermID,
     StrMinLen1,
+    UnpublishedDefault,
     ZipAssetDigest,
 )
 
@@ -61,7 +62,7 @@ class Scope(AdCPBaseModel):
     applies_to: Annotated[list[AppliesToItem], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     jurisdictions: Annotated[list[CountryCode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     jurisdiction_groups: Annotated[list[AcceptancePolicyProfileRegionAliases] | None, Field(description="Named groups declared in this profile's region_aliases.", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    all_jurisdictions: Annotated[Literal[True] | None, Field(description='Explicitly states that the scope is not limited by delivery jurisdiction.'), OmittedNotNull] = None
+    all_jurisdictions: Annotated[Literal[True] | None, Field(description='Explicitly states that the scope is not limited by delivery jurisdiction.'), OmittedNotNull, UnpublishedDefault] = None
 
 
 class AcceptancePolicyProfile(AdCPBaseModel):

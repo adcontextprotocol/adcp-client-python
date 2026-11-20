@@ -7,7 +7,14 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
 from adcp.types._base import Approximation, OmittedNotNull, OmittedWhenNone, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import GovernanceContext, IntMin1, MediaBuyName, StrMaxLen500, StrMinLen1
+from adcp.types.constraints import (
+    GovernanceContext,
+    IntMin1,
+    MediaBuyName,
+    StrMaxLen500,
+    StrMinLen1,
+    UnpublishedDefault,
+)
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.account_ref import AccountReference
@@ -47,7 +54,7 @@ class UpdateMediaBuyRequest(AdCPVersionEnvelope, AdcpRequest):
     name: Annotated[MediaBuyName | None, Field(description='Replacement human-readable name for this media buy, used for trafficking UI display and operational communication. Sellers that cannot update name mid-flight SHOULD echo the prior unchanged value in the success response rather than silently dropping the field. This display label is not an identifier or financial reference.'), OmittedNotNull] = None
     revision: Annotated[IntMin1 | None, Field(description="Expected current revision for optimistic concurrency. Optional for backward compatibility. When provided, sellers MUST reject the update with CONFLICT if the media buy's current revision does not match, and MUST enforce that comparison atomically with the write. Obtain from get_media_buys or the most recent create/update response."), OmittedNotNull] = None
     paused: Annotated[StrictBool | None, Field(description='Pause/resume the entire media buy (true = paused, false = active)'), OmittedNotNull] = None
-    canceled: Annotated[Literal[True] | None, Field(description='Cancel the entire media buy. Cancellation is irreversible — canceled media buys cannot be reactivated. Sellers MAY reject with NOT_CANCELLABLE if the media buy cannot be canceled in its current state.'), OmittedNotNull] = None
+    canceled: Annotated[Literal[True] | None, Field(description='Cancel the entire media buy. Cancellation is irreversible — canceled media buys cannot be reactivated. Sellers MAY reject with NOT_CANCELLABLE if the media buy cannot be canceled in its current state.'), OmittedNotNull, UnpublishedDefault] = None
     cancellation_reason: Annotated[StrMaxLen500 | None, Field(description='Reason for cancellation. Sellers SHOULD store this and return it in subsequent get_media_buys responses.'), OmittedNotNull] = None
     start_time: Annotated[StartTiming | None, OmittedNotNull] = None
     end_time: Annotated[WireDatetime | None, Field(description='New end date/time in ISO 8601 format'), OmittedNotNull] = None

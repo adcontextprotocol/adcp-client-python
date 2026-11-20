@@ -16,6 +16,7 @@ from adcp.types.constraints import (
     StrMinLen1MaxLen255,
     StrMinLen1MaxLen512,
     StrMinLen1MaxLen2048,
+    UnpublishedDefault,
 )
 
 from ..enums.daast_version import DAASTVersion
@@ -96,7 +97,7 @@ class RestatementPolicy(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/restatement_policy')
     source_requery_duration: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
     emit_only_on_content_change: Annotated[Literal[True], PinnedDefault]
-    official_correction_mode: Annotated[Literal['adjustments_only'] | None, Field(description='Once an official revision is published it is immutable and cannot be superseded. Later source corrections are separate reporting-adjustment records applied to a later accounting period.'), OmittedNotNull] = None
+    official_correction_mode: Annotated[Literal['adjustments_only'] | None, Field(description='Once an official revision is published it is immutable and cannot be superseded. Later source corrections are separate reporting-adjustment records applied to a later accounting period.'), OmittedNotNull, UnpublishedDefault] = None
 
 
 class FinalityPoliciesItemSourceFinal(AdCPBaseModel):

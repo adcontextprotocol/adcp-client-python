@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, SchemaRef
-from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen4096
+from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen4096, UnpublishedDefault
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.brand_key import BrandKey
@@ -27,7 +27,7 @@ class Opportunity(OpportunityContext):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-request.json', pointer='#/properties/opportunity')
-    status: Annotated[Literal['open'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), OmittedNotNull] = None
+    status: Annotated[Literal['open'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), OmittedNotNull, UnpublishedDefault] = None
 
 
 class RequestProposalsRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpRequest):

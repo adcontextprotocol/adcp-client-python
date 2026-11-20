@@ -516,6 +516,85 @@ OMITTED_WHEN_NONE = (ir.BASE_MODULE, adcp_base.OMITTED_WHEN_NONE)
 #: value is not the JSON one (``verdicts/a-pinned-default-is-the-documents-own.md``).
 PINNED_DEFAULT = (ir.BASE_MODULE, adcp_base.PINNED_DEFAULT)
 
+#: :data:`adcp.types.constraints.UnpublishedDefault`, for an OPTIONAL property the
+#: document pins to ONE value: the Python default stays ``None`` and
+#: ``model_json_schema()`` states no ``default`` at all.  Held as a ``(module, name)``
+#: pair for :data:`OMITTED_NOT_NULL`'s reason.
+#:
+#: **THE ROUTE SPLIT, and it is a split over SURFACES rather than over routes.**  An
+#: optional property must be omittable from a constructor, so ``= None`` is the right
+#: Python surface for one and :data:`OMITTED_NOT_NULL` already says what that ``None``
+#: means.  But pydantic publishes a field's default into the schema, so a property whose
+#: node states ``{"const": true, "type": "boolean"}`` published ``{"const": true,
+#: "default": null, "type": "boolean"}`` -- a ``default`` its own ``const`` refuses AND
+#: its own ``type`` refuses, at every one of the tree's 139 optional pinned positions, to
+#: every consumer who generates from our schema.  ``media-buy/acceptance-policy-profile
+#: .json``'s ``scope.all_jurisdictions`` is the witness: ``const: true``, optional, and
+#: no ``default`` keyword anywhere in the document.
+#:
+#: **NOT ``adcp-client-python-rgra``'s CASE, which is the boundary this marker sits
+#: against.**  That row permits ``default = THE CONST`` on a pinned REQUIRED property
+#: (:data:`PINNED_DEFAULT`), and its argument is that the value is the only one the node
+#: admits, so the accepted set over documents does not move.  Here the published default
+#: is ``null`` where the const is ``true``: ``null`` is neither the const nor of the
+#: stated type, so nothing about it is the document's and there is no set it leaves
+#: unmoved.
+#:
+#: **AND IT IS NOT A THIRD MEMBER OF ``PinnedDefault``'s PAIR.**  That marker's docstring
+#: says it and :data:`OMITTED_NOT_NULL` "are the whole of where the Python spelling of a
+#: value is not the JSON one", and that sentence is untouched: this marker moves no
+#: value on either route.  Validation already refuses the incoming ``null``
+#: (``Scope.model_validate_json('{"all_jurisdictions": null}')`` raises, on the struck
+#: null arm) and the dump already emits none (``exclude_if`` on the field), so the defect
+#: lives on the PUBLICATION surface alone and so does the repair.
+#:
+#: **DECLARED IN ``constraints.py`` AND NOT BESIDE ITS SIBLINGS**, which is a positive
+#: choice and also a scope: ``adcp/types/_base.py`` is where a marker carrying validation
+#: or construction behaviour lives, and this one carries neither -- it is purely what the
+#: published schema states, which is the subject ``constraints.py`` already serves (every
+#: ``json_schema_extra={"format": …}`` alias in it is a publication fact).
+#: :data:`PIN_LINE` is the declaration and ``SchemaIntegral`` is the precedent for a
+#: marker of ours that rides AFTER the field's ``Field(...)``.
+UNPUBLISHED_DEFAULT = (ir.CONSTRAINTS_MODULE, "UnpublishedDefault")
+
+
+def _admits_one_value(carried: ir.TypeRef) -> bool:
+    """Does this position's node admit EXACTLY ONE value?
+
+    **COUNTED AND NOT PATTERN-MATCHED, because "admits one value" is a cardinality** --
+    :class:`adcp.types._base._ThePinIsSupplied`'s own reading, lifted here because TWO
+    fields now ask it and the two are mirrors: :attr:`_OptionalMember.pins` asks it of a
+    REQUIRED property and :attr:`_OptionalMember.unpublished` of an OPTIONAL one, and a
+    cardinality spelled twice is a cardinality that can come to be spelled two ways.
+
+    ``literals`` is D2's ``const`` row -- and a one-member ``enum`` arrives in it too, by
+    ``lower.enum.literal``, which is ``intersect.as_enum``'s equivalence ("a ``const`` is
+    a one-member vocabulary") already spent; ``members`` is §5's ``enum`` row at CONJ,
+    where a conjunct narrows the target's vocabulary, and a narrowing to one member is a
+    node admitting one value by the same arithmetic.  The two slots are never both
+    populated, so the sum is the cardinality and no caller has to say which answered.
+
+    **IT ANSWERS ABOUT THIS POSITION'S OWN TYPE AND NOT ABOUT WHAT THAT TYPE REFERENCES**,
+    which is why a pin behind a reference is reached at the REFERENCED line instead of
+    here.  A property typed by a local ALIAS over a pin -- ``Supported = Annotated[
+    Literal[True], PinnedDefault]``, 39 properties over two documents -- has empty
+    ``literals`` of its own, and the alias's line answers ``True`` and carries the marker
+    for all 39 (:func:`alias`, :func:`_field`'s ``declares_the_type``).
+
+    **KNOWN CEILING, named because it is measured and because closing it is another
+    lane's file.**  A property whose type is a REFERENCE to a generated ENUMERATION CLASS
+    with one member is the one shape neither route reaches: the member count is on that
+    class's own declaration, :class:`codegen.ir.TypeRef` carries no vocabulary size, and
+    an enum class has no ``Annotated`` line for a marker to ride.  Two positions of this
+    tree are that shape -- ``core/wholesale-feed-event.json``'s ``recommendation`` and
+    ``protocol/get-adcp-capabilities-response.json``'s ``webhook_signing.profile``, each
+    ``$ref``-ing a one-member ``enum`` -- and both still publish ``default: null``.
+    ``tests_emit/test_a_pin_publishes_no_default.py`` carries them as a NAMED residue
+    with its own assertion, so a third is a failure rather than an addition, and the
+    change that closes them is a vocabulary size on ``codegen/ir.py``'s ``TypeRef``.
+    """
+    return len(carried.literals) + len(carried.members) == 1
+
 
 class _OptionalMember(DataModelField):
     """A field whose ``Annotated`` carries one more item than the model layer puts there.
@@ -551,6 +630,22 @@ class _OptionalMember(DataModelField):
     #: one is required.
     pins: bool = False
 
+    #: **Whether this position's node admits exactly ONE value, its document states no
+    #: ``default``, and a ``default`` could be published here at all** -- in which case
+    #: ``model_json_schema()`` must state none (:data:`UNPUBLISHED_DEFAULT`).  Decided at
+    #: :func:`_field` for ``omits_null``'s reason -- one place decides -- and
+    #: :attr:`pins`'s near mirror: that flag is the REQUIRED side of
+    #: :func:`_admits_one_value` and this is the OPTIONAL side, plus the ALIAS line,
+    #: which is a declaration rather than a property and carries the marker for the
+    #: properties that reference it (:func:`_field`'s ``declares_the_type``).
+    #:
+    #: The third clause is not decoration.  Where the document DOES state a default at a
+    #: pinned property, that default is the document's own and §5's ``default`` row
+    #: publishes it (through ``Field(default=…)`` or, for a constructed value, through the
+    #: ``json_schema_extra={"default": …}`` beside the factory) -- so this keys on
+    #: :data:`codegen.ir.MISSING` and suppresses only the default NO document states.
+    unpublished: bool = False
+
     #: **Whether this position's own type is a bare ``integer``**, read at :func:`_field`
     #: off the decided type for ``omits_null``'s reason -- one place decides.
     #:
@@ -572,10 +667,20 @@ class _OptionalMember(DataModelField):
         constraint, and the marker then stands alone beside the hint -- which is what makes
         the ``Annotated`` appear on a field the layer would have rendered bare.
 
-        The two markers are independent and both can be true of one field: an optional
+        The markers are independent and several can be true of one field: an optional
         integer property states both a presence rule and a type, and the order here is the
         order pydantic reads them in -- the narrowing last, so it sees the value the
         document sent.
+
+        **:data:`UNPUBLISHED_DEFAULT` MUST FOLLOW ``Field(...)``, and that is what makes
+        it a marker rather than a keyword in the call.**  It is a ``FieldInfo`` carrying
+        ``json_schema_extra``, pydantic MERGES the ``FieldInfo``\\ s it finds in
+        ``Annotated`` left to right, and a keyword set by two of them is taken from the
+        later -- so the marker overrides the field's own ``json_schema_extra`` wherever
+        both state one.  :func:`_field` refuses that co-occurrence rather than relying on
+        the order, because an override here would silently drop a fact the document
+        states; the ordering is what makes the marker effective at the 139 positions
+        where the field's own call carries no such keyword.
         """
         parts = [
             part
@@ -584,6 +689,7 @@ class _OptionalMember(DataModelField):
                 (OMITTED_NOT_NULL[1], self.omits_null),
                 (OMITTED_WHEN_NONE[1], self.omits_none),
                 (PINNED_DEFAULT[1], self.pins),
+                (UNPUBLISHED_DEFAULT[1], self.unpublished),
                 (ir.SCHEMA_INTEGRAL, self.integral),
             )
             if carried
@@ -597,7 +703,13 @@ class _OptionalMember(DataModelField):
     @property
     def _marks(self) -> bool:
         return (
-            (self.omits_null or self.omits_none or self.pins or self.integral)
+            (
+                self.omits_null
+                or self.omits_none
+                or self.pins
+                or self.unpublished
+                or self.integral
+            )
             and not self.is_class_var
             and self.use_annotated
         )
@@ -666,6 +778,17 @@ class _OptionalMember(DataModelField):
                 if self.pins
                 else ()
             ),
+            # The publication marker is ours and lives where the narrowing marker does
+            # (``render.PIN_LINE``), for the reason :data:`UNPUBLISHED_DEFAULT` gives.
+            *(
+                (
+                    Import(
+                        from_=UNPUBLISHED_DEFAULT[0], import_=UNPUBLISHED_DEFAULT[1]
+                    ),
+                )
+                if self.unpublished
+                else ()
+            ),
             # The narrowing marker is ours and lives beside the carriers it belongs to
             # (``render.STRICT_LINE``), so the module imports it from the same place it
             # imports a constrained alias from.
@@ -679,7 +802,24 @@ class _OptionalMember(DataModelField):
         return (*reported, *(imp for imp in wanted if imp not in reported))
 
 
-def _field(decided: ir.Field) -> DataModelField:
+def _field(decided: ir.Field, *, pinned_aliases: Collection[str] = ()) -> DataModelField:
+    """The model layer's field for one decided position.
+
+    ``pinned_aliases`` is the names of this MODULE's aliases whose type admits exactly
+    one value, derived once in :func:`blocks` off the declarations it is handed.  It
+    exists for one keyword -- :data:`UNPUBLISHED_DEFAULT` -- and for one reason: the
+    ``default`` that keyword drops is published at the FIELD's own subschema, above the
+    ``| None``, so the marker has to be on the field's own ``Annotated`` and cannot ride
+    the type the way :data:`ir.SCHEMA_INTEGRAL` does.
+
+    **MEASURED, and it is the reading that made the alias route wrong.**  Put on the
+    alias's own line (``Supported = Annotated[Literal[True], PinnedDefault,
+    UnpublishedDefault]``) the marker lands INSIDE ``Optional[...]`` at every referring
+    field, where pydantic applies a ``json_schema_extra`` to the arm's subschema and not
+    to the property's -- so all 39 such positions still published ``default: null`` and
+    the annotation had grown a marker that did nothing.  That is the same ordering
+    :attr:`_OptionalMember.integral` records from the other side.
+    """
     extras: dict[str, Any] = {}
     if decided.description:
         extras["description"] = decided.description
@@ -709,6 +849,46 @@ def _field(decided: ir.Field) -> DataModelField:
     }
     if extra_schema:
         extras["json_schema_extra"] = extra_schema
+    # **An OPTIONAL pinned property whose document states no ``default`` publishes none**
+    # (:data:`UNPUBLISHED_DEFAULT`), which is a decision about the SCHEMA surface and is
+    # taken here because this is where the two surfaces are written: the ``= None``
+    # below is the Python half and stays, and this is the half that stops pydantic
+    # publishing it.
+    # **AND THE PIN IS STATED IN TWO PLACES, so the question is asked of both.**  At 100
+    # of the tree's 139 such positions the property's OWN node pins and
+    # :func:`_admits_one_value` answers off its type.  At the other 39 the pin is on a
+    # module-local ALIAS -- ``core/targeting-overlay-support.json``'s ``Supported =
+    # Annotated[Literal[True], PinnedDefault]`` and its twin in
+    # ``core/targeting-overlay-requirements.json``, 39 properties between them -- and the
+    # referring field's own :attr:`ir.TypeRef.literals` is EMPTY, because the cardinality
+    # is on the declaration.  ``pinned_aliases`` is that lookup, and the clauses are the
+    # ones a BARE reference needs: a container of a pinned alias is not a pinned
+    # position, and a union of one with anything else admits more than one value.
+    reaches_a_pin = _admits_one_value(decided.type) or (
+        decided.type.local
+        and not decided.type.container
+        and decided.type.path in pinned_aliases
+    )
+    unpublished = not decided.required and decided.default is MISSING and reaches_a_pin
+    if unpublished and extra_schema:
+        # **REFUSED AND NOT MERGED, because the marker OVERRIDES this channel** (see
+        # :meth:`_OptionalMember._marked`): the later ``FieldInfo`` wins, so publishing
+        # the pin's no-default would silently take a fact the document states out of
+        # ``model_json_schema()``.  A build failure naming the position is the only
+        # outcome that cannot hide one.
+        #
+        # **POPULATION 0, and each of the three keys is provably absent at a pinned
+        # OPTIONAL position rather than merely unobserved**: a ``format`` beside a
+        # ``const`` is consumed by the pin itself (``lower.const.decides`` checks the
+        # value against it and renders the ``Literal`` alone), ``uniqueItems`` needs an
+        # array and ``lower.const.LITERALS`` admits only ``bool``/``int``/``str``, and
+        # the constructed ``default`` requires a default the document states -- which
+        # this very flag keys on being MISSING.
+        raise ValueError(
+            f"{decided.wire!r}: an optional pinned property carries "
+            f"json_schema_extra={extra_schema!r}, which {UNPUBLISHED_DEFAULT[1]} would "
+            "override -- the document's fact would be dropped from the published schema"
+        )
     constraints = {
         KEY_COUNT.get(k, k): v
         for k, v in decided.type.facts.items()
@@ -808,15 +988,14 @@ def _field(decided: ir.Field) -> DataModelField:
         # ``media-buy/get-products-response.json``, so a reading off the property's NAME
         # answers differently in one bundle and a reading off the node does not.
         #
-        # **COUNTED AND NOT PATTERN-MATCHED, because "admits one value" is a cardinality.**
-        # ``literals`` is D2's ``const`` row -- and a one-member ``enum`` arrives in it too,
-        # by ``lower.enum.literal``, which is ``intersect.as_enum``'s equivalence ("a
-        # ``const`` is a one-member vocabulary") already spent; ``members`` is §5's
-        # ``enum`` row at CONJ, where a conjunct narrows the target's vocabulary, and a
-        # narrowing to one member is a node admitting one value by the same arithmetic.
-        # The two slots are never both populated, so the sum is the cardinality and no
-        # clause has to say which of them answered.
-        pins=decided.required and len(decided.type.literals) + len(decided.type.members) == 1,
+        # The cardinality itself is :func:`_admits_one_value`, which carries the
+        # arithmetic and the one ceiling it has -- asked there and not here, because
+        # ``unpublished`` below is this flag's mirror and asks the same question.
+        pins=decided.required and _admits_one_value(decided.type),
+        # **The OPTIONAL side of the same cardinality: the pin is published and the
+        # ``default`` the Python surface needs is NOT** -- decided above, where the
+        # co-occurrence it cannot survive is refused.
+        unpublished=unpublished,
         # **§5's ``type`` row for ``integer``, asked of the position's OWN type.**  A node
         # whose type is the bare builtin takes the narrowing here; a node whose type is a
         # constrained ALIAS takes it on the alias's own line instead -- `alias()` renders
@@ -1162,12 +1341,24 @@ def enum(decl: ir.EnumDecl) -> Rendered:
     return out
 
 
-def klass(decl: ir.ClassDecl, declared: Sequence[Approximation] = ()) -> Rendered:
+def klass(
+    decl: ir.ClassDecl,
+    declared: Sequence[Approximation] = (),
+    *,
+    pinned_aliases: Collection[str] = (),
+) -> Rendered:
     """The Python for one decided class, and the imports it needs.
 
     ``declared`` is §7's approximation declaration for this class's own node, already
     narrowed by :func:`declared_at`.  Empty at §14 step 8 and for every faithful class
     after it, which is why it defaults: a caller with nothing to declare says nothing.
+
+    ``pinned_aliases`` is this module's aliases over a pinned value, derived in
+    :func:`blocks` and read by :func:`_field` for :data:`UNPUBLISHED_DEFAULT`.  It
+    defaults to nothing for ``declared``'s reason -- a caller rendering one class outside
+    a module has no module's aliases to offer -- and the consequence of omitting it is
+    that a field referencing such an alias publishes a ``default`` its pin refuses, which
+    is what ``tests_emit/test_a_pin_publishes_no_default.py`` reports.
 
     **A ``ref`` of ``None`` writes no ``__adcp_schema__`` line and no ``SchemaRef``
     import**, which is the renderer's whole knowledge of a class that names no document
@@ -1202,7 +1393,7 @@ def klass(decl: ir.ClassDecl, declared: Sequence[Approximation] = ()) -> Rendere
         extra_template_data[decl.name] = {"config": config}
     model = BaseModel(
         reference=Reference(path=f"#/{decl.name}", original_name=decl.name, name=decl.name),
-        fields=[_field(f) for f in decl.fields],
+        fields=[_field(f, pinned_aliases=pinned_aliases) for f in decl.fields],
         # A base is a ``TypeRef`` (§7) and its ``path`` is the SYMBOL the module writes
         # -- a class this module declares, or one it imported from a sibling.  The
         # renderer adds no import for either, for the reason ``TypeRef.local`` adds
@@ -1559,6 +1750,8 @@ def declaration(
     decl: ir.Declaration,
     approximations: Sequence[Approximation] = (),
     sections: Collection[str] = (),
+    *,
+    pinned_aliases: Collection[str] = (),
 ) -> Rendered:
     """One declaration's text and imports: the ONE dispatch over ``codegen.ir``.
 
@@ -1583,7 +1776,9 @@ def declaration(
         # has neither to compare.  Nothing is lost, because every approximation is about
         # a fact some document states and such a class states no document's facts.
         return klass(
-            decl, () if decl.ref is None else declared_at(approximations, decl.ref, sections)
+            decl,
+            () if decl.ref is None else declared_at(approximations, decl.ref, sections),
+            pinned_aliases=pinned_aliases,
         )
     if isinstance(decl, ir.EnumDecl):
         return enum(decl)
@@ -1972,8 +2167,36 @@ def blocks(
     approximations: Sequence[Approximation] = (),
     sections: Collection[str] = (),
 ) -> list[Rendered]:
-    """Every declaration rendered, in declaration order."""
-    return [declaration(decl, approximations, sections) for decl in declarations]
+    """Every declaration rendered, in declaration order.
+
+    **The pinned ALIASES are derived here and passed down, so no caller has to know
+    about them.**  :data:`UNPUBLISHED_DEFAULT` is decided per FIELD and the pin it keys
+    on may be on the field's own node or on an alias the field references
+    (:func:`_field`); this function is the one place that holds a whole module's
+    declarations at once, which is what the second case needs.  Every path into the
+    renderer comes through here -- :func:`module` for the tree, and the three tests that
+    render a hand-built module -- so deriving it rather than taking it keeps the two
+    cases from answering differently depending on the caller.
+
+    **MODULE-LOCAL, which is a ceiling and is measured rather than assumed.**  A field
+    referencing a pinned alias declared in ANOTHER module would not be reached: that
+    reference is not ``local`` and its ``path`` is not in this set.  Measured over the
+    tree, the only pinned aliases are ``core/targeting-overlay-support.json``'s
+    ``Supported`` and ``core/targeting-overlay-requirements.json``'s
+    ``TargetingOverlayRequirementsRequired``, each referenced only from the module that
+    declares it, so the population outside this reading is 0 --
+    ``tests_emit/test_a_pin_publishes_no_default.py`` is stated over the published
+    schemas and would report one if that changed.
+    """
+    pinned = {
+        decl.name
+        for decl in declarations
+        if isinstance(decl, ir.AliasDecl) and _admits_one_value(decl.type)
+    }
+    return [
+        declaration(decl, approximations, sections, pinned_aliases=pinned)
+        for decl in declarations
+    ]
 
 
 def module(mod: ir.Module, exports: Sequence[str]) -> str:
@@ -2229,6 +2452,31 @@ EMAIL_LINE = (
 #: What :data:`EMAIL_LINE` names.
 EMAIL_IMPORTS = {("typing", "Annotated"), ("pydantic", "Field")}
 
+#: **:data:`UNPUBLISHED_DEFAULT`'s declaration, declared whatever the run met** for
+#: :data:`URL_LINE`'s own reason: it is a DECISION about what a pinned property's schema
+#: states, not a shape a document happens to have.
+#:
+#: A ``FieldInfo`` whose only keyword is ``json_schema_extra``, and that keyword's
+#: CALLABLE form -- pydantic hands a callable the generated subschema to edit, where it
+#: merges a dict, so removing a keyword is reachable one way and not the other.  The
+#: callable is ``operator.methodcaller`` and not a ``lambda`` or a ``def``: the module is
+#: a sequence of assignments and it is LINTED (it is not under ``src/adcp/types/
+#: _schemas/``, which is excluded), where a ``lambda`` assignment is ``E731`` and a
+#: capitalised ``def`` is ``N802``.
+#:
+#: **ONE OBJECT FOR EVERY POSITION.**  The marker carries no per-field state -- it names
+#: a keyword to drop -- so the 139 fields share it, exactly as ``OmittedNotNull`` is one
+#: ``FieldInfo`` shared by 13,790.  Measured on pydantic 2.13.5: two classes annotating
+#: the same marker both publish no ``default`` and both keep their own ``const``,
+#: ``type`` and ``description``.
+PIN_LINE = (
+    f'{UNPUBLISHED_DEFAULT[1]} = Field('
+    'json_schema_extra=methodcaller("pop", "default", None))'
+)
+
+#: What :data:`PIN_LINE` names.
+PIN_IMPORTS = {("operator", "methodcaller"), ("pydantic", "Field")}
+
 #: **THE SCALAR CARRIERS, declared whatever a run met, for :data:`URL_LINE`'s own
 #: reason**: :data:`codegen.ir.STRICT_SCALAR` is a DECISION about what a ``type`` keyword
 #: admits, every scalar field in the tree points at one of these, and a consumer
@@ -2384,6 +2632,33 @@ than its document at 408 positions in 115 documents, with no
 ``core/reference-renderer.json``'s ``provenance.source_repository``, whose document
 pins ``^https://github\\.com/`` and calls the field an allowlist, and whose class
 round-tripped four non-GitHub URLs (``adcp-client-python-bgyd``).
+
+``UnpublishedDefault`` is the one name here that is not a type and does not come from a
+constraint on a value.  It is a ``FieldInfo`` an emitted field carries AFTER its own
+``Field(...)``, the way ``SchemaIntegral`` is, and what it states is a fact about the
+PUBLISHED SCHEMA: **an optional property whose node pins ONE value publishes no
+``default``.**
+
+The two surfaces diverge there deliberately.  A property outside ``required`` must be
+omittable from a constructor, so ``= None`` is the Python surface for one and
+``adcp.types._base.OmittedNotNull`` beside it says that ``None`` means "absent" --
+nothing about that changes.  But pydantic publishes a field's default into
+``model_json_schema()``, so a node stating ``{"const": true, "type": "boolean"}``
+published ``{"const": true, "default": null, "type": "boolean"}``: a ``default`` its own
+``const`` refuses, and its own ``type`` refuses, at every one of the tree's 139 optional
+pinned positions -- to every consumer who generates code or validators from our schema.
+``media-buy/acceptance-policy-profile.json``'s ``scope.all_jurisdictions`` is the
+witness, and no ``default`` keyword appears anywhere in that document.
+
+It is NOT the pinned-and-REQUIRED case, which is a different reading and stands:
+``adcp.types._base.PinnedDefault`` lets the Python route SUPPLY the pinned value, and
+its argument is that the value is the only one the node admits, so no accepted set
+moves.  A published ``null`` where the const is ``true`` has no such argument -- ``null``
+is neither the pin nor of the stated type.
+
+And it moves nothing else: validation already refuses an incoming ``null`` at these
+positions and the dump already emits none, both through ``OmittedNotNull``.  The defect
+was on the publication surface alone, and so is the repair.
 """'''
 
 
@@ -2678,8 +2953,12 @@ def constraints_module(shapes: Mapping[str, constraint_names.Shape]) -> str:
     grouping.  The copy had drifted by one blank line, which is one ``I001``.
     """
     declared, variables = constraint_names.declarations(shapes)
-    imports: set[tuple[str, str]] = set(URL_IMPORTS) | set(STRICT_IMPORTS) | set(EMAIL_IMPORTS)
-    lines: list[str] = [STRICT_LINE, "", URL_LINE, "", EMAIL_LINE]
+    imports: set[tuple[str, str]] = (
+        set(URL_IMPORTS) | set(STRICT_IMPORTS) | set(EMAIL_IMPORTS) | set(PIN_IMPORTS)
+    )
+    # :data:`EMAIL_LINE` stays LAST of the declared block, so the derived aliases follow
+    # the same line they followed before and the diff is this one declaration.
+    lines: list[str] = [STRICT_LINE, "", URL_LINE, "", PIN_LINE, "", EMAIL_LINE]
     for name in sorted(declared):
         rendered = alias(declared[name])
         lines.append(rendered.text)

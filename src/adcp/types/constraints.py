@@ -67,10 +67,38 @@ than its document at 408 positions in 115 documents, with no
 ``core/reference-renderer.json``'s ``provenance.source_repository``, whose document
 pins ``^https://github\.com/`` and calls the field an allowlist, and whose class
 round-tripped four non-GitHub URLs (``adcp-client-python-bgyd``).
+
+``UnpublishedDefault`` is the one name here that is not a type and does not come from a
+constraint on a value.  It is a ``FieldInfo`` an emitted field carries AFTER its own
+``Field(...)``, the way ``SchemaIntegral`` is, and what it states is a fact about the
+PUBLISHED SCHEMA: **an optional property whose node pins ONE value publishes no
+``default``.**
+
+The two surfaces diverge there deliberately.  A property outside ``required`` must be
+omittable from a constructor, so ``= None`` is the Python surface for one and
+``adcp.types._base.OmittedNotNull`` beside it says that ``None`` means "absent" --
+nothing about that changes.  But pydantic publishes a field's default into
+``model_json_schema()``, so a node stating ``{"const": true, "type": "boolean"}``
+published ``{"const": true, "default": null, "type": "boolean"}``: a ``default`` its own
+``const`` refuses, and its own ``type`` refuses, at every one of the tree's 139 optional
+pinned positions -- to every consumer who generates code or validators from our schema.
+``media-buy/acceptance-policy-profile.json``'s ``scope.all_jurisdictions`` is the
+witness, and no ``default`` keyword appears anywhere in that document.
+
+It is NOT the pinned-and-REQUIRED case, which is a different reading and stands:
+``adcp.types._base.PinnedDefault`` lets the Python route SUPPLY the pinned value, and
+its argument is that the value is the only one the node admits, so no accepted set
+moves.  A published ``null`` where the const is ``true`` has no such argument -- ``null``
+is neither the pin nor of the stated type.
+
+And it moves nothing else: validation already refuses an incoming ``null`` at these
+positions and the dump already emits none, both through ``OmittedNotNull``.  The defect
+was on the publication surface alone, and so is the repair.
 """
 
 from __future__ import annotations
 
+from operator import methodcaller
 from typing import Annotated, TypeVar
 
 from pydantic import BeforeValidator, Field, StrictInt, UrlConstraints
@@ -92,6 +120,8 @@ SchemaInt = Annotated[StrictInt, SchemaIntegral]
 HostedUrl = Annotated[WireAnyUrl, UrlConstraints(host_required=True)]
 
 AdCPUrl = Annotated[WireAnyUrl, UrlConstraints(max_length=2083, allowed_schemes=["https"])]
+
+UnpublishedDefault = Field(json_schema_extra=methodcaller("pop", "default", None))
 
 EmailAddress = Annotated[str, Field(pattern=r"@")]
 AcceptancePolicyProfileRegionAliases = Annotated[str, Field(pattern='^[A-Z][A-Z0-9_-]*$')]

@@ -17,6 +17,7 @@ from adcp.types.constraints import (
     StrMinLen1MaxLen64,
     StrMinLen1MaxLen128,
     StrMinLen1MaxLen512,
+    UnpublishedDefault,
 )
 
 from ..enums.reporting_finality import ReportingFinality
@@ -60,8 +61,8 @@ class ReportingProfile(AdCPBaseModel):
     grain: Annotated[StrMinLen1MaxLen128, Field(description='Stable description of what one logical row represents.')]
     primary_keys: Annotated[list[ReportingPrimaryKey], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     canonicalization_id: Annotated[StrMinLen1MaxLen128 | None, Field(description='Rules for stable logical row ordering, value encoding, nulls, and schema used by canonical_content_digest.'), OmittedNotNull] = None
-    canonicalization_contract_version: Annotated[Literal['1.0'] | None, OmittedNotNull] = None
-    canonicalization_media_type: Annotated[Literal['application/vnd.adcp.reporting-canonicalization+json'] | None, OmittedNotNull] = None
+    canonicalization_contract_version: Annotated[Literal['1.0'] | None, OmittedNotNull, UnpublishedDefault] = None
+    canonicalization_media_type: Annotated[Literal['application/vnd.adcp.reporting-canonicalization+json'] | None, OmittedNotNull, UnpublishedDefault] = None
     canonicalization_uri: Annotated[ReportingCanonicalContentDigestCanonicalizationUri | None, Field(description='Retrievable exact canonicalization contract on the authenticated seller/provider or AdCP-registry origin. SDKs apply the same bounded, redirect-free SSRF controls as schema_uri and verify canonicalization_sha256 before use.'), OmittedNotNull] = None
     canonicalization_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256 | None, Field(description='Digest of the exact canonicalization contract identified by canonicalization_id.'), OmittedNotNull] = None
 

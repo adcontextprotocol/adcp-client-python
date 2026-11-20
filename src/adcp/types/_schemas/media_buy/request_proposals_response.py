@@ -17,7 +17,7 @@ from adcp.types._base import (
 )
 from adcp.types._runtime import AtLeastOne, ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import StrMaxLen2000, StrMinLen1, StrMinLen16
+from adcp.types.constraints import StrMaxLen2000, StrMinLen1, StrMinLen16, UnpublishedDefault
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.canonical_product import CanonicalProduct
@@ -157,7 +157,7 @@ class RequestProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse)
     errors: Annotated[list[Error] | None, OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 class RequestProposalsResponseProposedCompleted(RequestProposalsResponse):
@@ -169,7 +169,7 @@ class RequestProposalsResponseProposedCompleted(RequestProposalsResponse):
         ForbiddenGroups((('reason',), ('suggestions',), ('purchase_continuation',), ('task_id',))),
     )
     outcome: Annotated[Literal[Outcome.PROPOSED], PinnedDefault]
-    status: Annotated[Literal['completed'] | None, OmittedNotNull] = None
+    status: Annotated[Literal['completed'] | None, OmittedNotNull, UnpublishedDefault] = None
     products: Annotated[list[CanonicalProduct], Field(min_length=1)]
     proposals: Annotated[list[ProposalsItem], Field(min_length=1)]
 
@@ -186,7 +186,7 @@ class RequestProposalsResponseProductsAvailableCompleted(RequestProposalsRespons
         Approximation(document='media-buy/request-proposals-response.json', pointer='#/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'purchase_continuation': {'properties': {'kind': {'const': 'listed_purchase'}}, 'required': ['kind']}}, 'required': ['purchase_continuation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
     )
     outcome: Annotated[Literal[Outcome.PRODUCTS_AVAILABLE], PinnedDefault]
-    status: Annotated[Literal['completed'] | None, OmittedNotNull] = None
+    status: Annotated[Literal['completed'] | None, OmittedNotNull, UnpublishedDefault] = None
     products: Annotated[list[CanonicalProduct], Field(min_length=1)]
     purchase_continuation: Annotated[PurchaseContinuationListedPurchaseAccount | PurchaseContinuationLegacyCreate, Field(deprecated=True, description='Deprecated AdCP 3.x projection instruction for purchasing products returned without a proposal. This is coordinator state, not a claim that the established seller implements a compact task. A native 3.2 seller MUST NOT emit it.')]
 
@@ -200,7 +200,7 @@ class RequestProposalsResponseRejectedCompleted(RequestProposalsResponse):
         ForbiddenGroups((('proposals',), ('products',), ('incomplete',), ('purchase_continuation',), ('task_id',))),
     )
     outcome: Annotated[Literal[Outcome.REJECTED], PinnedDefault]
-    status: Annotated[Literal['completed'] | None, OmittedNotNull] = None
+    status: Annotated[Literal['completed'] | None, OmittedNotNull, UnpublishedDefault] = None
     reason: StrMinLen1
 
 

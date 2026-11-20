@@ -7,6 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import OmittedNotNull, SchemaRef
 from adcp.types._runtime import PropertyCount, Rule
+from adcp.types.constraints import UnpublishedDefault
 
 from .postal_area_support import PostalAreaSupport
 
@@ -22,17 +23,17 @@ class PositivePostalAreaSupport(PostalAreaSupport):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         PropertyCount(minimum=1, maximum=None),
     )
-    us_zip: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    us_zip_plus_four: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    gb_outward: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    gb_full: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    ca_fsa: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    ca_full: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    de_plz: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    fr_code_postal: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    au_postcode: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    ch_plz: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
-    at_plz: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull] = None
+    us_zip: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    us_zip_plus_four: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    gb_outward: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    gb_full: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    ca_fsa: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    ca_full: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    de_plz: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    fr_code_postal: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    au_postcode: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    ch_plz: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
+    at_plz: Annotated[Literal[True] | None, Field(deprecated=True), OmittedNotNull, UnpublishedDefault] = None
 
 
 __all__ = ["PositivePostalAreaSupport"]

@@ -15,7 +15,7 @@ from adcp.types._base import (
 )
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import IntMin1, StrMaxLen2000, StrMinLen1
+from adcp.types.constraints import IntMin1, StrMaxLen2000, StrMinLen1, UnpublishedDefault
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.canonical_media_buy_action import CanonicalMediaBuyAction
@@ -70,7 +70,7 @@ class ControlApplied(ControlMediaBuyResponse):
     warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations about this completed control. The control was still applied exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 class ControlError(ControlMediaBuyResponse):
@@ -85,7 +85,7 @@ class ControlError(ControlMediaBuyResponse):
     errors: Annotated[list[Error], Field(min_length=1)]
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 class ControlSubmitted(ControlMediaBuyResponse):
@@ -102,7 +102,7 @@ class ControlSubmitted(ControlMediaBuyResponse):
     errors: Annotated[list[Error] | None, OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 ControlMediaBuyResponse._branch_models = (ControlApplied, ControlError, ControlSubmitted,)

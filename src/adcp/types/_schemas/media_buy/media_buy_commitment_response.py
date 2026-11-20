@@ -17,7 +17,7 @@ from adcp.types._base import (
 )
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import IntMin1, MediaBuyName, StrMaxLen2000, StrMinLen1
+from adcp.types.constraints import IntMin1, MediaBuyName, StrMaxLen2000, StrMinLen1, UnpublishedDefault
 
 from ..core.canonical_media_buy_action import CanonicalMediaBuyAction
 from ..core.canonical_proposal import CanonicalProposal
@@ -107,7 +107,7 @@ class CommittedMediaBuy(MediaBuyCommitmentResponse):
     warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations about this completed commitment. The MediaBuy was still created or amended exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 class CommitmentError(MediaBuyCommitmentResponse):
@@ -122,7 +122,7 @@ class CommitmentError(MediaBuyCommitmentResponse):
     errors: Annotated[list[Error], Field(min_length=1)]
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 class CommitmentSubmitted(MediaBuyCommitmentResponse):
@@ -139,7 +139,7 @@ class CommitmentSubmitted(MediaBuyCommitmentResponse):
     errors: Annotated[list[Error] | None, OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 MediaBuyCommitmentResponse._branch_models = (CommittedMediaBuy, CommitmentError, CommitmentSubmitted,)

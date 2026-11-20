@@ -73,6 +73,36 @@ this bundle:
   document's own validator rather than by a type table of this module's, so there is
   no second reading of draft-07 here to drift from the schema half's.
 
+**A PIN AT AN OPTIONAL PROPERTY PUBLISHES NO ``default``, AND THAT IS THIS ROW'S
+CONSEQUENCE RATHER THAN THE OBJECT ROW'S.**  The row emits ``Literal[v]`` and nothing
+else, which is right; what the row does not get to decide is the ``| None`` the field
+takes from ``required=False``, nor the ``= None`` the renderer writes beside it.  Both
+are correct -- a property outside ``required`` must be omittable from a constructor --
+but pydantic publishes a field's default into ``model_json_schema()``, so the position
+published a ``default`` the pin refuses:
+
+    ``{"const": true, "default": null, "type": "boolean"}``
+
+at ``media-buy/acceptance-policy-profile.json``'s ``scope.all_jurisdictions``, whose
+node is ``{"const": true, "type": "boolean"}`` and whose document states no ``default``
+keyword anywhere.  ``null`` is neither the pin nor of the stated ``type``, so the
+published keyword is nobody's statement -- and it is published to every consumer who
+generates from our schema.  Measured over the emitted tree: **139 optional pinned
+positions, every one of them carrying it**, against **827 required pinned positions
+carrying none**.
+
+The repair is a ROUTE SPLIT and it is the publication surface alone:
+``codegen.render.UNPUBLISHED_DEFAULT`` is a marker the field takes after its own
+``Field(...)`` which drops the keyword from the published subschema, the Python ``=
+None`` is untouched, and neither validation nor the dump moves -- both already refuse
+and omit the ``null``, through ``adcp.types._base.OmittedNotNull``.  **It is NOT
+``adcp-client-python-rgra``'s case**: that row permits ``default = THE CONST`` on a
+pinned REQUIRED property because the pin is the only value the node admits, so the
+accepted set over documents does not move.  Here the published default is ``null``
+where the pin is ``true``, which no reading of the node produces.
+``tests_emit/test_a_pin_publishes_no_default.py`` is the gate, stated over every pinned
+position and not over the witness.
+
 **KNOWN CEILING**, named rather than coded against because this bundle does not
 reach it: a node whose ``type`` word is a SUPERTYPE of the value's own -- the only
 such pair left once ``float`` is refused is ``{"type": "number", "const": 3}`` --

@@ -8,7 +8,7 @@ from pydantic import AfterValidator, ConfigDict, Field, NonNegativeFloat, Strict
 from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, OmittedWhenNone, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, NotValue, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import StrMaxLen500
+from adcp.types.constraints import StrMaxLen500, UnpublishedDefault
 
 from ..core.bidding_policy import BiddingPolicy
 from ..core.catalog import Catalog
@@ -48,7 +48,7 @@ class PackageUpdate(AdCPBaseModel):
     start_time: Annotated[Annotated[WireDatetime, AfterValidator(NotValue(('asap',)))] | None, Field(description="Updated flight start date/time for this package in ISO 8601 format. Must fall within the media buy's date range."), OmittedNotNull] = None
     end_time: Annotated[WireDatetime | None, Field(description="Updated flight end date/time for this package in ISO 8601 format. Must fall within the media buy's date range."), OmittedNotNull] = None
     paused: Annotated[StrictBool | None, Field(description='Pause/resume specific package (true = paused, false = active)'), OmittedNotNull] = None
-    canceled: Annotated[Literal[True] | None, Field(description='Cancel this specific package. Cancellation is irreversible — canceled packages stop delivery and cannot be reactivated. When true, package cancellation takes precedence over sibling fields on this package: the seller applies only canceled and cancellation_reason for this package and SHOULD return a structured warning naming ignored sibling fields. Root fields and other package updates still participate in the same atomic update when root canceled is absent. Sellers MAY reject with NOT_CANCELLABLE.'), OmittedNotNull] = None
+    canceled: Annotated[Literal[True] | None, Field(description='Cancel this specific package. Cancellation is irreversible — canceled packages stop delivery and cannot be reactivated. When true, package cancellation takes precedence over sibling fields on this package: the seller applies only canceled and cancellation_reason for this package and SHOULD return a structured warning naming ignored sibling fields. Root fields and other package updates still participate in the same atomic update when root canceled is absent. Sellers MAY reject with NOT_CANCELLABLE.'), OmittedNotNull, UnpublishedDefault] = None
     cancellation_reason: Annotated[StrMaxLen500 | None, Field(description='Reason for canceling this package.'), OmittedNotNull] = None
     catalogs: Annotated[list[Catalog] | None, Field(description='Replace the catalogs this package promotes. Uses replacement semantics — the provided array replaces the current list. Omit to leave catalogs unchanged.', min_length=1), OmittedNotNull] = None
     optimization_goals: Annotated[list[OptimizationGoal] | None, Field(description='Replace all optimization goals for this package. Uses replacement semantics — omit to leave goals unchanged.', min_length=1), OmittedNotNull] = None

@@ -7,6 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, PropertyCount, RequiredGroups, Rule, UniqueItems
+from adcp.types.constraints import UnpublishedDefault
 
 from ..enums.browser_family import BrowserFamily
 from ..enums.daypart_timezone_mode import DaypartTimezoneMode
@@ -46,9 +47,9 @@ class TargetingOverlayRequirementsGeoProximity(AdCPBaseModel):
         RequiredGroups((('radius',), ('travel_time',), ('geometry',), ('transport_modes',)), 'anyOf'),
         UniqueItems('transport_modes'),
     )
-    radius: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    travel_time: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    geometry: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
+    radius: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    travel_time: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    geometry: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
     transport_modes: Annotated[list[TransportMode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
 
 
@@ -125,8 +126,8 @@ class TargetingOverlayRequirements(AdCPBaseModel):
         PropertyCount(minimum=1, maximum=None),
         ForbiddenGroups((('frequency_cap', 'frequency_cap_support'),)),
     )
-    geo_countries: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    geo_countries_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
+    geo_countries: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    geo_countries_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
     geo_regions: Annotated[TargetingOverlayRequirementsRequired | GeographicRegionRequirement | None, OmittedNotNull] = None
     geo_regions_exclude: Annotated[TargetingOverlayRequirementsRequired | GeographicRegionRequirement | None, OmittedNotNull] = None
     geo_metros: Annotated[MetroRequirement | None, OmittedNotNull] = None
@@ -137,26 +138,26 @@ class TargetingOverlayRequirements(AdCPBaseModel):
     geo_postal_areas_exclude: Annotated[TargetingOverlayRequirementsRequired | PositivePostalAreaSupport | None, OmittedNotNull] = None
     geo_proximity: Annotated[TargetingOverlayRequirementsRequired | TargetingOverlayRequirementsGeoProximity | None, OmittedNotNull] = None
     daypart_targets: Annotated[DaypartRequirement | None, OmittedNotNull] = None
-    audience_include: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    audience_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    signal_targeting_groups: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
+    audience_include: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    audience_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    signal_targeting_groups: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
     demographics: Annotated[TargetingOverlayRequirementsRequired | TargetingOverlayRequirementsDemographicsAge | None, OmittedNotNull] = None
-    frequency_cap: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
+    frequency_cap: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
     frequency_cap_support: Annotated[FrequencyCapRequirements | None, Field(description='Minimum structured package-cap support. Matches a broad legacy frequency_cap: true or a containing frequency_cap_support object. Mutually exclusive with a frequency_cap: true requirement, which would exclude every constrained product.'), OmittedNotNull] = None
-    property_list: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    property_list_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    collection_list: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    collection_list_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    placement_selection: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    age_restriction: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    device_platform: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    device_platform_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    device_type: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    device_type_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
+    property_list: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    property_list_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    collection_list: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    collection_list_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    placement_selection: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    age_restriction: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    device_platform: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    device_platform_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    device_type: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    device_type_exclude: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
     browser: Annotated[BrowserRequirement | None, OmittedNotNull] = None
     browser_exclude: Annotated[BrowserRequirement | None, OmittedNotNull] = None
-    store_catchments: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
-    language: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull] = None
+    store_catchments: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
+    language: Annotated[TargetingOverlayRequirementsRequired | None, OmittedNotNull, UnpublishedDefault] = None
     keyword_targets: Annotated[KeywordRequirement | None, OmittedNotNull] = None
     negative_keywords: Annotated[KeywordRequirement | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
