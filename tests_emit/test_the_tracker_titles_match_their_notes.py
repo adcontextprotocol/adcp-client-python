@@ -151,18 +151,6 @@ DECLARED: dict[str, tuple[str, str]] = {
         "UNDECIDABLE",
         "THE PROBE'S 2,626-ROW NODE-KEYED MAP MUST BECOME ALIAS STATEMENTS: 1,696 res",
     ),
-    "adcp-client-python-rqjo": (
-        "RE-PIN",
-        "FOUR OF UPSTREAM'S HAND-WRITTEN BEHAVIOUR MODULES HAVE THEIR PATH SERVED BY ",
-    ),
-    "adcp-client-python-vapu": (
-        "UNDECIDABLE",
-        "_adapter.py HAS DRIFTED FROM ITS OWN GENERATOR: a fresh run moves ~60 rows n",
-    ),
-    "adcp-client-python-w5yx": (
-        "UNDECIDABLE",
-        "THE 554 DIFFERENCE CLASSES ARE THE RULINGS THE DROP-IN NEEDS, and 738 mechan",
-    ),
 }
 
 SKIP = frozenset({"adcp-client-python-82m.42"})
