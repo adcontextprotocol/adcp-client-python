@@ -55,9 +55,9 @@ about their titles.
 Writing a marker into nine of them does not fix that, for two reasons this file already
 decided:
 
-* :func:`_own_words` stops at the first relationship section, so a marker in a COMMENT is
-  invisible -- deliberately, because a comment that quotes a marker is not the row declaring
-  one;
+* :func:`_own_words` keeps DESCRIPTION and NOTES and cuts every other section, so a marker in
+  a COMMENT is invisible -- deliberately, because a comment that quotes a marker is not the
+  row declaring one;
 * and `STANDS` is not in :data:`MOVED` at all. It AGREES with the title it sits under, which
   is the whole reason it is excluded.
 
@@ -152,6 +152,18 @@ exactly four verdicts, and all four are this defect:
 COMMENTS are out of scope for the same reason: a comment that QUOTES a marker to explain it
 is not the row declaring one. :func:`_own_words` is the scope, and the gate reads the two
 sections a row states itself in.
+
+**THE SAME DEFECT CAME BACK THROUGH A SECTION NOBODY ENUMERATED.** The fix above was a
+DENYLIST of sections to skip, and `bd` also prints `RELATED` for the two-way link. Measured
+2026-11-21: `6ry8`, `ahbe` and `x7d1` were each reported as relying on
+`tests/test_type_guards.py`, which none of them mentions -- all three link to `rlju`, whose
+re-titled headline says that file is gone, and the gate read it out of their RELATED section.
+My own re-title is what made it visible.
+
+A denylist of sections has to be complete and `bd` decides the list, so the rule is now an
+ALLOWLIST: keep DESCRIPTION and NOTES, cut at every other column-0 header.
+:data:`_A_SECTION_HEADER` and :data:`_ITS_OWN_SECTIONS` are that, and a twelfth section name
+costs nothing.
 
 **AND THERE IS A FIFTH CASE THIS GATE CANNOT FIX IN ITSELF: A ROW ABOUT THE TRACKER.** The
 findings row for this work, `adcp-client-python-so8k`, was first written with twelve of the
@@ -289,10 +301,26 @@ _DECLARED: tuple[tuple[re.Pattern[str], str], ...] = (
 #: one of these sections prints a related row's TITLE, and COMMENTS quote other rows and
 #: quote markers to explain them, so a marker found past here belongs to somebody else.
 #: Four of the 62 declared rows were convicted of exactly that; the docstring names them.
-_PAST_ITS_OWN_WORDS = re.compile(
-    r"^(PARENT|CHILDREN|BLOCKS|BLOCKED BY|DEPENDS ON|DISCOVERED|DISCOVERED FROM|COMMENTS)$",
-    re.MULTILINE,
-)
+#: **AN ALLOWLIST, BECAUSE THE DENYLIST LEAKED.** This was a named tuple of the sections to
+#: skip -- PARENT, CHILDREN, BLOCKS, DEPENDS ON, DISCOVERED, DISCOVERED FROM, COMMENTS -- and
+#: it missed one. `bd show` prints a `RELATED` section for the two-way `↔` link, and 15 open
+#: rows have one. Measured on 2026-11-21: `adcp-client-python-6ry8`, `ahbe` and `x7d1` were
+#: each reported as relying on `tests/test_type_guards.py`, a path none of them mentions.
+#: All three link to `rlju`, whose title says that file "is gone" -- so the gate read `rlju`'s
+#: title out of their RELATED section and filed it against them.
+#:
+#: That is the SAME defect the docstring records for `82m`, arriving through a section nobody
+#: enumerated, and my own re-title of `rlju` is what made it visible. A denylist of sections
+#: is wrong in kind: it has to be complete, and `bd` decides the list. So the rule inverts --
+#: the gate keeps the two sections a row states ITSELF in and cuts at every other header.
+#:
+#: The eleven headers `bd` prints across 242 open rows: DESCRIPTION 242, NOTES 146, COMMENTS
+#: 87, PARENT 46, DISCOVERED FROM 24, RELATED 15, DEPENDS ON 12, BLOCKS 9, DISCOVERED 5,
+#: ACCEPTANCE CRITERIA 3, CHILDREN 3. A twelfth costs nothing now.
+_A_SECTION_HEADER = re.compile(r"^([A-Z][A-Z /]*[A-Z])$", re.MULTILINE)
+
+#: The only two sections that are the row speaking about itself.
+_ITS_OWN_SECTIONS = ("DESCRIPTION", "NOTES")
 
 #: The headline a re-pinning note quotes back, which is the row's own statement of what its
 #: title USED to say. `The claim as written: <headline>. Method and the whole band's figures:
@@ -371,6 +399,38 @@ _SAYS_IT_IS_ABSENT = re.compile(
 #: same sentence, and `bd` reflows at 76 columns, so two lines each way is the window.
 _NEARBY = 160
 
+#: **A REPOSITORY-WIDE RENAME IS A MOVE, NOT A LOSS, and the twin rule has to know each one.**
+#: This repository renamed *arm* to *branch* through its own names, so
+#: `tests/test_legacy_surface_names_every_arm.py` became
+#: `tests/test_legacy_surface_names_every_branch.py` -- same directory, one word different.
+#: Without this pair the gate filed that rename as an unrecoverable loss at
+#: `adcp-client-python-aece` and `hh8d`, which is the exact confusion `CLAUDE.md` warns about:
+#: SUBJECT-GONE-COUNT-STALE means re-pin, a real loss means something else, "and those look
+#: identical in a count and opposite in consequence".
+#:
+#: **MEASURED, and `arm -> branch` is the only pair this repository needs.** I tested
+#: `arm -> branch` and `arms -> branches` against every unexplained path the tracker names,
+#: over the row's own directory plus `tests/`, `tests_emit/`, `src/adcp/types/`, `codegen/`
+#: and `survey/`. One twin exists, the one above. Nothing else resolves, so nothing else is
+#: added -- a speculative substitution would be a rule with no witness.
+#:
+#: **IT APPLIES TO PATHS AND NOTHING ELSE.** `CLAUDE.md` records what a blind sweep of this
+#: word costs: 476 pairs, through an always-false `len(branches) != len(branches)`. *arm* is
+#: still a document's own property name in places, so this substitution is confined to a
+#: FILENAME and never reaches a schema key or an identifier.
+#:
+#: The boundary is `(?<![a-z])arm(?![a-z])` and not `\barm\b`, because `\b` does not fire
+#: between `_` and `arm` -- my first measurement reported "no twin" for the one path that has
+#: one, for exactly that reason. It leaves `warm`, `alarm` and `armature` alone.
+_RENAMED_WORDS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"(?<![a-z])arm(?![a-z])"), "branch"),
+    (re.compile(r"(?<![a-z])arms(?![a-z])"), "branches"),
+)
+
+#: Where to look for a renamed twin: the path's own directory first, then the directories this
+#: repository has actually moved test helpers between.
+_TWIN_DIRS = ("", "tests_emit/", "tests/")
+
 
 def _bd(*args: str) -> str:
     done = subprocess.run(["bd", *args], capture_output=True, text=True, check=False)
@@ -420,9 +480,19 @@ def _the_open_tracker() -> dict[str, str]:
 
 
 def _own_words(text: str) -> str:
-    """Return the row's DESCRIPTION and NOTES, and nothing another row wrote."""
-    _, _, body = text.partition("DESCRIPTION")
-    return _PAST_ITS_OWN_WORDS.split(body)[0]
+    """Return the row's DESCRIPTION and NOTES, and nothing another row wrote.
+
+    Keyed on :data:`_ITS_OWN_SECTIONS` rather than on a list of sections to skip, because the
+    skip list missed `RELATED` and convicted three rows of a related row's title.
+    """
+    parts = _A_SECTION_HEADER.split(text)
+    # `re.split` with one group gives [before, header, body, header, body, ...], so the
+    # headers are the odd indices and each body is the element after its own header.
+    return "\n".join(
+        parts[i + 1]
+        for i in range(1, len(parts), 2)
+        if parts[i] in _ITS_OWN_SECTIONS and i + 1 < len(parts)
+    )
 
 
 def _states_the_quoted_claim(title: str, own: str) -> bool | None:
@@ -532,28 +602,60 @@ def _stale_paths(own: str) -> tuple[list[str], list[str]]:
         at = flat.find(named)
         if _SAYS_IT_IS_ABSENT.search(flat[max(0, at - _NEARBY) : at + len(named) + _NEARBY]):
             continue
-        twin = "tests_emit/" + named[len("tests/") :] if named.startswith("tests/") else ""
-        (moved if twin and (twin in tracked or (ROOT / twin).exists()) else gone).append(named)
+        (moved if _twin_of(named, tracked) else gone).append(named)
     return moved, gone
 
 
+def _twin_of(named: str, tracked: frozenset[str]) -> str:
+    """The path this one became, or the empty string if nothing derives it.
+
+    Two moves this repository has actually made: `tests/` to `tests_emit/`, and the word
+    *arm* to *branch* inside a filename. Both are derivable, so a row naming the old spelling
+    owes a sweep rather than a reading.
+    """
+    folder, _, stem = named.rpartition("/")
+    spellings = {stem}
+    for pattern, word in _RENAMED_WORDS:
+        spellings |= {pattern.sub(word, spelling) for spelling in spellings}
+    spellings.discard(stem)
+
+    candidates = []
+    if named.startswith("tests/"):
+        candidates.append("tests_emit/" + named[len("tests/") :])
+    for spelling in sorted(spellings):
+        candidates += [
+            (folder + "/" if folder and prefix == "" else prefix) + spelling
+            for prefix in _TWIN_DIRS
+        ]
+    return next((c for c in candidates if c != named and (c in tracked or (ROOT / c).exists())), "")
+
+
 #: **THE RENAME, AS ONE CAUSE WITH MANY WITNESSES.** 67 open rows name a `tests/` path whose
-#: `tests_emit/` twin exists. An enumerated list of 71 would be a
+#: `tests_emit/` twin exists, or a twin under the *arm* to *branch* rename. 67 -> 68 on
+#: 2026-11-21: `tests/test_legacy_surface_names_every_arm.py` moved OUT of the loss column
+#: and into this one, so the bound rises by one while the two columns together fall from 83
+#: to 83 -- same sum, one row reclassified. That is the only direction this bound may rise.
+#:
+#: An enumerated list of these would be a
 #: second backlog rather than a ratchet (the `emit-suite` target's own comment makes that
 #: argument about its 493), so the bound is a COUNT and the failure message names the rows.
 #: It may only come down, and it comes down in one sweep rather than row by row.
-RENAME_WITNESSES = 67
+RENAME_WITNESSES = 68
 
 #: **A PATH THE TREE LOST, where no twin is derivable AND the row does not say so.** 16 open
-#: rows, down from 25 once :data:`_SAYS_IT_IS_ABSENT` excuses the rows that report the
-#: absence themselves. All 16 carry one of the four verdicts as of 2026-11-21:
-#: `0hp7`, `0jxz`, `32yh`, `5l3g`, `82m.49`, `8cz3`, `9gl9`, `9q9`, `aece`, `ehx2`, `hh8d`,
-#: `kunj`, `q5g`, `qma6`, `ug82`, `xvk3`. Paths
+#: rows, measured 2026-11-21 and down from the 25 a trunk run reported. The 10 that came off
+#: were instrument and not repair: :data:`_SAYS_IT_IS_ABSENT` excuses the rows that report
+#: the absence themselves (`tn8v` among them, on its own words "written and held" -- NOT
+#: because a running lane is about to create the file); the RELATED allowlist clears `6ry8`,
+#: `ahbe` and `x7d1`, which were convicted of `rlju`'s title; and the *arm* twin clears
+#: `aece` outright and one of `hh8d`'s two paths. All 15 carry one of the four verdicts:
+#: `0hp7`, `0jxz`, `32yh`, `5l3g`, `82m.49`, `8cz3`, `9gl9`, `9q9`, `ehx2`, `hh8d`, `kunj`,
+#: `q5g`, `qma6`, `ug82`, `xvk3`. Paths
 #: -- `codegen/context.py`, `codegen/screen.py`, `src/adcp/types/_eager.py`,
 #: `src/adcp/types/_forward_compat.py`, `scripts/post_generate_fixes.py`,
 #: `survey/dropin_blocking.py` and the rest. This half is the expensive one: the row's METHOD
 #: is unreproducible, so a lane cannot re-measure it even knowing it should.
-UNRESOLVABLE_ROWS = 16
+UNRESOLVABLE_ROWS = 15
 
 
 @pytest.mark.slow
@@ -717,6 +819,61 @@ def test_a_path_split_separates_the_rename_from_a_real_loss_and_drops_bd_s_own_d
     )
     assert excused_moved == [], excused_moved
     assert excused_gone == [], excused_gone
+
+
+def test_a_related_rows_title_is_not_this_rows_words() -> None:
+    """Hold the section ALLOWLIST at the shape that defeated the denylist.
+
+    The skip list named seven sections and `bd` prints eleven. `RELATED` was missing, so
+    `6ry8`, `ahbe` and `x7d1` were each reported as relying on `tests/test_type_guards.py` --
+    a path none of them mentions, read out of `rlju`'s title under their RELATED section.
+    The allowlist cannot acquire that hole, because a new section name is skipped by default.
+    """
+    shown = (
+        "○ adcp-client-python-6ry8 · a title with no path in it   [P1 · OPEN]\n"
+        "DESCRIPTION\n  this row names no file.\n"
+        "NOTES\n  RE-MEASURED 2026-11-21 at 2f7cbf126 -- STANDS.\n"
+        "RELATED\n"
+        "  ↔ ○ adcp-client-python-rlju: only tests/test_type_guards.py is gone, deleted at"
+        " 172014326\n"
+        "ACCEPTANCE CRITERIA\n  a section invented after this clause was written.\n"
+        "COMMENTS\n  Superseded by rebuild-plan.md §1.\n"
+    )
+    own = _own_words(shown)
+    assert "this row names no file." in own, "the row's DESCRIPTION was cut away"
+    assert "STANDS" in own, "the row's NOTES were cut away"
+    assert "test_type_guards" not in own, "a RELATED row's title reached this row's words"
+    assert "invented after" not in own, "an unknown section defaulted to included"
+    assert "Superseded by" not in own, "a COMMENT reached this row's words"
+
+
+def test_a_repository_wide_rename_is_a_move_and_not_a_loss() -> None:
+    """Hold the `arm` to `branch` twin, and hold its boundary.
+
+    `tests/test_legacy_surface_names_every_arm.py` became
+    `tests/test_legacy_surface_names_every_branch.py`. Without the pair the gate filed a
+    rename as an unrecoverable loss at `aece` and `hh8d` -- re-pin and real-loss confused,
+    which `CLAUDE.md` says look identical in a count and opposite in consequence.
+
+    The boundary matters as much as the pair. `CLAUDE.md` records that a blind sweep of this
+    word cost 476 pairs, and *arm* is still a document's own property name, so the
+    substitution reaches a FILENAME and never a schema key. `(?<![a-z])arm(?![a-z])` is what
+    makes `warm` and `armature` safe, where `\\barm\\b` would not even fire after an
+    underscore.
+    """
+    tracked = _tracked()
+    assert _twin_of("tests/test_legacy_surface_names_every_arm.py", tracked) == (
+        "tests/test_legacy_surface_names_every_branch.py"
+    ), "the arm/branch twin is not derived"
+    assert _twin_of("tests/test_emit.py", tracked) == "tests_emit/test_emit.py", (
+        "the directory twin regressed"
+    )
+    assert _twin_of("codegen/screen.py", tracked) == "", "a path with no twin grew one"
+
+    for safe in ("warm", "alarm", "armature", "armed"):
+        assert all(pattern.sub(word, safe) == safe for pattern, word in _RENAMED_WORDS), (
+            f"the substitution rewrote {safe!r}"
+        )
 
 
 def test_a_batched_show_gives_each_row_its_own_block() -> None:
