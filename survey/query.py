@@ -880,7 +880,61 @@ def restating_positions(
     return out
 
 
+def union_with_branches(document: str, pointer: str, node: Mapping[str, Any]) -> Any:
+    """A node stating a `oneOf` or `anyOf` with two or more branches.
+
+    `adcp-client-python-ycfa` asks how many such nodes have no class of ours at the union's
+    own pointer, which is the question `query` answers for every predicate: the row reads
+    `node_has_no_class`, and the branch classes under it are a separate reading.
+
+    Measured at trunk over the published form, restricted to the unions whose own branch
+    pointers carry two or more classes: 176 union pointers, of which 139 carry a class at
+    the union pointer and **37 carry nothing**, 18 of those 37 under a `discriminator`. The
+    row's 48 is that 37, and 176 is its 179.
+    """
+    for word in ("oneOf", "anyOf"):
+        held = node.get(word)
+        if isinstance(held, list) and len(held) >= 2:
+            return {
+                "combinator": word,
+                "branches": len(held),
+                "discriminator": bool(node.get("discriminator")),
+            }
+    return False
+
+
+def inside_a_rule_region(document: str, pointer: str, node: Mapping[str, Any]) -> Any:
+    """A node under an `if`, `then`, `else` or `not`, at any depth.
+
+    §3a states that a RULE position mints no type, so a node inside an `if`, `then`, `else`
+    or `not` is not a stating position of any layer. A screen that reads a node's OWN
+    position misses the descendants: a node at `#/oneOf/1/not/anyOf/1` sits inside a `not`
+    and its own position is BRANCH. The facts record the rule keywords in the pointer and
+    the depth below the deepest one, so the one-step reading and the whole-path reading are
+    separable in the output.
+
+    **THIS DOES NOT ANSWER `adcp-client-python-q5g`, AND THAT IS MEASURED.** The row's unit
+    is §3a's pending-set entries, of which 26 are bare over 88 positions; this predicate
+    selects 33,103 rows over 6,776 subjects, because every node under a rule qualifies
+    whether or not any layer groups it. Read q5g's figure off `tests_emit/judgment.py`
+    through `judged(catalogue.Admitted(BUNDLE), emit.standing_order(BUNDLE))`, which is what
+    `tests_emit/test_judgment_table.py` ratchets. Use this predicate for the region, not for
+    the row.
+    """
+    parts = pointer.split("/")
+    rules = [seg for seg in parts if seg in ("if", "then", "else", "not")]
+    if not rules:
+        return False
+    deepest = max(i for i, seg in enumerate(parts) if seg in ("if", "then", "else", "not"))
+    return {
+        "rule_keywords": ", ".join(rules),
+        "depth_below_rule": len(parts) - 1 - deepest,
+    }
+
+
 PREDICATES: dict[str, Callable[..., Any]] = {
+    "union_with_branches": union_with_branches,
+    "inside_a_rule_region": inside_a_rule_region,
     "enum_admits_more_than_one": enum_admits_more_than_one,
     "const_on_an_optional_property": const_on_an_optional_property,
     "discriminator_beside_a_combinator": discriminator_beside_a_combinator,

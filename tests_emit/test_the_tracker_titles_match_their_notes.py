@@ -151,10 +151,6 @@ DECLARED: dict[str, tuple[str, str]] = {
         "UNDECIDABLE",
         "BUNDLE 3.3's RESIDUE once the loop is gone: 5 primary refusals over 5 keywor",
     ),
-    "adcp-client-python-q5g": (
-        "RETRACTED",
-        "[bug] §3a's RULE screen is read ONE STEP deep, so 26 structures over 88 posi",
-    ),
     "adcp-client-python-qma6": (
         "UNDECIDABLE",
         "THE PROBE'S 2,626-ROW NODE-KEYED MAP MUST BECOME ALIAS STATEMENTS: 1,696 res",
@@ -175,10 +171,6 @@ DECLARED: dict[str, tuple[str, str]] = {
         "RE-PIN",
         "FOUR OF UPSTREAM'S HAND-WRITTEN BEHAVIOUR MODULES HAVE THEIR PATH SERVED BY ",
     ),
-    "adcp-client-python-t7va": (
-        "SUPERSEDED",
-        "Four duplicate class names come from a restated document, and the census osc",
-    ),
     "adcp-client-python-vapu": (
         "UNDECIDABLE",
         "_adapter.py HAS DRIFTED FROM ITS OWN GENERATOR: a fresh run moves ~60 rows n",
@@ -186,18 +178,6 @@ DECLARED: dict[str, tuple[str, str]] = {
     "adcp-client-python-w5yx": (
         "UNDECIDABLE",
         "THE 554 DIFFERENCE CLASSES ARE THE RULINGS THE DROP-IN NEEDS, and 738 mechan",
-    ),
-    "adcp-client-python-xr0m": (
-        "RE-PIN",
-        "ONLY TWO OF THE FOUR BUNDLES ARE UPSTREAM'S: 3.2 and 3.3 are fork builds, so",
-    ),
-    "adcp-client-python-ycfa": (
-        "RE-PIN",
-        "[BUG] 48 union pointers emit branch classes and NOTHING at the union's own p",
-    ),
-    "adcp-client-python-z2v7": (
-        "RE-PIN",
-        "[BUG] Three shipped sites and two tests assert that a document ADMITS a valu",
     ),
 }
 
