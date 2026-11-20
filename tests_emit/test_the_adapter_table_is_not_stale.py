@@ -294,6 +294,40 @@ def test_every_non_bound_verdict_is_accounted() -> None:
 #: file was last written is a re-join nobody re-checked the declarations against.
 DERIVED_FROM = ("survey/adapter-surface-9.6.1.tsv",)
 
+#: **EVERY ARTEFACT DERIVED FROM THE SURFACE, AND WHAT EACH DERIVES FROM.** The clause below
+#: watched the declarations alone, and that was too narrow: sanitise's re-join at `385eddae3`
+#: rewrote `_generated.py` and `guards.py` and broke eight clauses across four files reading
+#: OTHER derived artefacts -- the public-API snapshot, the refusal table, the name-routing
+#: table and the migration symbol map. None of them is the declarations, so the narrow clause
+#: stayed green through all eight.
+#:
+#: Measured 2026-11-22, and the snapshot is the worst of them: it was last written on
+#: 2026-11-07 and the symbol map on 2026-10-06, against a surface rewritten on 2026-11-20. So
+#: both are read by clauses that redden only when somebody runs the SDK suite.
+DERIVED: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "tests/fixtures/public_api_declarations.json",
+        ("survey/adapter-surface-9.6.1.tsv", "src/adcp/types/_generated.py"),
+    ),
+    (
+        "tests/fixtures/public_api_snapshot.json",
+        ("src/adcp/types/_generated.py", "src/adcp/types/_adapter.py"),
+    ),
+    ("src/adcp/migrate/v3_to_v4.py", ("src/adcp/types/__init__.py",)),
+)
+
+#: How far behind each artefact may fall, counted in commits that touched its inputs.
+#: **A RATCHET THAT MAY ONLY FALL.** Two are non-zero because neither artefact is this lane's
+#: to repair: the snapshot may NOT be regenerated -- the owner, 2026-11-19, ruled it a CHECK
+#: and never an input, so refreshing it to match the tree destroys the only thing that detects
+#: a vanished name -- and `src/adcp/migrate/` belongs to another lane. A bound of 0 there
+#: would be a red naming work nobody here may do, and a gate like that gets ignored.
+BEHIND: dict[str, int] = {
+    "tests/fixtures/public_api_declarations.json": 0,
+    "tests/fixtures/public_api_snapshot.json": 40,
+    "src/adcp/migrate/v3_to_v4.py": 120,
+}
+
 #: The file that excuses a published name for not resolving. Read by
 #: `tests/test_public_api_accountability.py` through `scripts/public_api_accountability.py`.
 DECLARATIONS = ROOT / "tests" / "fixtures" / "public_api_declarations.json"
@@ -338,4 +372,49 @@ def test_the_declarations_are_not_older_than_the_table_they_derive_from() -> Non
         "resolve again, and a declaration kept past its name reads as a live decision. Run "
         "tests/test_public_api_accountability.py and delete what no longer has a subject:\n"
         + "\n".join(f"  {c[:9]}" for c in since[:20])
+    )
+
+
+def _last_write(path: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--", path],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+
+
+def test_no_derived_artefact_is_older_than_what_it_derives_from() -> None:
+    """The clause above, generalised past the declarations.
+
+    **A SNAPSHOT OF PUBLIC NAMES CAN GO STALE WITH NOTHING REDDENING** until somebody runs
+    the SDK suite, and that is the gap the eight downstream failures came through. The
+    declarations clause caught its own file and stayed green for the snapshot, the refusal
+    table, the routing table and the symbol map.
+
+    Each bound is a ratchet that may only fall. Where it is non-zero the artefact is already
+    behind and is not this lane's to repair, which the :data:`BEHIND` comment names per entry.
+    """
+    behind = {}
+    for derived, inputs in DERIVED:
+        written = _last_write(derived)
+        if not written:
+            continue
+        since = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-list", f"{written}..HEAD", "--", *inputs],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout.split()
+        allowed = BEHIND.get(derived, 0)
+        if len(since) > allowed:
+            behind[derived] = (len(since), allowed, since[0] if since else "")
+    assert not behind, (
+        "a derived artefact has fallen further behind its inputs than its bound allows. "
+        "Re-derive it, or understand the names one by one -- never refresh a snapshot to "
+        "match the tree, which destroys the only thing that can detect a vanished name:\n"
+        + "\n".join(
+            f"  {name}: {count} commit(s) behind, bound {allowed}, newest {newest[:9]}"
+            for name, (count, allowed, newest) in sorted(behind.items())
+        )
     )
