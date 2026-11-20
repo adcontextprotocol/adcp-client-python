@@ -293,10 +293,6 @@ DECLARED: dict[str, tuple[str, str]] = {
         "RE-PIN",
         "FOUR OF UPSTREAM'S HAND-WRITTEN BEHAVIOUR MODULES HAVE THEIR PATH SERVED BY ",
     ),
-    "adcp-client-python-s8z2": (
-        "UNDECIDABLE",
-        "pytest tests_emit collection fails INTERMITTENTLY on a dirty src tree, not s",
-    ),
     "adcp-client-python-t7va": (
         "SUPERSEDED",
         "Four duplicate class names come from a restated document, and the census osc",
@@ -305,17 +301,9 @@ DECLARED: dict[str, tuple[str, str]] = {
         "UNDECIDABLE",
         "_adapter.py HAS DRIFTED FROM ITS OWN GENERATOR: a fresh run moves ~60 rows n",
     ),
-    "adcp-client-python-w4gx": (
-        "RE-PIN",
-        "test_a_presence_rule_beside_a_conjoined_type_hangs_on_the_types_own_annotati",
-    ),
     "adcp-client-python-w5yx": (
         "UNDECIDABLE",
         "THE 554 DIFFERENCE CLASSES ARE THE RULINGS THE DROP-IN NEEDS, and 738 mechan",
-    ),
-    "adcp-client-python-wprv": (
-        "RE-PIN",
-        "[BUG] CARRIED REDS FROM f4cb0582f, filed and not narrowed: 3 in test_dump_ex",
     ),
     "adcp-client-python-xr0m": (
         "RE-PIN",
@@ -325,17 +313,9 @@ DECLARED: dict[str, tuple[str, str]] = {
         "RE-PIN",
         "[BUG] 48 union pointers emit branch classes and NOTHING at the union's own p",
     ),
-    "adcp-client-python-yk1a": (
-        "RE-PIN",
-        "[BUG] 3 CARRIED REDS in tests/test_enum.py at 22a3afe6b, and 'the committed ",
-    ),
     "adcp-client-python-z2v7": (
         "RE-PIN",
         "[BUG] Three shipped sites and two tests assert that a document ADMITS a valu",
-    ),
-    "adcp-client-python-zgoh": (
-        "RE-PIN",
-        "tests/test_prose_resolves.py is RED at trunk on 3 nodes: the flat namespace'",
     ),
 }
 
