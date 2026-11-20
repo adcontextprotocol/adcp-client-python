@@ -248,7 +248,9 @@ def owes_a_class(node: Mapping[str, Any], position: Any) -> bool:
 
 
 def nodes(
-    bundle_dir: pathlib.Path = BUNDLE, only: Mapping[str, Any] | None = None
+    bundle_dir: pathlib.Path = BUNDLE,
+    only: Mapping[str, Any] | None = None,
+    form: str = "record",
 ) -> Iterator[tuple[str, str, dict[str, Any], Any]]:
     """``(document, pointer, node)`` for every node of every stating document.
 
@@ -264,7 +266,19 @@ def nodes(
     bundle_dir = patch.for_build(bundle_dir)
     known = set(documents(bundle_dir))
     for document in sorted(known if only is None else (d for d in known if d in only)):
-        record = bundle.record(bundle_dir, document, known)
+        if form == "published":
+            #: **THE PUBLISHED TEXT, WHICH IS A DIFFERENT QUESTION FROM THE RECORD.**
+            #: `bundle.record` inlines a REMOTE reference and leaves a LOCAL one, so one
+            #: subject reads differently at a document root (a `$ref` into `definitions`)
+            #: and at a nested position (the target, expanded). A question about what the
+            #: BUNDLE states asks the published file; a question about what the COMPILER
+            #: walks asks the record. Measured on
+            #: `core/performance-feedback.json#/properties/metric`: the two forms are not
+            #: equal to the restated document in the record form and are equal in the
+            #: published form, so the form decides the answer and the caller names it.
+            record = json.loads((bundle_dir / document).read_text())
+        else:
+            record = bundle.record(bundle_dir, document, known)
         if not isinstance(record, dict):
             continue
         for pointer, node, position in bundle.nodes_at(record):
@@ -473,6 +487,7 @@ def query(
     surface: Surface = Surface.DOCUMENT,
     resolve: Resolve = Resolve.NODE,
     index: Mapping[tuple[str, str], list[type]] | None = None,
+    form: str = "record",
 ) -> list[Row]:
     """Every node the predicate selects, resolved to its class, with the facts asked.
 
@@ -486,7 +501,7 @@ def query(
     """
     index = class_index() if index is None else index
     rows: list[Row] = []
-    for document, pointer, node, position in nodes(bundle_dir):
+    for document, pointer, node, position in nodes(bundle_dir, form=form):
         asked = predicate(document, pointer, node)
         if not asked:
             continue
@@ -568,7 +583,66 @@ def whose(name: str) -> str:
     return "unknown"
 
 
-def ours_only(pairs: Mapping[tuple[str, str], Any]) -> list[Row]:
+def where_the_default_lives(cls: type, field: str) -> dict[str, Any]:
+    """Which of the three surfaces carries a default for `field`, asked one at a time.
+
+    The sanitise lane landed a fix where the defect sat on the PUBLISHED surface alone and
+    the Python surface was correct, so a row naming "a default" without naming the surface
+    names nothing actionable. Each surface answers for itself:
+
+    constructor
+    :   The field is set after `model_construct()` with nothing supplied, or its annotation
+        carries a marker. `FieldInfo.default` is reported beside the marker, never instead
+        of it.
+
+    published
+    :   `model_json_schema()` states a `default` for the property.
+
+    validation
+    :   `model_validate({})` fills the field, which is the behaviour a caller sending an
+        empty body sees.
+    """
+    from pydantic_core import PydanticUndefined
+
+    out: dict[str, Any] = {"field": field}
+    info = cls.model_fields.get(field)
+    if info is None:
+        out["constructor"] = "no such field on the class"
+    else:
+        #: **`PydanticUndefined` IS NOT A DEFAULT, and printing it as one invites the
+        #: misreading this function exists to prevent.** The first tally over these 50 rows
+        #: read `default: PydanticUndefined` as "a default is present" and reported 50 of 50
+        #: carrying one on the constructor surface; the true figure is zero. `is_required()`
+        #: is the question, and the sentinel never reaches a reader.
+        marks = sorted({repr(m) for m in (info.metadata or [])} & set(MARKERS))
+        has_default = not info.is_required() and info.default is not PydanticUndefined
+        out["constructor"] = {
+            "required": info.is_required(),
+            "default": repr(info.default)[:40] if has_default else "no default",
+            "markers": marks,
+            "carries_a_default": bool(has_default or marks),
+        }
+    try:
+        schema = cls.model_json_schema()
+        prop = schema.get("properties", {}).get(field, {})
+        out["published"] = (
+            {"default": repr(prop["default"])[:40]} if "default" in prop else "no default"
+        )
+    except Exception as why:
+        out["published"] = f"unreachable: {type(why).__name__}"
+    try:
+        held = cls.model_validate({})
+        out["validation"] = (
+            {"filled": repr(getattr(held, field, None))[:40]}
+            if field in held.model_fields_set
+            else "not filled"
+        )
+    except Exception as why:
+        out["validation"] = f"refuses an empty body: {type(why).__name__}"
+    return out
+
+
+def ours_only(pairs: Mapping[tuple[str, str], Any], surfaces: bool = False) -> list[Row]:
     """Which of ``pairs`` (document, pointer) names a class of OURS -- the missing screen.
 
     This is the one the "237 collapsed-disjunction pairs" needed: that TSV's own ``upstream``
@@ -597,6 +671,8 @@ def ours_only(pairs: Mapping[tuple[str, str], Any]) -> list[Row]:
                     Reason.NODE_HAS_NO_CLASS)
             )
             continue
+        if surfaces and len(found) == 1 and isinstance(facts, Mapping) and facts.get("field"):
+            shown["surfaces"] = where_the_default_lives(found[0], str(facts["field"]))
         out.append(
             Row(document, pointer, ", ".join(sorted(c.__name__ for c in found)),
                 Surface.DOCUMENT, shown)
@@ -634,6 +710,174 @@ def discriminator_beside_a_combinator(
         if isinstance(node.get(word), list) and "discriminator" in node:
             return {"combinator": word, "branches": len(node[word])}
     return False
+
+
+#: The three strips a restatement question can ask, because the answer changes with the set
+#: and a caller must name which one it means. Measured on
+#: `adcp-client-python-t7va`'s own population, published form:
+#:
+#: ========================  =====  ==================================================
+#: strip                      rows  why it reads that way
+#: ========================  =====  ==================================================
+#: `documentation`               0  a document root carries `$schema` and a nested
+#:                                  restatement does not, so nothing ever matches
+#: `documentation-and-schema`  134  the row's own reading: annotations that cannot
+#:                                  change what a node admits, and `$schema`
+#: `annotations`            29,740  `codegen.keywords.ANNOTATIONS` also drops `default`,
+#:                                  `discriminator` and every `x-` key, so a bare
+#:                                  `{"type": "string"}` matches every titled scalar
+#: ========================  =====  ==================================================
+STRIPS = {
+    "documentation": frozenset({"title", "description", "examples"}),
+    "documentation-and-schema": frozenset(
+        {"title", "description", "examples", "$schema", "$id", "$comment"}
+    ),
+    #: `codegen.keywords.ANNOTATIONS` minus the two names that DO change what a node
+    #: admits in this project: `default`, which the pinned-default decision gives force to,
+    #: and `discriminator`, which selects a branch. Everything else in that set is
+    #: documentation or provenance, so two bodies differing only there state one subject.
+    #: `enumDescriptions` is the name that decides the figure: without it,
+    #: `enums/outcome-target-cost-strength.json` reads 0 restating positions instead of 3.
+    "admission-neutral": None,
+    "annotations": None,  # codegen.keywords.ANNOTATIONS, plus every `x-` key
+}
+
+#: The two names `admission-neutral` keeps, with the decision that gives each one force.
+CHANGES_ADMISSION = frozenset({"default", "discriminator"})
+
+
+def stripped(node: Mapping[str, Any], strip: str = "documentation-and-schema") -> Any:
+    """``node`` without the keys that cannot change what it admits.
+
+    `STRIPS` names the three sets and carries the measurement that separates them. The
+    `annotations` set is `codegen.keywords.ANNOTATIONS` plus every `x-` key, which is the
+    repository's own reading and the same screen `codegen/catalogue.py` applies.
+    """
+    from codegen import keywords
+
+    wide = strip == "annotations"
+    if wide:
+        drop = keywords.ANNOTATIONS
+    elif strip == "admission-neutral":
+        drop = keywords.ANNOTATIONS - CHANGES_ADMISSION
+    else:
+        drop = STRIPS[strip]
+    if isinstance(node, Mapping):
+        return {
+            key: stripped(value, strip)
+            for key, value in sorted(node.items())
+            if key not in drop and not (wide and key.startswith("x-"))
+        }
+    if isinstance(node, list):
+        return [stripped(v, strip) for v in node]
+    return node
+
+
+def titled_bodies(
+    bundle_dir: pathlib.Path = BUNDLE,
+    strip: str = "documentation-and-schema",
+    form: str = "record",
+) -> dict[str, list[str]]:
+    """``hash of a stripped root body -> the titled documents that state it``.
+
+    A document counts as titled when its root carries a `title`, which is what makes it a
+    named subject a nested restatement can be resolved to.
+    """
+    out: dict[str, list[str]] = collections.defaultdict(list)
+    for document, pointer, node, _position in nodes(bundle_dir, form=form):
+        if pointer != "#" or not node.get("title"):
+            continue
+        out[_subject(stripped(node, strip))].append(document)
+    return dict(out)
+
+
+def restates_a_titled_document(
+    bodies: Mapping[str, list[str]], strip: str = "documentation-and-schema"
+) -> Callable[[str, str, Mapping[str, Any]], Any]:
+    """A predicate selecting a NESTED node whose stripped body equals a titled document's.
+
+    `adcp-client-python-t7va` asks this question: the bundle restates a titled document as
+    the whole body of a node somewhere else, joined to it by no `$ref`, so the compiler
+    mints a second class for one subject.
+
+    The predicate skips a document's own root and skips a node carrying a `$ref`, because a
+    reference already resolves to the document and states no second subject.
+    """
+
+    def predicate(document: str, pointer: str, node: Mapping[str, Any]) -> Any:
+        if pointer == "#" or "$ref" in node:
+            return False
+        held = bodies.get(_subject(stripped(node, strip)))
+        if not held or (len(held) == 1 and held[0] == document):
+            return False
+        return {"restates": ", ".join(sorted(held)), "restated_documents": len(held)}
+
+    return predicate
+
+
+def restating_positions(
+    bundle_dir: pathlib.Path = BUNDLE,
+    strip: str = "documentation-and-schema",
+    form: str = "record",
+) -> list[Row]:
+    """Every restating position, with the class at it and the class at the restated root.
+
+    The question that decides `adcp-client-python-t7va`: a restating position is a duplicate
+    public name only when our tree emits a class there AND that class differs from the one
+    at the restated document's root. Where our tree already resolves the position to the
+    document's class, the position costs nothing and the headline count overstates the work.
+
+    Each row carries `verdict`, which is one of the following values:
+
+    duplicate_name
+    :   Our tree emits a class at the position and a different class at the restated root.
+
+    resolves_to_the_document
+    :   Both positions carry the same class, so the subject has one name.
+
+    no_class_at_the_position
+    :   Our tree emits nothing at the position, so no name is duplicated.
+
+    no_class_at_the_restated_root
+    :   The document's own root carries no class, so the comparison has no second side.
+    """
+    bodies = titled_bodies(bundle_dir, strip, form)
+    index = class_index()
+    rows = query(
+        restates_a_titled_document(bodies, strip),
+        bundle_dir=bundle_dir,
+        surface=Surface.DOCUMENT,
+        index=index,
+        form=form,
+    )
+    out: list[Row] = []
+    for row in rows:
+        restated = sorted(str(row.facts.get("restates", "")).split(", "))
+        roots = [c.__name__ for d in restated for c in index.get((d, "#"), [])]
+        here = row.cls
+        if not roots:
+            verdict = "no_class_at_the_restated_root"
+        elif here is None:
+            verdict = "no_class_at_the_position"
+        elif here in roots:
+            verdict = "resolves_to_the_document"
+        else:
+            verdict = "duplicate_name"
+        out.append(
+            Row(
+                row.document,
+                row.pointer,
+                here,
+                row.surface,
+                {**row.facts, "root_class": ", ".join(sorted(set(roots))), "verdict": verdict},
+                row.reason,
+                row.detail,
+                row.resolved_by,
+                row.segments_up,
+                row.subject,
+            )
+        )
+    return out
 
 
 PREDICATES: dict[str, Callable[..., Any]] = {
@@ -695,29 +939,48 @@ def main(argv: list[str] | None = None) -> int:
         help="the TSV `invented_value_rows` reads",
     )
     ap.add_argument("--report", type=pathlib.Path)
+    ap.add_argument(
+        "--strip",
+        choices=tuple(STRIPS),
+        default="documentation-and-schema",
+        help="which keys to drop before comparing two bodies; STRIPS carries the figure "
+        "each set produces",
+    )
+    ap.add_argument(
+        "--form",
+        choices=("record", "published"),
+        default="record",
+        help="read the compiler's RECORD (remote references inlined) or the bundle's "
+        "PUBLISHED text; the two answer different questions",
+    )
     ap.add_argument("--list", action="store_true", help="the predicates that ship")
     ns = ap.parse_args(argv)
     if ns.list or not ns.predicate:
         print("predicates over the DOCUMENT (resolved to classes through __adcp_schema__):")
         for name in PREDICATES:
             print(f"  {name}")
+        print("  restates_a_titled_document (adcp-client-python-t7va, with the class pair)")
         print("  invented_value_rows        (adcp-client-python-0z0u's 145, screened)")
         print(f"\nsurfaces: {', '.join(str(s) for s in Surface)}")
         print(f"resolve : {', '.join(str(r) for r in Resolve)}")
         return 0
 
-    if ns.predicate == "invented_value_rows":
-        rows = ours_only(invented_value_rows(ns.table))
+    if ns.predicate == "restates_a_titled_document":
+        rows = restating_positions(ns.bundle, strip=ns.strip, form=ns.form)
+    elif ns.predicate == "invented_value_rows":
+        rows = ours_only(invented_value_rows(ns.table), surfaces=True)
     else:
         rows = query(
             PREDICATES[ns.predicate],
             bundle_dir=ns.bundle,
             surface=ns.surface,
             resolve=ns.resolve,
+            form=ns.form,
         )
 
     answered = [r for r in rows if r.reason is None]
-    print(f"predicate {ns.predicate}  surface {ns.surface}  resolve {ns.resolve}")
+    print(f"predicate {ns.predicate}  surface {ns.surface}  resolve {ns.resolve}  "
+          f"form {ns.form}  strip {ns.strip}")
     print(f"  rows            : {len(rows)}")
     print(f"  distinct SUBJECTS: {len({r.subject for r in rows if r.subject})}"
           "   (a record inlines a remote $ref, so one subject recurs per document)")
