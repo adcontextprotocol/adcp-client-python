@@ -126,15 +126,39 @@ def test_error_branch_can_carry_envelope_state() -> None:
     """The error branch of a ``oneOf`` is an envelope too, not a bare payload."""
     from adcp.types.aliases import CreateMediaBuyErrorResponse
 
-    error = CreateMediaBuyErrorResponse.model_validate(
-        {
-            "errors": [{"code": "INVALID_BUDGET", "message": "too low"}],
-            "status": "rejected",
-            "task_id": "task_1",
-            "replayed": True,
-        }
-    )
-    assert error.status == "rejected"
+    #: **`failed` AND NOT `rejected`, and the document now says which.**
+    #:
+    #: The branch is titled CreateMediaBuyError and
+    #: media-buy/create-media-buy-response.json states
+    #: `status: {const: "failed"}` there, patched by adcp-client-python-ejmg. The
+    #: bundle's own distinction is the reading: brand/acquire-rights-response.json
+    #: carries AcquireRightsRejected beside AcquireRightsError. This clause asserted
+    #: `rejected` while the schema left the field open to all nine TaskStatus
+    #: members, so it encoded a guess the document had not made; the class was right
+    #: throughout.
+    payload = {
+        "errors": [{"code": "INVALID_BUDGET", "message": "too low"}],
+        "status": "failed",
+        "task_id": "task_1",
+        "replayed": True,
+    }
+    error = CreateMediaBuyErrorResponse.model_validate(payload)
+    #: **GRADED THROUGH `strict_validate`, which is the surface that carries the wire
+    #: rule.** The owner's ruling: a test asserting a validation rule against a bare
+    #: constructor or a bare dump is asking the wrong object. So the document's own
+    #: screen is put to the payload here, and the value the patch REMOVED is refused
+    #: by it -- which is what makes this a reading of the schema and not of the class.
+    CreateMediaBuyErrorResponse.strict_validate(payload)
+    try:
+        CreateMediaBuyErrorResponse.strict_validate({**payload, "status": "rejected"})
+    except Exception:  # noqa: BLE001 -- any refusal is the claim; the shape is not
+        pass
+    else:  # pragma: no cover - the line above is the claim
+        raise AssertionError(
+            "strict_validate admits status 'rejected' at a branch whose document pins "
+            "'failed'"
+        )
+    assert error.status == "failed"
     assert error.task_id == "task_1"
     assert error.replayed is True
     assert error.model_extra == {}
