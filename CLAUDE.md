@@ -104,6 +104,50 @@ instance at a time:
 it."* Where the pinned bundle dropped a property, the kept machinery that requires it is
 what changes — not the types, and not a declaration excusing the gap.
 
+## A NAME THAT EXISTED BEFORE IS A MAPPING QUESTION, NEVER A RENAME QUESTION
+
+**The owner, 2026-11-20, after being asked a third time to rule on a public rename:**
+
+> *"The purpose of the SDK is one and only: help a developer work with the JSON payloads,
+> validate them and emit them. That's it. How we arrange it, what schema is inside, how
+> many duplicates — it is not a developer's problem. Therefore if we do not need twenty-one
+> classes to represent the same thing and our emission right now is correct, then we just
+> map the old twenty-one classes to whatever is equivalent today. And if there is nothing
+> equivalent today, then why? Was it because it was wrong? Is it because we didn't emit? It
+> is impossible that we have old names that do not map anywhere."*
+
+So a name that used to exist and does not now is **never** a question about whether to keep
+the old spelling. It is a question about what the old spelling MEANT and what holds that
+meaning today. The answer has exactly four shapes, and three of them are repairs:
+
+| the old name's subject | the answer | what changes |
+|---|---|---|
+| we emit it under another name | **MAP IT** | the compatibility layer gains a row; no type moves |
+| we emit it, split across several names | **MAP IT ONE TO MANY** | the row names every target and says which is which |
+| we fail to emit it | **A DEFECT IN THE EMITTER** | fix the emission; the name is evidence of a gap |
+| no document states the subject any more | **CLOSED, WITH THE DOCUMENT NAMED** | the row records which document dropped it and when |
+
+**"It does not map" is not one of the four.** It is the sentence that means nobody has
+looked yet.
+
+**AND THE ARTIFACT IS A TABLE, ONE ROW PER CLASS WE EMIT, LISTING THE N PRIOR NAMES THAT
+MAP TO IT.** Not the inverse, and not a subset. The owner asked for this table on
+2026-11-17 and again on 2026-11-20; `verdicts/name-mapping.md` is not it. That file answers
+a narrower question — which of upstream's names block upstream's own tests, 113 of 1,105,
+decided for 73 — and it was last measured on 2026-11-12. A table that is re-derived when
+someone asks is not maintained; it needs a gate that fails when a row goes missing, the way
+`tests_emit/test_the_tracker_titles_match_their_notes.py` gates the backlog.
+
+**A MISSING TITLE IS PATCHED, NOT ARGUED ABOUT.** Measured: `GetCreativeFeaturesResponseSuccess`
+became `...Completed` because `creative/get-creative-features-response.json#/oneOf/0`
+states no `title`, so §4's `pascal_case(title)` had nothing to rank and the pinned `const`
+won by default. Twenty-one compatibility names unbound and six test modules stopped
+collecting, and the whole of it was a one-keyword hole in a document. §2 above already says
+the bundle is patchable and that making the documents consistent is preferred — so **the
+first move at an untitled node is a patch that states the title**, after which the emission
+is correct and nothing needs an override. Reach for the naming override table only where
+the document genuinely cannot carry the word.
+
 ## A BEAD'S TITLE IS WHAT GETS READ, SO A NOTE THAT REFUTES IT MUST RE-TITLE IT
 
 **Every pick-up from the backlog owes a RE-MEASURE before anything else.** Not because
