@@ -165,26 +165,6 @@ DECLARED: dict[str, tuple[str, str]] = {
         "SUPERSEDED",
         "the emission suite is 51 files red and 114+ nodes, sorted by whether a user ",
     ),
-    "adcp-client-python-ifqp": (
-        "RE-PIN",
-        "287 pairs have a conditional the refuses-check could put no value to: the re",
-    ),
-    "adcp-client-python-ij3": (
-        "UNDECIDABLE",
-        "Four more pre-existing reds, A/B'd at a98e3741 and at 6791a4a1 with byte-ide",
-    ),
-    "adcp-client-python-jsq": (
-        "RE-PIN",
-        "The 13 anyOf declarations: 'at least one of these arrays is non-empty' is Re",
-    ),
-    "adcp-client-python-jt6r": (
-        "RE-PIN",
-        "a DISTRIBUTED branch is paired with the union's node, so 60 branch classes a",
-    ),
-    "adcp-client-python-k1xy": (
-        "UNDECIDABLE",
-        "[BUG] a conjunct's anyOf emits branch classes and no base: adagents.json#/on",
-    ),
     "adcp-client-python-kot7": (
         "RE-PIN",
         "STATUS_READ_FAILED masks the specific reconciliation code at ~60 tests [● P1",
