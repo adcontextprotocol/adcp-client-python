@@ -165,34 +165,6 @@ DECLARED: dict[str, tuple[str, str]] = {
         "SUPERSEDED",
         "the emission suite is 51 files red and 114+ nodes, sorted by whether a user ",
     ),
-    "adcp-client-python-kot7": (
-        "RE-PIN",
-        "STATUS_READ_FAILED masks the specific reconciliation code at ~60 tests [● P1",
-    ),
-    "adcp-client-python-kp5x": (
-        "RE-PIN",
-        "[BUG] test_a_presence_rule_beside_a_conjoined_type is green ONLY in a warm p",
-    ),
-    "adcp-client-python-kunj": (
-        "RE-PIN",
-        "[BUG] PRE-EXISTING RED, A/B'd AT TRUNK: test_a_hoisted_storage_reference_res",
-    ),
-    "adcp-client-python-kurb": (
-        "SUPERSEDED",
-        "the surface failures in the SDK suite: which are stale pins and which are a ",
-    ),
-    "adcp-client-python-lfir": (
-        "RE-PIN",
-        "25 OF 81 DISCRIMINATED UNIONS HAVE NO CLASS AT THE NODE: the document names ",
-    ),
-    "adcp-client-python-njeh": (
-        "RE-PIN",
-        "UNPROVEN SUSPECT, AND THE CENSUS FIGURE NEEDS RE-KEYING: 44 bucket-C rows wh",
-    ),
-    "adcp-client-python-nn3": (
-        "RE-PIN",
-        "UPSTREAM: three documents state no `examples` and no generator can produce o",
-    ),
     "adcp-client-python-ou83": (
         "UNDECIDABLE",
         "MODULE-SCOPE REACHABILITY IS STRUCTURALLY BLIND TO A PEP 562 LAZY FACADE, AN",
