@@ -141,7 +141,15 @@ RECORD_SUFFIX = ".provenance.json"
 #: turns every other site into an import.  ``patches/8525`` carries five such documents and
 #: none of them was in the bundle any run read: the whole point of the set -- "extraction
 #: gives the structure a document path, which IS its name" -- had never reached the tree.
-BUILD = ("patches/8525", "patches/8735")
+#:
+#: **AND ``patches/ejmg`` IS LAST BECAUSE IT ASSERTS, which is the one ordering constraint
+#: its kind has.**  It is the first set of the table whose entries change what a document
+#: accepts (``adcp-client-python-ejmg``: pin the task-level ``status`` on every branch of a
+#: response union that already pins it on another branch), so each entry's direction is
+#: proved against the bundle the two sets BEFORE it produce -- which is what ``additions``
+#: reads and what the 18 entries were screened against. Moving it earlier would prove the
+#: direction against a bundle no run reads.
+BUILD = ("patches/8525", "patches/8735", "patches/ejmg")
 
 
 def record_path(bundle_dir: Path) -> Path:
