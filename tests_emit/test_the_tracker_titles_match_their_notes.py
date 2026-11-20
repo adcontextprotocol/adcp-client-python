@@ -131,26 +131,6 @@ VERDICTS = (
 #: "(this row's description is retracted in its notes)" -- which is the rule applied, and its
 #: re-measured headline keeps the clause.
 DECLARED: dict[str, tuple[str, str]] = {
-    "adcp-client-python-ou83": (
-        "UNDECIDABLE",
-        "MODULE-SCOPE REACHABILITY IS STRUCTURALLY BLIND TO A PEP 562 LAZY FACADE, AN",
-    ),
-    "adcp-client-python-p4o": (
-        "RE-PIN",
-        "The 22 `contains` conditions: one key, and the clause vocabulary has no QUAN",
-    ),
-    "adcp-client-python-plr6": (
-        "RE-PIN",
-        "72 FLAT WORDS WITH A SUBJECT AND NO WORD, after qma6's 79 pairs: 37 are an i",
-    ),
-    "adcp-client-python-ps1h": (
-        "UNDECIDABLE",
-        "BUNDLE 3.3's RESIDUE once the loop is gone: 5 primary refusals over 5 keywor",
-    ),
-    "adcp-client-python-qma6": (
-        "UNDECIDABLE",
-        "THE PROBE'S 2,626-ROW NODE-KEYED MAP MUST BECOME ALIAS STATEMENTS: 1,696 res",
-    ),
 }
 
 SKIP = frozenset({"adcp-client-python-82m.42"})
