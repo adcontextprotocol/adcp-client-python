@@ -460,25 +460,41 @@ def test_sync_creatives_authorization_required_can_name_publisher_identity() -> 
             )
         ]
     )
-    response = TypeAdapter(SyncCreativesResponse).validate_python(
-        _with_envelope(
-            "sync_creatives",
-            {
-                "errors": [
-                    Error(
-                        code="AUTHORIZATION_REQUIRED",
-                        message="Authorize the creator identity before boosting this URL.",
-                        details=details.model_dump(mode="json", exclude_none=True),
-                    )
-                ]
-            },
-        )
+    # **GRADED THROUGH ``strict_validate``, which is the wire's own question.**  This read
+    # ``TypeAdapter(...).validate_python`` -- a bare adapter, which asks the CLASS whether
+    # it can hold the payload, and ``CLAUDE.md`` is explicit that a test grading wire
+    # behaviour must go through ``strict_validate`` because that is where the document's
+    # half of the conjunction lives.  Here the two happen to agree, and the instrument
+    # still moves so the next reader is asking the right object.
+    #
+    # The envelope is the SERVER's, applied by ``_with_envelope``.  Before
+    # ``_terminal_status_for`` the normaliser stamped ``completed`` onto this errors-only
+    # payload and the document refuses that at ``#/oneOf/1``, whose ``status`` is pinned
+    # ``failed`` by ``patches/ejmg``.  So the assertion below is on the STATUS as much as
+    # on the error: a response carrying only errors says ``failed`` on the wire.
+    served = _with_envelope(
+        "sync_creatives",
+        {
+            "errors": [
+                Error(
+                    code="AUTHORIZATION_REQUIRED",
+                    message="Authorize the creator identity before boosting this URL.",
+                    details=details.model_dump(mode="json", exclude_none=True),
+                )
+            ]
+        },
     )
+    assert served["status"] == "failed", (
+        "the server stamped a status the document refuses on an errors-only response: "
+        f"{served['status']!r}; creative/sync-creatives-response.json#/oneOf/1 pins 'failed'"
+    )
+    response = SyncCreativesResponse.strict_validate(served)
     dumped = TypeAdapter(SyncCreativesResponse).dump_python(
         response,
         mode="json",
         exclude_none=True,
     )
+    assert dumped["status"] == "failed", dumped
 
     error = dumped["errors"][0]
     missing_connection = error["details"]["missing_connections"][0]
