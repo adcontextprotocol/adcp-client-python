@@ -83,8 +83,10 @@ forks the protocol"* was refusing the kind rather than the direction.  What repl
   it widens (:func:`_direction`), because a compiler that cannot represent a constraint
   could otherwise delete the constraint and report agreement.
 
-The expiry clause is untouched by all of it: the published node already stating the keyword
-is an entry to DELETE and never a value to overwrite.
+The expiry clause is untouched by all of it, with ONE exception that strengthens it rather
+than weakening it: the published node already stating the keyword is an entry to DELETE and
+never a value to overwrite, and an entry APPENDING a conjunct to an ``allOf`` is graded by
+the WITNESS's admission instead (:data:`APPENDABLE`, :func:`appends`, :func:`additions`).
 """
 
 from __future__ import annotations
@@ -1127,7 +1129,7 @@ def _direction(
     patched_root = added_at(dict(root), pointer, keyword, value)
     routed = _route(root, pointer)
     published_node = routed[1] if routed else {}
-    patched_node = {**published_node, keyword: value}
+    patched_node = {**published_node, keyword: stated_after(published_node, keyword, value)}
     carriers = _carriers(root, pointer)
     candidates = _candidates(published_node, patched_node, witness)
     widening: Widening | None = None
@@ -1183,9 +1185,26 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
       the document it names, and an addition has no document, so what fails is the keyword
       arriving at the node.  The instruction is then to DELETE the entry -- never to prefer
       our value to the protocol's, which is the one way an override here could outlive its
-      cause while looking like success.  **AND NO ENTRY OF THIS SET HAS EARNED THAT
-      INSTRUCTION YET**: the only bundle the clause fires on is ``schemas/cache/3.3``, built
-      at ``9c32fa997`` -- a commit on the FORK's branch
+      cause while looking like success.
+
+      **AN APPENDING ENTRY IS THE ONE EXCEPTION, AND THE GUARANTEE MOVES RATHER THAN
+      GOING AWAY: from the keyword's PRESENCE to the witness's ADMISSION, which covers
+      more spellings than the clause it replaces.**  ``allOf``'s presence never meant the
+      entry's own conjunct was there -- :data:`APPENDABLE` carries why that one keyword
+      may append and the two disjunctive ones may not -- so the syntactic clause cannot do
+      this job for it.  The EFFECT clause already does and is strictly stronger: the day
+      upstream pins the same fact at that node, HOWEVER they spell it -- in
+      ``properties``,
+      in a conjunct of their own, in an ``if``/``then`` -- the published document comes to
+      REFUSE the entry's ``narrows`` witness, ``proved`` stays False, and
+      :func:`_direction`'s third refusal raises with the instruction to delete.  One shape
+      the effect clause cannot phrase readably is kept as a clause of its own: **an
+      existing conjunct EQUAL to one the entry carries** is upstream landing our exact
+      text, and it raises naming the conjunct, because the direction refusal's own message
+      would send a reader to re-check a witness that is fine.
+
+      **AND NO ENTRY OF THIS SET HAS EARNED THAT INSTRUCTION YET**: the only bundle the
+      clause fires on is ``schemas/cache/3.3``, built at ``9c32fa997`` -- a commit on the FORK's branch
       ``schemas/title-data-subject-contestation-8735``, OUR ask #8735, which upstream has
       not landed.  Against the three bundles that ARE upstream's (3.2.4, 3.2.8 and
       3.3.0-beta.4) all 18 entries APPLY and 0 are already-landed, so a reader meeting this
@@ -1224,12 +1243,23 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
         node = bundle.node_at(root, pointer)
         if not isinstance(node, dict):
             raise ValueError(f"{at} names no schema node")
-        if keyword in node:
+        if keyword in node and not appends(node, entry["keyword"], entry["value"]):
             raise ValueError(
                 f"{at}: the published node already states {keyword!r}, so this entry's "
                 f"defect is gone -- delete it rather than overwrite {node[keyword]!r} "
                 f"({ask})"
             )
+        if appends(node, keyword, entry["value"]):
+            held = [_canonical(one) for one in node[keyword]]
+            landed = [
+                one for one in entry["value"] if _canonical(one) in held
+            ]
+            if landed:
+                raise ValueError(
+                    f"{at}: the published node already states this conjunct, so this "
+                    f"entry's defect is gone -- delete it rather than state "
+                    f"{_canonical(landed[0])} twice ({ask})"
+                )
         asserts = "narrows" in entry
         position = _position_of(root, pointer)
         annotates = position is not None and bundle.is_an_annotation(keyword, position)
@@ -1259,6 +1289,57 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
     return tuple(out)
 
 
+#: **THE ONE KEYWORD AN ENTRY MAY APPEND TO, and the reason is what the keyword MEANS.**
+#:
+#: ``allOf``'s list is a CONJUNCTION, so appending a conjunct is the same act as adding the
+#: keyword to a node that states none: every conjunct already there keeps its meaning and
+#: the instance must satisfy one more thing. That is why the presence refusal may stand
+#: aside for it and for nothing else.
+#:
+#: ``anyOf`` and ``oneOf`` hold a DISJUNCTION and appending to one is a different act -- it
+#: changes what the existing branches mean. Under ``oneOf`` it can even NARROW by double
+#: match: an instance matching two branches is refused on the count, and a third branch it
+#: also matches does not rescue it. So those two keep the refusal, and every keyword whose
+#: value is not a list keeps it by construction.
+APPENDABLE = "allOf"
+
+
+def stated_after(node: Mapping, keyword: str, value: object) -> object:
+    """What ``node`` states at ``keyword`` once an entry carrying ``value`` applies.
+
+    **ONE ANSWER FOR THREE READERS**, which is :func:`added_at`'s own requirement read one
+    keyword wider: *"the two kinds of override cannot disagree about which node a pointer
+    names"*. :func:`additions` asks it to decide whether the entry is an append or a
+    collision, :func:`added_at` asks it to write the node, and :func:`_direction` asks it to
+    build the patched node it screens candidates against. Three places computing a merge
+    separately is three chances for the checker to admit what the rewriter then writes
+    differently.
+
+    An append where :data:`APPENDABLE` is the keyword and both sides are lists; a REPLACE
+    everywhere else, which is what every entry did before and what every non-``allOf``
+    entry still does.
+    """
+    if not appends(node, keyword, value):
+        return copy.deepcopy(value)
+    return [*copy.deepcopy(node[keyword]), *copy.deepcopy(value)]
+
+
+def appends(node: Mapping, keyword: str, value: object) -> bool:
+    """Does an entry carrying ``value`` APPEND at ``keyword``, rather than add or collide?
+
+    Three conditions and each one is load-bearing: the keyword is :data:`APPENDABLE`, the
+    node already states it, and both the published value and the entry's are lists. A node
+    whose ``allOf`` is not a list is malformed for draft-07, and such an entry falls back to
+    the presence refusal rather than to a merge this function would have to invent.
+    """
+    return (
+        keyword == APPENDABLE
+        and keyword in node
+        and isinstance(node[keyword], list)
+        and isinstance(value, list)
+    )
+
+
 def added_at(node: dict, pointer: str, keyword: str, value: object) -> dict:
     """``node`` with ``keyword`` added at ``pointer``, and nothing else moved.
 
@@ -1272,7 +1353,7 @@ def added_at(node: dict, pointer: str, keyword: str, value: object) -> dict:
     canonical serialisation.
     """
     if pointer == "":
-        return {**copy.deepcopy(node), keyword: copy.deepcopy(value)}
+        return {**copy.deepcopy(node), keyword: stated_after(node, keyword, value)}
     done: dict[str, object] = {}
     for _, suffix, sub, _ in bundle.subschemas(node):
         if isinstance(sub, dict) and (pointer == suffix or pointer.startswith(f"{suffix}/")):

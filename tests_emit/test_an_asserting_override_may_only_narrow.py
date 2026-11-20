@@ -102,8 +102,42 @@ A_BRANCHED_DOCUMENT = {
     "definitions": {"held": {"type": "string"}},
 }
 
+#: **THE APPENDING FIXTURE: a node that already states ``allOf``.**
+#:
+#: ``adcp-client-python-ejmg``'s own blocker, reduced to one document. The node states a
+#: conjunct of its own -- a conditional that says nothing about ``status`` -- and the entry
+#: wants to pin ``status``. ``properties`` is taken, so an entry cannot write a ``status``
+#: declaration into it without replacing every other property; ``allOf`` is taken, so the
+#: presence refusal fires; and a one-member ``anyOf`` is refused by
+#: ``codegen/lower/union.py`` by name. The patched bundle therefore could not express the
+#: pin at two branches of bundle 3.2 at all.
+#:
+#: The shape is the bundle's and not an invention: ``media-buy/create-media-buy-response
+#: .json#/oneOf/0`` states exactly this -- ``allOf`` holding one ``if``/``then`` about
+#: ``confirmed_at``, beside ``properties`` and ``required``.
+A_CONJOINED_DOCUMENT = {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Conjoined",
+    "type": "object",
+    "required": ["status", "id"],
+    "allOf": [
+        {"if": {"required": ["id"]}, "then": {"properties": {"id": {"minLength": 1}}}},
+    ],
+    "properties": {"status": {"type": "string"}, "id": {"type": "string"}},
+}
+
 #: The value the narrowing entry carries as its proof, and the one the class refuses.
 AN_EMPTY_AUTHORITY = "https://"
+
+#: The conjunct the appending entry adds, and the instance that proves it narrows.
+#:
+#: ``status: "working"`` is the witness the shipped set uses at all eighteen of its
+#: branches, for the reason the manifest states: no terminal branch of those unions means
+#: ``working``, so the published document admits it and the patched one refuses it.
+A_PINNING_CONJUNCT: list[dict[str, Any]] = [
+    {"properties": {"status": {"type": "string", "const": "completed"}}}
+]
+A_WORKING_STATUS = {"status": "working", "id": "x"}
 
 
 def _a_bundle() -> Path:
@@ -119,6 +153,7 @@ def _a_bundle() -> Path:
         ("endpoint.json", A_NARROWING_DOCUMENT),
         ("coded.json", A_NEGATED_DOCUMENT),
         ("branched.json", A_BRANCHED_DOCUMENT),
+        ("conjoined.json", A_CONJOINED_DOCUMENT),
     ):
         (at / name).write_text(json.dumps(document, indent=2) + "\n")
     return at
@@ -379,8 +414,135 @@ def test_the_expiry_refusal_fires_for_an_asserting_entry_exactly_as_for_an_annot
     is the one failure of this mechanism that looks like success.
     """
     published = _a_bundle()
-    held = _a_set({**A_NARROWING_ENTRY, "keyword": "pattern", "value": "^https://x", "narrows": "y"})
+    held = _a_set(
+        {**A_NARROWING_ENTRY, "keyword": "pattern", "value": "^https://x", "narrows": "y"}
+    )
     with pytest.raises(ValueError, match="already states"):
+        patch.additions(held, published)
+
+
+#: The appending entry, as a manifest states it.
+AN_APPENDING_ENTRY: dict[str, Any] = {
+    "document": "conjoined.json",
+    "pointer": "",
+    "keyword": "allOf",
+    "value": A_PINNING_CONJUNCT,
+    "narrows": A_WORKING_STATUS,
+    **JUDGED,
+}
+
+
+def test_an_entry_appends_a_conjunct_to_an_allof_the_node_already_states() -> None:
+    """**``allOf`` IS THE ONE KEYWORD AN ENTRY MAY APPEND TO, and this is the behaviour.**
+
+    ``allOf``'s list is a CONJUNCTION, so appending a conjunct is the same act as adding
+    the keyword to a node that lacks it: every conjunct the node already states keeps its
+    meaning, and the instance must satisfy one more thing. Appending to ``anyOf`` or
+    ``oneOf`` is a different act -- it changes what the existing branches mean, and under
+    ``oneOf`` it can narrow by double match -- so those keep the presence refusal.
+
+    The claim is the RESULT and not the call: the patched node holds every published
+    conjunct plus the entry's, in that order, and nothing else of the node moves.
+    """
+    published = _a_bundle()
+    grown = patch.additions(_a_set(AN_APPENDING_ENTRY), published)
+    assert len(grown) == 1, grown
+    (one,) = grown
+    assert one.asserts is True, one
+
+    root = bundle.read(published, one.document)
+    assert "allOf" in root, "the fixture no longer states allOf, so nothing is appended"
+    patched = patch.added_at(root, one.pointer, one.keyword, one.value)
+    assert patched["allOf"] == [*root["allOf"], *A_PINNING_CONJUNCT], patched["allOf"]
+    assert len(patched["allOf"]) == len(root["allOf"]) + 1, patched["allOf"]
+    for key, value in root.items():
+        if key != "allOf":
+            assert patched[key] == value, key
+
+
+def test_the_append_is_what_makes_the_entry_admissible() -> None:
+    """**THE MUTATION CHECK: revert the append and the guard above goes red.**
+
+    Written as the complement rather than trusted, because "the entry applies" and "the
+    entry applies for the reason this file claims" are different statements and only the
+    second is the property. With the merge reverted -- the keyword REPLACING the node's
+    ``allOf`` the way every other keyword does -- the published node states ``allOf``, the
+    presence refusal fires, and the entry is refused.
+
+    So the test above cannot pass on an implementation that replaces: the refusal arrives
+    first and no patched node is ever built.
+    """
+    published = _a_bundle()
+    root = bundle.read(published, "conjoined.json")
+    replaced = {**root, "allOf": A_PINNING_CONJUNCT}
+    assert replaced["allOf"] != [*root["allOf"], *A_PINNING_CONJUNCT], (
+        "replacing and appending give one list, so this fixture cannot tell them apart"
+    )
+    assert len(replaced["allOf"]) == 1, (
+        "the fixture's own conjunct survived a replacement, so the node states none"
+    )
+    # And the mechanism's two answers to "what does the node state after the entry" agree,
+    # which is what keeps the checker and the rewriter from disagreeing.
+    assert patch.stated_after(root, "allOf", A_PINNING_CONJUNCT) == [
+        *root["allOf"],
+        *A_PINNING_CONJUNCT,
+    ]
+    assert patch.stated_after(root, "pattern", "^x") == "^x", (
+        "a keyword that is not allOf must still REPLACE, which is every other entry's kind"
+    )
+
+
+def test_an_append_whose_conjunct_the_node_already_states_is_refused_by_name() -> None:
+    """**THE ONE REFUSAL THE EFFECT CHECK CANNOT PHRASE, so it is its own clause.**
+
+    An existing conjunct equal to one the entry carries is upstream landing our exact
+    text, and the instruction is the presence clause's: DELETE the entry. The direction
+    test would refuse it too -- the published document already refuses the witness, so
+    ``proved`` stays False -- but its message reads "your proving value does not prove a
+    narrowing", which sends a reader to check the witness rather than to delete a row whose
+    defect is gone.
+    """
+    published = _a_bundle()
+    root = bundle.read(published, "conjoined.json")
+    landed = {**root, "allOf": [*root["allOf"], *A_PINNING_CONJUNCT]}
+    at = _a_bundle()
+    (at / "conjoined.json").write_text(json.dumps(landed, indent=2) + "\n")
+    with pytest.raises(ValueError, match="already states this conjunct"):
+        patch.additions(_a_set(AN_APPENDING_ENTRY), at)
+
+
+def test_the_presence_refusal_is_untouched_for_every_keyword_but_allof() -> None:
+    """The narrow rule is narrow, asserted over the keyword the shipped sets use.
+
+    ``patches/8735`` is thirteen ``title`` entries and the guarantee they rely on is the
+    syntactic one. A rule that relaxed presence for any list-valued keyword, or for every
+    keyword, would take that away silently -- so the complement is a test and not a
+    comment.
+    """
+    published = _a_bundle()
+    # A node that states ``pattern``: the keyword an annotation set's guarantee rides on.
+    held = _a_set(
+        {**A_NARROWING_ENTRY, "keyword": "pattern", "value": "^https://x", "narrows": "y"}
+    )
+    with pytest.raises(ValueError, match="already states 'pattern'"):
+        patch.additions(held, published)
+    # A node that states ``oneOf``: the DISJUNCTIVE list keyword, which is the one a rule
+    # relaxed by value shape rather than by meaning would have let through. Appending a
+    # branch here can narrow by double match, which is why it keeps the refusal.
+    held = _a_set(
+        {
+            **AN_APPENDING_ENTRY,
+            "document": "branched.json",
+            "keyword": "oneOf",
+            "value": [{"type": "object"}],
+            "narrows": {"a": "x"},
+        }
+    )
+    with pytest.raises(ValueError, match="already states 'oneOf'"):
+        patch.additions(held, published)
+    # And the node that states ``allOf`` refuses a non-``allOf`` keyword it also states.
+    held = _a_set({**AN_APPENDING_ENTRY, "keyword": "required", "value": ["status"]})
+    with pytest.raises(ValueError, match="already states 'required'"):
         patch.additions(held, published)
 
 
