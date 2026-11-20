@@ -133,6 +133,51 @@ def _normalize_sync_media_buy_response(
         result["status"] = raw_status
 
 
+def _terminal_status_for(result: dict[str, Any]) -> str:
+    """The terminal ``status`` a payload with no ``status`` of its own must carry.
+
+    **An errors-only response is ``failed``, and stamping ``completed`` on one tells a
+    buyer the task succeeded.** That is the wire defect this answers, not a test
+    adjustment: the test that found it does not hand-write ``completed`` -- it calls
+    ``_normalize_response_envelope``, so the server produces the value.
+
+    **IT GENERALISES, which is why this is a rule and not a line at one call site.**
+    `patches/ejmg` narrowed the unions' error branches to ``const: "failed"`` and the
+    envelope default was never brought along. Measured over the canonical bundle through
+    ``adcp.types._base._refuse_at`` -- the conjunction-resolving reading, because a
+    ``oneOf`` branch read in isolation does not carry its envelope's half
+    (``docs/reading-a-document.md``) -- 52 response documents state a branch requiring
+    ``errors``, the document answers at 30 of them, and at **eight** the branch refuses
+    ``completed`` outright:
+
+        creative/get-creative-features-response.json#/oneOf/1
+        creative/sync-creatives-response.json#/oneOf/1
+        media-buy/build-creative-response.json#/oneOf/4
+        media-buy/control-media-buy-response.json#/oneOf/1
+        media-buy/create-media-buy-response.json#/oneOf/1
+        media-buy/media-buy-commitment-response.json#/oneOf/1
+        media-buy/sync-audiences-response.json#/oneOf/1
+        media-buy/update-media-buy-response.json#/oneOf/1
+
+    Each admits ``failed`` and nothing else. The remaining 22 branches admit no status at
+    all under a minimal probe, so the document has not answered for them and this does not
+    claim it has; ``tests/test_envelope_status_follows_the_branch.py`` carries the census.
+
+    **``errors`` IS A SAFE KEY TO READ, measured rather than assumed.** A rule keyed on
+    ``errors`` would be wrong if a success branch admitted them too -- a partial sync that
+    reports per-item failures would be stamped ``failed`` while succeeding. At all eight
+    documents the success branch **refuses** ``errors``, so an errors-bearing payload
+    cannot be the success branch. The submitted branch does admit ``errors``, and the
+    caller above only stamps when ``task_id`` is absent, which every submitted payload
+    carries -- so this is never reached for one.
+
+    Reading what the payload holds rather than assuming a terminal success is the whole
+    change. A future document that pins a third value is a census entry to add, not a
+    default to re-guess.
+    """
+    return "failed" if result.get("errors") else "completed"
+
+
 def _normalize_response_envelope(
     method_name: str,
     result: dict[str, Any],
@@ -168,7 +213,7 @@ def _normalize_response_envelope(
         and "task_id" not in result
     ):
         if not (is_sync_media_buy_success and not _is_adcp_31_or_newer(adcp_version)):
-            result["status"] = "completed"
+            result["status"] = _terminal_status_for(result)
     if (
         method_name in {"get_products", "get_signals"}
         and "cache_scope" not in result
