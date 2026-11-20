@@ -5,8 +5,9 @@ from typing import Annotated, Any, ClassVar
 
 from pydantic import AfterValidator, ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import AtLeastOne, Rule, UniqueItems
+from adcp.types._wire import WireUuid
 from adcp.types.constraints import StrMinLen1, StrMinLen16
 
 from ..core.account_ref import AccountReference
@@ -25,7 +26,10 @@ class CompatibilityPurchaseCoordinatorInput(AdCPBaseModel):
         UniqueItems('selected_product_ids'),
         UniqueItems('accepted_losses'),
     )
-    idempotency_key: Annotated[str, Field(description='Replay identity for this logical coordinator operation. Exact retries resume the durable operation record instead of redeeming the continuation again.', json_schema_extra={'format': 'uuid'})]
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='media-buy/legacy-purchase-continuation-input.json', pointer='#/properties/idempotency_key', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+    )
+    idempotency_key: Annotated[WireUuid, Field(description='Replay identity for this logical coordinator operation. Exact retries resume the durable operation record instead of redeeming the continuation again.')]
     continuation_token: Annotated[StrMinLen16, Field(description='Opaque token returned by products_available.purchase_continuation.')]
     account: Annotated[AccountReference, Field(description='Account identity that must match the account bound into the continuation token.')]
     selected_product_ids: Annotated[list[StrMinLen1], Field(description='Non-empty subset of the product IDs bound into the continuation.', json_schema_extra={'uniqueItems': True}, min_length=1)]
