@@ -1743,6 +1743,36 @@ class Construction:
         ``adcp-client-python-hzio.15`` names,
         ``media-buy/refine-proposals-response.json#/properties/results/items/oneOf/0/properties/proposals/items``,
         is a pointer the record HOLDS through one such hop and the other four are not.
+
+        **AND THE RAISE IS THE ANSWER, NOT A GAP IN THIS WALK** (``adcp-client-python-lfir``,
+        measured 2026-11-20).  A ``no_witness`` contract failure reads like an instrument
+        shortfall and the first reading of one was exactly that: 7 pairs at
+        ``adagents.json#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items`` and its
+        six branches were reported as "the grader cannot build a payload", with the cause put
+        on this method for walking the raw document where the pointer names a node of the
+        record.  **That reading was wrong in both halves and the measurement is here so it is
+        not made twice:**
+
+        * this method ALREADY walks the record, and :meth:`_hoisted` already follows the
+          storage hop -- ``authorized_agents`` is ``{"$ref": "#/definitions/Shared7"}`` and
+          ``_settles`` resolves it;
+        * and the hop lands on ``{"minItems": 1}``, which is also what the RAW document
+          states at that pointer.  **Neither the document nor the record holds an ``items``
+          key there**, so both walks raise and both are right.
+
+        The defect was upstream: ``anyOf/0`` states
+        ``{properties: {authorized_agents: {minItems: 1}}}`` -- a restriction and no
+        declaration -- and a union base was emitted at the ``ELEM`` node below it.
+        ``codegen.lower.inherited._nearest_combinator`` carries the owner's ruling of
+        2026-11-17 for that shape: *"a branch does not admit on its own ... a restriction-only
+        BRANCH describes a set no wire position is ever checked against and a class minted for
+        it is the defect."*  The gate that says so in ONE line where this one says it in
+        seven is ``tests_emit/test_every_class_is_stamped_at_a_pointer_its_record_holds``
+        ``.py::test_every_stamped_pointer_is_a_position_its_document_holds``.
+
+        **So a ``no_witness`` is read as a question about the POINTER before it is read as a
+        question about the builder**: ask whether the document states the node, and only then
+        whether this walk reaches it.
         """
         key = (document, pointer)
         held = self._nodes.get(key, _MISSING)
