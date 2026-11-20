@@ -1,98 +1,169 @@
+"""Which nodes state a dispatch and which of them our tree declares a class for.
+
+    PYTHONPATH=.:tests_emit .venv/bin/python survey/discriminated_without_base.py
+
+**THE READINGS ARE IMPORTABLE AND THE GATE IMPORTS THEM** (``adcp-client-python-lfir``).
+``tests_emit/test_discriminated_base.py`` calls :func:`keyword_sites`,
+:func:`dispatching_sites` and :func:`stamped` rather than carrying a list of the pointers
+this script printed on the day it was read -- which is the whole difference between a check
+that is red on the 26th node and one that enumerates today's 25 and passes forever after
+they are fixed. Two derivations of one population is how a gate comes to disagree with the
+survey it cites, so there is one derivation and it lives here.
+
+Nothing here is a judgement: :func:`case_of` reads the branches and says which of §4's
+three dispatch sources the node has, and the split between A, B and C decides whether a gap
+is one fix or several.
+"""
+
+import collections
 import importlib
 import json
 import pkgutil
 import sys
+from pathlib import Path
 
 import pydantic
 
-sys.path.insert(0, "tests_emit")
-import fresh
-from codegen import bundle
+REPO = Path(__file__).parent.parent
+sys.path.insert(0, str(REPO / "tests_emit"))
+sys.path.insert(0, str(REPO))
 
-# every node stating a discriminator beside a oneOf/anyOf
-sites = []
+import fresh  # noqa: E402
+
+from codegen import bundle  # noqa: E402
+
+__all__ = [
+    "case_of",
+    "dispatching_sites",
+    "keyword_sites",
+    "nodes_of",
+    "stamped",
+]
 
 
-def walk(n, doc, ptr):
-    if isinstance(n, list):
-        for i, x in enumerate(n):
-            walk(x, doc, f"{ptr}/{i}")
+#: The keywords whose values the descent opens, by the shape the value has. One table, so
+#: :func:`keyword_sites` and :func:`nodes_of` cannot come apart about which nodes exist.
+_MAPPINGS = ("properties", "patternProperties", "$defs", "definitions")
+_SINGLE = ("items", "additionalProperties", "contains", "not", "if", "then", "else")
+_LISTS = ("anyOf", "oneOf", "allOf", "prefixItems")
+
+
+def _descend(node, document, pointer, visit):
+    """Every schema position under ``node``, handed to ``visit`` with its pointer."""
+    if isinstance(node, list):
+        for index, item in enumerate(node):
+            _descend(item, document, f"{pointer}/{index}", visit)
         return
-    if not isinstance(n, dict):
+    if not isinstance(node, dict):
         return
-    if isinstance(n.get("discriminator"), dict) and (n.get("oneOf") or n.get("anyOf")):
-        sites.append((doc, ptr, n["discriminator"].get("propertyName")))
-    for k, v in n.items():
-        if k in ("properties", "patternProperties", "$defs", "definitions") and isinstance(v, dict):
-            for pk, pv in v.items():
-                walk(pv, doc, f"{ptr}/{k}/{pk}")
-        elif k in ("items", "additionalProperties", "contains", "not", "if", "then", "else"):
-            walk(v, doc, f"{ptr}/{k}")
-        elif k in ("anyOf", "oneOf", "allOf", "prefixItems") and isinstance(v, list):
-            for i, x in enumerate(v):
-                walk(x, doc, f"{ptr}/{k}/{i}")
+    visit(node, document, pointer)
+    for keyword, value in node.items():
+        if keyword in _MAPPINGS and isinstance(value, dict):
+            for key, sub in value.items():
+                _descend(sub, document, f"{pointer}/{keyword}/{key}", visit)
+        elif keyword in _SINGLE:
+            _descend(value, document, f"{pointer}/{keyword}", visit)
+        elif keyword in _LISTS and isinstance(value, list):
+            for index, item in enumerate(value):
+                _descend(item, document, f"{pointer}/{keyword}/{index}", visit)
 
 
-for d in sorted(bundle.portable(fresh.BUNDLE)):
-    walk(json.loads((fresh.BUNDLE / d).read_text()), d, "#")
+def _documents():
+    return sorted(bundle.portable(fresh.BUNDLE))
 
-# which pointers have a class of ours
-stamped = {}
-import adcp.types._schemas as S
 
-for mi in pkgutil.walk_packages(S.__path__, S.__name__ + "."):
-    try:
-        m = importlib.import_module(mi.name)
-    except Exception:
-        continue
-    for n, o in vars(m).items():
-        if (
-            isinstance(o, type)
-            and issubclass(o, pydantic.BaseModel)
-            and getattr(o, "__adcp_schema__", None) is not None
+def nodes_of(bundle_dir=None):
+    """``(document, pointer)`` -> the raw node, over every portable document."""
+    out = {}
+
+    def visit(node, document, pointer):
+        out[(document, pointer)] = node
+
+    for document in _documents():
+        _descend(json.loads((fresh.BUNDLE / document).read_text()), document, "#", visit)
+    return out
+
+
+def keyword_sites():
+    """``(document, pointer, propertyName)`` for every node STATING ``discriminator``.
+
+    The keyword is what makes a site findable by reading the bundle, and it is NOT what
+    makes the node need a class: §6's own row is "Nothing on the class ... it CONFIRMS a
+    dispatch key the branches already state -- it does not establish one". So this is the
+    population the ticket was raised over and :func:`dispatching_sites` is the population
+    the compiler actually owes a base to -- measured, 40 nodes against this one's 24, and
+    the 16 in the difference dispatch with no keyword written down.
+    """
+    found = []
+
+    def visit(node, document, pointer):
+        if isinstance(node.get("discriminator"), dict) and (
+            node.get("oneOf") or node.get("anyOf")
         ):
-            r = o.__adcp_schema__
-            stamped.setdefault((r.document, r.pointer), []).append(n)
+            found.append((document, pointer, node["discriminator"].get("propertyName")))
 
-missing = [(d, p, k) for d, p, k in sites if (d, p) not in stamped]
-print(f"nodes stating a discriminator beside a oneOf/anyOf : {len(sites)}")
-print(f"  with a class of ours AT THE NODE                 : {len(sites) - len(missing)}")
-print(f"  with NO class at the node                        : {len(missing)}")
-
-# WHICH CASE EACH SITE IS, read off the branches rather than assumed.  Case A is the one
-# the compiler already implements: every branch PINS the named property to a const, and
-# the consts are distinct, so the dispatch is a mapping the document wrote down.  Where
-# the key is named and the branches do not pin it, no const exists to key on and the base
-# needs a callable discriminator instead -- which is a different emission, so the split
-# decides whether this is one fix or two.
-nodes = {}
+    for document in _documents():
+        _descend(json.loads((fresh.BUNDLE / document).read_text()), document, "#", visit)
+    return found
 
 
-def collect(n, doc, ptr):
-    if isinstance(n, list):
-        for i, x in enumerate(n):
-            collect(x, doc, f"{ptr}/{i}")
-        return
-    if not isinstance(n, dict):
-        return
-    nodes[(doc, ptr)] = n
-    for k, v in n.items():
-        if k in ("properties", "patternProperties", "$defs", "definitions") and isinstance(v, dict):
-            for pk, pv in v.items():
-                collect(pv, doc, f"{ptr}/{k}/{pk}")
-        elif k in ("items", "additionalProperties", "contains", "not", "if", "then", "else"):
-            collect(v, doc, f"{ptr}/{k}")
-        elif k in ("anyOf", "oneOf", "allOf", "prefixItems") and isinstance(v, list):
-            for i, x in enumerate(v):
-                collect(x, doc, f"{ptr}/{k}/{i}")
+def dispatching_sites():
+    """``(document, pointer)`` for every node whose BRANCHES derive §4's first source.
+
+    Asked through the compiler's own derivation -- ``codegen.lower.union.discriminator``,
+    reached by ``union.dispatches`` -- so the population this grades is the population the
+    predicate at ``union.lower``'s dispatch ranges over, and not a second reading of what a
+    dispatch is. That is why the gate can be red on a node nobody has written down: a
+    document the next bundle adds joins this set by being compiled.
+    """
+    from codegen import emit
+    from codegen.lower import union
+
+    found = set()
+    original = union.dispatches
+
+    def spy(node, mod):
+        verdict = original(node, mod)
+        if verdict:
+            pointer = node.pointer if node.pointer.startswith("#") else "#" + node.pointer
+            found.add((mod.document, pointer))
+        return verdict
+
+    union.dispatches = spy
+    try:
+        emit.emit(fresh.BUNDLE, _documents())
+    finally:
+        union.dispatches = original
+    return found
 
 
-known = sorted(bundle.portable(fresh.BUNDLE))
-for d in known:
-    collect(json.loads((fresh.BUNDLE / d).read_text()), d, "#")
+def stamped():
+    """``(document, pointer)`` -> the symbols our tree declares AT that node.
+
+    Read off the IMPORTED classes' own ``__adcp_schema__`` and never off emitted text: the
+    subject is whether a consumer has a class to ``isinstance`` against, and a class is
+    what answers that.
+    """
+    import adcp.types._schemas as schemas
+
+    out = collections.defaultdict(list)
+    for found in pkgutil.walk_packages(schemas.__path__, schemas.__name__ + "."):
+        try:
+            module = importlib.import_module(found.name)
+        except Exception:
+            continue
+        for name, obj in vars(module).items():
+            if (
+                isinstance(obj, type)
+                and issubclass(obj, pydantic.BaseModel)
+                and getattr(obj, "__adcp_schema__", None) is not None
+            ):
+                ref = obj.__adcp_schema__
+                out[(ref.document, ref.pointer)].append(name)
+    return out
 
 
-def _target(ref, doc):
+def _target(ref, document, nodes, known):
     """The node a ``$ref`` names, LOCAL or CROSS-DOCUMENT.
 
     Following the cross-document one is not a nicety: at
@@ -104,7 +175,7 @@ def _target(ref, doc):
     reporting one fix and reporting two.
     """
     if ref.startswith("#"):
-        return nodes.get((doc, "#" + ref.split("#")[-1]))
+        return nodes.get((document, "#" + ref.split("#")[-1]))
     path, _, fragment = ref.partition("#")
     #: The bundle-relative path, which is what follows the version segment of the
     #: published URI.  Matched against the documents the bundle actually holds rather than
@@ -116,18 +187,18 @@ def _target(ref, doc):
     return None
 
 
-def pinned(branch, key, doc):
+def pinned(branch, key, document, nodes, known):
     """The const ``branch`` pins ``key`` to, or None."""
     seen = 0
     while isinstance(branch, dict) and isinstance(branch.get("$ref"), str) and seen < 8:
-        where = doc if branch["$ref"].startswith("#") else None
-        target = _target(branch["$ref"], doc)
+        where = document if branch["$ref"].startswith("#") else None
+        target = _target(branch["$ref"], document, nodes, known)
         if target is None:
             return None
         if where is None:
             for candidate in known:
                 if branch["$ref"].partition("#")[0].endswith("/" + candidate):
-                    doc = candidate
+                    document = candidate
                     break
         branch, seen = target, seen + 1
     if not isinstance(branch, dict):
@@ -144,39 +215,72 @@ def pinned(branch, key, doc):
     return None
 
 
-def case_of(doc, ptr, key):
-    node = nodes.get((doc, ptr)) or {}
+def case_of(document, pointer, key, nodes=None, known=None):
+    """Which of §4's dispatch sources this node has, read off the branches.
+
+    Case A is the one the compiler already implements: every branch PINS the named property
+    to a const and the consts are distinct, so the dispatch is a mapping the document wrote
+    down.  Where the key is named and the branches do not pin it, no const exists to key on
+    and the base needs a callable discriminator instead -- which is a different emission, so
+    the split decides whether this is one fix or two.
+    """
+    nodes = nodes if nodes is not None else nodes_of()
+    known = known if known is not None else _documents()
+    node = nodes.get((document, pointer)) or {}
     branches = node.get("oneOf") or node.get("anyOf") or []
     if not key:
         return "C: no propertyName", []
-    pins = [pinned(b, key, doc) for b in branches]
-    if all(p is not None for p in pins) and len(set(map(repr, pins))) == len(pins):
+    pins = [pinned(branch, key, document, nodes, known) for branch in branches]
+    if all(pin is not None for pin in pins) and len(set(map(repr, pins))) == len(pins):
         return "A: every branch pins the key to a distinct const", pins
-    if any(p is not None for p in pins):
+    if any(pin is not None for pin in pins):
         return "B: the key is named, some branches pin it", pins
     return "C: the key is named, no branch pins it", pins
 
 
-import collections
+def _main():
+    sites = keyword_sites()
+    have = stamped()
+    nodes = nodes_of()
+    known = _documents()
+    missing = [(d, p, k) for d, p, k in sites if (d, p) not in have]
+    print(f"nodes stating a discriminator beside a oneOf/anyOf : {len(sites)}")
+    print(f"  with a class of ours AT THE NODE                 : {len(sites) - len(missing)}")
+    print(f"  with NO class at the node                        : {len(missing)}")
 
-split = collections.Counter()
-rows = []
-for d, p, k in missing:
-    verdict, pins = case_of(d, p, k)
-    split[verdict.split(":")[0]] += 1
-    rows.append((verdict, k, d, p, pins))
-print("\n--- WHICH CASE EACH OF THE MISSING SITES IS")
-for kind, n in sorted(split.items()):
-    print(f"  case {kind}: {n}")
-for verdict, k, d, p, pins in sorted(rows):
-    print(f"   [{verdict[0]}] propertyName={k!r:20s} pins={pins}")
-    print(f"       {d}{p}")
+    split = collections.Counter()
+    rows = []
+    for document, pointer, key in missing:
+        verdict, pins = case_of(document, pointer, key, nodes, known)
+        split[verdict.split(":")[0]] += 1
+        rows.append((verdict, key, document, pointer, pins))
+    print("\n--- WHICH CASE EACH OF THE MISSING SITES IS")
+    for kind, count in sorted(split.items()):
+        print(f"  case {kind}: {count}")
+    for verdict, key, document, pointer, pins in sorted(rows):
+        print(f"   [{verdict[0]}] propertyName={key!r:20s} pins={pins}")
+        print(f"       {document}{pointer}")
 
-# and the SAME reading over the 56 that DO have a base, so the comparison is like for like
-have = collections.Counter()
-for d, p, k in sites:
-    if (d, p) in stamped:
-        have[case_of(d, p, k)[0].split(":")[0]] += 1
-print("\n--- the same reading over the 56 that ALREADY have a class")
-for kind, n in sorted(have.items()):
-    print(f"  case {kind}: {n}")
+    held = collections.Counter()
+    for document, pointer, key in sites:
+        if (document, pointer) in have:
+            held[case_of(document, pointer, key, nodes, known)[0].split(":")[0]] += 1
+    print(f"\n--- the same reading over the {len(sites) - len(missing)} that ALREADY have a class")
+    for kind, count in sorted(held.items()):
+        print(f"  case {kind}: {count}")
+
+    # **THE WIDER POPULATION, and it is the one the compiler owes a base to.**  §4 derives
+    # the dispatch from the BRANCHES and §6 says the keyword only confirms it, so a node
+    # dispatching without the keyword is the same subject as one dispatching with it.
+    dispatching = dispatching_sites()
+    unbased = sorted(site for site in dispatching if site not in have)
+    print(f"\n--- nodes whose BRANCHES derive a dispatch, keyword or not : {len(dispatching)}")
+    print(f"  of those, stating the discriminator keyword              : "
+          f"{len(dispatching & {(d, p) for d, p, _ in sites})}")
+    print(f"  with NO class at the node                                : {len(unbased)}")
+    for document, pointer in unbased:
+        print(f"       {document}{pointer}")
+
+
+if __name__ == "__main__":
+    _main()
