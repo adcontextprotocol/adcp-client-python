@@ -1224,13 +1224,28 @@ def _to_store_dict(value: Any, *, patch: bool = False) -> Any:
     """
     if hasattr(value, "model_dump"):
         if patch:
-            # ``exclude_none=False`` is not redundant. ``AdCPBaseModel.model_dump``
-            # defaults ``exclude_none=True`` when the caller omits it, so
-            # ``exclude_unset=True`` alone would still drop every explicit null
-            # and turn a clear back into "leave unchanged".
-            return value.model_dump(
-                mode="json", exclude_unset=True, exclude_none=False, by_alias=False
-            )
+            # **``model_dump_as_received`` AND NOT ``model_dump(exclude_none=False)``,
+            # because the flag alone never reached the omission.** An optional property
+            # whose document admits ``null`` carries
+            # ``adcp.types._base.OmittedWhenNone``, whose serialisation half is an
+            # ``exclude_if`` ON THE FIELD -- and pydantic applies that before any dump
+            # flag, so ``exclude_none=False`` was read and then overruled. Measured at
+            # ``media-buy/update-media-buy-request.json#/properties/frequency_cap``,
+            # whose own description reads "null removes it": the document ADMITS the
+            # property absent and ADMITS it ``null``, and this function answered both
+            # with the key missing, so "clear this cap" reached the store as "leave it
+            # unchanged".
+            #
+            # ``adcp.types.base._restore_supplied_nulls`` is the mechanism that tells
+            # the three states apart, it fires from the model serializer so it reaches
+            # every nesting depth, and its gate is the ``_SUPPLIED_NULLS`` context flag
+            # that only ``model_dump_as_received`` sets. Its docstring names this
+            # function as one of the two callers that need those states.
+            # ``exclude_unset=True`` still drops a property the caller never mentioned,
+            # which is the half that must not move: an unset ``None`` is absence under
+            # every reading and restoring it would invent the one command the document
+            # distinguishes.
+            return value.model_dump_as_received(mode="json", exclude_unset=True, by_alias=False)
         return value.model_dump(mode="json", exclude_none=False, by_alias=False)
     return value
 
