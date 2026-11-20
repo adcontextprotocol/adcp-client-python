@@ -497,7 +497,7 @@ markers = [
 #   test-results/report.json pytest-json-report's own output: one entry per test with its
 #                            outcome, its duration and its longrepr, which is what a reader
 #                            needs to enumerate what went wrong without running it again
-addopts = "-m 'not integration' --junitxml=test-results/junit.xml --json-report --json-report-file=test-results/report.json --timeout=300 --timeout-method=thread"
+addopts = "-m 'not integration' --junitxml=test-results/junit.xml --json-report --json-report-file=test-results/report.json --timeout=300 --timeout-method=thread --max-worker-restart=0"
 
 # **NO TEST MAY RUN LONGER THAN FIVE MINUTES, AND ONE THAT DOES IS A NAMED FAILURE RATHER
 # THAN A HANG.**  The owner's budget, 2026-11-19: *"the test timeout should be 5 mins.
