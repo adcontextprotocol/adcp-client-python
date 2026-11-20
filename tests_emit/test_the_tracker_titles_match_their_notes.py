@@ -113,13 +113,13 @@ VERDICTS = (
 #: Each entry names the row, the verdict its own notes declare, and the headline its title
 #: still asserts, because a count tells nobody which bead to open.
 #:
-#: **44 rows, down from the 62 this list was filed with, and the figure is the argument for
+#: **43 rows, down from the 62 this list was filed with, and the figure is the argument for
 #: this gate.** Reading the P0 band found 11 (`adcp-client-python-hmee`); reading the whole
 #: tracker through the declared marker found 62. The second number is the one reading does not
-#: reach. **Eighteen came off on 2026-11-20**, each re-measured at trunk `605259b74` with its
+#: reach. **Nineteen came off on 2026-11-20**, each re-measured at trunk `605259b74` with its
 #: verdict in the bead: `09ti`, `0hp7`, `1hck`, `4ahe`, `82m`, then `56cd`, `6r65`, `82m.30`,
-#: `82m.32`, `82m.39`, then `5l3g`, `7j3m`, `82m.42`, `82m.47`, `82m.49`, `82m.60`, `82m.7`
-#: and `87ll`.
+#: `82m.32`, `82m.39`, then `5l3g`, `7j3m`, `82m.42`, `82m.47`, `82m.49`, `82m.60`, `82m.7`,
+#: `87ll` and `8cz3`.
 #:
 #: **THREE ROWS THE SCOPE FIX ACQUITS ARE STILL LISTED, deliberately.** `q5g`, `kurb` and
 #: `t7va` are the same false positive as `82m` -- the docstring measures all four -- so the
@@ -131,10 +131,6 @@ VERDICTS = (
 #: "(this row's description is retracted in its notes)" -- which is the rule applied, and its
 #: re-measured headline keeps the clause.
 DECLARED: dict[str, tuple[str, str]] = {
-    "adcp-client-python-8cz3": (
-        "SUPERSEDED",
-        "the emission suite is 51 files red and 114+ nodes, sorted by whether a user ",
-    ),
     "adcp-client-python-ou83": (
         "UNDECIDABLE",
         "MODULE-SCOPE REACHABILITY IS STRUCTURALLY BLIND TO A PEP 562 LAZY FACADE, AN",
@@ -227,6 +223,33 @@ def _open_rows() -> list[str]:
     return sorted(set(_ID.findall(_bd("list", "--status", "open"))))
 
 
+#: How many rows to ask `bd show` for at once. **MEASURED, because this clause ran out of
+#: time once.** One `bd show` is 0.42 s and 239 open rows one at a time is ~96 s, and the
+#: clause timed out at the 300 s budget `pyproject.toml` sets, during a six-way parallel
+#: per-file run of `tests_emit`. Asking 40 at a time is 53 s for the same 239 rows, which is
+#: the whole fix: the clause is slow BY CONSTRUCTION -- it reads every open row -- so the
+#: repair is fewer subprocesses and never a wider timeout.
+_BATCH = 40
+
+#: Where one row's block ends and the next begins in a batched `bd show`. The status glyph
+#: sits at column 0 for the row asked for and is INDENTED for every related row a listing
+#: prints, so the anchor separates rows and never cuts inside one. Verified over a 40-row
+#: batch: 40 blocks, 40 DESCRIPTION sections.
+_ROW_STARTS = re.compile(r"^(?=[^\s] adcp-client-python-)", re.MULTILINE)
+
+
+def _shown(rows: list[str]) -> dict[str, str]:
+    """Return each row's `bd show` block, read in batches of :data:`_BATCH`."""
+    out: dict[str, str] = {}
+    for start in range(0, len(rows), _BATCH):
+        batch = rows[start : start + _BATCH]
+        for block in _ROW_STARTS.split(_bd("show", *batch)):
+            named = _ID.match(block.partition(" ")[2].lstrip()) or _ID.search(block[:200])
+            if named is not None and named.group(0) in batch:
+                out[named.group(0)] = block
+    return out
+
+
 def _own_words(text: str) -> str:
     """Return the row's DESCRIPTION and NOTES, and nothing another row wrote."""
     _, _, body = text.partition("DESCRIPTION")
@@ -252,10 +275,9 @@ def _states_the_quoted_claim(title: str, own: str) -> bool | None:
     return claim[:_CLAIM_PREFIX] in " ".join(title.split()).lower()
 
 
-def _title_and_verdict(row: str) -> tuple[str, str | None, bool | None]:
+def _title_and_verdict(text: str) -> tuple[str, str | None, bool | None]:
     """Return the row's title, the marker verdict its own notes carry, and whether the title
     still states the claim those notes quote back."""
-    text = _bd("show", row)
     head, _, _ = text.partition("DESCRIPTION")
     title = " ".join(head.split())
     own = _own_words(text)
@@ -277,11 +299,13 @@ def test_no_open_row_keeps_a_title_its_own_notes_refute() -> None:
     if shutil.which("bd") is None:
         pytest.skip("the tracker CLI is absent, so there is nothing to read")
 
+    asked = [row for row in _open_rows() if row not in SKIP and row not in DECLARED]
+    shown = _shown(asked)
+
+    unread = [row for row in asked if row not in shown]
     drifted = []
-    for row in _open_rows():
-        if row in SKIP or row in DECLARED:
-            continue
-        title, verdict, states_the_claim = _title_and_verdict(row)
+    for row, text in shown.items():
+        title, verdict, states_the_claim = _title_and_verdict(text)
         if verdict is None:
             continue
         if any(word in title.upper() for word in VERDICTS):
@@ -290,10 +314,16 @@ def test_no_open_row_keeps_a_title_its_own_notes_refute() -> None:
             continue
         drifted.append(f"  {row}: notes say {verdict}, title says {title[:120]}")
 
+    assert not unread, (
+        f"{len(unread)} of {len(asked)} open row(s) came back from a batched `bd show` with no "
+        "block of their own, so this run graded fewer rows than it asked for and a green "
+        "result would be a silent gap rather than a clean tracker:\n"
+        + "\n".join(f"  {row}" for row in unread)
+    )
     assert not drifted, (
         f"{len(drifted)} open row(s) keep a title their own notes refute. Re-title each one, "
         "or close it, in the same action that records the note (CLAUDE.md, 54b210421):\n"
-        + "\n".join(drifted)
+        + "\n".join(sorted(drifted))
         + f"\n\nThis gate covers {COVERAGE}. A green run means no MARKED row contradicts its "
         "title; it does not mean the tracker is clean."
     )
@@ -320,8 +350,8 @@ def test_the_declared_list_only_shrinks() -> None:
     present owes a re-title, and the entry comes off in the same commit. Raise this bound and
     the ratchet stops ratcheting, which `review-ratchet-allowlists` refuses by name.
     """
-    assert len(DECLARED) <= 44, (
-        f"DECLARED holds {len(DECLARED)} rows and the bound is 44. The list may only shrink: "
+    assert len(DECLARED) <= 43, (
+        f"DECLARED holds {len(DECLARED)} rows and the bound is 43. The list may only shrink: "
         "re-title the row and delete its entry, never widen the bound."
     )
 
@@ -378,3 +408,28 @@ def test_a_title_that_moved_off_the_quoted_claim_is_acquitted_and_a_silent_row_i
     assert _states_the_quoted_claim(moved_on, "  RE-PIN and no quote at all.\n") is None, (
         "a row that quotes no claim must fall back to the verdict-word test, not be acquitted"
     )
+
+
+def test_a_batched_show_gives_each_row_its_own_block() -> None:
+    """Hold the split that makes the batched read safe.
+
+    The clause reads every open row, so it is slow by construction and it timed out once at
+    `pyproject.toml`'s 300 s. Batching is the repair -- 53 s for 239 rows against ~96 s one
+    at a time -- and a split that cut inside a row would hand the gate another row's words,
+    which is the defect this file just fixed. So the anchor is asserted on `bd`'s own output
+    shape: the status glyph at column 0 for the row asked for, indented for every related
+    row a listing prints.
+    """
+    shown = (
+        "○ adcp-client-python-aaaa [EPIC] · a goal   [P1 · OPEN]\n"
+        "DESCRIPTION\n  nothing moved.\n"
+        "\nCHILDREN\n"
+        "  ↳ ○ adcp-client-python-cccc: a child whose title mentions nothing\n"
+        "✓ adcp-client-python-bbbb · a second row   [P2 · CLOSED]\n"
+        "DESCRIPTION\n  RE-MEASURED 2026-11-20 at 605259b74 -- RE-PIN. it moved.\n"
+    )
+    blocks = [b for b in _ROW_STARTS.split(shown) if b.strip()]
+    assert len(blocks) == 2, f"the split gave {len(blocks)} blocks for 2 rows: {blocks}"
+    assert "adcp-client-python-cccc" in blocks[0], "an indented child started a new block"
+    assert "RE-PIN" not in blocks[0], "the second row's marker leaked into the first"
+    assert "RE-PIN" in blocks[1], "the second row lost its own marker"
