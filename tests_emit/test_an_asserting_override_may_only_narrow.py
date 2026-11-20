@@ -492,6 +492,47 @@ def test_the_append_is_what_makes_the_entry_admissible() -> None:
     )
 
 
+def test_two_appending_entries_do_not_break_the_entry_that_follows_them() -> None:
+    """**THE GAP THE MUTATION CHECK LEFT, and it reached a shipped manifest.**
+
+    :func:`test_the_append_is_what_makes_the_entry_admissible` grades ONE appending entry
+    and :func:`test_an_entry_appends_a_conjunct_to_an_allof_the_node_already_states` grades
+    its result, so both pass on an implementation whose append clause damages state the
+    LOOP depends on. That is what happened: the clause bound its local list of conjuncts to
+    the name ``held``, which is the loop's own set of the bundle's portable documents, so
+    every entry after the first appending one tested its document NAME against conjunct
+    TEXT.
+
+    The symptom read as a count threshold and was not one. A set of 18 entries refused with
+    *"media-buy/create-media-buy-response.json: the published bundle holds no such
+    document"* while the same bundle held it and 17 entries passed; reversing the list
+    named ``media-buy/sync-audiences-response.json`` instead, because the refusal lands on
+    whichever entry follows the appends.
+
+    So the claim is ORDER AND COUNT TOGETHER: two appending entries, then a third entry of
+    any kind, and all three load. A test that stops at one append cannot see it.
+    """
+    published = _a_bundle()
+    appending = AN_APPENDING_ENTRY
+    second = {
+        **AN_APPENDING_ENTRY,
+        "value": [{"properties": {"status": {"maxLength": 4}}}],
+        "narrows": {"status": "completed", "id": "x"},
+    }
+    following = A_NARROWING_ENTRY
+    at = Path(tempfile.mkdtemp()) / "set"
+    at.mkdir(parents=True)
+    (at / patch.MANIFEST).write_text(
+        json.dumps({"additions": [appending, second, following]}, indent=2)
+    )
+    grown = patch.additions(at, published)
+    assert len(grown) == 3, grown
+    #: The entry that FOLLOWS the appends is the one the shadowed name refused, so its
+    #: document is named here rather than left to a count.
+    assert grown[-1].document == following["document"], grown[-1]
+    assert [one.keyword for one in grown] == ["allOf", "allOf", "minLength"], grown
+
+
 def test_an_append_whose_conjunct_the_node_already_states_is_refused_by_name() -> None:
     """**THE ONE REFUSAL THE EFFECT CHECK CANNOT PHRASE, so it is its own clause.**
 

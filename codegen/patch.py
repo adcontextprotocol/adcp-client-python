@@ -1295,10 +1295,17 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
                 f"({ask})"
             )
         if appends(node, keyword, entry["value"]):
-            held = [_canonical(one) for one in node[keyword]]
-            landed = [
-                one for one in entry["value"] if _canonical(one) in held
-            ]
+            #: **NAMED ``conjuncts`` AND NEVER ``held``**, which is not a style choice: the
+            #: first spelling of this clause rebound the OUTER ``held`` -- the bundle's
+            #: portable document set -- to a list of conjunct JSON, so every entry after
+            #: the first appending one tested its document NAME against conjunct TEXT and
+            #: was refused with "the published bundle holds no such document". Measured:
+            #: a set of 18 entries whose two appending members both applied refused the
+            #: entry that FOLLOWED them, the refusal named whichever document sat at that
+            #: index, and reversing the list named a different one. 17 entries passed and
+            #: 18 failed, which read as a count threshold and was a shadowed name.
+            conjuncts = [_canonical(one) for one in node[keyword]]
+            landed = [one for one in entry["value"] if _canonical(one) in conjuncts]
             if landed:
                 raise ValueError(
                     f"{at}: the published node already states this conjunct, so this "
