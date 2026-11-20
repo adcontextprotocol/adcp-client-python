@@ -17,7 +17,7 @@ from adcp.types._base import (
 )
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import StrMaxLen2000, StrMinLen1, StrMinLen1MaxLen255
+from adcp.types.constraints import StrMaxLen2000, StrMinLen1, StrMinLen1MaxLen255, UnpublishedDefault
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.canonical_product import CanonicalProduct
@@ -191,7 +191,7 @@ class RefineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
     errors: Annotated[list[Error] | None, OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 class RefineProposalsResponseCompleted(RefineProposalsResponse):
@@ -202,7 +202,7 @@ class RefineProposalsResponseCompleted(RefineProposalsResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('task_id',),)),
     )
-    status: Annotated[Literal[Status.COMPLETED] | None, OmittedNotNull] = None
+    status: Annotated[Literal[Status.COMPLETED] | None, OmittedNotNull, UnpublishedDefault] = None
     products: Annotated[list[CanonicalProduct], Field(description="Canonical products needed to evaluate the resulting terms. For revised or partial results whose effective criteria contain property or collection lists, each affected product MUST carry fresh list_applications receipts from the revision's product reevaluation. Finalization changes no terms and MAY repeat the receipts already bound to the source proposal rather than reevaluating them.")]
     results: Annotated[list[ResultsItem], Field(description="Ordered results. If any result is finalized, every result MUST be finalized; a finalize batch either creates every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1)]
 

@@ -7,6 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import Field
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types.constraints import UnpublishedDefault
 
 
 class ComponentsItem(StrEnum):
@@ -39,7 +40,7 @@ class SIComponentCatalog(AdCPBaseModel):
     A2UI component catalog for Sponsored Intelligence
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='a2ui/si-catalog.json', pointer='#')
-    catalogId: Annotated[Literal['si-standard'] | None, Field(description='SI standard component catalog'), OmittedNotNull] = None
+    catalogId: Annotated[Literal['si-standard'] | None, Field(description='SI standard component catalog'), OmittedNotNull, UnpublishedDefault] = None
     components: Annotated[list[ComponentsItem] | None, Field(description='Available component types'), OmittedNotNull] = None
 
 

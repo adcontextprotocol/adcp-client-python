@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
 from adcp.types._base import AdCPBaseModel, OmittedNotNull, OmittedWhenNone, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, RequiredGroups, Rule, UniqueItems
-from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen500
+from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen500, UnpublishedDefault
 
 from ..core.bidding_policy import BiddingPolicy
 from ..core.canonical_optimization_goal import CanonicalOptimizationGoal
@@ -40,7 +40,7 @@ class PackageControl(AdCPBaseModel):
     pacing: Annotated[Pacing | None, Field(description='Replace package pacing, subordinate to media-buy pacing. In a resulting seller-optimized buy, pacing that differs from the media-buy pacing requires advertised media_buy.features.seller_optimized_package_pacing; otherwise rejected with UNSUPPORTED_FEATURE.'), OmittedNotNull] = None
     bidding: Annotated[BiddingPolicy | None, OmittedWhenNone] = None
     paused: Annotated[StrictBool | None, OmittedNotNull] = None
-    canceled: Annotated[Literal[True] | None, Field(description='Exercise an already-accepted unilateral package cancellation right. If seller agreement is required, refine the accepted proposal with change_kind amendment; cancellation proposals terminate the whole MediaBuy.'), OmittedNotNull] = None
+    canceled: Annotated[Literal[True] | None, Field(description='Exercise an already-accepted unilateral package cancellation right. If seller agreement is required, refine the accepted proposal with change_kind amendment; cancellation proposals terminate the whole MediaBuy.'), OmittedNotNull, UnpublishedDefault] = None
     cancellation_reason: Annotated[StrMinLen1MaxLen500 | None, OmittedNotNull] = None
     targeting_overlay: Annotated[TargetingOverlayInput | None, Field(description='Per-dimension targeting patch. Omission preserves the current dimension, a non-null value replaces it, and null clears it. The resulting effective targeting must remain within the accepted commercial envelope and is read back without null dimensions.'), OmittedNotNull] = None
     catalog_ids: Annotated[list[StrMinLen1] | None, Field(description="Replace the package's promoted catalogs with references previously managed through sync_catalogs.", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None

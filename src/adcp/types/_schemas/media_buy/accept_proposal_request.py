@@ -15,6 +15,7 @@ from adcp.types.constraints import (
     StrMinLen1,
     StrMinLen1MaxLen255,
     StrMinLen1MaxLen4096,
+    UnpublishedDefault,
 )
 from adcp.types.envelopes import AdcpRequest
 
@@ -51,7 +52,7 @@ class Opportunity(OpportunityContext):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='media-buy/accept-proposal-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
     )
-    status: Annotated[Literal['closed'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), OmittedNotNull] = None
+    status: Annotated[Literal['closed'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), OmittedNotNull, UnpublishedDefault] = None
 
 
 class AcceptProposalRequest(AdCPVersionEnvelope, AdcpRequest):

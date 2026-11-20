@@ -14,6 +14,7 @@ from adcp.types.constraints import (
     ComplyTestControllerRequestParamsReceivedReportingRevisionId,
     IntMin1,
     ReportingCanonicalizationContractGoldenVectorsAdditionalItemName,
+    UnpublishedDefault,
 )
 
 from ..enums.reporting_finality import ReportingFinality
@@ -36,7 +37,7 @@ class Scope(AdCPBaseModel):
         PropertyCount(minimum=1, maximum=1),
         UniqueItems('media_buy_ids'),
     )
-    all_media_buys: Annotated[Literal[True] | None, OmittedNotNull] = None
+    all_media_buys: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
     media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
 
 

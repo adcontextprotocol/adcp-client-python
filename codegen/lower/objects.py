@@ -302,6 +302,18 @@ def fields(
                 mod.drops[at] = stated
             else:
                 default = stated
+        # **THE ROW'S OTHER HALF IS A DEFAULT NO DOCUMENT STATES, and it is decided at
+        # the renderer rather than here, because here there is nothing to decide:** this
+        # arm leaves ``default`` at :data:`MISSING`, and the ``= None`` a reader sees in
+        # the emitted class comes from ``required=False`` alone.  That ``None`` is the
+        # right PYTHON surface -- an optional property must be omittable from a
+        # constructor -- and pydantic then publishes it as ``"default": null`` into
+        # ``model_json_schema()``, which at a PINNED property is a keyword the pin
+        # refuses (139 positions; ``codegen.lower.const``'s module docstring carries the
+        # reading and the measurement).  ``codegen.render.UNPUBLISHED_DEFAULT`` drops it
+        # from the published subschema and leaves this arm, the annotation and the dump
+        # exactly as they are, so the two surfaces diverge on that one keyword and on
+        # nothing else.
         # §6's ``deprecated`` row at ``Position.PROP``: " → ``Field(deprecated=True)``".
         # **METADATA AND NOT ABSENCE**: a document stating a property with
         # ``deprecated: true`` STATES that property, so the field is emitted either way

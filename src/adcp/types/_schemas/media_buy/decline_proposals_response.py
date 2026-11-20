@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import StrMaxLen2000, StrMinLen1
+from adcp.types.constraints import StrMaxLen2000, StrMinLen1, UnpublishedDefault
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.compact_task_submitted import CompactTaskSubmitted
@@ -79,13 +79,13 @@ class DeclineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse)
     def _branch_combinator(cls) -> str:
         return "anyOf"
     results: Annotated[list[ResultsItem] | None, Field(min_length=1), OmittedNotNull] = None
-    status: Annotated[Literal['submitted'] | None, OmittedNotNull] = None
+    status: Annotated[Literal['submitted'] | None, OmittedNotNull, UnpublishedDefault] = None
     task_id: Annotated[StrMinLen1 | None, OmittedNotNull] = None
     message: Annotated[StrMaxLen2000 | None, OmittedNotNull] = None
     errors: Annotated[list[Error] | None, OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull] = None
+    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
 class DeclineProposalsResponseResults(DeclineProposalsResponse):

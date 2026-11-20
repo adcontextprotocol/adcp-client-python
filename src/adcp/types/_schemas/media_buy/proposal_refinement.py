@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, TypeAdapter
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, PropertyCount, RequiredGroups, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import FloatGt0, IntMin2Max10, StrMinLen1
+from adcp.types.constraints import FloatGt0, IntMin2Max10, StrMinLen1, UnpublishedDefault
 
 from ..core.currency_code import CurrencyCode
 from ..core.product_change_map import ProductChangeMap
@@ -125,7 +125,7 @@ class ProposalRefinement(BranchDispatchMixin, AdCPBaseModel):
     alternatives: Annotated[Alternatives | None, Field(description='Request drafts with distinct commercial terms by count. Every returned alternative MUST carry distinct commercial_terms and therefore a unique terms_digest; diversity preferences remain in ask.'), OmittedNotNull] = None
     ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this proposal, or the cancellation reason for action revise. The seller returns a new draft proposal snapshot; this text never directly mutates the source proposal or MediaBuy.'), OmittedNotNull] = None
     criteria: Annotated[ProductDiscoveryCriteria | None, Field(description='Structured discovery changes for action revise. Each present field replaces that criterion from the source proposal; omitted fields inherit. Concrete targeting, future targeting support, and offer filters belong here rather than being repeated in ask.'), OmittedNotNull] = None
-    remove_media_buy_frequency_cap: Annotated[Literal[True] | None, Field(description='Request a revised draft whose commercial terms omit the existing MediaBuy frequency cap. Omission inherits it. To replace it, provide criteria.media_buy_frequency_cap instead.'), OmittedNotNull] = None
+    remove_media_buy_frequency_cap: Annotated[Literal[True] | None, Field(description='Request a revised draft whose commercial terms omit the existing MediaBuy frequency cap. Omission inherits it. To replace it, provide criteria.media_buy_frequency_cap instead.'), OmittedNotNull, UnpublishedDefault] = None
 
 
 class ProposalRefinementFinalize(ProposalRefinement):

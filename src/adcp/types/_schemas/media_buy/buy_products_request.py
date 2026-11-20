@@ -8,7 +8,14 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import MediaBuyName, StrMaxLen100, StrMinLen1, StrMinLen1MaxLen255, StrMinLen1MaxLen4096
+from adcp.types.constraints import (
+    MediaBuyName,
+    StrMaxLen100,
+    StrMinLen1,
+    StrMinLen1MaxLen255,
+    StrMinLen1MaxLen4096,
+    UnpublishedDefault,
+)
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.bidding_policy import BiddingPolicy
@@ -42,7 +49,7 @@ class Opportunity(OpportunityContext):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='media-buy/buy-products-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
     )
-    status: Annotated[Literal['closed'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), OmittedNotNull] = None
+    status: Annotated[Literal['closed'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), OmittedNotNull, UnpublishedDefault] = None
 
 
 class BuyProductsRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpRequest):

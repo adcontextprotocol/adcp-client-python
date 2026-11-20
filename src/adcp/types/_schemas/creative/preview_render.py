@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedUrl, UnpublishedDefault
 
 from ..core.preview_renderer_metadata import PreviewRendererMetadata
 
@@ -44,7 +44,7 @@ class PreviewRenderUrlEmbedding(AdCPBaseModel):
     Optional security and embedding metadata for safe iframe integration
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-render.json', pointer='#/oneOf/0/properties/embedding')
-    recommended_sandbox: Annotated[Literal[''] | None, Field(description='Empty iframe sandbox token set. Provider metadata MUST NOT grant scripts, same-origin, navigation, popups, forms, downloads, or other capabilities.'), OmittedNotNull] = None
+    recommended_sandbox: Annotated[Literal[''] | None, Field(description='Empty iframe sandbox token set. Provider metadata MUST NOT grant scripts, same-origin, navigation, popups, forms, downloads, or other capabilities.'), OmittedNotNull, UnpublishedDefault] = None
     requires_https: Annotated[StrictBool | None, Field(description='Whether this output requires HTTPS for secure embedding'), OmittedNotNull] = None
     supports_fullscreen: Annotated[StrictBool | None, Field(description='Whether this output supports fullscreen mode'), OmittedNotNull] = None
     csp_policy: Annotated[str | None, Field(description='Content Security Policy requirements for embedding'), OmittedNotNull] = None
@@ -79,7 +79,7 @@ class PreviewRenderHtmlEmbedding(AdCPBaseModel):
     Optional security and embedding metadata
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-render.json', pointer='#/oneOf/1/properties/embedding')
-    recommended_sandbox: Annotated[Literal[''] | None, Field(description='Empty iframe sandbox token set. Provider metadata MUST NOT grant scripts, same-origin, navigation, popups, forms, downloads, or other capabilities.'), OmittedNotNull] = None
+    recommended_sandbox: Annotated[Literal[''] | None, Field(description='Empty iframe sandbox token set. Provider metadata MUST NOT grant scripts, same-origin, navigation, popups, forms, downloads, or other capabilities.'), OmittedNotNull, UnpublishedDefault] = None
     requires_https: Annotated[StrictBool | None, Field(description='Whether this output requires HTTPS for secure embedding'), OmittedNotNull] = None
     supports_fullscreen: Annotated[StrictBool | None, Field(description='Whether this output supports fullscreen mode'), OmittedNotNull] = None
     csp_policy: Annotated[str | None, Field(description='Content Security Policy requirements for embedding'), OmittedNotNull] = None

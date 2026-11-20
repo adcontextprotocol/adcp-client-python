@@ -7,7 +7,7 @@ from pydantic import AfterValidator, ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, PinnedDefault, SchemaRef
 from adcp.types._runtime import Distinct, ForbiddenGroups, PropertyCount, RequiredGroups, Rule, UniqueItems
-from adcp.types.constraints import IntMin1, NonEmptyList, StrCountryCode, StrMinLen1
+from adcp.types.constraints import IntMin1, NonEmptyList, StrCountryCode, StrMinLen1, UnpublishedDefault
 
 from ..enums.browser_family import BrowserFamily
 from ..enums.daypart_timezone_mode import DaypartTimezoneMode
@@ -97,9 +97,9 @@ class TargetingOverlaySupportGeoProximity(AdCPBaseModel):
         RequiredGroups((('radius',), ('travel_time',), ('geometry',), ('transport_modes',)), 'anyOf'),
         UniqueItems('transport_modes'),
     )
-    radius: Annotated[Supported | None, OmittedNotNull] = None
-    travel_time: Annotated[Supported | None, OmittedNotNull] = None
-    geometry: Annotated[Supported | None, OmittedNotNull] = None
+    radius: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    travel_time: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    geometry: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
     transport_modes: Annotated[list[TransportMode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     max_values_per_package: Annotated[IntMin1 | None, Field(description='Maximum number of proximity entries accepted on one package.'), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
@@ -209,26 +209,26 @@ class TargetingOverlaySupport(AdCPBaseModel):
     geo_postal_areas_exclude: Annotated[Supported | PositivePostalAreaSupport | None, OmittedNotNull] = None
     geo_proximity: Annotated[Supported | TargetingOverlaySupportGeoProximity | None, OmittedNotNull] = None
     daypart_targets: Annotated[DaypartSupport | None, OmittedNotNull] = None
-    audience_include: Annotated[Supported | None, OmittedNotNull] = None
-    audience_exclude: Annotated[Supported | None, OmittedNotNull] = None
-    signal_targeting_groups: Annotated[Supported | None, OmittedNotNull] = None
+    audience_include: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    audience_exclude: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    signal_targeting_groups: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
     demographics: Annotated[Supported | TargetingOverlaySupportDemographicsAge | None, OmittedNotNull] = None
-    frequency_cap: Annotated[Supported | None, OmittedNotNull] = None
+    frequency_cap: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
     frequency_cap_support: Annotated[FrequencyCapConstraints | None, Field(description='Independently positive constrained package-cap support. Mutually exclusive with legacy frequency_cap: a product declares one form or the other.'), OmittedNotNull] = None
-    property_list: Annotated[Supported | None, OmittedNotNull] = None
-    property_list_exclude: Annotated[Supported | None, OmittedNotNull] = None
-    collection_list: Annotated[Supported | None, OmittedNotNull] = None
-    collection_list_exclude: Annotated[Supported | None, OmittedNotNull] = None
+    property_list: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    property_list_exclude: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    collection_list: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    collection_list_exclude: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
     placement_selection: Annotated[Supported | TargetingOverlaySupportPlacementSelection | None, OmittedNotNull] = None
-    age_restriction: Annotated[Supported | None, OmittedNotNull] = None
-    device_platform: Annotated[Supported | None, OmittedNotNull] = None
-    device_platform_exclude: Annotated[Supported | None, OmittedNotNull] = None
-    device_type: Annotated[Supported | None, OmittedNotNull] = None
-    device_type_exclude: Annotated[Supported | None, OmittedNotNull] = None
+    age_restriction: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    device_platform: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    device_platform_exclude: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    device_type: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    device_type_exclude: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
     browser: Annotated[BrowserSupport | None, OmittedNotNull] = None
     browser_exclude: Annotated[BrowserSupport | None, OmittedNotNull] = None
-    store_catchments: Annotated[Supported | None, OmittedNotNull] = None
-    language: Annotated[Supported | None, OmittedNotNull] = None
+    store_catchments: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
+    language: Annotated[Supported | None, OmittedNotNull, UnpublishedDefault] = None
     keyword_targets: Annotated[KeywordSupport | None, OmittedNotNull] = None
     negative_keywords: Annotated[KeywordSupport | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
