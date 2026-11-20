@@ -58,7 +58,7 @@ import json
 import fresh
 import pytest
 
-from codegen import bundle, keywords
+from codegen import bundle, emit, keywords
 from codegen.keywords import Position
 
 #: Keywords that state no fact about an instance, read off ``codegen/keywords.py``'s own
@@ -200,3 +200,103 @@ def test_a_scalar_restatement_is_not_in_this_population(restatements) -> None:
             f"{scalar} is a titled scalar or enum document and has appeared in the "
             "duplicate-CLASS population; the `_declares_a_class` screen is not holding"
         )
+
+
+# --------------------------------------------------------------------------- #
+# the AGREEMENT: a key two titled documents claim, settled or refused
+# --------------------------------------------------------------------------- #
+#: What ``emit.restated_documents`` answers over bundle 3.2: the positions that RESOLVE to
+#: a titled document, and the positions a contested key leaves alone.
+#:
+#: **31 and not 30**, and the one in the difference is the one the census cannot settle
+#: without -- see :data:`THE_OSCILLATING_PAIR`.
+PAIRED, CONTESTED = 31, 1
+
+#: The contested position, with both claimants, named rather than counted: a count alone
+#: cannot tell "the bundle grew a second ambiguous key" from "the agreement stopped
+#: selecting at the one it used to refuse".
+THE_CONTESTED_POSITION = (
+    ("creative/get-creative-features-response.json", "/oneOf/2"),
+    (
+        "core/async-response-refs/creative/get-creative-features-async-response-submitted.json",
+        "creative/get-creative-features-async-response-submitted.json",
+    ),
+)
+
+#: The position the agreement RESOLVES, and the claimant it selects.  This is the pair the
+#: census trail in this module's docstring names.
+THE_OSCILLATING_PAIR = (
+    ("core/performance-feedback.json", "/properties/metric"),
+    "core/performance-feedback-metric.json",
+)
+
+
+@pytest.fixture(scope="module")
+def restated() -> emit.Restated:
+    return emit.restated_documents(fresh.BUNDLE)
+
+
+def test_the_agreement_quotes_the_ruling(restated: emit.Restated) -> None:
+    """The ruling is one string, so the code and this failure report the same sentence."""
+    stated = emit.AGREEMENT_SETTLES_A_CONTESTED_KEY
+    assert "EXACTLY ONE" in stated and "no first match" in stated and "status quo" in stated, (
+        "emit.AGREEMENT_SETTLES_A_CONTESTED_KEY no longer states the three halves of the "
+        f"owner's ruling of 2026-11-20 -- select exactly one, never by order, and the "
+        f"refusal is the status quo:\n{stated}"
+    )
+
+
+def test_the_population_the_agreement_settles(restated: emit.Restated) -> None:
+    """An EQUALITY on both counts, for ``DUPLICATE_CLASSES``' reason.
+
+    A pairing that disappears is a duplicate class returning and a new chance for §4's
+    repetition to stop settling; a contested position appearing is a subject the ruling
+    declined to pick, which is the owner's and not a constant to re-fit.
+    """
+    assert (len(restated.paired), len(restated.contested)) == (PAIRED, CONTESTED), (
+        f"emit.restated_documents answers {len(restated.paired)} paired and "
+        f"{len(restated.contested)} contested; the agreement was specified against "
+        f"{PAIRED} and {CONTESTED}. Re-measure and say in the commit which position "
+        "moved and which way.\n"
+        + "\n".join(
+            f"  contested  {document}#{pointer} claimed by {', '.join(claimants)}"
+            for (document, pointer), claimants in sorted(restated.contested.items())
+        )
+    )
+
+
+def test_the_oscillating_pair_resolves(restated: emit.Restated) -> None:
+    """The whole point: the node that mints ``PerformanceFeedbackMetric`` stops minting it.
+
+    §4 derives ``Metric`` and ``PerformanceFeedbackMetric`` for this node, exactly one
+    claimant answers, and so the second name never exists. If this pairing goes the census
+    returns to the ``[16, 1, 1, 1, ...]`` trail in this module's docstring.
+    """
+    position, home = THE_OSCILLATING_PAIR
+    assert restated.paired.get(position) == home, (
+        f"{position[0]}#{position[1]} resolves to {restated.paired.get(position)!r} and "
+        f"not to {home!r}. Its key is claimed by core/missing-metric.json as well, so the "
+        "agreement is what selects -- and selecting nothing here is the oscillation back."
+    )
+
+
+def test_the_contested_position_refuses_rather_than_choosing(restated: emit.Restated) -> None:
+    """Two claimants of ONE name is not one claimant, so the ruling declines.
+
+    Both documents are named ``get-creative-features-async-response-submitted.json``, carry
+    the title "Get Creative Features - Submitted" and derive ``GetCreativeFeaturesSubmitted``
+    -- so the agreement cannot separate them and anything that did would be picking by
+    path order. The position keeps the name it has today.
+    """
+    position, claimants = THE_CONTESTED_POSITION
+    assert restated.contested.get(position) == claimants, (
+        f"{position[0]}#{position[1]} is recorded as contested by "
+        f"{restated.contested.get(position)}, not by the two documents that share a "
+        "basename and a title. Either the bundle moved one of them or the agreement has "
+        "started selecting between claimants it cannot distinguish."
+    )
+    assert position not in restated.paired, (
+        f"{position[0]}#{position[1]} is BOTH paired and contested, which the ruling's "
+        "'exactly one or refuse' forbids: a refusal is the status quo and a pairing is a "
+        "resolution, and a position cannot be both."
+    )
