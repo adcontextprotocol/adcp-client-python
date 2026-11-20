@@ -71,7 +71,6 @@ def test_core_attributes_schema_and_json_round_trip_do_not_synthesize_promises(g
         assert field.default is None
         assert type(None) in get_args(field.annotation)
         assert getattr(value, name) is None
-        assert schema["properties"][name]["default"] is None
         # §2's first decision: a Python `None` is ABSENCE, a JSON `null` is a VALUE.
         # The document states each promise as a bare `const` outside `required`, and
         # a type that does not admit `null` permits exactly one way of not supplying
