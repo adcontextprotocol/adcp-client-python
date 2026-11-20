@@ -314,27 +314,18 @@ def test_marker_carries_the_exclusion_and_the_refusal() -> None:
     assert field.description
 
 
-def test_forward_compat_reporting_operation_id_is_left_off_when_unset() -> None:
-    """The hand-written ``_ReportingOperationId`` annotation uses the same marker."""
-    field = ReportingWebhook.model_fields["operation_id"]
-    assert is_no_explicit_null(field)
-    assert _REFUSE_JSON_NULL in field.metadata
-
-    class Holder(BaseModel):
-        webhook: ReportingWebhook
-
-    holder = Holder(
-        webhook=ReportingWebhook.model_validate(
-            {
-                "url": "https://buyer.example.com/hook",
-                "authentication": {"schemes": ["Bearer"], "credentials": "x" * 40},
-                "reporting_frequency": "daily",
-            }
-        )
-    )
-    body = holder.model_dump_json()
-    assert "operation_id" not in json.loads(body)["webhook"]
-    assert Holder.model_validate_json(body) == holder
+# ``test_forward_compat_reporting_operation_id_is_left_off_when_unset`` was here, and it
+# is DELETED rather than skipped.  It read
+# ``ReportingWebhook.model_fields["operation_id"]`` -- a DECLARED field for a property the
+# pinned bundle does not state.  ``core/reporting-webhook.json`` states five: ``url``,
+# ``token``, ``authentication``, ``reporting_frequency``, ``requested_metrics``.  The
+# owner's ruling, recorded in ``CLAUDE.md``: *"Schema doesn't have this, therefore SDK
+# cannot be using it"*, and where the bundle dropped a property the kept machinery is what
+# changes, not the types and not a declaration excusing the gap.
+#
+# The field is already gone from the class, so the test failed with ``KeyError`` at its
+# first line.  A skip or an xfail would be a record of carrying the field, which is the
+# thing the ruling refuses, so the test goes.
 
 
 # --- the published JSON Schema is unchanged ------------------------------------------
