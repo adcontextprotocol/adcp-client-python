@@ -88,6 +88,15 @@ CLOSED = "closed: no document states the subject any more"
 OUT_OF_POPULATION = "out of population: not a type"
 OWES_A_READING = "owes a reading: a document exists and neither mapping answer is proved"
 
+#: **THE BOUND KINDS, because the re-join introduced a second one.** `BOUND-WITHOUT-A-KEY`
+#: arrived at `385eddae3` and clause 4 caught it as a ninth spelling, which is what that
+#: clause is for. It is a BOUND kind and not a residue kind: all 18 rows carry a target and
+#: all 18 resolve. What it means is that the join bound them with NO corroborating key --
+#: measured, the `how` column is empty for all 18 where a `BOUND` row records what it matched
+#: on. So they are checked for resolution exactly like `BOUND`, and more rather than less
+#: eagerly: nothing corroborates them, so resolution is the only evidence they have.
+BOUND_VERDICTS = ("BOUND", "BOUND-WITHOUT-A-KEY")
+
 ACCOUNTED: dict[str, str] = {
     "DOCUMENT-WE-DO-NOT-COMPILE": EMITTER_DEFECT,
     "NO-DOCUMENT-NO-SUBJECT": CLOSED,
@@ -99,14 +108,16 @@ ACCOUNTED: dict[str, str] = {
     "UNRESOLVABLE-UPSTREAM": OWES_A_READING,
 }
 
-#: Emitted classes no `BOUND` row names, measured 2026-11-21. **A RATCHET, NOT A TARGET.**
-#: It may only fall: a new class shipping with no compatibility name moves it up.
-UNNAMED_EMITTED = 1868
+#: Emitted classes no bound row names. **1,842 after the re-join, down from 1,868.** A
+#: RATCHET, NOT A TARGET: it may only fall, and a rise is a new class shipping with no
+#: compatibility name.
+UNNAMED_EMITTED = 1842
 
-#: `BOUND` target mentions that do not resolve. **2 at trunk, and they are the defect this
-#: file exists to report**, not an allowance -- sanitise's re-join takes them to 0 and the
-#: bound comes with it. It is NOT an allowlist: the clause names every row either way.
-DEAD_TARGETS = 2
+#: Bound target mentions that do not resolve. **0, and the re-join is what took it there.**
+#: It stood at 2 -- `GetCreativeFeaturesResponse1` and `GetCreativeFeaturesSuccessResponse`
+#: against `...GetCreativeFeaturesResponseSuccess` -- and sanitise's join at `385eddae3`
+#: cleared both. The bound came down with them, which is the direction it only moves.
+DEAD_TARGETS = 0
 
 
 def rows() -> list[dict[str, str]]:
@@ -150,7 +161,7 @@ def test_every_bound_target_still_resolves() -> None:
     dead = [
         f"  {row['name']} -> {target}  [{why}]"
         for row in rows()
-        if row.get("verdict") == "BOUND"
+        if row.get("verdict") in BOUND_VERDICTS
         for target in targets_of(row.get("target"))
         if (why := _resolves(target))
     ]
@@ -199,7 +210,7 @@ def test_no_new_class_ships_without_a_compatibility_name() -> None:
     named = {
         target
         for row in rows()
-        if row.get("verdict") == "BOUND"
+        if row.get("verdict") in BOUND_VERDICTS
         for target in targets_of(row.get("target"))
     }
     unnamed = emitted_classes() - named
@@ -260,7 +271,9 @@ def test_every_non_bound_verdict_is_accounted() -> None:
     table looking decided.
     """
     counts = collections.Counter(
-        row["verdict"] for row in rows() if row.get("verdict") and row["verdict"] != "BOUND"
+        row["verdict"]
+        for row in rows()
+        if row.get("verdict") and row["verdict"] not in BOUND_VERDICTS
     )
     unclassified = sorted(set(counts) - set(ACCOUNTED))
     assert not unclassified, (
@@ -270,8 +283,59 @@ def test_every_non_bound_verdict_is_accounted() -> None:
         f"rather than a row to accept: {unclassified}"
     )
     defects = sum(n for verdict, n in counts.items() if ACCOUNTED[verdict] == EMITTER_DEFECT)
-    assert defects <= 2, (
-        f"{defects} non-BOUND rows are emitter defects, against 2 at trunk -- both "
-        "BrandIdentity against brand_discovery. A rise means the emission dropped a subject "
-        "a document states, which is reported and never absorbed into the table."
+    assert defects <= 1, (
+        f"{defects} non-bound rows are emitter defects, against 1 after the re-join -- it was "
+        "2, both BrandIdentity against brand_discovery. A rise means the emission dropped a "
+        "subject a document states, which is reported and never absorbed into the table."
+    )
+
+
+#: What the DECLARATIONS are derived from. A commit touching the table after the declaration
+#: file was last written is a re-join nobody re-checked the declarations against.
+DERIVED_FROM = ("survey/adapter-surface-9.6.1.tsv",)
+
+#: The file that excuses a published name for not resolving. Read by
+#: `tests/test_public_api_accountability.py` through `scripts/public_api_accountability.py`.
+DECLARATIONS = ROOT / "tests" / "fixtures" / "public_api_declarations.json"
+
+
+def test_the_declarations_are_not_older_than_the_table_they_derive_from() -> None:
+    """A re-join must re-check the declarations in the same change.
+
+    **THE FOUR CLAUSES ABOVE WATCH THE TABLE AND NOTHING WATCHED WHAT IS DERIVED FROM IT.**
+    Measured 2026-11-22: sanitise's re-join at `385eddae3` greened
+    :func:`test_the_table_is_not_older_than_the_emission` and broke two clauses in
+    `tests/test_public_api_accountability.py` -- three names began resolving again and the
+    declarations excusing them became stale. My gate reported the table fresh while the thing
+    derived from it was wrong, which is the same shape one level down.
+
+    **IT IS NOT A DUPLICATE OF `test_a_declaration_is_removed_once_its_name_resolves_again`.**
+    That clause asks whether a declaration's name resolves TODAY, and it is the right
+    question; it just has to be RUN. This one asks whether anybody looked since the input
+    moved, which is answerable from git without resolving 8,118 names, so it fires in the
+    change that caused the drift rather than whenever someone next runs the slow suite.
+
+    Weaker by one commit for the same reason the clause above is: neither artifact records
+    the commit it was derived at, so the comparison uses the commit that last touched each.
+    """
+    written = subprocess.run(
+        ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--", str(DECLARATIONS)],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    if not written:
+        pytest.skip("the declarations are not committed yet, so git has no record")
+    since = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-list", f"{written}..HEAD", "--", *DERIVED_FROM],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.split()
+    assert not since, (
+        f"the declarations were last written at {written[:9]} and {len(since)} commit(s) have "
+        "re-joined the table they derive from since. A re-join can make a declared name "
+        "resolve again, and a declaration kept past its name reads as a live decision. Run "
+        "tests/test_public_api_accountability.py and delete what no longer has a subject:\n"
+        + "\n".join(f"  {c[:9]}" for c in since[:20])
     )
