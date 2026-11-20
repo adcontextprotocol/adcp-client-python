@@ -113,27 +113,29 @@ VERDICTS = (
 #: Each entry names the row, the verdict its own notes declare, and the headline its title
 #: still asserts, because a count tells nobody which bead to open.
 #:
-#: **43 rows, down from the 62 this list was filed with, and the figure is the argument for
-#: this gate.** Reading the P0 band found 11 (`adcp-client-python-hmee`); reading the whole
-#: tracker through the declared marker found 62. The second number is the one reading does not
-#: reach. **Nineteen came off on 2026-11-20**, each re-measured at trunk `605259b74` with its
-#: verdict in the bead: `09ti`, `0hp7`, `1hck`, `4ahe`, `82m`, then `56cd`, `6r65`, `82m.30`,
-#: `82m.32`, `82m.39`, then `5l3g`, `7j3m`, `82m.42`, `82m.47`, `82m.49`, `82m.60`, `82m.7`,
-#: `87ll` and `8cz3`.
+#: **EMPTY, from 62, and the ratchet is spent rather than merely small.** Reading the P0 band
+#: found 11 (`adcp-client-python-hmee`); reading the whole tracker through the declared marker
+#: found 62. All 62 were re-measured across three lanes on 2026-11-20, each at trunk with its
+#: verdict in the bead, and the last eleven came off at `608b47bd6`. The bound below is 0, so
+#: a drifted row now reddens this gate with nowhere to be declared -- which is what the list
+#: was for.
 #:
-#: **THREE ROWS THE SCOPE FIX ACQUITS ARE STILL LISTED, deliberately.** `q5g`, `kurb` and
-#: `t7va` are the same false positive as `82m` -- the docstring measures all four -- so the
-#: gate no longer flags them and their entries are inert. They stay because two sibling lanes
-#: hold those rows and are re-measuring them now; the lane that re-titles a row is the lane
-#: that deletes its entry, and deleting another lane's entry here would clobber that.
-#:
-#: `adcp-client-python-82m.42` stays in :data:`SKIP`: its title states its own retraction --
-#: "(this row's description is retracted in its notes)" -- which is the rule applied, and its
-#: re-measured headline keeps the clause.
-DECLARED: dict[str, tuple[str, str]] = {
-}
+#: Leave it empty. An entry here is an obligation a lane took on and has not discharged, never
+#: an exemption, and the way to add one is to not need one.
+DECLARED: dict[str, tuple[str, str]] = {}
 
-SKIP = frozenset({"adcp-client-python-82m.42"})
+#: **`SKIP` IS GONE, and this note is why rather than a silent deletion.** It held exactly one
+#: row, `adcp-client-python-82m.42`, exempted because its title stated its own retraction in
+#: words -- "(this row's description is retracted in its notes)" -- where the gate wanted one
+#: of six verdict WORDS. That title was corrected on 2026-11-20 and now reads "REPRODUCES at
+#: 352, and the note's 237 undercounts by dropping L2", so the row is acquitted TWICE by the
+#: ordinary rule: it carries `REPRODUCES`, and :func:`_states_the_quoted_claim` answers
+#: `False` because the title has moved off the claim its own note quotes. Measured both ways
+#: before the frozenset came out.
+#:
+#: So the exemption outlived its reason, which is the shape a stale allowlist always takes. An
+#: exemption list that may only shrink shrinks to nothing and is then deleted, not kept at
+#: zero length for the next person to fill.
 
 _ID = re.compile(r"adcp-client-python-[a-z0-9.]+")
 
@@ -255,7 +257,7 @@ def test_no_open_row_keeps_a_title_its_own_notes_refute() -> None:
     if shutil.which("bd") is None:
         pytest.skip("the tracker CLI is absent, so there is nothing to read")
 
-    asked = [row for row in _open_rows() if row not in SKIP and row not in DECLARED]
+    asked = [row for row in _open_rows() if row not in DECLARED]
     shown = _shown(asked)
 
     unread = [row for row in asked if row not in shown]
@@ -305,10 +307,16 @@ def test_the_declared_list_only_shrinks() -> None:
     A drifted row that is absent from the list fails the gate above. A drifted row that is
     present owes a re-title, and the entry comes off in the same commit. Raise this bound and
     the ratchet stops ratcheting, which `review-ratchet-allowlists` refuses by name.
+
+    **THE BOUND IS 0 AND THAT IS THE WHOLE RATCHET SPENT**, 62 -> 0 across three lanes on
+    2026-11-20. There is no headroom left, so a row that drifts from here reddens the clause
+    above and has nowhere to be declared.
     """
-    assert len(DECLARED) <= 43, (
-        f"DECLARED holds {len(DECLARED)} rows and the bound is 43. The list may only shrink: "
-        "re-title the row and delete its entry, never widen the bound."
+    assert len(DECLARED) <= 0, (
+        f"DECLARED holds {len(DECLARED)} rows and the bound is 0. The list may only shrink: "
+        "re-title the row and delete its entry, never widen the bound. The 62 it was filed "
+        "with are all discharged, so a new entry would be the first exemption this list has "
+        "ever carried."
     )
 
 
