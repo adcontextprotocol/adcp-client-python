@@ -1608,6 +1608,80 @@ def order(
     return [d for d in ready if d not in cycles], cycles
 
 
+@functools.cache
+def restated_documents(bundle_dir: Path) -> dict[tuple[str, str], str]:
+    """``(document, pointer)`` -> the TITLED DOCUMENT whose whole body that node states.
+
+    §3a's identity rule, asked of a node against a document ROOT: *"Two nodes are one entry
+    exactly when no instance distinguishes them."*  So the key is
+    ``catalogue.Admitted.of`` -- the catalogue's own decided key, which holds the property
+    names, ``required``, ``additionalProperties`` and every narrowing keyword, resolves
+    references before keying, and holds no ``title``, ``description`` or ``examples``.
+    Reading the bundle a second way here would be a second answer to §3a's question, so
+    this asks the one key the four object layers already group by.
+
+    **THE TITLE IS WHAT MAKES THE PAIRING NAMEABLE**, which is §3a's three-way split read
+    at this layer: a document carries one title, so a node matching its body has a name the
+    bundle states and needs none minted.  An untitled match is left alone for the reason
+    §3a gives for the 124 identities it does not collapse -- without a title nothing tells
+    a coincidental identity from a shared subject.
+
+    **AND A KEY TWO TITLED DOCUMENTS CLAIM IS LEFT ALONE, because §3a reserves it to the
+    owner**: "they are not collapsed and no name is picked ... picking the commonest would
+    mint a public name no document states for the other side of the conflict."
+
+    **WHAT THIS ADDS THAT L2, L2C AND L2A DO NOT.**  Those layers key on a position's own
+    object type, so they reach a union's BRANCHES and never the union NODE: a union states
+    no property map of its own.
+    """
+    from codegen import catalogue
+
+    admitted = catalogue.Admitted(bundle_dir)
+    known = sorted(bundle.portable(bundle_dir))
+    titled: dict[object, str] = {}
+    for document in known:
+        root = bundle.read(bundle_dir, document)
+        if not isinstance(root, dict) or not isinstance(root.get("title"), str):
+            continue
+        if not _states_a_structure(root):
+            continue
+        key = admitted.of(document, root)
+        titled[key] = document if key not in titled else ""
+    out: dict[tuple[str, str], str] = {}
+    for document in known:
+        root = bundle.read(bundle_dir, document)
+        if not isinstance(root, dict):
+            continue
+        for pointer, node, _position in bundle.nodes_at(root):
+            if not pointer or not isinstance(node, dict) or not _states_a_structure(node):
+                continue
+            home = titled.get(admitted.of(document, node))
+            if home and home != document:
+                out[(document, pointer)] = home
+    return out
+
+
+def _states_a_structure(node: Mapping[str, Any]) -> bool:
+    """Does this node state a STRUCTURE of its own that a class is declared from?
+
+    A property map or a combinator. Two screens, and each is measured rather than assumed:
+
+    * **A ``$ref`` is already a reference** and resolves through §5's own row, so pairing
+      one here would be a second answer to a question the walk answers.
+    * **A SCALAR is not a structure**, and without this the reading is useless.
+      ``catalogue.Admitted.of`` resolves references before keying, so a titled scalar
+      document keys the same as every inline scalar admitting what it admits: measured
+      over bundle 3.2, the unscreened reading paired **2,119** positions, 1,622 of them
+      onto ``core/media-buy-legacy-terms-ref.json`` alone.  A titled scalar restated
+      inline is ``constraints.py``'s alias question and declares no second class.
+    """
+    if "$ref" in node:
+        return False
+    return bool(
+        node.get("properties") or node.get("oneOf") or node.get("anyOf") or node.get("allOf")
+    )
+
+
 def lowered_edges(bundle_dir: Path) -> dict[str, list[bundle.Edge]]:
     """document -> the reference sites whose target the WALK lowers a type or an import
     from, which is what the closure and the order range over.
