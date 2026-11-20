@@ -60,10 +60,10 @@ from .._schemas.creative.get_creative_features_response import (
     GetCreativeFeaturesResponse as GetCreativeFeaturesResponse,
 )
 from .._schemas.creative.get_creative_features_response import (
-    GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesResponseSubmitted,
+    GetCreativeFeaturesResponseCompleted as GetCreativeFeaturesResponseCompleted,
 )
 from .._schemas.creative.get_creative_features_response import (
-    GetCreativeFeaturesResponseSuccess as GetCreativeFeaturesResponseSuccess,
+    GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesResponseSubmitted,
 )
 from .._schemas.creative.get_creative_features_terminal_success import (
     GetCreativeFeaturesSuccess as GetCreativeFeaturesSuccess,
@@ -225,8 +225,8 @@ __all__ = [
     'GetCreativeFeaturesError',
     'GetCreativeFeaturesRequest',
     'GetCreativeFeaturesResponse',
+    'GetCreativeFeaturesResponseCompleted',
     'GetCreativeFeaturesResponseSubmitted',
-    'GetCreativeFeaturesResponseSuccess',
     'GetCreativeFeaturesSubmitted',
     'GetCreativeFeaturesSuccess',
     'ListCreativeFormatsRequestCreativeAgent',

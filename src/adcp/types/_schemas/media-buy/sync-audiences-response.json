@@ -590,6 +590,16 @@
   "oneOf": [
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "completed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "description": "Success response - sync operation processed audiences (may include per-item failures)",
       "not": {
         "anyOf": [
@@ -1478,6 +1488,16 @@
     },
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "failed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "description": "Error response - operation failed completely, no audiences were processed",
       "not": {
         "anyOf": [

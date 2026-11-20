@@ -533,6 +533,16 @@
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "completed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "description": "Terminal success response. In AdCP 3.x evaluation_id is an optional migration field that providers SHOULD emit; it becomes required in AdCP 4.0. When present, it is the provider-side reconciliation identity allocated when the evaluation was accepted and remains stable across exact replays and asynchronous completion.",
       "not": {
         "anyOf": [
@@ -806,6 +816,16 @@
     },
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "failed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "description": "Error response",
       "not": {
         "anyOf": [

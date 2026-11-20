@@ -1,0 +1,557 @@
+{
+  "issue": "https://github.com/adcontextprotocol/adcp/issues/ejmg",
+  "against": "adcontextprotocol/adcp schemas bundle 3.2",
+  "summary": "Pin the task-level `status` on every branch of a response union that already pins it on another branch. TEN ROOT UNIONS CARRY A PARTIAL STATUS PIN AND EIGHT ARE THIS SET'S SUBJECT, and both figures are right about different predicates. Measured over the 1,020 documents the compiler emits from, with every branch's `status` read through the CONJUNCTION rather than off the raw branch node: ten documents pin `status` with a const on some branches of their root union and leave others open. Two of the ten are not response envelopes -- core/async-response-data.json and compliance/task-completion-data.json carry no core/protocol-envelope.json in their top-level allOf, `status` is required on only 2 of their 21 open branches, and core/async-response-data.json#/anyOf/26's own description says it is \"not the full top-level get_media_buy_delivery task response envelope\". They mix pins because a branch spanning several statuses leaves the field open, which is a different subject and is not patched here. The remaining EIGHT carry the envelope, which states \"The `status` field is REQUIRED on every task response envelope\", and `status` is required on every one of their 19 open branches. Those 19 are this set's population. A reading off the RAW branch node answers ten as well and names a different ten: it adds media-buy/refine-proposals-response.json and media-buy/request-proposals-response.json, whose open-looking branches are bare $refs to core/compact-task-submitted.json -- which pins `submitted` -- so through the conjunction they are fully pinned and are not mixed at all. That reading is the wrong one and the conjunction is why. A developer building CreateMediaBuySuccess must therefore name one of nine members with nothing in the document saying which one success means, while CreateMediaBuyResponseSubmitted needs no argument at all. THE VALUE PER BRANCH IS A READING AND NEVER A CHOICE: each entry's `why_this_value` quotes the branch's own title and description, the enums/task-status.json member description it matches, and the sibling unions where the bundle already pins that value at the same position -- five precedents for `completed` on a success branch and four for `failed` on an error branch. ASSERTING ON EVERY ENTRY, so the evidence is direction and not identity (docs/plan/rebuild-plan.md section 8): each `narrows` value is an instance the published document ADMITS at the branch and the patched document REFUSES, carrying `status: \"working\"` -- which no terminal branch of these unions means. All 18 were screened through codegen.patch.additions before this set was written: 18 narrow, 0 widen. The widening check earns its keep here rather than being a formality, because narrowing one branch of a `oneOf` CAN widen the document -- it can take an instance from two matches to one -- and these are `oneOf` branches. NINETEEN OPEN BRANCHES, SIXTEEN PINNED, THREE HELD BACK FOR TWO DIFFERENT REASONS. `deferred` holds the one whose VALUE is an upstream question: media-buy/build-creative-response.json#/oneOf/3 (BuildCreativeEstimate). `blocked` holds two whose value is settled and whose SPELLING this mechanism cannot express: media-buy/create-media-buy-response.json#/oneOf/0 (CreateMediaBuySuccess) and media-buy/sync-catalogs-response.json#/oneOf/1 (SyncCatalogsError) are the only two of the 18 sites whose published node already states `allOf`, and a one-member `anyOf` is refused by codegen/lower/union.py by name. Each entry carries the probe and the two one-line fixes. The pin at creative/get-creative-features-terminal-success.json goes on the REFERENCED document and not at the referring branch, because that branch is a bare `$ref` and draft-07 ignores every sibling of one. NOTHING HERE DEFAULTS A BRANCH THE DOCUMENT LEAVES OPEN. The patch makes the document state one value; the compiler's PinnedDefault marker then fires on its own, with no compiler change. A class that picked one of nine values the document admits would be the invented default this project refuses (adcp-client-python-0z0u).",
+  "extractions": [],
+  "additions": [
+    {
+      "document": "creative/get-creative-features-terminal-success.json",
+      "pointer": "",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "GetCreativeFeaturesSuccess: the terminal success document creative/get-creative-features-response.json#/oneOf/0 references; the pin belongs here because draft-07 ignores every sibling of a bare `$ref`",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "results": []
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing.",
+      "serves": {
+        "document": "creative/get-creative-features-response.json",
+        "pointer": "/oneOf/0",
+        "why": "This entry's pointer is a DOCUMENT and not a branch: creative/get-creative-features-response.json#/oneOf/0 is a bare `$ref` to it, and draft-07 ignores every sibling of a `$ref`, so the pin can only land here. The branch it serves is named because the two positions answer differently and the difference is not a defect: this document's own `required` is ['results'], so `status` is OPTIONAL here and PinnedDefault does not fire at the class for this document -- correctly, since a pinned OPTIONAL property is omittable. At the branch the envelope requires `status`, so the class there (GetCreativeFeaturesResponseCompleted) supplies 'completed' on its own, which is the developer-facing claim."
+      }
+    },
+    {
+      "document": "creative/get-creative-features-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "GetCreativeFeaturesError: the terminal error branch of the get_creative_features response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "y"
+          }
+        ]
+      },
+      "why_this_value": "`failed` is the member enums/task-status.json describes as \"Task failed due to an error during execution\", and this branch's own description says the operation failed. The bundle already pins exactly this value at the error branch of four sibling unions of the same form: media-buy/control-media-buy-response.json#/oneOf/1 (Control Error), media-buy/media-buy-commitment-response.json#/oneOf/1 (Commitment Error), media-buy/get-reporting-status-response.json#/oneOf/1 (Failed lookup) and account/list-account-changes-response.json#/oneOf/1. It is not `rejected`: that member describes a declination -- \"The agent declined the request as a structured AdCP task outcome\" -- and where the bundle means declination it adds a shape and says so, at media-buy/get-products-rejected.json and core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected). Measured over the eight documents of this patch set: none states a task-level `rejected` anywhere, and the four occurrences of the word in them name a creative status, a rejected input value and an item count -- a different subject each time.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "creative/preview-creative-response.json",
+      "pointer": "/oneOf/0",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "PreviewCreativeSingleResponse: the single-preview success branch",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "response_type": "single",
+        "previews": [
+          {
+            "preview_id": "p1",
+            "input": {
+              "name": "default"
+            },
+            "renders": [
+              {
+                "render_id": "r1",
+                "output_format": "url",
+                "preview_url": "https://a.example/p",
+                "role": "primary"
+              }
+            ]
+          }
+        ]
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "creative/preview-creative-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "PreviewCreativeBatchResponse: the batch-preview success branch",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "response_type": "batch",
+        "results": [
+          {
+            "creative_id": "c1",
+            "success": false,
+            "errors": [
+              {
+                "code": "x",
+                "message": "y"
+              }
+            ]
+          }
+        ]
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "creative/preview-creative-response.json",
+      "pointer": "/oneOf/2",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "PreviewCreativeVariantResponse: the variant-preview success branch",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "response_type": "variant",
+        "variant_id": "v1",
+        "previews": [
+          {
+            "preview_id": "p1",
+            "renders": [
+              {
+                "render_id": "r1",
+                "output_format": "url",
+                "preview_url": "https://a.example/p",
+                "role": "primary"
+              }
+            ]
+          }
+        ]
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "creative/sync-creatives-response.json",
+      "pointer": "/oneOf/0",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "SyncCreativesSuccess: the success branch of the sync_creatives response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "creatives": []
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "creative/sync-creatives-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "SyncCreativesError: the terminal error branch of the sync_creatives response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "y"
+          }
+        ]
+      },
+      "why_this_value": "`failed` is the member enums/task-status.json describes as \"Task failed due to an error during execution\", and this branch's own description says the operation failed. The bundle already pins exactly this value at the error branch of four sibling unions of the same form: media-buy/control-media-buy-response.json#/oneOf/1 (Control Error), media-buy/media-buy-commitment-response.json#/oneOf/1 (Commitment Error), media-buy/get-reporting-status-response.json#/oneOf/1 (Failed lookup) and account/list-account-changes-response.json#/oneOf/1. It is not `rejected`: that member describes a declination -- \"The agent declined the request as a structured AdCP task outcome\" -- and where the bundle means declination it adds a shape and says so, at media-buy/get-products-rejected.json and core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected). Measured over the eight documents of this patch set: none states a task-level `rejected` anywhere, and the four occurrences of the word in them name a creative status, a rejected input value and an item count -- a different subject each time.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/build-creative-response.json",
+      "pointer": "/oneOf/0",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "BuildCreativeSuccess: the single-capability success branch",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "creative_manifest": {
+          "format_kind": "image",
+          "assets": {}
+        }
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/build-creative-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "BuildCreativeMultiSuccess: the multi-capability success branch",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "creative_manifests": [
+          {
+            "format_kind": "image",
+            "assets": {}
+          }
+        ]
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/build-creative-response.json",
+      "pointer": "/oneOf/2",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "BuildCreativeVariantSuccess: the multiplicity success branch",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "creatives": [
+          {
+            "errors": [
+              {
+                "code": "x",
+                "message": "y"
+              }
+            ]
+          }
+        ]
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/build-creative-response.json",
+      "pointer": "/oneOf/4",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "BuildCreativeError: the terminal error branch of the build_creative response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "y"
+          }
+        ]
+      },
+      "why_this_value": "`failed` is the member enums/task-status.json describes as \"Task failed due to an error during execution\", and this branch's own description says the operation failed. The bundle already pins exactly this value at the error branch of four sibling unions of the same form: media-buy/control-media-buy-response.json#/oneOf/1 (Control Error), media-buy/media-buy-commitment-response.json#/oneOf/1 (Commitment Error), media-buy/get-reporting-status-response.json#/oneOf/1 (Failed lookup) and account/list-account-changes-response.json#/oneOf/1. It is not `rejected`: that member describes a declination -- \"The agent declined the request as a structured AdCP task outcome\" -- and where the bundle means declination it adds a shape and says so, at media-buy/get-products-rejected.json and core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected). Measured over the eight documents of this patch set: none states a task-level `rejected` anywhere, and the four occurrences of the word in them name a creative status, a rejected input value and an item count -- a different subject each time.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/create-media-buy-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "CreateMediaBuyError: the terminal failure branch of the create_media_buy response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "y"
+          }
+        ]
+      },
+      "why_this_value": "`failed` is the member enums/task-status.json describes as \"Task failed due to an error during execution\", and this branch's own description says the operation failed. The bundle already pins exactly this value at the error branch of four sibling unions of the same form: media-buy/control-media-buy-response.json#/oneOf/1 (Control Error), media-buy/media-buy-commitment-response.json#/oneOf/1 (Commitment Error), media-buy/get-reporting-status-response.json#/oneOf/1 (Failed lookup) and account/list-account-changes-response.json#/oneOf/1. It is not `rejected`: that member describes a declination -- \"The agent declined the request as a structured AdCP task outcome\" -- and where the bundle means declination it adds a shape and says so, at media-buy/get-products-rejected.json and core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected). Measured over the eight documents of this patch set: none states a task-level `rejected` anywhere, and the four occurrences of the word in them name a creative status, a rejected input value and an item count -- a different subject each time.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/sync-audiences-response.json",
+      "pointer": "/oneOf/0",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "SyncAudiencesSuccess: the success branch of the sync_audiences response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "audiences": []
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/sync-audiences-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "SyncAudiencesError: the terminal error branch of the sync_audiences response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "y"
+          }
+        ]
+      },
+      "why_this_value": "`failed` is the member enums/task-status.json describes as \"Task failed due to an error during execution\", and this branch's own description says the operation failed. The bundle already pins exactly this value at the error branch of four sibling unions of the same form: media-buy/control-media-buy-response.json#/oneOf/1 (Control Error), media-buy/media-buy-commitment-response.json#/oneOf/1 (Commitment Error), media-buy/get-reporting-status-response.json#/oneOf/1 (Failed lookup) and account/list-account-changes-response.json#/oneOf/1. It is not `rejected`: that member describes a declination -- \"The agent declined the request as a structured AdCP task outcome\" -- and where the bundle means declination it adds a shape and says so, at media-buy/get-products-rejected.json and core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected). Measured over the eight documents of this patch set: none states a task-level `rejected` anywhere, and the four occurrences of the word in them name a creative status, a rejected input value and an item count -- a different subject each time.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/update-media-buy-response.json",
+      "pointer": "/oneOf/0",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "UpdateMediaBuySuccess: the success branch of the update_media_buy response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "media_buy_id": "mb",
+        "revision": 1
+      },
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/update-media-buy-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "UpdateMediaBuyError: the terminal error branch of the update_media_buy response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "y"
+          }
+        ]
+      },
+      "why_this_value": "`failed` is the member enums/task-status.json describes as \"Task failed due to an error during execution\", and this branch's own description says the operation failed. The bundle already pins exactly this value at the error branch of four sibling unions of the same form: media-buy/control-media-buy-response.json#/oneOf/1 (Control Error), media-buy/media-buy-commitment-response.json#/oneOf/1 (Commitment Error), media-buy/get-reporting-status-response.json#/oneOf/1 (Failed lookup) and account/list-account-changes-response.json#/oneOf/1. It is not `rejected`: that member describes a declination -- \"The agent declined the request as a structured AdCP task outcome\" -- and where the bundle means declination it adds a shape and says so, at media-buy/get-products-rejected.json and core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected). Measured over the eight documents of this patch set: none states a task-level `rejected` anywhere, and the four occurrences of the word in them name a creative status, a rejected input value and an item count -- a different subject each time.",
+      "why_this_keyword": "The branch's `properties` map already exists, so an addition cannot write a `status` declaration into it -- `additions` adds a keyword a node does not state, and overwriting `properties` would replace every other property of the branch. A one-member `allOf` is draft-07's spelling of \"and also satisfy this\", and it leaves every existing keyword of the branch where it is.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing."
+    }
+  ],
+  "deferred": [
+    {
+      "document": "media-buy/build-creative-response.json",
+      "pointer": "/oneOf/3",
+      "names": "BuildCreativeEstimate: the dry-run estimate branch",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "why_deferred": "The branch's own declaration does not say which status it means, and no sibling precedent decides it. Its description reads \"Dry-run estimate. Returned when the request set mode:\\\"estimate\\\". The agent produced NOTHING and billed NOTHING\" and \"Mutually exclusive with the success/error/submitted shapes\" -- so the branch declines to call itself a success shape and names no status. Two readings are available and the document supports neither over the other: `completed`, because the task returned the estimate it was asked for and no other member of enums/task-status.json fits, or a value upstream has in mind for an advisory non-binding projection. Measured over the bundle: no estimate or dry-run branch pins `status` anywhere, so there is no precedent to read. Pinning it on the strength of elimination over nine members would be this project's own invented-default defect wearing a patch, so the question goes to the protocol's authors. The consequence of deferring is stated and small: BuildCreativeEstimate keeps `status` required with no default, which is what every open branch does today."
+    }
+  ],
+  "blocked": [
+    {
+      "document": "media-buy/create-media-buy-response.json",
+      "pointer": "/oneOf/0",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "completed"
+            }
+          }
+        }
+      ],
+      "names": "CreateMediaBuySuccess: the synchronous success branch of the create_media_buy response",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing.",
+      "why_blocked": "MEASURED, and it is a gap in the patch MECHANISM rather than a question about the value. An addition adds one keyword a node does not state, and at this branch every keyword that could carry the pin is unavailable: `properties` is taken (overwriting it would replace every other property of the branch), `allOf` is taken (this is one of only two of the 18 sites where it is -- the other is the sibling entry below), and a one-member `anyOf` or `oneOf` is refused by the compiler BY NAME -- `codegen/lower/union.py`: \"1 branch: a union of one is the branch itself, not a union\". Probed: with the `anyOf` spelling this document refuses entirely and emits no class at all, which is worse than the inconsistency. `if` without `then` is inert in draft-07 and an addition cannot write both. TWO FIXES, each one line and each outside this patch set: let `codegen.patch.additions` APPEND a conjunct to an existing `allOf` instead of only adding an absent keyword, or let `codegen.lower.union` lower a one-member union as the branch itself, which is what its own refusal sentence already says a one-member union is. Writing the pin at `/oneOf/0/allOf/0` instead -- beside the existing `if`/`then`, where draft-07 applies it unconditionally -- is correct and was rejected: a reader of the patched document would meet `status: {const: ...}` inside a conditional group about `confirmed_at` and read it as conditional, which is harder to follow than the inconsistency this set exists to remove. Upstream has to be able to take this manifest as a diff."
+    },
+    {
+      "document": "media-buy/sync-catalogs-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "SyncCatalogsError: the terminal error branch of the sync_catalogs response, whose SUCCESS branch the bundle already pins to `completed`",
+      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "why_this_value": "`failed` is the member enums/task-status.json describes as \"Task failed due to an error during execution\", and this branch's own description says the operation failed. The bundle already pins exactly this value at the error branch of four sibling unions of the same form: media-buy/control-media-buy-response.json#/oneOf/1 (Control Error), media-buy/media-buy-commitment-response.json#/oneOf/1 (Commitment Error), media-buy/get-reporting-status-response.json#/oneOf/1 (Failed lookup) and account/list-account-changes-response.json#/oneOf/1. It is not `rejected`: that member describes a declination -- \"The agent declined the request as a structured AdCP task outcome\" -- and where the bundle means declination it adds a shape and says so, at media-buy/get-products-rejected.json and core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected). Measured over the eight documents of this patch set: none states a task-level `rejected` anywhere, and the four occurrences of the word in them name a creative status, a rejected input value and an item count -- a different subject each time.",
+      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing.",
+      "why_blocked": "MEASURED, and it is a gap in the patch MECHANISM rather than a question about the value. An addition adds one keyword a node does not state, and at this branch every keyword that could carry the pin is unavailable: `properties` is taken (overwriting it would replace every other property of the branch), `allOf` is taken (this is one of only two of the 18 sites where it is -- the other is the sibling entry below), and a one-member `anyOf` or `oneOf` is refused by the compiler BY NAME -- `codegen/lower/union.py`: \"1 branch: a union of one is the branch itself, not a union\". Probed: with the `anyOf` spelling this document refuses entirely and emits no class at all, which is worse than the inconsistency. `if` without `then` is inert in draft-07 and an addition cannot write both. TWO FIXES, each one line and each outside this patch set: let `codegen.patch.additions` APPEND a conjunct to an existing `allOf` instead of only adding an absent keyword, or let `codegen.lower.union` lower a one-member union as the branch itself, which is what its own refusal sentence already says a one-member union is. Writing the pin at `/oneOf/0/allOf/0` instead -- beside the existing `if`/`then`, where draft-07 applies it unconditionally -- is correct and was rejected: a reader of the patched document would meet `status: {const: ...}` inside a conditional group about `confirmed_at` and read it as conditional, which is harder to follow than the inconsistency this set exists to remove. Upstream has to be able to take this manifest as a diff."
+    }
+  ]
+}
