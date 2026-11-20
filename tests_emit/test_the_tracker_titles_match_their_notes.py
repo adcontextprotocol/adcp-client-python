@@ -646,16 +646,32 @@ def _twin_of(named: str, tracked: frozenset[str]) -> str:
 
 
 #: **THE RENAME, AS ONE CAUSE WITH MANY WITNESSES.** 67 open rows name a `tests/` path whose
-#: `tests_emit/` twin exists, or a twin under the *arm* to *branch* rename. 67 -> 68 on
-#: 2026-11-21: `tests/test_legacy_surface_names_every_arm.py` moved OUT of the loss column
-#: and into this one, so the bound rises by one while the two columns together fall from 83
-#: to 83 -- same sum, one row reclassified. That is the only direction this bound may rise.
+#: `tests_emit/` twin exists, or a twin under the *arm* to *branch* rename.
+#:
+#: **ZERO, SWEPT ON 2026-11-21: 68 rows, 167 path strings, 78 fields.** The sweep rewrote
+#: ONLY the exact stale path strings in each row's own description and notes, read raw from
+#: `bd show --json` rather than from the 76-column display, so no reflow touched the prose.
+#: One of the 167 was the *arm* rename and the rest were `tests/` to `tests_emit/`.
+#:
+#: **THE INVARIANT THAT MADE IT SAFE WAS A COUNT, NOT A ROUND TRIP.** My first guard
+#: replaced the twins back and demanded the original, and it refused 5 rows -- `82m.33`,
+#: `82m.42`, `yk1a`, `z2v7`, `zgoh` -- because each already named BOTH spellings, so
+#: reversing turned the pre-existing twin into the stale path too. The guard was wrong, not
+#: the edit. What holds instead: every old spelling is gone, every twin gained exactly the
+#: count the old spelling had, and the length moved by exactly the substituted bytes.
+#:
+#: **AND *arm* WAS TREATED AS TWO WORDS.** The substitution reached a FILENAME whose twin
+#: exists and nothing else, so a document's own `arm` property and every prose use of the
+#: word are untouched -- measured after the sweep, `aece` still carries 0 bare-word `arm`
+#: in prose because it never had one, and no row's prose was rewritten at all. A blind sweep
+#: of this word has cost this program 476 pairs through an always-false comparison; this one
+#: could not reach prose by construction.
 #:
 #: An enumerated list of these would be a
 #: second backlog rather than a ratchet (the `emit-suite` target's own comment makes that
 #: argument about its 493), so the bound is a COUNT and the failure message names the rows.
 #: It may only come down, and it comes down in one sweep rather than row by row.
-RENAME_WITNESSES = 68
+RENAME_WITNESSES = 0
 
 #: **A PATH THE TREE LOST, where no twin is derivable AND the row does not say so.** 16 open
 #: rows, measured 2026-11-21 and down from the 25 a trunk run reported. The 10 that came off
