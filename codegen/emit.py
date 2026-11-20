@@ -719,11 +719,15 @@ def _local_symbols(t: ir.TypeRef) -> set[str]:
     a container carries its members in ``of`` with a mapping's key beside them -- so
     ``list[CanonicalFormatBaseSlotsItem] | None`` reaches the item through two levels
     and neither can be read off ``path``.
+
+    **``ir.symbols`` IS THE WALK, and this was a second copy of it** (``ir.symbols``' own
+    docstring names this function as its second reader, which had stopped being true).
+    What is left here is the SCREEN and not a derivation: a local ``path`` is a POINTER
+    until ``lower/names.py`` binds it, and ``__all__`` may carry only a bound name, so an
+    unbound pointer is dropped.  It is a narrowing of one answer rather than a second
+    answer, which is the property the other reader's docstring asks for.
     """
-    out = {t.path} if t.local and t.path.isidentifier() else set()
-    for inner in (*t.of, *( (t.key,) if t.key is not None else () )):
-        out |= _local_symbols(inner)
-    return out
+    return {symbol for symbol in ir.symbols(t) if symbol.isidentifier()}
 
 
 def exported(

@@ -1053,18 +1053,73 @@ class Module:
 
 
 def symbols(decided: TypeRef) -> set[str]:
-    """Every symbol a decided type names in the module that decided it.
+    """Every symbol a decided type names that its OWN module declares.
 
     Read off the :class:`TypeRef` TREE rather than off any rendered text: a local arm
     is marked ``local`` where it is decided, so this enumerates the symbols instead of
     matching identifiers in an annotation and guessing which are types.  Two readers ask
-    -- ``lower.composition._reused``, for the symbols a re-used inherited field needs importable,
-    and ``emit.exported``, for the names a module's ``__all__`` carries -- and a second
-    copy of the walk is how the two come to disagree about what a type names.
+    -- ``lower.inherited._reused``, for the symbols a re-used inherited field needs
+    importable, and ``emit.exported``, for the names a module's ``__all__`` carries -- and
+    a second copy of the walk is how the two come to disagree about what a type names.
+
+    **THE SECOND READER WAS A SECOND COPY FOR A WHILE, which is the hazard above arriving
+    rather than being avoided.**  ``emit._local_symbols`` was this function with
+    ``isidentifier()`` in place of the truthiness test, so the sentence naming two readers
+    was describing an arrangement that had stopped being true; ``emit.exported`` composes
+    this one now and keeps its own screen, which is a narrowing of this answer and not a
+    second derivation of it.
+
+    **It is the LOCAL HALF and not the whole**, which is the distinction
+    :func:`borrowed_symbols` exists for and the one that cost 18 unimportable modules.
     """
     found = {decided.path} if decided.local and decided.path else set()
     for inner in (*decided.of, *([decided.key] if decided.key is not None else [])):
         found |= symbols(inner)
+    return found
+
+
+def borrowed_symbols(decided: TypeRef) -> set[str]:
+    """Every name a decided type spells that its own module did NOT declare.
+
+    The other half of :func:`symbols`, over the same tree and by the same walk, because
+    "what does this type NAME" has two answers and a module that writes the annotation
+    needs both: the symbols it declares, and the symbols it has to get from somewhere.
+
+    **WHY IT EXISTS, measured 2026-11-20** (``adcp-client-python-lfir``).  §3a's
+    restatement collapse replaces a position's own class with the titled document's, so
+    the field's type stops being local: ``core/forecast-point.json``'s ``coverage_rate``
+    was ``TypeRef(path='/properties/…', local=True)`` -- a pointer
+    ``lower/names.py`` bound to ``CoverageRate`` -- and becomes
+    ``TypeRef(path='ForecastRateRange', local=False)``.  :func:`symbols` answers the EMPTY
+    SET for the second, so ``lower.inherited._reused``'s import loop ran zero times and
+    ``core/signal_coverage_forecast.py`` wrote ``coverage_rate:
+    Annotated[ForecastRateRange, …]`` with no import for the name.  Pydantic resolves an
+    inherited annotation in the SUBCLASS's module namespace, so ``class
+    PointsItem(ForecastPoint)`` raised ``PydanticUndefinedAnnotation`` -- **1 module with
+    an unbound annotation symbol and 18 modules unimportable behind it**, with ``./check``
+    reading ``emitted 1059 / refused 0`` throughout.
+
+    **IT IS NOT A SET OF IMPORTABLE SYMBOLS AND ITS CALLER MUST PLACE WHAT IT CAN.**  A
+    non-local path is any name the rendered annotation spells, so this answers ``str``,
+    ``None``, ``StrMaxLen128`` and ``WireDatetime`` beside the classes another document
+    declares -- a builtin, a constraint and a runtime dataclass each reach their module by
+    a row of their own.  So the caller intersects this with the offer it holds
+    (:attr:`codegen.compiler.Target.imports`) rather than demanding a home for every name.
+    **Widening :func:`symbols` itself instead was measured and is wrong in two ways**: it
+    puts ``str`` into ``_reused``'s ``unplaceable`` set, which REFUSES documents that emit
+    today, and the refusal cascade then keeps §4's domain-collision census from settling,
+    so the run does not finish rather than finishing wrong.
+
+    ``isidentifier`` is the screen, so a dotted spelling such as ``typing.Any`` and an
+    unbound POINTER are both out: neither is a name a ``from … import`` line can carry.
+    """
+    found = (
+        {decided.path}
+        if not decided.local and decided.path and decided.path.isidentifier()
+        else set()
+    )
+    for inner in (*decided.of, *([decided.key] if decided.key is not None else [])):
+        found |= borrowed_symbols(inner)
     return found
 
 
