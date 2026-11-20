@@ -130,13 +130,40 @@ meaning today. The answer has exactly four shapes, and three of them are repairs
 **"It does not map" is not one of the four.** It is the sentence that means nobody has
 looked yet.
 
-**AND THE ARTIFACT IS A TABLE, ONE ROW PER CLASS WE EMIT, LISTING THE N PRIOR NAMES THAT
-MAP TO IT.** Not the inverse, and not a subset. The owner asked for this table on
-2026-11-17 and again on 2026-11-20; `verdicts/name-mapping.md` is not it. That file answers
-a narrower question — which of upstream's names block upstream's own tests, 113 of 1,105,
-decided for 73 — and it was last measured on 2026-11-12. A table that is re-derived when
-someone asks is not maintained; it needs a gate that fails when a row goes missing, the way
-`tests_emit/test_the_tracker_titles_match_their_notes.py` gates the backlog.
+**THE TABLE ALREADY EXISTS, IT IS MANY-TO-ONE, AND IT IS HOW THE ALIAS LAYER IS
+GENERATED.** `survey/adapter-surface-9.6.1.tsv` — 829 rows, 684 `BOUND` at the 2026-11-14
+join, keyed `name` (upstream's) → `target` (ours), with `pairs` carrying the other upstream
+names that reach the same class. Two of its own rows:
+
+```
+GetCreativeFeaturesResponse1        ->  ...GetCreativeFeaturesResponseSuccess   BOUND
+GetCreativeFeaturesSuccessResponse  ->  ...GetCreativeFeaturesResponseSuccess   BOUND
+```
+
+Upstream spells one subject twice, this tree emits it once, both bind. **So the process is
+already deterministic**: list upstream's classes, list ours, join into the table, write the
+modules from the table. Three phases, because the two trees cannot share an interpreter,
+documented at `survey/adapter_surface.py:160-175` and as a runbook in
+[Regenerate the compatibility surface](docs/adapter-surface-pipeline.md). Upstream 9.6.1 is
+in this repository's history at `4ed0bce87`, so phase 1 needs no wheel.
+
+**READ THAT BEFORE TOUCHING A PUBLIC NAME, because not reading it cost a false escalation.**
+On 2026-11-20 the `ejmg` patch moved `GetCreativeFeaturesResponseSuccess` to
+`...Completed`; the table still named the old class from six days earlier; 21 compatibility
+names stopped binding and six test modules stopped collecting. That reached the owner as a
+decision about whether to keep a public spelling. **It was table staleness and nothing
+else.** Re-running the join answers it. Two further errors came out of the same gap — a
+brief to rebuild a table that already existed, and a one-line invocation quoted from
+`aliases.py`'s header in place of the three phases, which bound fewer names and shrank the
+surface.
+
+**WHAT IS GENUINELY MISSING IS A GATE, NOT A TABLE.** Nothing fails when a `target` stops
+resolving, when a class we emit has no row, or when the table is older than the emission it
+describes — which is why six days of drift surfaced as a question instead of a red test.
+`verdicts/name-mapping.md` is not that gate and not this table; it answers which of
+upstream's names block upstream's own tests, 113 of 1,105, last measured 2026-11-12.
+Regenerate in the same change that moves an emitted name, and gate the result on the
+`BOUND` count: fewer than before is a surface regression however clean the diff looks.
 
 **A MISSING TITLE IS PATCHED, NOT ARGUED ABOUT.** Measured: `GetCreativeFeaturesResponseSuccess`
 became `...Completed` because `creative/get-creative-features-response.json#/oneOf/0`

@@ -78,6 +78,13 @@ boundary where a payload arrives from somewhere else.
 
 ## The set, the instrument, and what an entry owes
 
+> **Maintaining this surface is a separate job with its own runbook.** Every name below
+> binds because a generated table maps it to the class this tree emits for the same
+> subject, and a writer turns that table into the modules you import. To regenerate the
+> table after the emission moves, or to find out why a name stopped binding, read
+> [Regenerate the compatibility surface](adapter-surface-pipeline.md). A name that stops
+> binding is almost always a stale table rather than a renamed class.
+
 **The set every figure here is over: the 503 distinct names, from 82 distinct modules, that
 upstream's own consumer-facing code imports.** That is upstream's `v9.2.0` checkout — its
 80 `examples/**/*.py` files and the 477 Python fences of `README.md`, `llms.txt`,
