@@ -2852,17 +2852,6 @@ def lower(node: nodes.Union, mod: compiler.Module) -> ir.Decided | Refusal:
     a nested union stating ``properties`` and a root union stating none reach the same
     reader for opposite reasons.
 
-    **AND SO DOES A UNION THAT DISPATCHES** (:func:`dispatches`, widened 2026-11-20;
-    ``adcp-client-python-lfir``).  That is the second half of the same sentence: a
-    DISPATCH KEY is a fact a base carries -- ``_BRANCH_DISCRIMINATOR``, read by
-    ``_base.BranchDispatchMixin._branch_adapter`` -- so a union whose branches derive one
-    needs the class for the same reason a union stating ``properties`` does.  Measured
-    before the widening: of the bundle's 81 nodes stating ``discriminator`` beside a
-    combinator, 25 had no class at the node, and ROOT-ness and the sibling screen were
-    BOTH false at all 25 while one or the other was true at all 56 that did -- the 25
-    differing from 40 of the 56 by position alone and by nothing their documents state.
-    Three disjuncts, three facts, one reader.
-
     **CONVERTED to node fields.**  The branch PLAN -- a branch's ``const`` pin, its
     ``required`` set, its title, its conjunct list -- is read off
     :attr:`nodes.Union.branch_raw`, which §6 keeps at the declaration level, and a
@@ -2917,7 +2906,7 @@ def lower(node: nodes.Union, mod: compiler.Module) -> ir.Decided | Refusal:
         if isinstance(branches, Refusal):
             return branches
         return decided
-    if node.position is Position.ROOT or composes_its_siblings(node) or dispatches(node, mod):
+    if node.position is Position.ROOT or composes_its_siblings(node):
         base = lower_union(node, mod)
         if isinstance(base, Refusal):
             return base
@@ -3043,102 +3032,6 @@ def _targeted(raw: Mapping[str, Any], at: str, mod: compiler.Module) -> Inherite
     return Inherited(symbol=target.symbol, shape=target.declares)
 
 
-def _branches_of_shapes(
-    node: nodes.Union, mod: compiler.Module
-) -> list[Branch] | None:
-    """This union's branch plan where EVERY branch is a shape, else ``None``.
-
-    §4's three dispatch sources all take a :class:`Branch` list, so the list is what the
-    two readers of them share: :func:`dispatches` asks the FIRST source of it and
-    :func:`_undetermined` asks the first and the third.  **It was built twice and the
-    second copy is what this function retires** -- the predicate that decides whether a
-    union gets a class and the declaration that records what it cost when it does not
-    were reading the same question off two constructions of the same list, which §9 names
-    as how two answers to one question come apart.
-
-    The plan is lighter than :func:`_plan`'s and deliberately so: nothing here declares a
-    class, so a branch needs only the property map §4's derivation reads a pin off, and
-    :func:`_targeted` is a pure lookup into the run's finished table.
-
-    **THE SHAPE GATE IS THE SOUNDNESS AND IT IS THE HARNESS'S OWN TEST**: a branch whose
-    applied type is not an object has no class, so there is no subclass for it to be and a
-    union holding one is in neither reader's set.  ``None`` says exactly that, and both
-    callers read it as "this reading does not reach this node".
-    """
-    if len(node.branches) < 2 or not all(isinstance(b, Mapping) for b in node.branch_raw):
-        return None
-    planned = [
-        Branch(
-            pointer=parsed.pointer,
-            node=raw,
-            parsed=parsed,
-            # **A bare ``$ref`` branch's fields are the TARGET's, resolved the way
-            # :func:`_inherited` resolves them**, because §4's derivation reads a pin off
-            # a property map and a reference has none of its own.  ``mod.target`` is the
-            # run's finished lookup and this call has no effect of its own -- the import
-            # is ``_arms``'s to record when it lowers the branch -- so the derivation
-            # cannot reorder what the run emits (§6's pure-map rule).  A target with no
-            # :class:`compiler.Shape` is not a class, so ``inherits`` stays ``None`` and
-            # the shape gate below drops the whole union.
-            inherits=_targeted(raw, parsed.pointer, mod),
-            forbids=forbidden_names(parsed, raw),
-        )
-        for parsed, raw in zip(node.branches, node.branch_raw, strict=True)
-    ]
-    applied = [applied_type(node, i) for i in range(len(planned))]
-    if not all(
-        plan.inherits is not None
-        or word == "object"
-        or (word is None and plan.node.get("properties"))
-        for word, plan in zip(applied, planned, strict=True)
-    ):
-        return None
-    return planned
-
-
-def dispatches(node: nodes.Union, mod: compiler.Module) -> bool:
-    """Do this union's branches DERIVE §4's first dispatch source?  (``adcp-client-python-lfir``)
-
-    **A UNION THAT DISPATCHES NEEDS A CLASS TO DISPATCH FROM, AT ANY POSITION**, and that
-    is the same sentence §8 already says about a sibling, said about the other fact a base
-    carries.  ``_BRANCH_DISCRIMINATOR`` is written on the BASE and
-    ``_base.BranchDispatchMixin._branch_adapter`` is what reads it, so a union whose
-    branches pin a shared property to distinct consts has a fact with nowhere to go
-    unless a base is declared for it -- exactly as a union stating ``properties`` does.
-
-    **MEASURED, which is why this is a third disjunct and not a position test.**  Over the
-    81 nodes of bundle 3.2 that state ``discriminator`` beside a ``oneOf``/``anyOf``, 56
-    had a class at the node and 25 did not, and
-    ``survey/discriminated_without_base.py`` reports every one of the 25 as CASE A -- the
-    case the other 56 get.  Instrumenting :func:`lower`'s dispatch over a full compile
-    split them with no residue: ROOT accounted for 40 of the 56 and
-    :func:`composes_its_siblings` for the other 16, and **both disjuncts were false at all
-    25**.  The 25 and 40 of the 56 state the SAME declaration -- ``{oneOf}`` or
-    ``{oneOf, type}`` -- so the two populations differed by POSITION alone and by nothing
-    the document says about the node, which is what makes "the predicate is too narrow"
-    the diagnosis rather than "the documents differ".
-
-    **DERIVED FROM THE BRANCHES AND NEVER FROM THE KEYWORD**, which keeps §6 intact.
-    §6's ``discriminator`` row is "Nothing on the class ... it CONFIRMS a dispatch key the
-    branches already state -- it does not establish one", so a predicate reading the
-    keyword would make a class's EXISTENCE a function of an annotation and would emit two
-    shapes for two spellings of one statement.  :func:`discriminator` is the derivation
-    and it is asked here exactly as :func:`_undetermined` asks it.  Measured, the
-    difference is 16 nodes: 40 nested unions of the bundle derive a dispatch key and only
-    24 of them state the keyword, so a keyword-reading predicate would leave 16 nodes
-    dispatching with no base and would have been wrong about which population it served.
-
-    **AND IT IS NOT THE THIRD SOURCE.**  :func:`overlapping`'s structural dispatch is a
-    FALLBACK that needs no key, and a union reaching it at a nested position is the plain
-    ``A | B`` §4's declaration row already accounts for (:func:`_undetermined`).  What this
-    disjunct is about is the one fact a base must carry and an annotation cannot.
-    """
-    planned = _branches_of_shapes(node, mod)
-    if planned is None:
-        return False
-    return bool(discriminator(planned, dispatch_key(node), node.required))
-
-
 def _undetermined(node: nodes.Union, mod: compiler.Module) -> None:
     """§4's declaration row at a NESTED union, which is the ROOT's own answer here.
 
@@ -3178,15 +3071,34 @@ def _undetermined(node: nodes.Union, mod: compiler.Module) -> None:
     the document with it and the declaration goes with the module nobody emits.
     """
     kw = node.combinator
-    planned = _branches_of_shapes(node, mod)
-    if planned is None:
+    if len(node.branches) < 2 or not all(isinstance(b, Mapping) for b in node.branch_raw):
         return
-    # **A union that derives a dispatch key no longer arrives here at all**
-    # (:func:`dispatches`, ``adcp-client-python-lfir``): it takes :func:`lower_union`'s
-    # answer, so there is no ``A | B`` to declare an approximation about.  The call is
-    # kept rather than dropped because this function is also reached for a union whose
-    # dispatch the branches state and whose BASE a refusal below took away, and because
-    # one reading of §4's first source is the whole point of :func:`_branches_of_shapes`.
+    planned = [
+        Branch(
+            pointer=parsed.pointer,
+            node=raw,
+            parsed=parsed,
+            # **A bare ``$ref`` branch's fields are the TARGET's, resolved the way
+            # :func:`_inherited` resolves them**, because §4's derivation reads a pin off
+            # a property map and a reference has none of its own.  ``mod.target`` is the
+            # run's finished lookup and this call has no effect of its own -- the import
+            # is ``_arms``'s to record when it lowers the branch -- so the derivation
+            # cannot reorder what the run emits (§6's pure-map rule).  A target with no
+            # :class:`compiler.Shape` is not a class, so ``inherits`` stays ``None`` and
+            # the shape gate below drops the whole union.
+            inherits=_targeted(raw, parsed.pointer, mod),
+            forbids=forbidden_names(parsed, raw),
+        )
+        for parsed, raw in zip(node.branches, node.branch_raw, strict=True)
+    ]
+    applied = [applied_type(node, i) for i in range(len(planned))]
+    if not all(
+        plan.inherits is not None
+        or word == "object"
+        or (word is None and plan.node.get("properties"))
+        for word, plan in zip(applied, planned, strict=True)
+    ):
+        return
     if discriminator(planned, dispatch_key(node), node.required):
         return
     if not overlapping(planned, node):
