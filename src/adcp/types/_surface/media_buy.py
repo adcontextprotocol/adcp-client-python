@@ -365,7 +365,6 @@ from .._schemas.media_buy.get_products_request import GetProductsRequest as GetP
 from .._schemas.media_buy.get_products_request import ObjScopeAsk as ObjScopeAsk
 from .._schemas.media_buy.get_products_request import ObjScopeProductIdActionAsk as ObjScopeProductIdActionAsk
 from .._schemas.media_buy.get_products_request import ObjScopeProposalIdActionAsk as ObjScopeProposalIdActionAsk
-from .._schemas.media_buy.get_products_request import RefineItem as GetProductsRequestRefineItem
 from .._schemas.media_buy.get_products_request import (
     RefineItemProductAction as GetProductsRequestRefineItemProductAction,
 )
@@ -380,7 +379,6 @@ from .._schemas.media_buy.get_products_response import ExtensionsValue as GetPro
 from .._schemas.media_buy.get_products_response import FilterDiagnostics as GetProductsResponseFilterDiagnostics
 from .._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsResponse
 from .._schemas.media_buy.get_products_response import IncompleteItem as GetProductsResponseIncompleteItem
-from .._schemas.media_buy.get_products_response import RefinementAppliedItem as GetProductsResponseRefinementAppliedItem
 from .._schemas.media_buy.get_products_response import RefinementAppliedItemProduct as RefinementAppliedItemProduct
 from .._schemas.media_buy.get_products_response import RefinementAppliedItemProposal as RefinementAppliedItemProposal
 from .._schemas.media_buy.get_products_response import RefinementAppliedItemRequest as RefinementAppliedItemRequest
@@ -465,13 +463,10 @@ from .._schemas.media_buy.media_buy_delivery_webhook_result import (
 from .._schemas.media_buy.media_buy_delivery_webhook_result import (
     Totals as MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItemTotals,
 )
-from .._schemas.media_buy.outcome_target import Goal as OutcomeTargetGoal
 from .._schemas.media_buy.outcome_target import GoalEvent as GoalEvent
 from .._schemas.media_buy.outcome_target import GoalMetric as GoalMetric
 from .._schemas.media_buy.outcome_target import OutcomeTarget as OutcomeTarget
 from .._schemas.media_buy.package_control import PackageControl as PackageControl
-from .._schemas.media_buy.package_request import CommittedMetricsItem as PackageRequestCommittedMetricsItem
-from .._schemas.media_buy.package_request import CommittedMetricsItemStandard as CommittedMetricsItemStandard
 from .._schemas.media_buy.package_request import CommittedMetricsItemVendor as CommittedMetricsItemVendor
 from .._schemas.media_buy.package_request import PackageRequest as PackageRequest
 from .._schemas.media_buy.package_update import PackageUpdate as PackageUpdate
@@ -494,22 +489,6 @@ from .._schemas.media_buy.product_purchase import ProductPurchase as ProductPurc
 from .._schemas.media_buy.product_purchase import StartTime as StartTime
 from .._schemas.media_buy.product_purchase_input import ProductPurchaseInput as ProductPurchaseInput
 from .._schemas.media_buy.product_refinement import ProductRefinementRequests as ProductRefinementRequests
-from .._schemas.media_buy.product_refinement import ProductRefinementRequestsItem as ProductRefinementRequestsItem
-from .._schemas.media_buy.product_refinement import (
-    ProductRefinementRequestsItemProduct as ProductRefinementRequestsItemProduct,
-)
-from .._schemas.media_buy.product_refinement import (
-    ProductRefinementRequestsItemProductAction as ProductRefinementRequestsItemProductAction,
-)
-from .._schemas.media_buy.product_refinement import (
-    ProductRefinementRequestsItemProposal as ProductRefinementRequestsItemProposal,
-)
-from .._schemas.media_buy.product_refinement import (
-    ProductRefinementRequestsItemProposalAction as ProductRefinementRequestsItemProposalAction,
-)
-from .._schemas.media_buy.product_refinement import (
-    ProductRefinementRequestsItemRequest as ProductRefinementRequestsItemRequest,
-)
 from .._schemas.media_buy.proposal_budget_constraint import ProposalBudgetConstraint as ProposalBudgetConstraint
 from .._schemas.media_buy.proposal_decline import ProposalDecline as ProposalDecline
 from .._schemas.media_buy.proposal_refinement import Action as ProposalRefinementAction
@@ -610,9 +589,6 @@ from .._schemas.media_buy.request_proposals_response import (
 from .._schemas.media_buy.request_proposals_response import Outcome as RequestProposalsResponseOutcome
 from .._schemas.media_buy.request_proposals_response import ProposalsItem as RequestProposalsResponseProposalsItem
 from .._schemas.media_buy.request_proposals_response import (
-    PurchaseContinuation as RequestProposalsResponsePurchaseContinuation,
-)
-from .._schemas.media_buy.request_proposals_response import (
     PurchaseContinuationLegacyCreate as PurchaseContinuationLegacyCreate,
 )
 from .._schemas.media_buy.request_proposals_response import (
@@ -710,7 +686,6 @@ from .._schemas.media_buy.sync_reporting_status_response import (
 from .._schemas.media_buy.sync_reporting_status_response import (
     RecordedReportingConsumerStatus as RecordedReportingConsumerStatus,
 )
-from .._schemas.media_buy.sync_reporting_status_response import ResultsItem as SyncReportingStatusResponseResultsItem
 from .._schemas.media_buy.sync_reporting_status_response import (
     SyncReportingStatusResponse as SyncReportingStatusResponse,
 )
@@ -830,7 +805,6 @@ __all__ = [
     'CommittedMediaBuyPurchaseBindingsItem',
     'CommittedMediaBuyWarningsItem',
     'CommittedMediaBuyWarningsItemCode',
-    'CommittedMetricsItemStandard',
     'CommittedMetricsItemVendor',
     'CommittedProposalExecution',
     'CompatibilityPurchaseCoordinatorInput',
@@ -921,7 +895,6 @@ __all__ = [
     'GetProductsRequest',
     'GetProductsRequestBuyingMode',
     'GetProductsRequestFieldsItem',
-    'GetProductsRequestRefineItem',
     'GetProductsRequestRefineItemProductAction',
     'GetProductsRequestRefineItemProposalAction',
     'GetProductsResponse',
@@ -932,7 +905,6 @@ __all__ = [
     'GetProductsResponseFilterDiagnosticsSemantics',
     'GetProductsResponseIncompleteItem',
     'GetProductsResponseIncompleteItemScope',
-    'GetProductsResponseRefinementAppliedItem',
     'GetProductsSubmitted',
     'GetProductsWorking',
     'GetReportingStatusRequest',
@@ -978,11 +950,9 @@ __all__ = [
     'OperationalFailure',
     'OptimizationGoals',
     'OutcomeTarget',
-    'OutcomeTargetGoal',
     'PackageControl',
     'PackageCountConstraints',
     'PackageRequest',
-    'PackageRequestCommittedMetricsItem',
     'PackageUpdate',
     'PackagesItemIndicatorsItemType',
     'PerformanceStandards',
@@ -994,12 +964,6 @@ __all__ = [
     'ProductPurchase',
     'ProductPurchaseInput',
     'ProductRefinementRequests',
-    'ProductRefinementRequestsItem',
-    'ProductRefinementRequestsItemProduct',
-    'ProductRefinementRequestsItemProductAction',
-    'ProductRefinementRequestsItemProposal',
-    'ProductRefinementRequestsItemProposalAction',
-    'ProductRefinementRequestsItemRequest',
     'ProductResponseFields',
     'ProductResponseFieldsItem',
     'ProposalBudgetConstraint',
@@ -1059,7 +1023,6 @@ __all__ = [
     'RequestProposalsResponseProductsAvailableCompleted',
     'RequestProposalsResponseProposalsItem',
     'RequestProposalsResponseProposedCompleted',
-    'RequestProposalsResponsePurchaseContinuation',
     'RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem',
     'RequestProposalsResponsePurchaseContinuationLegacyCreateSourceAdcpVersion',
     'RequestProposalsResponseRejectedCompleted',
@@ -1119,7 +1082,6 @@ __all__ = [
     'SyncReportingStatusRequest',
     'SyncReportingStatusRequestStatusesItem',
     'SyncReportingStatusResponse',
-    'SyncReportingStatusResponseResultsItem',
     'UnavailableLookup',
     'UnavailableLookupAdcpError',
     'UnavailableLookupErrorsItem',

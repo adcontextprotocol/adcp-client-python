@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field
+from pydantic import Field
 
-from adcp.types._base import AdCPBaseModel, AdCPRootModel, BranchDispatchMixin, SchemaRef
+from adcp.types._base import AdCPRootModel, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 
 from .forecast_dimension_audience import AudienceForecastDimension
@@ -17,93 +17,9 @@ from .forecast_dimension_signal import SignalForecastDimension
 from .forecast_dimension_time import TimeForecastDimension
 
 
-class ForecastPointDimensionsItem(BranchDispatchMixin, AdCPBaseModel):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#/items')
-    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
-    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "kind"
-    @classmethod
-    def _branch_combinator(cls) -> str:
-        return "oneOf"
-
-
-class ForecastPointDimensionsItemGeo(ForecastPointDimensionsItem, GeoForecastDimension):
-    """
-    A geographic dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#/items/oneOf/0')
-
-
-class ForecastPointDimensionsItemPlacement(ForecastPointDimensionsItem, PlacementForecastDimension):
-    """
-    A placement dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#/items/oneOf/1')
-
-
-class ForecastPointDimensionsItemDeviceType(ForecastPointDimensionsItem, DeviceTypeForecastDimension):
-    """
-    A device form-factor dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#/items/oneOf/2')
-
-
-class ForecastPointDimensionsItemDevicePlatform(ForecastPointDimensionsItem, DevicePlatformForecastDimension):
-    """
-    An operating-system or platform dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#/items/oneOf/3')
-
-
-class ForecastPointDimensionsItemAudience(ForecastPointDimensionsItem, AudienceForecastDimension):
-    """
-    An audience segment dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#/items/oneOf/4')
-
-
-class ForecastPointDimensionsItemSignal(ForecastPointDimensionsItem, SignalForecastDimension):
-    """
-    A signal value or signal-presence dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#/items/oneOf/5')
-
-
-class ForecastPointDimensionsItemTime(ForecastPointDimensionsItem, TimeForecastDimension):
-    """
-    A calendar-window dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules. Windows are half-open intervals [start_time, end_time): the row covers instants at or after start_time and strictly before end_time, so adjacent windows share a boundary without overlapping. end_time MUST be after start_time; JSON Schema draft-07 cannot compare sibling values, so conformance tooling enforces the ordering. Within one forecast, sellers MUST emit non-overlapping windows and SHOULD coalesce adjacent windows whose availability_status and metrics do not materially differ. When the request scoped the forecast with offer_filters.availability_horizon, a complete forecast partitions the requested horizon; a seller that cannot cover the full horizon signals the gap through the response's incomplete[] mechanism rather than silently omitting windows.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#/items/oneOf/6')
-
-
-ForecastPointDimensionsItem._branch_models = (ForecastPointDimensionsItemGeo, ForecastPointDimensionsItemPlacement, ForecastPointDimensionsItemDeviceType, ForecastPointDimensionsItemDevicePlatform, ForecastPointDimensionsItemAudience, ForecastPointDimensionsItemSignal, ForecastPointDimensionsItemTime,)
-ForecastPointDimensionsItem.model_rebuild(force=True)
-
-
 class ForecastPointDimensions(AdCPRootModel):
     """Dimension constraints represented by a ForecastPoint. Use this when one product, proposal, or signal coverage forecast needs to expose availability or forecasted delivery by country, region, placement, device, audience, signal value, time window, or intersections such as placement x country without creating separate products solely for each slice. Each item declares one dimension family via `kind`; when multiple items are present, the point represents their intersection. Sellers MUST NOT emit more than one item for each `kind` in a point. Consumers MUST NOT treat repeated kinds as OR semantics; repeated peer values such as two countries are a seller conformance issue. Dimension values are descriptors of the forecast row and are independent of pricing_options."""
-    root: Annotated[list[ForecastPointDimensionsItem], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    root: Annotated[list[GeoForecastDimension | PlacementForecastDimension | DeviceTypeForecastDimension | DevicePlatformForecastDimension | AudienceForecastDimension | SignalForecastDimension | TimeForecastDimension], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point-dimensions.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('root'),

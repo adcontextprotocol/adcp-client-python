@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
 
 from ..enums.asset_content_type import AssetContentType
 from .assets.audio_asset import AudioAsset
@@ -24,150 +24,6 @@ from .assets.zip_asset import ZipAsset
 from .ext import ExtensionObject
 
 
-class ItemsItem(BranchDispatchMixin, AdCPBaseModel):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items')
-    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
-    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "asset_type"
-    @classmethod
-    def _branch_combinator(cls) -> str:
-        return "oneOf"
-
-
-class ItemsItemText(ItemsItem, TextAsset):
-    """
-    Text content asset
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/0')
-
-
-class ItemsItemImage(ItemsItem, ImageAsset):
-    """
-    Image asset with URL and dimensions
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/1')
-
-
-class ItemsItemVideo(ItemsItem, VideoAsset):
-    """
-    A hosted video file delivered directly (e.g., an MP4 you host), with URL and technical specifications including audio track properties. `width` and `height` are required because a hosted video file has intrinsic, native pixel dimensions that are known when the file is created. Tag-delivered video uses the separate `vast` asset, which carries no `width`/`height`: a VAST response resolves geometry per-`MediaFile` at serve time, so there is no single width/height for the ad. Aspect-ratio and size *constraints* (what a placement accepts) belong on the format/requirements layer, not on the asset.
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/2')
-
-
-class ItemsItemAudio(ItemsItem, AudioAsset):
-    """
-    Audio asset with URL and technical specifications
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/3')
-
-
-class ItemsItemUrl(ItemsItem, URLAsset):
-    """
-    URL reference asset. `url_type` declares the mechanism a receiver uses to invoke the URL (`clickthrough`, display `ad_request`, `tracker_pixel`, or `tracker_script`) and is distinct from the URL's purpose, which the format declares in `url-asset-requirements.role`. Senders SHOULD include `url_type` on every URL asset. When `url_type` is absent, receivers SHOULD fall back to the format's role: clickthrough/landing_page → `clickthrough`; impression_tracker/click_tracker → `tracker_pixel`; viewability_tracker → `tracker_script`; third_party_tracker and display ad requests have no safe fallback. When neither `url_type` nor a format-side role is available, receivers MUST NOT silently pick a mechanism. VAST/DAAST tag URLs are not URL assets — use `asset_type: "vast"` or `asset_type: "daast"`.
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/4')
-
-
-class ItemsItemHtml(ItemsItem, HTMLAsset):
-    """
-    Inline HTML content asset. For seller-hosted HTML5 banner bundles, use the zip asset type. For third-party display markup or paired redirects, use the display_tag asset so the trafficking representation remains explicit.
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/5')
-
-
-class ItemsItemMarkdown(ItemsItem, MarkdownAsset):
-    """
-    Markdown-formatted text content following CommonMark specification
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/6')
-
-
-class ItemsItemVast(ItemsItem, VASTAsset):
-    """
-    VAST (Video Ad Serving Template) tag for third-party video or audio ad serving. Unlike a hosted media asset, a VAST tag carries no single `width`/`height`: a response can return multiple renditions and the player selects one at serve time. Standardized VAST audio support begins at 4.1 and uses MediaFile width and height values of 0; older audio-in-VAST versions are seller-declared legacy interoperability. Dimensional, duration, MIME-type, and codec constraints live on the format/requirements layer, not on this asset.
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/7')
-
-
-class ItemsItemDaast(ItemsItem, DAASTAsset):
-    """
-    DAAST (Digital Audio Ad Serving Template) tag for third-party audio ad serving
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/8')
-
-
-class ItemsItemCss(ItemsItem, CSSAsset):
-    """
-    CSS stylesheet asset
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/9')
-
-
-class ItemsItemJavascript(ItemsItem, JavaScriptAsset):
-    """
-    Inline JavaScript content asset. For third-party display ad markup, use the display_tag asset with delivery_type `inline_markup`; for measurement scripts use a typed tracker; for seller-hosted HTML5 bundles use zip.
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/10')
-
-
-class ItemsItemZip(ItemsItem, ZipAsset):
-    """
-    Bundled creative asset delivered as a zip archive — typically an HTML5 banner with index.html plus supporting CSS, JS, images, and fonts. Receivers unpack the zip, validate internal structure, and serve contents from CDN. Distinct from inline HTML (html asset) and from third-party tag URLs (url asset with url_type tracker_script).
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/11')
-
-
-class ItemsItemWebhook(ItemsItem, WebhookAsset):
-    """
-    Webhook for server-side dynamic content rendering (DCO)
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/12')
-
-
-ItemsItem._branch_models = (ItemsItemText, ItemsItemImage, ItemsItemVideo, ItemsItemAudio, ItemsItemUrl, ItemsItemHtml, ItemsItemMarkdown, ItemsItemVast, ItemsItemDaast, ItemsItemCss, ItemsItemJavascript, ItemsItemZip, ItemsItemWebhook,)
-ItemsItem.model_rebuild(force=True)
-
-
 class OfferingAssetGroup(AdCPBaseModel):
     """
     A structured group of creative assets within an offering, identified by a group ID and asset type. Enables offerings to carry per-group creative pools (headlines, images, videos) using the same vocabulary as format-level asset definitions.
@@ -178,7 +34,7 @@ class OfferingAssetGroup(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#')
     asset_group_id: Annotated[str, Field(description="Identifies the creative role this group fills. Values are defined by each canonical format declaration's offering_asset_constraints — not protocol constants. Discover creative-agent declarations via get_adcp_capabilities creative.supported_formats[] and sales-product declarations via Product.format_options[] (e.g., 'headlines', 'images', or 'videos').")]
     asset_type: Annotated[AssetContentType, Field(description='The content type of all items in this group.')]
-    items: Annotated[list[ItemsItem], Field(description='The assets in this group. Each item carries an `asset_type` discriminator that selects the matching asset schema. Note: the group-level `asset_type` declares the expected type; individual items must also self-tag so validators can narrow errors. Intentionally excludes `brief-asset` and `catalog-asset` — those are campaign-input metadata types, not delivery-ready creative assets suitable for a pooled offering group. See core/assets/asset-union.json for the full asset-variant union.', min_length=1)]
+    items: Annotated[list[TextAsset | ImageAsset | VideoAsset | AudioAsset | URLAsset | HTMLAsset | MarkdownAsset | VASTAsset | DAASTAsset | CSSAsset | JavaScriptAsset | ZipAsset | WebhookAsset], Field(description='The assets in this group. Each item carries an `asset_type` discriminator that selects the matching asset schema. Note: the group-level `asset_type` declares the expected type; individual items must also self-tag so validators can narrow errors. Intentionally excludes `brief-asset` and `catalog-asset` — those are campaign-input metadata types, not delivery-ready creative assets suitable for a pooled offering group. See core/assets/asset-union.json for the full asset-variant union.', min_length=1)]
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 

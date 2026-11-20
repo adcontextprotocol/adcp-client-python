@@ -7,15 +7,27 @@ from pydantic import ConfigDict, Field, NonNegativeFloat
 
 from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
 from adcp.types._runtime import Presence, PresenceGroups, Rule
-from adcp.types.constraints import StrMaxLen128
+from adcp.types.constraints import FloatMin0Max1, StrMaxLen128
 
 from ..enums.availability_status import AvailabilityStatus
 from ..enums.viewability_standard import ViewabilityStandard
 from .brand_ref import BrandReference
 from .forecast_point_dimensions import ForecastPointDimensions
 from .forecast_range import ForecastRange
-from .forecast_rate_range import ForecastRateRange
 from .forecast_vendor_metric_value import ForecastVendorMetricValue
+
+
+class CoverageRate(ForecastRange):
+    """
+    Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point.json', pointer='#/properties/metrics/properties/coverage_rate')
+    low: Annotated[FloatMin0Max1 | None, Field(description='Conservative (low-end) forecast value'), OmittedNotNull] = None
+    mid: Annotated[FloatMin0Max1 | None, Field(description='Expected (most likely) forecast value'), OmittedNotNull] = None
+    high: Annotated[FloatMin0Max1 | None, Field(description='Optimistic (high-end) forecast value'), OmittedNotNull] = None
 
 
 class Metrics(AdCPBaseModel):
@@ -43,7 +55,20 @@ class Metrics(AdCPBaseModel):
     measured_impressions: Annotated[ForecastRange | None, OmittedNotNull] = None
     downloads: Annotated[ForecastRange | None, OmittedNotNull] = None
     plays: Annotated[ForecastRange | None, OmittedNotNull] = None
-    coverage_rate: Annotated[ForecastRateRange | None, Field(description="Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0."), OmittedNotNull] = None
+    coverage_rate: Annotated[CoverageRate | None, Field(description="Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0."), OmittedNotNull] = None
+
+
+class ViewableRate(ForecastRange):
+    """
+    Forecasted viewable impression rate (viewable_impressions / measurable_impressions). Range 0.0 to 1.0.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-point.json', pointer='#/properties/viewability/properties/viewable_rate')
+    low: Annotated[FloatMin0Max1 | None, Field(description='Conservative (low-end) forecast value'), OmittedNotNull] = None
+    mid: Annotated[FloatMin0Max1 | None, Field(description='Expected (most likely) forecast value'), OmittedNotNull] = None
+    high: Annotated[FloatMin0Max1 | None, Field(description='Optimistic (high-end) forecast value'), OmittedNotNull] = None
 
 
 class Viewability(AdCPBaseModel):
@@ -60,7 +85,7 @@ class Viewability(AdCPBaseModel):
     vendor: Annotated[BrandReference | None, Field(description='Vendor expected to produce or verify these viewability values.'), OmittedNotNull] = None
     measurable_impressions: Annotated[ForecastRange | None, Field(description='Forecasted impressions where viewability can be measured. Coverage denominator for viewable_rate and viewed_seconds.'), OmittedNotNull] = None
     viewable_impressions: Annotated[ForecastRange | None, Field(description='Forecasted impressions expected to meet the viewability threshold defined by standard.'), OmittedNotNull] = None
-    viewable_rate: Annotated[ForecastRateRange | None, Field(description='Forecasted viewable impression rate (viewable_impressions / measurable_impressions). Range 0.0 to 1.0.'), OmittedNotNull] = None
+    viewable_rate: Annotated[ViewableRate | None, Field(description='Forecasted viewable impression rate (viewable_impressions / measurable_impressions). Range 0.0 to 1.0.'), OmittedNotNull] = None
     viewed_seconds: Annotated[ForecastRange | None, Field(description='Forecasted average in-view duration per measurable impression, in seconds.'), OmittedNotNull] = None
     standard: Annotated[ViewabilityStandard | None, Field(description='Viewability measurement standard applied to these forecasted values.'), OmittedNotNull] = None
 
@@ -83,4 +108,4 @@ class ForecastPoint(AdCPBaseModel):
     vendor_metric_values: Annotated[list[ForecastVendorMetricValue] | None, Field(description="Forecasted values for vendor-defined metrics that the product's reporting_capabilities.vendor_metrics declared. Mirrors delivery-metrics.vendor_metric_values, but value and measurable_impressions use ForecastRange. These forecasted measurement values are independent of pricing_options."), OmittedNotNull] = None
 
 
-__all__ = ["ForecastPoint"]
+__all__ = ["CoverageRate", "ForecastPoint"]

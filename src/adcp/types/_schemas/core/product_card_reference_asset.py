@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 
 from .assets.image_asset import ImageAsset
@@ -33,63 +33,6 @@ class Role(StrEnum):
     other = MemberAlias('OTHER')
 
 
-class Asset(BranchDispatchMixin, AdCPBaseModel):
-    """
-    The asset payload, discriminated on asset_type (image, video, markdown, url).
-    """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-card-reference-asset.json', pointer='#/properties/asset')
-    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
-    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "asset_type"
-    @classmethod
-    def _branch_combinator(cls) -> str:
-        return "oneOf"
-
-
-class AssetImage(Asset, ImageAsset):
-    """
-    Image asset with URL and dimensions
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-card-reference-asset.json', pointer='#/properties/asset/oneOf/0')
-
-
-class AssetVideo(Asset, VideoAsset):
-    """
-    A hosted video file delivered directly (e.g., an MP4 you host), with URL and technical specifications including audio track properties. `width` and `height` are required because a hosted video file has intrinsic, native pixel dimensions that are known when the file is created. Tag-delivered video uses the separate `vast` asset, which carries no `width`/`height`: a VAST response resolves geometry per-`MediaFile` at serve time, so there is no single width/height for the ad. Aspect-ratio and size *constraints* (what a placement accepts) belong on the format/requirements layer, not on the asset.
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-card-reference-asset.json', pointer='#/properties/asset/oneOf/1')
-
-
-class AssetMarkdown(Asset, MarkdownAsset):
-    """
-    Markdown-formatted text content following CommonMark specification
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-card-reference-asset.json', pointer='#/properties/asset/oneOf/2')
-
-
-class AssetUrl(Asset, URLAsset):
-    """
-    URL reference asset. `url_type` declares the mechanism a receiver uses to invoke the URL (`clickthrough`, display `ad_request`, `tracker_pixel`, or `tracker_script`) and is distinct from the URL's purpose, which the format declares in `url-asset-requirements.role`. Senders SHOULD include `url_type` on every URL asset. When `url_type` is absent, receivers SHOULD fall back to the format's role: clickthrough/landing_page → `clickthrough`; impression_tracker/click_tracker → `tracker_pixel`; viewability_tracker → `tracker_script`; third_party_tracker and display ad requests have no safe fallback. When neither `url_type` nor a format-side role is available, receivers MUST NOT silently pick a mechanism. VAST/DAAST tag URLs are not URL assets — use `asset_type: "vast"` or `asset_type: "daast"`.
-    """
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-card-reference-asset.json', pointer='#/properties/asset/oneOf/3')
-
-
-Asset._branch_models = (AssetImage, AssetVideo, AssetMarkdown, AssetUrl,)
-Asset.model_rebuild(force=True)
-
-
 class ProductCardReferenceAsset(AdCPBaseModel):
     """
     Typed seller collateral for buyer-facing product cards. Each entry carries a semantic role (coverage_map, sample_render, etc.) and a canonical asset payload. Distinct from hero_image/carousel_images (display-oriented) and from core/reference-asset.json (creative-generation oriented).
@@ -103,7 +46,7 @@ class ProductCardReferenceAsset(AdCPBaseModel):
     )
     role: Annotated[Role, Field(description='Semantic role of this asset. coverage_map: geographic or audience reach visualization; sample_render: mockup of ad placement in context; environment_photo: photo of the physical or digital environment; media_kit: downloadable media kit or spec sheet; logo: seller or property logo; other: seller-defined role (provide role_label).')]
     role_label: Annotated[str | None, Field(description="Human-readable label for the asset role. Required when role is 'other'; optional otherwise."), OmittedNotNull] = None
-    asset: Annotated[Asset, Field(description='The asset payload, discriminated on asset_type (image, video, markdown, url).')]
+    asset: Annotated[ImageAsset | VideoAsset | MarkdownAsset | URLAsset, Field(description='The asset payload, discriminated on asset_type (image, video, markdown, url).')]
     description: Annotated[str | None, Field(description='Optional human-readable context about this asset.'), OmittedNotNull] = None
 
 

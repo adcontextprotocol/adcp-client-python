@@ -35,7 +35,7 @@ from ..enums.sponsored_placement_type import SponsoredPlacementType
 from ..enums.transport_mode import TransportMode
 from ..enums.video_placement_type import VideoPlacementType
 from ._vocabularies import _VALUES_INCLUDE_EXCLUDE
-from .audience_activation_method import DirectionsItem, ObjAgentUrl
+from .audience_activation_method import AdCPAudienceSync, DirectionsItem, ObjAgentUrl
 from .audience_evidence_requirements import AudienceEvidenceRequirements
 from .brand_ref import BrandReference
 from .budget_range import BudgetRange
@@ -92,28 +92,7 @@ class ObjProvidersResponseTypes(AdCPBaseModel):
     response_types: Annotated[list[TMPResponseType] | None, Field(description="Filter to products supporting specific TMP response types (e.g., 'activation', 'creative', 'catalog_items'). Products must support at least one of the listed types.", min_length=1), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItem(BranchDispatchMixin, AdCPBaseModel):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items')
-    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
-    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "pattern"
-    @classmethod
-    def _branch_combinator(cls) -> str:
-        return "oneOf"
-
-
-class AudienceActivationMethodsItemSyncAudiences(AudienceActivationMethodsItem):
-    """
-    Filter by AdCP audience sync path.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/0')
-    pattern: Annotated[Literal['sync_audiences'], PinnedDefault]
-
-
-class AudienceActivationMethodsItemTmpIdentityMatch(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemTmpIdentityMatch(AdCPBaseModel):
     """
     Filter by TMP identity-match path, optionally pinned to a specific buyer agent.
     """
@@ -125,7 +104,7 @@ class AudienceActivationMethodsItemTmpIdentityMatch(AudienceActivationMethodsIte
     buyer_agent: Annotated[ObjAgentUrl | None, Field(description='Require this buyer agent on tmp_identity_match entries. Buyers typically filter on their own agent_url.'), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItemFileTransfer(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemFileTransfer(AdCPBaseModel):
     """
     Filter by bucket-addressed file exchange, optionally pinning transport, directions, or vendor.
     """
@@ -142,7 +121,7 @@ class AudienceActivationMethodsItemFileTransfer(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItemDatasetQuery(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemDatasetQuery(AdCPBaseModel):
     """
     Filter by vendor-mediated dataset query path.
     """
@@ -154,7 +133,7 @@ class AudienceActivationMethodsItemDatasetQuery(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItemCleanRoom(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemCleanRoom(AdCPBaseModel):
     """
     Filter by clean-room path.
     """
@@ -166,7 +145,7 @@ class AudienceActivationMethodsItemCleanRoom(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItemPlatformDistribution(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemPlatformDistribution(AdCPBaseModel):
     """
     Filter by platform distribution path.
     """
@@ -176,10 +155,6 @@ class AudienceActivationMethodsItemPlatformDistribution(AudienceActivationMethod
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/5')
     pattern: Annotated[Literal['platform_distribution'], PinnedDefault]
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
-
-
-AudienceActivationMethodsItem._branch_models = (AudienceActivationMethodsItemSyncAudiences, AudienceActivationMethodsItemTmpIdentityMatch, AudienceActivationMethodsItemFileTransfer, AudienceActivationMethodsItemDatasetQuery, AudienceActivationMethodsItemCleanRoom, AudienceActivationMethodsItemPlatformDistribution,)
-AudienceActivationMethodsItem.model_rebuild(force=True)
 
 
 class RequiredGeoTargetingItem(AdCPBaseModel):
@@ -393,7 +368,7 @@ class ProductFilters(AdCPBaseModel):
     social_placement_surfaces: Annotated[list[SocialPlacementSurface] | None, Field(description='Filter social-product metadata by declared placement surfaces (feed, stories, short_video, explore, or search). A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested surface; buyers needing an exact public placement use targeting_overlay.placement_selection. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     required_axe_integrations: Annotated[list[HostedUrl] | None, Field(deprecated=True, description='Deprecated: Use trusted_match filter instead. Filter to products executable through specific agentic ad exchanges. URLs are canonical identifiers.', min_length=1), OmittedNotNull] = None
     trusted_match: Annotated[ObjProvidersResponseTypes | None, Field(description='Filter products by Trusted Match Protocol capabilities. Only products with matching TMP support are returned.'), OmittedNotNull] = None
-    audience_activation_methods: Annotated[list[AudienceActivationMethodsItem] | None, Field(description="Filter to products whose audience_activation.methods matches at least one requested entry (OR across entries). Within an entry every specified field must match (AND); omitted optional fields are wildcards; directions matches on non-empty intersection, and a method that omits directions matches any requested directions; vendor matches on domain, plus brand_id when specified. Fields inapplicable to the requested pattern (e.g. transport on a clean_room entry) make that entry unsatisfiable. Sellers MUST exclude products with no audience_activation declaration when this filter is present; exclusions MAY be reported via filter_diagnostics.excluded_by. Experimental: part of the media_buy.audience_activation surface — buyers SHOULD check the seller's experimental_features before filtering on it; sellers that do not list the feature ignore this filter.", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    audience_activation_methods: Annotated[list[AdCPAudienceSync | AudienceActivationMethodsItemTmpIdentityMatch | AudienceActivationMethodsItemFileTransfer | AudienceActivationMethodsItemDatasetQuery | AudienceActivationMethodsItemCleanRoom | AudienceActivationMethodsItemPlatformDistribution] | None, Field(description="Filter to products whose audience_activation.methods matches at least one requested entry (OR across entries). Within an entry every specified field must match (AND); omitted optional fields are wildcards; directions matches on non-empty intersection, and a method that omits directions matches any requested directions; vendor matches on domain, plus brand_id when specified. Fields inapplicable to the requested pattern (e.g. transport on a clean_room entry) make that entry unsatisfiable. Sellers MUST exclude products with no audience_activation declaration when this filter is present; exclusions MAY be reported via filter_diagnostics.excluded_by. Experimental: part of the media_buy.audience_activation surface — buyers SHOULD check the seller's experimental_features before filtering on it; sellers that do not list the feature ignore this filter.", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     required_features: Annotated[MediaBuyFeatures | None, Field(description='Filter to products from sellers supporting specific protocol features. Only features set to true are used for filtering.'), OmittedNotNull] = None
     required_geo_targeting: Annotated[list[RequiredGeoTargetingItem] | None, Field(deprecated=True, description='DEPRECATED. Use get_products.required_overlay_support, which is product-scoped and applies consistently to geographic and non-geographic targeting dimensions.', min_length=1), OmittedNotNull] = None
     signal_targeting: Annotated[list[SignalTargetingItem] | None, Field(deprecated=True, description='DEPRECATED legacy signal-option eligibility filter. Retained get_products handlers MUST preserve the signal identity, value predicate, and requested include/exclude capability. This does not activate delivery targeting. Native buyers use criteria.targeting_overlay.signal_targeting_groups only for concrete delivery selections, preserving exclusion through group operators; copying targeting_mode into targeting_overlay.signal_targeting does not preserve it.', min_length=1), OmittedNotNull] = None
@@ -405,9 +380,6 @@ class ProductFilters(AdCPBaseModel):
     keywords: Annotated[list[KeywordsItem] | None, Field(deprecated=True, description='DEPRECATED legacy product eligibility filter. Retained get_products handlers MUST preserve the requested keyword eligibility and match_type (default broad). This is not an instruction to add package keyword targeting. Native buyers use criteria.targeting_overlay.keyword_targets only when they intend a delivery constraint, or criteria.required_overlay_support.keyword_targets for future selectability.', min_length=1), OmittedNotNull] = None
     audience_evidence_requirements: Annotated[AudienceEvidenceRequirements | None, Field(description='Buyer policy for evaluating Product.audience_evidence. In required mode, sellers MUST apply the evidence_presence and admissibility semantics and exclude non-matching products; they MUST NOT ignore an unsupported hard requirement. In preferred mode, sellers use matches for ranking and explain the evidence selected. Buyers SHOULD inspect media_buy.audience_evidence capabilities before sending this object.'), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, Field(description='Vendor-namespaced extension parameters for seller-specific filter criteria not covered by standard fields. Keys MUST be namespaced under a vendor or platform key (e.g., ext.gam, ext.platform_x). Sellers MUST treat all values as untrusted buyer input; do not interpolate into LLM prompts, SQL queries, or system commands without sanitization. Persistent use of an extension key across multiple buyers is a signal to propose standardization.'), OmittedNotNull] = None
-
-
-AudienceActivationMethods = AudienceActivationMethodsItemSyncAudiences
 
 
 AudienceActivationMethods1 = AudienceActivationMethodsItemTmpIdentityMatch

@@ -87,17 +87,7 @@ class AssignmentsItem(AdCPBaseModel):
     placement_ids: Annotated[list[str] | None, Field(description='Restrict this creative to specific placements within the package. When omitted, the creative is eligible for all placements.', min_length=1), OmittedNotNull] = None
 
 
-class AssignmentOperationsItem(BranchDispatchMixin, AdCPBaseModel):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/assignment_operations/items')
-    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
-    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "operation"
-    @classmethod
-    def _branch_combinator(cls) -> str:
-        return "oneOf"
-
-
-class AssignOrUpdate(AssignmentOperationsItem):
+class AssignOrUpdate(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -112,7 +102,7 @@ class AssignOrUpdate(AssignmentOperationsItem):
     placement_ids: Annotated[list[StrMinLen1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
 
 
-class Unassign(AssignmentOperationsItem):
+class Unassign(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -122,7 +112,7 @@ class Unassign(AssignmentOperationsItem):
     package_id: StrMinLen1
 
 
-class ReplaceAssignment(AssignmentOperationsItem):
+class ReplaceAssignment(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -136,10 +126,6 @@ class ReplaceAssignment(AssignmentOperationsItem):
     package_id: StrMinLen1
     weight: Annotated[FloatMin0Max100 | None, OmittedNotNull] = None
     placement_ids: Annotated[list[StrMinLen1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-
-
-AssignmentOperationsItem._branch_models = (AssignOrUpdate, Unassign, ReplaceAssignment,)
-AssignmentOperationsItem.model_rebuild(force=True)
 
 
 class SyncCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
@@ -162,7 +148,7 @@ class SyncCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
     creatives: Annotated[list[CreativesItem] | None, Field(description='Array of creative assets to sync (create or update)', max_length=100, min_length=1), OmittedNotNull] = None
     creative_ids: Annotated[list[str] | None, Field(description='Optional filter to limit sync scope to specific creative IDs. When provided, only these creatives will be created/updated. Other creatives in the library are unaffected. Useful for partial updates and error recovery.', max_length=100, min_length=1), OmittedNotNull] = None
     assignments: Annotated[list[AssignmentsItem] | None, Field(deprecated=True, description='Deprecated additive assignment shorthand. Each entry upserts one creative-to-package assignment. Use assignment_operations for explicit assign, unassign, and replace semantics. Standalone creative agents that do not manage media buys ignore this field.', min_length=1), OmittedNotNull] = None
-    assignment_operations: Annotated[list[AssignmentOperationsItem] | None, Field(description='Explicit, ordered assignment mutations. These operations may be sent without creatives to traffic existing creative IDs independently from MediaBuy commercial control. The entire request is atomic under idempotency_key and therefore requires strict validation; lenient partial processing is not permitted.', max_length=500, min_length=1), OmittedNotNull] = None
+    assignment_operations: Annotated[list[AssignOrUpdate | Unassign | ReplaceAssignment] | None, Field(description='Explicit, ordered assignment mutations. These operations may be sent without creatives to traffic existing creative IDs independently from MediaBuy commercial control. The entire request is atomic under idempotency_key and therefore requires strict validation; lenient partial processing is not permitted.', max_length=500, min_length=1), OmittedNotNull] = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated idempotency key for safe retries. If a sync fails without a response, resending with the same idempotency_key guarantees at-most-once execution. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request.')]
     delete_missing: Annotated[StrictBool | None, Field(description='When true, creatives not included in this sync will be archived. Use with caution for full library replacement. Invalid when creative_ids is provided — delete_missing applies to the entire library scope, not a filtered subset.'), OmittedNotNull] = False
     dry_run: Annotated[StrictBool | None, Field(description="When true, rehearse this sync_creatives operation without applying it. Validates the actual trafficking request in the seller's current context, including library upsert semantics, creative IDs, assignments, account-scoped gates, and seller policies, then returns what would be created/updated/deleted. This is distinct from validate_input, which only validates manifest structure against canonical/product format targets."), OmittedNotNull] = False

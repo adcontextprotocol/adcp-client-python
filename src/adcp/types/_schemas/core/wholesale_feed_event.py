@@ -80,20 +80,7 @@ class WholesaleFeedEvent(BranchDispatchMixin, AdCPBaseModel):
     payload: Annotated[dict[str, Any], Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class AppliesTo(BranchDispatchMixin, AdCPBaseModel):
-    """
-    Declares which cache layer this event invalidates. See specs/wholesale-feed-webhooks.md §Cache layering and event scoping.
-    """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/$defs/appliesTo')
-    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
-    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "scope"
-    @classmethod
-    def _branch_combinator(cls) -> str:
-        return "oneOf"
-
-
-class AppliesToPublic(AppliesTo):
+class AppliesToPublic(AdCPBaseModel):
     """
     Public layer — invalidate the public-layer cache for the entity; all account overlays referencing that public version are also stale.
     """
@@ -104,7 +91,7 @@ class AppliesToPublic(AppliesTo):
     scope: Annotated[Literal['public'], PinnedDefault]
 
 
-class AppliesToAccount(AppliesTo):
+class AppliesToAccount(AdCPBaseModel):
     """
     Account overlay — invalidate the named account overlays only; public layer unaffected. The seller MAY omit account_ids when the affected set is competitively sensitive, but MUST ensure account-scoped webhook fan-out only delivers changes to subscribers authorized for the affected account overlays.
     """
@@ -116,8 +103,7 @@ class AppliesToAccount(AppliesTo):
     account_ids: Annotated[list[str] | None, Field(description="Optional. When present, names the accounts whose overlays are affected. When omitted, subscribers infer that their own principal's overlay is affected (they received the event because the per-subscriber scope filter routed it to them).", min_length=1), OmittedNotNull] = None
 
 
-AppliesTo._branch_models = (AppliesToPublic, AppliesToAccount,)
-AppliesTo.model_rebuild(force=True)
+AppliesTo = Annotated[AppliesToPublic | AppliesToAccount, Field(description='Declares which cache layer this event invalidates. See specs/wholesale-feed-webhooks.md §Cache layering and event scoping.')]
 
 
 class WholesaleFeedEventProductCreatedProductPayload(AdCPBaseModel):
