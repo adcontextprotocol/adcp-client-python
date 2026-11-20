@@ -123,8 +123,8 @@ from adcp.types.creative import GetCreativeDeliveryRequest as GetCreativeDeliver
 from adcp.types.creative import GetCreativeDeliveryRequest as GetCreativeDeliveryByCreativeRequest
 from adcp.types.creative import GetCreativeDeliveryRequest as GetCreativeDeliveryByMediaBuyRequest
 from adcp.types.creative import GetCreativeFeaturesError as GetCreativeFeaturesErrorResponse
-from adcp.types.creative import GetCreativeFeaturesResponseSuccess as GetCreativeFeaturesResponse1
-from adcp.types.creative import GetCreativeFeaturesResponseSuccess as GetCreativeFeaturesSuccessResponse
+from adcp.types.creative import GetCreativeFeaturesResponseCompleted as GetCreativeFeaturesResponse1
+from adcp.types.creative import GetCreativeFeaturesResponseCompleted as GetCreativeFeaturesSuccessResponse
 from adcp.types.creative import PreviewRenderBoth as BothPreviewRender
 from adcp.types.creative import PreviewRenderHtml as HtmlPreviewRender
 from adcp.types.creative import PreviewRenderUrl as UrlPreviewRender
