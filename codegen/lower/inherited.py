@@ -821,4 +821,26 @@ def _reused(
         )
     for symbol in sorted(wanted):
         mod.importing(symbol, source.imports[symbol])
+    # **AND THE SYMBOLS THE BASE IMPORTED RATHER THAN DECLARED**
+    # (:func:`ir.borrowed_symbols`, ``adcp-client-python-lfir``).  ``wanted`` above is the
+    # LOCAL half of what the re-used type names, which was the whole of it while every
+    # re-usable field's type was a class the base's own module declared.  §3a's
+    # restatement collapse ends that: the field's type becomes the titled document's
+    # symbol, ``ir.symbols`` answers nothing for it, and this module wrote an annotation
+    # naming a symbol it never imported -- 1 module with an unbound name and 18
+    # unimportable behind it, measured, with ``./check`` reading 1059 / 0 throughout.
+    #
+    # **INTERSECTED WITH THE OFFER AND NEVER DEMANDED OF IT**, which is why this is a
+    # second loop and not a wider ``wanted``.  A non-local name is anything the annotation
+    # spells -- ``str``, ``None``, ``StrMaxLen128``, ``WireDatetime`` -- and each of those
+    # reaches its module by a row of its own, so the set this places is exactly the part
+    # :attr:`compiler.Target.imports` has a declarer for.  Adding them to ``wanted``
+    # instead was measured: ``str`` lands in ``unplaceable`` and REFUSES documents that
+    # emit today, and the refusal cascade then stops §4's census settling.
+    #
+    # Nothing is re-exported: the declarer comes from the base's own offer, which holds
+    # the module that DECLARES each name and never the base itself, so §1's one import
+    # path per class is the same rule the loop above obeys.
+    for symbol in sorted(ir.borrowed_symbols(held.type) & set(source.imports)):
+        mod.importing(symbol, source.imports[symbol])
     return held

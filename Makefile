@@ -1,4 +1,4 @@
-.PHONY: help check-uv bootstrap format lint lint-all typecheck typecheck-all test test-type-checks check-type-ignore-contract regenerate-schemas pre-push ci-local clean install-dev check-schema-drift gate emit-suite
+.PHONY: help check-uv bootstrap format lint lint-all typecheck typecheck-all test test-type-checks check-type-ignore-contract regenerate-schemas pre-push ci-local clean install-dev check-schema-drift gate emit-suite tree-imports
 
 # Detect Python and use venv if available
 PYTHON := $(shell if [ -f .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
@@ -245,7 +245,29 @@ pre-push: format lint typecheck-all test validate-generated ## Run all checks be
 	@echo ""
 	@echo "Safe to push to remote."
 
-ci-local: lint typecheck-all test validate-generated ## Run core CI checks locally (without formatting)
+# THE TREE-IMPORT OBLIGATION IS IN `ci-local` AND `emit-suite`'s RED IS NOT.
+# `tests_emit/test_the_tree_imports.py` asserts that every module a fresh run emits
+# imports and that every class of it resolves, PER MODULE. It was written, correct, and on
+# no path any lane runs: `gate` is one node id of `test_the_grade_is_green.py`, the three
+# targets above are `tests/` only, and the one target collecting `tests_emit/test_*.py` is
+# `emit-suite`, which line 97 declares red and out of `ci-local`.
+#
+# WHAT THAT COST, measured 2026-11-20 (`adcp-client-python-lfir`): a restatement collapse
+# left `core/signal_coverage_forecast.py` naming `ForecastRateRange` with no import for it,
+# 18 modules then failed to import, and `./check` read `emitted 1059 / refused 0` the whole
+# time -- which is what `./check`'s own docstring says those numbers cannot see. `make gate`
+# did catch it, at 2,444 passed / 12 failed, but only after 15 minutes and only as 12
+# contract pairs rather than as the one module that broke.
+#
+# ONE FILE AND NOT THE SUITE. It is green at trunk, so adding it cannot make this target
+# worse, and `emit-suite`'s 493 failures over 53 files are a separate decision that is not
+# taken here.
+tree-imports: ## Every module a fresh run emits imports, asserted per module
+	$(PYTEST) tests_emit/test_the_tree_imports.py \
+		--junitxml=test-results/tree-imports/junit.xml \
+		--json-report-file=test-results/tree-imports/report.json
+
+ci-local: lint typecheck-all test validate-generated tree-imports ## Run core CI checks locally (without formatting)
 	@echo ""
 	@echo "================================"
 	@echo "✓ All CI checks passed!"
