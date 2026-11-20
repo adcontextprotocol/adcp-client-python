@@ -113,12 +113,13 @@ VERDICTS = (
 #: Each entry names the row, the verdict its own notes declare, and the headline its title
 #: still asserts, because a count tells nobody which bead to open.
 #:
-#: **52 rows, down from the 62 this list was filed with, and the figure is the argument for
+#: **44 rows, down from the 62 this list was filed with, and the figure is the argument for
 #: this gate.** Reading the P0 band found 11 (`adcp-client-python-hmee`); reading the whole
 #: tracker through the declared marker found 62. The second number is the one reading does not
-#: reach. Ten came off on 2026-11-20 -- `09ti`, `0hp7`, `1hck`, `4ahe` and `82m`, then `56cd`,
-#: `6r65`, `82m.30`, `82m.32` and `82m.39` -- each re-measured at trunk `605259b74` with its
-#: verdict in the bead.
+#: reach. **Eighteen came off on 2026-11-20**, each re-measured at trunk `605259b74` with its
+#: verdict in the bead: `09ti`, `0hp7`, `1hck`, `4ahe`, `82m`, then `56cd`, `6r65`, `82m.30`,
+#: `82m.32`, `82m.39`, then `5l3g`, `7j3m`, `82m.42`, `82m.47`, `82m.49`, `82m.60`, `82m.7`
+#: and `87ll`.
 #:
 #: **THREE ROWS THE SCOPE FIX ACQUITS ARE STILL LISTED, deliberately.** `q5g`, `kurb` and
 #: `t7va` are the same false positive as `82m` -- the docstring measures all four -- so the
@@ -126,41 +127,10 @@ VERDICTS = (
 #: hold those rows and are re-measuring them now; the lane that re-titles a row is the lane
 #: that deletes its entry, and deleting another lane's entry here would clobber that.
 #:
-#: `adcp-client-python-82m.42` is in :data:`SKIP` as well: its title states its own retraction
-#: -- "(this row's description is retracted in its notes)" -- which is the rule applied.
+#: `adcp-client-python-82m.42` stays in :data:`SKIP`: its title states its own retraction --
+#: "(this row's description is retracted in its notes)" -- which is the rule applied, and its
+#: re-measured headline keeps the clause.
 DECLARED: dict[str, tuple[str, str]] = {
-    "adcp-client-python-5l3g": (
-        "RE-PIN",
-        "THE NULL WITNESS FINDS 6 UNDECLARED WIDENINGS AT A CONDITIONAL THE CLASS DOE",
-    ),
-    "adcp-client-python-7j3m": (
-        "RE-PIN",
-        "THE 35 MEANING-DIFFERS ALIASES NEED A READING-10 AMENDMENT BEFORE THEY CAN B",
-    ),
-    "adcp-client-python-82m.42": (
-        "RE-PIN",
-        "§3a's L2/L3 ARE collected and gated (this row's description is retracted in ",
-    ),
-    "adcp-client-python-82m.47": (
-        "RE-PIN",
-        "[BUG] Three test_enum reds the carried inventory does not name: an enum boun",
-    ),
-    "adcp-client-python-82m.49": (
-        "RE-PIN",
-        "NOTHING READS schemas/cache/3.3, so patches/8735's one ALREADY-EXPIRED addit",
-    ),
-    "adcp-client-python-82m.60": (
-        "RE-PIN",
-        "patch.BUILD SHOULD NOT BE KEYED PER BUNDLE: 17 of 19 entries are shared and ",
-    ),
-    "adcp-client-python-82m.7": (
-        "SUPERSEDED",
-        "The migration alias layer, built AFTER the correct surface and never shaping",
-    ),
-    "adcp-client-python-87ll": (
-        "RE-PIN",
-        "[BUG] SIZED, AND IT IS ONE CAUSE WITH 367 INSTANCES: a pydantic type substit",
-    ),
     "adcp-client-python-8cz3": (
         "SUPERSEDED",
         "the emission suite is 51 files red and 114+ nodes, sorted by whether a user ",
@@ -370,8 +340,8 @@ def test_the_declared_list_only_shrinks() -> None:
     present owes a re-title, and the entry comes off in the same commit. Raise this bound and
     the ratchet stops ratcheting, which `review-ratchet-allowlists` refuses by name.
     """
-    assert len(DECLARED) <= 52, (
-        f"DECLARED holds {len(DECLARED)} rows and the bound is 52. The list may only shrink: "
+    assert len(DECLARED) <= 44, (
+        f"DECLARED holds {len(DECLARED)} rows and the bound is 44. The list may only shrink: "
         "re-title the row and delete its entry, never widen the bound."
     )
 
