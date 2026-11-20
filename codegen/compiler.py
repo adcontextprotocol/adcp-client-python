@@ -1117,6 +1117,28 @@ class Module:
     #: default, so a document lowered outside ``lower_document`` names no node for a
     #: referrer that is not there -- the same reason ``asserted`` is empty by default.
     named: frozenset[str] = frozenset()
+    #: **Every pointer THIS DOCUMENT'S OWN TEXT states a subschema at** -- ``bundle.nodes``
+    #: over the raw document, which is the same walk :attr:`named` is read off, so there is
+    #: no second pointer navigator and no second escaping.
+    #:
+    #: **IT EXISTS BECAUSE THE WALK REACHES POSITIONS THE DOCUMENT DOES NOT STATE**
+    #: (``adcp-client-python-lfir``, measured 2026-11-20).  §2's intersection merges a base's
+    #: declaration into a narrowing restatement, so a node is BUILT at the restating
+    #: pointer for keywords only the base states: ``adagents.json`` states
+    #: ``{"minItems": 1}`` at ``#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents`` and
+    #: no ``items`` key anywhere under it, and the walk still reached an ``ELEM`` node at
+    #: ``…/authorized_agents/items`` carrying the base's array declaration.  That is correct
+    #: for deciding a TYPE -- the instance at that location is an array of those items -- and
+    #: wrong for DECLARING a class, because ``__adcp_schema__`` would name a position no
+    #: document holds and nothing could grade it
+    #: (``tests_emit/test_every_class_is_stamped_at_a_pointer_its_record_holds.py``).
+    #:
+    #: **EMPTY MEANS "NOT ASKED" AND NEVER "STATES NOTHING"**, which is the one way this
+    #: field differs from :attr:`named` and :attr:`asserted`.  Those narrow when empty -- no
+    #: node is named, no format is asserted -- and a SCREEN that narrowed when empty would
+    #: block every position of a document lowered outside ``emit.lower_document``.  So every
+    #: reader guards on the set being non-empty first, and the live path always sets it.
+    stated: frozenset[str] = frozenset()
     #: The SUBSCHEMA at each of those pointers, for the ones a LOCAL reference reaches:
     #: ``pointer -> node``.  A local reference resolves against the REFERRING document,
     #: so the node it names is in this file and :func:`local_reference` needs it without a
