@@ -37,13 +37,28 @@ the matcher:
   Still not worth a clause: the row spells its own invocation with a bracketed placeholder
   (`python -m survey causes [--since ]`), so a gate would have to guess what to strip, and
   guessing is what the policy below refuses.
-* `p29r`'s claim is **a suite total** -- 16 failed against 16,239 passed. Only the suite
-  produces that, and `tests_emit` costs 28 minutes to enter cold because
-  `pytest_sessionstart` builds the patched bundle. A clause that reruns the suite to grade a
-  row about the suite is the gate paying the subject's whole cost, every run, for one row.
+* `p29r`'s claim is **a suite total** -- 16 failed against 16,239 passed. Two instruments
+  could reach it and neither does. Rerunning the suite makes the gate pay the subject's whole
+  cost every run, and `tests_emit` costs 28 minutes to enter cold because
+  `pytest_sessionstart` builds the patched bundle. **Reading the report the suite already
+  writes is the cheap option, and it is worse.** `pyproject.toml`'s `addopts` writes
+  `test-results/junit.xml` and `test-results/report.json`, but measured 2026-11-21,
+  `git ls-files test-results/` returns **0 files**: the directory is untracked and
+  per-worktree, so those two hold whatever the lane last ran. In this worktree that is 1,470
+  and 5,923 bytes -- my own ten-clause gate run, not a suite. A clause reading them would
+  compare a suite total against a ten-test population and go green, which is the shape
+  `adcp-client-python-ug82` names one level up: a cache hit and a correct answer are
+  indistinguishable in a count.
 
-So the blind spot narrows from 3 to 2, and the 2 are documented rather than open: a suite
-total needs the suite, and a command's behaviour needs a command the row spells runnably.
+So the blind spot narrows from 3 to 2, and both are now named by SUBJECT rather than by cost:
+
+* `35sq`'s subject is **a command's exit behaviour**, and it needs the row to spell its own
+  invocation runnably. It does not.
+* `p29r`'s subject is **a full-suite total**, and it needs a TRACKED, DATED, WHOLE-SUITE
+  record. This repository keeps none, which is a different defect with a different owner: not
+  "the suite is slow" but "no durable artifact says what the suite last did". Until one
+  exists, a clause here would grade the wrong population rather than refuse, and refusing is
+  the better failure.
 
 ## A marker-free row is this gate's BOUNDARY, not a gap it can close
 
