@@ -31,6 +31,46 @@ One marker line per row, in the form lanes already write:
 plus `SUPERSEDED` and `retracted`. `STANDS` agrees with its title and passes. The other three
 say the row moved, so the title owes one of the four verdicts
 (`adcp-client-python-d5yd`'s vocabulary) or a re-pinned figure.
+
+## Two things it got wrong, and the measurement that found each
+
+**IT CONVICTED FOUR ROWS OF WORDS THAT ARE NOT THEIRS.** `bd show` prints the row, then
+PARENT, CHILDREN, BLOCKS, DEPENDS ON, DISCOVERED and COMMENTS -- and every relationship
+section prints the OTHER row's title. The gate partitioned on the word `DESCRIPTION` and
+searched everything after it, so a marker in a child's title convicted the parent. Measured
+over all 62 declared rows, scoping the search to the row's own DESCRIPTION and NOTES moves
+exactly four verdicts, and all four are this defect:
+
+===========================  ======================================================
+`adcp-client-python-82m`      its CHILDREN listing prints `82m.42`'s title, which
+                              states `82m.42`'s own retraction.  `82m`'s own marker
+                              reads `-- STANDS`.
+`adcp-client-python-q5g`      its PARENT listing prints the same `82m.42` title.
+`adcp-client-python-kurb`     three COMMENTS say "Superseded by rebuild-plan.md §1",
+                              "Superseded by 639134c75" -- prose about a document and
+                              a commit, not a marker about the row.
+`adcp-client-python-t7va`     one COMMENT says two figures "are superseded by" a
+                              later measurement.
+===========================  ======================================================
+
+COMMENTS are out of scope for the same reason: a comment that QUOTES a marker to explain it
+is not the row declaring one. :func:`_own_words` is the scope, and the gate reads the two
+sections a row states itself in.
+
+**IT ASKED FOR A WORD WHERE THE RULE ASKS FOR A FIGURE.** `CLAUDE.md`'s rule is that a note
+refuting a row's HEADLINE FIGURE must re-title the row. The gate tested a proxy -- does the
+title carry one of six verdict words -- and `adcp-client-python-09ti` is where the proxy
+broke: its notes carry a `RE-PIN` that a LATER note in the same row spends ("THE CONSTRUCTOR
+CAUSE IS FIXED. 85a7ab3b9"), its title carries that later measurement, and the title names no
+verdict word. The gate read the first marker, stopped before the note that spent it, and
+reported a current title as drifted.
+
+So the gate now asks the thing instead of the proxy. The band writes `The claim as written:
+<headline>` into every note it re-pins, which is the row's own statement of what the headline
+WAS, so :func:`_states_the_quoted_claim` compares the title against it. Measured over the 62:
+**39 rows quote a claim, and 18 of those still state it in the title.** A title that has moved
+off the quoted claim has been re-titled, which is the rule satisfied -- whether its NEW figure
+was measured is a different question with a different owner, and this gate does not ask it.
 """
 
 from __future__ import annotations
@@ -43,7 +83,12 @@ import pytest
 
 #: The reach this gate claims, measured on `adcp-client-python-zfbq` before it was built.
 #: Report it in every failure so no reader mistakes a green run for a clean tracker.
-COVERAGE = "8 of 11 drifted titles; the other 3 need a measurement, not a read"
+COVERAGE = (
+    "8 of 11 drifted titles; the other 3 need a measurement, not a read. And of the 62 rows "
+    "a marker reaches, 39 quote the claim their title used to make, so the other 23 are "
+    "graded by the verdict-word test alone -- a re-titled figure acquits them only where "
+    "there is a quote to compare it against"
+)
 
 #: A marker verdict that says the row moved. `STANDS` is absent on purpose: it agrees with
 #: the title it sits under.
@@ -68,29 +113,21 @@ VERDICTS = (
 #: Each entry names the row, the verdict its own notes declare, and the headline its title
 #: still asserts, because a count tells nobody which bead to open.
 #:
-#: **62 rows, and that number is the argument for this gate.** Reading the P0 band found 11
-#: (`adcp-client-python-hmee`); reading the whole tracker through the declared marker finds
-#: 62. The second number is the one reading does not reach.
+#: **57 rows, down from the 62 this list was filed with, and the figure is the argument for
+#: this gate.** Reading the P0 band found 11 (`adcp-client-python-hmee`); reading the whole
+#: tracker through the declared marker found 62. The second number is the one reading does not
+#: reach. Five came off on 2026-11-20 -- `09ti`, `0hp7`, `1hck`, `4ahe` and `82m`, each
+#: re-measured at trunk `605259b74` with its verdict in the bead.
 #:
-#: `adcp-client-python-82m.42` is absent on purpose: its title states its own retraction --
-#: "(this row's description is retracted in its notes)" -- which is the rule applied.
+#: **THREE ROWS THE SCOPE FIX ACQUITS ARE STILL LISTED, deliberately.** `q5g`, `kurb` and
+#: `t7va` are the same false positive as `82m` -- the docstring measures all four -- so the
+#: gate no longer flags them and their entries are inert. They stay because two sibling lanes
+#: hold those rows and are re-measuring them now; the lane that re-titles a row is the lane
+#: that deletes its entry, and deleting another lane's entry here would clobber that.
+#:
+#: `adcp-client-python-82m.42` is in :data:`SKIP` as well: its title states its own retraction
+#: -- "(this row's description is retracted in its notes)" -- which is the rule applied.
 DECLARED: dict[str, tuple[str, str]] = {
-    "adcp-client-python-09ti": (
-        "RE-PIN",
-        "the 7 unproved_widening rows are the CONSTRUCTOR, not the walk -- 5 fixed at",
-    ),
-    "adcp-client-python-0hp7": (
-        "UNDECIDABLE",
-        "THE DROP-IN FLOOR IS NOT A NAME: upstream kept aliases.py scans our classes ",
-    ),
-    "adcp-client-python-1hck": (
-        "RE-PIN",
-        "THE ALIAS TABLE REFUSED 141 ROWS ON A WORD WHILE TWO KEYS OF READING 10's OW",
-    ),
-    "adcp-client-python-4ahe": (
-        "RE-PIN",
-        "FLAKE: tests/test_conj_rule_beside_a_type's _reaching() answers 2 sites or 6",
-    ),
     "adcp-client-python-56cd": (
         "RE-PIN",
         "make typecheck-all WAS DEAD AND NOW RUNS RED AT 4,168, MOST OF IT UPSTREAM'S",
@@ -106,10 +143,6 @@ DECLARED: dict[str, tuple[str, str]] = {
     "adcp-client-python-7j3m": (
         "RE-PIN",
         "THE 35 MEANING-DIFFERS ALIASES NEED A READING-10 AMENDMENT BEFORE THEY CAN B",
-    ),
-    "adcp-client-python-82m": (
-        "RETRACTED",
-        "AN IMPORTABLE SDK: the domain surface, every branch nameable, grounded again",
     ),
     "adcp-client-python-82m.30": (
         "RE-PIN",
@@ -340,6 +373,27 @@ _DECLARED: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"retracted in its notes", re.IGNORECASE), "RETRACTED"),
 )
 
+#: Where the row stops speaking for itself and `bd show` starts printing OTHER rows. Every
+#: one of these sections prints a related row's TITLE, and COMMENTS quote other rows and
+#: quote markers to explain them, so a marker found past here belongs to somebody else.
+#: Four of the 62 declared rows were convicted of exactly that; the docstring names them.
+_PAST_ITS_OWN_WORDS = re.compile(
+    r"^(PARENT|CHILDREN|BLOCKS|BLOCKED BY|DEPENDS ON|DISCOVERED|DISCOVERED FROM|COMMENTS)$",
+    re.MULTILINE,
+)
+
+#: The headline a re-pinning note quotes back, which is the row's own statement of what its
+#: title USED to say. `The claim as written: <headline>. Method and the whole band's figures:
+#: FINDINGS-backlog.md.` is the form, so the trailing sentence is not part of the claim.
+_QUOTED_CLAIM = re.compile(
+    r"claim as written:\s*(.+?)(?:\.\s*Method\b|$)", re.IGNORECASE | re.DOTALL
+)
+
+#: How much of the quoted claim must appear in the title. `bd` reflows both at 76 columns, so
+#: whitespace is normalised away first; the prefix is what survives a title that adds a
+#: verdict in front of an otherwise unchanged headline.
+_CLAIM_PREFIX = 70
+
 
 def _bd(*args: str) -> str:
     done = subprocess.run(["bd", *args], capture_output=True, text=True, check=False)
@@ -350,17 +404,44 @@ def _open_rows() -> list[str]:
     return sorted(set(_ID.findall(_bd("list", "--status", "open"))))
 
 
-def _title_and_verdict(row: str) -> tuple[str, str | None]:
-    """Return the row's title and the marker verdict its notes carry, if any."""
+def _own_words(text: str) -> str:
+    """Return the row's DESCRIPTION and NOTES, and nothing another row wrote."""
+    _, _, body = text.partition("DESCRIPTION")
+    return _PAST_ITS_OWN_WORDS.split(body)[0]
+
+
+def _states_the_quoted_claim(title: str, own: str) -> bool | None:
+    """Does the title still assert the headline this row's own note quotes back?
+
+    Three answers, and the third is why this is not a bool. `True` is drift: the note says
+    the figure moved and the title still carries it. `False` ACQUITS -- the title has moved
+    off the quoted claim, which is the rule satisfied. `None` is **no quote to compare
+    against**, and it acquits nothing: the row falls back to the verdict-word test, which is
+    all this gate had before. Returning `False` there would acquit the 23 of 62 rows whose
+    notes quote no claim, turning a fix into a hole.
+    """
+    found = _QUOTED_CLAIM.search(own)
+    if found is None:
+        return None
+    claim = " ".join(found.group(1).split()).lower()
+    if not claim:
+        return None
+    return claim[:_CLAIM_PREFIX] in " ".join(title.split()).lower()
+
+
+def _title_and_verdict(row: str) -> tuple[str, str | None, bool | None]:
+    """Return the row's title, the marker verdict its own notes carry, and whether the title
+    still states the claim those notes quote back."""
     text = _bd("show", row)
-    head, _, body = text.partition("DESCRIPTION")
+    head, _, _ = text.partition("DESCRIPTION")
     title = " ".join(head.split())
+    own = _own_words(text)
     found = None
     for pattern, word in _DECLARED:
-        if pattern.search(body):
+        if pattern.search(own):
             found = word
             break
-    return title, found
+    return title, found, _states_the_quoted_claim(title, own)
 
 
 @pytest.mark.slow
@@ -377,10 +458,12 @@ def test_no_open_row_keeps_a_title_its_own_notes_refute() -> None:
     for row in _open_rows():
         if row in SKIP or row in DECLARED:
             continue
-        title, verdict = _title_and_verdict(row)
+        title, verdict, states_the_claim = _title_and_verdict(row)
         if verdict is None:
             continue
         if any(word in title.upper() for word in VERDICTS):
+            continue
+        if states_the_claim is False:
             continue
         drifted.append(f"  {row}: notes say {verdict}, title says {title[:120]}")
 
@@ -414,7 +497,61 @@ def test_the_declared_list_only_shrinks() -> None:
     present owes a re-title, and the entry comes off in the same commit. Raise this bound and
     the ratchet stops ratcheting, which `review-ratchet-allowlists` refuses by name.
     """
-    assert len(DECLARED) <= 62, (
-        f"DECLARED holds {len(DECLARED)} rows and the bound is 62. The list may only shrink: "
+    assert len(DECLARED) <= 57, (
+        f"DECLARED holds {len(DECLARED)} rows and the bound is 57. The list may only shrink: "
         "re-title the row and delete its entry, never widen the bound."
+    )
+
+
+def test_a_marker_in_another_rows_title_convicts_nobody() -> None:
+    """Hold the scope fix at the shape that produced the four false positives.
+
+    `bd show` prints a row, then its relations, and every relation prints the OTHER row's
+    title. Four of the 62 were convicted of a child's, a parent's or a quoted marker; the
+    docstring names them. This is that output shape with no measurement in it, so the clause
+    runs without the tracker CLI.
+    """
+    shown = (
+        "adcp-client-python-aaaa [EPIC] · a goal with no figure in it   [P1 · OPEN]\n"
+        "DESCRIPTION\n"
+        "  RE-MEASURED 2026-11-20 at 605259b74 -- STANDS. nothing here moved.\n"
+        "\nCHILDREN\n"
+        "  adcp-client-python-bbbb: a residue (this row's description is retracted in its "
+        "notes)\n"
+        "\nCOMMENTS\n"
+        "  Superseded by rebuild-plan.md §1, which is prose about a document.\n"
+    )
+    own = _own_words(shown)
+    assert "retracted in its notes" not in own, "a child's title is inside the row's own words"
+    assert "Superseded by" not in own, "a comment is inside the row's own words"
+    assert "STANDS" in own, "the scope cut away the row's own marker"
+    assert not any(pattern.search(own) for pattern, _ in _DECLARED), (
+        "the row declares no moved marker and the gate still finds one"
+    )
+
+
+def test_a_title_that_moved_off_the_quoted_claim_is_acquitted_and_a_silent_row_is_not() -> None:
+    """Hold both answers of :func:`_states_the_quoted_claim`, including the `None` that is
+    not an acquittal.
+
+    `adcp-client-python-09ti` is the row the word test convicted: its notes quote the claim
+    its title no longer makes. The third clause is the hole the fix nearly opened -- a row
+    quoting no claim must fall back to the word test rather than go free.
+    """
+    quoted = (
+        "  RE-MEASURED 2026-11-17 at 870aa806d -- RE-PIN. the widening column reads 176/6.\n"
+        "  The claim as written: 6 of the 294 new conditional declarations are "
+        "unproved_widening: 4 at a pointer harness._steps cannot walk. Method and the whole "
+        "band's figures: FINDINGS-backlog.md.\n"
+    )
+    moved_on = "adcp-client-python-09ti · the 7 unproved_widening rows are the CONSTRUCTOR"
+    still_there = (
+        "adcp-client-python-09ti · 6 of the 294 new conditional declarations are "
+        "unproved_widening: 4 at a pointer harness._steps cannot walk"
+    )
+
+    assert _states_the_quoted_claim(moved_on, quoted) is False, "a re-titled row owes nothing"
+    assert _states_the_quoted_claim(still_there, quoted) is True, "an unmoved title is drift"
+    assert _states_the_quoted_claim(moved_on, "  RE-PIN and no quote at all.\n") is None, (
+        "a row that quotes no claim must fall back to the verdict-word test, not be acquitted"
     )
