@@ -1,6 +1,16 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": true,
+  "allOf": [
+    {
+      "properties": {
+        "status": {
+          "const": "completed",
+          "type": "string"
+        }
+      }
+    }
+  ],
   "definitions": {
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",

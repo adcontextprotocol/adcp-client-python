@@ -34,7 +34,7 @@ class GetCreativeFeaturesResponse(BranchDispatchMixin, AdCPVersionEnvelope, Prot
         return "oneOf"
 
 
-class GetCreativeFeaturesResponseSuccess(GetCreativeFeaturesResponse, GetCreativeFeaturesSuccess):
+class GetCreativeFeaturesResponseCompleted(GetCreativeFeaturesResponse, GetCreativeFeaturesSuccess):
     """
     Terminal success response. In AdCP 3.x evaluation_id is an optional migration field that providers SHOULD emit; it becomes required in AdCP 4.0. When present, it is the provider-side reconciliation identity allocated when the evaluation was accepted and remains stable across exact replays and asynchronous completion.
     """
@@ -42,6 +42,7 @@ class GetCreativeFeaturesResponseSuccess(GetCreativeFeaturesResponse, GetCreativ
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/get-creative-features-response.json', pointer='#/oneOf/0')
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
 class GetCreativeFeaturesError(GetCreativeFeaturesResponse):
@@ -59,6 +60,7 @@ class GetCreativeFeaturesError(GetCreativeFeaturesResponse):
     errors: list[Error]
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
 class GetCreativeFeaturesResponseSubmitted(GetCreativeFeaturesResponse):
@@ -80,11 +82,11 @@ class GetCreativeFeaturesResponseSubmitted(GetCreativeFeaturesResponse):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-GetCreativeFeaturesResponse._branch_models = (GetCreativeFeaturesResponseSuccess, GetCreativeFeaturesError, GetCreativeFeaturesResponseSubmitted,)
+GetCreativeFeaturesResponse._branch_models = (GetCreativeFeaturesResponseCompleted, GetCreativeFeaturesError, GetCreativeFeaturesResponseSubmitted,)
 GetCreativeFeaturesResponse.model_rebuild(force=True)
 
 
-GetCreativeFeaturesResponse1 = GetCreativeFeaturesResponseSuccess
+GetCreativeFeaturesResponse1 = GetCreativeFeaturesResponseCompleted
 
 
 GetCreativeFeaturesResponse2 = GetCreativeFeaturesError

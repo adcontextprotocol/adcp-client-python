@@ -65,7 +65,7 @@
    "class": "AdCPAsyncResponseDataCreateMediaBuyResponse",
    "document": "core/async-response-data.json",
    "dump": "dump=pass",
-   "note": "undeclared widening on oneOf: the class admitted {\"confirmed_at\": \"2026-11-09T12:00:00Z\", \"errors\": [], \"media_buy_id\": \"\", \"packages\": [], \"revision\": 1, \"status\": \"submitted\"} which the document refuses on minItems, not, oneOf, required; narrower than its document [url_parsing at ('push_notification_config', 'url')] on format: at ('push_notification_config',): at ('url',): uri case 2; the class",
+   "note": "undeclared widening on oneOf: the class admitted {\"confirmed_at\": \"2026-11-09T12:00:00Z\", \"errors\": [], \"media_buy_id\": \"\", \"packages\": [], \"revision\": 1, \"status\": \"submitted\"} which the document refuses on const, minItems, not, oneOf, required; narrower than its document [url_parsing at ('push_notification_config', 'url')] on format: at ('push_notification_config',): at ('url',): uri case 2; the",
    "pointer": "#/anyOf/18",
    "refuses": "refuses=pass",
    "undeclared": "undeclared=fail:widened_undeclared",
@@ -78,7 +78,7 @@
    "class": "AdCPAsyncResponseDataUpdateMediaBuyResponse",
    "document": "core/async-response-data.json",
    "dump": "dump=pass",
-   "note": "undeclared widening on oneOf: the class admitted {\"errors\": [], \"media_buy_id\": \"\", \"revision\": 1, \"status\": \"submitted\"} which the document refuses on minItems, not, oneOf, required; narrower than its document [url_parsing at ('push_notification_config', 'url')] on format: at ('push_notification_config',): at ('url',): uri case 2; the class refused it with 1 validation error for AdCPAsyncResponse",
+   "note": "undeclared widening on oneOf: the class admitted {\"errors\": [], \"media_buy_id\": \"\", \"revision\": 1, \"status\": \"completed\"} which the document refuses on const, minItems, not, oneOf, required; narrower than its document [url_parsing at ('push_notification_config', 'url')] on format: at ('push_notification_config',): at ('url',): uri case 2; the class refused it with 1 validation error for AdCPAsyncR",
    "pointer": "#/anyOf/22",
    "refuses": "refuses=pass",
    "undeclared": "undeclared=fail:widened_undeclared",
@@ -91,7 +91,7 @@
    "class": "AdCPAsyncResponseDataGetCreativeFeaturesResponse",
    "document": "core/async-response-data.json",
    "dump": "dump=pass",
-   "note": "undeclared widening on oneOf: the class admitted {\"results\": [], \"status\": \"submitted\", \"task_id\": \"a\"} which the document refuses on not, oneOf, required; undeclared widening on oneOf: the class admitted {\"errors\": [], \"status\": \"submitted\", \"task_id\": \"a\"} which the document refuses on not, oneOf, required; narrower than its document [url_parsing at ('push_notification_config', 'url')] on format",
+   "note": "undeclared widening on oneOf: the class admitted {\"errors\": [], \"results\": [], \"status\": \"completed\"} which the document refuses on const, not, oneOf, required; narrower than its document [url_parsing at ('push_notification_config', 'url')] on format: at ('push_notification_config',): at ('url',): uri case 2; the class refused it with 1 validation error for AdCPAsyncResponseDataGetCreativeFeatures",
    "pointer": "#/anyOf/32",
    "refuses": "refuses=pass",
    "undeclared": "undeclared=fail:widened_undeclared",
@@ -104,7 +104,7 @@
    "class": "AdCPAsyncResponseDataSyncCreativesResponse",
    "document": "core/async-response-data.json",
    "dump": "dump=pass",
-   "note": "undeclared widening on oneOf: the class admitted {\"creatives\": [], \"status\": \"submitted\", \"task_id\": \"\"} which the document refuses on not, oneOf, required; narrower than its document [url_parsing at ('push_notification_config', 'url')] on format: at ('push_notification_config',): at ('url',): uri case 2; the class refused it with 1 validation error for AdCPAsyncResponseDataSyncCreativesResponse p",
+   "note": "undeclared widening on oneOf: the class admitted {\"creatives\": [], \"errors\": [], \"status\": \"completed\"} which the document refuses on const, minItems, not, oneOf, required; undeclared widening on oneOf: the class admitted {\"creatives\": [], \"status\": \"completed\", \"task_id\": \"\"} which the document refuses on const, not, oneOf, required; narrower than its document [url_parsing at ('push_notification_",
    "pointer": "#/anyOf/34",
    "refuses": "refuses=pass",
    "undeclared": "undeclared=fail:widened_undeclared",
@@ -263,10 +263,10 @@
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/6431444bd99e2b23332b2aa92e732d3c203ea756db385ee3abc895839ea2f7b1",
-  "head": "73070f6b4+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/484996ba6308538045313f1b7f0ae45d0146f97f402f3be898f9537d9fb3f42e",
+  "head": "e5d638fb0+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 1404.4,
- "seconds_per_pair": 0.5467
+ "seconds": 567.7,
+ "seconds_per_pair": 0.221
 }

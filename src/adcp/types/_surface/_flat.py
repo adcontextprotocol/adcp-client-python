@@ -3096,8 +3096,8 @@ from .creative import GetCreativeDeliveryResponseReportingPeriod as GetCreativeD
 from .creative import GetCreativeFeaturesError as GetCreativeFeaturesError
 from .creative import GetCreativeFeaturesRequest as GetCreativeFeaturesRequest
 from .creative import GetCreativeFeaturesResponse as GetCreativeFeaturesResponse
+from .creative import GetCreativeFeaturesResponseCompleted as GetCreativeFeaturesResponseCompleted
 from .creative import GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesResponseSubmitted
-from .creative import GetCreativeFeaturesResponseSuccess as GetCreativeFeaturesResponseSuccess
 from .creative import GetCreativeFeaturesSubmitted as GetCreativeFeaturesSubmitted
 from .creative import GetCreativeFeaturesSuccess as GetCreativeFeaturesSuccess
 from .creative import ListCreativeFormatsRequestCreativeAgent as ListCreativeFormatsRequestCreativeAgent
@@ -6570,8 +6570,8 @@ __all__ = [
     'GetCreativeFeaturesResponse1',
     'GetCreativeFeaturesResponse2',
     'GetCreativeFeaturesResponse3',
+    'GetCreativeFeaturesResponseCompleted',
     'GetCreativeFeaturesResponseSubmitted',
-    'GetCreativeFeaturesResponseSuccess',
     'GetCreativeFeaturesSubmitted',
     'GetCreativeFeaturesSuccess',
     'GetGeographicPlaceResolutionRequest',

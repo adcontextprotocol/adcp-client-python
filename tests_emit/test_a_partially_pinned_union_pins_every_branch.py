@@ -111,7 +111,14 @@ def _payloads() -> dict[tuple[str, str], dict]:
     out = {}
     for entry in manifest["additions"]:
         witness = {k: v for k, v in entry["narrows"].items() if k != "status"}
-        out[(entry["document"], entry["pointer"])] = witness
+        # **AN ENTRY MAY PIN AT A DOCUMENT AND SERVE A BRANCH**, and then the branch is the
+        # position this claim is about. One entry is that shape: the branch it repairs is a
+        # bare ``$ref``, draft-07 ignores every sibling of one, so the pin lands on the
+        # REFERENCED document -- where ``status`` is optional and ``PinnedDefault``
+        # correctly does not fire. The developer-facing claim lives at the branch, where
+        # the envelope requires the field, so the manifest names it and this reads it.
+        serves = entry.get("serves") or entry
+        out[(serves["document"], serves["pointer"])] = witness
     return out
 
 
@@ -157,12 +164,20 @@ def _envelope_unions() -> dict[str, list[tuple[str, object]]]:
     ``status`` on its branches and pins it on at least one.
 
     The population is the records the compiler wrote, which is the set every figure about
-    the emitted tree is measured over. The screen is ``status`` being REQUIRED at the
-    branch -- the envelope's own doing -- because a union whose branches do not carry a
-    task status is not this file's subject: ``core/async-response-data.json`` and
-    ``compliance/task-completion-data.json`` mix pinned and open branches for a different
-    reason, and they carry no top-level protocol envelope.
+    the emitted tree is measured over. The screen is the PUBLISHED document carrying
+    ``core/protocol-envelope.json`` in its top-level ``allOf``, read off the published
+    bundle because the record has it INLINED and no filename survives inlining.
+
+    **THE SCREEN IS THE ENVELOPE AND NOT "`status` IS REQUIRED HERE", which is measured.**
+    The weaker reading catches ``core/account-identity-change.json``, whose branches pin
+    ``status`` to ``pending_approval`` -- an identity-change state, a different field that
+    happens to share the name -- and it is not a member of ``enums/task-status.json`` at
+    all. Two other documents are outside the subject for the same reason read the other
+    way: ``core/async-response-data.json`` and ``compliance/task-completion-data.json`` mix
+    pinned and open branches and carry no envelope, because a branch spanning several
+    statuses leaves the field open and that is the bundle spelling it correctly.
     """
+    from codegen import bundle
     from survey import invented_defaults
 
     found: dict[str, list[tuple[str, object]]] = {}
@@ -174,6 +189,13 @@ def _envelope_unions() -> dict[str, list[tuple[str, object]]]:
             continue
         combinator, branches = _branches(record)
         if len(branches) < 2:
+            continue
+        try:
+            published = bundle.read(PUBLISHED, document)
+        except Exception:  # noqa: BLE001 -- a record with no published document is not ours
+            continue
+        conjuncts = json.dumps(published.get("allOf") or [])
+        if "core/protocol-envelope.json" not in conjuncts:
             continue
         rows = []
         for index in range(len(branches)):
@@ -310,23 +332,29 @@ def test_every_pinned_branch_constructs_with_no_status_argument() -> None:
     checked, wrong = 0, []
     for (document, pointer), payload in sorted(_payloads().items()):
         pin = _pin_at(_record(document), pointer or "")
+        # **SEVERAL CLASSES AT ONE NODE IS NORMAL AND EVERY ONE OF THEM IS ASKED.** The
+        # alias layer gives a branch an ordinal spelling beside its semantic one -- this
+        # patch's own branches carry both ``GetCreativeFeaturesResponseCompleted`` and
+        # ``GetCreativeFeaturesResponse1`` -- so refusing a node with two classes would
+        # skip the position rather than grade it, and picking one would grade whichever
+        # the walk happened to bind first.
         found = index.get(_key(document, pointer), [])
-        if len(found) != 1:
-            wrong.append(f"{document}#{pointer or '/'}: {len(found)} classes at this node")
+        if not found:
+            wrong.append(f"{document}#{pointer or '/'}: no class carries this node")
             continue
-        cls = found[0]
-        built = cls.model_validate(payload)
-        checked += 1
-        if built.status != pin and getattr(built.status, "value", None) != pin:
-            wrong.append(
-                f"{document}#{pointer or '/'} ({cls.__name__}): constructed status "
-                f"{built.status!r}, document pins {pin!r}"
-            )
+        for cls in found:
+            built = cls.model_validate(payload)
+            checked += 1
+            if built.status != pin and getattr(built.status, "value", None) != pin:
+                wrong.append(
+                    f"{document}#{pointer or '/'} ({cls.__name__}): constructed status "
+                    f"{built.status!r}, document pins {pin!r}"
+                )
     assert checked, "no branch was constructed at all -- every assertion below is vacuous"
     assert not wrong, {"a pinned branch does not supply its document's value": wrong}
-    assert checked == len(payloads), (
-        f"{len(payloads) - checked} of the patch set's {len(payloads)} branches were not "
-        "constructed, so the claim does not range over all of them"
+    assert checked >= len(payloads), (
+        f"only {checked} constructions over the patch set's {len(payloads)} branches, so "
+        "the claim does not range over all of them"
     )
 
 
@@ -349,15 +377,13 @@ def test_the_class_refuses_the_status_the_patch_removed() -> None:
         {(e["document"], e["pointer"]) for e in manifest["additions"]},
     )
     for entry in manifest["additions"]:
-        document, pointer = entry["document"], entry["pointer"]
-        found = index.get(_key(document, pointer), [])
-        if len(found) != 1:
-            continue
-        try:
-            found[0].model_validate(entry["narrows"])
-        except Exception:  # noqa: BLE001 -- any refusal is the claim; the shape is not
-            continue
-        admitted.append(f"{document}#{pointer or '/'} ({found[0].__name__})")
+        serves = entry.get("serves") or entry
+        for cls in index.get(_key(serves["document"], serves["pointer"]), []):
+            try:
+                cls.model_validate(entry["narrows"])
+            except Exception:  # noqa: BLE001 -- any refusal is the claim; the shape is not
+                continue
+            admitted.append(f"{serves['document']}#{serves['pointer'] or '/'} ({cls.__name__})")
     assert witnesses, "no witness was read"
     assert not admitted, {
         "the class admits the status the patch removed from its document": admitted
@@ -386,12 +412,13 @@ def test_no_branch_the_document_leaves_open_carries_a_default() -> None:
             "`blocked` entry and this file's set together"
         )
         found = index.get(_key(document, pointer), [])
-        assert len(found) == 1, f"{document}#{pointer}: {len(found)} classes"
-        field = found[0].model_fields["status"]
-        assert field.is_required(), (
-            f"{found[0].__name__}.status is optional at a node admitting nine values, with "
-            f"default {field.default!r}: a class picking one of them is the invented default"
-        )
+        assert found, f"{document}#{pointer}: no class carries this node"
+        for cls in found:
+            field = cls.model_fields["status"]
+            assert field.is_required(), (
+                f"{cls.__name__}.status is optional at a node admitting nine values, with "
+                f"default {field.default!r}: a class picking one is the invented default"
+            )
 
 
 def test_the_pinned_value_is_a_member_of_the_task_status_enum() -> None:
