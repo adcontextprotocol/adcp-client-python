@@ -126,6 +126,37 @@ A_CONJOINED_DOCUMENT = {
     "properties": {"status": {"type": "string"}, "id": {"type": "string"}},
 }
 
+#: **``core/format.json``, because the name-override table reads it and no other document.**
+#:
+#: ``codegen.overrides`` derives ``LegacyFormat`` from this document's own words and
+#: raises ``OverrideRefused`` when it cannot be read, so any bundle an emission runs over
+#: must carry it. Exactly one document is read that way, which is what makes satisfying
+#: this bounded rather than an open chase: the registry, then this, and the fixture bundle
+#: can emit.
+#:
+#: The content is the published document's own two keywords that the override reads -- its
+#: title and the first words of its description -- and nothing else, because a fixture that
+#: copied the whole thing would go stale against a bundle it is not grading.
+A_LEGACY_FORMAT_DOCUMENT = {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Format",
+    "deprecated": True,
+    "description": (
+        "DEPRECATED in 3.2. Legacy named-format definition retained for older 3.x peers."
+    ),
+    "type": "object",
+    "properties": {"format_id": {"type": "string"}},
+}
+
+#: The inert pair the fixture's task registry names, so the registry names SOMETHING
+#: without making a document under test into a task message. See :func:`_a_bundle`.
+A_TASK_DOCUMENT = {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "A Fixture Task Message",
+    "type": "object",
+    "properties": {"ok": {"type": "boolean"}},
+}
+
 #: The value the narrowing entry carries as its proof, and the one the class refuses.
 AN_EMPTY_AUTHORITY = "https://"
 
@@ -149,11 +180,45 @@ def _a_bundle() -> Path:
     """
     at = Path(tempfile.mkdtemp()) / "bundle"
     at.mkdir(parents=True)
+    #: **THE TASK REGISTRY, because a bundle without one is not a bundle.**
+    #:
+    #: ``bundle.REGISTRY_SCOPE`` states the rule this satisfies: "a document is a request
+    #: exactly when a tool names it in the request slot", decided by the registry and
+    #: never by a path. ``emit.emit`` therefore reads ``manifest.json`` for every
+    #: emission, and a fixture bundle that omits it raises ``BuildFailure`` -- which is
+    #: what left :func:`test_the_proof_is_a_value_the_document_admits_the_patch_refuses_and_the_class_refuses`
+    #: red: that clause is the only one here that EMITS a class, so it is the only one
+    #: that reached the reader.
+    #:
+    #: The map names ONE tool over two documents of its own, and none of the four
+    #: documents under test. An empty map is refused -- "manifest.json states no tools
+    #: map, so the task registry names no message" -- so the registry has to name
+    #: something, and naming a document under test would make it an ``AdcpRequest`` or
+    #: ``AdcpResponse`` subclass and change what the clause emits. The pair is inert: two
+    #: bare objects nothing else in this file reads.
+    (at / bundle.REGISTRY_FILE).write_text(
+        json.dumps(
+            {
+                "tools": {
+                    "a_fixture_task": {
+                        "request_schema": "task-request.json",
+                        "response_schema": "task-response.json",
+                    }
+                }
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+    (at / "core").mkdir(parents=True, exist_ok=True)
     for name, document in (
         ("endpoint.json", A_NARROWING_DOCUMENT),
         ("coded.json", A_NEGATED_DOCUMENT),
         ("branched.json", A_BRANCHED_DOCUMENT),
         ("conjoined.json", A_CONJOINED_DOCUMENT),
+        ("task-request.json", A_TASK_DOCUMENT),
+        ("task-response.json", A_TASK_DOCUMENT),
+        ("core/format.json", A_LEGACY_FORMAT_DOCUMENT),
     ):
         (at / name).write_text(json.dumps(document, indent=2) + "\n")
     return at
