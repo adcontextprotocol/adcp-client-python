@@ -1608,9 +1608,57 @@ def order(
     return [d for d in ready if d not in cycles], cycles
 
 
+#: **THE OWNER'S RULING OF 2026-11-20 ON A CONTESTED RESTATEMENT KEY**, recorded as a
+#: DECISION and not as a derivation -- nothing below measures its way to it -- and QUOTED by
+#: the check that grades it (``tests_emit/test_a_restated_document_is_one_subject.py``), so
+#: the sentence the code states and the sentence a failure reports against are one string.
+#:
+#: §3a's own answer to a key two titled documents claim is to leave it alone: "they are not
+#: collapsed and no name is picked ... picking the commonest would mint a public name no
+#: document states for the other side of the conflict."  That is the right answer where
+#: nothing distinguishes the claimants, and it is one answer too few where something does:
+#: the RESTATING NODE has a name of its own, §4 derives it, and a claimant whose own derived
+#: name is one of that node's is the claimant the bundle itself paired.
+#:
+#: **WHAT IT MAY NOT DO IS CHOOSE.**  Exactly one claimant agrees or the key keeps §3a's
+#: answer -- no first match, no sorted-first, no commonest -- because every one of those
+#: three picks a subject for the node out of an order no document states, which is the
+#: minting §3a forbids wearing a tiebreak's clothes.  A REFUSAL here costs nothing a
+#: consumer meets: the node keeps the name it has today, which is the status quo.
+AGREEMENT_SETTLES_A_CONTESTED_KEY = (
+    "a restatement key that two titled documents claim is paired by AGREEMENT with the "
+    "RESTATING NODE's own derived name: section 4 derives that node's name, and a claimant "
+    "whose own root name is one of its spellings is the one the bundle already paired.  It "
+    "must select EXACTLY ONE claimant or refuse -- no first match, no sorted-first, no "
+    "commonest, because each of those picks the node's subject out of an order no document "
+    "states, which is the name-minting section 3a reserves to the owner.  Where it "
+    "refuses, the node keeps the name it has today: the status quo and not an error "
+    "(the owner's ruling, 2026-11-20)"
+)
+
+
+@dataclass(frozen=True)
+class Restated:
+    """:func:`restated_documents`' two answers, which are two different facts about a node.
+
+    A pairing is a RESOLUTION -- the node is that document's subject and mints no second
+    name.  A contested position is a REFUSAL, and it is kept rather than dropped for
+    :data:`AGREEMENT_SETTLES_A_CONTESTED_KEY`'s last sentence: the outcome is the status
+    quo, so nothing downstream reads it, and a reader who cannot see WHICH positions the
+    ruling declined on cannot tell "the bundle has no contested key" from "the tiebreak
+    stopped selecting".
+    """
+
+    #: ``(document, pointer)`` -> the titled document whose whole body that node states.
+    paired: Mapping[tuple[str, str], str]
+    #: ``(document, pointer)`` -> every titled document that claims its key, for the
+    #: positions where the agreement selected none of them or more than one.
+    contested: Mapping[tuple[str, str], tuple[str, ...]]
+
+
 @functools.cache
-def restated_documents(bundle_dir: Path) -> dict[tuple[str, str], str]:
-    """``(document, pointer)`` -> the TITLED DOCUMENT whose whole body that node states.
+def restated_documents(bundle_dir: Path) -> Restated:
+    """Every node that states a TITLED DOCUMENT's whole body, paired with that document.
 
     §3a's identity rule, asked of a node against a document ROOT: *"Two nodes are one entry
     exactly when no instance distinguishes them."*  So the key is
@@ -1626,9 +1674,35 @@ def restated_documents(bundle_dir: Path) -> dict[tuple[str, str], str]:
     §3a gives for the 124 identities it does not collapse -- without a title nothing tells
     a coincidental identity from a shared subject.
 
-    **AND A KEY TWO TITLED DOCUMENTS CLAIM IS LEFT ALONE, because §3a reserves it to the
-    owner**: "they are not collapsed and no name is picked ... picking the commonest would
-    mint a public name no document states for the other side of the conflict."
+    **A KEY TWO TITLED DOCUMENTS CLAIM IS SETTLED BY AGREEMENT, AND BY NOTHING ELSE**
+    (:data:`AGREEMENT_SETTLES_A_CONTESTED_KEY`).  This left every such key alone, which is
+    §3a's own answer and was one answer too few: measured over bundle 3.2, **28 keys are
+    contested and exactly 2 of them are claimed by a restating node**, and the two want
+    opposite outcomes --
+
+    * ``core/performance-feedback.json#/properties/metric`` is claimed by
+      ``core/missing-metric.json`` and ``core/performance-feedback-metric.json``.  §4
+      derives ``Metric`` and ``PerformanceFeedbackMetric`` for that node;
+      ``PerformanceFeedbackMetric`` answers and ``MissingMetric`` does not, so one claimant
+      agrees and the position RESOLVES.
+    * ``creative/get-creative-features-response.json#/oneOf/2`` is claimed by two documents
+      BOTH named ``get-creative-features-async-response-submitted.json`` -- one under
+      ``core/async-response-refs/creative/`` and one under ``creative/`` -- which carry one
+      title, derive one name, and therefore both agree.  Two is not one, so it REFUSES and
+      is reported on :attr:`Restated.contested`.
+
+    So the population is **31 paired and 1 contested**, against 30 paired before the
+    agreement.  The one it adds is the one the census cannot settle without: §4's
+    domain-collision repetition oscillates forever on ``PerformanceFeedbackMetric``
+    (trail ``[16, 1, 1, 1, ...]``) because ``pascal_case`` erases the hyphen that separates
+    the two module paths and a document ROOT cannot yield -- and a node that mints no second
+    name collides with nothing.  ``tests_emit/test_a_restated_document_is_one_subject.py``
+    carries the trail and the diagnosis.
+
+    **THE DERIVED NAME IS §4's OWN, ASKED THROUGH ``lower.names``** (:func:`_naming_hops`).
+    ``lower_names.segments`` is the chain and ``lower_names.spelled_from`` is the ladder, so
+    a second speller cannot come to disagree with the pass that binds the symbol; what is
+    built here is the HOP TABLE, which is what a walk records and not a naming rule.
 
     **WHAT THIS ADDS THAT L2, L2C AND L2A DO NOT.**  Those layers key on a position's own
     object type, so they reach a union's BRANCHES and never the union NODE: a union states
@@ -1638,27 +1712,138 @@ def restated_documents(bundle_dir: Path) -> dict[tuple[str, str], str]:
 
     admitted = catalogue.Admitted(bundle_dir)
     known = sorted(bundle.portable(bundle_dir))
-    titled: dict[object, str] = {}
+    #: §3's name overrides, read ONCE for the whole bundle rather than per claimant: the
+    #: name a titled root derives is the override's where the table gives one, and a
+    #: derivation here that ignored it would compare a name against one no module declares.
+    renamed = overrides.load(bundle_dir)
+    titled: dict[object, list[str]] = {}
+    #: Titled document -> the name §4 gives its ROOT, which is the one side of the
+    #: agreement.  Derived beside the key so the two readings range over one population.
+    roots: dict[str, str] = {}
     for document in known:
         root = bundle.read(bundle_dir, document)
         if not isinstance(root, dict) or not isinstance(root.get("title"), str):
             continue
         if not _states_a_structure(root):
             continue
-        key = admitted.of(document, root)
-        titled[key] = document if key not in titled else ""
-    out: dict[tuple[str, str], str] = {}
+        titled.setdefault(admitted.of(document, root), []).append(document)
+        entry = renamed.get((document, "#"))
+        roots[document] = entry.name if entry else lower_names.class_name(root["title"])
+    paired: dict[tuple[str, str], str] = {}
+    contested: dict[tuple[str, str], tuple[str, ...]] = {}
     for document in known:
         root = bundle.read(bundle_dir, document)
         if not isinstance(root, dict):
             continue
+        #: Built on the first contested position of this document and not before: the hop
+        #: table is a walk of the whole document and 1,052 of the 1,054 never need one.
+        hops: dict[str, lower_names.Hop] | None = None
         for pointer, node, _position in bundle.nodes_at(root):
             if not pointer or not isinstance(node, dict) or not _states_a_structure(node):
                 continue
-            home = titled.get(admitted.of(document, node))
-            if home and home != document:
-                out[(document, pointer)] = home
-    return out
+            claimants = titled.get(admitted.of(document, node), ())
+            #: **The home's own pointer is never a key**, which is what keeps the home
+            #: declaring: a position pointed at its own document would leave the body
+            #: declared nowhere.
+            homes = [home for home in claimants if home != document]
+            if not homes:
+                continue
+            if len(claimants) == 1:
+                paired[(document, pointer)] = homes[0]
+                continue
+            #: **CONTESTED, so the agreement decides** -- and it is asked over the claimants
+            #: and not over the survivors of the line above, because a key this document
+            #: itself claims is contested whoever else claims it.
+            if hops is None:
+                entry = renamed.get((document, "#"))
+                hops = _naming_hops(root, entry.name if entry else "")
+            chain = lower_names.segments(pointer, hops)
+            agree = (
+                ()
+                if isinstance(chain, Refusal)
+                else tuple(h for h in homes if lower_names.spelled_from(chain, roots[h]))
+            )
+            if len(agree) == 1:
+                paired[(document, pointer)] = agree[0]
+            else:
+                contested[(document, pointer)] = tuple(homes)
+    return Restated(paired, contested)
+
+
+def _naming_hops(root: Mapping[str, Any], overridden: str = "") -> dict[str, lower_names.Hop]:
+    """The HOP TABLE a walk of ``root`` would record, for the positions §4 states a rule for.
+
+    ``lower_names.segments`` takes a hop table and answers §4's chain; the walk builds one
+    as it descends and this builds the same table off the bundle, which is what lets
+    :func:`restated_documents` ask §4's derivation rather than spell a name of its own.  A
+    hop is a RECORD and not a rule -- ``Property`` says "a property keyed ``metric``", and
+    which word that spells, in what case, onto which ancestors, is ``lower/names.py``'s.
+
+    **THE POSITION IS ``bundle.subschemas``' OWN ANSWER**, so §6 holds here as it does in
+    ``bundle.nodes_at``: nothing recovers a position from a pointer string.  What IS read off
+    the pointer is the KEY, through ``lower_names.entry_key``, which that function's own
+    docstring distinguishes -- "it is a KEY and not a POSITION ... what is read here is the
+    name the document gave the entry, which the pointer carries because the pointer IS that
+    key".
+
+    **IT ABSTAINS RATHER THAN GUESSES, AND THE ABSTENTIONS ARE DELIBERATE.**  Three
+    positions get no hop and nothing below them gets one either:
+
+    * ``CONJ`` and ``RULE``.  A conjunct's properties are MERGED into the composing node's
+      class, so the hop a walk records for a node under an ``allOf`` hangs off the composing
+      position and not off ``/allOf/<i>`` -- ``lower/composition.py``'s reading, not this
+      one's.  A table that pointed such a hop at its pointer's parent would answer a chain
+      the pass never binds.
+    * ``KEY``.  ``lower_names.Unnamed`` is the walk's own answer there and derives no name.
+    * A ``BRANCH`` stating no ``title``.  §4's first branch candidate is the branch's own
+      title and is a fact of the node; its SECOND is "the ``const`` it pins on the
+      discriminating property", which needs the branch plan ``lower/union.py`` derives, and
+      a branch keyed on the wrong candidate would derive a name the pass does not.
+
+    An abstention makes ``segments`` answer a chain that spells nothing a claimant's name
+    can agree with, so the position refuses and keeps today's name
+    (:data:`AGREEMENT_SETTLES_A_CONTESTED_KEY`'s last sentence).  That is the safe
+    direction: the cost of abstaining is the status quo and the cost of guessing is a
+    public name picked for a node by a rule the naming pass does not share.
+    """
+    hops: dict[str, lower_names.Hop] = {
+        "": lower_names.Root(str(root.get("title") or ""), overridden)
+    }
+
+    def descend(node: Mapping[str, Any], pointer: str) -> None:
+        for _keyword, suffix, sub, held_at in bundle.subschemas(node):
+            if not isinstance(sub, dict):
+                continue
+            at = f"{pointer}{suffix}"
+            hop = _hop_at(held_at, pointer, at, sub)
+            if hop is None:
+                continue
+            hops[at] = hop
+            descend(sub, at)
+
+    descend(root, "")
+    return hops
+
+
+def _hop_at(
+    position: Position, parent: str, at: str, node: Mapping[str, Any]
+) -> lower_names.Hop | None:
+    """The hop for ONE position, or ``None`` where :func:`_naming_hops` abstains.
+
+    One ``if`` per hop kind ``lower/names.py`` declares, in that module's own order, so a
+    sixth kind arriving there is a missing arm here rather than a silently wrong chain.
+    """
+    if position is Position.PROP:
+        return lower_names.Property(parent, lower_names.entry_key(at))
+    if position is Position.ELEM:
+        return lower_names.Item(parent)
+    if position is Position.MAPV:
+        return lower_names.Value(parent)
+    if position is Position.DEF:
+        return lower_names.Entry(lower_names.entry_key(at))
+    if position is Position.BRANCH and isinstance(node.get("title"), str) and node["title"]:
+        return lower_names.Branch(parent, title=node["title"])
+    return None
 
 
 def _states_a_structure(node: Mapping[str, Any]) -> bool:
