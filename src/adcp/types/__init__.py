@@ -14400,7 +14400,6 @@ _NAMES_A_MODULE: dict[str, str] = {
     "url_asset_type": "adcp.types._schemas.enums.url_asset_type",
     "user_match": "adcp.types._schemas.core.user_match",
     "uuid": "uuid",
-    "v32": "adcp.types.v32",
     "validate_input_request": "adcp.types._schemas.creative.validate_input_request",
     "validate_input_response": "adcp.types._schemas.creative.validate_input_response",
     "validate_input_result": "adcp.types._schemas.creative.validate_input_result",
