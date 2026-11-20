@@ -165,46 +165,6 @@ DECLARED: dict[str, tuple[str, str]] = {
         "SUPERSEDED",
         "the emission suite is 51 files red and 114+ nodes, sorted by whether a user ",
     ),
-    "adcp-client-python-9ob": (
-        "RE-PIN",
-        "maxProperties is dropped at 2 mapping sites because Rules.dropped has four p",
-    ),
-    "adcp-client-python-c2z": (
-        "UNDECIDABLE",
-        "§3a step 2 is still literally false at 493 union-branch positions: no seam d",
-    ),
-    "adcp-client-python-cez": (
-        "RE-PIN",
-        "GATE RESIDUE 1 of 3: the 141 SLF001 are the renderer's UNION INSTALL, not te",
-    ),
-    "adcp-client-python-dpu": (
-        "RE-PIN",
-        "The 18 nested-object conditions: one key, and a clause reads a SCALAR [● P1 ",
-    ),
-    "adcp-client-python-e6y": (
-        "UNDECIDABLE",
-        "106 pairs where the bundle states the subject and no class of ours agrees [●",
-    ),
-    "adcp-client-python-f9b": (
-        "RE-PIN",
-        "Reading 2's conditional proving value: four unproved `if` declarations in tw",
-    ),
-    "adcp-client-python-flh8": (
-        "RE-PIN",
-        "PRE-EXISTING RED: test_the_non_pass_pairs_are_named_and_attributed declares ",
-    ),
-    "adcp-client-python-hmee": (
-        "SUPERSEDED",
-        "BEAD AUDIT at 4cd7992db: 11 of 17 open P0 titles were refuted by their own n",
-    ),
-    "adcp-client-python-hsht": (
-        "SUPERSEDED",
-        "the null-drop marker is on 37 properties whose document ADMITS null, and dro",
-    ),
-    "adcp-client-python-hzio.12": (
-        "UNDECIDABLE",
-        "THE FIRST RUN AFTER ANY codegen/ EDIT COLLECTS THE FOUR LAYERS THREE TIMES -",
-    ),
     "adcp-client-python-ifqp": (
         "RE-PIN",
         "287 pairs have a conditional the refuses-check could put no value to: the re",
