@@ -29,6 +29,38 @@ nothing is lengthened, and no candidate is needed.
 fix must cover so a bundle bump that adds a restatement is a named failure rather than a
 silent return of the oscillation.
 
+**WHAT A COLLAPSE STILL COSTS A COMPOSING MODULE, measured 2026-11-20 and NOT FIXED HERE:
+the fix is one reader of ``ir.symbols``, in a file this lane does not hold.**
+
+``ir.symbols`` is ``{decided.path} if decided.local and decided.path else set()`` -- the
+LOCAL half of "every symbol a decided type names".  Before a collapse,
+``core/forecast-point.json``'s ``coverage_rate`` was a class that module DECLARED, so its
+``TypeRef`` was local, ``ir.symbols`` saw it, and ``lower.inherited._reused`` imported it
+into every module re-using the field.  After the collapse the type is the home's symbol --
+``TypeRef(path='ForecastRateRange', local=False)`` -- ``ir.symbols`` answers the EMPTY SET,
+``_reused`` imports nothing, and ``core/signal_coverage_forecast.py`` writes
+``coverage_rate: Annotated[ForecastRateRange, ...]`` with no import for the name.  Pydantic
+resolves an inherited annotation in the SUBCLASS's module namespace, so
+``class PointsItem(ForecastPoint)`` raises ``PydanticUndefinedAnnotation``.
+
+Measured over the whole bundle: **exactly 1 module names an annotation symbol it neither
+declares nor imports**, and **18 modules fail to import**, every one of them chained off
+that one.  ``make gate`` reads 2,444 passed / 12 failed.  A prototype that imports the
+NON-local half from ``Target.imports`` in ``_reused`` -- the base's own offer, which already
+carries the symbol -- takes the gap to 0 modules and a full import sweep to **1,093 modules,
+3,151 classes, 0 failures**.  It adds an import line and no ``model_rebuild``, so #1694's
+deferred-rebuild rule and ``test_import_memory.py``'s RSS budget are untouched.
+
+**AND THE GUARD WAS ALREADY WRITTEN AND ON NO PATH.**
+``test_the_tree_imports.py::test_every_module_a_fresh_run_emits_imports_and_every_class_of_it_is_defined``
+reports this per module and is green at trunk.  Nothing runs it: ``make gate`` is ONE node
+id of ``test_the_grade_is_green.py``, ``make ci-local`` is lint, typecheck, ``make test``
+(which is ``tests/`` only) and ``validate-generated``, and the one target that collects
+``tests_emit/test_*.py`` is ``make emit-suite``, which the ``Makefile`` itself declares "RED
+TODAY AND IS NOT IN ci-local".  So the obligation existed, was correct, and sat on no lane's
+path -- which is why ``./check``'s ``emitted 1059 / refused 0`` was the only figure anyone
+read.
+
 **TWO CRITERIA, AND THE DIFFERENCE BETWEEN THEM IS THE WHOLE READING.**
 
 * Over EVERY restatement -- scalars and enums included -- the owner measured **29
