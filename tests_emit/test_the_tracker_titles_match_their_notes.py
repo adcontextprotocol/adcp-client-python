@@ -109,6 +109,26 @@ COMMENTS are out of scope for the same reason: a comment that QUOTES a marker to
 is not the row declaring one. :func:`_own_words` is the scope, and the gate reads the two
 sections a row states itself in.
 
+**AND THERE IS A FIFTH CASE THIS GATE CANNOT FIX IN ITSELF: A ROW ABOUT THE TRACKER.** The
+findings row for this work, `adcp-client-python-so8k`, was first written with twelve of the
+stale paths listed and one marker phrase quoted, and both slow clauses convicted it -- once as
+a drifted title, once as a row relying on a file that is gone. Neither verdict is wrong. **A
+row that duplicates an instrument's output becomes an instance of what the instrument looks
+for**, and no amount of care in the matcher changes that, because the duplicated text is
+genuinely there.
+
+Quoting was measured as a way out and refused: stripping double-quoted spans before the
+search costs 0 of the 72 marked rows, so it looks free, and it does not reach this case at all
+because `bd` reflows at 76 columns and a quoted span breaks across lines. Tolerating newlines
+inside the span would let one unbalanced quote swallow the rest of a body and hide a real
+marker, which trades a cosmetic false positive for a silent false negative.
+
+So the rule is on the WRITER and it is cheap: a row reporting on the tracker carries the
+COUNTS and points at the clause, because the clause's own failure message names every row and
+every path on demand. `so8k` says so in its first paragraph. This is the same argument the
+`emit-suite` target makes about its 493 -- an enumerated list is a second backlog -- arriving
+one level up.
+
 **IT ASKED FOR A WORD WHERE THE RULE ASKS FOR A FIGURE.** `CLAUDE.md`'s rule is that a note
 refuting a row's HEADLINE FIGURE must re-title the row. The gate tested a proxy -- does the
 title carry one of six verdict words -- and `adcp-client-python-09ti` is where the proxy
