@@ -920,6 +920,12 @@ def lower_document(
         asked=asked if asked is not None else set(),
         asserted=asserted_formats(doc),
         named=named,
+        # **The pointers this document's OWN TEXT states a subschema at**
+        # (:attr:`compiler.Module.stated`), read off the same ``bundle.nodes`` walk the
+        # named set and the subschema map below are.  It is the run's reading and not a
+        # lowering's: §11 keeps a bundle read here, and what crosses into the walk is a set
+        # of pointers.
+        stated=frozenset(pointer for pointer, _node in bundle.nodes(doc)),
         # The SUBSCHEMA behind each named pointer, read off ``bundle.nodes`` -- the one
         # schema-position walk ``bundle.named_nodes`` itself read the references off, so
         # the pointer spelling (``~0``/``~1`` in a key included) is produced once and a

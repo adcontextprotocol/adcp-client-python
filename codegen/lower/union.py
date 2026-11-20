@@ -3133,6 +3133,35 @@ def dispatches(node: nodes.Union, mod: compiler.Module) -> bool:
     ``A | B`` §4's declaration row already accounts for (:func:`_undetermined`).  What this
     disjunct is about is the one fact a base must carry and an annotation cannot.
     """
+    # **A POSITION THE DOCUMENT DOES NOT STATE GETS NO CLASS, WHICH IS §4's OWN LIMIT ON
+    # THIS DISJUNCT** (:attr:`compiler.Module.stated`, ``adcp-client-python-lfir``).  §2's
+    # intersection merges a base's declaration into a narrowing restatement, so the walk
+    # legitimately reaches a node at a pointer only the BASE states a keyword under:
+    # ``adagents.json`` states ``{"minItems": 1}`` at
+    # ``#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents`` and no ``items`` key under
+    # it, and an ``ELEM`` node carrying the base's array declaration arrives at
+    # ``…/authorized_agents/items`` all the same.  Deciding that node's TYPE off the merge is
+    # right; DECLARING a class there is not, because ``__adcp_schema__`` would name a
+    # position no document holds -- so the class could not be graded and
+    # ``tests_emit/test_every_class_is_stamped_at_a_pointer_its_record_holds.py`` reports it.
+    #
+    # **IT IS THIS DISJUNCT'S LIMIT AND NOT THE OTHER TWO'S.**  A ROOT is a pointer every
+    # document states, and :func:`composes_its_siblings` fires on a node that STATES a
+    # sibling of its own, so neither can reach a position the text does not hold.  This one
+    # reads the BRANCHES, which the intersection supplies, so it is the one that can -- and
+    # the owner's ruling of 2026-11-17 is the same sentence from the document's side:
+    # ``lower.inherited._nearest_combinator`` quotes it as "a branch does not admit on its
+    # own ... a restriction-only BRANCH describes a set no wire position is ever checked
+    # against and a class minted for it is the defect".
+    #
+    # **Measured: it screens 1 node of the 39** --
+    # ``adagents.json#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items`` -- and
+    # that document's OTHER dispatching site, ``#/oneOf/1/properties/authorized_agents``
+    # ``/items``, is a pointer the text states and keeps its base.  The branches do not stop
+    # being lowered: the union still answers :func:`nested`'s one type, which is what every
+    # position reached this way got before this disjunct existed.
+    if mod.stated and node.pointer not in mod.stated:
+        return False
     planned = _branches_of_shapes(node, mod)
     if planned is None:
         return False

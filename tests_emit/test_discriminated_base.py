@@ -106,9 +106,10 @@ UNBASED_AT_THEIR_OWN_POINTER: frozenset[tuple[str, str]] = frozenset(
 #: only 24 state ``discriminator``, so a gate reading the keyword would be wrong about its
 #: own population.  Re-pinned from 40 on 2026-11-20: §3a's restatement collapse resolves
 #: ``core/performance-feedback.json#/properties/metric`` to its titled document, so that
-#: union is LOWERED once instead of twice -- one fewer site asked, and not one fewer union
-#: with a parent.
-DISPATCHING = 39
+#: union is LOWERED once instead of twice; and from 39 to 38 the same day, when the screen
+#: in ``union.dispatches`` stopped basing a union at a pointer no document states.  Both
+#: moves are one fewer site ASKED and not one fewer union with a parent.
+DISPATCHING = 38
 
 #: Kept under its old name for the one reader outside this file, and NARROWED to what it
 #: always meant: the local-``$ref`` row alone.  A collapsed position is not a blocked one.
