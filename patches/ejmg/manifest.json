@@ -509,6 +509,578 @@
       "ask": "adcontextprotocol/adcp#ejmg",
       "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing.",
       "why_this_value": "THE SIBLING PATTERN THIS FOLLOWS IS THE UNION'S OWN, and the bundle states the word twice already. Every other branch of this union is titled GetCreativeFeatures<Outcome> -- GetCreativeFeaturesError at /oneOf/1 and GetCreativeFeaturesSubmitted at /oneOf/2 -- and the document this branch `$ref`s, creative/get-creative-features-terminal-success.json, titles ITSELF 'GetCreativeFeaturesSuccess' and describes itself as the 'Terminal success response'. So the word is transcribed from the subject's own document and from the two siblings' shape, not minted. media-buy/create-media-buy-response.json is the same union form with every branch titled (CreateMediaBuySuccess, CreateMediaBuyError), which is why pinning `status` there renames nothing -- titled branches are the bundle's norm and this node is the exception."
+    },
+    {
+      "document": "account/get-account-financials-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "GetAccountFinancialsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "account/sync-accounts-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "SyncAccountsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "account/sync-governance-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "SyncGovernanceError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/acquire-rights-response.json",
+      "pointer": "/oneOf/2",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "rejected"
+            }
+          }
+        }
+      ],
+      "names": "AcquireRightsRejected: the branch its own title names a rejected outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "rights_id": "x",
+        "rights_status": "rejected",
+        "brand_id": "x",
+        "reason": "x"
+      },
+      "why_this_value": "THE TITLE DECIDES AND THIS ONE SAYS REJECTED, which the bundle distinguishes from a failure in this very union: brand/acquire-rights-response.json carries AcquireRightsRejected beside AcquireRightsError, and brand/creative-approval-response.json carries CreativeRejected beside CreativeApprovalError. enums/task-status.json describes `rejected` as \"The agent declined the request as a structured AdCP task outcome ... This is not a transport failure\", which is what a branch titled Rejected is. The bundle already pins it at core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected) and at core/async-response-data.json's GetProductsRejected.",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/acquire-rights-response.json",
+      "pointer": "/oneOf/3",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "AcquireRightsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/creative-approval-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "rejected"
+            }
+          }
+        }
+      ],
+      "names": "CreativeRejected: the branch its own title names a rejected outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "approval_status": "rejected",
+        "rights_id": "x",
+        "reason": "x"
+      },
+      "why_this_value": "THE TITLE DECIDES AND THIS ONE SAYS REJECTED, which the bundle distinguishes from a failure in this very union: brand/acquire-rights-response.json carries AcquireRightsRejected beside AcquireRightsError, and brand/creative-approval-response.json carries CreativeRejected beside CreativeApprovalError. enums/task-status.json describes `rejected` as \"The agent declined the request as a structured AdCP task outcome ... This is not a transport failure\", which is what a branch titled Rejected is. The bundle already pins it at core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected) and at core/async-response-data.json's GetProductsRejected.",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/creative-approval-response.json",
+      "pointer": "/oneOf/3",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "CreativeApprovalError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/get-brand-identity-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "GetBrandIdentityError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/get-rights-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "GetRightsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/search-brands-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "SearchBrandsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/update-rights-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "UpdateRightsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/verify-brand-claim-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "VerifyBrandClaimError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "brand/verify-brand-claims-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "VerifyBrandClaimsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "compliance/comply-test-controller-response.json",
+      "pointer": "/oneOf/7",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "ControllerError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "success": false,
+        "error": "INVALID_TRANSITION"
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "content-standards/update-content-standards-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "UpdateContentStandardsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "success": false,
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/log-event-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "LogEventError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/provide-performance-feedback-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "ProvidePerformanceFeedbackError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/sync-catalogs-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "SyncCatalogsError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "y"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "media-buy/sync-event-sources-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "SyncEventSourcesError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
+    },
+    {
+      "document": "signals/activate-signal-response.json",
+      "pointer": "/oneOf/1",
+      "keyword": "allOf",
+      "value": [
+        {
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "failed"
+            }
+          }
+        }
+      ],
+      "names": "ActivateSignalError: the branch its own title names a failed outcome",
+      "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
+      "ask": "adcontextprotocol/adcp#ejmg",
+      "narrows": {
+        "status": "working",
+        "errors": [
+          {
+            "code": "x",
+            "message": "x"
+          }
+        ]
+      },
+      "why_this_value": "THE TITLE DECIDES AND THE BUNDLE PROVES IT AT TWO UNIONS. brand/acquire-rights-response.json carries AcquireRightsRejected at /oneOf/2 AND AcquireRightsError at /oneOf/3 as separate branches of one union, and brand/creative-approval-response.json carries CreativeRejected at /oneOf/1 AND CreativeApprovalError at /oneOf/3 -- so the bundle itself distinguishes a rejection from a failure at the title, twice, and supplies both values. This branch is titled for a failure, and enums/task-status.json describes `failed` as \"Task failed due to an error during execution\". The bundle already pins exactly this value at the error branch of three unions it states outright: media-buy/control-media-buy-response.json (Control Error), media-buy/get-reporting-status-response.json (Failed lookup) and media-buy/media-buy-commitment-response.json (Commitment Error).",
+      "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing."
     }
   ],
   "deferred": [
@@ -540,27 +1112,6 @@
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
       "ask": "adcontextprotocol/adcp#ejmg",
       "why_this_value": "`completed` is the only member of enums/task-status.json this branch's own declaration describes: \"Task has been successfully completed\". The branch titles itself a success and its description says the operation succeeded. core/protocol-envelope.json states the same value for the synchronous case in its own words -- \"including synchronous metadata responses ... where the value is `completed`\". And the bundle already pins exactly this value at the success branch of five sibling unions of the same success/error/submitted form: media-buy/sync-catalogs-response.json#/oneOf/0 (SyncCatalogsSuccess, in this very family), media-buy/control-media-buy-response.json#/oneOf/0 (Control Applied), media-buy/media-buy-commitment-response.json#/oneOf/0 (Committed Media Buy), media-buy/get-reporting-status-response.json#/oneOf/0 (Successful lookup) and account/list-account-changes-response.json#/oneOf/0. So the value is the bundle's own word for this position, read off this branch and confirmed against five precedents.",
-      "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing.",
-      "why_blocked": "MEASURED, and it is a gap in the patch MECHANISM rather than a question about the value. An addition adds one keyword a node does not state, and at this branch every keyword that could carry the pin is unavailable: `properties` is taken (overwriting it would replace every other property of the branch), `allOf` is taken (this is one of only two of the 18 sites where it is -- the other is the sibling entry below), and a one-member `anyOf` or `oneOf` is refused by the compiler BY NAME -- `codegen/lower/union.py`: \"1 branch: a union of one is the branch itself, not a union\". Probed: with the `anyOf` spelling this document refuses entirely and emits no class at all, which is worse than the inconsistency. `if` without `then` is inert in draft-07 and an addition cannot write both. TWO FIXES, each one line and each outside this patch set: let `codegen.patch.additions` APPEND a conjunct to an existing `allOf` instead of only adding an absent keyword, or let `codegen.lower.union` lower a one-member union as the branch itself, which is what its own refusal sentence already says a one-member union is. Writing the pin at `/oneOf/0/allOf/0` instead -- beside the existing `if`/`then`, where draft-07 applies it unconditionally -- is correct and was rejected: a reader of the patched document would meet `status: {const: ...}` inside a conditional group about `confirmed_at` and read it as conditional, which is harder to follow than the inconsistency this set exists to remove. Upstream has to be able to take this manifest as a diff."
-    },
-    {
-      "document": "media-buy/sync-catalogs-response.json",
-      "pointer": "/oneOf/1",
-      "keyword": "allOf",
-      "value": [
-        {
-          "properties": {
-            "status": {
-              "type": "string",
-              "const": "failed"
-            }
-          }
-        }
-      ],
-      "names": "SyncCatalogsError: the terminal error branch of the sync_catalogs response, whose SUCCESS branch the bundle already pins to `completed`",
-      "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
-      "why_this_value": "`failed` is the member enums/task-status.json describes as \"Task failed due to an error during execution\", and this branch's own description says the operation failed. The bundle already pins exactly this value at the error branch of four sibling unions of the same form: media-buy/control-media-buy-response.json#/oneOf/1 (Control Error), media-buy/media-buy-commitment-response.json#/oneOf/1 (Commitment Error), media-buy/get-reporting-status-response.json#/oneOf/1 (Failed lookup) and account/list-account-changes-response.json#/oneOf/1. It is not `rejected`: that member describes a declination -- \"The agent declined the request as a structured AdCP task outcome\" -- and where the bundle means declination it adds a shape and says so, at media-buy/get-products-rejected.json and core/account-identity-change.json#/oneOf/1 (AccountIdentityChangeRejected). Measured over the eight documents of this patch set: none states a task-level `rejected` anywhere, and the four occurrences of the word in them name a creative status, a rejected input value and an item count -- a different subject each time.",
       "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing.",
       "why_blocked": "MEASURED, and it is a gap in the patch MECHANISM rather than a question about the value. An addition adds one keyword a node does not state, and at this branch every keyword that could carry the pin is unavailable: `properties` is taken (overwriting it would replace every other property of the branch), `allOf` is taken (this is one of only two of the 18 sites where it is -- the other is the sibling entry below), and a one-member `anyOf` or `oneOf` is refused by the compiler BY NAME -- `codegen/lower/union.py`: \"1 branch: a union of one is the branch itself, not a union\". Probed: with the `anyOf` spelling this document refuses entirely and emits no class at all, which is worse than the inconsistency. `if` without `then` is inert in draft-07 and an addition cannot write both. TWO FIXES, each one line and each outside this patch set: let `codegen.patch.additions` APPEND a conjunct to an existing `allOf` instead of only adding an absent keyword, or let `codegen.lower.union` lower a one-member union as the branch itself, which is what its own refusal sentence already says a one-member union is. Writing the pin at `/oneOf/0/allOf/0` instead -- beside the existing `if`/`then`, where draft-07 applies it unconditionally -- is correct and was rejected: a reader of the patched document would meet `status: {const: ...}` inside a conditional group about `confirmed_at` and read it as conditional, which is harder to follow than the inconsistency this set exists to remove. Upstream has to be able to take this manifest as a diff."
     }
