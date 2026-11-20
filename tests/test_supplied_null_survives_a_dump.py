@@ -149,3 +149,73 @@ def test_an_unset_none_is_absence_under_every_reading(asked: bool) -> None:
         unset.model_dump_as_received(exclude_unset=True) if asked else unset.model_dump(mode="json")
     )
     assert "frequency_cap" not in dumped
+
+
+#: A cap the document ADMITS, so the third state is measured and not assumed.
+#: `max_impressions` alone is refused -- the node states `dependencies` requiring `per` --
+#: which is why this carries all three keys.
+A_CAP: dict[str, object] = {
+    "max_impressions": 3,
+    "per": "devices",
+    "window": {"interval": 1, "unit": "days"},
+}
+
+
+@pytest.mark.parametrize(
+    ("state", "wire", "key_expected", "value_expected"),
+    [
+        ("absent", {}, False, None),
+        ("explicitly null", {"frequency_cap": None}, True, None),
+        ("set to a value", {"frequency_cap": A_CAP}, True, A_CAP),
+    ],
+)
+def test_the_store_patch_carries_all_three_states_apart(
+    state: str, wire: dict[str, object], key_expected: bool, value_expected: object
+) -> None:
+    """The decisioning layer's patch shape, one clause per state the document admits.
+
+    `_refuse_at` admits all three at this node, and the document's own description gives
+    the middle one its meaning: *"Replace the hard MediaBuy-level frequency cap; null
+    removes it."* Absent is "leave it unchanged" and null is "remove it", so a patch shape
+    that answers both with the key missing has lost a command.
+
+    This is what `_to_store_dict` answered before it moved to `model_dump_as_received`:
+    the `OmittedWhenNone` marker's serialisation half is an `exclude_if` on the FIELD, and
+    pydantic applies that before any dump flag, so the `exclude_none=False` the caller
+    passed was read and then overruled.
+    """
+    from adcp.decisioning.handler import _to_store_dict
+
+    payload = {**UNSET, **wire}
+    _refuse_at(UpdateMediaBuyRequest.__adcp_schema__, payload, state)
+    patch = _to_store_dict(UpdateMediaBuyRequest.strict_validate(payload), patch=True)
+    assert ("frequency_cap" in patch) is key_expected, (
+        f"state {state!r}: the document admits it and the patch shape answered "
+        f"present={'frequency_cap' in patch}, expected {key_expected}"
+    )
+    if key_expected:
+        assert patch["frequency_cap"] == value_expected
+
+
+def test_the_store_patch_keeps_a_nested_cleared_dimension() -> None:
+    """Depth again, through the decisioning layer rather than the dump directly.
+
+    `core/targeting-input.json` states the three states for every dimension it names, so a
+    cleared `geo_countries` one field below the root is the same command as a cleared cap
+    at it.
+    """
+    from adcp.decisioning.handler import _to_store_dict
+
+    payload = {
+        **UNSET,
+        "packages": [
+            {"package_id": "pkg-0123456789", "targeting_overlay": {"geo_countries": None}}
+        ],
+    }
+    patch = _to_store_dict(UpdateMediaBuyRequest.strict_validate(payload), patch=True)
+    package = patch["packages"][0]
+    assert package["targeting_overlay"] == {"geo_countries": None}
+    assert "daily_budget_cap" not in package, (
+        "a field the caller never mentioned reached the store, so exclude_unset no longer "
+        "holds and every unset property now reads as a command"
+    )
