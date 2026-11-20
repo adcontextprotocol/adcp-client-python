@@ -40,7 +40,7 @@
   },
   "counts": {
     "recorded_names": 8118,
-    "declared_here": 3962,
+    "declared_here": 3959,
     "clusters": 19,
     "by_kind": {
       "AWAITING-AN-EMISSION": 3,
@@ -51,7 +51,7 @@
       "RENAMED": 15,
       "RENAMED-NOT-YET-BOUND": 40,
       "RETIRED-DOCUMENT": 14,
-      "SAME-WORD-NEW-PATH": 2686
+      "SAME-WORD-NEW-PATH": 2683
     },
     "unaccounted": 0
   },
@@ -268,11 +268,6 @@
       "reason": "The word and the object are unchanged; the import PATH is not. 639134c75 removed upstream's generated tree and the per-domain aggregate adcp.types.domains.<domain> -- which published a flat __all__, 1,440 names for core alone -- is now the per-DOCUMENT mirror of adcp.types._schemas and publishes no flat __all__. CLAUDE.md names adcp.types.domains.<domain>.<schema> a supported import and that path still answers, as do adcp.types.<domain> and the flat namespaces where listed above. So nothing is owed in SUBSTANCE: the destination is named, isinstance holds, and the acceptance of the class is graded by tests_emit/test_the_grade_is_green.py. WHAT IS NOT SETTLED HERE is whether the aggregate __all__ should be restored; that is a change to the emitted tree and the owner's call, and it is reported on adcp-client-python-5wr6 rather than decided.",
       "stated_in": "CLAUDE.md -> Import Architecture for Generated Types; commit 639134c75",
       "names": {
-        "adcp.types._generated": [
-          "AuthorizedAgents1",
-          "AuthorizedAgents2",
-          "AuthorizedAgents3"
-        ],
         "adcp.types.domains.adagents": [
           "AdcpAgentsAuthorization2",
           "AdcpAgentsAuthorization22",
