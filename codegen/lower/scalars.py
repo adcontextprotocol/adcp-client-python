@@ -129,8 +129,18 @@ FORMAT_TYPES: dict[str, Callable[[Mapping[str, Any]], str]] = {
     #: ``jsonschema``'s own ``is_uuid`` on both sides: ``not-a-uuid``, ``''`` and ``123``
     #: refused by both, a v7 UUID admitted by both.
     #:
-    #: **AND IT SELECTS ON NO NODE OF THIS BUNDLE TODAY, BY THE GATE BELOW AND
-    #: CORRECTLY** (measured 2026-11-16: 0 fields).  The gate is ``fmt in mod.asserted``,
+    #: **AND IT NOW SELECTS AT ALL 18 SITES, BY THE OWNER'S RULING OF 2026-11-20**
+    #: (:data:`RULED_ON_REGARDLESS_OF_THE_DRAFT`).  His words, twice: *"use WireUuid,
+    #: because it normalizes and refuses non-uuid"*, and *"we have a type for format: uuid,
+    #: WireUuid, which should be used.  We have it elsewhere."*  What follows is the reading
+    #: this entry was waiting for and the paragraphs below are kept as the record of why it
+    #: waited -- they are no longer the live answer.  The NARROWING it costs is declared at
+    #: every node it reaches (``ir.NARROWED``, at the selection site), because §8 admits a
+    #: narrowing only with a declaration and §2 is blunt about the alternative: "an accepted
+    #: narrowing with no declaration is indistinguishable from a defect".
+    #:
+    #: **WHAT HELD IT BACK, measured 2026-11-16 at 0 fields.**  The gate was
+    #: ``fmt in mod.asserted`` alone,
     #: and :func:`emit.asserted_formats` reads the DOCUMENT'S OWN draft --
     #: ``validator_for(doc).FORMAT_CHECKER`` -- which for draft-07 has no ``uuid``
     #: checker at all; ``uuid`` entered the vocabulary in 2019-09.  So ``format: uuid``
@@ -149,15 +159,18 @@ FORMAT_TYPES: dict[str, Callable[[Mapping[str, Any]], str]] = {
     #: DOCUMENT for exactly that reason -- a union over the bundle's asserted sets
     #: contains ``uuid`` and concludes the opposite of the truth.
     #:
-    #: It is kept because the entry is the RIGHT answer the moment a document's draft
-    #: asserts the format, and because the alternative -- enforcing it anyway -- would be
-    #: a NARROWING of a draft-07 document that §2 would then require declared.
+    #: It was kept because the entry is the RIGHT answer the moment a document's draft
+    #: asserts the format, and because the alternative -- enforcing it anyway -- is a
+    #: NARROWING of a draft-07 document that §2 then requires declared.  That is the path
+    #: taken: the ruling is the owner's and the declaration is minted rather than skipped.
     #: ``src/adcp/validation/schema_loader._build_format_checker`` builds the GLOBAL
     #: ``FormatChecker()``, which does assert ``uuid``, so the SDK's two shipped
     #: validators disagree about this one format and
-    #: ``tests/conformance/test_schema_model_parity.py`` reports it -- 5 divergences on
-    #: ``context_match/property_rid``.  Which side moves is the owner's call, not this
-    #: table's.
+    #: ``tests/conformance/test_schema_model_parity.py`` reported it -- 5 divergences on
+    #: ``context_match/property_rid``, our model accepting ``'yes'``, ``'true'``, ``''``
+    #: and ``'!!NOT-VALID!!'`` where the bundled schema refuses them.  Which side moves was
+    #: the owner's call and he has made it: the MODEL moves, which closes the divergence
+    #: because the global ``FormatChecker`` the SDK ships does assert ``uuid``.
     #:
     #: **AND IT IS NOT THE ONLY ONE: the drift is THREE formats, not one.**  Measured per
     #: document: ``uri-template`` in 52 documents (199 nodes) and ``hostname`` in 18 (49
@@ -166,7 +179,10 @@ FORMAT_TYPES: dict[str, Callable[[Mapping[str, Any]], str]] = {
     #: table at all -- so at those nodes the class accepts what the bundled schema
     #: refuses, which is the shape the ``format: email`` defect had.  Neither is a
     #: ``FORMAT_TYPES`` entry waiting to be written: the repair is the same decision
-    #: ``uuid``'s is, and it is the owner's.  ``adcp-client-python-ahbe``.
+    #: ``uuid``'s is, and it is the owner's.  **They are NOT covered by this ruling**,
+    #: which names ``uuid`` and nothing else: the gate is right for every other format,
+    #: because it is what stops the SDK asserting a constraint a draft does not define.
+    #: ``adcp-client-python-ahbe``.
     "uuid": lambda node: "adcp.types._wire.WireUuid",
     #: ``format: email`` as the BUNDLED SCHEMA grades it, which is ``jsonschema``'s
     #: ``is_email`` -- ``"@" in instance``.  ``constraints.EmailAddress`` carries the
@@ -175,6 +191,44 @@ FORMAT_TYPES: dict[str, Callable[[Mapping[str, Any]], str]] = {
     #: than close it.
     "email": lambda node: f"{constraints_module.MODULE}.{constraints_module.EMAIL}",
 }
+
+#: **THE ONE FORMAT THE OWNER HAS RULED SELECTS ITS TYPE WHATEVER THE STATING DOCUMENT'S
+#: DRAFT ASSERTS**, and it is a SET OF ONE rather than a relaxed gate.
+#:
+#: The gate is ``fmt in mod.asserted`` and it is RIGHT: ``emit.asserted_formats`` reads the
+#: stating document's own declared draft, so a format the draft defines no checker for
+#: asserts nothing and a type derived from one would be narrower than the document as
+#: graded.  That is what stops the SDK asserting a constraint a draft does not define, and
+#: this does not loosen it -- every other format keeps selecting on its own document's
+#: draft.
+#:
+#: **``uuid`` IS THE EXCEPTION AND THE OWNER MADE IT, 2026-11-20, TWICE AND UNPROMPTED**:
+#: *"use WireUuid, because it normalizes and refuses non-uuid"*, and *"we have a type for
+#: format: uuid, WireUuid, which should be used.  We have it elsewhere."*  ``uuid`` entered
+#: the vocabulary in 2019-09 and all 7 documents stating it declare draft-07, so the gate
+#: withheld the row at every one of the 18 sites: measured, ``WireUuid`` was used at 0
+#: emitted sites while ``WireDatetime`` was used at 179.
+#:
+#: **IT IS GROUNDED IN §2's SDK-PURPOSE RULING AND NOT IN A PREFERENCE.**  "There is no need
+#: or value in being schema faithful if it creates inconsistent or strange SDK behaviour";
+#: the class takes the ergonomic shape and ``strict_validate`` carries the wire rule.  A
+#: developer handed a UUID field wants a ``uuid.UUID``, and the SDK's own shipped runtime
+#: agrees: ``validation.schema_loader._build_format_checker`` builds a global
+#: ``FormatChecker()`` that DOES assert ``uuid``, so the two shipped validators disagreed
+#: about this one format and the model is the side that moves.
+#:
+#: **A NARROWING IS DECLARED AT EVERY NODE IT REACHES** (``ir.NARROWED``, minted at the
+#: selection site).  §8 admits a narrowing only with a declaration, and §2 says why in one
+#: line: "an accepted narrowing with no declaration is indistinguishable from a defect".
+#:
+#: **AND IT IS NOT A PLACE TO ADD THE OTHER TWO.**  ``uri-template`` (52 documents, 199
+#: nodes) and ``hostname`` (18 documents, 49 nodes) have the same shape -- stated by the
+#: bundle, asserted by the runtime's global checker and by no stating document's draft --
+#: and they have no ``FORMAT_TYPES`` row at all.  Their repair is the same DECISION this
+#: was and it has not been taken, so a name joins this set when the owner rules on it and
+#: never because it resembles one that is here (``adcp-client-python-ahbe``).
+RULED_ON_REGARDLESS_OF_THE_DRAFT = frozenset({"uuid"})
+
 
 #: The two carriers that ARE URL types, which is what :data:`URL_FORMATS` means.
 #: ``constraints.url_type`` answers one of these for every node -- ``AdCPUrl`` where the
@@ -369,11 +423,31 @@ def lower(node: nodes.Scalar, mod: Module) -> ir.Decided | Refusal:
     # ``allowed_schemes`` IS (``constraints.expressed_by_url_type``).
     if (
         fmt is not None
-        and fmt in mod.asserted
+        and (fmt in mod.asserted or fmt in RULED_ON_REGARDLESS_OF_THE_DRAFT)
         and fmt in FORMAT_TYPES
         and (fmt not in URL_FORMATS or selects_a_url_type(fmt, constraints))
     ):
         selected = FORMAT_TYPES[fmt](node.facts)
+        if fmt in RULED_ON_REGARDLESS_OF_THE_DRAFT:
+            # **THE NARROWING THIS RULING COSTS, DECLARED AT EVERY NODE IT REACHES**
+            # (§8: a narrowing is admissible only with a declaration; and §2's own reason,
+            # "an accepted narrowing with no declaration is indistinguishable from a
+            # defect").  The type REFUSES a string the stating document admits -- the
+            # draft the document declares defines no ``uuid`` checker, so
+            # ``{"type": "string", "format": "uuid"}`` accepts ``'yes'`` on the wire and
+            # ``WireUuid`` does not.  The ``fact`` is the constraint the TYPE adds and not
+            # one the document states, which is what ``NARROWED`` means at the kind and
+            # the opposite of a widening's.
+            from codegen.lower import approximate
+
+            approximate.declare(
+                mod,
+                node.pointer,
+                "format",
+                node.position,
+                {"format": fmt},
+                kind=ir.NARROWED,
+            )
         if fmt in URL_FORMATS:
             # **THE URL TYPE'S OWN BOUNDS ARE A DECIDED NARROWING, AND THIS IS WHERE THEY
             # ARE DECLARED** (``adcp-client-python-fq8d``; §2 "The two URL types, and the
