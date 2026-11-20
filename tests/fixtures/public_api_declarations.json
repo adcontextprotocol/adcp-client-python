@@ -35,16 +35,18 @@
     "NO-DOCUMENT-NO-SUBJECT": "no document of the pinned bundle is behind the word at all",
     "RETIRED-DOCUMENT": "the document the class compiled from is gone from the pinned bundle",
     "RENAMED": "the subject is in the tree under a different word, and no alias is owed for this one",
-    "RENAMED-NOT-YET-BOUND": "the subject is in the tree under a different word, nothing binds the published one, and THAT IS AN OPEN HOLE -- an adopter's import fails today"
+    "RENAMED-NOT-YET-BOUND": "the subject is in the tree under a different word, nothing binds the published one, and THAT IS AN OPEN HOLE -- an adopter's import fails today",
+    "AWAITING-AN-EMISSION": "the word's subject is a class the compiler does not emit YET, at a node the document states: the declaration records a dependency on an emission and is expected to be deleted when that emission lands, not a judgement that the word has no subject"
   },
   "counts": {
     "recorded_names": 8118,
     "declared_here": 3962,
-    "clusters": 18,
+    "clusters": 19,
     "by_kind": {
-      "DOCUMENT-NO-WORD-NO-IDENTITY": 323,
+      "AWAITING-AN-EMISSION": 3,
+      "DOCUMENT-NO-WORD-NO-IDENTITY": 321,
       "NAMESPACE-RETIRED": 190,
-      "NO-DOCUMENT-NO-SUBJECT": 66,
+      "NO-DOCUMENT-NO-SUBJECT": 65,
       "POSITIONAL-INDEX-NOT-A-NAME": 628,
       "RENAMED": 15,
       "RENAMED-NOT-YET-BOUND": 40,
@@ -58,7 +60,7 @@
       "id": "namespace-retired-r16",
       "kind": "NAMESPACE-RETIRED",
       "rule": "the recording namespace is not importable in the live tree",
-      "reason": "adcp.types.domains.brand_discovery, .manifest and .manifest_schema were recorded and are gone; adcp.types.domains.common is live and was not recorded. That namespace diff is FINDINGS-126.md row R16 and PREDATES this week's work -- it is not a regression from it. The names are owed nothing because the document each compiled from (brand-discovery.json, manifest-schema.json) is not in schemas/cache/3.2 either, so there is no subject left to bind.",
+      "reason": "adcp.types.domains.brand_discovery, .manifest and .manifest_schema were recorded and are gone; adcp.types.domains.common is live and was not recorded. That namespace diff is FINDINGS-126.md row R16 and PREDATES this week's work -- it is not a regression from it. What R16 COSTS, stated the right way round (the owner, 2026-11-20, correcting an earlier reading of this row): an adopter who wrote `from adcp.types.domains.brand_discovery import ...` against 9.6.1 gets an ImportError here, and that is the whole of it. THE OWNER'S PRINCIPLE SETTLES IT RATHER THAN A JUDGEMENT: 'Schema doesn't have this, therefore SDK cannot be using it.' Measured against schemas/cache/3.2, and the three are NOT the same case, which the previous wording got wrong by lumping them: brand-discovery.json is not in the bundle AT ALL, so there is no subject and never was one here; manifest.json and manifest.schema.json ARE in the bundle, at its root, and are NOT in the emitted set -- bundle.portable rejects both -- so the subject exists in the schema and this compiler does not compile it; and the `manifest` namespace is not a domain of ours in any case, because the two documents whose words upstream published there live under core/ (core/creative-manifest.json, core/reporting-file-manifest.json) and reach adcp.types.core. Either way no name here is owed a binding, which is why these are RETIRED and not restored.",
       "stated_in": "FINDINGS-126.md row R16",
       "names": {
         "adcp.types.domains.brand_discovery": [
@@ -4176,7 +4178,6 @@
           "IdentityMatchTmpxMacro"
         ],
         "adcp.types": [
-          "AuthorizedAgents",
           "DailyBreakdownItem",
           "IdentityMatchTmpxMacro"
         ],
@@ -4186,7 +4187,6 @@
           "AppHandoff",
           "Apps",
           "AudienceActivationMethods",
-          "AuthorizedAgents",
           "Button",
           "Card",
           "Claim",
@@ -4347,7 +4347,6 @@
           "Variants"
         ],
         "adcp.types.domains.adagents": [
-          "AuthorizedAgents",
           "AuthorizedAgents14",
           "AuthorizedAgents21",
           "AuthorizedAgents28",
@@ -4526,6 +4525,24 @@
         "adcp.types.domains.core": [
           "MacroDeclarationModel",
           "QualifierModel"
+        ]
+      }
+    },
+    {
+      "id": "awaiting-the-union-base",
+      "kind": "AWAITING-AN-EMISSION",
+      "rule": "the document states a discriminated combinator at the node and the compiler emits no class AT it, so the word's subject is the base that is not emitted yet",
+      "reason": "Waiting on the base lfir emits at adagents.json#/oneOf/1/properties/authorized_agents/items, which states discriminator propertyName='authorization_type' beside a six-branch oneOf. survey/discriminated_without_base.py reports that pointer as one of 25 nodes stating a discriminator with no class at the node, and the owner's union contract (4cd7992db) requires one: a union is a PARENT and its branches are SUBCLASSES, at every union and not most. So the subject WILL exist and this row is temporary by construction. It is not 'lowered-not-a-subject': that reading would be false once lfir lands, and a stale declaration is exactly what test_a_declaration_is_removed_once_its_name_resolves_again exists to catch. Measured meanwhile: upstream publishes ONE declaration there under three words -- AuthorizedAgents, AuthorizedAgents1 and AuthorizedAgentsByPropertyId -- so nothing on the census row tells the union's word from a branch's, and survey/adapter_surface.py's document+consts key REFUSES the node rather than binding the word to one of its six branches (6d1717c18). The six branch words are bound; this one is the base's.",
+      "stated_in": "4cd7992db (the union contract); adcp-client-python-lfir; survey/adapter_surface.py's a_discriminator_with_no_class",
+      "names": {
+        "adcp.types": [
+          "AuthorizedAgents"
+        ],
+        "adcp.types._generated": [
+          "AuthorizedAgents"
+        ],
+        "adcp.types.domains.adagents": [
+          "AuthorizedAgents"
         ]
       }
     }
