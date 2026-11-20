@@ -197,14 +197,36 @@ emit-suite: ## THE emission suite: one bounded pytest process per file, with eve
 	@# well as the exit code, so a wrong rc cannot carry a run on its own.
 	@$(PYTHON) -c "$$EMIT_REPORT" $(EMIT_OUT) $(EMIT_SUBJECTS)
 
+# **THE SUITE RUNS ACROSS CORES, AND `loadfile` IS THE MEASURED CHOICE.**  `tests/` was
+# 91 % of ONE core on a 24-core box, so every saving taken inside that core had a 20-30 %
+# ceiling.  Measured at `daa62b3e9` (`docs/plan/suite-parallelism.md`): serial 17:47.17,
+# `-n 12 --dist loadfile` **3:17.86**, `--dist loadscope` 3:30.23 — a 5.4x fall in wall,
+# inside the owner's ten-minute budget.  Equality is asserted PER SCENARIO and not by the
+# summary line: 18,817 JUnit rows compared row by row against serial, **0 outcomes
+# differing** in either mode, nothing dropped, reordered or re-verdicted.  `loadfile` wins
+# by 12 s and 173 CPU-seconds because `loadscope` splits a file at class boundaries and
+# pays import and fixture setup again for it.
+#
+# The price is stated rather than hidden: CPU rises 68 %, 977 -> 1,641 CPU-seconds, because
+# each worker imports the whole `adcp` graph and builds its own session fixtures.  Nothing
+# in `tests/` refuses to parallelise — the four files that start an HTTP server all bind
+# `("127.0.0.1", 0)` so the kernel assigns a free port, and `_ensure_pydantic_schemas` is
+# idempotent.
+#
+# **`PYTEST_WORKERS` IS THE OFF SWITCH AND IT EXISTS FOR SHARED BOXES.**  Several worktrees
+# grading at once multiply workers by lanes, and 12 was measured one heavy run at a time.
+# `PYTEST_WORKERS=0` runs serially; any other value is passed to `-n` unchanged.
+PYTEST_WORKERS ?= 12
+PYTEST_DIST := $(if $(filter 0,$(PYTEST_WORKERS)),,-n $(PYTEST_WORKERS) --dist loadfile)
+
 test: ## Run SDK test suite with coverage
-	$(PYTEST) tests/ -v --cov=src/adcp --cov-report=term-missing \
+	$(PYTEST) tests/ -v $(PYTEST_DIST) --cov=src/adcp --cov-report=term-missing \
 		--junitxml=test-results/sdk/junit.xml \
 		--json-report-file=test-results/sdk/report.json
 	@echo "✓ All tests passed"
 
 test-fast: ## Run SDK tests without coverage (faster)
-	$(PYTEST) tests/ -v \
+	$(PYTEST) tests/ -v $(PYTEST_DIST) \
 		--junitxml=test-results/sdk/junit.xml \
 		--json-report-file=test-results/sdk/report.json
 	@echo "✓ All tests passed"
