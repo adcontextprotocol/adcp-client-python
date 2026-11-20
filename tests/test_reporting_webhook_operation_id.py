@@ -25,7 +25,6 @@ from adcp.types import (
     ReportingWebhook,
     UpdateMediaBuyRequest,
 )
-from adcp.types.v32 import AcceptProposalRequest
 from adcp.validation.schema_loader import get_named_validator, get_portable_schema
 from adcp.validation.version import resolve_bundle_key
 from adcp.webhooks import (
@@ -490,19 +489,21 @@ def test_generic_mcp_builder_omits_terminal_id_only_for_delivery_reports() -> No
 
 
 def test_beta6_versioned_request_schema_preserves_reporting_operation_id() -> None:
-    """The beta.6 bundle required `operation_id`; the pinned bundle does not state it.
+    """The beta.6 bundle requires `operation_id`; the pinned bundle does not state it.
 
-    `3.2.0-beta.6` is the ONE bundle in `schemas/cache` whose
-    `core/reporting-webhook.json` carries the key, and it carries it as REQUIRED.
-    That contract is graded where it lives -- in the historical bundle, through the
-    loader -- because there is no historical CLASS to grade it on:
-    `adcp.types.v32.AcceptProposalRequest` **is**
-    `adcp.types.media_buy.AcceptProposalRequest`, one object under two spellings
-    (`adcp/types/v32.py`: "AN ALIAS IS A NAME AND NEVER A SECOND TYPE"), so it is
-    the pinned type and answers for the pinned bundle alone.
+    `3.2.0-beta.6` is the one bundle in `schemas/cache` whose
+    `core/reporting-webhook.json` carries the key, and it carries it as required.
+    This test grades that contract where it lives, in the historical bundle through
+    the loader, because no historical CLASS carries it. The compiler emits one class
+    per document of the PINNED bundle, so a class that answers for beta.6 does not
+    exist and a pinned class cannot stand in for one.
+
+    `adcp.types.v32` used to supply the second spelling this assertion compared
+    against. That module held a version PIN, and
+    `docs/migration-from-upstream.md` section 4 states the rule for one: "no
+    replacement for the pin ... the difference is the version, which is the wheel's
+    and not a class's".
     """
-    assert AcceptProposalRequest is CurrentAcceptProposalRequest
-
     registration = {
         "url": "https://buyer.example/reporting",
         "authentication": _AUTHENTICATION,
