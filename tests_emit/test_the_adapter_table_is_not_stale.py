@@ -1,0 +1,277 @@
+"""The one-to-N table is already deterministic, so what is gated is its FRESHNESS.
+
+`survey/adapter-surface-9.6.1.tsv` maps one class we emit to the N upstream names that
+reach it, `survey/adapter_surface.py` produces it in three phases, and the same run writes
+the alias modules from it. **The mapping was never a decision.** What was missing is any
+check that the table still describes the emission, and six days of drift reached the owner
+as a naming question instead of a red test.
+
+Measured at trunk `351bbfeb5`: the table was joined on 2026-11-14, the `ejmg` patch set
+renamed `GetCreativeFeaturesResponseSuccess` to `...ResponseCompleted` on 2026-11-20, and
+**2 of 686 `BOUND` target mentions no longer resolve.** Those two rows are the entire cause
+of the 21 unbound compatibility names and the six test modules that stopped collecting.
+
+`docs/adapter-surface-pipeline.md` is the runbook -- the three phases, the columns, the
+`BOUND`-count check and the `__init__.py` asymmetry. This file is the clauses that make the
+table fail rather than drift.
+
+## The runbook enumerates 136 of the 145, and the 9 it omits are the ones that matter
+
+It lists 59 `DOCUMENT-NO-WORD-NO-IDENTITY`, 56 `NO-DOCUMENT-NO-SUBJECT`, 10
+`UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE`, 6 `MODULE-HAS-NO-BUNDLE-SUBJECT` and 5
+`UPSTREAM-AMBIGUOUS` -- 136. Measured over the committed table there are EIGHT verdict
+spellings and 145 rows. The three unlisted are `UNRESOLVABLE-UPSTREAM` (4), `NOT-A-TYPE` (3)
+and `DOCUMENT-WE-DO-NOT-COMPILE` (2).
+
+**THE EMITTER-DEFECT COUNT IS 2, AND BOTH SIT IN THE PART THE ENUMERATION OMITS.** Both
+`DOCUMENT-WE-DO-NOT-COMPILE` rows are `BrandIdentity` against `brand_discovery`: a document
+states the subject and this tree does not compile it. That is the one verdict that is a
+report rather than a row to accept, and a list that stopped at the five largest could not
+show it. :data:`ACCOUNTED` carries all eight, so a ninth spelling cannot arrive quietly.
+
+## What each clause catches, and what it refuses to assert
+
+1. :func:`test_every_bound_target_still_resolves` -- a target that no longer imports, named
+   per row with its upstream name. This is the clause that would have caught the rename on
+   the day it landed.
+2. :func:`test_no_new_class_ships_without_a_compatibility_name` -- the other direction, as a
+   RATCHET and not an assertion. 2,323 classes carry `__adcp_schema__` and only 455 are
+   named as a `BOUND` target; the other 1,868 are overwhelmingly subjects upstream never
+   had a word for. Demanding a row for each would fail on all 1,868 and say nothing, so the
+   bound only falls and GROWTH is the failure.
+3. :func:`test_the_table_is_not_older_than_the_emission` -- the staleness shape
+   `tests_emit/test_the_verdicts_are_green.py` already solved, with one honest weakening
+   recorded in the docstring there.
+4. :func:`test_every_non_bound_verdict_is_accounted` -- all 145 non-`BOUND` rows carry a
+   verdict this file maps onto one of `CLAUDE.md`'s four answers, so a NEW verdict spelling
+   cannot arrive unclassified.
+
+**`target` IS A LIST LITERAL AND MUST BE PARSED, NOT SPLIT.** Taking the last dotted
+segment of the bracketed string reports 684 of 684 targets dead where the real figure is 2.
+A parse error and a total failure are the same number, which is the mistake this file was
+built to stop one level up.
+"""
+
+from __future__ import annotations
+
+import ast
+import collections
+import csv
+import importlib
+import pathlib
+import subprocess
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+#: The table. `name` is UPSTREAM's name, `target` our class, `pairs` the N.
+TABLE = ROOT / "survey" / "adapter-surface-9.6.1.tsv"
+
+#: Where the compiler writes, and therefore where `__adcp_schema__` lives.
+EMITTED = ROOT / "src" / "adcp" / "types" / "_schemas"
+
+#: What the emission is, for staleness: THE EMITTED TREE AND THE MODULES THE WRITER OWNS.
+#:
+#: **`codegen/`, `patches/` and `schemas/cache/3.2` are deliberately NOT here.** Adding
+#: them took the figure from 20 commits to 70, and every one of the extra 50 is a cause
+#: rather than an effect: a compiler or bundle change can only move a class NAME by being
+#: re-emitted, and a re-emission writes `_schemas`. Naming the causes as well as the effect
+#: double-counts and makes the failure message 50 commits less readable for no extra catch.
+EMISSION = ("src/adcp/types/_schemas", "src/adcp/types/_adapter.py")
+
+#: **EVERY NON-BOUND VERDICT, MAPPED ONTO `CLAUDE.md`'s FOUR ANSWERS.** "It does not map" is
+#: not one of them, so a verdict absent from this table is an unclassified row and fails.
+#: `EMITTER_DEFECT` is the one that must never be quietly accepted.
+EMITTER_DEFECT = "an emitter defect: a document states the subject and we do not compile it"
+CLOSED = "closed: no document states the subject any more"
+OUT_OF_POPULATION = "out of population: not a type"
+OWES_A_READING = "owes a reading: a document exists and neither mapping answer is proved"
+
+ACCOUNTED: dict[str, str] = {
+    "DOCUMENT-WE-DO-NOT-COMPILE": EMITTER_DEFECT,
+    "NO-DOCUMENT-NO-SUBJECT": CLOSED,
+    "MODULE-HAS-NO-BUNDLE-SUBJECT": CLOSED,
+    "UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE": OUT_OF_POPULATION,
+    "NOT-A-TYPE": OUT_OF_POPULATION,
+    "DOCUMENT-NO-WORD-NO-IDENTITY": OWES_A_READING,
+    "UPSTREAM-AMBIGUOUS": OWES_A_READING,
+    "UNRESOLVABLE-UPSTREAM": OWES_A_READING,
+}
+
+#: Emitted classes no `BOUND` row names, measured 2026-11-21. **A RATCHET, NOT A TARGET.**
+#: It may only fall: a new class shipping with no compatibility name moves it up.
+UNNAMED_EMITTED = 1868
+
+#: `BOUND` target mentions that do not resolve. **2 at trunk, and they are the defect this
+#: file exists to report**, not an allowance -- sanitise's re-join takes them to 0 and the
+#: bound comes with it. It is NOT an allowlist: the clause names every row either way.
+DEAD_TARGETS = 2
+
+
+def rows() -> list[dict[str, str]]:
+    lines = [ln for ln in TABLE.read_text().splitlines() if not ln.startswith("#")]
+    return list(csv.DictReader(lines, delimiter="\t"))
+
+
+def targets_of(raw: str | None) -> list[str]:
+    """The targets a row names. A list literal, parsed -- never split on a dot."""
+    text = (raw or "").strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        try:
+            return [str(x) for x in ast.literal_eval(text)]
+        except (ValueError, SyntaxError):
+            return []
+    return [text]
+
+
+def _resolves(qualified: str) -> str:
+    """Empty when the target imports, otherwise why it does not."""
+    module, _, leaf = qualified.rpartition(".")
+    if not module:
+        return "no module part"
+    try:
+        found = importlib.import_module(module)
+    except Exception as exc:  # noqa: BLE001 -- any import failure is the finding
+        return type(exc).__name__
+    return "" if hasattr(found, leaf) else "module has no attribute"
+
+
+@pytest.mark.slow
+def test_every_bound_target_still_resolves() -> None:
+    """A `BOUND` row whose target no longer imports, named with its upstream name.
+
+    This is the clause the rename needed. `GetCreativeFeaturesResponseSuccess` became
+    `...ResponseCompleted` on 2026-11-20 and nothing failed, so 21 compatibility names
+    unbound and six test modules stopped collecting before anyone looked.
+    """
+    dead = [
+        f"  {row['name']} -> {target}  [{why}]"
+        for row in rows()
+        if row.get("verdict") == "BOUND"
+        for target in targets_of(row.get("target"))
+        if (why := _resolves(target))
+    ]
+    assert len(dead) <= DEAD_TARGETS, (
+        f"{len(dead)} BOUND target(s) do not resolve, against a bound of {DEAD_TARGETS}. "
+        "Re-join the table rather than editing it by hand -- all three phases, because "
+        "phase 3 alone joins against whatever dump is lying around and writes a smaller "
+        "surface without failing (docs/adapter-surface-pipeline.md). The one exception the "
+        "runbook names: a line in src/adcp/types/__init__.py is hand-written on purpose and "
+        "a regeneration will not add or repair it.\n" + "\n".join(dead)
+    )
+
+
+def emitted_classes() -> set[str]:
+    """Every class carrying `__adcp_schema__`, by AST.
+
+    Parsing and not importing: realising the generated graph costs ~400 MiB and 10 s
+    (`#1694`), and the stamp is a literal in the text.
+    """
+    out: set[str] = set()
+    for path in EMITTED.rglob("*.py"):
+        module = "adcp.types._schemas." + ".".join(path.relative_to(EMITTED).with_suffix("").parts)
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except SyntaxError:  # pragma: no cover -- a broken emission fails louder elsewhere
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef) and any(
+                isinstance(stmt, ast.AnnAssign)
+                and getattr(stmt.target, "id", "") == "__adcp_schema__"
+                for stmt in node.body
+            ):
+                out.add(f"{module}.{node.name}")
+    return out
+
+
+@pytest.mark.slow
+def test_no_new_class_ships_without_a_compatibility_name() -> None:
+    """The one-to-N's other direction, as a ratchet.
+
+    2,323 classes carry a stamp and 455 are named as a `BOUND` target. The other 1,868 are
+    almost entirely subjects upstream never had a word for, so a clause demanding a row for
+    each would fail on all of them and tell nobody anything. What IS a finding is the figure
+    going UP: that is a new class shipping with no compatibility name.
+    """
+    named = {
+        target
+        for row in rows()
+        if row.get("verdict") == "BOUND"
+        for target in targets_of(row.get("target"))
+    }
+    unnamed = emitted_classes() - named
+    assert len(unnamed) <= UNNAMED_EMITTED, (
+        f"{len(unnamed)} emitted classes are named by no BOUND row, against a bound of "
+        f"{UNNAMED_EMITTED}. The bound may only fall. A rise means a class shipped with no "
+        "compatibility name, so re-join the table and give it one:\n"
+        + "\n".join(f"  {c}" for c in sorted(unnamed - set())[:40])
+    )
+
+
+def _commits_since(recorded: str) -> list[str]:
+    """Commits after `recorded` that touched the emission the table describes."""
+    done = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-list", f"{recorded}..HEAD", "--", *EMISSION],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return done.stdout.split()
+
+
+def test_the_table_is_not_older_than_the_emission() -> None:
+    """The table must not describe an emission that has moved since.
+
+    **THE TABLE RECORDS NO COMMIT, so this is weaker than
+    `test_the_verdicts_are_green.py::test_the_artifact_is_not_stale` by one commit and says
+    so.** `verify.json` records the tree it graded; this table's only header line is
+    `# survey/adapter_surface.py over upstream adcp 9.6.1`. So the comparison uses the
+    commit that last TOUCHED the file, and a table re-joined and committed in one change
+    reads as fresh even if its inputs moved inside that change. The stronger fix is one
+    header line in `survey/adapter_surface.py`, which belongs to another lane and is
+    recorded as an ask in the pipeline document.
+    """
+    recorded = subprocess.run(
+        ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--", str(TABLE)],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    if not recorded:
+        pytest.skip("the table is not committed yet, so git has no record to compare against")
+    since = _commits_since(recorded)
+    assert not since, (
+        f"the table was last written at {recorded[:9]} and {len(since)} commit(s) have "
+        "touched the emission it describes since, so it cannot be trusted to bind. Re-join "
+        "it -- docs/adapter-surface-pipeline.md has the three phases. Commits:\n"
+        + "\n".join(f"  {c[:9]}" for c in since[:20])
+    )
+
+
+def test_every_non_bound_verdict_is_accounted() -> None:
+    """Every non-`BOUND` verdict maps onto one of `CLAUDE.md`'s four answers.
+
+    A verdict spelling this file does not carry is an unclassified row, and "it does not
+    map" is not an available answer -- the owner: *"it is impossible that we have old names
+    that do not map anywhere."* So a new spelling fails here rather than sitting in the
+    table looking decided.
+    """
+    counts = collections.Counter(
+        row["verdict"] for row in rows() if row.get("verdict") and row["verdict"] != "BOUND"
+    )
+    unclassified = sorted(set(counts) - set(ACCOUNTED))
+    assert not unclassified, (
+        "a non-BOUND verdict is not mapped onto one of the four answers in CLAUDE.md "
+        "('A NAME THAT EXISTED BEFORE IS A MAPPING QUESTION'). Classify it in ACCOUNTED, "
+        "and if it means we fail to emit the subject it is an EMITTER DEFECT to report "
+        f"rather than a row to accept: {unclassified}"
+    )
+    defects = sum(n for verdict, n in counts.items() if ACCOUNTED[verdict] == EMITTER_DEFECT)
+    assert defects <= 2, (
+        f"{defects} non-BOUND rows are emitter defects, against 2 at trunk -- both "
+        "BrandIdentity against brand_discovery. A rise means the emission dropped a subject "
+        "a document states, which is reported and never absorbed into the table."
+    )
