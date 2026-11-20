@@ -5,13 +5,50 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
 
 from ..platform_extension_ref import PlatformExtensionReference
 from ..provenance import Provenance
 from .image_asset import ImageAsset
 from .url_asset import URLAsset
 from .video_asset import VideoAsset
+
+
+class Media(BranchDispatchMixin, AdCPBaseModel):
+    """
+    The card's primary visual asset. Either an `image` or `video` asset, matching the parent format's `allowed_card_media_asset_types` parameter.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/card-asset.json', pointer='#/properties/media')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = "asset_type"
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "oneOf"
+
+
+class MediaImage(Media, ImageAsset):
+    """
+    Image asset with URL and dimensions
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/card-asset.json', pointer='#/properties/media/oneOf/0')
+
+
+class MediaVideo(Media, VideoAsset):
+    """
+    A hosted video file delivered directly (e.g., an MP4 you host), with URL and technical specifications including audio track properties. `width` and `height` are required because a hosted video file has intrinsic, native pixel dimensions that are known when the file is created. Tag-delivered video uses the separate `vast` asset, which carries no `width`/`height`: a VAST response resolves geometry per-`MediaFile` at serve time, so there is no single width/height for the ad. Aspect-ratio and size *constraints* (what a placement accepts) belong on the format/requirements layer, not on the asset.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/card-asset.json', pointer='#/properties/media/oneOf/1')
+
+
+Media._branch_models = (MediaImage, MediaVideo,)
+Media.model_rebuild(force=True)
 
 
 class CardAsset(AdCPBaseModel):
@@ -27,7 +64,7 @@ class CardAsset(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/card-asset.json', pointer='#')
     asset_type: Annotated[Literal['card'], Field(description='Discriminator identifying this as a card asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
-    media: Annotated[ImageAsset | VideoAsset, Field(description="The card's primary visual asset. Either an `image` or `video` asset, matching the parent format's `allowed_card_media_asset_types` parameter.")]
+    media: Annotated[Media, Field(description="The card's primary visual asset. Either an `image` or `video` asset, matching the parent format's `allowed_card_media_asset_types` parameter.")]
     headline: Annotated[str | None, Field(description='Optional per-card short text label (typically 25-40 chars). Length governed by `card_headline_max_chars` on the format declaration. Meta carousel headline, Pinterest pin title, Snap Collection sticker text, TikTok caption-short.'), OmittedNotNull] = None
     description: Annotated[str | None, Field(description='Optional per-card longer text (typically 100-500 chars). Distinct from `headline`: `description` is body copy, `headline` is the label. Length governed by `card_description_max_chars` on the format declaration. Meta carousel description, Pinterest pin description, AI-surface result body text, TikTok long caption.'), OmittedNotNull] = None
     cta: Annotated[str | None, Field(description="Optional per-card call-to-action label (e.g., 'SHOP_NOW', 'LEARN_MORE'). When the parent format declares `cta_values` (allowed CTA labels), the per-card `cta` MUST be one of those values. Lets a Meta or TikTok carousel show different CTAs per card."), OmittedNotNull] = None

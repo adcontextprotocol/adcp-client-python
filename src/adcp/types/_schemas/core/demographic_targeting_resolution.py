@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule, UniqueItems
 from adcp.types.constraints import StrMinLen1
 
@@ -17,7 +17,17 @@ from .ext import ExtensionObject
 from .signal_ref import SignalRef
 
 
-class ExecutionContinuousBounds(AdCPBaseModel):
+class Execution(BranchDispatchMixin, AdCPBaseModel):
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = "type"
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "oneOf"
+
+
+class ExecutionContinuousBounds(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -26,7 +36,7 @@ class ExecutionContinuousBounds(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class ExecutionEnumeratedIntervals(AdCPBaseModel):
+class ExecutionEnumeratedIntervals(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -39,7 +49,7 @@ class ExecutionEnumeratedIntervals(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class ExecutionSignals(AdCPBaseModel):
+class ExecutionSignals(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -50,6 +60,10 @@ class ExecutionSignals(AdCPBaseModel):
     type: Annotated[Literal['signals'], PinnedDefault]
     signal_refs: Annotated[list[SignalRef], Field(description='Authoritative signal references whose demographic predicates were unioned to produce applied. Signal names alone never establish equivalence.', json_schema_extra={'uniqueItems': True}, min_length=1)]
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+
+
+Execution._branch_models = (ExecutionContinuousBounds, ExecutionEnumeratedIntervals, ExecutionSignals,)
+Execution.model_rebuild(force=True)
 
 
 class DemographicTargetingResolution(AdCPBaseModel):
@@ -74,13 +88,10 @@ class DemographicTargetingResolution(AdCPBaseModel):
     requested: Annotated[DemographicTargetingIntent, Field(description='Canonical demographic predicate and determination constraints requested by the buyer.')]
     applied: Annotated[DemographicPredicate, Field(description='Canonical demographic predicate actually applied by the seller.')]
     equivalent: Annotated[Literal[True], Field(description='Always true for a stored package. requested and applied MUST denote exactly the same set, including unknown-age membership; sellers reject non-equivalent requests instead of storing an alternative.'), PinnedDefault]
-    execution: ExecutionContinuousBounds | ExecutionEnumeratedIntervals | ExecutionSignals
+    execution: Execution
     applied_bases: Annotated[list[AgeDeterminationBasis] | None, Field(description='Effective user-level determination bases configured for this package after intersecting buyer accepted_bases, product supported_bases, and age_restriction. This is an auditable configuration readback, not proof that every impression used every listed basis.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     applied_verification_methods: Annotated[list[AgeVerificationMethod] | None, Field(description='Effective verification methods when applied_bases contains verified. A method name does not establish that a particular proof or claim was valid; runtime verification and claim entailment remain required.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-
-
-Execution = ExecutionContinuousBounds
 
 
 Execution1 = ExecutionEnumeratedIntervals
