@@ -99,6 +99,8 @@ import jsonschema
 from hypothesis_jsonschema._canonicalise import HypothesisRefResolutionError
 from hypothesis_jsonschema._resolve import LocalResolver
 from pydantic import TypeAdapter, ValidationError
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT7
 
 from adcp.types._base import (
     APPROXIMATIONS,
@@ -1281,7 +1283,50 @@ def validator_instances_shared_within_one_grade() -> Iterator[dict]:
         _VALIDATORS, _PINNED = None, None
 
 
-def _validating(cls: Any, schema: dict) -> Any:
+@functools.lru_cache(maxsize=4)
+def registry_for(bundle_dir: Any, prefix: str) -> Any:
+    """Every portable document of ``bundle_dir``, as a ``referencing`` registry.
+
+    **WHAT THIS REPLACES IS A WEBSITE.** The bundle writes its own references as absolute
+    URLs -- 3,795 occurrences over 677 of its 1,054 documents -- and ``jsonschema`` given
+    no registry falls back to RETRIEVING each one. Measured over one entry of
+    ``patches/ejmg``: the direction proof took 57.6 s, made 66 remote retrievals, spent
+    57.5 s of its 57.6 s inside them, and all 66 asked for the SAME url, naming a
+    2,742-byte document sitting in this directory the whole time. With this registry the
+    same entry takes 0.37 s and retrieves nothing.
+
+    **AND THE CORRECTNESS HALF MATTERS MORE THAN THE 156x.** A proof that reads the live
+    site is a proof whose conclusion is a function of what upstream published today, with
+    no commit here and no version bump; and with the network away ``conforms`` answers
+    ``None``, so the proof stops ANSWERING rather than failing. ``docs/plan/rebuild-plan
+    .md`` §2 settles the direction: the document of record is the bundle's.
+
+    **A REGISTRY AND NOT AN INLINE**, which is the measurement that chose the spelling.
+    ``resolve`` inlines EAGERLY and whole, so inlining each document inside the search did
+    the work once per entry and resolved every reference whether the proof touched it or
+    not -- 392 s per call, worse than the network it replaced. Registry resolution is lazy
+    and the registry is shared, so it is built ONCE per published bundle and keyed on the
+    directory.
+
+    ``prefix`` is the URI the bundle's own references spell, passed in rather than derived
+    here because deriving it is :func:`codegen.patch.base_uri`'s job and this module sits
+    below that one. It is part of the cache key for the same reason the directory is: two
+    bundles publishing under one path would otherwise share a registry.
+    """
+    return Registry().with_resources(
+        [
+            (
+                f"{prefix.rstrip('/')}/{document}",
+                Resource.from_contents(
+                    bundle.read(bundle_dir, document), default_specification=DRAFT7
+                ),
+            )
+            for document in bundle.portable(bundle_dir)
+        ]
+    )
+
+
+def _validating(cls: Any, schema: dict, registry: Any = None) -> Any:
     """A validator instance that ASSERTS ``format``, with the draft's own checker.
 
     ``jsonschema`` treats ``format`` as a pure annotation unless it is handed a
@@ -1313,18 +1358,33 @@ def _validating(cls: Any, schema: dict) -> Any:
     held = _VALIDATORS
     if held is None:
         VALIDATOR_COUNTERS["unshared"] += 1
-        return cls(schema, format_checker=cls.FORMAT_CHECKER)
-    key = (id(schema), id(cls))
+        return _built(cls, schema, registry)
+    #: ``registry`` joins the key because a validator holding one answers a ``$ref``
+    #: differently from a validator holding none, and the shared instance is reached by
+    #: identity.  Two passes over one schema with two registries are two validators.
+    key = (id(schema), id(cls), id(registry))
     found = held.get(key)
     if found is None:
         VALIDATOR_COUNTERS["built"] += 1
-        found = cls(schema, format_checker=cls.FORMAT_CHECKER)
+        found = _built(cls, schema, registry)
         held[key] = found
         if _PINNED is not None:
             _PINNED.append(schema)
     else:
         VALIDATOR_COUNTERS["reused"] += 1
     return found
+
+
+def _built(cls: Any, schema: dict, registry: Any) -> Any:
+    """The ONE validator construction, so no caller builds one two ways.
+
+    ``registry`` is omitted rather than passed as ``None`` when there is none, because
+    ``jsonschema`` reads the keyword's presence and an explicit ``None`` is not the same
+    as absence at every version this project pins.
+    """
+    if registry is None:
+        return cls(schema, format_checker=cls.FORMAT_CHECKER)
+    return cls(schema, format_checker=cls.FORMAT_CHECKER, registry=registry)
 
 
 def _reading(cls: Any) -> Any:
@@ -1399,7 +1459,9 @@ def quiet(cls: Any) -> Any:
     return found
 
 
-def conforms(schema: dict, instance: Any, *, validator_cls=None) -> bool | None:
+def conforms(
+    schema: dict, instance: Any, *, validator_cls=None, registry: Any = None
+) -> bool | None:
     """True / False, or None when the document is not usable as a validator.
 
     **The reading is :func:`quiet`'s, because this function returns a ``bool``** -- see
@@ -1407,7 +1469,7 @@ def conforms(schema: dict, instance: Any, *, validator_cls=None) -> bool | None:
     """
     cls = validator_cls or validator_for(schema)
     try:
-        _validating(quiet(cls), schema).validate(instance)
+        _validating(quiet(cls), schema, registry).validate(instance)
         return True
     except jsonschema.ValidationError:
         return False
@@ -1415,7 +1477,9 @@ def conforms(schema: dict, instance: Any, *, validator_cls=None) -> bool | None:
         return None
 
 
-def violated_keywords(schema: dict, instance: Any, *, validator_cls=None) -> list[str]:
+def violated_keywords(
+    schema: dict, instance: Any, *, validator_cls=None, registry: Any = None
+) -> list[str]:
     """Which keywords the ORIGINAL document rejects this instance on.
 
     The step's own keyword is NOT a safe label for a refuses-check failure.  Two
@@ -1431,7 +1495,7 @@ def violated_keywords(schema: dict, instance: Any, *, validator_cls=None) -> lis
     """
     cls = validator_cls or validator_for(schema)
     out: list[str] = []
-    for err in _validating(quiet(cls), schema).iter_errors(instance):
+    for err in _validating(quiet(cls), schema, registry).iter_errors(instance):
         for e in [err, *err.context] if err.context else [err]:
             if isinstance(e.validator, str):
                 out.append(e.validator)
@@ -2372,7 +2436,7 @@ def _violating(arm: Any, instance: Any) -> Iterator[tuple[Any, str, str]]:
 
 
 def refused_witnesses(
-    schema: dict, instance: Any, *, validator_cls: Any = None
+    schema: dict, instance: Any, *, validator_cls: Any = None, registry: Any = None
 ) -> tuple[tuple[Any, str, str], ...]:
     """Every value this node's own keywords say the document REFUSES, from one it ADMITS.
 
@@ -2423,7 +2487,7 @@ def refused_witnesses(
     out: list[tuple[Any, str, str]] = []
 
     def take(candidate: Any, keyword: str, how: str) -> None:
-        if conforms(schema, candidate, validator_cls=cls) is False:
+        if conforms(schema, candidate, validator_cls=cls, registry=registry) is False:
             out.append((candidate, keyword, how))
 
     for candidate, keyword, how in _far_side(own_facts(schema), instance):
