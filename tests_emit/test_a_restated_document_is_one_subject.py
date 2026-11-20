@@ -206,11 +206,12 @@ def test_a_scalar_restatement_is_not_in_this_population(restatements) -> None:
 # the AGREEMENT: a key two titled documents claim, settled or refused
 # --------------------------------------------------------------------------- #
 #: What ``emit.restated_documents`` answers over bundle 3.2: the positions that RESOLVE to
-#: a titled document, and the positions a contested key leaves alone.
+#: a titled document, the positions a contested key leaves alone, and the positions whose
+#: collapse would unname a node another document spells.
 #:
-#: **31 and not 30**, and the one in the difference is the one the census cannot settle
-#: without -- see :data:`THE_OSCILLATING_PAIR`.
-PAIRED, CONTESTED = 31, 1
+#: The agreement PAIRS 31, which is 30 plus the one the census cannot settle without (see
+#: :data:`THE_OSCILLATING_PAIR`); the screen then declines 2 of those 31, so 29 collapse.
+PAIRED, CONTESTED, DECLINED = 29, 1, 2
 
 #: The contested position, with both claimants, named rather than counted: a count alone
 #: cannot tell "the bundle grew a second ambiguous key" from "the agreement stopped
@@ -229,6 +230,18 @@ THE_OSCILLATING_PAIR = (
     ("core/performance-feedback.json", "/properties/metric"),
     "core/performance-feedback-metric.json",
 )
+
+#: The two positions the screen declines, each with the pointer the collapse would have
+#: unnamed -- NAMED and not counted, because the two are the screen's two different
+#: readings and a count cannot tell which of them stopped holding.
+THE_DECLINED_POSITIONS = {
+    ("core/committed-metric.json", "/oneOf/1/properties/qualifier"): (
+        "/oneOf/1/properties/qualifier"
+    ),
+    ("core/reporting-dataset-share-destination.json", "/oneOf/1/properties/recipient"): (
+        "/definitions/ReportingCloud"
+    ),
+}
 
 
 @pytest.fixture(scope="module")
@@ -253,14 +266,19 @@ def test_the_population_the_agreement_settles(restated: emit.Restated) -> None:
     repetition to stop settling; a contested position appearing is a subject the ruling
     declined to pick, which is the owner's and not a constant to re-fit.
     """
-    assert (len(restated.paired), len(restated.contested)) == (PAIRED, CONTESTED), (
-        f"emit.restated_documents answers {len(restated.paired)} paired and "
-        f"{len(restated.contested)} contested; the agreement was specified against "
-        f"{PAIRED} and {CONTESTED}. Re-measure and say in the commit which position "
-        "moved and which way.\n"
+    measured = (len(restated.paired), len(restated.contested), len(restated.declined))
+    assert measured == (PAIRED, CONTESTED, DECLINED), (
+        f"emit.restated_documents answers {measured[0]} paired, {measured[1]} contested "
+        f"and {measured[2]} declined; it was specified against {PAIRED}, {CONTESTED} and "
+        f"{DECLINED}. Re-measure and say in the commit which position moved and which "
+        "way.\n"
         + "\n".join(
             f"  contested  {document}#{pointer} claimed by {', '.join(claimants)}"
             for (document, pointer), claimants in sorted(restated.contested.items())
+        )
+        + "\n".join(
+            f"  declined   {document}#{pointer} would unname {unnamed}"
+            for (document, pointer), unnamed in sorted(restated.declined.items())
         )
     )
 
@@ -300,3 +318,35 @@ def test_the_contested_position_refuses_rather_than_choosing(restated: emit.Rest
         "'exactly one or refuse' forbids: a refusal is the status quo and a pairing is a "
         "resolution, and a position cannot be both."
     )
+
+
+def test_the_screen_quotes_its_own_rule(restated: emit.Restated) -> None:
+    """One string for the screen too, for the agreement's reason."""
+    stated = emit.A_NODE_THE_BUNDLE_REACHES_IS_NOT_COLLAPSED
+    assert "DECLARES" in stated and "definitions entry" in stated, (
+        "emit.A_NODE_THE_BUNDLE_REACHES_IS_NOT_COLLAPSED no longer states both readings "
+        f"-- the position itself, and the orphaned definitions entry:\n{stated}"
+    )
+
+
+def test_a_position_the_bundle_reaches_is_not_collapsed(restated: emit.Restated) -> None:
+    """The two declined positions are exactly these, and neither is paired.
+
+    Both are measured and both are a cross-document ``$ref`` that would resolve to
+    nothing. Without this screen ``./check`` reads ``emitted 1033 / refused 26`` -- 2
+    primary and 24 chained -- and the referring documents are charged for a collapse in a
+    document neither of them mentions.
+    """
+    assert dict(restated.declined) == THE_DECLINED_POSITIONS, (
+        "the screen declines "
+        f"{dict(restated.declined)}, not the two positions it was measured over. A new "
+        "one is a new pairing that would unname a referenced node; a missing one is "
+        "either a bundle that stopped spelling the pointer -- then the pairing should "
+        "appear in `paired` and the count above move -- or a screen that stopped "
+        "screening, which is 26 deferred documents."
+    )
+    for position in THE_DECLINED_POSITIONS:
+        assert position not in restated.paired, (
+            f"{position[0]}#{position[1]} is declined AND paired; a declined position "
+            "keeps its own class, so it must not also bind another document's symbol."
+        )

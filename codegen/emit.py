@@ -105,7 +105,7 @@ from __future__ import annotations
 
 import functools
 import json
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from dataclasses import replace as dataclasses_replace
 from pathlib import Path
@@ -1654,6 +1654,12 @@ class Restated:
     #: ``(document, pointer)`` -> every titled document that claims its key, for the
     #: positions where the agreement selected none of them or more than one.
     contested: Mapping[tuple[str, str], tuple[str, ...]]
+    #: ``(document, pointer)`` -> the pointer the collapse would have UNNAMED, for the
+    #: positions :data:`A_NODE_THE_BUNDLE_REACHES_IS_NOT_COLLAPSED` declines.  Kept for
+    #: :attr:`contested`'s reason: the outcome is the status quo, so nothing downstream
+    #: reads it, and the alternative to recording it is a reader who cannot tell "no
+    #: pairing reaches a referenced node" from "the screen stopped screening".
+    declined: Mapping[tuple[str, str], str]
 
 
 @functools.cache
@@ -1767,7 +1773,119 @@ def restated_documents(bundle_dir: Path) -> Restated:
                 paired[(document, pointer)] = agree[0]
             else:
                 contested[(document, pointer)] = tuple(homes)
-    return Restated(paired, contested)
+    declined = _unnames_a_node_the_bundle_reaches(bundle_dir, paired)
+    return Restated(
+        {at: home for at, home in paired.items() if at not in declined}, contested, declined
+    )
+
+
+#: **A POSITION THE BUNDLE REACHES FROM OUTSIDE KEEPS ITS CLASS**, which is §1's one-path
+#: rule read from the REFERRING side.  QUOTED by the check that grades it
+#: (``tests_emit/test_a_restated_document_is_one_subject.py``), for
+#: :data:`AGREEMENT_SETTLES_A_CONTESTED_KEY`'s reason.
+#:
+#: ``emit.answer``'s own words for what it may not do with such a reference: "binding it
+#: would make this a re-export, and section 2's rule is an import of a symbol the target
+#: DECLARES."  A collapsed position declares nothing, so a cross-document ``$ref`` naming
+#: it has no symbol to take -- and the document that spelled the pointer is charged a
+#: DEFERRED refusal for a collapse in a document it does not mention.
+#:
+#: **MEASURED, which is why this is two readings and not one.**  Of the 31 positions the
+#: agreement pairs, exactly 2 unname a pointer another document spells, and they do it two
+#: different ways -- one direct and one at a distance:
+#:
+#: * ``core/committed-metric.json#/oneOf/1/properties/qualifier`` is named by
+#:   ``compliance/comply-test-controller-request.json``.  The position itself stops
+#:   declaring, so the reference resolves to nothing.
+#: * ``core/reporting-dataset-share-destination.json#/oneOf/1/properties/recipient``
+#:   holds the ONLY local reference to that document's ``#/definitions/ReportingCloud``,
+#:   which ``core/reporting-delivery-offering.json`` spells.  §3's "an entry nothing
+#:   references is not declared" then makes the entry DEAD -- the walk never descends it
+#:   -- so the collapse unnames a node it does not contain.
+#:
+#: Without the screen those two are 2 primary refusals and 24 chained behind them: ``./check``
+#: reads ``emitted 1033 / refused 26``. With it, 29 positions collapse and the figure is
+#: ``1059 / 0``.
+A_NODE_THE_BUNDLE_REACHES_IS_NOT_COLLAPSED = (
+    "a restating position is NOT collapsed where the collapse would unname a node some "
+    "other document spells by pointer, because a collapsed position declares nothing and "
+    "section 2's rule is an import of a symbol the target DECLARES -- so the reference "
+    "would resolve to nothing and the referring document would be charged a refusal for a "
+    "collapse in a document it does not mention.  Two readings, both measured: the "
+    "position ITSELF named from outside, and a definitions entry whose only local "
+    "reference the position's subtree holds, which section 3's 'an entry nothing "
+    "references is not declared' then leaves dead"
+)
+
+
+def _unnames_a_node_the_bundle_reaches(
+    bundle_dir: Path, paired: Mapping[tuple[str, str], str]
+) -> dict[tuple[str, str], str]:
+    """The pairings of ``paired`` that :data:`A_NODE_THE_BUNDLE_REACHES_IS_NOT_COLLAPSED`
+    declines, each with the pointer it would unname.
+
+    ONE PASS and not a fixed point, because the question is monotone in the one direction
+    that matters: declining a pairing can only leave MORE nodes named, never fewer, so a
+    second pass has nothing left to decline.
+
+    The reference reading is ``bundle.edges``, which is the census every other reader of
+    this bundle's reference graph is derived from (``closure``, ``order``,
+    ``lowered_edges``), and the DEF positions come from ``bundle.nodes_at``'s own descent
+    column rather than from a pointer segment spelling ``definitions`` -- §6's rule, and
+    the reason a ``$defs`` section below the root is covered without a second case.
+    """
+    #: ``(document, pointer)`` -> the documents that spell it, for every reference that
+    #: crosses a document boundary.  A reference with no fragment names the ROOT, which is
+    #: the empty pointer and is never a pairing's key.
+    outside: dict[tuple[str, str], set[str]] = {}
+    for edge in bundle.edges(bundle_dir):
+        if edge.local or edge.target is None:
+            continue
+        outside.setdefault((edge.target, edge.into), set()).add(edge.document)
+    within: dict[str, list[str]] = {}
+    for document, pointer in paired:
+        within.setdefault(document, []).append(pointer)
+
+    def collapsed(document: str, pointer: str, by: Iterable[str]) -> str | None:
+        """The pairing of ``by`` whose subtree holds ``pointer``, or ``None``."""
+        return next((p for p in by if pointer == p or pointer.startswith(f"{p}/")), None)
+
+    declined: dict[tuple[str, str], str] = {}
+    for document, pointers in sorted(within.items()):
+        # READING ONE: the position itself is named from outside.
+        for pointer in pointers:
+            if outside.get((document, pointer)):
+                declined[(document, pointer)] = pointer
+        # READING TWO: a DEF entry whose only local namer this document collapses.  The
+        # entry is not IN a collapsed subtree -- what is collapsed is the reference to it.
+        root = bundle.read(bundle_dir, document)
+        if not isinstance(root, dict):
+            continue
+        entries = [
+            at
+            for at, _node, position in bundle.nodes_at(root)
+            if at and position is Position.DEF and outside.get((document, at))
+        ]
+        if not entries:
+            continue
+        names: dict[str, list[str]] = {}
+        for at, node, _position in bundle.nodes_at(root):
+            target = node.get("$ref")
+            if isinstance(target, str) and target.startswith("#"):
+                names.setdefault(target[1:], []).append(at)
+        for entry in entries:
+            namers = names.get(entry, [])
+            if not namers:
+                # Named from outside and by nothing inside, which is the deferral
+                # ``answer`` already reports for 17 of this bundle's named nodes: not this
+                # layer's to fix and not this layer's to make worse.
+                continue
+            holders = [collapsed(document, namer, pointers) for namer in namers]
+            if all(holder is not None for holder in holders):
+                for holder in holders:
+                    assert holder is not None  # noqa: S101 -- narrowed by the line above
+                    declined[(document, holder)] = entry
+    return declined
 
 
 def _naming_hops(root: Mapping[str, Any], overridden: str = "") -> dict[str, lower_names.Hop]:
@@ -2411,6 +2529,40 @@ def emit(
             document=home,
             pointer="",
             title=bundle.read(bundle_dir, home).get("title"),
+        )
+    #: **§3a's identity rule asked of a node against a document ROOT**
+    #: (:func:`restated_documents`), as the FOURTH source into this one table.  A node whose
+    #: whole body is a titled document's body IS that document's subject, so it binds that
+    #: document's symbol and the second name never exists -- which is the same slot
+    #: ``bundle.repeated`` above uses and for the same reason: the walk's question at a
+    #: position is "is this position a REFERENCE to a catalogue entry", and
+    #: ``compiler.lower_node`` asks it of every pointer alike.
+    #:
+    #: **``setdefault``, so the OBJECT LAYERS win where they answered.**  Measured: of the
+    #: 31 positions this reading pairs, **26 are already answered by L2, L2C or L2A** and
+    #: those keep the object layers' answer -- they key on a position's own text and this
+    #: keys on a whole DOCUMENT, which is the coarser statement.  The home's pointer is the
+    #: ROOT's, because what the node restates is the document and not a position inside it.
+    #:
+    #: **AND THIS IS WHAT UNBLOCKS §4's REPETITION, measured on this branch rather than
+    #: argued.**  With the reading computed and not merged, the census does not settle: 12
+    #: rounds on a trail of ``[16, 1, 1, 1, ...]`` over
+    #: ``adcp.types.core.PerformanceFeedbackMetric``, which is
+    #: ``core/performance-feedback.json#/properties/metric`` minting a second name for
+    #: ``core/performance-feedback-metric.json``'s subject.  With it merged the position
+    #: declares no class, so there is nothing to collide and nothing to lengthen -- and
+    #: ``pascal_case`` erasing the hyphen between the two module paths stops mattering,
+    #: because only one of them derives a name at all.  ``restating_objects`` is already
+    #: unioned into ``catalogue_homes`` below, so the closure and the order carry this
+    #: layer's edges exactly as they carry L2's and the home is written first.
+    for (document, pointer), home in sorted(restated_documents(bundle_dir).paired.items()):
+        restating_objects.setdefault(document, {}).setdefault(
+            pointer,
+            catalogue.Reference(
+                document=home,
+                pointer="",
+                title=bundle.read(bundle_dir, home).get("title"),
+            ),
         )
     #: document -> pointer -> the entry that position RESTATES, which is the one thing
     #: the walk consults (``compiler.Module.vocabularies``).  22 positions over 21
