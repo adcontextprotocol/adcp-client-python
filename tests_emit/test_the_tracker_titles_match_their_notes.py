@@ -22,6 +22,58 @@ gate reads the tracker and nothing else, so it cannot see them.
 is not is the failure this rule exists to stop, so the number sits in :data:`COVERAGE` and in
 every failure message. Audit the rows with no marker by reading them.
 
+## Running a row's own command: what would be allowed, and why it is not built
+
+A row whose claim is a COUNT could in principle be checked by running the command it names
+and comparing. **It was measured on 2026-11-20 over all 240 open rows and it reaches three of
+them, so it is not built.** The population, narrowing at each step:
+
+====  ==========================================================================
+240   open rows
+ 61   name a tool anywhere in their own words
+ 11   of those 61 are a RUNNABLE INVOCATION rather than an English sentence that
+      happens to start with a tool name.  The other 50 are prose: "pytest
+      writes", "make a check into an input.", "find the schemas, we can
+      deterministically find which classes are emitted", "./verify widening
+      178/7/2384 -> 183/2/2384".  The command and its result share one line and
+      there is nothing to separate.
+  5   of those 11 name a path that is GONE -- `tests/test_emit.py`,
+      `tests/test_approximation.py`, `tests/test_widening_corpus.py` and others
+      that the `tests/` -> `tests_emit/` rename moved or deleted
+  3   are a bare `pytest` or `./check` with no arguments at all (`ij3`, `rphk`,
+      `xjs`), so there is no measurement to reproduce
+====  ==========================================================================
+
+And the text is damaged before it is parsed: `bd` reflows at 76 columns, so
+`adcp-client-python-82m.30`'s invocation ends in a backslash with its target
+`src/adcp/types/_schemas` on the next line. A gate that ran what it extracted would run a
+mypy with no argument.
+
+**THE POLICY IF IT WERE EVER BUILT, stated because "we measured it as useless" is not the
+same as "we thought about what it would mean".** Bead text is written by every lane and by
+the triage bot, so executing it is executing whatever anyone put in the tracker. That is an
+injection surface with a shell on the other side of it, and the rules would be:
+
+* an ALLOWLIST OF COMMANDS, never a denylist of characters: `make <target>` for targets the
+  `Makefile` declares, `pytest <path>` under `tests/` or `tests_emit/`, `./check`, `./verify`,
+  and nothing else. A new entry is a human decision, not a regex that got looser.
+* `shell=False` with a parsed argv list, never a command string. No `shell=True` anywhere
+  near this file.
+* REFUSE rather than escape: any extracted text holding a shell metacharacter -- semicolon,
+  pipe, ampersand, redirection, dollar, backtick, parenthesis, brace -- or a newline is
+  reported as unparseable and the row is listed, not run. Escaping is how you end up trusting
+  your own quoting.
+* every path argument resolves inside the repository AND is tracked by `git`, so a row cannot
+  point the run at `/etc` or at a sibling worktree.
+* read-only intent and a hard timeout, because the longest honest command here is 1,012 s
+  (`test_emit.py`'s double emit) and a gate that runs it is a gate nobody runs.
+
+None of that is written, and on the figures above none of it should be. **The count stays
+unchecked and `COVERAGE` says so.** What is checkable without any of this machinery is
+whether the paths a row names still exist -- see
+:func:`test_no_open_row_names_a_path_the_tree_no_longer_has`, which closes the `0jxz`-shaped
+part of the blind spot with a `stat`.
+
 ## What it reads
 
 One marker line per row, in the form lanes already write:
@@ -57,6 +109,26 @@ COMMENTS are out of scope for the same reason: a comment that QUOTES a marker to
 is not the row declaring one. :func:`_own_words` is the scope, and the gate reads the two
 sections a row states itself in.
 
+**AND THERE IS A FIFTH CASE THIS GATE CANNOT FIX IN ITSELF: A ROW ABOUT THE TRACKER.** The
+findings row for this work, `adcp-client-python-so8k`, was first written with twelve of the
+stale paths listed and one marker phrase quoted, and both slow clauses convicted it -- once as
+a drifted title, once as a row relying on a file that is gone. Neither verdict is wrong. **A
+row that duplicates an instrument's output becomes an instance of what the instrument looks
+for**, and no amount of care in the matcher changes that, because the duplicated text is
+genuinely there.
+
+Quoting was measured as a way out and refused: stripping double-quoted spans before the
+search costs 0 of the 72 marked rows, so it looks free, and it does not reach this case at all
+because `bd` reflows at 76 columns and a quoted span breaks across lines. Tolerating newlines
+inside the span would let one unbalanced quote swallow the rest of a body and hide a real
+marker, which trades a cosmetic false positive for a silent false negative.
+
+So the rule is on the WRITER and it is cheap: a row reporting on the tracker carries the
+COUNTS and points at the clause, because the clause's own failure message names every row and
+every path on demand. `so8k` says so in its first paragraph. This is the same argument the
+`emit-suite` target makes about its 493 -- an enumerated list is a second backlog -- arriving
+one level up.
+
 **IT ASKED FOR A WORD WHERE THE RULE ASKS FOR A FIGURE.** `CLAUDE.md`'s rule is that a note
 refuting a row's HEADLINE FIGURE must re-title the row. The gate tested a proxy -- does the
 title carry one of six verdict words -- and `adcp-client-python-09ti` is where the proxy
@@ -75,11 +147,15 @@ was measured is a different question with a different owner, and this gate does 
 
 from __future__ import annotations
 
+import functools
+import pathlib
 import re
 import shutil
 import subprocess
 
 import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 #: The reach this gate claims, measured on `adcp-client-python-zfbq` before it was built.
 #: Report it in every failure so no reader mistakes a green run for a clean tracker.
@@ -87,7 +163,11 @@ COVERAGE = (
     "8 of 11 drifted titles; the other 3 need a measurement, not a read. And of the 62 rows "
     "a marker reaches, 39 quote the claim their title used to make, so the other 23 are "
     "graded by the verdict-word test alone -- a re-titled figure acquits them only where "
-    "there is a quote to compare it against"
+    "there is a quote to compare it against. The gate does NOT check a row's count against "
+    "the command that produced it: measured over 240 open rows, 11 name a runnable "
+    "invocation at all, 5 of those 11 name a path that is gone, and 3 are a bare `pytest` or "
+    "`./check` with no arguments -- so the clause would reach 3 rows. What it reaches "
+    "instead is whether the paths a row names still resolve, which needs no subprocess"
 )
 
 #: A marker verdict that says the row moved. `STANDS` is absent on purpose: it agrees with
@@ -113,27 +193,29 @@ VERDICTS = (
 #: Each entry names the row, the verdict its own notes declare, and the headline its title
 #: still asserts, because a count tells nobody which bead to open.
 #:
-#: **43 rows, down from the 62 this list was filed with, and the figure is the argument for
-#: this gate.** Reading the P0 band found 11 (`adcp-client-python-hmee`); reading the whole
-#: tracker through the declared marker found 62. The second number is the one reading does not
-#: reach. **Nineteen came off on 2026-11-20**, each re-measured at trunk `605259b74` with its
-#: verdict in the bead: `09ti`, `0hp7`, `1hck`, `4ahe`, `82m`, then `56cd`, `6r65`, `82m.30`,
-#: `82m.32`, `82m.39`, then `5l3g`, `7j3m`, `82m.42`, `82m.47`, `82m.49`, `82m.60`, `82m.7`,
-#: `87ll` and `8cz3`.
+#: **EMPTY, from 62, and the ratchet is spent rather than merely small.** Reading the P0 band
+#: found 11 (`adcp-client-python-hmee`); reading the whole tracker through the declared marker
+#: found 62. All 62 were re-measured across three lanes on 2026-11-20, each at trunk with its
+#: verdict in the bead, and the last eleven came off at `608b47bd6`. The bound below is 0, so
+#: a drifted row now reddens this gate with nowhere to be declared -- which is what the list
+#: was for.
 #:
-#: **THREE ROWS THE SCOPE FIX ACQUITS ARE STILL LISTED, deliberately.** `q5g`, `kurb` and
-#: `t7va` are the same false positive as `82m` -- the docstring measures all four -- so the
-#: gate no longer flags them and their entries are inert. They stay because two sibling lanes
-#: hold those rows and are re-measuring them now; the lane that re-titles a row is the lane
-#: that deletes its entry, and deleting another lane's entry here would clobber that.
-#:
-#: `adcp-client-python-82m.42` stays in :data:`SKIP`: its title states its own retraction --
-#: "(this row's description is retracted in its notes)" -- which is the rule applied, and its
-#: re-measured headline keeps the clause.
-DECLARED: dict[str, tuple[str, str]] = {
-}
+#: Leave it empty. An entry here is an obligation a lane took on and has not discharged, never
+#: an exemption, and the way to add one is to not need one.
+DECLARED: dict[str, tuple[str, str]] = {}
 
-SKIP = frozenset({"adcp-client-python-82m.42"})
+#: **`SKIP` IS GONE, and this note is why rather than a silent deletion.** It held exactly one
+#: row, `adcp-client-python-82m.42`, exempted because its title stated its own retraction in
+#: words -- "(this row's description is retracted in its notes)" -- where the gate wanted one
+#: of six verdict WORDS. That title was corrected on 2026-11-20 and now reads "REPRODUCES at
+#: 352, and the note's 237 undercounts by dropping L2", so the row is acquitted TWICE by the
+#: ordinary rule: it carries `REPRODUCES`, and :func:`_states_the_quoted_claim` answers
+#: `False` because the title has moved off the claim its own note quotes. Measured both ways
+#: before the frozenset came out.
+#:
+#: So the exemption outlived its reason, which is the shape a stale allowlist always takes. An
+#: exemption list that may only shrink shrinks to nothing and is then deleted, not kept at
+#: zero length for the next person to fill.
 
 _ID = re.compile(r"adcp-client-python-[a-z0-9.]+")
 
@@ -144,7 +226,15 @@ _ID = re.compile(r"adcp-client-python-[a-z0-9.]+")
 _DECLARED: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"RE-MEASURED[^\n]{0,80}--\s*RE-PIN", re.IGNORECASE), "RE-PIN"),
     (re.compile(r"RE-MEASURED[^\n]{0,80}--\s*UNDECIDABLE", re.IGNORECASE), "UNDECIDABLE"),
-    (re.compile(r"SUPERSEDED BY", re.IGNORECASE), "SUPERSEDED"),
+    # `IN METHOD BY` is here because a row was missed, not to be generous. Pointing the loose
+    # bare-word matcher at the whole tracker on 2026-11-20 found 76 rows against this tuple's
+    # 70, and of the 6 in the gap exactly ONE was real: `adcp-client-python-0r46`, whose note
+    # reads "SUPERSEDED IN METHOD by survey/structural_signature.py" and whose title still
+    # carried the figure that method produced. The other 5 are the noise this tuple exists to
+    # refuse -- `bcm2` and `zwon` use "undecidable" of a SUBJECT, `mgx` says "do not re-pin
+    # without attributing each name", and `zfbq` quotes the whole vocabulary inside a `grep
+    # -ioE` it ran. Measured: this spelling adds 1 row and 0 noise.
+    (re.compile(r"SUPERSEDED\s+(?:BY|IN\s+METHOD\s+BY)", re.IGNORECASE), "SUPERSEDED"),
     (re.compile(r"retracted in its notes", re.IGNORECASE), "RETRACTED"),
 )
 
@@ -168,6 +258,37 @@ _QUOTED_CLAIM = re.compile(
 #: whitespace is normalised away first; the prefix is what survives a title that adds a
 #: verdict in front of an otherwise unchanged headline.
 _CLAIM_PREFIX = 70
+
+#: The top directories this repository owns, so a path the tracker names can be told from a
+#: path belonging to somebody else's tree. Anything outside these is not this gate's business.
+_OUR_TOPS = (
+    "src/",
+    "codegen/",
+    "tests/",
+    "tests_emit/",
+    "survey/",
+    "docs/",
+    "patches/",
+    "schemas/",
+    "scripts/",
+    ".github/",
+)
+
+#: A path a row's own words name. Anchored on :data:`_OUR_TOPS` and closed on a source suffix,
+#: so a bare directory or a sentence about `src/adcp` is not a candidate.
+_NAMES_A_PATH = re.compile(
+    r"(?<![\w/.-])((?:"
+    + "|".join(re.escape(top) for top in _OUR_TOPS)
+    + r")[\w./-]*\.(?:py|tsv|json|toml|txt|md|xml|sh|cfg|yaml|yml))(?![\w/-])"
+)
+
+#: **A PATH `bd` ITSELF BROKE, not one the tree lost.** `bd show` reflows at 76 columns and
+#: wraps mid-token, so a long name arrives elided or split. Measured over the 25 unresolvable
+#: paths on 2026-11-20, TWO are this: `tests_emit/test_a_bundle_states_...it_is.py` carries
+#: `bd`'s own ellipsis, and `schemas/cache/.provenance.json` lost its version to a line break.
+#: Reporting either would be the gate reading its own instrument's damage as a finding, which
+#: is the defect this file was built to stop one level up.
+_WRAPPED = re.compile(r"\.\.\.|(?:^|/)\.")
 
 
 def _bd(*args: str) -> str:
@@ -204,6 +325,17 @@ def _shown(rows: list[str]) -> dict[str, str]:
             if named is not None and named.group(0) in batch:
                 out[named.group(0)] = block
     return out
+
+
+@functools.lru_cache(maxsize=1)
+def _the_open_tracker() -> dict[str, str]:
+    """Every open row's own block, read ONCE for every clause in this file.
+
+    The read is 44 s for 240 rows and two clauses want it, so it is cached rather than paid
+    twice. `lru_cache` and not a fixture because :func:`_shown` is also called directly by the
+    clauses that assert on a literal.
+    """
+    return _shown(_open_rows())
 
 
 def _own_words(text: str) -> str:
@@ -255,8 +387,11 @@ def test_no_open_row_keeps_a_title_its_own_notes_refute() -> None:
     if shutil.which("bd") is None:
         pytest.skip("the tracker CLI is absent, so there is nothing to read")
 
-    asked = [row for row in _open_rows() if row not in SKIP and row not in DECLARED]
-    shown = _shown(asked)
+    asked = [row for row in _open_rows() if row not in DECLARED]
+    # The cached read, so this clause and the path clause pay the 44 s once between them
+    # rather than 44 s each. Filtered here instead of asked for narrowly, because DECLARED is
+    # empty and a cache keyed on a shrinking subset would miss on the first difference.
+    shown = {row: text for row, text in _the_open_tracker().items() if row in set(asked)}
 
     unread = [row for row in asked if row not in shown]
     drifted = []
@@ -285,6 +420,97 @@ def test_no_open_row_keeps_a_title_its_own_notes_refute() -> None:
     )
 
 
+@functools.lru_cache(maxsize=1)
+def _tracked() -> frozenset[str]:
+    """Every path `git` knows, which is what "the tree has this file" means here."""
+    return frozenset(_git("ls-files").split())
+
+
+def _git(*args: str) -> str:
+    done = subprocess.run(
+        ["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=False
+    )
+    return done.stdout
+
+
+def _stale_paths(own: str) -> tuple[list[str], list[str]]:
+    """Split the paths a row names into the RENAMED and the simply GONE.
+
+    Returns `(moved, gone)`. A `tests/x.py` whose twin `tests_emit/x.py` exists is `moved` --
+    one rename with many witnesses, and the repair is derivable. Anything else that resolves
+    nowhere is `gone`, and a lane following that row cannot run its method at all.
+    """
+    tracked = _tracked()
+    moved, gone = [], []
+    for named in sorted({m.group(1) for m in _NAMES_A_PATH.finditer(" ".join(own.split()))}):
+        if _WRAPPED.search(named):
+            continue
+        if named in tracked or (ROOT / named).exists():
+            continue
+        twin = "tests_emit/" + named[len("tests/") :] if named.startswith("tests/") else ""
+        (moved if twin and (twin in tracked or (ROOT / twin).exists()) else gone).append(named)
+    return moved, gone
+
+
+#: **THE RENAME, AS ONE CAUSE WITH MANY WITNESSES.** 72 open rows name a `tests/` path whose
+#: `tests_emit/` twin exists, over 48 distinct paths. An enumerated list of 71 would be a
+#: second backlog rather than a ratchet (the `emit-suite` target's own comment makes that
+#: argument about its 493), so the bound is a COUNT and the failure message names the rows.
+#: It may only come down, and it comes down in one sweep rather than row by row.
+RENAME_WITNESSES = 72
+
+#: **A PATH THE TREE LOST, where no twin is derivable.** 22 open rows, over 23 distinct paths
+#: -- `codegen/context.py`, `codegen/screen.py`, `src/adcp/types/_eager.py`,
+#: `src/adcp/types/_forward_compat.py`, `scripts/post_generate_fixes.py`,
+#: `survey/dropin_blocking.py` and the rest. This half is the expensive one: the row's METHOD
+#: is unreproducible, so a lane cannot re-measure it even knowing it should.
+UNRESOLVABLE_ROWS = 22
+
+
+@pytest.mark.slow
+def test_no_open_row_names_a_path_the_tree_no_longer_has() -> None:
+    """A row whose own words name a file that is gone cannot be followed, whatever its count.
+
+    **THIS IS THE HALF OF THE BLIND SPOT THAT CAN BE CLOSED WITHOUT RUNNING ANYTHING.**
+    :data:`COVERAGE` records that 3 of the 11 drifted P0 titles need a measurement rather than
+    a read, and one of the three -- `adcp-client-python-0jxz`, "a command that errors" -- is
+    exactly this shape: 5 of the 10 paths it names resolve nowhere, including
+    `survey/probes/run-the-behavioural-suite.sh` and `docs/analysis/derive_defect_inventory.py`.
+    A `stat` answers that. No subprocess, no bead text reaching a shell, and no judgement
+    about what the row's number should be.
+
+    It does NOT grade the count, and it is not the clause that would. See
+    :func:`test_the_gate_states_what_it_cannot_see` for why running a row's own command was
+    measured and refused.
+
+    A gone path is not automatically a defect -- a row may name a file precisely to say it was
+    deleted -- so what a listed row owes is a sentence, not necessarily a new figure.
+    """
+    if shutil.which("bd") is None:
+        pytest.skip("the tracker CLI is absent, so there is nothing to read")
+
+    moved_rows, gone_rows = {}, {}
+    for row, text in _the_open_tracker().items():
+        moved, gone = _stale_paths(_own_words(text))
+        if gone:
+            gone_rows[row] = gone
+        elif moved:
+            moved_rows[row] = moved
+
+    assert len(gone_rows) <= UNRESOLVABLE_ROWS, (
+        f"{len(gone_rows)} open row(s) name a path the tree no longer has and no twin is "
+        f"derivable, against a bound of {UNRESOLVABLE_ROWS}. The METHOD is unreproducible, so "
+        "re-measuring the row is blocked until its own words say where the file went:\n"
+        + "\n".join(f"  {row}: {', '.join(gone_rows[row])}" for row in sorted(gone_rows))
+    )
+    assert len(moved_rows) <= RENAME_WITNESSES, (
+        f"{len(moved_rows)} open row(s) name a `tests/` path whose `tests_emit/` twin exists, "
+        f"against a bound of {RENAME_WITNESSES}. This is ONE rename with many witnesses and "
+        "the repair is derivable, so it comes down in a sweep:\n"
+        + "\n".join(f"  {row}: {', '.join(moved_rows[row])}" for row in sorted(moved_rows))
+    )
+
+
 def test_the_gate_states_what_it_cannot_see() -> None:
     """Hold the coverage claim to the measurement that produced it.
 
@@ -305,10 +531,16 @@ def test_the_declared_list_only_shrinks() -> None:
     A drifted row that is absent from the list fails the gate above. A drifted row that is
     present owes a re-title, and the entry comes off in the same commit. Raise this bound and
     the ratchet stops ratcheting, which `review-ratchet-allowlists` refuses by name.
+
+    **THE BOUND IS 0 AND THAT IS THE WHOLE RATCHET SPENT**, 62 -> 0 across three lanes on
+    2026-11-20. There is no headroom left, so a row that drifts from here reddens the clause
+    above and has nowhere to be declared.
     """
-    assert len(DECLARED) <= 43, (
-        f"DECLARED holds {len(DECLARED)} rows and the bound is 43. The list may only shrink: "
-        "re-title the row and delete its entry, never widen the bound."
+    assert len(DECLARED) <= 0, (
+        f"DECLARED holds {len(DECLARED)} rows and the bound is 0. The list may only shrink: "
+        "re-title the row and delete its entry, never widen the bound. The 62 it was filed "
+        "with are all discharged, so a new entry would be the first exemption this list has "
+        "ever carried."
     )
 
 
@@ -364,6 +596,28 @@ def test_a_title_that_moved_off_the_quoted_claim_is_acquitted_and_a_silent_row_i
     assert _states_the_quoted_claim(moved_on, "  RE-PIN and no quote at all.\n") is None, (
         "a row that quotes no claim must fall back to the verdict-word test, not be acquitted"
     )
+
+
+def test_a_path_split_separates_the_rename_from_a_real_loss_and_drops_bd_s_own_damage() -> None:
+    """Hold :func:`_stale_paths`' three answers on a literal, with no tracker in the loop.
+
+    The split decides what a reader is asked to do, so it has to be right in three ways: a
+    `tests/` path with a twin is one sweep, a path with no twin blocks the row's method, and a
+    name `bd` broke in its own 76-column reflow is not a finding at all. The last cost a
+    correction: the first pass counted `tests_emit/test_a_bundle_states_...it_is.py` and
+    `schemas/cache/.provenance.json` as lost files, and both are line-wrap damage.
+    """
+    moved, gone = _stale_paths(
+        "the clause at tests/test_emit.py and the helper tests/compiled.py both moved, "
+        "codegen/screen.py is gone outright, src/adcp/types/base.py is fine, "
+        "tests_emit/test_a_bundle_states_...it_is.py and schemas/cache/.provenance.json are "
+        "bd's own wrapping, and src/adcp is a directory rather than a path"
+    )
+    assert moved == ["tests/compiled.py", "tests/test_emit.py"], moved
+    assert gone == ["codegen/screen.py"], gone
+    assert not any("..." in p for p in moved + gone), "an elided name reached a verdict"
+    assert "src/adcp/types/base.py" not in moved + gone, "a file that exists was reported"
+    assert all("/." not in p for p in moved + gone), "a wrapped name reached a verdict"
 
 
 def test_a_batched_show_gives_each_row_its_own_block() -> None:
