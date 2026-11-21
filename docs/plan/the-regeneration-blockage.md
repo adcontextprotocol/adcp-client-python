@@ -137,3 +137,122 @@ this document establishes only that the SURFACE permits it.
 * The ir importables repair is read as 0 sites from the absence of its symptom. A latent
   defect with no current instance is not the same as a change with no effect, and if a
   future document creates an instance the repair is what handles it.
+
+---
+
+# The outcome: the whole tree re-emitted, 28 lost / 183 gained, and the generator cannot finish
+
+The owner overruled the partial framing — *"what's the point of partial generation if we have
+full emission fairly quick"* — and he was right twice. The partial run proved it before the
+instruction arrived: asked for **seven** documents it wrote **eighteen**, reporting
+`emitted 367 / refused 0; 7 named, the rest reached through a $ref`. A `$ref` closure is not
+a subset anyone chose, so §2's "safe partial regeneration" was never available as stated.
+
+Committed at `068b30d5c`, 49 files. Run per §10:
+
+```
+python -m codegen --bundle schemas/cache/3.2 --tree src/adcp/types/_schemas \
+    --package src/adcp/types $(bundle.portable)        # 1,054 documents
+```
+
+`--package` is passed because this is a WHOLE-bundle run, which is the case the flag exists
+for; the measured 210-line `constraints.py` loss was a NARROWED run carrying it.
+
+## The export delta: 28 lost / 183 gained, and my four readings were all wrong
+
+| `_surface` module | lost | gained |
+|---|---|---|
+| `_flat` | 18 | 97 |
+| `core` | 3 | 45 |
+| `brand` | 5 | 9 |
+| `media_buy` | 0 | 13 |
+| `protocol` | 0 | 8 |
+| `adagents` | 0 | 7 |
+| `content_standards` | 1 | 2 |
+| `creative`, `governance` | 0 | 1 each |
+| `_schemas.core.forecast_point` | 1 | 0 |
+
+**This reproduces the owner's 27/183 and corrects me.** Last time I reported four readings —
+1/92, 18/97, 12/82, 10/108 — and said his figure was not reproducible. All four read SOURCE
+TEXT. A run leaves a `_surface` file byte-identical while changing what it exports, because
+`_surface` re-exports with `import *`; the instrument has to import each module and read the
+`__all__` the interpreter sees. `test-results/blockage/exports.py` is that reading and
+`delta.txt` is the complete list.
+
+## Where each lost name's subject lives now — and none of the six was renamed
+
+**The six no-collision lengthenings all reappear**: `AssetAccess`, `ChangeFeed`,
+`ClaimEntry`, `Goal`, `Idempotency`, `IdentityUpdates`. So alias's intersect fix has not
+landed and the sequencing is live.
+
+**But they were not renamed.** Every one is still declared under its own name in its
+`_schemas` module. What moved is the EXPORTED SPELLING, and `_surface/brand.py`'s own diff
+is the mechanism:
+
+```diff
+-from .._schemas.brand.verify_brand_claims_request import ClaimEntry as ClaimEntry
++from .._schemas.brand.verify_brand_claims_request import ClaimEntry as VerifyBrandClaimsRequestBulkClaimEntry
++from .._schemas.brand.verify_brand_claims_request import ClaimEntryParent as ClaimEntryParent
++from .._schemas.brand.verify_brand_claims_request import ClaimEntrySubsidiary as ClaimEntrySubsidiary
+```
+
+**So the cascade is the BASE SCREEN's, not the title entry's.** The re-emission adds **195
+classes** to `_schemas`, and they are branch subclasses under a new dispatch base —
+`ClaimEntry` became a base with `ClaimEntryParent` and three siblings, `AssetsItem` became a
+base and `AssetsItemText` now derives it. Once those branches are exported, §4 must give the
+BASE a distinct spelling, and `ClaimEntry` lengthens to
+`VerifyBrandClaimsRequestBulkClaimEntry`. The names the owner's churn ruling governs are
+displaced by the change that mints 37 bases, not by the one keyword.
+
+That is an attribution the ruling needs: the six are a §6 EXPORT consequence of the base
+screen, not a §4 naming decision about those six words.
+
+## The figures
+
+| measurement | expected | **measured** |
+|---|---|---|
+| `WireUuid` emitted sites | 18 | **31** |
+| `./check` | 1059 / 0 / 1059 | **1059 / 0 / 1059** |
+| `./check` approximated | 804 facts / 239 docs | **822 facts / 242 docs** |
+| `context_match` | passes, no exemption | **passes**, 1 passed in 9.49 s |
+| SDK suite | — | **74 failed, 16,036 passed, 2,823 skipped, 3 errors** |
+| `make gate` | 6 failed / 2,641 passed | **no figure — it hangs** |
+
+`WireUuid` is 31 and not 18 because 18 counted nodes stating `format: uuid` in the published
+bundle, while 31 counts emitted annotations: the run's own log reports approximated NARROWINGs
+that ADD `format: uuid` where the document does not state it, such as
+`trusted-match/provider-registration.json#/properties/properties/items`.
+
+The SDK figure reproduces the owner's earlier 74-plus-3 exactly, so the breakage is
+deterministic and is the same one he reverted.
+
+## The generator cannot finish, and that is the blocking defect
+
+`write()` completed. The facade step then raised:
+
+```
+facade.words() -> importlib.import_module("adcp.types.compat")
+compat.py:59   from adcp.types.brand import ClaimEntry as ClaimEntry
+ImportError: cannot import name 'ClaimEntry' from 'adcp.types.brand'
+```
+
+**The generator reads the previously generated surface, so a name the cascade moves breaks
+the generator itself.** `compat.py` is generated by `survey/alias_surface.py`, not by codegen,
+and both `survey/` and `codegen/` are outside this lane's scope — so the facade's generated
+literals are stale in this commit by necessity.
+
+That also explains the missing gate figure. `tests_emit/test_emit.py:7412`,
+`test_the_output_is_a_function_of_its_inputs_and_of_nothing_else`, spawns a whole emission and
+waits on it in a thread pool. The child hits the same ImportError, and the wait never returns:
+`pytest-timeout` dumps `Stack of ThreadPoolExecutor-0_1 … waiter.acquire()`. **The gate reached
+63 tests — 38 passed, 24 failed, 1 xfailed — and then hung**, so 6 failed / 2,641 passed is
+neither held nor refuted.
+
+**Nothing is reverted**, per the instruction. The ordered consequence for whoever rules:
+
+1. `compat.py` must be regenerated, or `facade.words()` must stop reading it, before any
+   re-emission can complete. This is upstream of the naming decision, not downstream.
+2. The naming ruling should be taken knowing the six churn names are displaced by the base
+   screen's 195 new classes, not by the title keyword.
+3. `WireUuid` and `context_match` are genuinely fixed and are the only part of this that
+   nothing else depends on.
