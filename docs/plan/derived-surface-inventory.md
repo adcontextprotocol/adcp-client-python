@@ -98,6 +98,40 @@ overflows with `Argument list too long`. And the first probe used
 returns the package, so the `hasattr` after it asked the wrong object. Three readings, three
 different answers, and only the subprocess one is about the tree.
 
+## The correct routing for `media-buy/build-creative-response.json`, as data
+
+**AND MY OWN FACADE COMMIT WAS THE REGRESSION.** I reported two routed words a renumber had
+shifted and changed `_SPELLED` to match `codegen/facade.owners()`. The field sets say the
+COMMITTED table was right and the derivation is wrong, so commit `2ab059f59` put a wrong
+mapping in and `test_the_committed_table_is_what_a_fresh_derivation_says` forced it by
+demanding equality with a derivation that is not correct.
+
+**Upstream's numbering is TRAVERSAL order, not the document's `oneOf` order.** That was the
+false assumption. Paired by FIELD SET, which both sides carry and neither can fudge:
+
+| upstream word | upstream's own fields | the branch that holds the subject | our fields |
+|---|---|---|---|
+| `BuildCreativeResponse1` | `creative_manifest`, `build_variant_id` | `BuildCreativeSuccess` | same |
+| `BuildCreativeResponse2` | **`errors`**, `context`, `ext` | **`BuildCreativeError`** | same |
+| `BuildCreativeResponse3` | **`creative_manifests`**, `sandbox` | **`BuildCreativeMultiSuccess`** | same |
+| `BuildCreativeResponse4` | `creatives`, `items_total` | **`BuildCreativeVariantSuccess`** | same |
+| `BuildCreativeResponse5` | `mode`, `estimate`, `expires_at` | `BuildCreativeEstimate` | same |
+| `BuildCreativeResponse6` | `task_id`, `status=submitted` | `BuildCreativeResponseSubmitted` | same |
+
+Six words, six targets, one each. **What the derivation produces instead:** `Response2` to
+`MultiSuccess`, `Response3` to `VariantSuccess`, `Response4` AND `Response5` both to
+`Estimate`, and nothing to `BuildCreativeError`. It is shifted by one from `Response2` on,
+which doubles `Estimate` and drops the branch at `/oneOf/4`.
+
+So the dropped branch is **`BuildCreativeError`**, and it should route from
+**`BuildCreativeResponse2`**. That is the row `src/adcp/types/base.py:469` was always right
+about: it registers the error formatter under `"BuildCreativeResponse2"`, which is correct, and
+the three formatter failures are my regression rather than a stale test.
+
+**For step 4: check the generated table against the field set, not against document order.**
+A word and a branch denote one subject when their field sets agree; traversal order is a
+property of whichever generator ran and is not evidence of anything.
+
 ## The facade derivation drops a branch, and three failures are pointing at it
 
 **MEASURED 2026-11-21, and it corrects my own earlier attribution.** I said the three
