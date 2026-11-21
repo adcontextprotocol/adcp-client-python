@@ -3279,3 +3279,149 @@ both `$ref` `core/format.json` and mention `format_kind` zero times, so both re-
 `list_creative_formats` response that cannot carry a canonical declaration — is upstream's
 and is asked at [adcontextprotocol/adcp#8962](https://github.com/adcontextprotocol/adcp/issues/8962).
 It is not papered over here.
+
+---
+
+## §15. Enums you can read: named members, the document's own words, and the wire string
+
+**You are migrating from frozensets of strings to documented enumerations.** Upstream
+states a lifecycle vocabulary as a bare `frozenset` of literals. This package compiles the
+same vocabulary from the document that defines it, so each value arrives as a named member
+carrying the document's own explanation.
+
+The porting guide above catalogues names. It does not say that the experience changes, and
+that is the gap this section closes.
+
+### Before: a frozenset, derived by subtraction
+
+Upstream defines the media-buy lifecycle vocabulary at
+`src/adcp/types/media_buy_status_helpers.py`:
+
+```python
+MEDIA_BUY_LEGACY_STATUS_VALUES = frozenset(
+    {
+        "active",
+        "canceled",
+        "paused",
+        "pending_creatives",
+        "pending_start",
+        "rejected",
+    }
+)
+```
+
+Six strings. Read what you get, and what you do not:
+
+* **No names.** You type `"pending_creatives"` and a typo is a runtime miss, not an
+  `AttributeError`.
+* **No documentation.** Nothing tells you that `pending_creatives` means the seller has
+  already accepted the buy and only the buyer's creative submission is missing.
+* **No link to a document.** The constant cites no schema, so you cannot check it against
+  the protocol or tell when the protocol moves.
+* **A membership set, not a type.** A function taking one of these six takes `str`.
+* **A derivation only a comment explains.** The set is the enumeration *minus* `completed`,
+  because `completed` is also the 3.1 task-envelope success status. The subtraction is
+  invisible in the value; the module docstring is the only record of it.
+
+### After: a `StrEnum` compiled from the document
+
+This package compiles `enums/media-buy-status.json` to
+`adcp.types.MediaBuyStatus`:
+
+```python
+__adcp_schema__ = SchemaRef(document='enums/media-buy-status.json', pointer='#')
+
+class MediaBuyStatus(StrEnum):
+    """
+    Status of a media buy.
+    """
+    PENDING_CREATIVES = 'pending_creatives'
+    """**Buyer-side action required.** The media buy is approved by the seller and has no
+    creatives assigned — the buyer must attach creatives via `sync_creatives` before the buy
+    can serve. … Naming convention: `pending_X` names the lifecycle phase that is next
+    required (here, `creatives`), not a state of waiting on seller/operator approval —
+    consistent with `pending_start` (waiting for the flight date to begin)."""
+
+    pending_creatives = MemberAlias('PENDING_CREATIVES')
+```
+
+### What you gain, point by point
+
+**Named members.** You write `MediaBuyStatus.PENDING_CREATIVES`. A misspelling raises
+`AttributeError` where you typed it, rather than failing a comparison somewhere later.
+
+**Per-member documentation, in the document's words.** The docstring on each member is the
+schema's own `description`, compiled rather than paraphrased. Your editor shows it on
+hover, and `help(MediaBuyStatus.PENDING_CREATIVES)` prints it. Nobody has to find the
+protocol to learn what a value means.
+
+**The member *is* the wire string.** `MediaBuyStatus` subclasses `StrEnum`, so a member
+compares equal to its literal and serializes as itself:
+
+```python
+MediaBuyStatus.ACTIVE == "active"          # True
+json.dumps({"status": MediaBuyStatus.ACTIVE})  # '{"status": "active"}'
+```
+
+You pass members where you used to pass strings, and existing string comparisons keep
+working. Adopt the enum incrementally; nothing requires a sweep.
+
+**Both spellings bind.** The member alias `MediaBuyStatus.pending_creatives` resolves to
+`PENDING_CREATIVES`, so code that spells the value the way the wire spells it still
+resolves. [§8 Member spellings](#8-member-spellings--the-attribute-a-caller-types-not-the-class)
+states the rule and its limits.
+
+**Traceability to the document.** Each module carries `__adcp_schema__`, a `SchemaRef`
+naming the document and the pointer it came from. When you need to know what defines a
+value, read the reference and go to the document. When the bundle moves, the enum moves
+with it, because the enum is compiled and not transcribed.
+
+**A type, not a membership set.** Annotate a parameter `MediaBuyStatus` and a type checker
+grades the call sites. The frozenset could only ever give you `str`.
+
+### The scale of it
+
+Measured over this package:
+
+| | count |
+|---|---|
+| `enums/*.json` documents in the pinned bundle | 206 |
+| `StrEnum` classes compiled from them, one module each | 206 |
+| `StrEnum` classes across the whole type surface, including enumerations declared inline on other documents' nodes | 750 |
+
+Every one of the 206 carries `__adcp_schema__`, a `MemberAlias` per member, and a
+`strict_validate` bound to its own node. Each also carries member docstrings wherever the
+document supplies descriptions.
+
+### Which of your constants becomes which enum
+
+<!-- GAP: per-name mapping table. Pending the `sanitise` lane's measurement, which reports,
+for each of the eight hand-written constants, whether an emitted enum already provides it
+and what migrating loses. Do not fill this in from inference -- the mapping is measured, and
+a wrong row here sends a reader to the wrong enum. The eight constants are the subject of
+[§4](#4-on-the-type-surface-with-no-schema-subject-8-names). -->
+
+**This table is pending a measurement and is deliberately empty.** The `sanitise` lane
+measures it, per name. It reports whether an emitted enum already provides each
+hand-written constant, and what you lose by migrating.
+
+Until that lands, find a name through
+[§10, the mechanical structural aliases](#10-the-mechanical-11-structural-aliases) or
+[§12, the spellings that resolve](#12-the-spellings-that-resolve-the-alias-is-upstreams-word-the-emitted-path-is-the-documents).
+Read the gain above as the shape of what you get, not as a per-constant promise.
+
+### One thing to carry across yourself
+
+`MEDIA_BUY_LEGACY_STATUS_VALUES` is the enumeration minus `completed`, and no enum states
+that subtraction, because no document states it. The exclusion belongs to the 3.1
+task-envelope overlap and not to the vocabulary. If you depend on the subtracted set, build
+it from the enum and say why in one line:
+
+```python
+# `completed` is also the 3.1 task-envelope success status, so it is ambiguous
+# as a lifecycle value. See adcp.types.media_buy_status_helpers.
+LIFECYCLE_ONLY = frozenset(MediaBuyStatus) - {MediaBuyStatus.COMPLETED}
+```
+
+That keeps the names, the docstrings, and the document reference, and it puts the
+subtraction where a reader can see it.
