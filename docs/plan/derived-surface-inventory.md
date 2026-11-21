@@ -98,6 +98,33 @@ overflows with `Argument list too long`. And the first probe used
 returns the package, so the `hasattr` after it asked the wrong object. Three readings, three
 different answers, and only the subprocess one is about the tree.
 
+## The facade derivation drops a branch, and three failures are pointing at it
+
+**MEASURED 2026-11-21, and it corrects my own earlier attribution.** I said the three
+unattributed failures -- `tests/test_the_summary_finds_our_class.py` (2) and
+`tests/test_response_str.py` (1) -- were tests encoding a mapping my facade re-derivation had
+corrected. That was half right. The re-derivation is closer than the committed table and is
+still wrong, and the tests are right to fail.
+
+`media-buy/build-creative-response.json` states six branches. The derived `_SPELLED` routes:
+
+    BuildCreativeResponse1 -> BuildCreativeSuccess
+    BuildCreativeResponse2 -> BuildCreativeMultiSuccess
+    BuildCreativeResponse3 -> BuildCreativeVariantSuccess
+    BuildCreativeResponse4 -> BuildCreativeEstimate
+    BuildCreativeResponse5 -> BuildCreativeEstimate      <- the same target twice
+    BuildCreativeResponse6 -> BuildCreativeResponseSubmitted
+
+**No word routes to `BuildCreativeError`**, and `Estimate` takes two. Six words onto five
+targets, with the Error branch at `/oneOf/4` unreachable. `LegacyBuildCreativeErrorResponse`
+compounds it by routing to `MultiSuccess` -- an error word at a success branch.
+
+That is why `src/adcp/types/base.py:469` cannot work: it registers the error formatter under
+`"BuildCreativeResponse2"`, and no word exists that reaches the error subject. The repair is in
+`codegen/facade.py`'s owner derivation, which is another lane's, and it is NOT a repoint of the
+formatter -- repointing it would pick one of the five reachable targets and hide the dropped
+branch.
+
 ## The 25 `survey/` tables -- UNCOVERED BY DESIGN
 
 Lags from 2 to 41. `adapter-surface-9.6.1.tsv` is clause 1–4's subject and is at lag 2. The
