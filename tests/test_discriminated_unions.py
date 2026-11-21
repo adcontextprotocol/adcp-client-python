@@ -195,10 +195,16 @@ class TestResponseUnions:
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        # `errors` is REQUIRED here, which marks the rejection branch of the
-        # oneOf; the envelope says such a branch emits `rejected`.
+        # `errors` is REQUIRED here, which marks the FAILURE branch of the oneOf.
+        # The branch is titled CreateMediaBuyError and its document states
+        # `status: {const: "failed"}` -- patched by adcp-client-python-ejmg, whose
+        # reading is the bundle's own: brand/acquire-rights-response.json carries
+        # AcquireRightsRejected beside AcquireRightsError, so a title naming a
+        # rejection means `rejected` and one naming an error means `failed`.
+        # This test asserted `rejected` while the schema left the field open to all
+        # nine TaskStatus members; the class was already right.
         error = CreateMediaBuyErrorResponse(
-            status="rejected",
+            status="failed",
             errors=[{"code": "invalid_budget", "message": "Budget too low"}],
         )
         assert len(error.errors) == 1
@@ -222,10 +228,12 @@ class TestResponseUnions:
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        # `errors` is REQUIRED here, which marks the rejection branch of the
-        # oneOf; the envelope says such a branch emits `rejected`.
+        # `errors` is REQUIRED here, which marks the FAILURE branch of the oneOf.
+        # The branch is titled ActivateSignalError and its document states
+        # `status: {const: "failed"}` -- patched by adcp-client-python-ejmg, on the
+        # same reading as every other branch titled for an error.
         error = ActivateSignalErrorResponse(
-            status="rejected",
+            status="failed",
             errors=[{"code": "unauthorized", "message": "Not authorized"}],
         )
         assert len(error.errors) == 1
@@ -381,10 +389,16 @@ class TestSerializationRoundtrips:
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        # `errors` is REQUIRED here, which marks the rejection branch of the
-        # oneOf; the envelope says such a branch emits `rejected`.
+        # `errors` is REQUIRED here, which marks the FAILURE branch of the oneOf.
+        # The branch is titled CreateMediaBuyError and its document states
+        # `status: {const: "failed"}` -- patched by adcp-client-python-ejmg, whose
+        # reading is the bundle's own: brand/acquire-rights-response.json carries
+        # AcquireRightsRejected beside AcquireRightsError, so a title naming a
+        # rejection means `rejected` and one naming an error means `failed`.
+        # This test asserted `rejected` while the schema left the field open to all
+        # nine TaskStatus members; the class was already right.
         original = CreateMediaBuyErrorResponse(
-            status="rejected",
+            status="failed",
             errors=[{"code": "invalid", "message": "Invalid"}],
         )
         json_str = original.model_dump_json()
