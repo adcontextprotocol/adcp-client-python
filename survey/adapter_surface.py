@@ -1415,9 +1415,37 @@ class Join:
         scored.sort(reverse=True)
         exact = [one for one in scored if one[0]]
         if len(exact) > 1:
+            # **THE SECOND KEY IS WHAT THE BRANCH PINS, and the family that needs it is the
+            # terminal one.**  Measured: every row the field set alone leaves ambiguous is an
+            # error or submitted branch -- `*Response2`, `*ErrorResponse`, `Legacy*Response`,
+            # 14 of them -- because a terminal branch states `errors`, `context`, `ext`,
+            # `status`, `message` and `task_id` whatever terminal it is.  The field set cannot
+            # tell `failed` from `submitted` because both state the same WORDS; what differs
+            # is the VALUE pinned on `status`, which :func:`consts` already reads and which the
+            # gate above uses only to veto.  A veto cannot choose, so it chooses here.
+            theirs_consts: dict[str, object] = {}
+            for key, row in self.theirs["declarations"].items():
+                if f"{stem}{n}" in row["names"] and their_document(self.declaring(key)) == doc:
+                    theirs_consts = consts(row["schema"])
+                    break
+            if theirs_consts:
+                agreeing = [
+                    one
+                    for one in exact
+                    if (mine := consts(self.ours["declarations"][one[3]]["schema"]))
+                    and not any(
+                        mine[k] != theirs_consts[k] for k in mine.keys() & theirs_consts.keys()
+                    )
+                    and (mine.keys() & theirs_consts.keys())
+                ]
+                if len(agreeing) == 1:
+                    return agreeing[0][3], (
+                        f"field sets equal at {len(exact)} branches; pinned "
+                        f"{sorted(theirs_consts)} identifies one"
+                    )
             return None, (
-                f"{stem}{n}'s field set matches {len(exact)} of our branches exactly, so "
-                "the field set does not identify one -- the family needs a second key"
+                f"{stem}{n}'s field set matches {len(exact)} of our branches exactly and "
+                "what it pins does not identify one of them either"
             )
         best = scored[0]
         if not best[0] and best[1] < _FIELD_SET_FLOOR:
@@ -2785,6 +2813,26 @@ def main() -> None:
         oracle,
     )
     owed = demand(c)
+    # **A WORD UPSTREAM DECLARES IS OWED WHETHER A CONSUMER IMPORTS IT OR NOT.**
+    #
+    # `demand` is a census of what the scanned files IMPORT, so a public word nobody has
+    # imported yet gets no row -- and a mapping table with no row for a name upstream
+    # publishes cannot answer the only question asked of it. Measured: upstream's
+    # `GovernanceAgent as CoreGovernanceAgent` is collected (the dump's row for
+    # `...core.account.GovernanceAgent` carries names `['CoreGovernanceAgent',
+    # 'GovernanceAgent']` and names `adcp.types.aliases` among its modules), and the table
+    # had no `CoreGovernanceAgent` row because the join spent the row's SECOND word. Same
+    # for `BuildCreativeResponse3`.
+    #
+    # So the demand is unioned with every (module, word) the upstream dump declares
+    # publicly. A word with no importing file carries no `files`, which is the honest
+    # record: owed because upstream publishes it, not because anything has asked.
+    for key, declared in join.theirs["declarations"].items():
+        if not declared.get("deliberate"):
+            continue
+        for mod in declared["modules"]:
+            for word in declared["names"]:
+                owed.setdefault((mod, word), [])
     rows = []
     for (mod, name), files in sorted(owed.items()):
         row = join.resolve(mod, name)
