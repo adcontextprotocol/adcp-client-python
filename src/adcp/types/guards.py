@@ -40,8 +40,37 @@ __all__ = [
 #: no subject and says WHY, rather than resolving to something that silently is not what the
 #: caller asked for.
 __adcp_refused__ = {
+    "SyncEventSourcesResponse": "MODULE-HAS-NO-BUNDLE-SUBJECT",
+    "is_activate_signal_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_activate_signal_success": "NO-DOCUMENT-NO-SUBJECT",
     "is_adcp_error": "NO-DOCUMENT-NO-SUBJECT",
     "is_adcp_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_build_creative_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_build_creative_submitted": "NO-DOCUMENT-NO-SUBJECT",
+    "is_build_creative_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_calibrate_content_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_create_media_buy_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_create_media_buy_submitted": "NO-DOCUMENT-NO-SUBJECT",
+    "is_create_media_buy_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_get_account_financials_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_get_account_financials_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_get_creative_features_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_log_event_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_log_event_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_performance_feedback_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_performance_feedback_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_sync_accounts_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_sync_accounts_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_sync_catalogs_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_sync_catalogs_submitted": "NO-DOCUMENT-NO-SUBJECT",
+    "is_sync_catalogs_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_sync_creatives_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_sync_creatives_submitted": "NO-DOCUMENT-NO-SUBJECT",
+    "is_sync_creatives_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_update_media_buy_error": "NO-DOCUMENT-NO-SUBJECT",
+    "is_update_media_buy_submitted": "NO-DOCUMENT-NO-SUBJECT",
+    "is_update_media_buy_success": "NO-DOCUMENT-NO-SUBJECT",
+    "is_validate_content_delivery_success": "NO-DOCUMENT-NO-SUBJECT",
 }
 
 #: **THE MODULE UPSTREAM PUBLISHES AS A NAMESPACE IS SERVED BY OURS**, or `None` where
