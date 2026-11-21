@@ -3393,29 +3393,70 @@ Every one of the 206 carries `__adcp_schema__`, a `MemberAlias` per member, and 
 `strict_validate` bound to its own node. Each also carries member docstrings wherever the
 document supplies descriptions.
 
-### Which of your constants becomes which enum
+### Which of your constants becomes which emitted type
 
-<!-- GAP: per-name mapping table. Pending the `sanitise` lane's measurement, which reports,
-for each of the eight hand-written constants, whether an emitted enum already provides it
-and what migrating loses. Do not fill this in from inference -- the mapping is measured, and
-a wrong row here sends a reader to the wrong enum. The eight constants are the subject of
-[§4](#4-on-the-type-surface-with-no-schema-subject-8-names). -->
+Eight names on the compat surface are hand-written rather than compiled.
+[The eight hand-written names](plan/the-eight-hand-written-names.md) measures each one
+against the emission. Three stop being hand-written and become a type you import. Five keep
+their link, and the reason is the same in every case: no document states the thing the name
+denotes, so there is nothing to compile.
 
-**This table is pending a measurement and is deliberately empty.** The `sanitise` lane
-measures it, per name. It reports whether an emitted enum already provides each
-hand-written constant, and what you lose by migrating.
+| your name | what it is | what to import | why |
+|---|---|---|---|
+| `MEDIA_BUY_LEGACY_STATUS_VALUES` | `frozenset` of six strings | **`MediaBuyStatus`** | the enum states all six, and `enums/media-buy-status.json` defines them |
+| `AccountResponse` | class subclassing the emitted `Account`, adding nothing | **`Account`** | zero fields and zero methods beyond its base, so it is a second name for one subject |
+| `BusinessEntityResponse` | class subclassing the emitted `BusinessEntity`, adding nothing | **`BusinessEntity`** | the same measurement, zero fields and zero methods |
+| `BrandSource` | `Enum` | keep the link: `adcp.types.registry.BrandSource` | vendored from `schemas/registry-openapi.yaml`, not a bundle document, so no emission claims it |
+| `SchemaVariant` | metaclass (`_SchemaVariantMeta`) | keep the link | a metaclass is not a schema subject |
+| `to_account_response` | function `(Account) -> AccountResponse` | keep the link | a conversion, and no emission provides a function |
+| `project_geo_postal_areas` | function `(GeoPostalAreas, version) -> dict` | keep the link | a version-aware projection, same reason |
+| `unwrap_enum_value` | function `(Any) -> Any` | keep the link | a helper, same reason |
 
-Until that lands, find a name through
-[§10, the mechanical structural aliases](#10-the-mechanical-11-structural-aliases) or
-[§12, the spellings that resolve](#12-the-spellings-that-resolve-the-alias-is-upstreams-word-the-emitted-path-is-the-documents).
-Read the gain above as the shape of what you get, not as a per-constant promise.
+Read the five "keep the link" rows as settled rather than pending. A function and a
+metaclass are machinery, and [§1](#1-machinery-360-names-and-upstreams-wheel-still-has-every-one)
+already decides that machinery stays with upstream's wheel. `BrandSource` is the one row
+worth a second look. It comes from an OpenAPI spec rather than the JSON Schema bundle, and
+its module offers 155 such names. Each is reachable as `adcp.types.registry.<word>`.
 
-### One thing to carry across yourself
+For `AccountResponse` and `BusinessEntityResponse`, import the base and delete the
+subclass. Both already dispatch branches through the emitted base, so behaviour does not
+change.
 
-`MEDIA_BUY_LEGACY_STATUS_VALUES` is the enumeration minus `completed`, and no enum states
-that subtraction, because no document states it. The exclusion belongs to the 3.1
-task-envelope overlap and not to the vocabulary. If you depend on the subtracted set, build
-it from the enum and say why in one line:
+### The frozenset is one member short of the enum, and that is the whole of it
+
+`MEDIA_BUY_LEGACY_STATUS_VALUES` is `MediaBuyStatus` minus exactly one member. Measured:
+
+```
+MediaBuyStatus        pending_creatives, pending_start, active, paused,
+                      completed, rejected, canceled
+the frozenset         active, canceled, paused, pending_creatives,
+                      pending_start, rejected
+
+enum minus frozenset  {'completed'}
+frozenset minus enum  set()
+```
+
+So the subtraction is the entire content of the frozenset beyond the enum. Upstream drops
+`completed` because it is also the 3.1 task-envelope success status, and a single vocabulary
+of strings cannot hold both meanings at once.
+
+**You are not losing information by migrating. You are getting a distinction upstream had to
+paper over.** This package compiles `MediaBuyStatus` from `enums/media-buy-status.json` and
+`TaskStatus` from `enums/task-status.json`. Both carry a `completed` member, and they are
+separate types from separate documents. Hand a developer `MediaBuyStatus` and they cannot
+confuse a lifecycle value with a task status, because the two are not the same type. The
+version boundary the frozenset encodes as an absence, the emission models as structure.
+
+What migrating costs is one spelling, not one fact. A membership test needs no replacement:
+`value in MediaBuyStatus` answers for all six. What disappears is the one-word name for
+*"the lifecycle values that are not `completed`"*. A caller that means that set states the
+exclusion where a reader can see it.
+
+### If you depend on the subtracted set, build it from the enum
+
+No enum states the subtraction, because no document states it: the exclusion belongs to the
+3.1 task-envelope overlap and not to the vocabulary. So state it yourself, in one line, with
+its reason attached:
 
 ```python
 # `completed` is also the 3.1 task-envelope success status, so it is ambiguous
