@@ -47,7 +47,6 @@ from __future__ import annotations
 
 import ast
 import collections
-import concurrent.futures
 import enum
 import functools
 import importlib
@@ -61,9 +60,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import types
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, Any, ClassVar, Literal, NamedTuple
@@ -7241,6 +7241,156 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
     claimed("modules naming HttpUrl", imported[constraints_module.HTTP_URL])
 
 
+#: **THE BOUND ON A SPAWNED EMISSION, AND IT EXISTS BECAUSE THERE WAS NONE**
+#: (measured 2026-11-21; ``docs/plan/xdist-wedge.md`` is the precedent).
+#:
+#: :func:`spawned` shelled a child with ``subprocess.run`` and no ``timeout``, inside a
+#: ``with ThreadPoolExecutor(...)`` whose ``__exit__`` joins every thread.  Two unbounded
+#: waits sit in that shape and either one hangs the FILE: the child's own wait, and the
+#: pool's shutdown join -- which runs even when one thread has already raised, so an
+#: assertion in the first compile waits on the second compile to finish before it can be
+#: reported.
+#:
+#: **MEASURED: the gate reached 63 tests, 38 passed and 24 failed, and then stopped**, with
+#: ``pytest-timeout`` dumping ``waiter.acquire()``.  ``--timeout=300`` could not fire,
+#: because the wait is not inside a running test's frame -- the same blindness
+#: ``docs/plan/xdist-wedge.md`` measured, where a blocked wait was invisible to the timeout
+#: and ``--max-worker-restart=0`` turned the hang into a verdict.  **A hang is a cost to
+#: remove and never a timeout to raise**, so what is added here is a bound where there was
+#: none; no existing bound is loosened.
+#:
+#: **GENEROUS ON PURPOSE, because a tight bound is a flake.**  This test's own measured
+#: cost is 1,012.3 s GREEN -- two full-bundle emissions running concurrently -- so the
+#: child bound has to clear that on a six-way contended box.  It is not a performance
+#: assertion and must never become one: :func:`once_each_and_overlapping` is what claims
+#: the compiles overlapped, and it reads intervals rather than thresholds.  What this must
+#: redden for is a child that will never finish.
+_CHILD_SECONDS = 1800
+
+#: The pool's own wait, bounded for the second unbounded wait above: a child that is killed
+#: at :data:`_CHILD_SECONDS` still has to be collected, so this clears it rather than
+#: racing it.
+_COLLECT_SECONDS = _CHILD_SECONDS + 300
+
+
+def _bounded(
+    compile_at: Callable[[str], _Compiled], seeds: tuple[str, ...], collect: float
+) -> list[_Compiled]:
+    """``compile_at`` over ``seeds`` concurrently, in the ORDER of ``seeds``, with no
+    unbounded wait anywhere in the arrangement (:data:`_CHILD_SECONDS`).
+
+    Three things it does that ``with ThreadPoolExecutor(...) as pool: pool.map(...)`` does
+    not, and each is one of the waits that hung:
+
+    * **the collection is bounded** -- ``future.result(timeout=…)`` rather than a blocking
+      iterator, so a thread that will never return raises ``TimeoutError`` here instead of
+      parking the file;
+    * **the shutdown does not JOIN** -- ``wait=False, cancel_futures=True`` in a
+      ``finally``, because ``__exit__``'s join is what makes one compile's assertion wait
+      on the other compile's child;
+    * **a failure is reported with its seed** rather than as a bare ``TimeoutError`` from a
+      frame that does not say which compile stalled.
+
+    The order is ``seeds``' own, which ``executor.map`` gave for free and is relied on by
+    the caller's ``[0]``/``[1]``: the threads are collected in start order and not in
+    completion order.
+
+    **DAEMON THREADS AND NOT A ``ThreadPoolExecutor``, AND THAT IS THE THIRD WAIT --
+    MEASURED, because the first fix for this still hung.**  ``shutdown(wait=False,
+    cancel_futures=True)`` releases the FUNCTION and not the INTERPRETER:
+    ``concurrent.futures.thread`` registers an ``atexit`` hook that joins every worker it
+    started, so a thread still waiting on a child holds the process after the test has
+    returned a verdict.  Measured with the child bound removed: the assertion was raised on
+    time and the run then sat for **7 minutes** with no test running -- which is precisely
+    the wait ``--timeout`` cannot see and the shape ``docs/plan/xdist-wedge.md`` names.  A
+    ``daemon`` thread is not joined at exit, so the verdict is the last thing that happens.
+    """
+    held: dict[str, _Compiled] = {}
+    raised: dict[str, BaseException] = {}
+
+    def run(seed: str) -> None:
+        try:
+            held[seed] = compile_at(seed)
+        except BaseException as why:  # noqa: BLE001 -- re-raised in the collecting frame
+            raised[seed] = why
+
+    threads = [(seed, threading.Thread(target=run, args=(seed,), daemon=True)) for seed in seeds]
+    for _seed, thread in threads:
+        thread.start()
+    out: list[_Compiled] = []
+    for seed, thread in threads:
+        thread.join(timeout=collect)
+        if thread.is_alive():
+            raise AssertionError(
+                f"the compile at PYTHONHASHSEED={seed} did not return within "
+                f"{collect:.0f} s, so this file would have waited on it forever. The "
+                "child is spawned with a bound (_CHILD_SECONDS), so reaching THIS bound "
+                "means the thread itself is stuck rather than the child -- which is the "
+                "arrangement the bound exists to report instead of hang."
+            )
+        if seed in raised:
+            raise raised[seed]
+        out.append(held[seed])
+    return out
+
+
+def test_a_wedged_child_is_a_verdict_and_not_a_hang() -> None:
+    """THE MUTATION CHECK for :data:`_CHILD_SECONDS` and :func:`_bounded`, and it is the
+    whole reason either is trustworthy.
+
+    A bound nothing exercises is a comment.  This drives the SAME two waits the property
+    above drives -- a spawned child, collected through :func:`_bounded` -- with a child
+    that would never finish and a bound of seconds, and asserts the arrangement produces a
+    VERDICT.  Revert either half and this reddens:
+
+    * drop ``timeout=`` from ``subprocess.run`` below and the sleeper runs its full 600 s,
+      so the wall-clock assertion at the foot reddens -- measured at **7 minutes** against
+      a 15 s pass;
+    * put ``concurrent.futures`` back in :func:`_bounded` and its ``atexit`` join holds the
+      INTERPRETER after this test has already passed, which is the hang itself with the
+      verdict printed first. The two are nested rather than independent: the join is only
+      visible while a child is unbounded, which is why reverting either one is enough to
+      see it and why both halves are needed to remove it.
+
+    **It is seconds and not minutes, deliberately.**  The bound under test is
+    :data:`_CHILD_SECONDS` and the behaviour under test is "an unending child becomes an
+    assertion"; those are different claims, and grading the second at the first's value
+    would make this file 30 minutes slower to say the same thing.  So the VALUE is a
+    parameter here and the SHAPE is what is asserted -- which is also why this cannot drift
+    into a performance assertion.
+    """
+    seeds = ("sleeper", "quick")
+    forever = [sys.executable, "-c", "import time; time.sleep(600)"]
+
+    def compile_at(seed: str) -> _Compiled:
+        started = time.monotonic()
+        try:
+            subprocess.run(
+                forever if seed == "sleeper" else [sys.executable, "-c", ""],
+                check=False,
+                capture_output=True,
+                timeout=5,
+            )
+        except subprocess.TimeoutExpired as wedged:
+            raise AssertionError(f"the run at PYTHONHASHSEED={seed} did not exit") from wedged
+        return _Compiled(seed, started, time.monotonic(), {}, "", "")
+
+    began = time.monotonic()
+    with pytest.raises(AssertionError, match="PYTHONHASHSEED=sleeper"):
+        _bounded(compile_at, seeds, collect=120)
+    spent = time.monotonic() - began
+    # **THE WALL CLOCK IS THE ASSERTION, because a hang passes every other check here.**
+    # The sleeper is killed at 5 s and the sibling exits at once, so a correct arrangement
+    # answers in about 5 s; the ``with``-form join would answer in 600.  The margin is wide
+    # enough that a loaded box cannot reach it and narrow enough that a restored join
+    # cannot hide under it.
+    assert spent < 60, (
+        f"the wedged child was reported after {spent:.1f} s, which is long enough that "
+        "something is WAITING rather than bounding -- the join _bounded exists to avoid, "
+        "or a child bound that is not firing"
+    )
+
+
 class _Compiled(NamedTuple):
     """One child compile: which seed it ran at, and the interval it occupied.
 
@@ -7395,9 +7545,33 @@ def test_the_output_is_a_function_of_its_inputs_and_of_nothing_else() -> None:
         into = Path(tempfile.mkdtemp())
         env = {**os.environ, "PYTHONHASHSEED": seed, "PYTHONPATH": SUBPROCESS_PATH}
         started = time.monotonic()
-        done = subprocess.run(
-            [*cmd, str(into), *population()], check=False, cwd=REPO, env=env, capture_output=True
-        )
+        try:
+            done = subprocess.run(
+                [*cmd, str(into), *population()],
+                check=False,
+                cwd=REPO,
+                env=env,
+                capture_output=True,
+                # **THE CHILD'S OWN BOUND** (:data:`_CHILD_SECONDS`).  Without it a child
+                # that wedges -- on an ``ImportError`` from a stale compatibility module,
+                # on anything -- parks this thread, and the pool's join then parks the
+                # whole file.  ``subprocess.run`` kills the child and raises on expiry, so
+                # the outcome is this test's verdict rather than the suite's silence.
+                timeout=_CHILD_SECONDS,
+            )
+        except subprocess.TimeoutExpired as wedged:
+            # The partial output IS the finding: a child that never finished has usually
+            # said why on stderr before it stopped, and killing it discards that unless it
+            # is read here.
+            shutil.rmtree(into, ignore_errors=True)
+            raise AssertionError(
+                f"the run at PYTHONHASHSEED={seed} did not exit within "
+                f"{_CHILD_SECONDS} s and was killed, so there is no tree to compare. "
+                "This test's own measured cost is 1,012 s green for BOTH compiles "
+                "together, so reaching this bound is a wedged child and not a slow box:\n"
+                f"{(wedged.stdout or b'').decode()[-2000:]}\n"
+                f"{(wedged.stderr or b'').decode()[-4000:]}"
+            ) from wedged
         finished = time.monotonic()
         assert done.returncode == 0, (
             f"the run exited {done.returncode} at PYTHONHASHSEED={seed}, so the tree and "
@@ -7408,8 +7582,12 @@ def test_the_output_is_a_function_of_its_inputs_and_of_nothing_else() -> None:
         shutil.rmtree(into)
         return _Compiled(seed, started, finished, tree, done.stdout.decode(), done.stderr.decode())
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(seeds)) as pool:
-        compiles = list(pool.map(compile_at, seeds))
+    # **``_bounded`` AND NOT ``with ThreadPoolExecutor(...) as pool``**
+    # (:data:`_CHILD_SECONDS`): the ``with`` form's ``__exit__`` JOINS every thread, so an
+    # assertion raised by one compile waited on the other compile's child before it could
+    # be reported -- one of the two unbounded waits that hung the gate at 63 tests.  The
+    # order is still ``seeds``' own, so ``[0]`` is still seed ``0``.
+    compiles = _bounded(compile_at, seeds, _COLLECT_SECONDS)
 
     once_each_and_overlapping(compiles, seeds)
 
