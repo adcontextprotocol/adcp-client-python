@@ -955,6 +955,53 @@ def names_nothing(sh: tuple) -> bool:
     return not ({k for k, _ in sh} & {"properties", "patternProperties", "definitions", "enum"})
 
 
+#: **How much of the union two field sets must share for a branch to be the match**, where
+#: they are not equal.  A sibling pair of one union differs by a field or two and overlaps
+#: heavily; two unrelated subjects overlap on the envelope fields alone -- ``status``,
+#: ``context``, ``ext`` -- which is well under half of either set.  So the floor separates
+#: "the same subject stated slightly differently" from "a different subject that happens to
+#: be an envelope too", and a candidate below it is REFUSED with its score rather than
+#: bound on the strength of three shared envelope keys.
+_FIELD_SET_FLOOR = 0.5
+
+
+def _fields(schema: str) -> frozenset[str] | None:
+    """The property names a normalised schema states, or ``None`` where it states none.
+
+    Read off ``properties`` at the root and through the combinators a branch of a union is
+    reached by, because a branch's field set is what its own node states PLUS what the
+    conjunction above it states -- the reading ``docs/reading-a-document.md`` requires of
+    requiredness, applied to the keys.  ``None`` and not an empty set, so a caller can tell
+    "states no fields" from "states an empty object" and refuse rather than match on a
+    vacuous equality.
+    """
+    try:
+        node = json.loads(schema)
+    except (ValueError, TypeError):
+        return None
+    out: set[str] = set()
+
+    def walk(n: object) -> None:
+        if isinstance(n, dict):
+            props = n.get("properties")
+            if isinstance(props, dict):
+                out.update(k for k in props if isinstance(k, str))
+            for key in ("allOf", "anyOf", "oneOf"):
+                held = n.get(key)
+                if isinstance(held, list):
+                    for one in held:
+                        walk(one)
+            for key in ("then", "else", "root"):
+                if key in n:
+                    walk(n[key])
+        elif isinstance(n, list):
+            for one in n:
+                walk(one)
+
+    walk(node)
+    return frozenset(out) or None
+
+
 class Join:
     def __init__(
         self,
@@ -1295,6 +1342,18 @@ class Join:
             return None
         return sorted(paths, key=lambda p: (p[0] == "adcp.types", len(p[0]), p[0], p[1]))[0]
 
+    def _their_fields(self, doc: str, word: str) -> frozenset[str] | None:
+        """The field set upstream's ``word`` states in ``doc``, or ``None``.
+
+        Keyed the way the consts gate keys: the word appears in a declaration's ``names``
+        and that declaration's module names this document.  One row answers; a word reached
+        from two documents is a different subject and is not this family's.
+        """
+        for key, row in self.theirs["declarations"].items():
+            if word in row["names"] and their_document(self.declaring(key)) == doc:
+                return _fields(row["schema"])
+        return None
+
     # -- the ordinal key, family by family and never row by row
     def ordinal(self, doc: str, stem: str, n: int) -> tuple[str | None, str]:
         family = set()
@@ -1327,7 +1386,48 @@ class Join:
                     f"arm {i} of {stem} disagrees on {sorted(bad)}: ours "
                     f"{ {k: mine[k] for k in bad} } theirs { {k: theirs[k] for k in bad} }"
                 )
-        return branches[n - 1], f"arm {n} of {len(branches)}, consts agree"
+        # **THE BRANCH IS CHOSEN BY FIELD SET AND NEVER BY ORDINAL**, which is the whole
+        # of this repair.  What stood here was ``return branches[n - 1]``: upstream's
+        # ``<stem><n>`` took OUR branch at position ``n``, so the match was positional and
+        # upstream's numbering had to agree with our emission order for the answer to be
+        # right.  It does not.  Measured on ``media-buy/build-creative-response.json``:
+        # upstream's ``BuildCreativeResponse2`` leads with ``errors`` and is the ERROR
+        # branch, while our branch 2 is ``BuildCreativeMultiSuccess`` -- so the ordinal
+        # bound the error word to the multi-success class.  The names suggest the opposite
+        # of the truth, which is why the rule is to read the BODY and not the number.
+        #
+        # The consts gate above is kept and is not what decides: it VETOES a family whose
+        # pinned values disagree, and a sibling pair whose pins do not conflict passes it
+        # untouched.  A veto cannot choose, so the choice is made here.
+        theirs_fields = self._their_fields(doc, f"{stem}{n}")
+        if theirs_fields is None:
+            return None, f"{stem}{n} states no field set to match our branches against"
+        scored = []
+        for branch in branches:
+            mine = _fields(self.ours["declarations"][branch]["schema"])
+            if mine is None:
+                continue
+            shared = len(mine & theirs_fields)
+            union = len(mine | theirs_fields) or 1
+            scored.append((mine == theirs_fields, shared / union, shared, branch))
+        if not scored:
+            return None, f"no branch of our {stem} root states a field set to match"
+        scored.sort(reverse=True)
+        exact = [one for one in scored if one[0]]
+        if len(exact) > 1:
+            return None, (
+                f"{stem}{n}'s field set matches {len(exact)} of our branches exactly, so "
+                "the field set does not identify one -- the family needs a second key"
+            )
+        best = scored[0]
+        if not best[0] and best[1] < _FIELD_SET_FLOOR:
+            return None, (
+                f"{stem}{n}'s closest branch shares {best[2]} of {len(theirs_fields)} "
+                f"fields ({best[1]:.2f} of the union), below the {_FIELD_SET_FLOOR} floor: "
+                "no branch of ours states this subject"
+            )
+        how = "field sets equal" if best[0] else f"best field-set overlap {best[1]:.2f}"
+        return best[3], f"{how}; consts agree"
 
     def enum_values(self, key: str) -> frozenset[str] | None:
         row = self.ours["declarations"][key]
