@@ -60,6 +60,7 @@ import csv
 import importlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -550,4 +551,88 @@ def test_every_restatement_imports_a_name_that_still_resolves() -> None:
         f"provides, against a bound of {DEAD_RESTATED}. The module still imports and its "
         "EXPORT is gone, which is the breakage this clause exists for -- re-derive the "
         "restatement, never delete the import to silence it:\n" + "\n".join(dead[:40])
+    )
+
+
+#: **THE SIX ROWS FOR `media-buy/build-creative-response.json`, DERIVED FROM FIELD SETS** and
+#: pinned because the derivation gets them wrong. Upstream's numbering is TRAVERSAL order, not
+#: the document's `oneOf` order, and assuming the latter is what shifted four rows and left
+#: `BuildCreativeError` unreachable. Each pairing below is upstream's own field set against
+#: ours, read off upstream 9.6.1 at `4ed0bce87` and `src/adcp/types/_schemas`.
+BUILD_CREATIVE_ROUTING = {
+    "BuildCreativeResponse1": "BuildCreativeSuccess",
+    "BuildCreativeResponse2": "BuildCreativeError",
+    "BuildCreativeResponse3": "BuildCreativeMultiSuccess",
+    "BuildCreativeResponse4": "BuildCreativeVariantSuccess",
+    "BuildCreativeResponse5": "BuildCreativeEstimate",
+    "BuildCreativeResponse6": "BuildCreativeResponseSubmitted",
+}
+
+#: Numbered word groups where two words reach one target. **21 of 193, and a ratchet.**
+#: Many-to-one is NORMAL -- `docs/adapter-surface-pipeline.md`: "Upstream spells one subject
+#: twice; this tree emits it once; both spellings bind. That is the normal case." So this
+#: bounds the count rather than forbidding the shape, and a 22nd group is the finding.
+DOUBLED_GROUPS = 21
+
+
+def test_the_build_creative_branches_each_have_a_word() -> None:
+    """Six branches, six words, one each -- the mutation check for a dropped branch.
+
+    **THIS IS THE CLAUSE MY OWN REGRESSION NEEDED.** I rewrote `_SPELLED` to match
+    `codegen/facade.owners()` on the assumption that `ResponseN` is the Nth `oneOf` branch.
+    It is not: upstream numbers by traversal. The result routed `Response2` to
+    `MultiSuccess`, doubled `Estimate` across `Response4` and `Response5`, and left
+    `BuildCreativeError` reachable from no word -- so `src/adcp/types/base.py:469`'s error
+    formatter, registered under `"BuildCreativeResponse2"` and correct all along, stopped
+    being found. Three tests failed and I attributed them to a stale test twice before
+    measuring the field sets.
+
+    A count would not have caught it: six words still routed to six entries. What catches it
+    is INJECTIVITY plus the named pairing, so a branch going unreachable reddens instead of
+    silently routing to five.
+    """
+    import adcp.types
+
+    spelled = adcp.types._SPELLED
+    wrong = {
+        word: (spelled.get(word), target)
+        for word, target in BUILD_CREATIVE_ROUTING.items()
+        if spelled.get(word) != target
+    }
+    assert not wrong, (
+        "the routing for media-buy/build-creative-response.json does not match the field "
+        "sets. Pair a word with a branch by the FIELDS both carry, never by document order:\n"
+        + "\n".join(
+            f"  {w}: routes to {got!r}, should be {want!r}" for w, (got, want) in wrong.items()
+        )
+    )
+    targets = list(BUILD_CREATIVE_ROUTING.values())
+    assert len(set(targets)) == len(targets), "two words reach one branch; a branch is dropped"
+
+
+def test_no_new_numbered_group_doubles_a_target() -> None:
+    """Hold the doubling count, which is where a dropped branch shows up at scale.
+
+    Many-to-one is the normal case, so this is a ratchet on the COUNT and not a ban on the
+    shape. 21 of 193 numbered groups double a target today; a 22nd means a word stopped
+    reaching its own branch, which is the `BuildCreativeError` shape repeating somewhere else.
+    """
+    import adcp.types
+
+    numbered = re.compile(r"^(?P<stem>[A-Za-z]+?)(?P<n>\d+)$")
+    groups: dict[str, list[str]] = collections.defaultdict(list)
+    for word, target in adcp.types._SPELLED.items():
+        found = numbered.match(word)
+        if found:
+            groups[found.group("stem")].append(target)
+    doubled = {
+        stem: sorted({t for t in targets if targets.count(t) > 1})
+        for stem, targets in groups.items()
+        if len(set(targets)) != len(targets)
+    }
+    assert len(doubled) <= DOUBLED_GROUPS, (
+        f"{len(doubled)} numbered word groups reach fewer targets than they have words, "
+        f"against a bound of {DOUBLED_GROUPS}. A doubling is normal; a NEW one usually means "
+        "a word stopped reaching its own branch:\n"
+        + "\n".join(f"  {stem}: {dup}" for stem, dup in sorted(doubled.items())[:20])
     )
