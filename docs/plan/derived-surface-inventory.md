@@ -75,17 +75,57 @@ reading would have caught.
 **That is the shape every other layer should take.** A clause that re-derives cannot go stale;
 a clause that compares against a committed figure goes stale with the figure.
 
-## The 25 `survey/` tables
+## The 28 "live dead imports" were my instrument, not the tree
+
+**CORRECTION, 2026-11-21.** I reported 28 dead imports across the thirteen restatements and
+then 33. **The real figure is 0.** Measured both ways against the same module file:
+
+    plain interpreter          adcp.types.brand.ClaimEntry -> True
+    inside a tests_emit run    adcp.types.brand.ClaimEntry -> False
+
+`adcp.types.brand` is a lazy PEP 562 module. Its `__getattr__` raises under the
+`tests_emit` session and `hasattr` swallows the exception, so an in-session reading reports a
+name dead that a consumer resolves without trouble. Same for `content_standards.AssetAccess`
+and `core.AppliesTo`.
+
+So the four-answer split across the 28 is empty and **the emitter-defect count is 0**: there
+was nothing to classify. The clause now asks a clean subprocess and passes.
+
+Two things this cost, recorded so the next reader does not repeat them. The probe has to be
+written to a FILE -- the thirteen restatements import thousands of names and `python -c`
+overflows with `Argument list too long`. And the first probe used
+`__import__(module, fromlist=[name])`, which succeeds when the attribute is missing and
+returns the package, so the `hasattr` after it asked the wrong object. Three readings, three
+different answers, and only the subprocess one is about the tree.
+
+## The 25 `survey/` tables -- UNCOVERED BY DESIGN
 
 Lags from 2 to 41. `adapter-surface-9.6.1.tsv` is clause 1–4's subject and is at lag 2. The
 other 24 — `alias-surface-9.6.1.tsv` at 41, `judgment-9.6.1.tsv` at 41,
-`name-table-9.6.1.json`, `name-decisions-9.6.1.json` and the rest — have **no clause**, and
-`survey/` is another lane's, so a clause here would report work this lane cannot do. They are
-listed so the count is honest, not because a bound belongs on them today.
+`name-table-9.6.1.json`, `name-decisions-9.6.1.json` and the rest — are **UNCOVERED BY
+DESIGN** and should not be counted as a gap.
+
+The reason is not cost, it is ownership: `survey/` belongs to another lane, so a bound here
+would redden on work this lane cannot move, and a gate that names unavailable work gets
+ignored — which costs more than the coverage is worth. If `survey/` wants them gated, the
+clause belongs in that lane beside the instruments that write them.
+
+## `src/adcp/reporting/ledger/store.py`
+
+It restates public names in SQL column and row-shape declarations for the reporting ledger —
+a persistence schema, not a name list. A clause could reach it the same way clause 7 reaches
+the thirteen, by resolving each name it states. It is not worth one: the names it carries are
+reporting row types that the ledger's own migration tests already exercise, and a dead name
+there fails those loudly rather than silently. Named here so it is not mistaken for an
+oversight, and left.
 
 ## What the answer is
 
-**Sixty-six derived artefacts; clauses reach eight of them.** 13 generated + 2 fixtures + 26
+**Sixty-six derived artefacts; clauses reach nine of them, and 25 are uncovered by design.**
+Clause 7 covers the thirteen restatements with one assertion, which is the answer to "do not
+write fifty-eight clauses": cover by PRODUCTION METHOD, not by file.
+
+ 13 generated + 2 fixtures + 26
 facade/surface + 25 survey tables. Covered: the facade tree by re-derivation, the two
 fixtures, `_adapter.py` and `_generated.py` as inputs, `compat.py` and the adapter table.
 
