@@ -48,6 +48,29 @@ from adcp.types._scalar import as_json_schema_integer
 from adcp.types._wire import WireEmail as WireEmail
 from adcp.types._wire import wire_text as wire_text
 
+#: **WHAT THIS MODULE PUBLISHES, AS A LITERAL** -- ``codegen/facade.producers`` enumerates a
+#: publisher by this declaration and nothing else, so a module that binds public names and
+#: states no ``__all__`` is advertised by no one.  ``_restored.py`` derived this list at
+#: RUNTIME until 2026-11-22; with that module deleted the derivation had to become a
+#: declaration, which is the owner's own "generate, don't derive" one level down.
+__all__ = [
+    "AdCPBaseModel",
+    "AdCPRootModel",
+    "AdcpRequest",
+    "AdcpResponse",
+    "GeoPlaceSystemKey",
+    "MessageFormatter",
+    "NoExplicitNull",
+    "RegistryBaseModel",
+    "SchemaInt",
+    "WireEmail",
+    "WireUrl",
+    "defer_model_rebuild",
+    "inherit_field",
+    "is_no_explicit_null",
+    "wire_text",
+]
+
 if TYPE_CHECKING:
     import uuid as _uuid
     from typing import TypeAlias

@@ -237,6 +237,47 @@ def producers(package: Path) -> list[tuple[str, int]]:
     return found
 
 
+def silent_publishers(package: Path) -> dict[str, int]:
+    """Root modules that BIND public names and state no ``__all__``: the next ``compat.py``.
+
+    **THE ENUMERATION RULE DOES NOT WIDEN; THIS IS THE GATE THAT MAKES IT SAFE** (the owner,
+    2026-11-22: *"say whether the enumeration rule itself needs widening rather than a
+    module added -- a rule that misses a producer will miss the next one too"*).
+
+    A literal ``__all__`` is a DECLARATION of what a module publishes, and that is the right
+    thing to key on: deriving the list from whatever a module happens to bind would advertise
+    every helper, every imported symbol and every private-by-convention name the moment
+    someone added one -- ``constraints.py`` alone binds 238 and ``_base.py`` 57, and none of
+    those was ever on the flat surface.  So the rule stays, and what was missing is that
+    seven publishers had no declaration: ``_restored.py`` derived their words at RUNTIME and
+    went with the delete, which is what took ``coerce_legacy_asset``,
+    ``GeoPlaceSystemKey`` and ``AdcpRequest`` off the surface.
+
+    This function is why the next one is caught instead of found. It names a module that
+    publishes and does not declare; the repair is to add the declaration to THAT module, not
+    to add a path here. It is reported by every run that writes the facade.
+    """
+    declared = {relative for relative, _ in producers(package)}
+    silent: dict[str, int] = {}
+    for path in sorted(package.glob("*.py")):
+        relative = path.relative_to(package).as_posix()
+        if relative in declared or relative in EXCLUDED:
+            continue
+        tree = ast.parse(path.read_text())
+        words = set()
+        for node in tree.body:
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                words.add(node.name)
+            elif isinstance(node, ast.Assign):
+                words |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                words.add(node.target.id)
+        public = {w for w in words if not w.startswith("_")}
+        if public:
+            silent[relative] = len(public)
+    return silent
+
+
 def published(package: Path) -> list[str]:
     """Every producer's own list, concatenated.  Nothing imported, nothing derived.
 

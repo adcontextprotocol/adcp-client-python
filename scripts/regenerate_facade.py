@@ -40,6 +40,8 @@ def main() -> int:
         f"{len(routing.owned)} owning modules, {len(routing.names_a_module)} naming a "
         f"module of ours, {len(routing.spelled)} spelled otherwise there"
     )
+    for relative, count in facade.silent_publishers(PACKAGE).items():
+        print(f"facade: {relative} binds {count} public name(s) and states no __all__")
     for word, why in routing.refused.items():
         print(f"facade: no owning module for {word}: {why}")
     return 0
