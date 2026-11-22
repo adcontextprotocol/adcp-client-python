@@ -45,10 +45,13 @@ from adcp.types.core import PublisherPropertySelectorByTag as PublisherPropertyS
 from adcp.types.creative import ListCreativesResponse as ListCreativesResponse
 from adcp.types.creative import PreviewCreativeBatchResponse as PreviewCreativeResponse2
 from adcp.types.creative import PreviewCreativeSingleResponse as PreviewCreativeResponse1
+from adcp.types.creative import SyncCreativesError as SyncCreativesResponse2
 from adcp.types.creative import SyncCreativesResponseSubmitted as SyncCreativesResponse3
 from adcp.types.creative import SyncCreativesSuccess as SyncCreativesResponse1
+from adcp.types.media_buy import BuildCreativeError as BuildCreativeResponse2
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as BuildCreativeResponse6
 from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse2
 from adcp.types.media_buy import CreateMediaBuySuccess as CreateMediaBuyResponse1
 from adcp.types.media_buy import GetMediaBuyDeliveryResponse as GetMediaBuyDeliveryResponse
 from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
@@ -57,6 +60,7 @@ from adcp.types.media_buy import ProvidePerformanceFeedbackError as ProvidePerfo
 from adcp.types.media_buy import ProvidePerformanceFeedbackSuccess as ProvidePerformanceFeedbackResponse1
 from adcp.types.media_buy import SyncAudiencesSubmitted as SyncAudiencesResponse3
 from adcp.types.media_buy import SyncCatalogsResponseSubmitted as SyncCatalogsResponse3
+from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuySuccess as UpdateMediaBuyResponse1
 from adcp.types.signals import ActivateSignalError as ActivateSignalResponse2
 from adcp.types.signals import ActivateSignalSuccess as ActivateSignalResponse1
@@ -66,8 +70,10 @@ __all__ = [
     "ActivateSignalResponse1",
     "ActivateSignalResponse2",
     "BuildCreativeResponse1",
+    "BuildCreativeResponse2",
     "BuildCreativeResponse6",
     "CreateMediaBuyResponse1",
+    "CreateMediaBuyResponse2",
     "CreativeManifest",
     "Deployment1",
     "Deployment2",
@@ -87,8 +93,10 @@ __all__ = [
     "SyncAudiencesResponse3",
     "SyncCatalogsResponse3",
     "SyncCreativesResponse1",
+    "SyncCreativesResponse2",
     "SyncCreativesResponse3",
     "UpdateMediaBuyResponse1",
+    "UpdateMediaBuyResponse2",
 ]
 
 
@@ -98,10 +106,6 @@ __all__ = [
 #: no subject and says WHY, rather than resolving to something that silently is not what the
 #: caller asked for.
 __adcp_refused__ = {
-    "BuildCreativeResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.build_creative_response.BuildCreativeResponse2, which is BOUND-WITHOUT-A-KEY",
-    "CreateMediaBuyResponse2": "UPSTREAM-AMBIGUOUS: upstream declares it at adcp.types.domains.media_buy.create_media_buy_response.CreateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
-    "SyncCreativesResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.creative.sync_creatives_response.SyncCreativesResponse2, which is BOUND-WITHOUT-A-KEY",
-    "UpdateMediaBuyResponse2": "UPSTREAM-AMBIGUOUS: upstream declares it at adcp.types.domains.media_buy.update_media_buy_response.UpdateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
 }
 
 #: **THE MODULE UPSTREAM PUBLISHES AS A NAMESPACE IS SERVED BY OURS**, or `None` where

@@ -268,6 +268,8 @@ from adcp.types.creative import PreviewRenderHtml as HtmlPreviewRender
 from adcp.types.creative import PreviewRenderHtml as PreviewRender2
 from adcp.types.creative import PreviewRenderUrl as PreviewRender1
 from adcp.types.creative import PreviewRenderUrl as UrlPreviewRender
+from adcp.types.creative import SyncCreativesError as SyncCreativesErrorResponse
+from adcp.types.creative import SyncCreativesError as SyncCreativesResponse2
 from adcp.types.creative import SyncCreativesResponseSubmitted as SyncCreativesResponse3
 from adcp.types.creative import SyncCreativesResponseSubmitted as SyncCreativesSubmittedResponse
 from adcp.types.creative import SyncCreativesSuccess as SyncCreativesResponse1
@@ -295,12 +297,16 @@ from adcp.types.formats import CanonicalFormatSponsoredPlacementRetailMediaCatal
 from adcp.types.formats import CanonicalFormatVASTVideo as CanonicalFormatVastVideo
 from adcp.types.media_buy import BudgetChangeConstraints as BudgetChangeConstraints
 from adcp.types.media_buy import BudgetChangeConstraints as MediaBuyChangeTermConstraints1
+from adcp.types.media_buy import BuildCreativeError as BuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeErrorResponse
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeResponse2
 from adcp.types.media_buy import BuildCreativeEstimate as BuildCreativeResponse5
 from adcp.types.media_buy import BuildCreativeEstimate as LegacyBuildCreativeResponse5
 from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeRequest as BuildCreativeRequest
 from adcp.types.media_buy import BuildCreativeRequest as LegacyBuildCreativeRequest
+from adcp.types.media_buy import BuildCreativeResponse as LegacyBuildCreativeResponse
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as BuildCreativeResponse6
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeResponse6
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeSubmittedResponse
@@ -310,6 +316,8 @@ from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSucc
 from adcp.types.media_buy import BuildCreativeVariantSuccess as BuildCreativeResponse4
 from adcp.types.media_buy import BuildCreativeVariantSuccess as LegacyBuildCreativeResponse4
 from adcp.types.media_buy import BuildCreativeVariantSuccessCreativesItem as BuildCreativeCreative
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyErrorResponse
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse2
 from adcp.types.media_buy import CreateMediaBuyRequest as CreateMediaBuyRequest
 from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as CreateMediaBuyResponse3
 from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as CreateMediaBuySubmittedResponse
@@ -345,6 +353,8 @@ from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePer
 from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackRequest
 from adcp.types.media_buy import ProvidePerformanceFeedbackSuccess as ProvidePerformanceFeedbackResponse1
 from adcp.types.media_buy import ProvidePerformanceFeedbackSuccess as ProvidePerformanceFeedbackSuccessResponse
+from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesErrorResponse
+from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesResponse2
 from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as Audience
 from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as SyncAudiencesAudience
 from adcp.types.media_buy import SyncAudiencesSubmitted as SyncAudiencesResponse3
@@ -362,6 +372,9 @@ from adcp.types.media_buy import SyncEventSourcesError as SyncEventSourcesRespon
 from adcp.types.media_buy import SyncEventSourcesSuccess as SyncEventSourcesResponse1
 from adcp.types.media_buy import SyncEventSourcesSuccess as SyncEventSourcesSuccessResponse
 from adcp.types.media_buy import SyncEventSourcesSuccessEventSourcesItemSetup as SyncEventSourcesSetup
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyErrorResponse
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyResponse2
+from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyPackagesRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyPropertiesRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyRequest
@@ -463,6 +476,7 @@ __all__ = [
     "BuildCreativeCreative",
     "BuildCreativeRequest",
     "BuildCreativeResponse1",
+    "BuildCreativeResponse2",
     "BuildCreativeResponse3",
     "BuildCreativeResponse4",
     "BuildCreativeResponse5",
@@ -524,8 +538,10 @@ __all__ = [
     "CreateContentStandardsResponse2",
     "CreateContentStandardsSuccessResponse",
     "CreateMediaBuyAuthentication",
+    "CreateMediaBuyErrorResponse",
     "CreateMediaBuyRequest",
     "CreateMediaBuyResponse1",
+    "CreateMediaBuyResponse2",
     "CreateMediaBuyResponse3",
     "CreateMediaBuySubmittedResponse",
     "CreateMediaBuySuccessResponse",
@@ -600,8 +616,11 @@ __all__ = [
     "InlineAccountReference",
     "IssueState",
     "KeyValueActivationKey",
+    "LegacyBuildCreativeErrorResponse",
     "LegacyBuildCreativeRequest",
+    "LegacyBuildCreativeResponse",
     "LegacyBuildCreativeResponse1",
+    "LegacyBuildCreativeResponse2",
     "LegacyBuildCreativeResponse3",
     "LegacyBuildCreativeResponse4",
     "LegacyBuildCreativeResponse5",
@@ -618,7 +637,9 @@ __all__ = [
     "LegacyPreviewCreativeSingleResponse",
     "LegacyPreviewCreativeVariantResponse",
     "LegacyProposalTotalBudgetGuidance",
+    "LegacyUpdateMediaBuyErrorResponse",
     "LegacyUpdateMediaBuyResponse1",
+    "LegacyUpdateMediaBuyResponse2",
     "LegacyUpdateMediaBuyResponse3",
     "LegacyUpdateMediaBuySubmittedResponse",
     "LegacyUpdateMediaBuySuccessResponse",
@@ -752,7 +773,9 @@ __all__ = [
     "SyncAccountsResponse2",
     "SyncAccountsSuccessResponse",
     "SyncAudiencesAudience",
+    "SyncAudiencesErrorResponse",
     "SyncAudiencesResponse1",
+    "SyncAudiencesResponse2",
     "SyncAudiencesResponse3",
     "SyncAudiencesSubmittedResponse",
     "SyncAudiencesSuccessResponse",
@@ -763,7 +786,9 @@ __all__ = [
     "SyncCatalogsSuccessResponse",
     "SyncCreativeResult",
     "SyncCreativesCreative",
+    "SyncCreativesErrorResponse",
     "SyncCreativesResponse1",
+    "SyncCreativesResponse2",
     "SyncCreativesResponse3",
     "SyncCreativesSubmittedResponse",
     "SyncCreativesSuccessResponse",
@@ -785,6 +810,7 @@ __all__ = [
     "UpdateMediaBuyPropertiesRequest",
     "UpdateMediaBuyRequest",
     "UpdateMediaBuyResponse1",
+    "UpdateMediaBuyResponse2",
     "UpdateMediaBuyResponse3",
     "UrlPreviewRender",
     "V1CanonicalDimensions",
@@ -870,13 +896,10 @@ __adcp_refused__ = {
     "Brand": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandIdentity": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Brand, which is DOCUMENT-WE-DO-NOT-COMPILE",
     "BriefFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('brief')",
-    "BuildCreativeResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "CanonicalCompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "CanonicalFormatBase": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CanonicalFormatBase, which is BOUND-WITHOUT-A-KEY",
     "CatalogFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('catalog')",
     "CompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "CreateMediaBuyErrorResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.domains.media_buy.create_media_buy_response.CreateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
-    "CreateMediaBuyResponse2": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.domains.media_buy.create_media_buy_response.CreateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
     "CreditLimit": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "CssFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('css')",
     "CssFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('css', group=True)",
@@ -909,11 +932,6 @@ __adcp_refused__ = {
     "InlineVastAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.assets.asset_union.VastAsset2, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "JavascriptFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('javascript')",
     "JavascriptFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('javascript', group=True)",
-    "LegacyBuildCreativeErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.build_creative_response.BuildCreativeResponse2, which is BOUND-WITHOUT-A-KEY",
-    "LegacyBuildCreativeResponse": "NO-DOCUMENT-NO-SUBJECT: their root family does not join ours arm for arm: BuildCreativeResponse2's field set matches 2 of our branches exactly and what it pins does not identify one of them either",
-    "LegacyBuildCreativeResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.build_creative_response.BuildCreativeResponse2, which is BOUND-WITHOUT-A-KEY",
-    "LegacyUpdateMediaBuyErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('UpdateMediaBuyResponse2', 'UpdateMediaBuyResponse')",
-    "LegacyUpdateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "MarkdownFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('markdown')",
     "MarkdownFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('markdown', group=True)",
     "PropertyIdentifier": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.property.Identifier, which is DOCUMENT-NO-WORD-NO-IDENTITY",
@@ -925,12 +943,8 @@ __adcp_refused__ = {
     "SignalCoverageRange": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.signals.get_signals_response.Range, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SyncAccountsCreditLimit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.CreditLimit, which is BOUND-WITHOUT-A-KEY",
     "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "SyncAudiencesErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncAudiencesResponse2', 'SyncAudiencesResponse')",
-    "SyncAudiencesResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncAudiencesResponse2', 'SyncAudiencesResponse')",
     "SyncCatalogsErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncCatalogsResponse2', 'SyncCatalogsResponse')",
     "SyncCatalogsResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncCatalogsResponse2', 'SyncCatalogsResponse')",
-    "SyncCreativesErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncCreativesResponse2', 'SyncCreativesResponse')",
-    "SyncCreativesResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncCreativesResponse2', 'SyncCreativesResponse')",
     "TextFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('text')",
     "TextFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('text', group=True)",
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
@@ -938,7 +952,6 @@ __adcp_refused__ = {
     "UnknownFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.UnknownFormatAsset, which is BOUND-WITHOUT-A-KEY",
     "UnknownGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.UnknownGroupAsset, which is BOUND-WITHOUT-A-KEY",
     "UpdateMediaBuyErrorResponse": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: _generated_alias('UpdateMediaBuyResponse2', 'UpdateMediaBuyResponse')",
-    "UpdateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('UpdateMediaBuyResponse2', 'UpdateMediaBuyResponse')",
     "UpdateMediaBuySubmittedResponse": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: _generated_alias('UpdateMediaBuyResponse3', 'UpdateMediaBuyResponse')",
     "UpdateMediaBuySuccessResponse": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: _generated_alias('UpdateMediaBuyResponse1', 'UpdateMediaBuyResponse')",
     "UrlDaastAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.assets.asset_union.DaastAsset1, which is DOCUMENT-NO-WORD-NO-IDENTITY",

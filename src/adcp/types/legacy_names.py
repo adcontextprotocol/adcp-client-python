@@ -3275,6 +3275,7 @@ from adcp.types.aliases import CalibrateContentErrorResponse as CalibrateContent
 from adcp.types.aliases import CalibrateContentSuccessResponse as CalibrateContentSuccessResponse
 from adcp.types.aliases import CreateContentStandardsErrorResponse as CreateContentStandardsErrorResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types.aliases import CreateContentStandardsSuccessResponse as CreateContentStandardsSuccessResponse  # noqa: E501 -- upstream published this spelling
+from adcp.types.aliases import CreateMediaBuyErrorResponse as CreateMediaBuyErrorResponse
 from adcp.types.aliases import CreateMediaBuySuccessResponse as CreateMediaBuySuccessResponse
 from adcp.types.aliases import GetAccountFinancialsErrorResponse as GetAccountFinancialsErrorResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types.aliases import GetAccountFinancialsSuccessResponse as GetAccountFinancialsSuccessResponse  # noqa: E501 -- upstream published this spelling
@@ -3317,10 +3318,12 @@ from adcp.types.aliases import SiSendActionResponseRequest as SiSendActionRespon
 from adcp.types.aliases import SiSendTextMessageRequest as SiSendTextMessageRequest
 from adcp.types.aliases import SyncAccountsErrorResponse as SyncAccountsErrorResponse
 from adcp.types.aliases import SyncAccountsSuccessResponse as SyncAccountsSuccessResponse
+from adcp.types.aliases import SyncAudiencesErrorResponse as SyncAudiencesErrorResponse
 from adcp.types.aliases import SyncAudiencesSubmittedResponse as SyncAudiencesSubmittedResponse
 from adcp.types.aliases import SyncAudiencesSuccessResponse as SyncAudiencesSuccessResponse
 from adcp.types.aliases import SyncCatalogsSubmittedResponse as SyncCatalogsSubmittedResponse
 from adcp.types.aliases import SyncCatalogsSuccessResponse as SyncCatalogsSuccessResponse
+from adcp.types.aliases import SyncCreativesErrorResponse as SyncCreativesErrorResponse
 from adcp.types.aliases import SyncCreativesSubmittedResponse as SyncCreativesSubmittedResponse
 from adcp.types.aliases import SyncCreativesSuccessResponse as SyncCreativesSuccessResponse
 from adcp.types.aliases import SyncEventSourcesErrorResponse as SyncEventSourcesErrorResponse
@@ -4252,6 +4255,7 @@ __all__ = [
     "CreateContentStandardsResponse1",
     "CreateContentStandardsResponse2",
     "CreateContentStandardsSuccessResponse",
+    "CreateMediaBuyErrorResponse",
     "CreateMediaBuyRequest",
     "CreateMediaBuyResponse",
     "CreateMediaBuyResponse1",
@@ -5773,6 +5777,7 @@ __all__ = [
     "SyncAccountsSuccessResponse",
     "SyncAgentNotificationConfigsRequest",
     "SyncAgentNotificationConfigsResponse",
+    "SyncAudiencesErrorResponse",
     "SyncAudiencesRequest",
     "SyncAudiencesResponse",
     "SyncAudiencesResponse1",
@@ -5787,6 +5792,7 @@ __all__ = [
     "SyncCatalogsResponse3",
     "SyncCatalogsSubmittedResponse",
     "SyncCatalogsSuccessResponse",
+    "SyncCreativesErrorResponse",
     "SyncCreativesRequest",
     "SyncCreativesResponse",
     "SyncCreativesResponse1",

@@ -73,12 +73,17 @@ from adcp.types.creative import PreviewCreativeVariantResponse as LegacyPreviewC
 from adcp.types.creative import PreviewCreativeVariantResponse as PreviewCreativeResponse3
 from adcp.types.creative import SyncCreativesRequest as LegacySyncCreativesRequest
 from adcp.types.creative import SyncCreativesRequest as SyncCreativesRequest
+from adcp.types.creative import SyncCreativesResponse as LegacySyncCreativesResponse
+from adcp.types.media_buy import BuildCreativeError as BuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeErrorResponse
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeResponse2
 from adcp.types.media_buy import BuildCreativeEstimate as BuildCreativeResponse5
 from adcp.types.media_buy import BuildCreativeEstimate as LegacyBuildCreativeResponse5
 from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeRequest as BuildCreativeRequest
 from adcp.types.media_buy import BuildCreativeRequest as LegacyBuildCreativeRequest
+from adcp.types.media_buy import BuildCreativeResponse as LegacyBuildCreativeResponse
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as BuildCreativeResponse6
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeResponse6
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeSubmittedResponse
@@ -87,8 +92,12 @@ from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeResp
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSuccessResponse
 from adcp.types.media_buy import BuildCreativeVariantSuccess as BuildCreativeResponse4
 from adcp.types.media_buy import BuildCreativeVariantSuccess as LegacyBuildCreativeResponse4
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse2
+from adcp.types.media_buy import CreateMediaBuyError as LegacyCreateMediaBuyErrorResponse
+from adcp.types.media_buy import CreateMediaBuyError as LegacyCreateMediaBuyResponse2
 from adcp.types.media_buy import CreateMediaBuyRequest as CreateMediaBuyRequest
 from adcp.types.media_buy import CreateMediaBuyRequest as LegacyCreateMediaBuyRequest
+from adcp.types.media_buy import CreateMediaBuyResponse as LegacyCreateMediaBuyResponse
 from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as CreateMediaBuyResponse3
 from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as LegacyCreateMediaBuyResponse3
 from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as LegacyCreateMediaBuySubmittedResponse
@@ -111,8 +120,12 @@ from adcp.types.media_buy import PackageRequest as LegacyPackageRequest
 from adcp.types.media_buy import PackageRequest as PackageRequest
 from adcp.types.media_buy import PackageUpdate as LegacyPackageUpdate
 from adcp.types.media_buy import PackageUpdate as PackageUpdate
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyErrorResponse
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyResponse2
+from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuyRequest as LegacyUpdateMediaBuyRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyRequest
+from adcp.types.media_buy import UpdateMediaBuyResponse as LegacyUpdateMediaBuyResponse
 from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as LegacyUpdateMediaBuyResponse3
 from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as LegacyUpdateMediaBuySubmittedResponse
 from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as UpdateMediaBuyResponse3
@@ -123,12 +136,14 @@ from adcp.types.media_buy import UpdateMediaBuySuccess as UpdateMediaBuyResponse
 __all__ = [
     "BuildCreativeRequest",
     "BuildCreativeResponse1",
+    "BuildCreativeResponse2",
     "BuildCreativeResponse3",
     "BuildCreativeResponse4",
     "BuildCreativeResponse5",
     "BuildCreativeResponse6",
     "CreateMediaBuyRequest",
     "CreateMediaBuyResponse1",
+    "CreateMediaBuyResponse2",
     "CreateMediaBuyResponse3",
     "CreativeAsset",
     "CreativeFilters",
@@ -138,16 +153,22 @@ __all__ = [
     "GetMediaBuysResponse",
     "GetProductsRequest",
     "GetProductsResponse",
+    "LegacyBuildCreativeErrorResponse",
     "LegacyBuildCreativeRequest",
+    "LegacyBuildCreativeResponse",
     "LegacyBuildCreativeResponse1",
+    "LegacyBuildCreativeResponse2",
     "LegacyBuildCreativeResponse3",
     "LegacyBuildCreativeResponse4",
     "LegacyBuildCreativeResponse5",
     "LegacyBuildCreativeResponse6",
     "LegacyBuildCreativeSubmittedResponse",
     "LegacyBuildCreativeSuccessResponse",
+    "LegacyCreateMediaBuyErrorResponse",
     "LegacyCreateMediaBuyRequest",
+    "LegacyCreateMediaBuyResponse",
     "LegacyCreateMediaBuyResponse1",
+    "LegacyCreateMediaBuyResponse2",
     "LegacyCreateMediaBuyResponse3",
     "LegacyCreateMediaBuySubmittedResponse",
     "LegacyCreateMediaBuySuccessResponse",
@@ -181,8 +202,12 @@ __all__ = [
     "LegacyProduct",
     "LegacyProductFilters",
     "LegacySyncCreativesRequest",
+    "LegacySyncCreativesResponse",
+    "LegacyUpdateMediaBuyErrorResponse",
     "LegacyUpdateMediaBuyRequest",
+    "LegacyUpdateMediaBuyResponse",
     "LegacyUpdateMediaBuyResponse1",
+    "LegacyUpdateMediaBuyResponse2",
     "LegacyUpdateMediaBuyResponse3",
     "LegacyUpdateMediaBuySubmittedResponse",
     "LegacyUpdateMediaBuySuccessResponse",
@@ -204,6 +229,7 @@ __all__ = [
     "SyncCreativesRequest",
     "UpdateMediaBuyRequest",
     "UpdateMediaBuyResponse1",
+    "UpdateMediaBuyResponse2",
     "UpdateMediaBuyResponse3",
 ]
 
@@ -214,22 +240,9 @@ __all__ = [
 #: no subject and says WHY, rather than resolving to something that silently is not what the
 #: caller asked for.
 __adcp_refused__ = {
-    "BuildCreativeResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "CreateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "Format": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "LegacyBuildCreativeErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.build_creative_response.BuildCreativeResponse2, which is BOUND-WITHOUT-A-KEY",
-    "LegacyBuildCreativeResponse": "NO-DOCUMENT-NO-SUBJECT: their root family does not join ours arm for arm: BuildCreativeResponse2's field set matches 2 of our branches exactly and what it pins does not identify one of them either",
-    "LegacyBuildCreativeResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.build_creative_response.BuildCreativeResponse2, which is BOUND-WITHOUT-A-KEY",
-    "LegacyCreateMediaBuyErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.create_media_buy_response.CreateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
-    "LegacyCreateMediaBuyResponse": "NO-DOCUMENT-NO-SUBJECT: their root family does not join ours arm for arm: CreateMediaBuyResponse2's field set matches 2 of our branches exactly and what it pins does not identify one of them either",
-    "LegacyCreateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.create_media_buy_response.CreateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
     "LegacyFormat": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Format, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "LegacyProductFormatDeclaration": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'format_kind': the bare union under it admits a different set",
-    "LegacySyncCreativesResponse": "NO-DOCUMENT-NO-SUBJECT: their root family does not join ours arm for arm: SyncCreativesResponse2's field set matches 2 of our branches exactly and what it pins does not identify one of them either",
-    "LegacyUpdateMediaBuyErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "LegacyUpdateMediaBuyResponse": "NO-DOCUMENT-NO-SUBJECT: their root family does not join ours arm for arm: UpdateMediaBuyResponse2's field set matches 2 of our branches exactly and what it pins does not identify one of them either",
-    "LegacyUpdateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.update_media_buy_response.UpdateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
-    "UpdateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "coerce_legacy_asset": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types._legacy_assets.coerce_legacy_asset, which is BOUND-WITHOUT-A-KEY",
     "coerce_legacy_assets": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types._legacy_assets.coerce_legacy_assets, which is BOUND-WITHOUT-A-KEY",
     "infer_asset_type": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types._legacy_assets.infer_asset_type, which is BOUND-WITHOUT-A-KEY",

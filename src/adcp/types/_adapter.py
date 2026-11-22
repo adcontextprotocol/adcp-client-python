@@ -35,12 +35,121 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
+from adcp.core import AgentConfig as AgentConfig
+from adcp.core import Member as Member
+from adcp.core import Policy as Policy
+from adcp.core import PolicyExemplar as PolicyExemplar
+from adcp.core import PolicyExemplars as PolicyExemplars
+from adcp.core import PolicyHistory as PolicyHistory
+from adcp.core import PolicyRevision as PolicyRevision
+from adcp.core import PolicySummary as PolicySummary
+from adcp.core import Protocol as Protocol
+from adcp.core import ResolvedBrand as ResolvedBrand
+from adcp.core import ResolvedProperty as ResolvedProperty
+from adcp.core import TaskResult as TaskResult
+from adcp.core import WebhookMetadata as WebhookMetadata
+from adcp.types._schemas.adagents import AdCPAgentsAuthorizationAuthoritativeLocation as AuthorizedAgents2
+from adcp.types._schemas.adagents import AdCPAgentsAuthorizationAuthoritativeLocation as AuthorizedAgents3
+from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistry as AuthorizedAgents5
+from adcp.types._schemas.brand.get_brand_identity_response import AssetsItem as Asset
+from adcp.types._schemas.brand.get_brand_identity_response import Fonts as Fonts
 from adcp.types._schemas.brand.verify_brand_claims_request import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequest
+from adcp.types._schemas.brand.verify_brand_claims_response import SignedSuccessPayload as VerifyBrandClaimsSignedSuccessPayload
+from adcp.types._schemas.brand.verify_brand_claims_response import VerifyBrandClaimsError as VerifyBrandClaimsErrorResponse
 from adcp.types._schemas.brand.verify_brand_claims_response import VerifyBrandClaimsResponseBulk as VerifyBrandClaimsResponse
+from adcp.types._schemas.core.account import CreditLimit as SyncAccountsCreditLimit
+from adcp.types._schemas.core.account import ObjUrlMessageExpiresAt as Setup
+from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DaastAsset1
+from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as VastAsset1
+from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DaastAsset2
+from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as VastAsset2
+from adcp.types._schemas.core.datetime_range import DatetimeRange as MeasurementPeriod
+from adcp.types._schemas.core.format import BaseGroupAsset as UnknownGroupAsset
+from adcp.types._schemas.core.format import BaseIndividualAsset as UnknownFormatAsset
+from adcp.types._schemas.core.format import GroupAudioAsset as Assets33
+from adcp.types._schemas.core.format import GroupAudioAsset as AudioFormatGroupAsset
+from adcp.types._schemas.core.format import GroupCssAsset as Assets37
+from adcp.types._schemas.core.format import GroupCssAsset as CssFormatGroupAsset
+from adcp.types._schemas.core.format import GroupDaastAsset as Assets41
+from adcp.types._schemas.core.format import GroupDaastAsset as DaastFormatGroupAsset
+from adcp.types._schemas.core.format import GroupHtmlAsset as Assets36
+from adcp.types._schemas.core.format import GroupHtmlAsset as HtmlFormatGroupAsset
+from adcp.types._schemas.core.format import GroupImageAsset as Assets31
+from adcp.types._schemas.core.format import GroupImageAsset as ImageFormatGroupAsset
+from adcp.types._schemas.core.format import GroupJavaScriptAsset as Assets38
+from adcp.types._schemas.core.format import GroupJavaScriptAsset as JavascriptFormatGroupAsset
+from adcp.types._schemas.core.format import GroupMarkdownAsset as Assets35
+from adcp.types._schemas.core.format import GroupMarkdownAsset as MarkdownFormatGroupAsset
+from adcp.types._schemas.core.format import GroupTextAsset as Assets34
+from adcp.types._schemas.core.format import GroupTextAsset as TextFormatGroupAsset
+from adcp.types._schemas.core.format import GroupUrlAsset as Assets42
+from adcp.types._schemas.core.format import GroupUrlAsset as UrlFormatGroupAsset
+from adcp.types._schemas.core.format import GroupVastAsset as Assets40
+from adcp.types._schemas.core.format import GroupVastAsset as VastFormatGroupAsset
+from adcp.types._schemas.core.format import GroupVideoAsset as Assets32
+from adcp.types._schemas.core.format import GroupVideoAsset as VideoFormatGroupAsset
+from adcp.types._schemas.core.format import GroupWebhookAsset as Assets43
+from adcp.types._schemas.core.format import GroupWebhookAsset as WebhookFormatGroupAsset
+from adcp.types._schemas.core.format import IndividualAudioAsset as Assets10
+from adcp.types._schemas.core.format import IndividualAudioAsset as AudioFormatAsset
+from adcp.types._schemas.core.format import IndividualBriefAsset as Assets21
+from adcp.types._schemas.core.format import IndividualBriefAsset as BriefFormatAsset
+from adcp.types._schemas.core.format import IndividualCatalogAsset as Assets22
+from adcp.types._schemas.core.format import IndividualCatalogAsset as CatalogFormatAsset
+from adcp.types._schemas.core.format import IndividualCssAsset as Assets14
+from adcp.types._schemas.core.format import IndividualCssAsset as CssFormatAsset
+from adcp.types._schemas.core.format import IndividualDaastAsset as Assets18
+from adcp.types._schemas.core.format import IndividualDaastAsset as DaastFormatAsset
+from adcp.types._schemas.core.format import IndividualHtmlAsset as Assets13
+from adcp.types._schemas.core.format import IndividualHtmlAsset as HtmlFormatAsset
+from adcp.types._schemas.core.format import IndividualImageAsset as Assets
+from adcp.types._schemas.core.format import IndividualImageAsset as ImageFormatAsset
+from adcp.types._schemas.core.format import IndividualJavaScriptAsset as Assets15
+from adcp.types._schemas.core.format import IndividualJavaScriptAsset as JavascriptFormatAsset
+from adcp.types._schemas.core.format import IndividualMarkdownAsset as Assets12
+from adcp.types._schemas.core.format import IndividualMarkdownAsset as MarkdownFormatAsset
+from adcp.types._schemas.core.format import IndividualTextAsset as Assets11
+from adcp.types._schemas.core.format import IndividualTextAsset as TextFormatAsset
+from adcp.types._schemas.core.format import IndividualUrlAsset as Assets19
+from adcp.types._schemas.core.format import IndividualUrlAsset as UrlFormatAsset
+from adcp.types._schemas.core.format import IndividualVastAsset as Assets17
+from adcp.types._schemas.core.format import IndividualVastAsset as VastFormatAsset
+from adcp.types._schemas.core.format import IndividualVideoAsset as Assets9
+from adcp.types._schemas.core.format import IndividualVideoAsset as VideoFormatAsset
+from adcp.types._schemas.core.format import IndividualWebhookAsset as Assets20
+from adcp.types._schemas.core.format import IndividualWebhookAsset as WebhookFormatAsset
+from adcp.types._schemas.core.format import LegacyFormat as LegacyFormat
+from adcp.types._schemas.core.format import RepeatableGroupAsset as Assets29
+from adcp.types._schemas.core.format import RepeatableGroupAsset as Assets94
+from adcp.types._schemas.core.format import RepeatableGroupAsset as RepeatableAssetGroup
+from adcp.types._schemas.core.product import ProductCard as ProductCard
+from adcp.types._schemas.core.product_format_declaration import DisplayTagFormatDeclaration as AuthorizedAgents6
+from adcp.types._schemas.core.product_format_declaration import HTML5FormatDeclaration as AuthorizedAgents4
+from adcp.types._schemas.core.product_format_declaration import ImageFormatDeclaration as AuthorizedAgents1
+from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as Format
 from adcp.types._schemas.formats.canonical._base import CanonicalFormatBase as CanonicalFormatBase
+from adcp.types._schemas.formats.canonical._base import CompositionModel as CompositionModel
+from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponseSubmitted as CreateMediaBuySubmittedResponse
+from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuyResponse1
+from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuySuccessResponse
+from adcp.types._schemas.media_buy.get_media_buy_delivery_response import MediaBuyDeliveriesItemByPackageItem as ByPackageItem
+from adcp.types._schemas.media_buy.get_products_async_response_input_required import GetProductsInputRequired as GetProductsInputRequiredResponse
+from adcp.types._schemas.media_buy.get_products_async_response_submitted import GetProductsSubmitted as GetProductsSubmittedResponse
+from adcp.types._schemas.media_buy.get_products_async_response_working import GetProductsWorking as GetProductsWorkingResponse
+from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemProduct as RefinementApplied2
+from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemProposal as RefinementApplied3
+from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemRequest as RefinementApplied1
 from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductDiscoveryProductId
 from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductId
 from adcp.types._schemas.media_buy.product_purchase import ProductId as RequestProposalsProductId
+from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsError as SyncCatalogsResponse2
+from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyError as UpdateMediaBuyErrorResponse
+from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponseSubmitted as UpdateMediaBuyResponse3
+from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponseSubmitted as UpdateMediaBuySubmittedResponse
+from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuySuccess as UpdateMediaBuyResponse1
+from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuySuccess as UpdateMediaBuySuccessResponse
+from adcp.types._schemas.signals.get_signals_async_response_submitted import GetSignalsSubmitted as GetSignalsSubmittedResponse
+from adcp.types._schemas.signals.get_signals_async_response_working import GetSignalsWorking as GetSignalsWorkingResponse
 from adcp.types.a2ui import A2UIComponent as A2UiComponent
 from adcp.types.a2ui import A2UISurface as A2UiSurface
 from adcp.types.account import GetAccountFinancialsError as GetAccountFinancialsErrorResponse
@@ -547,6 +656,8 @@ from adcp.types.creative import PreviewRenderHtml as HtmlPreviewRender
 from adcp.types.creative import PreviewRenderHtml as PreviewRender2
 from adcp.types.creative import PreviewRenderUrl as PreviewRender1
 from adcp.types.creative import PreviewRenderUrl as UrlPreviewRender
+from adcp.types.creative import SyncCreativesError as SyncCreativesErrorResponse
+from adcp.types.creative import SyncCreativesError as SyncCreativesResponse2
 from adcp.types.creative import SyncCreativesRequest as LegacySyncCreativesRequest
 from adcp.types.creative import SyncCreativesRequest as SyncCreativesRequest
 from adcp.types.creative import SyncCreativesResponse as SyncCreativesResponse
@@ -706,12 +817,16 @@ from adcp.types.media_buy import AcceptancePolicyRequirement as AcceptancePolicy
 from adcp.types.media_buy import AcceptancePolicyRule as AcceptancePolicyRule
 from adcp.types.media_buy import BudgetChangeConstraints as BudgetChangeConstraints
 from adcp.types.media_buy import BudgetChangeConstraints as MediaBuyChangeTermConstraints1
+from adcp.types.media_buy import BuildCreativeError as BuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeErrorResponse
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeResponse2
 from adcp.types.media_buy import BuildCreativeEstimate as BuildCreativeResponse5
 from adcp.types.media_buy import BuildCreativeEstimate as LegacyBuildCreativeResponse5
 from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeRequest as BuildCreativeRequest
 from adcp.types.media_buy import BuildCreativeRequest as LegacyBuildCreativeRequest
+from adcp.types.media_buy import BuildCreativeResponse as LegacyBuildCreativeResponse
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as BuildCreativeResponse6
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeResponse6
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeSubmittedResponse
@@ -726,6 +841,9 @@ from adcp.types.media_buy import CommercialTerms as CommercialTerms
 from adcp.types.media_buy import CompatibilityPurchaseCoordinatorInput as CompatibilityPurchaseCoordinatorInput
 from adcp.types.media_buy import ControlMediaBuyRequest as ControlMediaBuyRequest
 from adcp.types.media_buy import ControlMediaBuyResponse as ControlMediaBuyResponse
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse2
+from adcp.types.media_buy import CreateMediaBuyError as LegacyCreateMediaBuyErrorResponse
+from adcp.types.media_buy import CreateMediaBuyError as LegacyCreateMediaBuyResponse2
 from adcp.types.media_buy import CreateMediaBuyRequest as CreateMediaBuyRequest
 from adcp.types.media_buy import CreateMediaBuyRequest as LegacyCreateMediaBuyRequest
 from adcp.types.media_buy import CreateMediaBuyResponse as CreateMediaBuyResponse
@@ -807,6 +925,8 @@ from adcp.types.media_buy import RefineProposalsResponse as RefineProposalsRespo
 from adcp.types.media_buy import RegistryAcceptancePolicyProfileReference as RegistryAcceptancePolicyProfileReference
 from adcp.types.media_buy import RequestProposalsRequest as RequestProposalsRequest
 from adcp.types.media_buy import RequestProposalsResponse as RequestProposalsResponse
+from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesErrorResponse
+from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesResponse2
 from adcp.types.media_buy import SyncAudiencesRequest as SyncAudiencesRequest
 from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as Audience
 from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as SyncAudiencesAudience
@@ -836,6 +956,9 @@ from adcp.types.media_buy import SyncReportingReceiptsRequest as SyncReportingRe
 from adcp.types.media_buy import SyncReportingReceiptsResponse as SyncReportingReceiptsResponse
 from adcp.types.media_buy import SyncReportingStatusRequest as SyncReportingStatusRequest
 from adcp.types.media_buy import SyncReportingStatusResponse as SyncReportingStatusResponse
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyErrorResponse
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyResponse2
+from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuyRequest as LegacyUpdateMediaBuyRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyPackagesRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyPropertiesRequest
@@ -861,6 +984,10 @@ from adcp.types.pricing_options import TimeBasedPricingOptionParametersTimeUnit 
 from adcp.types.pricing_options import VCPMPricingOption as VcpmAuctionPricingOption
 from adcp.types.pricing_options import VCPMPricingOption as VcpmFixedRatePricingOption
 from adcp.types.pricing_options import VCPMPricingOption as VcpmPricingOption
+from adcp.types.projections import AccountResponse as AccountResponse
+from adcp.types.projections import BusinessEntityResponse as BusinessEntityResponse
+from adcp.types.projections import project_geo_postal_areas as project_geo_postal_areas
+from adcp.types.projections import to_account_response as to_account_response
 from adcp.types.property import CreatePropertyListRequest as CreatePropertyListRequest
 from adcp.types.property import CreatePropertyListResponse as CreatePropertyListResponse
 from adcp.types.property import DeletePropertyListRequest as DeletePropertyListRequest
@@ -927,6 +1054,9 @@ from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItem
 from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions as V1CanonicalDimensions
 from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV2 as V1CanonicalV2Projection
 from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV2 as V2
+from adcp.types.registry import AuthorizedAgent as AuthorizedAgent
+from adcp.types.registry import BrandSource as BrandSource
+from adcp.types.registry import PropertyIdentifier as PropertyIdentifier
 from adcp.types.signals import ActivateSignalError as ActivateSignalErrorResponse
 from adcp.types.signals import ActivateSignalError as ActivateSignalResponse2
 from adcp.types.signals import ActivateSignalRequest as ActivateSignalRequest
@@ -966,6 +1096,7 @@ from adcp.types.trusted_match import Offer as Offer
 from adcp.types.trusted_match import Offer as TmpOffer
 from adcp.types.trusted_match import OfferPrice as OfferPrice
 from adcp.types.trusted_match import TMPError as TmpError
+from adcp.types.variants import SchemaVariant as SchemaVariant
 
 PrincipalReadResult = _arm0_PrincipalReadResult | _arm1_PrincipalReadResult | _arm2_PrincipalReadResult | _arm3_PrincipalReadResult
 PrincipalSyncResult = _arm0_PrincipalSyncResult | _arm1_PrincipalSyncResult | _arm2_PrincipalSyncResult
@@ -993,6 +1124,7 @@ __all__ = [
     "AccountReference2",
     "AccountReferenceById",
     "AccountReferenceByNaturalKey",
+    "AccountResponse",
     "AccountScope",
     "AccountSetupRequiredDetails",
     "AccountWithAuthorization",
@@ -1020,6 +1152,7 @@ __all__ = [
     "AdcpProtocol",
     "AdcpVersionEnvelope",
     "AdvertiserIndustry",
+    "AgentConfig",
     "AgentDeclarations",
     "AgentDeployment",
     "AgentDestination",
@@ -1032,10 +1165,39 @@ __all__ = [
     "AiTool",
     "Artifact",
     "ArtifactWebhookPayload",
+    "Asset",
     "AssetContentType",
     "AssetSource",
     "AssetType",
     "AssetVariant",
+    "Assets",
+    "Assets10",
+    "Assets11",
+    "Assets12",
+    "Assets13",
+    "Assets14",
+    "Assets15",
+    "Assets17",
+    "Assets18",
+    "Assets19",
+    "Assets20",
+    "Assets21",
+    "Assets22",
+    "Assets29",
+    "Assets31",
+    "Assets32",
+    "Assets33",
+    "Assets34",
+    "Assets35",
+    "Assets36",
+    "Assets37",
+    "Assets38",
+    "Assets40",
+    "Assets41",
+    "Assets42",
+    "Assets43",
+    "Assets9",
+    "Assets94",
     "AssignedPackage",
     "Assignments",
     "Audience",
@@ -1046,10 +1208,19 @@ __all__ = [
     "AudienceTooSmallDetails",
     "AudioAsset",
     "AudioContent",
+    "AudioFormatAsset",
+    "AudioFormatGroupAsset",
     "Authentication",
     "AuthenticationScheme",
     "AuthoritativeParty",
     "AuthorizationRequiredDetails",
+    "AuthorizedAgent",
+    "AuthorizedAgents1",
+    "AuthorizedAgents2",
+    "AuthorizedAgents3",
+    "AuthorizedAgents4",
+    "AuthorizedAgents5",
+    "AuthorizedAgents6",
     "AvailableMetric",
     "AvailablePackage",
     "AvailableReportingFrequency",
@@ -1058,20 +1229,25 @@ __all__ = [
     "BothPreviewRender",
     "Brand",
     "BrandReference",
+    "BrandSource",
     "BriefAsset",
+    "BriefFormatAsset",
     "BudgetChangeConstraints",
     "BudgetTooLowDetails",
     "BuildCreativeCreative",
     "BuildCreativeRequest",
     "BuildCreativeResponse1",
+    "BuildCreativeResponse2",
     "BuildCreativeResponse3",
     "BuildCreativeResponse4",
     "BuildCreativeResponse5",
     "BuildCreativeResponse6",
     "BusinessEntity",
+    "BusinessEntityResponse",
     "BuyProductsRequest",
     "BuyingMode",
     "ByCatalogItemItem",
+    "ByPackageItem",
     "CalibrateContentErrorResponse",
     "CalibrateContentRequest",
     "CalibrateContentResponse",
@@ -1118,6 +1294,7 @@ __all__ = [
     "CatalogFieldBinding",
     "CatalogFieldBinding1",
     "CatalogFieldMapping",
+    "CatalogFormatAsset",
     "CatalogGroupBinding",
     "CatalogItemDeliveryMetrics",
     "CatalogItemStatus",
@@ -1143,6 +1320,7 @@ __all__ = [
     "ComplyTestControllerResponse2",
     "ComplyTestControllerResponse3",
     "ComplyTestControllerResponse4",
+    "CompositionModel",
     "Configuration",
     "ConflictDetails",
     "ConsentBasis",
@@ -1182,7 +1360,11 @@ __all__ = [
     "CreateMediaBuyAuthentication",
     "CreateMediaBuyRequest",
     "CreateMediaBuyResponse",
+    "CreateMediaBuyResponse1",
+    "CreateMediaBuyResponse2",
     "CreateMediaBuyResponse3",
+    "CreateMediaBuySubmittedResponse",
+    "CreateMediaBuySuccessResponse",
     "CreatePropertyListRequest",
     "CreatePropertyListResponse",
     "Creative",
@@ -1205,8 +1387,14 @@ __all__ = [
     "Creatives1",
     "CssAsset",
     "CssContent",
+    "CssFormatAsset",
+    "CssFormatGroupAsset",
     "CustomVendorPricingOption",
     "DaastAsset",
+    "DaastAsset1",
+    "DaastAsset2",
+    "DaastFormatAsset",
+    "DaastFormatGroupAsset",
     "DaastTrackerAsset",
     "DaastTrackingEvent",
     "DaastVersion",
@@ -1257,11 +1445,13 @@ __all__ = [
     "FlatFeeVendorPricingOption",
     "FlatRatePricingOption",
     "FlightChangeConstraints",
+    "Fonts",
     "ForecastMethod",
     "ForecastPoint",
     "ForecastRange",
     "ForecastRangeUnit",
     "ForecastableMetric",
+    "Format",
     "FormatCard",
     "FormatCardDetailed",
     "FormatIdParameter",
@@ -1324,13 +1514,16 @@ __all__ = [
     "GetProductsBriefRequest",
     "GetProductsField",
     "GetProductsInputRequired",
+    "GetProductsInputRequiredResponse",
     "GetProductsRefineRequest",
     "GetProductsRequest",
     "GetProductsResponse",
     "GetProductsSubmitted",
+    "GetProductsSubmittedResponse",
     "GetProductsSuccessResponse",
     "GetProductsWholesaleRequest",
     "GetProductsWorking",
+    "GetProductsWorkingResponse",
     "GetPropertyListRequest",
     "GetPropertyListResponse",
     "GetReportingStatusRequest",
@@ -1347,8 +1540,10 @@ __all__ = [
     "GetSignalsResponse",
     "GetSignalsSignal",
     "GetSignalsSubmitted",
+    "GetSignalsSubmittedResponse",
     "GetSignalsSuccessResponse",
     "GetSignalsWorking",
+    "GetSignalsWorkingResponse",
     "GetTaskStatusRequest",
     "GetTaskStatusResponse",
     "GovernanceAgent",
@@ -1357,6 +1552,8 @@ __all__ = [
     "Gtin",
     "HtmlAsset",
     "HtmlContent",
+    "HtmlFormatAsset",
+    "HtmlFormatGroupAsset",
     "HtmlPreviewRender",
     "HttpMethod",
     "Identifier",
@@ -1365,31 +1562,41 @@ __all__ = [
     "IdentityMatchResponseRouterPublisher",
     "ImageAsset",
     "ImageContent",
+    "ImageFormatAsset",
+    "ImageFormatGroupAsset",
     "InlineAccountReference",
     "Issue",
     "IssueState",
     "JavascriptAsset",
     "JavascriptContent",
+    "JavascriptFormatAsset",
+    "JavascriptFormatGroupAsset",
     "JavascriptModuleType",
     "KellerType",
     "KeyValueActivationKey",
     "LandingPage",
     "LandingPageRequirement",
+    "LegacyBuildCreativeErrorResponse",
     "LegacyBuildCreativeRequest",
+    "LegacyBuildCreativeResponse",
     "LegacyBuildCreativeResponse1",
+    "LegacyBuildCreativeResponse2",
     "LegacyBuildCreativeResponse3",
     "LegacyBuildCreativeResponse4",
     "LegacyBuildCreativeResponse5",
     "LegacyBuildCreativeResponse6",
     "LegacyBuildCreativeSubmittedResponse",
     "LegacyBuildCreativeSuccessResponse",
+    "LegacyCreateMediaBuyErrorResponse",
     "LegacyCreateMediaBuyRequest",
     "LegacyCreateMediaBuyResponse1",
+    "LegacyCreateMediaBuyResponse2",
     "LegacyCreateMediaBuyResponse3",
     "LegacyCreateMediaBuySubmittedResponse",
     "LegacyCreateMediaBuySuccessResponse",
     "LegacyCreativeAsset",
     "LegacyCreativeFilters",
+    "LegacyFormat",
     "LegacyFormatId",
     "LegacyFormatReferenceStructuredObject",
     "LegacyGetCreativeDeliveryResponse",
@@ -1419,8 +1626,10 @@ __all__ = [
     "LegacyProductFilters",
     "LegacyProposalTotalBudgetGuidance",
     "LegacySyncCreativesRequest",
+    "LegacyUpdateMediaBuyErrorResponse",
     "LegacyUpdateMediaBuyRequest",
     "LegacyUpdateMediaBuyResponse1",
+    "LegacyUpdateMediaBuyResponse2",
     "LegacyUpdateMediaBuyResponse3",
     "LegacyUpdateMediaBuySubmittedResponse",
     "LegacyUpdateMediaBuySuccessResponse",
@@ -1468,7 +1677,10 @@ __all__ = [
     "Mapping",
     "MarkdownAsset",
     "MarkdownFlavor",
+    "MarkdownFormatAsset",
+    "MarkdownFormatGroupAsset",
     "McpWebhookPayload",
+    "MeasurementPeriod",
     "MediaBuy",
     "MediaBuyActionMode",
     "MediaBuyAvailableAction",
@@ -1486,6 +1698,7 @@ __all__ = [
     "MediaBuyStatus",
     "MediaBuyValidAction",
     "MediaChannel",
+    "Member",
     "Metadata",
     "Method",
     "MetricType",
@@ -1534,6 +1747,12 @@ __all__ = [
     "PlacementReference",
     "PlatformDeployment",
     "PlatformDestination",
+    "Policy",
+    "PolicyExemplar",
+    "PolicyExemplars",
+    "PolicyHistory",
+    "PolicyRevision",
+    "PolicySummary",
     "PolicyViolationDetails",
     "PostalArea",
     "PreviewCreativeRequest",
@@ -1570,6 +1789,7 @@ __all__ = [
     "Product",
     "ProductAllocation",
     "ProductAllowedAction",
+    "ProductCard",
     "ProductCardDetailed",
     "ProductCatalog",
     "ProductDiscoveryProductId",
@@ -1582,6 +1802,7 @@ __all__ = [
     "Property",
     "PropertyId",
     "PropertyIdActivationKey",
+    "PropertyIdentifier",
     "PropertyIdentifierTypes",
     "PropertyList",
     "PropertyListChangedWebhook",
@@ -1591,6 +1812,7 @@ __all__ = [
     "PropertyTagActivationKey",
     "PropertyType",
     "Proposal",
+    "Protocol",
     "ProtocolEnvelope",
     "ProtocolResponse",
     "Provenance",
@@ -1629,9 +1851,13 @@ __all__ = [
     "RefineProposalsRequest",
     "RefineProposalsResponse",
     "RefineProposalsTotalBudgetGuidance",
+    "RefinementApplied1",
+    "RefinementApplied2",
+    "RefinementApplied3",
     "RegistryAcceptancePolicyProfileReference",
     "RenderingOrigin",
     "Renders",
+    "RepeatableAssetGroup",
     "ReportPlanAdjustmentRequest",
     "ReportPlanAdjustmentResponse",
     "ReportPlanOutcomeRequest",
@@ -1687,6 +1913,8 @@ __all__ = [
     "RequestProposalsResponse",
     "RequiredForItem",
     "RequoteRequiredDetails",
+    "ResolvedBrand",
+    "ResolvedProperty",
     "Response",
     "ResponsePayloadJwsEnvelope",
     "ResponseType",
@@ -1701,11 +1929,13 @@ __all__ = [
     "RightsPricingOption",
     "RightsTerms",
     "Route",
+    "SchemaVariant",
     "Scheme",
     "Security",
     "SegmentIdActivationKey",
     "SellerAgentReference",
     "SellerPreference",
+    "Setup",
     "SiCapabilities",
     "SiGetOfferingRequest",
     "SiGetOfferingResponse",
@@ -1744,6 +1974,7 @@ __all__ = [
     "StatusSummary",
     "Structural",
     "SyncAccountsAccount",
+    "SyncAccountsCreditLimit",
     "SyncAccountsErrorResponse",
     "SyncAccountsRequest",
     "SyncAccountsResponse",
@@ -1753,9 +1984,11 @@ __all__ = [
     "SyncAgentNotificationConfigsRequest",
     "SyncAgentNotificationConfigsResponse",
     "SyncAudiencesAudience",
+    "SyncAudiencesErrorResponse",
     "SyncAudiencesRequest",
     "SyncAudiencesResponse",
     "SyncAudiencesResponse1",
+    "SyncAudiencesResponse2",
     "SyncAudiencesResponse3",
     "SyncAudiencesSubmittedResponse",
     "SyncAudiencesSuccessResponse",
@@ -1764,6 +1997,7 @@ __all__ = [
     "SyncCatalogsRequest",
     "SyncCatalogsResponse",
     "SyncCatalogsResponse1",
+    "SyncCatalogsResponse2",
     "SyncCatalogsResponse3",
     "SyncCatalogsSubmitted",
     "SyncCatalogsSubmittedResponse",
@@ -1771,9 +2005,11 @@ __all__ = [
     "SyncCatalogsWorking",
     "SyncCreativeResult",
     "SyncCreativesCreative",
+    "SyncCreativesErrorResponse",
     "SyncCreativesRequest",
     "SyncCreativesResponse",
     "SyncCreativesResponse1",
+    "SyncCreativesResponse2",
     "SyncCreativesResponse3",
     "SyncCreativesSubmittedResponse",
     "SyncCreativesSuccessResponse",
@@ -1799,11 +2035,14 @@ __all__ = [
     "Tags",
     "TargetingOverlay",
     "TargetingOverlayInput",
+    "TaskResult",
     "TaskStatus",
     "TaskType",
     "TasksListSort",
     "TextAsset",
     "TextContent",
+    "TextFormatAsset",
+    "TextFormatGroupAsset",
     "TimeBasedPricingOption",
     "TimeUnit",
     "TmpError",
@@ -1814,6 +2053,8 @@ __all__ = [
     "Transform",
     "TrustedMatch",
     "Unit",
+    "UnknownFormatAsset",
+    "UnknownGroupAsset",
     "UnsupportedRefinementDimensionDetails",
     "UpdateCollectionListRequest",
     "UpdateCollectionListResponse",
@@ -1824,10 +2065,16 @@ __all__ = [
     "UpdateContentStandardsResponse2",
     "UpdateContentStandardsSuccessResponse",
     "UpdateFrequency",
+    "UpdateMediaBuyErrorResponse",
     "UpdateMediaBuyPackagesRequest",
     "UpdateMediaBuyPropertiesRequest",
     "UpdateMediaBuyRequest",
     "UpdateMediaBuyResponse",
+    "UpdateMediaBuyResponse1",
+    "UpdateMediaBuyResponse2",
+    "UpdateMediaBuyResponse3",
+    "UpdateMediaBuySubmittedResponse",
+    "UpdateMediaBuySuccessResponse",
     "UpdatePropertyListRequest",
     "UpdatePropertyListResponse",
     "UpdateRightsRequest",
@@ -1835,6 +2082,8 @@ __all__ = [
     "UrlAsset",
     "UrlAssetType",
     "UrlContent",
+    "UrlFormatAsset",
+    "UrlFormatGroupAsset",
     "UrlPreviewRender",
     "UrlType",
     "V1CanonicalDimensions",
@@ -1857,6 +2106,10 @@ __all__ = [
     "ValidateInputResponse",
     "ValidationMode",
     "VastAsset",
+    "VastAsset1",
+    "VastAsset2",
+    "VastFormatAsset",
+    "VastFormatGroupAsset",
     "VastTrackerAsset",
     "VastTrackingEvent",
     "VastVersion",
@@ -1878,24 +2131,33 @@ __all__ = [
     "VerifyBrandClaimResponse",
     "VerifyBrandClaimSignedResponse",
     "VerifyBrandClaimSignedSuccessPayload",
+    "VerifyBrandClaimsErrorResponse",
     "VerifyBrandClaimsPayload",
     "VerifyBrandClaimsRequest",
     "VerifyBrandClaimsRequestBulk",
     "VerifyBrandClaimsResponse",
     "VerifyBrandClaimsResponseBulk",
+    "VerifyBrandClaimsSignedSuccessPayload",
     "VersionUnsupportedDetails",
     "VideoAsset",
     "VideoContent",
+    "VideoFormatAsset",
+    "VideoFormatGroupAsset",
     "WcagLevel",
     "WebhookAsset",
     "WebhookChallenge",
     "WebhookChallengeResponse",
     "WebhookContent",
+    "WebhookFormatAsset",
+    "WebhookFormatGroupAsset",
+    "WebhookMetadata",
     "WebhookResponseType",
     "WholesaleFeedEvent",
     "WholesaleFeedSignal",
     "WholesaleFeedWebhook",
     "ZipAsset",
+    "project_geo_postal_areas",
+    "to_account_response",
 ]
 
 
@@ -1907,50 +2169,9 @@ __all__ = [
 __adcp_refused__ = {
     "AcceptProposalResponse": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "AcceptedLoss": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.legacy_purchase_continuation_input.AcceptedLoss, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "AccountResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.projections.AccountResponse, which is NO-DOCUMENT-NO-SUBJECT",
-    "AgentConfig": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.AgentConfig, which is BOUND-WITHOUT-A-KEY",
-    "Asset": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Asset, which is DOCUMENT-WE-DO-NOT-COMPILE",
     "AssetInstance": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'asset_type': the bare union under it admits a different set",
     "AssetInstanceType": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: Literal['image', 'video', 'audio', 'text', 'html', 'url', 'css', 'javascript', '",
-    "AssetVariantImage": "UNRESOLVABLE-UPSTREAM",
-    "Assets": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression pins discriminator 'type': the bare union under it admits a different set",
-    "Assets10": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets10, which is BOUND-WITHOUT-A-KEY",
-    "Assets11": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets11, which is BOUND-WITHOUT-A-KEY",
-    "Assets12": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets12, which is BOUND-WITHOUT-A-KEY",
-    "Assets13": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets13, which is BOUND-WITHOUT-A-KEY",
-    "Assets14": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets14, which is BOUND-WITHOUT-A-KEY",
-    "Assets15": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets15, which is BOUND-WITHOUT-A-KEY",
-    "Assets17": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets17, which is BOUND-WITHOUT-A-KEY",
-    "Assets18": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets18, which is BOUND-WITHOUT-A-KEY",
-    "Assets19": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets19, which is BOUND-WITHOUT-A-KEY",
-    "Assets20": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets20, which is BOUND-WITHOUT-A-KEY",
-    "Assets21": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets21, which is BOUND-WITHOUT-A-KEY",
-    "Assets22": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets22, which is BOUND-WITHOUT-A-KEY",
-    "Assets29": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets29, which is BOUND-WITHOUT-A-KEY",
-    "Assets31": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets31, which is BOUND-WITHOUT-A-KEY",
-    "Assets32": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets32, which is BOUND-WITHOUT-A-KEY",
-    "Assets33": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets33, which is BOUND-WITHOUT-A-KEY",
-    "Assets34": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets34, which is BOUND-WITHOUT-A-KEY",
-    "Assets35": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets35, which is BOUND-WITHOUT-A-KEY",
-    "Assets36": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets36, which is BOUND-WITHOUT-A-KEY",
-    "Assets37": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets37, which is BOUND-WITHOUT-A-KEY",
-    "Assets38": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets38, which is BOUND-WITHOUT-A-KEY",
-    "Assets40": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets40, which is BOUND-WITHOUT-A-KEY",
-    "Assets41": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets41, which is BOUND-WITHOUT-A-KEY",
-    "Assets42": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets42, which is BOUND-WITHOUT-A-KEY",
-    "Assets43": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets43, which is BOUND-WITHOUT-A-KEY",
-    "Assets9": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets9, which is BOUND-WITHOUT-A-KEY",
-    "Assets94": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Assets29, which is BOUND-WITHOUT-A-KEY",
-    "AudioFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('audio')",
-    "AudioFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('audio', group=True)",
-    "AuthorizedAgent": "NO-DOCUMENT-NO-SUBJECT: arm 'AuthorizedAgentsByPropertyId' of their union is DOCUMENT-NO-WORD-NO-IDENTITY",
     "AuthorizedAgents": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents1, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "AuthorizedAgents1": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents2, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "AuthorizedAgents2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents3, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "AuthorizedAgents3": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents4, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "AuthorizedAgents4": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents5, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "AuthorizedAgents5": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents6, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "AuthorizedAgents6": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents6, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "AuthorizedAgentsByInlineProperties": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents3, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "AuthorizedAgentsByPropertyId": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents1, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "AuthorizedAgentsByPropertyTag": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents2, which is DOCUMENT-NO-WORD-NO-IDENTITY",
@@ -1958,135 +2179,40 @@ __adcp_refused__ = {
     "AuthorizedAgentsBySignalId": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents5, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "AuthorizedAgentsBySignalTag": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents6, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "BrandIdentity": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Brand, which is DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandSource": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.registry.BrandSource, which is BOUND-WITHOUT-A-KEY",
-    "BriefFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('brief')",
-    "BuildCreativeError": "UNRESOLVABLE-UPSTREAM",
-    "BuildCreativeMultiSuccess": "UNRESOLVABLE-UPSTREAM",
-    "BuildCreativeResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.build_creative_response.BuildCreativeResponse2, which is BOUND-WITHOUT-A-KEY",
-    "BuildCreativeSuccess": "UNRESOLVABLE-UPSTREAM",
-    "BuildCreativeVariantSuccess": "UNRESOLVABLE-UPSTREAM",
-    "BusinessEntityResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.projections.BusinessEntityResponse, which is NO-DOCUMENT-NO-SUBJECT",
     "BuyProductsResponse": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "ByPackageItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.get_media_buy_delivery_response.ByPackageItem, which is BOUND-WITHOUT-A-KEY",
     "CanonicalCompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "CanonicalFormatKindStr": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "CatalogFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('catalog')",
-    "CompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "CreateMediaBuyErrorResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.CreateMediaBuyResponse2, which is NO-DOCUMENT-NO-SUBJECT",
-    "CreateMediaBuyResponse1": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.CreateMediaBuyResponse1, which is NO-DOCUMENT-NO-SUBJECT",
-    "CreateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.create_media_buy_response.CreateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
-    "CreateMediaBuySubmittedResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.CreateMediaBuyResponse3, which is NO-DOCUMENT-NO-SUBJECT",
-    "CreateMediaBuySuccessResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.CreateMediaBuyResponse1, which is NO-DOCUMENT-NO-SUBJECT",
     "CreditLimit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.CreditLimit, which is BOUND-WITHOUT-A-KEY",
-    "CssFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('css')",
-    "CssFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('css', group=True)",
-    "DaastAsset1": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "DaastAsset2": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "DaastFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('daast')",
-    "DaastFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('daast', group=True)",
     "Disclaimer": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Disclaimer, which is DOCUMENT-WE-DO-NOT-COMPILE",
     "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
-    "Fonts": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Fonts, which is DOCUMENT-WE-DO-NOT-COMPILE",
-    "Format": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.Format, which is NO-DOCUMENT-NO-SUBJECT",
     "FormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "GeoRegion": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.targeting.GeoRegion, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "GetProductsInputRequiredResponse": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.core.async_response_refs.media_buy.get_products_async_response_input_required.GetProductsInputRequired, which is BOUND-WITHOUT-A-KEY",
     "GetProductsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetProductsSubmittedResponse' of their union is BOUND-WITHOUT-A-KEY",
-    "GetProductsSubmittedResponse": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.core.async_response_refs.media_buy.get_products_async_response_submitted.GetProductsSubmitted, which is BOUND-WITHOUT-A-KEY",
-    "GetProductsWorkingResponse": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.core.async_response_refs.media_buy.get_products_async_response_working.GetProductsWorking, which is BOUND-WITHOUT-A-KEY",
     "GetSignalsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetSignalsSubmitted' of their union is BOUND-WITHOUT-A-KEY",
-    "GetSignalsSubmittedResponse": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.core.async_response_refs.signals.get_signals_async_response_submitted.GetSignalsSubmitted, which is BOUND-WITHOUT-A-KEY",
-    "GetSignalsWorkingResponse": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.core.async_response_refs.signals.get_signals_async_response_working.GetSignalsWorking, which is BOUND-WITHOUT-A-KEY",
     "GroupFormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "HtmlFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('html')",
-    "HtmlFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('html', group=True)",
     "IdentityMatchTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.identity_match_response.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "ImageFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('image')",
-    "ImageFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('image', group=True)",
     "InlineDaastAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.assets.asset_union.DaastAsset2, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "InlineVastAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.assets.asset_union.VastAsset2, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "Input": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.creative_asset.Input, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "JavascriptFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('javascript')",
-    "JavascriptFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('javascript', group=True)",
-    "LegacyBuildCreativeErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.build_creative_response.BuildCreativeResponse2, which is BOUND-WITHOUT-A-KEY",
-    "LegacyBuildCreativeResponse": "NO-DOCUMENT-NO-SUBJECT: their root family does not join ours arm for arm: BuildCreativeResponse2's field set matches 2 of our branches exactly and what it pins does not identify one of them either",
-    "LegacyBuildCreativeResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.build_creative_response.BuildCreativeResponse2, which is BOUND-WITHOUT-A-KEY",
-    "LegacyCreateMediaBuyErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.create_media_buy_response.CreateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
-    "LegacyCreateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "LegacyFormat": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Format, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "LegacyProductFormatDeclaration": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'format_kind': the bare union under it admits a different set",
-    "LegacyUpdateMediaBuyErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('UpdateMediaBuyResponse2', 'UpdateMediaBuyResponse')",
-    "LegacyUpdateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "MEDIA_BUY_LEGACY_STATUS_VALUES": "NOT-A-TYPE: upstream's expression names no arms to resolve: frozenset({'active', 'canceled', 'paused', 'pending_creatives', 'pending_start',",
-    "MarkdownFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('markdown')",
-    "MarkdownFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('markdown', group=True)",
-    "MeasurementPeriod": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.performance_feedback.MeasurementPeriod, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "MediaBuyDelivery": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.get_media_buy_delivery_response.MediaBuyDelivery, which is BOUND-WITHOUT-A-KEY",
     "MediaSubAsset": "NOT-A-TYPE: upstream declares it at adcp.types._eager.MediaSubAsset, which is NOT-A-TYPE",
-    "Member": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.Member, which is BOUND-WITHOUT-A-KEY",
-    "Policy": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.Policy, which is BOUND-WITHOUT-A-KEY",
-    "PolicyExemplar": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.PolicyExemplar, which is BOUND-WITHOUT-A-KEY",
-    "PolicyExemplars": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.PolicyExemplars, which is BOUND-WITHOUT-A-KEY",
-    "PolicyHistory": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.PolicyHistory, which is BOUND-WITHOUT-A-KEY",
-    "PolicyRevision": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.PolicyRevision, which is BOUND-WITHOUT-A-KEY",
-    "PolicySummary": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.PolicySummary, which is BOUND-WITHOUT-A-KEY",
-    "PreviewCreativeVariantResponse": "UNRESOLVABLE-UPSTREAM",
-    "ProductCard": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.a2ui.si_catalog.ProductCard, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "PropertyIdentifier": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.property.Identifier, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "Protocol": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.Protocol, which is BOUND-WITHOUT-A-KEY",
     "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "PublisherDomain": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.canonical_product.PublisherDomain, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "Refine": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'scope': the bare union under it admits a different set",
     "RefinementApplied": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'scope': the bare union under it admits a different set",
-    "RefinementApplied1": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.get_products_response.RefinementApplied1, which is BOUND-WITHOUT-A-KEY",
-    "RefinementApplied2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.get_products_response.RefinementApplied2, which is BOUND-WITHOUT-A-KEY",
-    "RefinementApplied3": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.get_products_response.RefinementApplied3, which is BOUND-WITHOUT-A-KEY",
-    "RepeatableAssetGroup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _repeatable_asset_group_class()",
     "RequestSigningRequiredForItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.protocol.get_adcp_capabilities_response.RequiredForItem, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "ResolvedBrand": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.ResolvedBrand, which is BOUND-WITHOUT-A-KEY",
-    "ResolvedProperty": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.ResolvedProperty, which is BOUND-WITHOUT-A-KEY",
-    "SchemaVariant": "NOT-A-TYPE: upstream declares it at adcp.types.variants.SchemaVariant, which is BOUND-WITHOUT-A-KEY",
-    "Setup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SignalCoverageRange": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.signals.get_signals_response.Range, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "SyncAccountsCreditLimit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.CreditLimit, which is BOUND-WITHOUT-A-KEY",
     "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "SyncAudiencesErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncAudiencesResponse2', 'SyncAudiencesResponse')",
-    "SyncAudiencesResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.sync_audiences_response.SyncAudiencesResponse2, which is BOUND-WITHOUT-A-KEY",
     "SyncCatalogsErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncCatalogsResponse2', 'SyncCatalogsResponse')",
-    "SyncCatalogsResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.sync_catalogs_response.SyncCatalogsResponse2, which is BOUND-WITHOUT-A-KEY",
-    "SyncCreativesErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _generated_alias('SyncCreativesResponse2', 'SyncCreativesResponse')",
-    "SyncCreativesResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.creative.sync_creatives_response.SyncCreativesResponse2, which is BOUND-WITHOUT-A-KEY",
-    "TaskResult": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.TaskResult, which is BOUND-WITHOUT-A-KEY",
-    "TextFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('text')",
-    "TextFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('text', group=True)",
     "TextSubAsset": "NOT-A-TYPE: upstream declares it at adcp.types._eager.TextSubAsset, which is NOT-A-TYPE",
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "UnknownFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.UnknownFormatAsset, which is BOUND-WITHOUT-A-KEY",
-    "UnknownGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.UnknownGroupAsset, which is BOUND-WITHOUT-A-KEY",
-    "UpdateMediaBuyErrorResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.UpdateMediaBuyResponse2, which is NO-DOCUMENT-NO-SUBJECT",
-    "UpdateMediaBuyResponse1": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.UpdateMediaBuyResponse1, which is NO-DOCUMENT-NO-SUBJECT",
-    "UpdateMediaBuyResponse2": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.media_buy.update_media_buy_response.UpdateMediaBuyResponse2, which is BOUND-WITHOUT-A-KEY",
-    "UpdateMediaBuyResponse3": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.UpdateMediaBuyResponse3, which is NO-DOCUMENT-NO-SUBJECT",
-    "UpdateMediaBuySubmittedResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.UpdateMediaBuyResponse3, which is NO-DOCUMENT-NO-SUBJECT",
-    "UpdateMediaBuySuccessResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.UpdateMediaBuyResponse1, which is NO-DOCUMENT-NO-SUBJECT",
     "UrlDaastAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.assets.asset_union.DaastAsset1, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "UrlFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('url')",
-    "UrlFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('url', group=True)",
     "UrlVastAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.assets.asset_union.VastAsset1, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "VastAsset1": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "VastAsset2": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "VastFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('vast')",
-    "VastFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('vast', group=True)",
     "VendorPricingOptionUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "VerifyBrandClaimsErrorResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.brand.verify_brand_claims_response.VerifyBrandClaimsErrorResponse, which is BOUND-WITHOUT-A-KEY",
     "VerifyBrandClaimsSignedResponse": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.brand.verify_brand_claims_response.VerifyBrandClaimsSignedResponse, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "VerifyBrandClaimsSignedSuccessPayload": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.brand.verify_brand_claims_response.VerifyBrandClaimsSignedSuccessPayload, which is BOUND-WITHOUT-A-KEY",
-    "VideoFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('video')",
-    "VideoFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('video', group=True)",
     "ViewThreshold": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.pricing_options.cpv_option.ViewThreshold, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "WebhookFormatAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('webhook')",
-    "WebhookFormatGroupAsset": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression names no arms to resolve: _format_asset_class('webhook', group=True)",
-    "WebhookMetadata": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.core.WebhookMetadata, which is BOUND-WITHOUT-A-KEY",
     "_generated": "UNRESOLVABLE-UPSTREAM",
     "aliases": "NOT-A-TYPE: upstream's own tree says module",
     "buyer": "NOT-A-TYPE",
@@ -2097,13 +2223,10 @@ __adcp_refused__ = {
     "infer_asset_type": "NO-DOCUMENT-NO-SUBJECT",
     "is_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.is_canonical_format_kind, which is NO-DOCUMENT-NO-SUBJECT",
     "media_buy": "NOT-A-TYPE",
-    "project_geo_postal_areas": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.projections.project_geo_postal_areas, which is NO-DOCUMENT-NO-SUBJECT",
     "protocol": "NOT-A-TYPE",
     "require_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.require_canonical_format_kind, which is NO-DOCUMENT-NO-SUBJECT",
     "seller": "NOT-A-TYPE",
     "signals": "NOT-A-TYPE",
-    "to_account_response": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.projections.to_account_response, which is NO-DOCUMENT-NO-SUBJECT",
-    "unwrap_enum_value": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.media_buy_status_helpers.unwrap_enum_value, which is BOUND-WITHOUT-A-KEY",
     "validate_union": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.validation.validate_union, which is NO-DOCUMENT-NO-SUBJECT",
 }
 
