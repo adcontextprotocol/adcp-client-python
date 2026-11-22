@@ -473,14 +473,25 @@ def test_semantic_aliases_point_to_discriminated_variants():
     )
     assert success.media_buy_id == "mb_123"
 
-    # Error response should accept error fields
+    # Error response should accept error fields.
     # `status` is required by core/protocol-envelope.json, which this
     # document composes via allOf. Upstream's generator dropped
     # allOf-composed required fields, so their fixtures omit it.
-    # `errors` is REQUIRED here, which marks the rejection arm of the
-    # oneOf; the envelope says such an arm emits `rejected`.
+    #
+    # It is `failed` and NOT `rejected`, and the branch node says so itself:
+    # media-buy/create-media-buy-response.json#/oneOf/1 states
+    # `allOf: [{properties: {status: {const: "failed"}}}]` beside its
+    # `required: ["errors"]`. Asked through `adcp.types._base._refuse_at` at that
+    # pointer, the document accepts `failed` and refuses `rejected` and
+    # `completed`, so `Literal['failed']` on the class is exactly as wide as its
+    # node. This read `rejected` on the reasoning that requiring `errors` marks a
+    # rejection branch and that the envelope's own description says such a branch
+    # emits `rejected` -- true of a typed business rejection, which this document
+    # does not state: its three branches are success, failed and submitted.
+    # Reading `#/oneOf/1` without its inner `allOf` is the partial read
+    # docs/reading-a-document.md warns about.
     error = CreateMediaBuyErrorResponse(
-        status="rejected",
+        status="failed",
         errors=[{"code": "invalid", "message": "Failed"}],
     )
     assert len(error.errors) == 1
