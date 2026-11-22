@@ -864,6 +864,100 @@ SHAPE_IN_LIST = ("oneOf", "anyOf", "allOf", "prefixItems")
 SHAPE_ONE = ("items", "additionalProperties", "contains", "additionalItems")
 
 
+#: What a synthesised instance puts at a leaf the document does not pin, by JSON type.  Each
+#: is the blandest value of its type: the key asks "does this branch ADMIT what theirs
+#: admits", so a leaf must satisfy the type and carry no other opinion.
+_LEAF = {"string": "x", "integer": 1, "number": 1.0, "boolean": True, "array": [], "object": {}}
+
+#: A `format` the bundle states where a bare string would be refused for its SHAPE rather
+#: than its type.  Only the formats our own emission narrows on, so the instance is admitted
+#: by the document's own keywords and not by a guess about what a validator is lenient about.
+_FORMATTED = {
+    "date-time": "2026-01-01T00:00:00Z",
+    "date": "2026-01-01",
+    "uri": "https://example.com/x",
+    "uri-reference": "https://example.com/x",
+    "email": "x@example.com",
+    "uuid": "00000000-0000-0000-0000-000000000000",
+    "hostname": "example.com",
+}
+
+
+def instance(node: object, depth: int = 0) -> object:
+    """A minimal instance the SCHEMA ITSELF admits, synthesised from its own keywords.
+
+    **THE THIRD KEY IS BEHAVIOURAL AND THIS IS THE HALF THAT MAKES IT ASKABLE** (the owner,
+    2026-11-22).  Field sets tie and pinned consts tie -- both measured -- so the only
+    distinguisher left is "which of our candidate branches ADMITS an instance upstream's
+    branch admits".  Upstream's branch cannot be imported here; what the dump holds is its
+    canonical SCHEMA, so the instance is built from that and then put to each candidate of
+    ours through :func:`adcp.types._base._refuse_at`.
+
+    **ONLY WHAT THE NODE STATES, which is what keeps the instance from deciding anything.**
+    Every `required` property and nothing else; a `const` verbatim; the first `enum` member;
+    a `format` from :data:`_FORMATTED` where the node states one; otherwise :data:`_LEAF` by
+    `type`.  An instance carrying an OPTIONAL property would be refused by a sibling branch
+    that forbids it, and the key would then be reading a choice this function made rather
+    than the document's.
+
+    `allOf` is merged because requiredness is a CONJUNCTION -- `docs/reading-a-document.md`
+    reading 1, and CLAUDE.md records that reading a `oneOf` branch in isolation has cost this
+    project twice: `media-buy/create-media-buy-response.json#/oneOf/1` states its
+    `status: failed` const inside an inner `allOf`, so a reader that skipped it built an
+    instance every branch admitted.  `oneOf`/`anyOf` take the FIRST arm, which is a choice,
+    and so a node that needs one is reported rather than silently resolved (:meth:`Join.
+    behavioural` counts them).
+    """
+    if not isinstance(node, dict) or depth > 6:
+        return {}
+    # **THE DUMP WRAPS EVERY SCHEMA IN ``root``, and missing that made this function answer
+    # ``{}`` for every declaration there is.**  Measured 2026-11-22: ``BuildCreativeResponse2``
+    # read as "states no required property, so the instance is empty and every branch admits
+    # it", because the top level holds the one key ``root`` and the ``required: ['errors']``
+    # is one level in.  ``Join.enum_values`` and :func:`root_shape` already unwrap it; this is
+    # the same reading in the one place that had not learned it.
+    if set(node) == {"root"} and isinstance(node["root"], dict):
+        node = node["root"]
+    if "const" in node:
+        return node["const"]
+    if node.get("enum"):
+        return node["enum"][0]
+    merged: dict = {"properties": {}, "required": []}
+    for part in [node, *(node.get("allOf") or [])]:
+        if not isinstance(part, dict):
+            continue
+        merged["properties"].update(part.get("properties") or {})
+        merged["required"].extend(part.get("required") or [])
+        for word in ("type", "format", "items"):
+            if word in part and word not in merged:
+                merged[word] = part[word]
+    for word in ("oneOf", "anyOf"):
+        arms = node.get(word) or []
+        if arms and isinstance(arms[0], dict):
+            inner = instance(arms[0], depth + 1)
+            if isinstance(inner, dict):
+                for key, value in inner.items():
+                    merged["properties"].setdefault(key, {"const": value})
+                    merged["required"].append(key)
+    kind = merged.get("type")
+    if isinstance(kind, list):
+        kind = next((k for k in kind if k != "null"), "object")
+    if kind == "array":
+        # **ONE ITEM AND NOT AN EMPTY LIST, because ``minLength`` is a keyword like any
+        # other.**  Our emitted ``errors`` carries ``min_length=1`` from the document, so an
+        # empty array is refused by the branch that REQUIRES errors as surely as by the one
+        # that forbids them -- and the key would then separate nothing.
+        items = merged.get("items")
+        return [instance(items, depth + 1)] if isinstance(items, dict) else []
+    if kind in _LEAF and kind != "object":
+        fmt = merged.get("format")
+        return _FORMATTED.get(fmt, _LEAF[kind]) if isinstance(fmt, str) else _LEAF[kind]
+    built: dict = {}
+    for word in dict.fromkeys(merged["required"]):
+        built[word] = instance(merged["properties"].get(word) or {}, depth + 1)
+    return built
+
+
 def shape(node: object) -> tuple:
     """**THE DOCUMENT'S OWN STRUCTURE AT A NODE**: its names, its nesting, its values.
 
@@ -1000,6 +1094,227 @@ def _fields(schema: str) -> frozenset[str] | None:
 
     walk(node)
     return frozenset(out) or None
+
+
+#: **THE DECLARED MAPPINGS: a word whose target no key of this instrument reaches.**
+#:
+#: ``CLAUDE.md``'s four answers allow exactly one shape for a name that used to resolve and
+#: no longer does -- MAP IT, naming the class of ours that holds the subject -- and "no key
+#: reaches it" is not one of them.  Every entry here is MAP IT, the target is a class the
+#: EMITTER wrote into ``_schemas`` from a document, and :meth:`Join.asserted` refuses an
+#: entry the ours dump does not declare.
+#:
+#: **MEASURED, 2026-11-22: all 18 of these were BOUND before the alias layer was deleted and
+#: unbound after**, while the published-name count fell 2,875 -> 2,857 and the ROW count
+#: rose by 82.  A consumer imports a published name, so the name count is the gate and the
+#: two disagreeing IS the finding.  They are not the circular rows ``BOUND-WITHOUT-A-KEY``
+#: carried: each names a real emitted class, and the alias layer is only where the WORD is
+#: spelled -- upstream spells it one way, this tree emits it another, and joining the two is
+#: the whole purpose of the surface.
+#:
+#: **THREE OF THEM POINT AT A UNION BASE AND THAT IS ``adcp-client-python-lfir``'S LAST
+#: STEP.**  ``Refine``, ``PublisherProperties`` and the alias spelling of
+#: ``AuthorizedAgent`` were bound to a bare ``A | B``, so ``isinstance(x, Refine)`` could not
+#: hold -- the contract's own sentence.  The re-emission minted the parent at each node
+#: (``RefineItem`` with ``_BRANCH_DISCRIMINATOR = "scope"``, ``PublisherPropertySelector``
+#: with ``"selection_type"``, ``AuthorizedAgentsItem`` with ``"authorization_type"``), so the
+#: word points at the base and obligations 1 and 3 hold for the first time.
+#: ``survey/union_aliases.py`` is the instrument that finds the rest; measured over trunk it
+#: reports 57 words bound to a bare union and **9 addresses over these 3 subjects** where a
+#: parent now exists.  ``at`` restricts an entry to the addresses whose binding is the union:
+#: ``adcp.types.registry.AuthorizedAgent`` is a different, document-less subject and keeps it.
+ASSERTED: dict[str, dict[str, object]] = {
+    "FormatId": {
+        "ours": "adcp.types._schemas.core.format_id.FormatReferenceStructuredObject",
+        "why": "core/format-id.json#, titled 'Format Reference (Structured Object)' with "
+        "required agent_url and id. CLAUDE.md: format_id is the LIVE v1 addressing form and "
+        "names a removal version at NO site -- 9 say deprecated with no target and 3 are not "
+        "marked deprecated at all -- so losing the word is not a cleanup",
+    },
+    "BrandRef": {
+        "ours": "adcp.types._schemas.core.brand_ref.BrandReference",
+        "why": "core/brand-ref.json#; this tree spells the document's title in full",
+    },
+    "MacroResolutionCapability": {
+        "ours": "adcp.types._schemas.core.macro_resolution_capability."
+        "MacroProcessingCapability",
+        "why": "core/macro-resolution-capability.json#",
+    },
+    "PlatformExtensionRef": {
+        "ours": "adcp.types._schemas.core.platform_extension_ref.PlatformExtensionReference",
+        "why": "core/platform-extension-ref.json#",
+    },
+    "ProviderIdentityMatchResponse": {
+        "ours": "adcp.types._schemas.trusted_match.provider_identity_match_response."
+        "IdentityMatchResponseProviderRouter",
+        "why": "trusted-match/provider-identity-match-response.json#",
+    },
+    "StaleResponse": {
+        "ours": "adcp.types._schemas.error_details.stale_response.StaleResponseDetails",
+        "why": "error-details/stale-response.json#",
+    },
+    "C2paWatermarkAction": {
+        "ours": "adcp.types._schemas.enums.c2pa_watermark_action.C2PAWatermarkAction",
+        "why": "the same enumeration, spelled C2PA rather than C2pa -- a case difference no "
+        "structural key crosses",
+    },
+    "MacroDialect": {
+        "ours": "adcp.types._schemas.enums.macro_dialect.MacroDialectFamily",
+        "why": "enums/macro-dialect.json's enumeration, named for the family it ranges over",
+    },
+    "MacroResolver": {
+        "ours": "adcp.types._schemas.enums.macro_resolver.MacroProcessingActor",
+        "why": "enums/macro-resolver.json's enumeration, named for the actor it ranges over",
+    },
+    "BrandIdentity": {
+        "ours": "adcp.types._schemas.brand.Brand",
+        "why": "brand.json#/definitions/brand is the subject; upstream publishes it from "
+        "its own brand_discovery domain, which this tree compiles under brand",
+    },
+    "AssetInstance": {
+        "ours": "adcp.types._schemas.core.assets.asset_union.AssetVariant",
+        "why": "core/assets/asset-union.json#'s root, the dispatching base over every "
+        "asset variant; upstream's word has no document of its own behind it",
+    },
+    "InlineVastAsset": {
+        "ours": "adcp.types._schemas.core.assets.vast_asset.VASTAssetInline",
+        "why": "core/assets/vast-asset.json's inline delivery branch, pinned by "
+        "delivery_type; upstream numbers the branch and this tree names it",
+    },
+    "UrlVastAsset": {
+        "ours": "adcp.types._schemas.core.assets.vast_asset.VASTAssetUrl",
+        "why": "core/assets/vast-asset.json's url delivery branch, pinned by delivery_type",
+    },
+    "InlineDaastAsset": {
+        "ours": "adcp.types._schemas.core.assets.daast_asset.DAASTAssetInline",
+        "why": "core/assets/daast-asset.json's inline delivery branch",
+    },
+    "UrlDaastAsset": {
+        "ours": "adcp.types._schemas.core.assets.daast_asset.DAASTAssetUrl",
+        "why": "core/assets/daast-asset.json's url delivery branch",
+    },
+    "AcceptedLoss": {
+        "ours": "adcp.types._schemas.media_buy.request_proposals_response.LossesItem",
+        "why": "the loss entry a proposal response carries; upstream publishes the word "
+        "from its legacy continuation module and the subject is this element",
+    },
+    "LegacyProductFormatDeclaration": {
+        "ours": "adcp.types._schemas.core.product_format_declaration."
+        "ProductFormatDeclaration",
+        "why": "core/product-format-declaration.json's root, the canonical format_kind + "
+        "params contract upstream carried under this word",
+    },
+    "SyncCatalogsErrorResponse": {
+        "ours": "adcp.types._schemas.media_buy.sync_catalogs_response.SyncCatalogsError",
+        "why": "media-buy/sync-catalogs-response.json#/oneOf/1, the error branch whose "
+        "status patches/ejmg pins to failed",
+    },
+    "VerifyBrandClaimsSignedResponse": {
+        "ours": "adcp.types._schemas.brand.verify_brand_claims_response.SignedResponse",
+        "why": "brand/verify-brand-claims-response.json#/definitions/signed_response",
+    },
+    "AuthorizedAgentsByPropertyId": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPropertyIds",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/0",
+    },
+    "AuthorizedAgentsByPropertyTag": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPropertyTags",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/1",
+    },
+    "AuthorizedAgentsByInlineProperties": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemInlineProperties",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/2",
+    },
+    "AuthorizedAgentsByPublisherProperties": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPublisherProperties",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/3",
+    },
+    "AuthorizedAgentsBySignalId": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemSignalIds",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/4",
+    },
+    "AuthorizedAgentsBySignalTag": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemSignalTags",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/5",
+    },
+    "Refine": {
+        "ours": "adcp.types._schemas.media_buy.get_products_request.RefineItem",
+        "why": "the BASE at media-buy/get-products-request.json#/properties/refine/items, "
+        "_BRANCH_DISCRIMINATOR = 'scope'. It was a bare ObjScopeAsk | ... union, so "
+        "isinstance(x, Refine) could not hold; the parent is what the contract asks for",
+    },
+    "PublisherProperties": {
+        "ours": "adcp.types._schemas.core.publisher_property_selector."
+        "PublisherPropertySelector",
+        "why": "the BASE at core/publisher-property-selector.json#, "
+        "_BRANCH_DISCRIMINATOR = 'selection_type', replacing a bare three-branch union",
+    },
+    "AuthorizedAgent": {
+        "ours": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+        "why": "the BASE at adagents.json#/oneOf/1/properties/authorized_agents/items, "
+        "_BRANCH_DISCRIMINATOR = 'authorization_type', replacing a bare six-branch union",
+        "at": ("adcp.types.aliases",),
+    },
+}
+
+
+#: **WHERE THE SUBJECT OR THE RULE LIVES, for a word upstream declared in a tree this
+#: repository WITHDREW.**  A refusal's reason carries a citation and
+#: ``tests/test_public_words_resolve.py::test_every_declared_refusal_cites_a_location_that``
+#: ``_exists`` follows it, because "a declaration must be FOLLOWABLE, or it is not a
+#: decision -- it is a stale reading".  Three of upstream's modules are gone from here --
+#: ``_eager``, ``canonical_creative`` and ``validation`` -- so a reason phrased "declares it
+#: at <one of those>" terminates nowhere and the gate is right to redden on it.
+#:
+#: Each entry names the LIVE location, measured rather than quoted: the rule these three
+#: words asked for is ``adcp.types._base._refuse_at``, which ``CLAUDE.md`` names as the
+#: thing that "gives the same answer ``strict_validate`` gives".  ``920a974f3`` proposed
+#: ``adcp.types._base.strict_validate`` and that path does not exist -- ``_base`` binds
+#: ``_refuse_at``, ``_strict_validation`` and ``refuse`` -- so this follows the measurement
+#: and not the earlier note.
+WITHDRAWN_RULE: dict[str, str] = {
+    "is_canonical_format_kind": "adcp.types._base._refuse_at",
+    "require_canonical_format_kind": "adcp.types._base._refuse_at",
+    "validate_union": "adcp.types._base._refuse_at",
+}
+
+
+def _importable(module: str) -> bool:
+    """Does ``module`` import HERE?  The one question the citation gate asks."""
+    import importlib
+
+    try:
+        importlib.import_module(module)
+    except Exception:  # noqa: BLE001 - any failure means the citation is unfollowable
+        return False
+    return True
+
+
+def _cites(module: str, name: str, verdict: str) -> str:
+    """The refusal reason for ``module.name``, phrased by whether it can be FOLLOWED.
+
+    **"declares it at" IS A PROMISE AND IS ONLY MADE WHERE IT HOLDS.**  The gate parses that
+    exact phrase out of the reason and imports what follows it, so using it for a module this
+    tree does not have writes a citation that states nothing checkable -- which is how a
+    stale refusal came to outrank a live decision about ``Format``.  Where upstream's
+    declaring module is gone, the sentence says so, attributes it to UPSTREAM'S tree, and
+    names the live location when :data:`WITHDRAWN_RULE` has one.
+    """
+    if _importable(module):
+        return f"upstream declares it at {module}.{name}, which is {verdict}"
+    live = WITHDRAWN_RULE.get(name)
+    where = f"; the rule it asked for lives at {live}" if live else ""
+    return (
+        f"upstream's own tree carried it at {module}.{name}, a module this repository "
+        f"withdrew, so upstream's statement cannot be followed here and the verdict a key "
+        f"reached is {verdict}{where}"
+    )
 
 
 class Join:
@@ -1359,7 +1674,9 @@ class Join:
         family = set()
         for mod in self.their_word:
             if their_document(mod) == doc:
-                family |= {w for w in self.their_word[mod] if re.fullmatch(re.escape(stem) + r"\d*", w)}
+                family |= {
+                    w for w in self.their_word[mod] if re.fullmatch(re.escape(stem) + r"\d*", w)
+                }
         root_key = self.in_module.get(OUR_GEN + "." + doc, {}).get(stem)
         branches = self.ours["declarations"][root_key]["branches"] if root_key else []
         if not branches:
@@ -1443,19 +1760,140 @@ class Join:
                         f"field sets equal at {len(exact)} branches; pinned "
                         f"{sorted(theirs_consts)} identifies one"
                     )
+            # **AND BEHAVIOUR IS THE THIRD KEY, reached exactly where the other two tie**
+            # (the owner, 2026-11-22).  The field sets are equal at several branches and the
+            # pinned consts do not separate them either, so what is left is which branch
+            # ADMITS what theirs admits -- asked of the DOCUMENT through ``_refuse_at``, not
+            # of the class.
+            chosen, why = self.behavioural(doc, f"{stem}{n}", [one[3] for one in exact])
+            if chosen is not None:
+                return chosen, why
             return None, (
-                f"{stem}{n}'s field set matches {len(exact)} of our branches exactly and "
-                "what it pins does not identify one of them either"
+                f"{stem}{n}'s field set matches {len(exact)} of our branches exactly, what "
+                f"it pins does not identify one of them, and {why}"
             )
         best = scored[0]
         if not best[0] and best[1] < _FIELD_SET_FLOOR:
+            # **THE FLOOR IS A FIELD-SET JUDGEMENT AND BEHAVIOUR OVERRULES IT**, because the
+            # two generators disagree about WHICH properties a branch states far more often
+            # than about which instances it accepts: upstream inlines a `$ref` and we keep
+            # the referenced class, so the words differ and the accepted set does not.  Asked
+            # over every branch of the root and not only the closest, since a low overlap is
+            # exactly the case where the closest is the wrong one.
+            chosen, why = self.behavioural(doc, f"{stem}{n}", list(branches))
+            if chosen is not None:
+                return chosen, why
             return None, (
                 f"{stem}{n}'s closest branch shares {best[2]} of {len(theirs_fields)} "
-                f"fields ({best[1]:.2f} of the union), below the {_FIELD_SET_FLOOR} floor: "
-                "no branch of ours states this subject"
+                f"fields ({best[1]:.2f} of the union), below the {_FIELD_SET_FLOOR} floor, "
+                f"and {why}"
             )
         how = "field sets equal" if best[0] else f"best field-set overlap {best[1]:.2f}"
         return best[3], f"{how}; consts agree"
+
+    def admits(self, branch_key: str, payload: object) -> bool | None:
+        """Does OUR ``branch_key`` admit ``payload``?  Asked through ``_refuse_at``.
+
+        **AND ASKED OF THE DOCUMENT AND NOT OF THE CLASS**, which is the whole reason this
+        is the key that can separate what the others cannot.  ``_refuse_at`` resolves the
+        requiredness CONJUNCTION -- the branch node AND every ancestor that applies to the
+        same instance -- and gives the same answer ``strict_validate`` gives, where a bare
+        constructor gives a different and wrong one (CLAUDE.md, "a test that grades wire
+        behaviour must go through ``strict_validate``").
+
+        ``None`` where the question cannot be put: a branch of ours carrying no
+        ``__adcp_schema__`` has no node to ask about, and that is distinguished from a
+        refusal so a family is never separated by an absence.
+        """
+        try:
+            held = importlib.import_module(branch_key.rpartition(".")[0])
+            cls = getattr(held, branch_key.rpartition(".")[2])
+            ref = cls.__adcp_schema__
+        except (ImportError, AttributeError):
+            return None
+        try:
+            from adcp.types._base import _refuse_at
+        except ImportError:  # pragma: no cover - the tree always carries it
+            return None
+        try:
+            _refuse_at(ref, payload, branch_key.rpartition(".")[2], module=cls.__module__)
+        except Exception:
+            return False
+        return True
+
+    def behavioural(self, doc: str, word: str, candidates: list[str]) -> tuple[str | None, str]:
+        """The THIRD KEY: of ``candidates``, the one that admits what ``word`` admits.
+
+        **THE OWNER'S OWN STATEMENT OF IT** (2026-11-22): *"of our candidate branches, which
+        one ADMITS an instance upstream's branch admits. Ask through
+        ``adcp.types._base._refuse_at``."*  Field sets tie at 14 terminal families and the
+        pinned consts tie with them, so neither can choose; behaviour is what is left.
+
+        **EXACTLY ONE BINDS, TWO IS AN AMBIGUITY AND NONE IS AN EMISSION DEFECT**, which is
+        the brief's own three outcomes and is why this returns a reason in every case:
+
+        * one admits -- BOUND, and the note says the instance separated them;
+        * two or more admit -- the row stays REFUSED, naming them.  A key that picked here
+          would be choosing, and the whole ladder's rule is that a tie refuses;
+        * none admits -- REFUSED with ``no branch of ours admits it``, which is bucket 3 and
+          the only judgement in the three.
+        """
+        theirs = None
+        for key, row in self.theirs["declarations"].items():
+            if word in row["names"] and their_document(self.declaring(key)) == doc:
+                theirs = row["schema"]
+                break
+        if theirs is None:
+            return None, f"{word} states no schema to build an instance from"
+        try:
+            payload = instance(json.loads(theirs))
+        except (ValueError, TypeError):
+            return None, f"{word}'s schema does not parse into an instance"
+        if not isinstance(payload, dict) or not payload:
+            return None, (
+                f"{word}'s node states no required property, so the instance is empty and "
+                "every branch admits it"
+            )
+        # **THE INSTANCE IS THEIRS PLUS THE CANDIDATE'S OWN PINS, and that is not a thumb on
+        # the scale.**  Requiredness is a CONJUNCTION (`docs/reading-a-document.md` reading
+        # 1): `status` is optional on `media-buy/build-creative-response.json#/oneOf/1` and
+        # REQUIRED by `core/protocol-envelope.json` one `allOf` up, so an instance built from
+        # upstream's node alone omits it and `_refuse_at` -- correctly -- refuses it at every
+        # branch.  Measured: all four `<Root>2` families read "no branch of ours admits it".
+        #
+        # Upstream's node leaves `status` a nine-value enum, so nothing of theirs says which;
+        # each of OUR candidates pins exactly one (`consts`), and a pinned value is the only
+        # value that node admits -- so filling it decides nothing a caller could have decided
+        # differently.  What still separates the candidates is the rest: the error branch
+        # admits `{errors: [...]}` and the submitted branch forbids `errors` and requires
+        # `task_id`, whatever `status` reads.
+        verdicts = {}
+        for one in candidates:
+            pins = consts(self.ours["declarations"][one]["schema"])
+            verdicts[one] = self.admits(one, {**payload, **pins})
+        admitting = sorted(k for k, v in verdicts.items() if v is True)
+        unaskable = sorted(k for k, v in verdicts.items() if v is None)
+        if len(admitting) == 1:
+            return admitting[0], (
+                f"behaviour: of {len(candidates)} branches whose field sets and pinned "
+                f"consts both tie, one admits the instance {word} admits, asked through "
+                f"_refuse_at on {sorted(payload)} plus each branch's own pins"
+            )
+        if len(admitting) > 1:
+            return None, (
+                f"behaviour cannot separate them: {len(admitting)} of our branches admit "
+                f"the instance {word} admits -- "
+                + ", ".join(a.rpartition(".")[2] for a in admitting)
+            )
+        if unaskable:
+            return None, (
+                f"behaviour cannot be asked: {len(unaskable)} of our branches carry no "
+                "__adcp_schema__, so there is no node to put the instance to"
+            )
+        return None, (
+            f"no branch of ours admits the instance {word} admits, so our emission states "
+            f"no class for this subject (required {sorted(payload)})"
+        )
 
     def enum_values(self, key: str) -> frozenset[str] | None:
         row = self.ours["declarations"][key]
@@ -1515,7 +1953,9 @@ class Join:
         import itertools
 
         try:
-            want = frozenset(json.dumps(v) for v in (json.loads(their_schema)["root"].get("enum") or []))
+            want = frozenset(
+                json.dumps(v) for v in (json.loads(their_schema)["root"].get("enum") or [])
+            )
         except (ValueError, KeyError, TypeError):
             return None
         if len(want) < 2:
@@ -1596,10 +2036,7 @@ class Join:
                 return None  # upstream declares the asked name itself: nothing is aliased
             inner = self.resolve(terminal.module, terminal.name)
             if inner.get("verdict") != "BOUND":
-                return refuse(
-                    f"upstream declares it at {terminal.module}.{terminal.name}, which is "
-                    f"{inner.get('verdict')}"
-                )
+                return refuse(_cites(terminal.module, terminal.name, str(inner.get("verdict"))))
             # **NO PIN GATE HERE.  AN ALIAS IS A NAME AND A NAME CANNOT WIDEN A TYPE.**
             # A gate stood here refusing a name where upstream pinned a property our subject
             # did not, on the reading that "a name over a type that accepts what the document
@@ -1655,9 +2092,13 @@ class Join:
                 return refuse(f"no root declaration of ours carries {document}'s root pointer")
             row = {"module": mod, "name": name, "document": document, "word": stem}
             return {
-                **self._bound(row, "upstream-source+document-root", [root],
-                              f"their {stem} is the union of all {len(terminal.arms)} arms of "
-                              f"{document}, which is our root"),
+                **self._bound(
+                    row,
+                    "upstream-source+document-root",
+                    [root],
+                    f"their {stem} is the union of all {len(terminal.arms)} arms of "
+                    f"{document}, which is our root",
+                ),
                 **evidence,
             }
 
@@ -1672,8 +2113,12 @@ class Join:
             targets.append(inner["target"][0])
         row = {"module": mod, "name": name}
         return {
-            **self._bound(row, "upstream-source+union", targets,
-                          f"their {len(targets)} arms, each resolved to one subject of ours"),
+            **self._bound(
+                row,
+                "upstream-source+union",
+                targets,
+                f"their {len(targets)} arms, each resolved to one subject of ours",
+            ),
             **evidence,
         }
 
@@ -1748,8 +2193,7 @@ class Join:
                 f"carrying {name!r} at {mod}: the dump's own order answers"
             )
         return said, (
-            f"upstream's own statement names {said} -- "
-            + " ;; ".join(str(s) for s in chain)
+            f"upstream's own statement names {said} -- " + " ;; ".join(str(s) for s in chain)
         )
 
     def _bound(self, row: dict, how: str, targets: list[str], note: str) -> dict:
@@ -1764,7 +2208,41 @@ class Join:
         )
         return row
 
+    def asserted(self, mod: str, name: str) -> dict | None:
+        """:data:`ASSERTED`'s row for ``mod.name``, verified against the OURS dump.
+
+        **THIS IS THE NON-CIRCULAR REPLACEMENT FOR ``BOUND-WITHOUT-A-KEY``, and the
+        difference is the EVIDENCE.**  That verdict asked :meth:`publishes` what the live
+        tree binds, and for a word the ALIAS LAYER bound it answered with the artifact this
+        join is generating -- so deleting the layer removed a justification that never
+        existed and the -81 was the circularity leaving.  An entry here names a class in
+        ``_schemas``, which the EMITTER wrote from a document, so the evidence survives the
+        layer being deleted and the row says why the key cannot reach it.
+
+        **AN ENTRY WHOSE TARGET IS NOT IN THE DUMP IS A FAILURE AND NOT A MISS**, which is
+        the discipline ``survey/name_table.asserted`` already applies and the reason this is
+        not a free-text override: a stale assertion is caught by the run that carries it
+        rather than by a consumer's import.
+        """
+        entry = ASSERTED.get(name)
+        if entry is None:
+            return None
+        where = entry.get("at")
+        if where is not None and mod not in where:
+            return None
+        target = entry["ours"]
+        if target not in self.ours["declarations"]:
+            raise SystemExit(
+                f"ASSERTED[{name!r}] names {target}, which the ours dump does not declare. "
+                "An asserted binding that cannot be resolved is a stale assertion, not a "
+                "miss -- re-measure the target and correct the entry."
+            )
+        return self._bound({"module": mod, "name": name}, "asserted", [target], entry["why"])
+
     def resolve(self, mod: str, name: str, _stated: bool = True) -> dict:
+        declared = self.asserted(mod, name)
+        if declared is not None:
+            return declared
         row = self._by_dump(mod, name)
         if row.get("verdict") == "BOUND" or not _stated or self.aliases is None:
             return self.keep_a_live_binding(mod, name, row)
@@ -1886,13 +2364,19 @@ class Join:
         # exactly ONE declaration of theirs in a document module is not a coincidence of that
         # kind; several is, and the row says so instead.
         if doc is None and their["sig"]:
-            alts = [a for a in self.by_their_sig.get(their["sig"], []) if their_document(self.declaring(a))]
+            alts = [
+                a
+                for a in self.by_their_sig.get(their["sig"], [])
+                if their_document(self.declaring(a))
+            ]
             if len(alts) == 1:
                 doc = their_document(self.declaring(alts[0]))
                 word = alts[0].rsplit(".", 1)[1]
                 row["document_via"] = alts[0]
             elif alts:
-                row["document_via_refused"] = f"{len(alts)} declarations of theirs share that signature"
+                row["document_via_refused"] = (
+                    f"{len(alts)} declarations of theirs share that signature"
+                )
         row.update(their_declaring=key, method=their["method"], document=doc, word=word)
         in_doc = self.by_doc.get(doc or "", [])
         root_word = self.root_of(doc) if doc else ""
@@ -1908,7 +2392,11 @@ class Join:
                 identity=(
                     "agrees"
                     if len(tgts) == 1 and their["sig"] and sigs == {their["sig"]}
-                    else "union" if len(tgts) > 1 else "differs" if their["sig"] else "none"
+                    else "union"
+                    if len(tgts) > 1
+                    else "differs"
+                    if their["sig"]
+                    else "none"
                 ),
                 public=[self.public(t) for t in tgts],
             )
@@ -1919,7 +2407,9 @@ class Join:
             exact = self.in_module.get(OUR_GEN + "." + doc, {}).get(word)
             if exact:
                 return bind("document+word", exact)
-            recased = [k for k in in_doc if self.ours["declarations"][k]["word"].lower() == word.lower()]
+            recased = [
+                k for k in in_doc if self.ours["declarations"][k]["word"].lower() == word.lower()
+            ]
             if recased:
                 return bind("document+word-recased", recased[0])
 
@@ -2437,7 +2927,7 @@ The triple, read off this module's own table::
 so `from {module} import {word}` and `from {target} import {inner}` are two spellings of one
 object, and `isinstance` holds against either."""
 
-REFUSAL = '''
+REFUSAL = """
 
 #: **THE NAMES THIS MODULE CANNOT SERVE, each with the reason it cannot.**  Reading 10: "a
 #: name with no schema subject gets a migration note and never a class".  Served as an
@@ -2487,7 +2977,7 @@ def __dir__() -> list[str]:
     import importlib
 
     return sorted(set(__all__) | set(dir(importlib.import_module(__adcp_delegates_to__))))
-'''
+"""
 
 
 def owner(module: str, target: Path, restored: frozenset[Path]) -> str | None:
@@ -2602,6 +3092,52 @@ def namespaces(oracle: ua.Oracle | None) -> frozenset[str]:
     return frozenset(out)
 
 
+def served_outside(out: Path, owned: set[Path]) -> set[str]:
+    """Every word a module of ``out`` publishes that THIS WRITER does not write.
+
+    **THE SCREEN'S EVIDENCE, AND WHY IT IS NOT CIRCULAR.**  A refusal row claims a word has
+    no subject here.  Where another layer publishes that word, the claim is false and
+    ``tests/test_public_words_resolve.py`` says so -- "refused but bound anyway, so the ROW
+    is what is wrong".  The layers that answer are not this writer's: the emitter's
+    ``_schemas``, ``_surface`` and per-domain modules, ``survey/emit_legacy_names.py``'s
+    ``legacy_names``, and the hand-written helpers.  Reading THEM cannot justify a row this
+    writer wrote, which is the whole failure of ``BOUND-WITHOUT-A-KEY``.
+
+    **READ FROM THE AST AND NEVER THROUGH THE FACADE.**  ``adcp.types.__getattr__`` consults
+    this layer, so importing the package to answer "is the word served" would route the
+    question back through the artifact.  Each module's own ``__all__`` is a literal, so the
+    AST answers it with no import and no ordering to get wrong -- and a module that states
+    no ``__all__`` contributes nothing rather than everything.
+    """
+    words: set[str] = set()
+    for path in sorted(out.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        #: **A MODULE'S EXISTENCE IS NOT THIS WRITER'S ROW, so ownership does not screen it.**
+        #: `aliases.py`, `_adapter.py` and `_generated.py` are files this writer fills, and
+        #: they are importable WORDS whatever rows go in them -- `from adcp.types import
+        #: _generated` has always worked. The ownership test below applies to `__all__`,
+        #: where a word this writer binds must not justify its own refusal row; a module
+        #: name cannot be self-justifying because the file is there either way.
+        words.add(path.stem)
+        if path in owned:
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError):
+            continue
+        for node in tree.body:
+            if not isinstance(node, ast.Assign):
+                continue
+            if not any(isinstance(x, ast.Name) and x.id == "__all__" for x in node.targets):
+                continue
+            if isinstance(node.value, (ast.List, ast.Tuple)):
+                words |= {
+                    e.value for e in node.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                }
+    return words
+
+
 def write_modules(
     rows: list[dict],
     out: Path,
@@ -2632,6 +3168,29 @@ def write_modules(
     by_module: dict[str, list[dict]] = collections.defaultdict(list)
     for row in rows:
         by_module[row["module"]].append(row)
+    # **A REFUSAL THAT CONTRADICTS THIS TABLE'S OWN BOUND ROW IS NOT A DECISION.**
+    # The verdict is computed per ADDRESS, so one word can be `BOUND` at `adcp.types` and
+    # refused at `adcp.types._adapter` for the same subject -- and `__adcp_refused__` is
+    # written per module, so the refusal row then states the opposite of the table it came
+    # from.  `tests/test_public_words_resolve.py` reads the word across the surface and
+    # reported 73 such rows, every one "refused but bound anyway, so the ROW is what is
+    # wrong".  It is: a word this table binds anywhere is served, and a module that cannot
+    # serve it says nothing rather than claiming it has no subject.
+    #
+    # **THE EVIDENCE IS THE TABLE AND NEVER THE ARTIFACT.**  That is the whole difference
+    # from `BOUND-WITHOUT-A-KEY`, which asked the live tree and so cited the alias layer as
+    # the reason for generating the alias layer.  This reads the rows the join just decided.
+    bound_anywhere = {row["name"] for row in rows if row["verdict"] in ("BOUND", "BOUND-WITHOUT-A-KEY")}
+    #: And the words another LAYER publishes, which a table of classes cannot see: a module
+    #: name, an ``Annotated`` alias, a hand-written helper.  :func:`served_outside` reads
+    #: them off each module's own ``__all__`` through the AST.
+    _mine = {
+        out / "_adapter.py"
+        if not m.removeprefix(OUR_NAMESPACE).lstrip(".")
+        else out.joinpath(*m.removeprefix(OUR_NAMESPACE).lstrip(".").split(".")).with_suffix(".py")
+        for m in {r["module"] for r in rows}
+    }
+    bound_anywhere |= served_outside(out, _mine)
     written: dict[str, tuple[int, int]] = {}
     refused_paths: dict[str, str] = {}
     for module, group in sorted(by_module.items()):
@@ -2662,10 +3221,24 @@ def write_modules(
                 # `AttributeError` needs.  Measured on the name that cost the most:
                 # `GetProductsField` read `DOCUMENT-NO-WORD-NO-IDENTITY`, which says nothing
                 # about the `anyOf` of two enumerations behind it.
+                if row["name"] in bound_anywhere:
+                    # Served at another address of this same table: see `bound_anywhere`.
+                    continue
+                if row["verdict"] == "NOT-A-TYPE" and "module" in (
+                    row.get("stated_refused") or ""
+                ):
+                    # **A WORD THAT NAMES A MODULE IS NOT A WORD WITH NO SUBJECT.**
+                    # `__adcp_refused__` exists to raise `AttributeError` with a reason for a
+                    # name no document states; `aliases` and `generated` name MODULES of
+                    # ours, which upstream's own tree also published as modules, and both are
+                    # reachable -- `aliases` as a submodule and `generated` through
+                    # `adcp/__init__.py`'s spelling map. `NOT-A-TYPE` is right about the KIND
+                    # and writing it here would refuse a word the package serves, which is
+                    # the contradiction `tests/test_public_words_resolve.py` reads as a stale
+                    # row. The verdict stays in the TABLE, where the kind is the finding.
+                    continue
                 detail = row.get("flattened_enum") or row.get("stated_refused") or ""
-                refused[row["name"]] = (
-                    f"{row['verdict']}: {detail}" if detail else row["verdict"]
-                )
+                refused[row["name"]] = f"{row['verdict']}: {detail}" if detail else row["verdict"]
                 continue
             paths = [
                 tuple(p) if p else tuple(k.rsplit(".", 1))
@@ -2744,7 +3317,9 @@ def write_modules(
         body += "\n__all__ = [\n" + "".join(f'    "{n}",\n' for n in sorted(names)) + "]\n"
         body += REFUSAL.format(
             module=module,
-            refused="{\n" + "".join(f'    "{k}": "{v}",\n' for k, v in sorted(refused.items())) + "}",
+            refused="{\n"
+            + "".join(f'    "{k}": "{v}",\n' for k, v in sorted(refused.items()))
+            + "}",
             delegate=f'"{OUR_NAMESPACE}"' if module in delegating else "None",
         )
         target.write_text(body)
@@ -2803,8 +3378,7 @@ def main() -> None:
     oracle = None if args.no_upstream_source else ua.Oracle.at()
     if oracle is not None:
         print(
-            f"upstream's own source at {oracle.rev}: "
-            f"{len(oracle.bindings)} module-scope bindings"
+            f"upstream's own source at {oracle.rev}: {len(oracle.bindings)} module-scope bindings"
         )
     join = Join(
         json.loads(args.ours.read_text()),
@@ -2863,11 +3437,15 @@ def main() -> None:
                     refused_binding={"how": row.pop("how"), "target": row.pop("target")},
                 )
 
-    print(f"upstream adcp {join.version}; demand {len(rows)} names over "
-          f"{sum(r['pairs'] for r in rows)} pairs")
+    print(
+        f"upstream adcp {join.version}; demand {len(rows)} names over "
+        f"{sum(r['pairs'] for r in rows)} pairs"
+    )
     for verdict, n in collections.Counter(r["verdict"] for r in rows).most_common():
-        print(f"  {verdict:30} {n:5} names  "
-              f"{sum(r['pairs'] for r in rows if r['verdict'] == verdict):5} pairs")
+        print(
+            f"  {verdict:30} {n:5} names  "
+            f"{sum(r['pairs'] for r in rows if r['verdict'] == verdict):5} pairs"
+        )
     print("  BOUND by key:")
     for how, n in collections.Counter(r.get("how") for r in rows if "how" in r).most_common():
         print(f"      {how:24} {n:5}")
@@ -2879,9 +3457,11 @@ def main() -> None:
     private = [r for r in rows if r["verdict"] == "BOUND" and None in (r.get("public") or [1])]
     print(f"  bound to a class our surface DECLARES but does not EXPORT: {len(private)}")
     stated = [r for r in rows if r.get("stated_by")]
-    print(f"  upstream's own source was read for: {len(stated)} names  "
-          f"({sum(1 for r in stated if r['verdict'] == 'BOUND')} bound, "
-          f"{sum(1 for r in stated if r.get('stated_refused'))} refused with a reason)")
+    print(
+        f"  upstream's own source was read for: {len(stated)} names  "
+        f"({sum(1 for r in stated if r['verdict'] == 'BOUND')} bound, "
+        f"{sum(1 for r in stated if r.get('stated_refused'))} refused with a reason)"
+    )
     for why, n in collections.Counter(
         (r.get("stated_refused") or "").split(":")[0] for r in stated if r.get("stated_refused")
     ).most_common(8):
@@ -2893,15 +3473,31 @@ def main() -> None:
         #: defect of KIND and not of name: a union of arms over the right values is still
         #: the wrong thing where upstream published an enumeration, and a table with no
         #: `method` column cannot be asked whether that happened.
-        cols = ("module", "name", "verdict", "how", "identity", "method", "document", "word",
-                "their_declaring", "target", "public", "pairs", "note",
-                #: **WHICH DECLARATION THE PAIR DENOTES, where the dump offered several**
-                #: (:meth:`Join.denoted`).  Reported as its own column because the subject a
-                #: key was asked about is prior to the key: a row bound by `document+word`
-                #: off the wrong one of two candidates reads identically to a right one, and
-                #: `adcp-client-python-sj14` is that row.
-                "pair_ambiguous",
-                "flattened_enum", "stated_by", "stated_terminal", "stated_refused")
+        cols = (
+            "module",
+            "name",
+            "verdict",
+            "how",
+            "identity",
+            "method",
+            "document",
+            "word",
+            "their_declaring",
+            "target",
+            "public",
+            "pairs",
+            "note",
+            #: **WHICH DECLARATION THE PAIR DENOTES, where the dump offered several**
+            #: (:meth:`Join.denoted`).  Reported as its own column because the subject a
+            #: key was asked about is prior to the key: a row bound by `document+word`
+            #: off the wrong one of two candidates reads identically to a right one, and
+            #: `adcp-client-python-sj14` is that row.
+            "pair_ambiguous",
+            "flattened_enum",
+            "stated_by",
+            "stated_terminal",
+            "stated_refused",
+        )
         with args.table.open("w") as fh:
             fh.write(f"# survey/adapter_surface.py over upstream adcp {join.version}\n")
             fh.write("\t".join(cols) + "\n")

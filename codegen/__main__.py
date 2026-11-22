@@ -427,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
         # that resolving one name imports one module instead of the 1,327 ``compat`` pulls.
         # It reads the same committed package this list does and is ordered after ``write``
         # for the same reason: the rows name the modules of the tree written one line up.
-        advertised = facade.words()
+        advertised = facade.published(ns.package)
         routing = facade.owners()
         path = ns.package / facade.MODULE
         path.write_text(facade.module(advertised, routing))

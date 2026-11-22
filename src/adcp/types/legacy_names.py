@@ -36,30 +36,19 @@ from adcp.types._base import Discriminator as Discriminator
 from adcp.types._base import Path as Path
 from adcp.types._base import Tag as Tag
 from adcp.types._base import Union as CoreSchema
-from adcp.types._base import json as json
-from adcp.types._base import re as re
 from adcp.types._geo_place_keys import TypeForm as TypeForm
 from adcp.types._legacy_assets import cache as cache
-from adcp.types._legacy_assets import coerce_legacy_asset as coerce_legacy_asset
-from adcp.types._legacy_assets import coerce_legacy_assets as coerce_legacy_assets
-from adcp.types._legacy_assets import infer_asset_type as infer_asset_type
 from adcp.types._product_format_declaration import PRODUCT_FORMAT_DECLARATION_SCHEMA as PRODUCT_FORMAT_DECLARATION_SCHEMA  # noqa: E501 -- upstream published this spelling
-from adcp.types._product_format_declaration import check_declaration_rules as check_declaration_rules  # noqa: E501 -- upstream published this spelling
 from adcp.types._product_format_declaration import get_named_validator as get_named_validator
 from adcp.types._runtime import Iterator as Iterator
 from adcp.types._runtime import model_validator as model_validator
-from adcp.types._scalar import CONSTRAINT_KEYWORDS as CONSTRAINT_KEYWORDS
-from adcp.types._scalar import DOCUMENTATION_KEYWORDS as DOCUMENTATION_KEYWORDS
 from adcp.types._scalar import GetJsonSchemaHandler as GetJsonSchemaHandler
 from adcp.types._scalar import JsonSchemaValue as JsonSchemaValue
-from adcp.types._scalar import SCALAR_BASES as SCALAR_BASES
 from adcp.types._scalar import ScalarFloat as ScalarFloat
 from adcp.types._scalar import ScalarInt as ScalarInt
 from adcp.types._scalar import ScalarStr as ScalarStr
 from adcp.types._scalar import SchemaValidator as SchemaValidator
 from adcp.types._scalar import ValidatorFunctionWrapHandler as ValidatorFunctionWrapHandler
-from adcp.types._scalar import plain_scalar as plain_scalar
-from adcp.types._scalar import warnings as warnings
 from adcp.types._schemas import adagents as adagents
 from adcp.types._schemas import compliance as compliance
 from adcp.types._schemas import enums as enums
@@ -3271,8 +3260,6 @@ from adcp.types._schemas.trusted_match.tmpx_chunk import TmpxChunk as TmpxChunk
 from adcp.types._wire import EmailStr as EmailStr
 from adcp.types._wire import SchemaSerializer as SchemaSerializer
 from adcp.types._wire import datetime as datetime
-from adcp.types._wire import rfc3339 as rfc3339
-from adcp.types._wire import uuid as uuid
 from adcp.types.aliases import AccountReferenceById as AccountReferenceById
 from adcp.types.aliases import AccountReferenceByNaturalKey as AccountReferenceByNaturalKey
 from adcp.types.aliases import AcquireRightsAcquiredResponse as AcquireRightsAcquiredResponse
@@ -3334,7 +3321,6 @@ from adcp.types.aliases import SyncAccountsSuccessResponse as SyncAccountsSucces
 from adcp.types.aliases import SyncAudiencesErrorResponse as SyncAudiencesErrorResponse
 from adcp.types.aliases import SyncAudiencesSubmittedResponse as SyncAudiencesSubmittedResponse
 from adcp.types.aliases import SyncAudiencesSuccessResponse as SyncAudiencesSuccessResponse
-from adcp.types.aliases import SyncCatalogsErrorResponse as SyncCatalogsErrorResponse
 from adcp.types.aliases import SyncCatalogsSubmittedResponse as SyncCatalogsSubmittedResponse
 from adcp.types.aliases import SyncCatalogsSuccessResponse as SyncCatalogsSuccessResponse
 from adcp.types.aliases import SyncCreativesErrorResponse as SyncCreativesErrorResponse
@@ -3353,7 +3339,6 @@ from adcp.types.base import BeforeValidator as BeforeValidator
 from adcp.types.base import Generic as Generic
 from adcp.types.base import MessageFormatter as MessageFormatter
 from adcp.types.base import MockValSer as MockValSer
-from adcp.types.base import NoExplicitNull as NoExplicitNull
 from adcp.types.base import PydanticSerializationError as PydanticSerializationError
 from adcp.types.base import PydanticUndefined as PydanticUndefined
 from adcp.types.base import RegistryBaseModel as RegistryBaseModel
@@ -3362,12 +3347,7 @@ from adcp.types.base import SerializationInfo as SerializationInfo
 from adcp.types.base import SerializerFunctionWrapHandler as SerializerFunctionWrapHandler
 from adcp.types.base import StrictInt as StrictInt
 from adcp.types.base import WireUrl as WireUrl
-from adcp.types.base import copy as copy
-from adcp.types.base import defer_model_rebuild as defer_model_rebuild
-from adcp.types.base import inherit_field as inherit_field
-from adcp.types.base import is_no_explicit_null as is_no_explicit_null
 from adcp.types.base import model_serializer as model_serializer
-from adcp.types.base import os as os
 from adcp.types.base import set_model_mocks as set_model_mocks
 from adcp.types.capabilities import CapabilitiesAccount as CapabilitiesAccount
 from adcp.types.capabilities import CapabilitiesContentStandards as CapabilitiesContentStandards
@@ -3379,18 +3359,6 @@ from adcp.types.capabilities import CapabilitiesPreviewRoute as CapabilitiesPrev
 from adcp.types.capabilities import ExperimentalFeature as ExperimentalFeature
 from adcp.types.capabilities import LegacyPostalCodeSystem as LegacyPostalCodeSystem
 from adcp.types.capabilities import Transport as Transport
-from adcp.types.compat import C2paWatermarkAction as C2paWatermarkAction
-from adcp.types.compat import ContextMatchResponse as ContextMatchResponse
-from adcp.types.compat import Ext as Ext
-from adcp.types.compat import FormatId as FormatId
-from adcp.types.compat import ListTransformersRequest as ListTransformersRequest
-from adcp.types.compat import ListTransformersResponse as ListTransformersResponse
-from adcp.types.compat import MacroDialect as MacroDialect
-from adcp.types.compat import MacroResolver as MacroResolver
-from adcp.types.compat import PlatformExtensionRef as PlatformExtensionRef
-from adcp.types.compat import SiSponsoredContextDeclaredBy as SiSponsoredContextDeclaredBy
-from adcp.types.compat import V1CanonicalMapping as V1CanonicalMapping
-from adcp.types.compat import VerifyBrandClaimsResponse as VerifyBrandClaimsResponse
 from adcp.types.constraints import T as T
 from adcp.types.core import Activity as Activity
 from adcp.types.core import ActivityType as ActivityType
@@ -3405,10 +3373,7 @@ from adcp.types.core import TaskResult as TaskResult
 from adcp.types.core import WebhookMetadata as WebhookMetadata
 from adcp.types.core import is_loopback_http_uri as is_loopback_http_uri
 from adcp.types.domains import ModuleSpec as ModuleSpec
-from adcp.types.domains import generated as generated
-from adcp.types.error_narrowing import narrow_union_errors as narrow_union_errors
 from adcp.types.media_buy_status_helpers import MEDIA_BUY_LEGACY_STATUS_VALUES as MEDIA_BUY_LEGACY_STATUS_VALUES  # noqa: E501 -- upstream published this spelling
-from adcp.types.media_buy_status_helpers import unwrap_enum_value as unwrap_enum_value
 from adcp.types.registry import ActivityRevision as ActivityRevision
 from adcp.types.registry import AdagentsAuthorizationType as AdagentsAuthorizationType
 from adcp.types.registry import AdagentsAuthorizedAgent as AdagentsAuthorizedAgent
@@ -4008,8 +3973,6 @@ __all__ = [
     "BySpotItem",
     "C2PaWatermarkAction",
     "C2pa",
-    "C2paWatermarkAction",
-    "CONSTRAINT_KEYWORDS",
     "Calendar",
     "CalibrateContentErrorResponse",
     "CalibrateContentRequest",
@@ -4252,7 +4215,6 @@ __all__ = [
     "ContentRatingSystem",
     "ContextForCheckout",
     "ContextMatchRequest",
-    "ContextMatchResponse",
     "ContextMatchResponseProviderRouter",
     "ContextMatchResponseRouterPublisher",
     "ContextObject",
@@ -4366,7 +4328,6 @@ __all__ = [
     "CssFormatGroupAsset",
     "CtvAdExperience",
     "DEFAULT_MAX_RESPONSE_BYTES",
-    "DOCUMENTATION_KEYWORDS",
     "DaastAsset",
     "DaastAsset1",
     "DaastAsset2",
@@ -4525,7 +4486,6 @@ __all__ = [
     "ExperienceLevel",
     "ExperimentalFeature",
     "ExperimentalFeatureId",
-    "Ext",
     "ExtensionObject",
     "ExtensionsSupportedItem",
     "Facet",
@@ -4571,7 +4531,6 @@ __all__ = [
     "Format",
     "FormatCard",
     "FormatCardDetailed",
-    "FormatId",
     "FormatIdParameter",
     "FormatKind",
     "FormatOptionReference",
@@ -4890,9 +4849,7 @@ __all__ = [
     "ListPropertyListsResponse",
     "ListTasksRequest",
     "ListTasksResponse",
-    "ListTransformersRequest",
     "ListTransformersRequestCreativeAgent",
-    "ListTransformersResponse",
     "ListTransformersResponseCreativeAgent",
     "ListingType",
     "Localization",
@@ -4931,7 +4888,6 @@ __all__ = [
     "MacroDeclaration7",
     "MacroDeclaration8",
     "MacroDeclaration9",
-    "MacroDialect",
     "MacroDialectFamily",
     "MacroEncoding",
     "MacroMappingStatus",
@@ -4941,7 +4897,6 @@ __all__ = [
     "MacroResolutionFailedDetails",
     "MacroResolutionReason",
     "MacroResolutionResult",
-    "MacroResolver",
     "MacroTranslationTarget",
     "MacroValueContext",
     "MakegoodRemedy",
@@ -5045,7 +5000,6 @@ __all__ = [
     "NegativeKeywords",
     "NegativeKeywordsAddItem",
     "NegativeKeywordsRemoveItem",
-    "NoExplicitNull",
     "NonblockingImpacts",
     "NotificationConfig",
     "Notifications",
@@ -5195,7 +5149,6 @@ __all__ = [
     "Platform",
     "PlatformDeployment",
     "PlatformDestination",
-    "PlatformExtensionRef",
     "PlatformExtensionReference",
     "Point",
     "Policy",
@@ -5660,7 +5613,6 @@ __all__ = [
     "RuntimeAttestation1",
     "RuntimeAttestationEvaluation",
     "RuntimeAttestations",
-    "SCALAR_BASES",
     "Salary",
     "SalesAgentClaim",
     "Sandbox",
@@ -5710,7 +5662,6 @@ __all__ = [
     "SiSendTextMessageRequest",
     "SiSessionStatus",
     "SiSponsoredContext",
-    "SiSponsoredContextDeclaredBy",
     "SiSponsoredContextReceipt",
     "SiTerminateSessionRequest",
     "SiTerminateSessionResponse",
@@ -5834,7 +5785,6 @@ __all__ = [
     "SyncAudiencesResponse3",
     "SyncAudiencesSubmittedResponse",
     "SyncAudiencesSuccessResponse",
-    "SyncCatalogsErrorResponse",
     "SyncCatalogsRequest",
     "SyncCatalogsResponse",
     "SyncCatalogsResponse1",
@@ -6013,7 +5963,6 @@ __all__ = [
     "UserControls",
     "UserMatch",
     "V1CanonicalGlobPattern",
-    "V1CanonicalMapping",
     "V1CanonicalStructural",
     "V1CanonicalStructuralPattern",
     "V1CanonicalV2Projection",
@@ -6111,7 +6060,6 @@ __all__ = [
     "VerifyBrandClaimsErrorResponse",
     "VerifyBrandClaimsRequest",
     "VerifyBrandClaimsRequestBulk",
-    "VerifyBrandClaimsResponse",
     "VerifyBrandClaimsResponseBulk",
     "VerifyBrandClaimsSignedSuccessPayload",
     "VersionUnsupportedDetails",
@@ -6339,11 +6287,8 @@ __all__ = [
     "change_term",
     "change_term_constraints",
     "channels",
-    "check_declaration_rules",
     "cloud_storage_protocol",
     "co_branding_requirement",
-    "coerce_legacy_asset",
-    "coerce_legacy_assets",
     "collection",
     "collection_cadence",
     "collection_delivery_metrics",
@@ -6376,7 +6321,6 @@ __all__ = [
     "control_media_buy_request",
     "control_media_buy_response",
     "coordinated_placements",
-    "copy",
     "cpa_option",
     "cpc_option",
     "cpcv_option",
@@ -6445,7 +6389,6 @@ __all__ = [
     "decline_proposals_async_response_working",
     "decline_proposals_request",
     "decline_proposals_response",
-    "defer_model_rebuild",
     "delivery_breakdown_controls",
     "delivery_forecast",
     "delivery_metric_aggregate",
@@ -6529,7 +6472,6 @@ __all__ = [
     "frequency_cap_interval_constraints",
     "frequency_cap_mutable_field",
     "frequency_cap_requirements",
-    "generated",
     "generation_credential",
     "genre_taxonomy",
     "geo_breakdown_support",
@@ -6610,8 +6552,6 @@ __all__ = [
     "indicator_type",
     "indicators_changed_webhook",
     "industry_identifier",
-    "infer_asset_type",
-    "inherit_field",
     "insertion_order",
     "installment",
     "installment_deadlines",
@@ -6621,12 +6561,10 @@ __all__ = [
     "installment_status",
     "inventory_list_application",
     "is_loopback_http_uri",
-    "is_no_explicit_null",
     "javascript_asset",
     "javascript_asset_requirements",
     "javascript_module_type",
     "job_item",
-    "json",
     "keyword_delivery_metrics",
     "keyword_target",
     "landing_page_requirement",
@@ -6700,7 +6638,6 @@ __all__ = [
     "model_validator",
     "moov_atom_position",
     "motion_level",
-    "narrow_union_errors",
     "native_in_feed",
     "negative_keyword",
     "notification_config",
@@ -6712,7 +6649,6 @@ __all__ = [
     "operator_unit",
     "opportunity_context",
     "optimization_goal",
-    "os",
     "outcome_measurement",
     "outcome_target",
     "outcome_target_cost_per",
@@ -6749,7 +6685,6 @@ __all__ = [
     "placement_property_delivery_metrics",
     "placement_ref",
     "placement_selection",
-    "plain_scalar",
     "planned_delivery",
     "platform_extension_ref",
     "policy_category",
@@ -6819,7 +6754,6 @@ __all__ = [
     "published_post_asset",
     "publisher_property_selector",
     "push_notification_config",
-    "re",
     "reach_aggregation",
     "reach_unit",
     "real_estate_item",
@@ -6894,7 +6828,6 @@ __all__ = [
     "restricted_attribute",
     "revenue_share_option",
     "revocation_notification",
-    "rfc3339",
     "right_type",
     "right_use",
     "rights_attestation_evaluation",
@@ -7008,7 +6941,6 @@ __all__ = [
     "truncation_sentinel",
     "uid_type",
     "universal_macro",
-    "unwrap_enum_value",
     "update_frequency",
     "update_media_buy_async_response_input_required",
     "update_media_buy_async_response_submitted",
@@ -7021,7 +6953,6 @@ __all__ = [
     "url_asset_requirements",
     "url_asset_type",
     "user_match",
-    "uuid",
     "validate_input_request",
     "validate_input_response",
     "validate_input_result",
@@ -7060,7 +6991,6 @@ __all__ = [
     "warning",
     "warning_code",
     "warning_resource",
-    "warnings",
     "watermark_media_type",
     "wcag_level",
     "webhook_activity_record",

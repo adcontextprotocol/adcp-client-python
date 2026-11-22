@@ -38,6 +38,7 @@ __adcp_restates_upstream__ = "adcp 9.6.1"
 from adcp.types.brand import BrandDiscoveryAssetLibrary as AssetLibrary
 from adcp.types.brand import BrandDiscoveryAssetLibraryColorGuide as ColorGuide
 from adcp.types.brand import BrandDiscoveryBorderRadius as BorderRadius
+from adcp.types.brand import BrandDiscoveryBrand as BrandIdentity
 from adcp.types.brand import BrandDiscoveryBrandAvatar as Avatar
 from adcp.types.brand import BrandDiscoveryBrandShapes as BrandShapes
 from adcp.types.brand import BrandDiscoveryBrandVoiceSynthesis as VoiceSynthesis
@@ -98,6 +99,7 @@ from adcp.types.brand import BrandId as BrandId
 from adcp.types.brand import ColorValue as ColorValue
 from adcp.types.brand import HexColor as HexColor
 from adcp.types.brand import LogoId as LogoId
+from adcp.types.core import BrandReference as BrandRef
 from adcp.types.core import ProvenanceAiTool as AiTool
 from adcp.types.core import ProvenanceC2pa as C2pa
 from adcp.types.core import ProvenanceDeclaredBy as DeclaredBy
@@ -135,6 +137,8 @@ __all__ = [
     "BorderRadius",
     "BrandAgentType",
     "BrandId",
+    "BrandIdentity",
+    "BrandRef",
     "BrandShapes",
     "C2pa",
     "C2paWatermarkAction",
@@ -216,26 +220,13 @@ __all__ = [
 #: no subject and says WHY, rather than resolving to something that silently is not what the
 #: caller asked for.
 __adcp_refused__ = {
-    "Agents": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Asset": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "AuthorizedOperator": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Brand": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Brand1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandAgent": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandAgentEntry": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandDiscovery": "DOCUMENT-WE-DO-NOT-COMPILE: upstream's expression carries Annotated metadata to port",
     "BrandDiscovery1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandDiscovery2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandDiscovery3": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandDiscovery4": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandDiscovery5": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandIdModel": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandIdentity": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandKitOverride": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandRef": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Collection": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "ColorConstraint": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "ColorRef": "DOCUMENT-WE-DO-NOT-COMPILE",
     "ColorRef1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "ColorRef2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "ColorRef3": "DOCUMENT-WE-DO-NOT-COMPILE",
@@ -243,68 +234,38 @@ __adcp_refused__ = {
     "ColorValue2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "ColorValue2Item": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Colors1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Contact": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Contact1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Country": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Country1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "DataSubjectContestation": "DOCUMENT-WE-DO-NOT-COMPILE",
     "DataSubjectContestation1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "DefaultLanguage": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Disclaimer": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Disclosure": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Domain": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "EmbeddedProvenanceItem": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Ext": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Fallback": "DOCUMENT-WE-DO-NOT-COMPILE",
     "FocalPointItem": "DOCUMENT-WE-DO-NOT-COMPILE",
     "FontFile": "DOCUMENT-WE-DO-NOT-COMPILE",
     "FontRole": "DOCUMENT-WE-DO-NOT-COMPILE",
     "FontRole1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Fonts": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "House": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "IdentityRelyingParty": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "ImageAsset": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Jurisdiction": "DOCUMENT-WE-DO-NOT-COMPILE",
     "LocaleTag": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "LocalizedName": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "LocalizedScalar": "DOCUMENT-WE-DO-NOT-COMPILE",
     "LocalizedScalar1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "LocalizedStringList": "DOCUMENT-WE-DO-NOT-COMPILE",
     "LocalizedStringList1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "LocalizedStringListEntry": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Logo": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "LogoUsageRule": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "MarkLockup": "DOCUMENT-WE-DO-NOT-COMPILE",
     "NiceClass": "DOCUMENT-WE-DO-NOT-COMPILE",
     "OpentypeFeature": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Orientation": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Orientation1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Pacing": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Palette": "DOCUMENT-WE-DO-NOT-COMPILE",
     "PreferredAspectRatio": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Property": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Provenance": "DOCUMENT-WE-DO-NOT-COMPILE",
     "RedirectReason": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "RenderGuidance": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "RightsAgent": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Scope1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Separator": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Style": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Style1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Style2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Tagline": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Tone": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Type": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Type1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Type2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "TypesAllowedEnum": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Usage": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Usage1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Variant": "DOCUMENT-WE-DO-NOT-COMPILE",
     "VerifyAgent": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "VerifyAgent1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "VisualGuidelines": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Watermark": "DOCUMENT-WE-DO-NOT-COMPILE",
     "WeightRangeItem": "DOCUMENT-WE-DO-NOT-COMPILE",
 }
 

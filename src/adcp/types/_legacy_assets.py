@@ -4,6 +4,18 @@ from collections.abc import Mapping
 from functools import cache
 from typing import Any, Literal, get_args, get_origin
 
+#: **WHAT THIS MODULE PUBLISHES, AS A LITERAL** -- ``codegen/facade.producers`` enumerates a
+#: publisher by this declaration and nothing else, so a module that binds public names and
+#: states no ``__all__`` is advertised by no one.  ``_restored.py`` derived this list at
+#: RUNTIME until 2026-11-22; with that module deleted the derivation had to become a
+#: declaration, which is the owner's own "generate, don't derive" one level down.
+__all__ = [
+    "coerce_legacy_asset",
+    "coerce_legacy_assets",
+    "discriminator_values",
+    "infer_asset_type",
+]
+
 
 def discriminator_values(union: type) -> frozenset[str]:
     """Every value the discriminator takes across one union's emitted branches.

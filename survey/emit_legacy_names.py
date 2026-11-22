@@ -19,6 +19,7 @@ skip is counted and reported.
 from __future__ import annotations
 
 import collections
+import functools
 import json
 import pathlib
 import sys
@@ -60,6 +61,16 @@ the canonical declaration and is REFUSED at validation by the document's own sch
 the first value that distinguishes the two subjects. ``docs/migration-from-upstream.md`` says
 why and what to import instead -- the v1 definition is ``LegacyFormat``.
 """'''
+
+
+@functools.cache
+def _bound_in(module: str) -> frozenset[str]:
+    """What ``module``'s own source binds, read off its TEXT and cached.
+
+    Cached because one target module serves hundreds of rows and ``read_our_tree.bindings``
+    walks the whole tree per call.
+    """
+    return frozenset(read_our_tree.names_of(module))
 
 
 def main() -> int:
@@ -137,6 +148,7 @@ def main() -> int:
     imports: list[str] = []
     bound: list[str] = []
     unimportable: list[str] = []
+    unbound_target: list[str] = []
     for target in sorted(by_target):
         module, _, symbol = target.rpartition(".")
         # **A TARGET THAT IS NOT AN IMPORTABLE NAME IS NOT AN ALIAS.**  `points_at` is read off
@@ -144,9 +156,7 @@ def main() -> int:
         # `AdCPRootModel[Any]` -- a type expression, not a binding.  `from ... import
         # AdCPRootModel[Any]` is a SyntaxError that takes the whole module with it, so such a
         # target is skipped and counted rather than written.
-        if not symbol.isidentifier() or not all(
-            part.isidentifier() for part in module.split(".")
-        ):
+        if not symbol.isidentifier() or not all(part.isidentifier() for part in module.split(".")):
             unimportable.extend(by_target[target])
             continue
         # **AND NEVER A TARGET INSIDE THIS MODULE.**  The binding dump the table is built from
@@ -157,6 +167,27 @@ def main() -> int:
         # module's own output, one layer along.
         if module == "adcp.types.legacy_names":
             unimportable.extend(by_target[target])
+            continue
+        # **AND NEVER A TARGET THE MODULE'S OWN TEXT DOES NOT BIND** (the owner's directive
+        # of 2026-11-22, one layer out from "step 1 publishes its own list").  This table is
+        # a SECOND table -- `survey/name-table-9.6.1.json`, not the adapter surface -- and
+        # its rows name targets in the alias layer, which `survey/adapter_surface.py`
+        # rewrites from the OTHER table.  When a name stops binding there the row goes on
+        # naming it, and the statement raises `ImportError` at module scope: measured on the
+        # fresh adapter table, four rows named `adcp.types.aliases.CreateMediaBuyErrorResponse`
+        # and three `...Sync{Audiences,Catalogs,Creatives}ErrorResponse`, every one of them a
+        # `<Root>2` branch the adapter now refuses -- and that raise reached the facade
+        # through `_searched`'s own consult, so NO word of the package resolved and the
+        # generator that would have published the repaired surface could not run.
+        #
+        # Asked of the TEXT (`read_our_tree.names_of`, which is already how the
+        # already-served question is asked) and not of an import, so the screen needs no
+        # working package -- which is the point, because a broken package is exactly when it
+        # has to answer.  `_schemas` is exempt: it is a per-document tree whose modules bind
+        # their classes without stating `__all__`, and `hasattr(surface, ...)` above has
+        # already had its say about those.
+        if not module.startswith("adcp.types._schemas") and symbol not in _bound_in(module):
+            unbound_target.extend(by_target[target])
             continue
         for name in sorted(set(by_target[target])):
             stmt = f"from {module} import {symbol} as {name}"
@@ -182,9 +213,7 @@ def main() -> int:
             #: but the subject the word now DENOTES.
             if name in said:
                 stmt += (
-                    ""
-                    if "# noqa" in stmt
-                    else "  #"
+                    "" if "# noqa" in stmt else "  #"
                 ) + f"  {name}: the subject this word now denotes (name_table.ASSERTED)"
             imports.append(stmt)
             bound.append(name)
@@ -211,6 +240,14 @@ def main() -> int:
         OUT.write_text("\n".join(lines))
     if unimportable:
         print(f"  target not importable: {len(set(unimportable))} (a type expression, not a name)")
+    if unbound_target:
+        print(
+            f"  TARGET NOT BOUND BY ITS MODULE: {len(set(unbound_target))} -- a row of this "
+            "table names a word the alias layer no longer binds, and emitting it would "
+            "raise ImportError at module scope"
+        )
+        for name in sorted(set(unbound_target)):
+            print(f"      {name}")
     print(f"table rows            : {len(rows)}")
     print(f"  distinct words      : {len(targets)}")
     print(f"  AMBIGUOUS, declined : {ambiguous}")
