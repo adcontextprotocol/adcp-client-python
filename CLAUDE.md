@@ -104,6 +104,51 @@ instance at a time:
 it."* Where the pinned bundle dropped a property, the kept machinery that requires it is
 what changes — not the types, and not a declaration excusing the gap.
 
+## NEVER INSPECT THIS CODEBASE WITH AN AD-HOC SCRIPT — CALL AN INSTRUMENT
+
+**`python -m survey` IS THE INDEX AND ITS FIRST LINE IS THE RULE:** *"40 instruments. Call
+one rather than writing a script."* Each takes a common entry point, each writes its
+artifacts under `test-results/`, and each states the population it ranges over. Read the
+artifact; do not re-derive the answer in a heredoc.
+
+**THE OWNER, 2026-11-22, after the seventh wrong figure in one session:** *"DO NOT SCAN
+WITH AD-HOC TOOLS. This is a repeating pattern. You build ad-hoc script. It is wrong. And
+you catch it later. Instead: has to be a tool with the common entry point, common way to
+report artifacts, and you then read the artifacts."*
+
+**THE COST, MEASURED. Every row is an ad-hoc script that returned a confident wrong number,
+and an instrument that already existed and would have been right:**
+
+| the ad-hoc answer | the truth | the instrument that knew |
+|---|---|---|
+| 14,662 nested unions | **503** | `catalogue.stating` is the population; `rglob` counts `bundled/` twice |
+| `format: YYYYMMDD` is a schema defect | **example data** — a naive walk descended into `examples` | `format_shapes`, and `bundle.nodes_at` never descends there |
+| 27 public names lost | a per-module sum **double-counting** `_flat` against its domain | `class_signatures` — *"every published BINDING, not every class"* |
+| `_OWNED` duplicates the alias table | **14 %** overlap; they are different subjects | `collapse` — words upstream keeps apart that one object answers |
+| 3,775 names unresolved | over **11,710** collected against **939** published | `blocking_names` — *"upstream's published surface against ours"* |
+| one-to-many is 0, then 320 | **16** over the unresolved, **366** over `BOUND` — two populations | `collapse`, which states its own population |
+| nine residual modules, 14,722 lines | **three were never residue**; 99.3 % of the lines were the mis-scan | `class_signatures`, and `python -m survey` lists a SECOND alias generator |
+| `AdCPBaseModel` declared twice | one lineage — `_base` DERIVES from `base` | reading the MRO, which `arch_audit` does from the AST |
+
+**AND THE SECOND GENERATOR IS THE WARNING THE OTHERS ONLY ILLUSTRATE.** A scan keyed on
+`adapter_surface.py`'s header string concluded `legacy_names.py` was hand-written residue.
+It is generated — by `survey/emit_legacy_names.py`, over a **12,468-row** table, which
+`python -m survey` lists by name. A grep for one producer's signature cannot find the
+producers it does not know about; an index of instruments can.
+
+**SO THE ORDER IS: `python -m survey` to find the instrument, run it, read its artifact
+under `test-results/`.** Where no instrument answers the question, the deliverable is a NEW
+INSTRUMENT with an entry point and an artifact path — not a heredoc. `survey/published_name_gap.py`
+is the worked example: it exists because no instrument answered "which of upstream's
+published names does the table answer for", it writes `test-results/published-gap/`, and it
+extracts the upstream archive there rather than into a scratch directory so a reader can
+see which revision a run measured and diff two runs.
+
+**A FIGURE WITH NO ARTIFACT IS NOT A MEASUREMENT.** Nine of the rows above reached the
+owner as fact. Each was produced in a shell heredoc that left nothing behind, so nobody
+could check it until a later run contradicted it — which is the whole reason `/tmp` is
+forbidden for artifacts and `test-results/` is not a style preference.
+
 ## A NAME THAT EXISTED BEFORE IS A MAPPING QUESTION, NEVER A RENAME QUESTION
 
 **The owner, 2026-11-20, after being asked a third time to rule on a public rename:**
