@@ -1045,6 +1045,9 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuy as Capabilit
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyAcceptancePolicyDiscovery as AcceptancePolicyDiscovery
 from adcp.types.protocol import GetPrincipalRequest as GetPrincipalRequest
 from adcp.types.protocol import GetPrincipalResponse as GetPrincipalResponse
+from adcp.types.protocol import GetPrincipalResponseResult as PrincipalUnconfiguredResult
+from adcp.types.protocol import GetPrincipalResponseResult as Result
+from adcp.types.protocol import GetPrincipalResponseResult as _arm2_PrincipalReadResult
 from adcp.types.protocol import GetTaskStatusRequest as GetTaskStatusRequest
 from adcp.types.protocol import GetTaskStatusResponse as GetTaskStatusResponse
 from adcp.types.protocol import ListTasksRequest as ListTasksRequest
@@ -1058,11 +1061,8 @@ from adcp.types.protocol import SyncPrincipalRequest as SyncPrincipalRequest
 from adcp.types.protocol import SyncPrincipalRequestConfiguration as Configuration
 from adcp.types.protocol import SyncPrincipalRequestConfiguration as PrincipalConfiguration
 from adcp.types.protocol import SyncPrincipalResponse as SyncPrincipalResponse
-from adcp.types.protocol import UnconfiguredPrincipal as PrincipalUnconfiguredResult
-from adcp.types.protocol import UnconfiguredPrincipal as Result
-from adcp.types.protocol import UnconfiguredPrincipal as _arm2_PrincipalReadResult
-from adcp.types.protocol import ValidatedPrincipalDryRun as PrincipalValidatedResult
-from adcp.types.protocol import ValidatedPrincipalDryRun as _arm1_PrincipalSyncResult
+from adcp.types.protocol import SyncPrincipalResponseResult as PrincipalValidatedResult
+from adcp.types.protocol import SyncPrincipalResponseResult as _arm1_PrincipalSyncResult
 from adcp.types.registries import V1PatternFormatIdGlob as V1CanonicalGlobPattern
 from adcp.types.registries import V1PatternFormatIdGlob as V1Pattern
 from adcp.types.registries import V1PatternStructural as V1CanonicalStructuralPattern

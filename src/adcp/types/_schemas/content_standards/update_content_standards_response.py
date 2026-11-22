@@ -52,6 +52,7 @@ class UpdateContentStandardsError(UpdateContentStandardsResponse):
     conflicting_standards_id: Annotated[str | None, Field(description='If scope change conflicts with another configuration, the ID of the conflicting standards'), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
 UpdateContentStandardsResponse._branch_models = (UpdateContentStandardsSuccess, UpdateContentStandardsError,)
@@ -59,9 +60,6 @@ UpdateContentStandardsResponse.model_rebuild(force=True)
 
 
 UpdateContentStandardsResponse1 = UpdateContentStandardsSuccess
-
-
-UpdateContentStandardsResponse2 = UpdateContentStandardsError
 
 
 __all__ = ["UpdateContentStandardsResponse"]

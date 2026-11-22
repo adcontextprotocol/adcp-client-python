@@ -56,7 +56,7 @@ from adcp.types.brand import AcquireRightsResponse as AcquireRightsResponse
 from adcp.types.brand import Agents as Agents
 from adcp.types.brand import BrandDiscovery as BrandDiscovery
 from adcp.types.brand import BrandId as BrandId
-from adcp.types.brand import ClaimEntry as ClaimEntry
+from adcp.types.brand import VerifyBrandClaimsRequestBulkClaimEntry as ClaimEntry
 from adcp.types.brand import ColorValue as ColorValue
 from adcp.types.brand import CreativeApprovalRequest as CreativeApprovalRequest
 from adcp.types.brand import CreativeApprovalResponse as CreativeApprovalResponse
@@ -107,7 +107,7 @@ from adcp.types.constraints import Domain as Domain
 from adcp.types.constraints import Token as Token
 from adcp.types.content_standards import Artifact as Artifact
 from adcp.types.content_standards import ArtifactWebhookPayload as ArtifactWebhookPayload
-from adcp.types.content_standards import AssetAccess as AssetAccess
+from adcp.types.content_standards import ArtifactAssetAccess as AssetAccess
 from adcp.types.content_standards import CalibrateContentRequest as CalibrateContentRequest
 from adcp.types.content_standards import CalibrateContentResponse as CalibrateContentResponse
 from adcp.types.content_standards import CreateContentStandardsRequest as CreateContentStandardsRequest
@@ -150,7 +150,7 @@ from adcp.types.core import AgentSigningKey as AgentSigningKey
 from adcp.types.core import AgentWebhookChallenge as AgentWebhookChallenge
 from adcp.types.core import AppItem as AppItem
 from adcp.types.core import ApplicablePackageID as ApplicablePackageId
-from adcp.types.core import AppliesTo as AppliesTo
+from adcp.types.core import WholesaleFeedEventAppliesTo as AppliesTo
 from adcp.types.core import AssetRequirements as AssetRequirements
 from adcp.types.core import AssetVariant as AssetVariant
 from adcp.types.core import AttestationCapabilities as AttestationCapabilities

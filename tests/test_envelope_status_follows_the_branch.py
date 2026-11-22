@@ -142,14 +142,25 @@ def test_the_stamped_status_is_one_the_branch_admits() -> None:
     )
 
 
-def test_eight_branches_refuse_completed_outright() -> None:
+def test_the_branches_that_refuse_completed_outright_are_pinned() -> None:
     """The population, pinned, so a change to it is reported rather than absorbed.
 
-    ``docs/plan/two-unexamined-failures.md`` named six from ``patches/ejmg``'s own entries.
-    Measured through ``_refuse_at`` the answer is eight: ``control_media_buy`` and
-    ``media_buy_commitment`` refuse ``completed`` too. The count is asserted because it is
-    the figure that decided this repair's size, and a silent move in it means the bundle
-    changed under the rule.
+    ``docs/plan/two-unexamined-failures.md`` named six from ``patches/ejmg``'s own entries;
+    measured through ``_refuse_at`` it was eight, ``control_media_buy`` and
+    ``media_buy_commitment`` refusing ``completed`` too. **It is 24 now, and the move is the
+    bundle's own** (``adcp-client-python-lfir``, 2026-11-22): ``patches/ejmg`` carries 37
+    merged additions that state ``allOf: [{properties: {status: {const: failed}}}]`` at a
+    branch whose own title names a failure, and until the tree was re-emitted the emission
+    did not carry them -- so 16 branches the DOCUMENT pins were read here as admitting
+    ``completed``. The patch's own reason is that ``core/protocol-envelope.json`` requires
+    ``status`` and leaves nine members open, "which means a developer building this branch
+    names one of nine with nothing in the document saying which".
+
+    The count is asserted because it is the figure that decided this repair's size, and a
+    silent move in it means the bundle changed under the rule. What did NOT move is the
+    census's own reach: ``decided`` is 30 and ``blind`` is 22 on both sides, so no branch
+    stopped being graded to make this number change, and every one of the 24 admits exactly
+    ``['failed']``.
     """
     decided, _ = census()
     refusing = sorted(
@@ -158,17 +169,33 @@ def test_eight_branches_refuse_completed_outright() -> None:
         if uses_task_status_envelope(tool) and "completed" not in admits
     )
     assert refusing == [
+        "account/get-account-financials-response.json#/oneOf/1",
+        "account/sync-accounts-response.json#/oneOf/1",
+        "account/sync-governance-response.json#/oneOf/1",
+        "brand/acquire-rights-response.json#/oneOf/3",
+        "brand/creative-approval-response.json#/oneOf/3",
+        "brand/get-brand-identity-response.json#/oneOf/1",
+        "brand/get-rights-response.json#/oneOf/1",
+        "brand/search-brands-response.json#/oneOf/1",
+        "brand/update-rights-response.json#/oneOf/1",
+        "brand/verify-brand-claim-response.json#/oneOf/1",
+        "brand/verify-brand-claims-response.json#/oneOf/1",
         "creative/get-creative-features-response.json#/oneOf/1",
         "creative/sync-creatives-response.json#/oneOf/1",
         "media-buy/build-creative-response.json#/oneOf/4",
         "media-buy/control-media-buy-response.json#/oneOf/1",
         "media-buy/create-media-buy-response.json#/oneOf/1",
+        "media-buy/log-event-response.json#/oneOf/1",
         "media-buy/media-buy-commitment-response.json#/oneOf/1",
+        "media-buy/provide-performance-feedback-response.json#/oneOf/1",
         "media-buy/sync-audiences-response.json#/oneOf/1",
+        "media-buy/sync-catalogs-response.json#/oneOf/1",
+        "media-buy/sync-event-sources-response.json#/oneOf/1",
         "media-buy/update-media-buy-response.json#/oneOf/1",
+        "signals/activate-signal-response.json#/oneOf/1",
     ], refusing
 
-    # Each admits ``failed`` and nothing else, which is why one rule serves all eight.
+    # Each admits ``failed`` and nothing else, which is why one rule serves all 24.
     for tool, document, pointer, admits in decided:
         if uses_task_status_envelope(tool) and "completed" not in admits:
             assert admits == ["failed"], f"{document}{pointer} admits {admits}"
@@ -185,15 +212,15 @@ def test_a_success_branch_refuses_errors_so_the_rule_may_read_that_key() -> None
     submitted payload carries one.
     """
     decided, _ = census()
-    eight = {
+    refusing = {
         document
         for tool, document, pointer, admits in decided
         if uses_task_status_envelope(tool) and "completed" not in admits
     }
-    assert len(eight) == 8, sorted(eight)
+    assert len(refusing) == 24, sorted(refusing)
 
     checked = 0
-    for relative in sorted(eight):
+    for relative in sorted(refusing):
         node = json.loads((APPLIED / relative).read_text())
         combinator = "oneOf" if node.get("oneOf") else "anyOf"
         for index, branch in enumerate(node[combinator]):
@@ -235,8 +262,12 @@ def test_the_census_reports_what_it_could_not_decide() -> None:
 def test_restoring_the_unconditional_stamp_reddens_the_rule() -> None:
     """The mutation check: put ``completed`` back and the property above must fail.
 
-    This is the value-level half: it names the eight branches the old stamp was refused at,
-    so the population that made the repair necessary cannot quietly empty. The
+    This is the value-level half: it counts the branches the old stamp was refused at, so
+    the population that made the repair necessary cannot quietly empty. It was eight and is
+    24 for the reason
+    :func:`test_the_branches_that_refuse_completed_outright_are_pinned` records -- the
+    re-emission carries ``patches/ejmg``'s 37 merged ``status`` pins, so 16 branches the
+    DOCUMENT pins are now read as pinning them. The
     path-level half is that
     :func:`test_the_stamped_status_is_one_the_branch_admits` and
     :func:`test_the_server_path_stamps_failed_on_an_errors_only_response` both go through
@@ -256,7 +287,7 @@ def test_restoring_the_unconditional_stamp_reddens_the_rule() -> None:
         "restoring the unconditional stamp refused nothing, so either the bundle no "
         "longer pins 'failed' anywhere or the census stopped reading it"
     )
-    assert len(refused_by) == 8, refused_by
+    assert len(refused_by) == 24, refused_by
 
     # And the repair's own answer is admitted at every one of those same branches.
     for tool, document, pointer, admits in decided:

@@ -45,6 +45,8 @@ from adcp.types.enums import CountryFusedPostalCodeSystem as LegacyPostalCodeSys
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as Account
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcp as Adcp
+from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as Idempotency
+from adcp.types.protocol import IdempotencySupported as IdempotencySupported
 from adcp.types.protocol import GetAdCPCapabilitiesResponseBrand as Brand
 from adcp.types.protocol import GetAdCPCapabilitiesResponseComplianceTesting as ComplianceTesting
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as CapabilitiesCreative
@@ -88,8 +90,6 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseSponsoredIntelligence
 from adcp.types.protocol import GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointTransportsItem as Transport3
 from adcp.types.protocol import GetAdCPCapabilitiesResponseSupportedProtocolsItem as SupportedProtocol
 from adcp.types.protocol import GetAdCPCapabilitiesResponseWebhookSigning as WebhookSigning
-from adcp.types.protocol import IdempotencySupported as Idempotency
-from adcp.types.protocol import IdempotencySupported as IdempotencySupported
 from adcp.types.protocol import IdempotencyUnsupported as Idempotency3
 from adcp.types.protocol import IdempotencyUnsupported as IdempotencyUnsupported
 from adcp.types.sponsored_intelligence import Avatar as Avatar

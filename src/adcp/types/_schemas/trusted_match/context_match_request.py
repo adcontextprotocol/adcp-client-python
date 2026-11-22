@@ -7,6 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._wire import WireUuid
 from adcp.types.constraints import (
     AdCPVersionEnvelopeAdcpVersion,
     ContextSignalsEmbeddingDims,
@@ -130,6 +131,7 @@ class ContextMatchRequest(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/$schema', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
         Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/$schema', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
         Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
         Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/seller_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
@@ -139,7 +141,7 @@ class ContextMatchRequest(AdCPBaseModel):
     type: Annotated[Literal['context_match_request'], Field(description='Message type discriminator for deserialization.'), PinnedDefault]
     protocol_version: Annotated[str | None, Field(description='TMP protocol version. Allows receivers to handle semantic differences across versions.'), OmittedNotNull] = '1.0'
     request_id: Annotated[str, Field(description='Unique request identifier. MUST NOT correlate with any identity match request_id.')]
-    property_rid: Annotated[str, Field(description='Property catalog UUID (UUID v7). Globally unique, stable identifier assigned by the property catalog. The primary key for TMP matching and property list targeting.', json_schema_extra={'format': 'uuid'})]
+    property_rid: Annotated[WireUuid, Field(description='Property catalog UUID (UUID v7). Globally unique, stable identifier assigned by the property catalog. The primary key for TMP matching and property list targeting.')]
     property_id: Annotated[PropertyID | None, Field(description="Publisher's human-readable property slug (e.g., 'cnn_homepage'). Optional when property_rid is present. Useful for logging and debugging."), OmittedNotNull] = None
     property_type: Annotated[PropertyType, Field(description='Type of the publisher property')]
     placement_id: Annotated[str, Field(description="Placement identifier from the publisher's placement registry in adagents.json. Identifies where on the property this ad opportunity exists. One placement per request.")]
