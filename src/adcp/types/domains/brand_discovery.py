@@ -38,6 +38,7 @@ __adcp_restates_upstream__ = "adcp 9.6.1"
 from adcp.types.brand import BrandDiscoveryAssetLibrary as AssetLibrary
 from adcp.types.brand import BrandDiscoveryAssetLibraryColorGuide as ColorGuide
 from adcp.types.brand import BrandDiscoveryBorderRadius as BorderRadius
+from adcp.types.brand import BrandDiscoveryBrand as BrandIdentity
 from adcp.types.brand import BrandDiscoveryBrandAvatar as Avatar
 from adcp.types.brand import BrandDiscoveryBrandShapes as BrandShapes
 from adcp.types.brand import BrandDiscoveryBrandVoiceSynthesis as VoiceSynthesis
@@ -135,6 +136,7 @@ __all__ = [
     "BorderRadius",
     "BrandAgentType",
     "BrandId",
+    "BrandIdentity",
     "BrandShapes",
     "C2pa",
     "C2paWatermarkAction",
@@ -230,7 +232,6 @@ __adcp_refused__ = {
     "BrandDiscovery4": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandDiscovery5": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandIdModel": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandIdentity": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandKitOverride": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandRef": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Collection": "DOCUMENT-WE-DO-NOT-COMPILE",

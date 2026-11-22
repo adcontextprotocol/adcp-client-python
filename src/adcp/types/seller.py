@@ -42,6 +42,7 @@ from adcp.types.account import SyncAccountsRequest as SyncAccountsRequest
 from adcp.types.account import SyncGovernanceRequest as SyncGovernanceRequest
 from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItem as GovernanceAgent
 from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItem as SyncGovernanceGovernanceAgent
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds as AuthorizedAgentsByPropertyId
 from adcp.types.content_standards import ContentStandards as ContentStandards
 from adcp.types.content_standards import CreateContentStandardsRequest as CreateContentStandardsRequest
 from adcp.types.content_standards import GetContentStandardsRequest as GetContentStandardsRequest
@@ -58,9 +59,7 @@ from adcp.types.core import OfferingAssetGroup as OfferingAssetGroup
 from adcp.types.core import Product as Product
 from adcp.types.core import Property as Property
 from adcp.types.core import PropertyListReference as PropertyListReference
-from adcp.types.core import PublisherPropertySelectorAll as _arm0_PublisherProperties
-from adcp.types.core import PublisherPropertySelectorById as _arm1_PublisherProperties
-from adcp.types.core import PublisherPropertySelectorByTag as _arm2_PublisherProperties
+from adcp.types.core import PublisherPropertySelector as PublisherProperties
 from adcp.types.core import ReportingCapabilities as ReportingCapabilities
 from adcp.types.core import SellerAgentReference as SellerAgentReference
 from adcp.types.enums import CatalogType as CatalogType
@@ -84,10 +83,9 @@ from adcp.types.property import PropertyList as PropertyList
 from adcp.types.property import PropertyListFilters as PropertyListFilters
 from adcp.types.property import UpdatePropertyListRequest as UpdatePropertyListRequest
 
-PublisherProperties = _arm0_PublisherProperties | _arm1_PublisherProperties | _arm2_PublisherProperties
-
 __all__ = [
     "Account",
+    "AuthorizedAgentsByPropertyId",
     "Catalog",
     "CatalogRequirements",
     "CatalogType",
@@ -145,7 +143,6 @@ __adcp_refused__ = {
     "AuthorizedAgent": "NO-DOCUMENT-NO-SUBJECT: arm 'AuthorizedAgentsByPropertyId' of their union is DOCUMENT-NO-WORD-NO-IDENTITY",
     "AuthorizedAgents": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.adagents.AuthorizedAgents1, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "AuthorizedAgents1": "DOCUMENT-NO-WORD-NO-IDENTITY",
-    "AuthorizedAgentsByPropertyId": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "CreditLimit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.CreditLimit, which is BOUND-WITHOUT-A-KEY",
     "Setup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SyncAccountsCreditLimit": "DOCUMENT-NO-WORD-NO-IDENTITY",

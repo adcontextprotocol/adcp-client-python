@@ -50,6 +50,7 @@ from adcp.types.core import Product as LegacyProduct
 from adcp.types.core import Product as Product
 from adcp.types.core import ProductFilters as LegacyProductFilters
 from adcp.types.core import ProductFilters as ProductFilters
+from adcp.types.core import ProductFormatDeclaration as LegacyProductFormatDeclaration
 from adcp.types.creative import GetCreativeDeliveryResponse as GetCreativeDeliveryResponse
 from adcp.types.creative import GetCreativeDeliveryResponse as LegacyGetCreativeDeliveryResponse
 from adcp.types.creative import ListCreativesRequest as LegacyListCreativesRequest
@@ -201,6 +202,7 @@ __all__ = [
     "LegacyPreviewCreativeVariantResponse",
     "LegacyProduct",
     "LegacyProductFilters",
+    "LegacyProductFormatDeclaration",
     "LegacySyncCreativesRequest",
     "LegacySyncCreativesResponse",
     "LegacyUpdateMediaBuyErrorResponse",
@@ -242,7 +244,6 @@ __all__ = [
 __adcp_refused__ = {
     "Format": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "LegacyFormat": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.format.Format, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "LegacyProductFormatDeclaration": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'format_kind': the bare union under it admits a different set",
     "coerce_legacy_asset": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types._legacy_assets.coerce_legacy_asset, which is BOUND-WITHOUT-A-KEY",
     "coerce_legacy_assets": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types._legacy_assets.coerce_legacy_assets, which is BOUND-WITHOUT-A-KEY",
     "infer_asset_type": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types._legacy_assets.infer_asset_type, which is BOUND-WITHOUT-A-KEY",

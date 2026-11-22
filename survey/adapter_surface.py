@@ -1096,6 +1096,132 @@ def _fields(schema: str) -> frozenset[str] | None:
     return frozenset(out) or None
 
 
+#: **THE DECLARED MAPPINGS: a word whose target no key of this instrument reaches.**
+#:
+#: ``CLAUDE.md``'s four answers allow exactly one shape for a name that used to resolve and
+#: no longer does -- MAP IT, naming the class of ours that holds the subject -- and "no key
+#: reaches it" is not one of them.  Every entry here is MAP IT, the target is a class the
+#: EMITTER wrote into ``_schemas`` from a document, and :meth:`Join.asserted` refuses an
+#: entry the ours dump does not declare.
+#:
+#: **MEASURED, 2026-11-22: all 18 of these were BOUND before the alias layer was deleted and
+#: unbound after**, while the published-name count fell 2,875 -> 2,857 and the ROW count
+#: rose by 82.  A consumer imports a published name, so the name count is the gate and the
+#: two disagreeing IS the finding.  They are not the circular rows ``BOUND-WITHOUT-A-KEY``
+#: carried: each names a real emitted class, and the alias layer is only where the WORD is
+#: spelled -- upstream spells it one way, this tree emits it another, and joining the two is
+#: the whole purpose of the surface.
+#:
+#: **THREE OF THEM POINT AT A UNION BASE AND THAT IS ``adcp-client-python-lfir``'S LAST
+#: STEP.**  ``Refine``, ``PublisherProperties`` and the alias spelling of
+#: ``AuthorizedAgent`` were bound to a bare ``A | B``, so ``isinstance(x, Refine)`` could not
+#: hold -- the contract's own sentence.  The re-emission minted the parent at each node
+#: (``RefineItem`` with ``_BRANCH_DISCRIMINATOR = "scope"``, ``PublisherPropertySelector``
+#: with ``"selection_type"``, ``AuthorizedAgentsItem`` with ``"authorization_type"``), so the
+#: word points at the base and obligations 1 and 3 hold for the first time.
+#: ``survey/union_aliases.py`` is the instrument that finds the rest; measured over trunk it
+#: reports 57 words bound to a bare union and **9 addresses over these 3 subjects** where a
+#: parent now exists.  ``at`` restricts an entry to the addresses whose binding is the union:
+#: ``adcp.types.registry.AuthorizedAgent`` is a different, document-less subject and keeps it.
+ASSERTED: dict[str, dict[str, object]] = {
+    "BrandIdentity": {
+        "ours": "adcp.types._schemas.brand.Brand",
+        "why": "brand.json#/definitions/brand is the subject; upstream publishes it from "
+        "its own brand_discovery domain, which this tree compiles under brand",
+    },
+    "AssetInstance": {
+        "ours": "adcp.types._schemas.core.assets.asset_union.AssetVariant",
+        "why": "core/assets/asset-union.json#'s root, the dispatching base over every "
+        "asset variant; upstream's word has no document of its own behind it",
+    },
+    "InlineVastAsset": {
+        "ours": "adcp.types._schemas.core.assets.vast_asset.VASTAssetInline",
+        "why": "core/assets/vast-asset.json's inline delivery branch, pinned by "
+        "delivery_type; upstream numbers the branch and this tree names it",
+    },
+    "UrlVastAsset": {
+        "ours": "adcp.types._schemas.core.assets.vast_asset.VASTAssetUrl",
+        "why": "core/assets/vast-asset.json's url delivery branch, pinned by delivery_type",
+    },
+    "InlineDaastAsset": {
+        "ours": "adcp.types._schemas.core.assets.daast_asset.DAASTAssetInline",
+        "why": "core/assets/daast-asset.json's inline delivery branch",
+    },
+    "UrlDaastAsset": {
+        "ours": "adcp.types._schemas.core.assets.daast_asset.DAASTAssetUrl",
+        "why": "core/assets/daast-asset.json's url delivery branch",
+    },
+    "AcceptedLoss": {
+        "ours": "adcp.types._schemas.media_buy.request_proposals_response.LossesItem",
+        "why": "the loss entry a proposal response carries; upstream publishes the word "
+        "from its legacy continuation module and the subject is this element",
+    },
+    "LegacyProductFormatDeclaration": {
+        "ours": "adcp.types._schemas.core.product_format_declaration."
+        "ProductFormatDeclaration",
+        "why": "core/product-format-declaration.json's root, the canonical format_kind + "
+        "params contract upstream carried under this word",
+    },
+    "SyncCatalogsErrorResponse": {
+        "ours": "adcp.types._schemas.media_buy.sync_catalogs_response.SyncCatalogsError",
+        "why": "media-buy/sync-catalogs-response.json#/oneOf/1, the error branch whose "
+        "status patches/ejmg pins to failed",
+    },
+    "VerifyBrandClaimsSignedResponse": {
+        "ours": "adcp.types._schemas.brand.verify_brand_claims_response.SignedResponse",
+        "why": "brand/verify-brand-claims-response.json#/definitions/signed_response",
+    },
+    "AuthorizedAgentsByPropertyId": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPropertyIds",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/0",
+    },
+    "AuthorizedAgentsByPropertyTag": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPropertyTags",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/1",
+    },
+    "AuthorizedAgentsByInlineProperties": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemInlineProperties",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/2",
+    },
+    "AuthorizedAgentsByPublisherProperties": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPublisherProperties",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/3",
+    },
+    "AuthorizedAgentsBySignalId": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemSignalIds",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/4",
+    },
+    "AuthorizedAgentsBySignalTag": {
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemSignalTags",
+        "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/5",
+    },
+    "Refine": {
+        "ours": "adcp.types._schemas.media_buy.get_products_request.RefineItem",
+        "why": "the BASE at media-buy/get-products-request.json#/properties/refine/items, "
+        "_BRANCH_DISCRIMINATOR = 'scope'. It was a bare ObjScopeAsk | ... union, so "
+        "isinstance(x, Refine) could not hold; the parent is what the contract asks for",
+    },
+    "PublisherProperties": {
+        "ours": "adcp.types._schemas.core.publisher_property_selector."
+        "PublisherPropertySelector",
+        "why": "the BASE at core/publisher-property-selector.json#, "
+        "_BRANCH_DISCRIMINATOR = 'selection_type', replacing a bare three-branch union",
+    },
+    "AuthorizedAgent": {
+        "ours": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+        "why": "the BASE at adagents.json#/oneOf/1/properties/authorized_agents/items, "
+        "_BRANCH_DISCRIMINATOR = 'authorization_type', replacing a bare six-branch union",
+        "at": ("adcp.types.aliases",),
+    },
+}
+
+
 class Join:
     def __init__(
         self,
@@ -1990,7 +2116,41 @@ class Join:
         )
         return row
 
+    def asserted(self, mod: str, name: str) -> dict | None:
+        """:data:`ASSERTED`'s row for ``mod.name``, verified against the OURS dump.
+
+        **THIS IS THE NON-CIRCULAR REPLACEMENT FOR ``BOUND-WITHOUT-A-KEY``, and the
+        difference is the EVIDENCE.**  That verdict asked :meth:`publishes` what the live
+        tree binds, and for a word the ALIAS LAYER bound it answered with the artifact this
+        join is generating -- so deleting the layer removed a justification that never
+        existed and the -81 was the circularity leaving.  An entry here names a class in
+        ``_schemas``, which the EMITTER wrote from a document, so the evidence survives the
+        layer being deleted and the row says why the key cannot reach it.
+
+        **AN ENTRY WHOSE TARGET IS NOT IN THE DUMP IS A FAILURE AND NOT A MISS**, which is
+        the discipline ``survey/name_table.asserted`` already applies and the reason this is
+        not a free-text override: a stale assertion is caught by the run that carries it
+        rather than by a consumer's import.
+        """
+        entry = ASSERTED.get(name)
+        if entry is None:
+            return None
+        where = entry.get("at")
+        if where is not None and mod not in where:
+            return None
+        target = entry["ours"]
+        if target not in self.ours["declarations"]:
+            raise SystemExit(
+                f"ASSERTED[{name!r}] names {target}, which the ours dump does not declare. "
+                "An asserted binding that cannot be resolved is a stale assertion, not a "
+                "miss -- re-measure the target and correct the entry."
+            )
+        return self._bound({"module": mod, "name": name}, "asserted", [target], entry["why"])
+
     def resolve(self, mod: str, name: str, _stated: bool = True) -> dict:
+        declared = self.asserted(mod, name)
+        if declared is not None:
+            return declared
         row = self._by_dump(mod, name)
         if row.get("verdict") == "BOUND" or not _stated or self.aliases is None:
             return self.keep_a_live_binding(mod, name, row)

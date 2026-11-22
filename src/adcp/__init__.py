@@ -328,6 +328,7 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
     "adcp.types": (
         "AcceptProposalRequest",
         "AcceptProposalResponse",
+    "AcceptedLoss",
         "AcceptanceContext",
         "AcceptancePolicyCatalog",
         "AcceptancePolicyDiscovery",
@@ -674,6 +675,11 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "AuthorizedAgent",
         "MediaBuyPackage",
         "VerifyBrandClaimsPayload",
+        "AcceptedLoss",
+        "AssetInstance",
+        "LegacyProductFormatDeclaration",
+        "Refine",
+        "VerifyBrandClaimsSignedResponse",
         "aliases",
         "generated",
     ),
@@ -737,7 +743,6 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "InlineDaastAsset",
         "InlineVastAsset",
         "KeyValueActivationKey",
-        "LegacyProductFormatDeclaration",
         "ListContentStandardsErrorResponse",
         "ListContentStandardsResponse1",
         "ListContentStandardsSuccessResponse",
@@ -760,7 +765,6 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "PublisherPropertiesAll",
         "PublisherPropertiesById",
         "PublisherPropertiesByTag",
-        "Refine",
         "SegmentIdActivationKey",
         "SiSendActionResponseRequest",
         "SiSendTextMessageRequest",
@@ -797,7 +801,6 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "ValidateContentDeliveryErrorResponse",
         "ValidateContentDeliveryResponse1",
         "ValidateContentDeliverySuccessResponse",
-        "VerifyBrandClaimsSignedResponse",
     ),
     "adcp.types.core": (
         "AgentConfig",
@@ -1259,6 +1262,8 @@ __all__ = [
     # AdCP 3.2 compact media-buy lifecycle
     "AcceptProposalRequest",
     "AcceptProposalResponse",
+    "AcceptedLoss",
+    "AssetInstance",
     "BuyProductsRequest",
     "BuyProductsResponse",
     "ControlMediaBuyRequest",
@@ -2402,7 +2407,12 @@ if TYPE_CHECKING:
     )
     from adcp.types import _generated as generated
     from adcp.types import (
+        AcceptedLoss as AcceptedLoss,
+        AssetInstance as AssetInstance,
         AuthorizedAgent as AuthorizedAgent,
+        LegacyProductFormatDeclaration as LegacyProductFormatDeclaration,
+        Refine as Refine,
+        VerifyBrandClaimsSignedResponse as VerifyBrandClaimsSignedResponse,
         MediaBuyPackage as MediaBuyPackage,
         VerifyBrandClaimsPayload as VerifyBrandClaimsPayload,
     )
@@ -2466,7 +2476,6 @@ if TYPE_CHECKING:
         InlineDaastAsset,
         InlineVastAsset,
         KeyValueActivationKey,
-        LegacyProductFormatDeclaration,
         ListContentStandardsErrorResponse,
         ListContentStandardsResponse1,
         ListContentStandardsSuccessResponse,
@@ -2489,7 +2498,6 @@ if TYPE_CHECKING:
         PublisherPropertiesAll,
         PublisherPropertiesById,
         PublisherPropertiesByTag,
-        Refine,
         SegmentIdActivationKey,
         SiSendActionResponseRequest,
         SiSendTextMessageRequest,
@@ -2526,7 +2534,6 @@ if TYPE_CHECKING:
         ValidateContentDeliveryErrorResponse,
         ValidateContentDeliveryResponse1,
         ValidateContentDeliverySuccessResponse,
-        VerifyBrandClaimsSignedResponse,
     )
     from adcp.types.core import (
         DEFAULT_MAX_RESPONSE_BYTES,
