@@ -394,20 +394,31 @@ def upstream_class_name(title: str) -> str | None:
 
 
 def _suffixed(chain: tuple[str, ...], suffix: str) -> tuple[str, ...]:
-    """``chain`` with ``suffix`` spelled onto its LAST segment rather than appended as a
-    segment of its own.
+    """``chain`` with ``suffix`` as a SEGMENT OF ITS OWN, so depth 1 is the leaf word.
 
-    §4 names three positions off their container -- ``<Property>Item`` for an element,
-    ``<Property>Value`` for a mapping value, ``<Base><Const>`` for a pinned branch -- and
-    each of the three is ONE segment, because ``Item``, ``Value`` and a pinned value name
-    no position on their own: a collision between two elements has to lengthen past the
-    container to say anything at all.
+    **THE OWNER'S DX RULING, 2026-11-23: "YES, D. Short and easy. Good DX."**  This used to
+    spell the suffix ONTO the chain's last segment, on §4's reading that ``Item``, ``Value``
+    and a pinned ``const`` name no position on their own -- so an element was
+    ``<Property>Item`` as one segment and the shortest name a position could have was its
+    container's plus its own. That is overruled for the EMITTED surface: the module carries
+    the context (``CLAUDE.md``: "A domain path is a supported import"), so the leaf word
+    alone is the name and ``adcp.types.adagents.PublisherProperties`` says what
+    ``AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties``
+    said.
+
+    **WHY HERE AND NOT AT THE DEPTH CHOICE.**  ``survey/spell_depth.py`` measured that
+    1,475 of 1,693 positions ALREADY spell at depth 1, so depth was never the problem: a
+    39-character depth-1 name was a single segment folded from three hops. Finer segments are
+    what make depth 1 short, and :func:`_lengthened` is unchanged -- it still starts at depth
+    1 and grows only a group that still shares a name, so a leaf word that genuinely collides
+    earns ``Item`` or its property back, which is the minimum that separates the two.
+    Nothing is special-cased: the loop decides.
 
     An empty chain is the position under a mapping's KEY, which derives no name
-    (:class:`Unnamed`), and the suffix is then the whole chain -- which is what the fold
-    produced there before this pass had segments.
+    (:class:`Unnamed`), and the suffix is then the whole chain -- unchanged, because
+    ``(*(), suffix)`` is ``(suffix,)``.
     """
-    return (*chain[:-1], chain[-1] + suffix) if chain else (suffix,)
+    return (*chain, suffix)
 
 
 #: One WORD of a derived symbol: an acronym run, a capitalised word, or a lowercase run.
