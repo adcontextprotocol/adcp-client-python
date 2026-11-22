@@ -102,6 +102,7 @@ from __future__ import annotations
 
 import ast
 import importlib
+import pathlib
 import pkgutil
 import sys
 from collections.abc import Iterable
@@ -184,33 +185,67 @@ class Table(NamedTuple):
     refused: dict[str, str]
 
 
-#: **THE TWO PUBLISHED LISTS THE FACADE'S ``__all__`` IS, each with its PRODUCER** (the
-#: owner's directive of 2026-11-22).  Every word ``adcp.types`` binds is minted by one of
-#: two runs, and each writes its own list at the moment it mints it:
+#: **THE PUBLISHERS THE FACADE'S ``__all__`` DOES NOT CONCATENATE, EACH WITH ITS REASON.**
+#: Everything else under the package root that states a literal ``__all__`` is a producer
+#: and is concatenated (:func:`published`), so this is the whole of the judgement and it is
+#: four lines rather than a list of includes -- a new publisher joins the surface by
+#: existing, which is what the arity defect cost.
 #:
-#: =========================  ======  ===========================================
-#: list                        words  producer
-#: =========================  ======  ===========================================
-#: ``_surface/_flat.py``       3,942  ``codegen/emit.py``, from the ``held`` the
-#:                                    aggregators are rendered from
-#: ``_adapter.py``               924  ``survey/adapter_surface.py``, from the
-#:                                    adapter-surface table
-#: =========================  ======  ===========================================
-PUBLISHED: tuple[tuple[str, str], ...] = (
-    ("_surface/_flat.py", "codegen/emit.py"),
-    ("_adapter.py", "survey/adapter_surface.py"),
-)
+#: ``legacy_names.py`` is the one that matters: it publishes **3,482** words and is CONSULTED
+#: and not ADVERTISED, by the facade's own chain order.  They are upstream's own spellings,
+#: 885 of them snake_case MODULE paths, and the six-layer union never carried one -- so
+#: concatenating it would widen the flat namespace by 3,482 words nobody asked for.
+EXCLUDED: dict[str, str] = {
+    "__init__.py": "the facade itself; this list is what gets written into it",
+    "legacy_names.py": (
+        "3,482 upstream spellings, CONSULTED LAST and never advertised -- the six-layer "
+        "union it replaces carried none of them"
+    ),
+}
+
+#: Where the compiler's own cross-domain list is.  It is not at the package root, and the 23
+#: per-domain aggregators beside it are NOT producers in their own right: ``_flat`` is
+#: exactly their union (``emit._flat_words``), so concatenating both would be one list twice.
+FLAT_LIST = "_surface/_flat.py"
+
+
+def producers(package: Path) -> list[tuple[str, int]]:
+    """Every module under ``package`` that PUBLISHES a literal ``__all__``, enumerated.
+
+    **ENUMERATED FROM DISK AND NEVER FROM A LIST, which is the whole repair** (the owner's
+    directive of 2026-11-22: *"Enumerate the producers from what is on disk rather than from
+    my list"*).  ``__all__`` was two hard-coded paths for one day, and two was the wrong
+    ARITY rather than the wrong principle: 146 of the 192 words the six-layer union carried
+    and the pair did not were ``BOUND`` or ``BOUND-WITHOUT-A-KEY`` with a real target of
+    ours -- ``adcp.types.registry.AdagentsJson``,
+    ``adcp.types.error_narrowing.narrow_union_errors`` -- held by a module that was simply
+    not one of the two.  And ``_handwritten.py``'s five, one of which is
+    ``unwrap_enum_value``, took **7,599 of 7,731** suite errors on their own.
+
+    The package ROOT only, plus :data:`FLAT_LIST`.  ``_schemas`` is the per-document tree
+    (P8, private, no ``__all__`` at a package), ``domains`` is the prefix-substituting mirror
+    of it, and the 23 ``_surface`` aggregators are ``_flat``'s own input.
+    """
+    found: list[tuple[str, int]] = []
+    for path in sorted(package.glob("*.py")) + [package / FLAT_LIST]:
+        relative = path.relative_to(package).as_posix()
+        if relative in EXCLUDED or not path.is_file():
+            continue
+        words = _literal_all(path, relative, required=False)
+        if words is not None:
+            found.append((relative, len(words)))
+    return found
 
 
 def published(package: Path) -> list[str]:
-    """The two producers' own lists, concatenated.  Nothing is unioned and nothing imported.
+    """Every producer's own list, concatenated.  Nothing imported, nothing derived.
 
     **THIS REPLACES ``words()``, AND THE DIFFERENCE IS WHAT IS ASKED** (the owner,
-    2026-11-22: *"With two published lists it computes nothing and gets deleted"*).
-    ``words()`` imported ``adcp.types``, ``compat``, ``_adapter``, ``_restored`` and
-    ``_surface/_flat``, then called ``_advertised_layers`` -- which ``getattr``s the LIVE
-    package -- to compute a name set the two emitters already knew.  Three costs came with
-    that and all three are gone here:
+    2026-11-22: *"With two published lists it computes nothing and gets deleted"*, amended
+    the same day to *"however many exist"*).  ``words()`` imported ``adcp.types``,
+    ``compat``, ``_adapter``, ``_restored`` and ``_surface/_flat``, then called
+    ``_advertised_layers`` -- which ``getattr``s the LIVE package -- to compute a name set
+    the producers already knew.  Three costs came with that and all three are gone here:
 
     * **it read the previous build.**  ``_flat.py`` had to be on disk as THIS run's output
       before the import, so the ordering in ``codegen/__main__.py`` was load-bearing and a
@@ -220,32 +255,24 @@ def published(package: Path) -> list[str]:
       table, so ``_advertised_layers`` raised ``ImportError`` and the facade -- the file
       that would have published the repaired surface -- could not be written.  A generator
       that needs its own output importable cannot repair it.
-    * **it asked a live namespace what the emitter had just decided**, which is the
+    * **it asked a live namespace what the producers had just decided**, which is the
       circular reading ``survey/adapter_surface.dump_ours`` is already forbidden.
 
     So each list is read as a LITERAL, by ``ast``, out of the file its producer wrote: no
-    import, no ``getattr``, no interpreter that must hold a working package.  A file that
-    does not state ``__all__`` as a literal list of strings is an error and not an empty
-    layer -- a silently short ``__all__`` is the failure this whole arrangement exists to
-    prevent.
-
-    **AND THE SET IS SMALLER THAN THE SIX-LAYER UNION, STATED RATHER THAN FOUND.**
-    ``compat.__all__`` contributes 17 words neither list carries and ``_restored.__all__``
-    contributes 175; they resolve through the chain exactly as before and are no longer
-    ADVERTISED.  ``tests_emit/test_the_restored_flat_surface.py`` asserts the restored
-    layer is a subset of ``adcp.types.__all__`` and is the test that says so.
+    import, no ``getattr``, no interpreter that must hold a working package.
     """
     found: list[str] = []
-    for relative, producer in PUBLISHED:
-        path = package / relative
-        if not path.is_file():
-            raise FileNotFoundError(f"{path} is {producer}'s list and is not there")
-        found.extend(_literal_all(path, producer))
+    for relative, _ in producers(package):
+        found.extend(_literal_all(package / relative, relative) or ())
     return sorted(set(found))
 
 
-def _literal_all(path: Path, producer: str) -> list[str]:
-    """One file's ``__all__``, read as a literal and never evaluated as a module."""
+def _literal_all(path: Path, producer: str, *, required: bool = True) -> list[str] | None:
+    """One file's ``__all__``, read as a literal and never evaluated as a module.
+
+    ``required=False`` answers ``None`` for a module that states none, which is how
+    :func:`producers` tells a publisher from an ordinary module of the package.
+    """
     for node in ast.parse(path.read_text()).body:
         target = None
         if isinstance(node, ast.Assign) and len(node.targets) == 1:
@@ -257,6 +284,8 @@ def _literal_all(path: Path, producer: str) -> list[str]:
             if not isinstance(value, (list, tuple)) or not all(isinstance(w, str) for w in value):
                 raise TypeError(f"{path}: __all__ is not a literal list of strings")
             return list(value)
+    if not required:
+        return None
     raise ValueError(f"{path} states no literal __all__, and {producer} is what writes it")
 
 
@@ -327,6 +356,19 @@ def owners() -> Table:
     realised = _realised()
     index, by_name, size = _reverse(realised)
 
+    # word -> the PUBLISHER module that advertises it, for a word the chain cannot reach.
+    # Built from the same enumeration ``published`` concatenates, so the router and the
+    # advertisement range over one set.
+    by_publisher: dict[str, ModuleType] = {}
+    for relative, _ in producers(pathlib.Path(facade.__file__).parent):
+        module = f"{PACKAGE}." + relative.removesuffix(".py").replace("/", ".")
+        try:
+            held = importlib.import_module(module)
+            words = getattr(held, "__all__", ()) or ()
+        except ImportError:
+            continue
+        for word in words:
+            by_publisher.setdefault(word, held)
     owned: dict[str, list[str]] = {}
     spelled: dict[str, str] = {}
     names_a_module: dict[str, str] = {}
@@ -335,10 +377,25 @@ def owners() -> Table:
         try:
             value = resolve(name)
         except AttributeError:
-            # Not a word of this surface at all: a layer advertises it and no consult
-            # answers.  ``tests/test_public_api_accountability.py`` is where an advertised
-            # word that does not resolve is graded; a router has nothing to say about it.
-            continue
+            # **UNLESS A PUBLISHER ADVERTISES IT, in which case the row IS the repair** (the
+            # owner's directive of 2026-11-22).  ``_restored.py`` used to derive the flat
+            # spelling of ``registry``, ``projections``, ``variants``, ``error_narrowing``,
+            # ``_wire`` and ``media_buy_status_helpers`` at runtime; with it deleted the
+            # chain has no consult for them, so ``_searched`` misses and 30 advertised words
+            # -- ``AccountResponse``, ``AdcpRequest``, ``FailedResponse`` -- resolved
+            # nowhere. The module's own ``__all__`` names the word and the module binds it,
+            # so this is a reading of two declarations and not a guess, and ``__getattr__``
+            # reads this table BEFORE the chain.
+            publisher = by_publisher.get(name)
+            if publisher is None:
+                # Not a word of this surface at all: a layer advertises it and no consult
+                # answers.  ``tests/test_public_api_accountability.py`` is where an
+                # advertised word that does not resolve is graded.
+                continue
+            value = getattr(publisher, name, MISS)
+            if value is MISS:
+                refused[name] = f"{publisher.__name__} advertises it and does not bind it"
+                continue
         except ImportError as raised:
             # **A CONSULT THAT RAISES IS ONE WORD'S REFUSAL AND NOT THE RUN'S** (the
             # owner's directive of 2026-11-22; measured the same day).  ``_searched``
@@ -427,6 +484,24 @@ def _candidates(facade: ModuleType) -> list[str]:
         offered.extend(
             getattr(held, "__all__", None) or [n for n in vars(held) if not n.startswith("_")]
         )
+    # **AND EVERY PUBLISHER IS A CANDIDATE, not only the six the chain names** (the owner's
+    # directive of 2026-11-22).  :func:`producers` is the same enumeration ``__all__`` is
+    # concatenated from, so the ROUTER ranges over exactly what the facade ADVERTISES.
+    # Measured before this: 4,472 words advertised and 30 unresolvable -- ``AccountResponse``,
+    # ``AdcpRequest``, ``FailedResponse`` and 27 more -- because ``_restored.py`` used to
+    # derive the flat spelling of ``registry``, ``projections``, ``variants``,
+    # ``error_narrowing`` and ``_wire`` at runtime, and with it deleted nothing consulted
+    # them.  A row here is what makes the word resolve.
+    for relative, _ in producers(pathlib.Path(facade.__file__).parent):
+        module = f"{PACKAGE}." + relative.removesuffix(".py").replace("/", ".")
+        try:
+            held = importlib.import_module(module)
+        except ImportError:
+            continue
+        try:
+            offered.extend(getattr(held, "__all__", ()) or ())
+        except ImportError:
+            continue
     offered.extend(facade._sdk_words())
     offered.extend(
         found.name
