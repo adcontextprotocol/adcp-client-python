@@ -3356,18 +3356,6 @@ from adcp.types.capabilities import CapabilitiesPreviewRoute as CapabilitiesPrev
 from adcp.types.capabilities import ExperimentalFeature as ExperimentalFeature
 from adcp.types.capabilities import LegacyPostalCodeSystem as LegacyPostalCodeSystem
 from adcp.types.capabilities import Transport as Transport
-from adcp.types.compat import C2paWatermarkAction as C2paWatermarkAction
-from adcp.types.compat import ContextMatchResponse as ContextMatchResponse
-from adcp.types.compat import Ext as Ext
-from adcp.types.compat import FormatId as FormatId
-from adcp.types.compat import ListTransformersRequest as ListTransformersRequest
-from adcp.types.compat import ListTransformersResponse as ListTransformersResponse
-from adcp.types.compat import MacroDialect as MacroDialect
-from adcp.types.compat import MacroResolver as MacroResolver
-from adcp.types.compat import PlatformExtensionRef as PlatformExtensionRef
-from adcp.types.compat import SiSponsoredContextDeclaredBy as SiSponsoredContextDeclaredBy
-from adcp.types.compat import V1CanonicalMapping as V1CanonicalMapping
-from adcp.types.compat import VerifyBrandClaimsResponse as VerifyBrandClaimsResponse
 from adcp.types.constraints import T as T
 from adcp.types.core import Activity as Activity
 from adcp.types.core import ActivityType as ActivityType
@@ -3982,7 +3970,6 @@ __all__ = [
     "BySpotItem",
     "C2PaWatermarkAction",
     "C2pa",
-    "C2paWatermarkAction",
     "Calendar",
     "CalibrateContentErrorResponse",
     "CalibrateContentRequest",
@@ -4225,7 +4212,6 @@ __all__ = [
     "ContentRatingSystem",
     "ContextForCheckout",
     "ContextMatchRequest",
-    "ContextMatchResponse",
     "ContextMatchResponseProviderRouter",
     "ContextMatchResponseRouterPublisher",
     "ContextObject",
@@ -4496,7 +4482,6 @@ __all__ = [
     "ExperienceLevel",
     "ExperimentalFeature",
     "ExperimentalFeatureId",
-    "Ext",
     "ExtensionObject",
     "ExtensionsSupportedItem",
     "Facet",
@@ -4542,7 +4527,6 @@ __all__ = [
     "Format",
     "FormatCard",
     "FormatCardDetailed",
-    "FormatId",
     "FormatIdParameter",
     "FormatKind",
     "FormatOptionReference",
@@ -4861,9 +4845,7 @@ __all__ = [
     "ListPropertyListsResponse",
     "ListTasksRequest",
     "ListTasksResponse",
-    "ListTransformersRequest",
     "ListTransformersRequestCreativeAgent",
-    "ListTransformersResponse",
     "ListTransformersResponseCreativeAgent",
     "ListingType",
     "Localization",
@@ -4902,7 +4884,6 @@ __all__ = [
     "MacroDeclaration7",
     "MacroDeclaration8",
     "MacroDeclaration9",
-    "MacroDialect",
     "MacroDialectFamily",
     "MacroEncoding",
     "MacroMappingStatus",
@@ -4912,7 +4893,6 @@ __all__ = [
     "MacroResolutionFailedDetails",
     "MacroResolutionReason",
     "MacroResolutionResult",
-    "MacroResolver",
     "MacroTranslationTarget",
     "MacroValueContext",
     "MakegoodRemedy",
@@ -5165,7 +5145,6 @@ __all__ = [
     "Platform",
     "PlatformDeployment",
     "PlatformDestination",
-    "PlatformExtensionRef",
     "PlatformExtensionReference",
     "Point",
     "Policy",
@@ -5679,7 +5658,6 @@ __all__ = [
     "SiSendTextMessageRequest",
     "SiSessionStatus",
     "SiSponsoredContext",
-    "SiSponsoredContextDeclaredBy",
     "SiSponsoredContextReceipt",
     "SiTerminateSessionRequest",
     "SiTerminateSessionResponse",
@@ -5979,7 +5957,6 @@ __all__ = [
     "UserControls",
     "UserMatch",
     "V1CanonicalGlobPattern",
-    "V1CanonicalMapping",
     "V1CanonicalStructural",
     "V1CanonicalStructuralPattern",
     "V1CanonicalV2Projection",
@@ -6077,7 +6054,6 @@ __all__ = [
     "VerifyBrandClaimsErrorResponse",
     "VerifyBrandClaimsRequest",
     "VerifyBrandClaimsRequestBulk",
-    "VerifyBrandClaimsResponse",
     "VerifyBrandClaimsResponseBulk",
     "VerifyBrandClaimsSignedSuccessPayload",
     "VersionUnsupportedDetails",

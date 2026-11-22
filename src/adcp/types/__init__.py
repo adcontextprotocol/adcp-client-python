@@ -4562,27 +4562,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PrincipalSyncResult",
         "PublisherProperties",
     ),
-    "adcp.types._legacy_assets": (
-        "coerce_legacy_asset",
-        "coerce_legacy_assets",
-        "discriminator_values",
-        "infer_asset_type",
-    ),
-    "adcp.types._product_format_declaration": (
-        "PRODUCT_FORMAT_DECLARATION_SCHEMA",
-        "check_declaration_rules",
-    ),
-    "adcp.types._runtime": ("TYPE_CHECKING",),
+    "adcp.types._product_format_declaration": ("PRODUCT_FORMAT_DECLARATION_SCHEMA",),
     "adcp.types._scalar": (
-        "CONSTRAINT_KEYWORDS",
-        "DOCUMENTATION_KEYWORDS",
         "JsonSchemaValue",
-        "SCALAR_BASES",
         "ScalarFloat",
         "ScalarInt",
         "ScalarStr",
-        "as_json_schema_integer",
-        "plain_scalar",
     ),
     "adcp.types._schemas.a2ui.bound_value": (
         "A2UIBoundValue",
@@ -4624,6 +4609,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AAODirectoryAgentPublishersInverseLookupResponsePublisherEntryDiscoveryMethod",
         "AAODirectoryAgentPublishersInverseLookupResponsePublisherEntryStatus",
         "AaoDirectoryAgentPublishersInverseLookupResponse",
+        "DiscoveryMethod",
         "PublisherEntry",
     ),
     "adcp.types._schemas.account.get_account_financials_request": ("GetAccountFinancialsRequest",),
@@ -5671,9 +5657,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "UpdateMediaBuyAsyncSubmitted",
         "UpdateMediaBuyAsyncWorking",
     ),
-    "adcp.types._schemas.core.async_response_refs.creative.get_creative_features_async_response_submitted": (  # noqa: E501
-        "annotations",
-    ),
     "adcp.types._schemas.core.attestation_capabilities": (
         "AcceptedIssuer",
         "AttestationCapabilities",
@@ -5823,7 +5806,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.brand_key": ("BrandKey",),
     "adcp.types._schemas.core.brand_ref": (
         "BrandKitOverride",
-        "BrandRef",
         "BrandReference",
         "BrandReferenceBrandKitOverride",
         "BrandReferenceBrandKitOverrideColors",
@@ -6255,10 +6237,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ViewedSecondsHistogramItem",
         "ViewedSecondsPercentiles",
     ),
-    "adcp.types._schemas.core.delivery_provider": (
-        "DeliveryProvider",
-        "Domain",
-    ),
+    "adcp.types._schemas.core.delivery_provider": ("DeliveryProvider",),
     "adcp.types._schemas.core.delivery_recipient": ("DeliveryRecipient",),
     "adcp.types._schemas.core.demographic_age_range": ("DemographicAgeRange",),
     "adcp.types._schemas.core.demographic_predicate": ("DemographicPredicate",),
@@ -6390,10 +6369,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ExperimentalFeatureID",
         "ExperimentalFeatureId",
     ),
-    "adcp.types._schemas.core.ext": (
-        "Ext",
-        "ExtensionObject",
-    ),
+    "adcp.types._schemas.core.ext": ("ExtensionObject",),
     "adcp.types._schemas.core.feature_requirement": (
         "FeatureRequirement",
         "FeatureRequirementIfNotCovered",
@@ -6571,7 +6547,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "WebhookFormatGroupAsset",
     ),
     "adcp.types._schemas.core.format_id": (
-        "FormatId",
         "FormatReferenceStructuredObject",
         "LegacyFormatId",
         "LegacyFormatReferenceStructuredObject",
@@ -6713,10 +6688,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "KeywordTargetsAddItem",
     ),
     "adcp.types._schemas.core.limited_series": ("LimitedSeries",),
-    "adcp.types._schemas.core.locale_tag": (
-        "LanguageTag",
-        "LocaleTag",
-    ),
+    "adcp.types._schemas.core.locale_tag": ("LanguageTag",),
     "adcp.types._schemas.core.localized_creative_asset": ("LocalizedCreativeAsset",),
     "adcp.types._schemas.core.macro_bearing_url": (
         "MacroBearingURL",
@@ -6736,7 +6708,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MacroProcessingCapability",
         "MacroProcessingCapabilityMappingStatus",
         "MacroProcessingCapabilityOperation",
-        "MacroResolutionCapability",
         "MappingStatus",
     ),
     "adcp.types._schemas.core.macro_resolution_result": (
@@ -6826,6 +6797,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "OpportunityContextIntent",
         "OpportunityContextPhase",
         "OpportunityContextStatus",
+        "Phase",
     ),
     "adcp.types._schemas.core.optimization_goal": (
         "OptimizationGoal",
@@ -6992,10 +6964,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PlannedDelivery",
         "PlannedDeliveryGeo",
     ),
-    "adcp.types._schemas.core.platform_extension_ref": (
-        "PlatformExtensionRef",
-        "PlatformExtensionReference",
-    ),
+    "adcp.types._schemas.core.platform_extension_ref": ("PlatformExtensionReference",),
     "adcp.types._schemas.core.positive_postal_area_support": ("PositivePostalAreaSupport",),
     "adcp.types._schemas.core.postal_area": (
         "PostalArea",
@@ -7358,7 +7327,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PushNotificationConfig",
         "PushNotificationConfigAuthentication",
         "ReportingWebhookAuthentication",
-        "Token",
     ),
     "adcp.types._schemas.core.real_estate_item": (
         "ListingType",
@@ -7386,6 +7354,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CollectionIdentifier",
         "CollectionPayload",
         "CompliancePayload",
+        "ComplianceStatus",
         "Countries",
         "GradingProfile",
         "Payload1",
@@ -7403,6 +7372,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Payload8",
         "Payload9",
         "PropertyPayload",
+        "PropertySource",
         "PublisherAdagentsPayload",
         "RegistryEvent",
         "RegistryEvent1",
@@ -7480,6 +7450,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RegistryEventPublisherAdagentsPayload",
         "RegistryEventStoryboardStatus",
         "Storyboard",
+        "StoryboardStatus",
         "StringArray",
         "Tracks",
         "VerificationTokenGradingProfile",
@@ -7834,10 +7805,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.requirements.webhook_asset_requirements": (
         "WebhookAssetRequirements",
     ),
-    "adcp.types._schemas.core.response": (
-        "ProtocolResponse",
-        "Response",
-    ),
+    "adcp.types._schemas.core.response": ("ProtocolResponse",),
     "adcp.types._schemas.core.response_payload_jws_envelope": (
         "ResponsePayload",
         "ResponsePayloadJWSEnvelope",
@@ -8128,6 +8096,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "TasksListSort",
     ),
     "adcp.types._schemas.core.tasks_list_response": (
+        "Domain",
         "DomainBreakdown",
         "QuerySummary",
         "SortApplied",
@@ -8233,6 +8202,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AgenticAdvertisingOrgVerificationTokenClaimsRole",
         "AgenticAdvertisingOrgVerificationTokenClaimsVerificationTokenMode",
         "AgenticadvertisingOrgVerificationTokenClaims",
+        "VerificationMode",
         "VerificationTokenMode",
     ),
     "adcp.types._schemas.core.version_envelope": (
@@ -8466,6 +8436,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PreviewCreativeSubmitted",
         "PreviewCreativeVariantResponse",
         "PreviewCreativeVariantResponsePreviewsItem",
+        "Response",
     ),
     "adcp.types._schemas.creative.preview_render": (
         "BothPreviewRender",
@@ -8589,7 +8560,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.c2pa_watermark_action": (
         "C2PAWatermarkAction",
         "C2PaWatermarkAction",
-        "C2paWatermarkAction",
     ),
     "adcp.types._schemas.enums.canceled_by": ("CanceledBy",),
     "adcp.types._schemas.enums.canonical_media_buy_action": ("CanonicalMediaBuyActionName",),
@@ -8723,17 +8693,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.enums.lift_dimension": ("LiftDimension",),
     "adcp.types._schemas.enums.logo_slot": ("LogoSlot",),
-    "adcp.types._schemas.enums.macro_dialect": (
-        "MacroDialect",
-        "MacroDialectFamily",
-    ),
+    "adcp.types._schemas.enums.macro_dialect": ("MacroDialectFamily",),
     "adcp.types._schemas.enums.macro_mapping_status": ("MacroMappingStatus",),
     "adcp.types._schemas.enums.macro_processing_operation": ("MacroProcessingOperation",),
     "adcp.types._schemas.enums.macro_resolution_reason": ("MacroResolutionReason",),
-    "adcp.types._schemas.enums.macro_resolver": (
-        "MacroProcessingActor",
-        "MacroResolver",
-    ),
+    "adcp.types._schemas.enums.macro_resolver": ("MacroProcessingActor",),
     "adcp.types._schemas.enums.macro_value_context": ("MacroValueContext",),
     "adcp.types._schemas.enums.makegood_remedy": ("MakegoodRemedy",),
     "adcp.types._schemas.enums.markdown_flavor": ("MarkdownFlavor",),
@@ -8767,10 +8731,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PixelTrackingEvent",
     ),
     "adcp.types._schemas.enums.policy_category": ("PolicyCategory",),
-    "adcp.types._schemas.enums.policy_enforcement": (
-        "PolicyEnforcement",
-        "PolicyEnforcementLevel",
-    ),
+    "adcp.types._schemas.enums.policy_enforcement": ("PolicyEnforcementLevel",),
     "adcp.types._schemas.enums.postal_system": ("PostalCodeSystem",),
     "adcp.types._schemas.enums.preview_output_format": (
         "OutputFormat",
@@ -8830,7 +8791,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.specialism": (
         "AdCPSpecialism",
         "AdcpSpecialism",
-        "Specialism",
     ),
     "adcp.types._schemas.enums.sponsored_placement_type": ("SponsoredPlacementType",),
     "adcp.types._schemas.enums.talent_role": ("TalentRole",),
@@ -8944,7 +8904,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.error_details.requote_required": ("RequoteRequiredDetails",),
     "adcp.types._schemas.error_details.stale_response": (
         "OriginalError",
-        "StaleResponse",
         "StaleResponseDetails",
         "StaleResponseDetailsOriginalError",
         "StaleResponseDetailsUpstream",
@@ -10756,7 +10715,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.trusted_match.provider_identity_match_response": (
         "IdentityMatchResponseProviderRouter",
-        "ProviderIdentityMatchResponse",
     ),
     "adcp.types._schemas.trusted_match.provider_registration": (
         "TMPProviderRegistration",
@@ -10781,27 +10739,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "TMPXChunk",
         "TmpxChunk",
     ),
-    "adcp.types._wire": (
-        "WireAnyUrl",
-        "WireDatetime",
-        "WireEmail",
-        "WireUuid",
-        "rfc3339",
-        "wire_text",
-    ),
     "adcp.types.base": (
-        "AdCPBaseModel",
-        "AdCPRootModel",
-        "AdcpRequest",
-        "AdcpResponse",
         "MessageFormatter",
         "PydanticUndefined",
         "RegistryBaseModel",
         "SchemaInt",
         "WireUrl",
-        "defer_model_rebuild",
-        "inherit_field",
-        "is_no_explicit_null",
     ),
     "adcp.types.brand": (
         "Agents",
@@ -10818,17 +10761,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "HexColor",
         "LogoId",
     ),
-    "adcp.types.error_narrowing": ("narrow_union_errors",),
-    "adcp.types.media_buy_status_helpers": (
-        "MEDIA_BUY_LEGACY_STATUS_VALUES",
-        "unwrap_enum_value",
-    ),
-    "adcp.types.projections": (
-        "AccountResponse",
-        "BusinessEntityResponse",
-        "project_geo_postal_areas",
-        "to_account_response",
-    ),
+    "adcp.types.media_buy_status_helpers": ("MEDIA_BUY_LEGACY_STATUS_VALUES",),
     "adcp.types.registry": (
         "ActivityRevision",
         "AdagentsAuthorizationType",
@@ -10875,7 +10808,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BrandRegistrySource",
         "BrandSource",
         "BrandSummary",
-        "Code",
         "Code1",
         "CollectionRef",
         "CommunityMirrorAdagentsJson",
@@ -10894,14 +10826,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CommunityMirrorSummary",
         "CompanySearchResult",
         "ComplianceRun",
-        "ComplianceStatus",
         "ComplianceStepDiagnostic",
         "CreateAdagentsData",
         "CreateAdagentsResponse",
         "CreateOrganizationInput",
         "CreateOrganizationResponse",
         "CredentialSaveValidationError",
-        "DiscoveryMethod",
         "DomainAuthorizedAgent",
         "DomainLookupResult",
         "FederatedAgentWithDetails",
@@ -10922,8 +10852,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MemberAgentTypeInput",
         "MemberAgentVisibility",
         "MemberAgentVisibilityWarning",
-        "Metric",
-        "Mode",
         "MonitoringSettings",
         "Observation",
         "OperatorLookupResult",
@@ -10931,7 +10859,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "OrganizationCompanyType",
         "OrganizationRevenueTier",
         "OutboundRequest",
-        "Phase",
         "PolicyExemplarFail",
         "PolicyExemplarPass",
         "PolicyReviewStatus",
@@ -10941,17 +10868,14 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PropertyIdentifier",
         "PropertyRegistryItem",
         "PropertyRegistrySource",
-        "PropertySource",
         "PropertySummary",
         "PublisherLookupResult",
         "PublisherPropertySelectionType",
         "RateLimitError",
-        "Reason",
         "RegistryApiError",
         "RegistryMetadata",
         "Requested",
         "ResolvedPropertyEntry",
-        "Role",
         "RollupTruncated",
         "SalesAgentClaim",
         "SignalsCapabilities",
@@ -10964,14 +10888,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Status4",
         "Step",
         "StoryboardDetail",
-        "StoryboardStatus",
         "StoryboardStatus1",
         "StoryboardSummary",
         "SuccessLiteral",
         "TrackDetail",
         "VerdictSource",
         "VerificationBadge",
-        "VerificationMode",
         "VerifiedByAao",
         "VerifiedRole",
         "VerifiedSpecialism",
@@ -11437,7 +11359,6 @@ _SPELLED: dict[str, str] = {
     "BrandDiscoveryTypeScaleEntryTextTransform": "TextTransform",
     "BrandDiscoveryVisualGuidelines": "VisualGuidelines",
     "BrandDiscoveryVisualGuidelinesTypeScale": "TypeScale",
-    "BrandRef": "BrandReference",
     "BrandReferenceBrandKitOverride": "BrandKitOverride",
     "BrandReferenceBrandKitOverrideColors": "Colors",
     "BrandReferenceDataSubjectContestation": "DataSubjectContestation",
@@ -11486,7 +11407,6 @@ _SPELLED: dict[str, str] = {
     "ByPackageItem": "MediaBuyDeliveriesItemByPackageItem",
     "ByPackageItem1": "WindowsItemByPackageItem",
     "C2PaWatermarkAction": "C2PAWatermarkAction",
-    "C2paWatermarkAction": "C2PAWatermarkAction",
     "CPPPricingOptionParameters": "Parameters",
     "CPVPricingOptionParameters": "Parameters",
     "CalibrateContentErrorResponse": "ObjErrorsContextExt",
@@ -11931,7 +11851,6 @@ _SPELLED: dict[str, str] = {
     "ExecutionRequirementUnmetDetailsUnmetRequirementsItemReason": "Reason",
     "ExperimentalFeature": "ExperimentalFeatureID",
     "ExplicitPackagesWithFixedAllocationPackagesItem": "PackagesItem",
-    "Ext": "ExtensionObject",
     "Extensions": "ExtensionsValue",
     "Facet": "FacetsItem",
     "FeatureAgent": "ObjAgentUrlFeatureId",
@@ -11958,7 +11877,6 @@ _SPELLED: dict[str, str] = {
     "ForecastPointViewability": "Viewability",
     "ForecastPointViewabilityViewableRate": "ViewableRate",
     "Format": "ProductFormatDeclaration",
-    "FormatId": "FormatReferenceStructuredObject",
     "FormatIdParameter": "FormatIDParameter",
     "FormatOptionReference1": "PublisherCatalogFormatOptionReference",
     "FormatOptionReference2": "PublisherCatalogFormatOptionReference",
@@ -12391,7 +12309,6 @@ _SPELLED: dict[str, str] = {
     "ListTransformersRequestCreativeAgentExpandPaginationItem": "ExpandPaginationItem",
     "ListTransformersResponse": "ListTransformersResponseCreativeAgent",
     "LocaleFallback": "LocaleFallbacksItem",
-    "LocaleTag": "LanguageTag",
     "Location": "ObjLatLng",
     "Location1": "AssetVariantImage",
     "Location13": "Location",
@@ -12426,13 +12343,10 @@ _SPELLED: dict[str, str] = {
     "MacroDeclarationLocation": "Location",
     "MacroDeclarationLocationField": "LocationField",
     "MacroDeclarationUnavailableBehavior": "UnavailableBehavior",
-    "MacroDialect": "MacroDialectFamily",
     "MacroEncodingKind": "Kind",
     "MacroProcessingCapabilityMappingStatus": "MappingStatus",
     "MacroProcessingCapabilityOperation": "Operation",
-    "MacroResolutionCapability": "MacroProcessingCapability",
     "MacroResolutionResultStatus": "Status",
-    "MacroResolver": "MacroProcessingActor",
     "Mapping": "MappingsItem",
     "MarkdownFormatAsset": "IndividualMarkdownAsset",
     "MarkdownFormatGroupAsset": "GroupMarkdownAsset",
@@ -12610,11 +12524,9 @@ _SPELLED: dict[str, str] = {
     "PlannedDeliveryGeo": "Geo",
     "PlatformDeployment": "DeploymentPlatform",
     "PlatformDestination": "DestinationPlatform",
-    "PlatformExtensionRef": "PlatformExtensionReference",
     "Point": "PointsItem",
     "PolicyCategoryDefinitionFacetsItem": "FacetsItem",
     "PolicyCategoryDefinitionRegulatoryFrameworksItem": "RegulatoryFrameworksItem",
-    "PolicyEnforcement": "PolicyEnforcementLevel",
     "PolicyEntryExemplar": "Exemplar",
     "PolicyEntryExemplars": "Exemplars",
     "PolicyEntryIssuer": "Issuer",
@@ -12787,7 +12699,6 @@ _SPELLED: dict[str, str] = {
     "ProvidePerformanceFeedbackResponse2": "ProvidePerformanceFeedbackError",
     "ProvidePerformanceFeedbackSuccessApplicationStatus": "ApplicationStatus",
     "ProvidePerformanceFeedbackSuccessResponse": "ProvidePerformanceFeedbackSuccess",
-    "ProviderIdentityMatchResponse": "IdentityMatchResponseProviderRouter",
     "ProvisionRecipientProvider": "ObjDomain",
     "ProvisionRecipientRecipient": "Recipient",
     "PublicPackageRequest": "PackageRequest",
@@ -13009,7 +12920,6 @@ _SPELLED: dict[str, str] = {
     "RequiredPerformanceStandard": "RequiredPerformanceStandardsItem",
     "ResolvedPolicy": "ResolvedPoliciesItem",
     "Resolver": "ResolversItem",
-    "Response": "ProtocolResponse",
     "ResponsePayloadJWSEnvelopeResponsePayload": "ResponsePayload",
     "ResponsePayloadJWSEnvelopeResponsePayloadTask": "Task",
     "ResponsePayloadJwsEnvelope": "ResponsePayloadJWSEnvelope",
@@ -13185,9 +13095,7 @@ _SPELLED: dict[str, str] = {
     "SignalsByProvider": "SignalsByProviderValue",
     "SlaWindow": "SLAWindow",
     "Slot": "SlotsItem",
-    "Specialism": "AdCPSpecialism",
     "Specification": "SpecificationsItem",
-    "StaleResponse": "StaleResponseDetails",
     "StaleResponseDetailsOriginalError": "OriginalError",
     "StaleResponseDetailsUpstream": "Upstream",
     "StandardEnum": "StandardItem",
@@ -13434,7 +13342,7 @@ _SPELLED: dict[str, str] = {
     "UrlType": "URLAssetType",
     "V1CanonicalDimensions": "Dimensions",
     "V1CanonicalGlobPattern": "V1PatternFormatIdGlob",
-    "V1CanonicalMapping": "V1V2CanonicalFormatMappingRegistry",
+    "V1CanonicalMapping": "MappingsItem",
     "V1CanonicalStructural": "Structural",
     "V1CanonicalStructuralPattern": "V1PatternStructural",
     "V1CanonicalV2Projection": "V2",
@@ -15013,10 +14921,33 @@ def _alias_module():
     entry by asking ``hasattr`` on the parent first, which re-enters
     :func:`__getattr__` and recurses until the stack ends.  ``import_module`` returns the
     entry in ``sys.modules`` and never consults this package's attributes.
-    """
-    import importlib
 
-    return importlib.import_module("adcp.types.compat")
+    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
+    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
+    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
+    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
+    advertised 4,270 words and not one of them resolved, because the chain's first consult
+    is unconditional.  A layer that is not there is a layer with no word to offer, so the
+    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
+    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
+    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
+"""
+    import importlib
+    import types as _types
+
+    try:
+        return importlib.import_module("adcp.types.compat")
+    except ModuleNotFoundError as absent:
+        if absent.name != "adcp.types.compat":
+            raise
+        shim = _types.ModuleType("adcp.types.compat")
+        shim.__all__ = []
+        # The flat-only table is the second thing ``_searched`` asks this layer for, so
+        # the shim answers it too -- ``_restored``'s shim needed ``STATED`` and
+        # ``MODULES`` for the same reason. An empty shim must be empty in every term
+        # the chain reads, or the miss becomes an ``AttributeError`` about the shim.
+        shim.__adcp_flat_only__ = {}
+        return shim
 
 
 #: The submodules :func:`__getattr__` must NOT answer, so the import system goes on to
@@ -15032,10 +14963,28 @@ def _alias_path_module():
     ``from adcp.types import aliases``, for :func:`_alias_module`'s measured reason: the
     import system answers a fromlist entry by asking ``hasattr`` on the parent first, which
     re-enters :func:`__getattr__` and recurses until the stack ends.
-    """
-    import importlib
 
-    return importlib.import_module("adcp.types.aliases")
+    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
+    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
+    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
+    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
+    advertised 4,270 words and not one of them resolved, because the chain's first consult
+    is unconditional.  A layer that is not there is a layer with no word to offer, so the
+    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
+    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
+    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
+"""
+    import importlib
+    import types as _types
+
+    try:
+        return importlib.import_module("adcp.types.aliases")
+    except ModuleNotFoundError as absent:
+        if absent.name != "adcp.types.aliases":
+            raise
+        shim = _types.ModuleType("adcp.types.aliases")
+        shim.__all__ = []
+        return shim
 
 
 def _legacy_names_module():
@@ -15044,10 +14993,28 @@ def _legacy_names_module():
     Imported on first miss rather than at module scope, for :func:`_restored_module`'s reason:
     ``import adcp.types`` stays cheap, and a word served by any layer above never pays for
     this one.
-    """
-    import importlib
 
-    return importlib.import_module("adcp.types.legacy_names")
+    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
+    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
+    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
+    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
+    advertised 4,270 words and not one of them resolved, because the chain's first consult
+    is unconditional.  A layer that is not there is a layer with no word to offer, so the
+    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
+    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
+    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
+"""
+    import importlib
+    import types as _types
+
+    try:
+        return importlib.import_module("adcp.types.legacy_names")
+    except ModuleNotFoundError as absent:
+        if absent.name != "adcp.types.legacy_names":
+            raise
+        shim = _types.ModuleType("adcp.types.legacy_names")
+        shim.__all__ = []
+        return shim
 
 
 def _restored_module():
@@ -15060,10 +15027,35 @@ def _restored_module():
     files are imported only when one of them ANSWERS -- at the moment a name is asked for
     rather than at this package's own import, which is what keeps ``tests/fresh.py``'s
     binding ahead of it.
-    """
-    import importlib
 
-    return importlib.import_module("adcp.types._restored")
+    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
+    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
+    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
+    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
+    advertised 4,270 words and not one of them resolved, because the chain's first consult
+    is unconditional.  A layer that is not there is a layer with no word to offer, so the
+    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
+    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
+    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
+"""
+    import importlib
+    import types as _types
+
+    try:
+        return importlib.import_module("adcp.types._restored")
+    except ModuleNotFoundError as absent:
+        if absent.name != "adcp.types._restored":
+            raise
+        shim = _types.ModuleType("adcp.types._restored")
+        shim.__all__ = []
+        # ``_searched`` asks this layer for ``STATED`` and ``MODULES`` as well as for a
+        # word, so an empty shim has to answer all three or the miss becomes an
+        # ``AttributeError`` about the SHIM -- which is what it did: every one of the
+        # 4,270 advertised words reported "module 'adcp.types._restored' has no
+        # attribute 'STATED'" instead of resolving through the layers below.
+        shim.STATED = {}
+        shim.MODULES = ()
+        return shim
 
 
 def _flat_module():

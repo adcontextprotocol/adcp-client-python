@@ -1470,10 +1470,33 @@ def _alias_module():
     entry by asking ``hasattr`` on the parent first, which re-enters
     :func:`__getattr__` and recurses until the stack ends.  ``import_module`` returns the
     entry in ``sys.modules`` and never consults this package's attributes.
-    """
-    import importlib
 
-    return importlib.import_module("adcp.types.compat")
+    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
+    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
+    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
+    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
+    advertised 4,270 words and not one of them resolved, because the chain's first consult
+    is unconditional.  A layer that is not there is a layer with no word to offer, so the
+    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
+    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
+    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
+"""
+    import importlib
+    import types as _types
+
+    try:
+        return importlib.import_module("adcp.types.compat")
+    except ModuleNotFoundError as absent:
+        if absent.name != "adcp.types.compat":
+            raise
+        shim = _types.ModuleType("adcp.types.compat")
+        shim.__all__ = []
+        # The flat-only table is the second thing ``_searched`` asks this layer for, so
+        # the shim answers it too -- ``_restored``'s shim needed ``STATED`` and
+        # ``MODULES`` for the same reason. An empty shim must be empty in every term
+        # the chain reads, or the miss becomes an ``AttributeError`` about the shim.
+        shim.__adcp_flat_only__ = {}
+        return shim
 
 
 #: The submodules :func:`__getattr__` must NOT answer, so the import system goes on to
@@ -1489,10 +1512,28 @@ def _alias_path_module():
     ``from adcp.types import aliases``, for :func:`_alias_module`'s measured reason: the
     import system answers a fromlist entry by asking ``hasattr`` on the parent first, which
     re-enters :func:`__getattr__` and recurses until the stack ends.
-    """
-    import importlib
 
-    return importlib.import_module("adcp.types.aliases")
+    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
+    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
+    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
+    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
+    advertised 4,270 words and not one of them resolved, because the chain's first consult
+    is unconditional.  A layer that is not there is a layer with no word to offer, so the
+    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
+    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
+    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
+"""
+    import importlib
+    import types as _types
+
+    try:
+        return importlib.import_module("adcp.types.aliases")
+    except ModuleNotFoundError as absent:
+        if absent.name != "adcp.types.aliases":
+            raise
+        shim = _types.ModuleType("adcp.types.aliases")
+        shim.__all__ = []
+        return shim
 
 
 def _legacy_names_module():
@@ -1501,10 +1542,28 @@ def _legacy_names_module():
     Imported on first miss rather than at module scope, for :func:`_restored_module`'s reason:
     ``import adcp.types`` stays cheap, and a word served by any layer above never pays for
     this one.
-    """
-    import importlib
 
-    return importlib.import_module("adcp.types.legacy_names")
+    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
+    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
+    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
+    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
+    advertised 4,270 words and not one of them resolved, because the chain's first consult
+    is unconditional.  A layer that is not there is a layer with no word to offer, so the
+    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
+    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
+    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
+"""
+    import importlib
+    import types as _types
+
+    try:
+        return importlib.import_module("adcp.types.legacy_names")
+    except ModuleNotFoundError as absent:
+        if absent.name != "adcp.types.legacy_names":
+            raise
+        shim = _types.ModuleType("adcp.types.legacy_names")
+        shim.__all__ = []
+        return shim
 
 
 def _restored_module():
@@ -1517,10 +1576,35 @@ def _restored_module():
     files are imported only when one of them ANSWERS -- at the moment a name is asked for
     rather than at this package's own import, which is what keeps ``tests/fresh.py``'s
     binding ahead of it.
-    """
-    import importlib
 
-    return importlib.import_module("adcp.types._restored")
+    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
+    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
+    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
+    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
+    advertised 4,270 words and not one of them resolved, because the chain's first consult
+    is unconditional.  A layer that is not there is a layer with no word to offer, so the
+    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
+    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
+    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
+"""
+    import importlib
+    import types as _types
+
+    try:
+        return importlib.import_module("adcp.types._restored")
+    except ModuleNotFoundError as absent:
+        if absent.name != "adcp.types._restored":
+            raise
+        shim = _types.ModuleType("adcp.types._restored")
+        shim.__all__ = []
+        # ``_searched`` asks this layer for ``STATED`` and ``MODULES`` as well as for a
+        # word, so an empty shim has to answer all three or the miss becomes an
+        # ``AttributeError`` about the SHIM -- which is what it did: every one of the
+        # 4,270 advertised words reported "module 'adcp.types._restored' has no
+        # attribute 'STATED'" instead of resolving through the layers below.
+        shim.STATED = {}
+        shim.MODULES = ()
+        return shim
 
 
 def _flat_module():
