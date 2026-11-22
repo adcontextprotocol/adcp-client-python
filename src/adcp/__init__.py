@@ -671,11 +671,13 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "WebhookChallengeResponse",
         "WholesaleFeedEvent",
         "WholesaleFeedWebhook",
+        "AuthorizedAgent",
+        "MediaBuyPackage",
+        "VerifyBrandClaimsPayload",
         "aliases",
         "generated",
     ),
     "adcp.types.aliases": (
-        "AcceptedLoss",
         "AccountReferenceById",
         "AccountReferenceByNaturalKey",
         "AcquireRightsAcquiredResponse",
@@ -688,8 +690,6 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "ActivateSignalSuccessResponse",
         "AgentDeployment",
         "AgentDestination",
-        "AssetInstance",
-        "AuthorizedAgent",
         "AuthorizedAgentsByInlineProperties",
         "AuthorizedAgentsByPropertyId",
         "AuthorizedAgentsByPropertyTag",
@@ -744,7 +744,6 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "LogEventErrorResponse",
         "LogEventResponse1",
         "LogEventSuccessResponse",
-        "MediaBuyPackage",
         "PlatformDeployment",
         "PlatformDestination",
         "PricingOption",
@@ -798,7 +797,6 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "ValidateContentDeliveryErrorResponse",
         "ValidateContentDeliveryResponse1",
         "ValidateContentDeliverySuccessResponse",
-        "VerifyBrandClaimsPayload",
         "VerifyBrandClaimsSignedResponse",
     ),
     "adcp.types.core": (
@@ -1261,7 +1259,6 @@ __all__ = [
     # AdCP 3.2 compact media-buy lifecycle
     "AcceptProposalRequest",
     "AcceptProposalResponse",
-    "AcceptedLoss",
     "BuyProductsRequest",
     "BuyProductsResponse",
     "ControlMediaBuyRequest",
@@ -1435,7 +1432,6 @@ __all__ = [
     "upgrade_legacy_format_id",
     "FormatOptionReference",
     "AssetContentType",
-    "AssetInstance",
     "AssetVariant",
     "AudioContent",
     "BriefAsset",
@@ -2405,8 +2401,12 @@ if TYPE_CHECKING:
         RegistryAcceptancePolicyProfileReference as RegistryAcceptancePolicyProfileReference,
     )
     from adcp.types import _generated as generated
+    from adcp.types import (
+        AuthorizedAgent as AuthorizedAgent,
+        MediaBuyPackage as MediaBuyPackage,
+        VerifyBrandClaimsPayload as VerifyBrandClaimsPayload,
+    )
     from adcp.types.aliases import (
-        AcceptedLoss,
         AccountReferenceById,
         AccountReferenceByNaturalKey,
         AcquireRightsAcquiredResponse,
@@ -2419,8 +2419,6 @@ if TYPE_CHECKING:
         ActivateSignalSuccessResponse,
         AgentDeployment,
         AgentDestination,
-        AssetInstance,
-        AuthorizedAgent,
         AuthorizedAgentsByInlineProperties,
         AuthorizedAgentsByPropertyId,
         AuthorizedAgentsByPropertyTag,
@@ -2475,7 +2473,6 @@ if TYPE_CHECKING:
         LogEventErrorResponse,
         LogEventResponse1,
         LogEventSuccessResponse,
-        MediaBuyPackage,
         PlatformDeployment,
         PlatformDestination,
         PricingOption,
@@ -2529,7 +2526,6 @@ if TYPE_CHECKING:
         ValidateContentDeliveryErrorResponse,
         ValidateContentDeliveryResponse1,
         ValidateContentDeliverySuccessResponse,
-        VerifyBrandClaimsPayload,
         VerifyBrandClaimsSignedResponse,
     )
     from adcp.types.core import (
