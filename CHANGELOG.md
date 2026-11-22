@@ -4,6 +4,22 @@
 
 ### ⚠ BREAKING CHANGES
 
+* **types:** `adcp.AcceptedLoss` and `adcp.AssetInstance` are no longer
+  published. Neither names a class this tree emits, and each is closed with the
+  document that settles it rather than dropped:
+  * `AcceptedLoss` — `media-buy/legacy-purchase-continuation-input.json`
+    states the subject at `#/properties/accepted_losses/items` as a
+    three-member inline string enum (`feed_version_not_atomic`,
+    `pricing_version_not_atomic`, `mutation_idempotency_not_guaranteed`), which
+    this tree lowers to a scalar rather than minting a class. Read the values
+    off the field; there is no class to import.
+  * `AssetInstance` — no document of bundle 3.2 states the subject. Upstream
+    published the word from three modules with no document behind any of them.
+
+  Both words were advertised by `adcp.__all__` while the type surface declared
+  them refused, so every access raised. `tests/test_public_words_resolve.py` is
+  the gate that now holds.
+
 * **reporting:** the Reliable Reporting storage implementations ship as a
   separate distribution, `adcp-reporting-storage`, maintained in this
   repository and versioned on its own line (`packages/adcp-reporting-storage`).
