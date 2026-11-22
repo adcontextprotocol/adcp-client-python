@@ -64,7 +64,17 @@ def _title_chain(document: dict, pointer: str) -> list[dict[str, object]]:
     out: list[dict[str, object]] = []
     node: object = document
     out.append({"segment": "#", "title": document.get("title"), "key": None})
-    for part in [p for p in pointer.split("/") if p and p != "#"]:
+    #: **JSON POINTER ESCAPING, which this walk got wrong and reported as a finding.**
+    #: RFC 6901 escapes ``/`` as ``~1`` and ``~`` as ``~0`` INSIDE a reference token, so a
+    #: `patternProperties` key like ``^https?:~1~1[^@]+@sha256:...`` is one token holding two
+    #: slashes. Splitting on ``/`` is right; looking the token up without unescaping is not,
+    #: and it made this reading report two `get-products-response.json` classes as sitting at
+    #: an address the document does not hold. The document holds them; the walker could not
+    #: spell the key. ``~1`` before ``~0`` is the order the RFC requires -- the other order
+    #: turns an escaped ``~1`` into a slash.
+    for part in [
+        p.replace("~1", "/").replace("~0", "~") for p in pointer.split("/") if p and p != "#"
+    ]:
         if isinstance(node, dict) and part in node:
             node = node[part]
         elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
