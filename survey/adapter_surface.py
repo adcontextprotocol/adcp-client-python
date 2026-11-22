@@ -1317,6 +1317,57 @@ def _cites(module: str, name: str, verdict: str) -> str:
     )
 
 
+#: **THE 88 CLUSTER DECISIONS, APPLIED FROM THE JOURNAL AND NOT TRANSCRIBED.**
+#: ``survey/apply_cluster_decisions.py`` parses
+#: ``survey/cluster-decisions-wf_3758eba6-cb1.jsonl`` -- ten agents' 88 decisions, committed
+#: verbatim because it was the only surviving copy -- and writes word -> target here, by
+#: BUCKET: a row with a target binds its names, a row with an EMPTY target names a target
+#: PER NAME and is reported for splitting rather than given a plurality, an
+#: ``EMITTER_DEFECT`` is re-checked against today's tree, and a ``CLOSED_NO_SUBJECT`` gets
+#: no row at all.
+#:
+#: Read from a FILE rather than inlined for the reason :data:`ASSERTED` is inlined: these are
+#: derived, 336 of them, and re-running the instrument is how they change. ``ASSERTED`` stays
+#: for the rulings a derivation cannot reach. Both go through :meth:`Join.asserted`, so both
+#: are verified against the ours dump by the same clause.
+_APPLIED_PATH = Path("survey/cluster-decisions-applied.json")
+
+
+@functools.cache
+def _applied() -> dict[str, dict[str, object]]:
+    """The applied cluster decisions, or empty where the instrument has not been run."""
+    if not _APPLIED_PATH.exists():
+        return {}
+    return {
+        word: {"ours": row["target"], "why": row.get("why", "")}
+        for word, row in json.loads(_APPLIED_PATH.read_text()).items()
+    }
+
+
+def target_resolves(target: str) -> bool:
+    """Does ``target`` name something this tree binds, OUTSIDE the ``_schemas`` dump?
+
+    **THE DUMP IS ``_schemas`` AND THE SURFACE IS WIDER**, which this guard learned by
+    refusing four true decisions: ``adcp.types.constraints.BrandDiscoveryColorValue`` and
+    three siblings are constrained-scalar aliases in ``constraints.py``, which
+    ``--dump-ours`` does not walk because it declares no document-bound class. Refusing them
+    said "the decision is stale" about a target that resolves.
+
+    It is an IMPORT and never a guess -- the name binds or it does not -- and it is the
+    SECOND reading, so a target the dump declares never reaches it. One function so that
+    ``survey/apply_cluster_decisions.py`` and :meth:`Join.asserted` cannot come apart about
+    what counts as resolvable.
+    """
+    module, _, word = target.rpartition(".")
+    if not module:
+        return False
+    try:
+        held = importlib.import_module(module)
+    except Exception:  # noqa: BLE001 - an unimportable module cannot be a target
+        return False
+    return hasattr(held, word)
+
+
 class Join:
     def __init__(
         self,
@@ -1652,7 +1703,17 @@ class Join:
         measured one, withheld from its domain by the positional-name ruling and still
         published flat.
         """
-        paths = self.ours["declarations"][key]["public"]
+        held = self.ours["declarations"].get(key)
+        if held is None:
+            # **A TARGET OUTSIDE THE ``_schemas`` DUMP IS ITS OWN PUBLIC PATH.**
+            # `target_resolves` admits `adcp.types.constraints.BrandDiscoveryColorValue` and
+            # three sibling constrained scalars, which `--dump-ours` does not walk because
+            # they are not document-bound classes. There is no domain pair to rank for such
+            # a name: the module that binds it IS the supported path, so the statement
+            # written is `from adcp.types.constraints import <Name>`.
+            module, _, word = key.rpartition(".")
+            return (module, word) if module else None
+        paths = held["public"]
         if not paths:
             return None
         return sorted(paths, key=lambda p: (p[0] == "adcp.types", len(p[0]), p[0], p[1]))[0]
@@ -2224,18 +2285,18 @@ class Join:
         not a free-text override: a stale assertion is caught by the run that carries it
         rather than by a consumer's import.
         """
-        entry = ASSERTED.get(name)
+        entry = ASSERTED.get(name) or _applied().get(name)
         if entry is None:
             return None
         where = entry.get("at")
         if where is not None and mod not in where:
             return None
         target = entry["ours"]
-        if target not in self.ours["declarations"]:
+        if target not in self.ours["declarations"] and not target_resolves(target):
             raise SystemExit(
-                f"ASSERTED[{name!r}] names {target}, which the ours dump does not declare. "
-                "An asserted binding that cannot be resolved is a stale assertion, not a "
-                "miss -- re-measure the target and correct the entry."
+                f"ASSERTED[{name!r}] names {target}, which neither the ours dump declares "
+                "nor an import resolves. An asserted binding that cannot be resolved is a "
+                "stale assertion, not a miss -- re-measure the target and correct the entry."
             )
         return self._bound({"module": mod, "name": name}, "asserted", [target], entry["why"])
 
@@ -3133,7 +3194,7 @@ def served_outside(out: Path, owned: set[Path]) -> set[str]:
                 continue
             if isinstance(node.value, (ast.List, ast.Tuple)):
                 words |= {
-                    e.value for e in node.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                    e.value for e in node.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)  # noqa: E501
                 }
     return words
 
@@ -3180,7 +3241,7 @@ def write_modules(
     # **THE EVIDENCE IS THE TABLE AND NEVER THE ARTIFACT.**  That is the whole difference
     # from `BOUND-WITHOUT-A-KEY`, which asked the live tree and so cited the alias layer as
     # the reason for generating the alias layer.  This reads the rows the join just decided.
-    bound_anywhere = {row["name"] for row in rows if row["verdict"] in ("BOUND", "BOUND-WITHOUT-A-KEY")}
+    bound_anywhere = {row["name"] for row in rows if row["verdict"] in ("BOUND", "BOUND-WITHOUT-A-KEY")}  # noqa: E501
     #: And the words another LAYER publishes, which a table of classes cannot see: a module
     #: name, an ``Annotated`` alias, a hand-written helper.  :func:`served_outside` reads
     #: them off each module's own ``__all__`` through the AST.

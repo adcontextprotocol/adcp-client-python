@@ -42,6 +42,7 @@ from adcp.types.account import SyncAccountsRequest as SyncAccountsRequest
 from adcp.types.account import SyncGovernanceRequest as SyncGovernanceRequest
 from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItem as GovernanceAgent
 from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItem as SyncGovernanceGovernanceAgent
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents
 from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds as AuthorizedAgentsByPropertyId
 from adcp.types.content_standards import ContentStandards as ContentStandards
 from adcp.types.content_standards import CreateContentStandardsRequest as CreateContentStandardsRequest
@@ -85,6 +86,7 @@ from adcp.types.property import UpdatePropertyListRequest as UpdatePropertyListR
 
 __all__ = [
     "Account",
+    "AuthorizedAgents",
     "AuthorizedAgentsByPropertyId",
     "Catalog",
     "CatalogRequirements",

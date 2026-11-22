@@ -22,8 +22,25 @@ upstream name instead, and you split the row before you write a binding.
 ## Bucket counts
 
 The agents returned 88 clusters. Only 32 cluster bodies reached this write-up; the remaining
-56 were truncated in transit. The clusters column is the figure the agents returned. The two
-rightmost columns count only what arrived, so treat them as a floor, not a total.
+56 were truncated in transit by a `JSON.stringify(rows).slice(0, 60000)` in the synthesiser.
+
+**THAT IS NO LONGER A LIMITATION, AND THE TWO RIGHTMOST COLUMNS ARE NO LONGER THE FLOOR.**
+All 88 decisions are in the repository, verbatim, at
+`survey/cluster-decisions-wf_3758eba6-cb1.jsonl` (151,069 bytes, md5
+`387850074c778ed9d0c02ace00ef8313`, committed at `310492cb8` because it was the only
+surviving copy and it lived under a session-scoped directory). **Read that file, not this
+table, for any count.** `survey/apply_cluster_decisions.py` parses it, applies it by bucket
+and writes `survey/cluster-decisions-applied.json`; measured over all 88 rather than the 32:
+
+| Bucket | Clusters | Upstream names | What the apply did |
+|---|---|---|---|
+| `MAP_ONE_TO_MANY` | 47 | — | 75 rows applied over both MAP buckets, 334 names bound |
+| `MAP_IT` | 34 | — | 6 rows carry an EMPTY target and name a target PER NAME, so they are reported for splitting rather than given a plurality |
+| `EMITTER_DEFECT` | 4 | 48 | all four **SUBJECT-GONE-COUNT-STALE**: the parent exists now, so 3 became MAP IT and 1 needs splitting. No emission work |
+| `CLOSED_NO_SUBJECT` | 3 | 8 | `Issuer` **DOES NOT REPRODUCE** and re-opens; the other two REPRODUCE |
+
+The table below is kept as the write-up of the 32 bodies that arrived, which carry the
+evidence prose in full. It is not the population.
 
 | Bucket | Clusters returned | Cluster bodies received | Upstream names in received bodies |
 |---|---|---|---|
