@@ -1222,6 +1222,59 @@ ASSERTED: dict[str, dict[str, object]] = {
 }
 
 
+#: **WHERE THE SUBJECT OR THE RULE LIVES, for a word upstream declared in a tree this
+#: repository WITHDREW.**  A refusal's reason carries a citation and
+#: ``tests/test_public_words_resolve.py::test_every_declared_refusal_cites_a_location_that``
+#: ``_exists`` follows it, because "a declaration must be FOLLOWABLE, or it is not a
+#: decision -- it is a stale reading".  Three of upstream's modules are gone from here --
+#: ``_eager``, ``canonical_creative`` and ``validation`` -- so a reason phrased "declares it
+#: at <one of those>" terminates nowhere and the gate is right to redden on it.
+#:
+#: Each entry names the LIVE location, measured rather than quoted: the rule these three
+#: words asked for is ``adcp.types._base._refuse_at``, which ``CLAUDE.md`` names as the
+#: thing that "gives the same answer ``strict_validate`` gives".  ``920a974f3`` proposed
+#: ``adcp.types._base.strict_validate`` and that path does not exist -- ``_base`` binds
+#: ``_refuse_at``, ``_strict_validation`` and ``refuse`` -- so this follows the measurement
+#: and not the earlier note.
+WITHDRAWN_RULE: dict[str, str] = {
+    "is_canonical_format_kind": "adcp.types._base._refuse_at",
+    "require_canonical_format_kind": "adcp.types._base._refuse_at",
+    "validate_union": "adcp.types._base._refuse_at",
+}
+
+
+def _importable(module: str) -> bool:
+    """Does ``module`` import HERE?  The one question the citation gate asks."""
+    import importlib
+
+    try:
+        importlib.import_module(module)
+    except Exception:  # noqa: BLE001 - any failure means the citation is unfollowable
+        return False
+    return True
+
+
+def _cites(module: str, name: str, verdict: str) -> str:
+    """The refusal reason for ``module.name``, phrased by whether it can be FOLLOWED.
+
+    **"declares it at" IS A PROMISE AND IS ONLY MADE WHERE IT HOLDS.**  The gate parses that
+    exact phrase out of the reason and imports what follows it, so using it for a module this
+    tree does not have writes a citation that states nothing checkable -- which is how a
+    stale refusal came to outrank a live decision about ``Format``.  Where upstream's
+    declaring module is gone, the sentence says so, attributes it to UPSTREAM'S tree, and
+    names the live location when :data:`WITHDRAWN_RULE` has one.
+    """
+    if _importable(module):
+        return f"upstream declares it at {module}.{name}, which is {verdict}"
+    live = WITHDRAWN_RULE.get(name)
+    where = f"; the rule it asked for lives at {live}" if live else ""
+    return (
+        f"upstream's own tree carried it at {module}.{name}, a module this repository "
+        f"withdrew, so upstream's statement cannot be followed here and the verdict a key "
+        f"reached is {verdict}{where}"
+    )
+
+
 class Join:
     def __init__(
         self,
@@ -1941,10 +1994,7 @@ class Join:
                 return None  # upstream declares the asked name itself: nothing is aliased
             inner = self.resolve(terminal.module, terminal.name)
             if inner.get("verdict") != "BOUND":
-                return refuse(
-                    f"upstream declares it at {terminal.module}.{terminal.name}, which is "
-                    f"{inner.get('verdict')}"
-                )
+                return refuse(_cites(terminal.module, terminal.name, str(inner.get("verdict"))))
             # **NO PIN GATE HERE.  AN ALIAS IS A NAME AND A NAME CANNOT WIDEN A TYPE.**
             # A gate stood here refusing a name where upstream pinned a property our subject
             # did not, on the reading that "a name over a type that accepts what the document
@@ -3000,6 +3050,52 @@ def namespaces(oracle: ua.Oracle | None) -> frozenset[str]:
     return frozenset(out)
 
 
+def served_outside(out: Path, owned: set[Path]) -> set[str]:
+    """Every word a module of ``out`` publishes that THIS WRITER does not write.
+
+    **THE SCREEN'S EVIDENCE, AND WHY IT IS NOT CIRCULAR.**  A refusal row claims a word has
+    no subject here.  Where another layer publishes that word, the claim is false and
+    ``tests/test_public_words_resolve.py`` says so -- "refused but bound anyway, so the ROW
+    is what is wrong".  The layers that answer are not this writer's: the emitter's
+    ``_schemas``, ``_surface`` and per-domain modules, ``survey/emit_legacy_names.py``'s
+    ``legacy_names``, and the hand-written helpers.  Reading THEM cannot justify a row this
+    writer wrote, which is the whole failure of ``BOUND-WITHOUT-A-KEY``.
+
+    **READ FROM THE AST AND NEVER THROUGH THE FACADE.**  ``adcp.types.__getattr__`` consults
+    this layer, so importing the package to answer "is the word served" would route the
+    question back through the artifact.  Each module's own ``__all__`` is a literal, so the
+    AST answers it with no import and no ordering to get wrong -- and a module that states
+    no ``__all__`` contributes nothing rather than everything.
+    """
+    words: set[str] = set()
+    for path in sorted(out.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        #: **A MODULE'S EXISTENCE IS NOT THIS WRITER'S ROW, so ownership does not screen it.**
+        #: `aliases.py`, `_adapter.py` and `_generated.py` are files this writer fills, and
+        #: they are importable WORDS whatever rows go in them -- `from adcp.types import
+        #: _generated` has always worked. The ownership test below applies to `__all__`,
+        #: where a word this writer binds must not justify its own refusal row; a module
+        #: name cannot be self-justifying because the file is there either way.
+        words.add(path.stem)
+        if path in owned:
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError):
+            continue
+        for node in tree.body:
+            if not isinstance(node, ast.Assign):
+                continue
+            if not any(isinstance(x, ast.Name) and x.id == "__all__" for x in node.targets):
+                continue
+            if isinstance(node.value, (ast.List, ast.Tuple)):
+                words |= {
+                    e.value for e in node.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                }
+    return words
+
+
 def write_modules(
     rows: list[dict],
     out: Path,
@@ -3030,6 +3126,29 @@ def write_modules(
     by_module: dict[str, list[dict]] = collections.defaultdict(list)
     for row in rows:
         by_module[row["module"]].append(row)
+    # **A REFUSAL THAT CONTRADICTS THIS TABLE'S OWN BOUND ROW IS NOT A DECISION.**
+    # The verdict is computed per ADDRESS, so one word can be `BOUND` at `adcp.types` and
+    # refused at `adcp.types._adapter` for the same subject -- and `__adcp_refused__` is
+    # written per module, so the refusal row then states the opposite of the table it came
+    # from.  `tests/test_public_words_resolve.py` reads the word across the surface and
+    # reported 73 such rows, every one "refused but bound anyway, so the ROW is what is
+    # wrong".  It is: a word this table binds anywhere is served, and a module that cannot
+    # serve it says nothing rather than claiming it has no subject.
+    #
+    # **THE EVIDENCE IS THE TABLE AND NEVER THE ARTIFACT.**  That is the whole difference
+    # from `BOUND-WITHOUT-A-KEY`, which asked the live tree and so cited the alias layer as
+    # the reason for generating the alias layer.  This reads the rows the join just decided.
+    bound_anywhere = {row["name"] for row in rows if row["verdict"] in ("BOUND", "BOUND-WITHOUT-A-KEY")}
+    #: And the words another LAYER publishes, which a table of classes cannot see: a module
+    #: name, an ``Annotated`` alias, a hand-written helper.  :func:`served_outside` reads
+    #: them off each module's own ``__all__`` through the AST.
+    _mine = {
+        out / "_adapter.py"
+        if not m.removeprefix(OUR_NAMESPACE).lstrip(".")
+        else out.joinpath(*m.removeprefix(OUR_NAMESPACE).lstrip(".").split(".")).with_suffix(".py")
+        for m in {r["module"] for r in rows}
+    }
+    bound_anywhere |= served_outside(out, _mine)
     written: dict[str, tuple[int, int]] = {}
     refused_paths: dict[str, str] = {}
     for module, group in sorted(by_module.items()):
@@ -3060,6 +3179,22 @@ def write_modules(
                 # `AttributeError` needs.  Measured on the name that cost the most:
                 # `GetProductsField` read `DOCUMENT-NO-WORD-NO-IDENTITY`, which says nothing
                 # about the `anyOf` of two enumerations behind it.
+                if row["name"] in bound_anywhere:
+                    # Served at another address of this same table: see `bound_anywhere`.
+                    continue
+                if row["verdict"] == "NOT-A-TYPE" and "module" in (
+                    row.get("stated_refused") or ""
+                ):
+                    # **A WORD THAT NAMES A MODULE IS NOT A WORD WITH NO SUBJECT.**
+                    # `__adcp_refused__` exists to raise `AttributeError` with a reason for a
+                    # name no document states; `aliases` and `generated` name MODULES of
+                    # ours, which upstream's own tree also published as modules, and both are
+                    # reachable -- `aliases` as a submodule and `generated` through
+                    # `adcp/__init__.py`'s spelling map. `NOT-A-TYPE` is right about the KIND
+                    # and writing it here would refuse a word the package serves, which is
+                    # the contradiction `tests/test_public_words_resolve.py` reads as a stale
+                    # row. The verdict stays in the TABLE, where the kind is the finding.
+                    continue
                 detail = row.get("flattened_enum") or row.get("stated_refused") or ""
                 refused[row["name"]] = f"{row['verdict']}: {detail}" if detail else row["verdict"]
                 continue

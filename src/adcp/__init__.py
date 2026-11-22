@@ -906,6 +906,25 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
 # name -> owning module (inverted once at import; cheap, strings only).
 _LAZY: dict[str, str] = {name: module for module, names in _LAZY_MODULES.items() for name in names}
 
+# A word whose owning module binds it under ANOTHER attribute name, or which names a MODULE
+# rather than an attribute of one. ``_LAZY`` alone cannot express either, because
+# ``__getattr__`` resolves through ``getattr(module, name)`` with the SAME word -- so
+# ``generated`` sat in ``__all__`` and raised ``AttributeError``, which is worse than not
+# advertising it: the package's own statement of its surface was a promise it did not keep.
+#
+# ``generated`` is upstream's spelling for the consolidated namespace this tree emits as
+# ``adcp.types._generated``. It is a MODULE and not a type, so it has no row in a table of
+# classes and the adapter join is right to call it ``NOT-A-TYPE`` -- the binding is this
+# module's to make, and one entry makes it.
+# The second element is the attribute to take off that module, or ``None`` where the word
+# names the MODULE ITSELF -- which is ``generated``'s case, and the reason a plain
+# ``getattr(adcp.types, "_generated")`` is not enough: a submodule is not an attribute of
+# its package until something imports it, and ``adcp.types``'s own ``__getattr__`` refuses
+# an unknown word rather than importing one.
+_LAZY_SPELLED: dict[str, tuple[str, str | None]] = {
+    "generated": ("adcp.types._generated", None),
+}
+
 
 if not TYPE_CHECKING:
     # Defined under ``not TYPE_CHECKING`` so type checkers do NOT see a
@@ -934,6 +953,14 @@ if not TYPE_CHECKING:
             raise ImportError(
                 f"`{name}` was removed in adcp 4.0: {hint}. See MIGRATION_v3_to_v4.md#{anchor}."
             )
+
+        spelled = _LAZY_SPELLED.get(name)
+        if spelled is not None:
+            module_path, attribute = spelled
+            resolved = importlib.import_module(module_path)
+            value = resolved if attribute is None else getattr(resolved, attribute)
+            globals()[name] = value  # cache: __getattr__ fires once per name
+            return value
 
         module_path = _LAZY.get(name)
         if module_path is not None:

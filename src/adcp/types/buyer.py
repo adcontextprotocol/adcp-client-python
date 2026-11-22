@@ -148,22 +148,8 @@ __all__ = [
 #: no subject and says WHY, rather than resolving to something that silently is not what the
 #: caller asked for.
 __adcp_refused__ = {
-    "AcceptProposalResponse": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "Brand": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandSource": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.registry.BrandSource, which is BOUND-WITHOUT-A-KEY",
-    "BuyProductsResponse": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "GetProductsInputRequired": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "GetProductsInputRequiredResponse": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.core.async_response_refs.media_buy.get_products_async_response_input_required.GetProductsInputRequired, which is BOUND-WITHOUT-A-KEY",
     "GetProductsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetProductsSubmittedResponse' of their union is BOUND-WITHOUT-A-KEY",
-    "GetProductsSubmitted": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "GetProductsSubmittedResponse": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.core.async_response_refs.media_buy.get_products_async_response_submitted.GetProductsSubmitted, which is BOUND-WITHOUT-A-KEY",
-    "GetProductsWorking": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "GetProductsWorkingResponse": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.core.async_response_refs.media_buy.get_products_async_response_working.GetProductsWorking, which is BOUND-WITHOUT-A-KEY",
-    "ProductCard": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.a2ui.si_catalog.ProductCard, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "RefinementApplied": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'scope': the bare union under it admits a different set",
-    "UpdateMediaBuyPackagesRequest": "NO-DOCUMENT-NO-SUBJECT",
-    "UpdateMediaBuyPropertiesRequest": "NO-DOCUMENT-NO-SUBJECT",
-    "VerifyBrandClaimsRequest": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.brand.verify_brand_claims_request.VerifyBrandClaimsRequest, which is DOCUMENT-NO-WORD-NO-IDENTITY",
 }
 
 #: **THE MODULE UPSTREAM PUBLISHES AS A NAMESPACE IS SERVED BY OURS**, or `None` where

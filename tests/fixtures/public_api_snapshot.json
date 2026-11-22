@@ -693,7 +693,7 @@
       "formats_are_equivalent": "adcp.canonical_formats.compat_helpers",
       "generate_webhook_challenge_value": "adcp.webhooks",
       "generate_webhook_idempotency_key": "adcp.webhooks",
-      "generated": "<missing>",
+      "generated": "module:adcp.types._generated",
       "get_adcp_signed_headers_for_webhook": "adcp.webhooks",
       "get_adcp_version": "adcp",
       "get_all_properties": "adcp.adagents",
