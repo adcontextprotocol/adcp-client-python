@@ -33,13 +33,18 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import pathlib
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 
-from test_decision_set import CITATION, _cited
+#: ``tests_emit/`` on the path: ``test_decision_set`` lives there and is imported by a bare
+#: name, which only resolves when this file is run as ``__main__``.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tests_emit"))
+
+from test_decision_set import CITATION, _cited  # noqa: E402
 
 REPO = "adcontextprotocol/adcp"
 

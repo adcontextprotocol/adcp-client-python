@@ -24,7 +24,13 @@ import json
 import pathlib
 import sys
 
-import name_table
+#: ``survey/`` on the path, because ``name_table`` is a SIBLING imported by a bare name.
+#: That resolves under ``runpy`` -- which puts the script's own directory on ``sys.path[0]``
+#: -- and not when this module is imported as ``survey.emit_legacy_names``. The import-smoke
+#: clause is what found it.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import name_table  # noqa: E402
 import read_our_tree
 
 TABLE = pathlib.Path("survey/name-table-9.6.1.json")
