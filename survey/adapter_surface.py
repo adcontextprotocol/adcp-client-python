@@ -3199,6 +3199,109 @@ def served_outside(out: Path, owned: set[Path]) -> set[str]:
     return words
 
 
+#: Where the codemod's generated maps go.  ``src/adcp/migrate/v3_to_v4.py`` imports them.
+CODEMOD = Path("src/adcp/migrate/_generated_maps.py")
+
+#: Upstream's own address prefix, stripped to get the key ``v3_to_v4`` uses: its
+#: ``GENERATED_POC_SOURCE_SYMBOL_MAP`` is keyed on the DEFINING private module stem --
+#: ``("core.product_filters", "Country")`` -- which is this prefix removed.
+_THEIR_PREFIX = "adcp.types.domains."
+
+#: The generated file's own docstring, assembled rather than quoted so this module carries
+#: no nested triple quote.
+_CODEMOD_DOC = "\n".join(
+    (
+        'r"""The v3 -> v4 codemod\'s maps, GENERATED from the adapter table.',
+        "",
+        "**ONE GENERATOR, ONE TABLE, TWO OUTPUTS.**  ``survey/adapter_surface.py`` writes the",
+        "alias layer a consumer imports today and this file, which is what rewrites a",
+        "consumer's imports so that layer can be withdrawn.  Both are the same statement about",
+        "the same rows -- an old name and the class holding its subject now -- so they are",
+        "emitted together and cannot drift.",
+        "",
+        "**THE ALIAS LAYER IS A CRUTCH AND THIS IS ITS EXIT.**  These maps do not need",
+        "``from adcp.types import AuthorizedAgents`` to work; they need to REWRITE it into the",
+        "import that does.  That is why a key carries an ADDRESS and not only a symbol: the",
+        "table's ``module`` column is upstream's path and ``public`` is the supported path of",
+        "ours, which is exactly the pair a rewrite needs.",
+        "",
+        "**HAND-MAINTAINED ROWS MUST SHRINK.**  ``v3_to_v4.py`` keeps its own maps for what the",
+        "table cannot express, and the suite gates that they only get smaller -- the same shape",
+        "as the ``BOUND``-count gate.  A row typed out by hand goes stale when a subject moves,",
+        "which is ``adcp-client-python-rpju``: ``(\"core.product_filters\", \"Country\")`` was",
+        "written down as ``adcp.types.ProductFilterCountry`` and the subject has since moved to",
+        "the shared scalar ``adcp.types.core.CountryCode``.  A generated row cannot do that.",
+        "",
+        "Regenerate with ``survey/adapter_surface.py ... --write-codemod``.  Do not edit.",
+        '"""',
+        "",
+        "from __future__ import annotations",
+        "",
+        "",
+    )
+)
+
+
+def codemod_maps(rows: list[dict]) -> tuple[dict, dict, dict]:
+    """``(symbol map, (stem, symbol) map, the names no row can rewrite)``.
+
+    A rewrite needs a destination that RESOLVES, so the value is the row's ``public`` pair
+    and never its ``target``: ``adcp.types._schemas.core.country_code.CountryCode`` is where
+    the class is declared and ``adcp.types.core.CountryCode`` is what a consumer may write.
+
+    **A BARE SYMBOL IS MAPPED ONLY WHERE IT IS UNAMBIGUOUS.**  The same word describes
+    different schemas in different generated modules, so a symbol two addresses disagree
+    about is left to the keyed map -- the reasoning ``GENERATED_POC_SOURCE_SYMBOL_MAP``
+    already carries in its own comment, applied to thousands of rows instead of 23.
+
+    **A ROW WITH NO TARGET IS A NAME THE CODEMOD CANNOT REWRITE.**  Returned rather than
+    dropped: that is the work a downstream repository does by hand, and it is what the
+    unmapped count actually measures.
+    """
+    keyed: dict[tuple[str, str], str] = {}
+    by_symbol: dict[str, set[str]] = collections.defaultdict(set)
+    unrewritable: dict[str, str] = {}
+    for row in rows:
+        module, name = row.get("module") or "", row.get("name") or ""
+        if not module.startswith(_THEIR_PREFIX) or not name:
+            continue
+        stem = module[len(_THEIR_PREFIX) :]
+        public = row.get("public") or []
+        pair = public[0] if public and public[0] else None
+        if row.get("verdict") not in ("BOUND", "BOUND-WITHOUT-A-KEY") or not pair:
+            unrewritable.setdefault(name, row.get("verdict") or "no verdict")
+            continue
+        keyed[(stem, name)] = f"{pair[0]}.{pair[1]}"
+        by_symbol[name].add(f"{pair[0]}.{pair[1]}")
+    symbols = {name: next(iter(found)) for name, found in by_symbol.items() if len(found) == 1}
+    for name in {n for _, n in keyed}:
+        unrewritable.pop(name, None)
+    return symbols, keyed, unrewritable
+
+
+def write_codemod(rows: list[dict], out: Path) -> tuple[int, int, int]:
+    """Write :data:`CODEMOD`; return ``(symbols, keyed rows, names it cannot rewrite)``."""
+    symbols, keyed, unrewritable = codemod_maps(rows)
+    body = [_CODEMOD_DOC]
+    body.append("#: Bare symbol -> the supported path, where ONE address answers for the word.\n")
+    body.append("SYMBOL_MAP: dict[str, str] = {\n")
+    body += [f'    "{n}": "{w}",\n' for n, w in sorted(symbols.items())]
+    body.append("}\n\n")
+    body.append("#: (defining private module stem, symbol) -> the supported path.  Keyed, because\n")
+    body.append("#: the same word describes different schemas in different modules.\n")
+    body.append("SOURCE_SYMBOL_MAP: dict[tuple[str, str], str] = {\n")
+    body += [f'    ("{s}", "{n}"): "{w}",\n' for (s, n), w in sorted(keyed.items())]
+    body.append("}\n\n")
+    body.append("#: A name no row can rewrite, with the verdict saying why: the work a downstream\n")
+    body.append("#: repository does BY HAND, and the honest reading of the unmapped count.\n")
+    body.append("UNREWRITABLE: dict[str, str] = {\n")
+    body += [f'    "{n}": "{w}",\n' for n, w in sorted(unrewritable.items())]
+    body.append("}\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(body))
+    return len(symbols), len(keyed), len(unrewritable)
+
+
 def write_modules(
     rows: list[dict],
     out: Path,
@@ -3404,6 +3507,14 @@ def main() -> None:
     parser.add_argument("--table", type=Path, metavar="PATH")
     parser.add_argument("--report", type=Path, metavar="PATH")
     parser.add_argument("--write", type=Path, metavar="DIR")
+    parser.add_argument(
+        "--write-codemod",
+        type=Path,
+        nargs="?",
+        const=CODEMOD,
+        metavar="PATH",
+        help="also write the v3->v4 codemod maps from the same rows",
+    )
     #: **THE BUNDLE A RUN READS**, which is the published one with the build's patch sets
     #: applied (`codegen.patch.for_build`) -- the same derivation `./check` and
     #: `tests_emit/fresh.py` take, so the pointers the keys below read off a document are the
@@ -3577,6 +3688,12 @@ def main() -> None:
             print(f"  wrote {module:34} {n[0]:5} names, {n[1]:4} refused")
         for module, why in sorted(refused_paths.items()):
             print(f"  NOT WRITTEN {module:28} {why}")
+    if getattr(args, "write_codemod", None):
+        symbols, keyed, unrewritable = write_codemod(rows, args.write_codemod)
+        print(f"  codemod {args.write_codemod}")
+        print(f"    rows it CAN rewrite, keyed (stem, symbol)  {keyed}")
+        print(f"    of those, unambiguous by bare symbol       {symbols}")
+        print(f"    names it CANNOT rewrite -- by hand         {unrewritable}")
 
 
 if __name__ == "__main__":

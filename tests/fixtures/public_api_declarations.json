@@ -39,18 +39,18 @@
     "AWAITING-AN-EMISSION": "the word's subject is a class the compiler does not emit YET, at a node the document states: the declaration records a dependency on an emission and is expected to be deleted when that emission lands, not a judgement that the word has no subject"
   },
   "counts": {
-    "recorded_names": 8965,
-    "declared_here": 666,
+    "recorded_names": 8967,
+    "declared_here": 664,
     "clusters": 11,
     "by_kind": {
-      "AWAITING-AN-EMISSION": 2,
+      "AWAITING-AN-EMISSION": 1,
       "DOCUMENT-NO-WORD-NO-IDENTITY": 167,
       "NO-DOCUMENT-NO-SUBJECT": 40,
       "POSITIONAL-INDEX-NOT-A-NAME": 309,
       "RENAMED": 15,
       "RENAMED-NOT-YET-BOUND": 3,
       "RETIRED-DOCUMENT": 14,
-      "SAME-WORD-NEW-PATH": 116
+      "SAME-WORD-NEW-PATH": 115
     },
     "unaccounted": 0
   },
@@ -64,7 +64,6 @@
       "names": {
         "adcp.types": [
           "CreditLimit",
-          "Input",
           "MediaBuyDelivery"
         ],
         "adcp.types._generated": [
@@ -863,9 +862,6 @@
       "reason": "Waiting on the base lfir emits at adagents.json#/oneOf/1/properties/authorized_agents/items, which states discriminator propertyName='authorization_type' beside a six-branch oneOf. survey/discriminated_without_base.py reports that pointer as one of 25 nodes stating a discriminator with no class at the node, and the owner's union contract (4cd7992db) requires one: a union is a PARENT and its branches are SUBCLASSES, at every union and not most. So the subject WILL exist and this row is temporary by construction. It is not 'lowered-not-a-subject': that reading would be false once lfir lands, and a stale declaration is exactly what test_a_declaration_is_removed_once_its_name_resolves_again exists to catch. Measured meanwhile: upstream publishes ONE declaration there under three words -- AuthorizedAgents, AuthorizedAgents1 and AuthorizedAgentsByPropertyId -- so nothing on the census row tells the union's word from a branch's, and survey/adapter_surface.py's document+consts key REFUSES the node rather than binding the word to one of its six branches (6d1717c18). The six branch words are bound; this one is the base's.",
       "stated_in": "4cd7992db (the union contract); adcp-client-python-lfir; survey/adapter_surface.py's a_discriminator_with_no_class",
       "names": {
-        "adcp.types": [
-          "AuthorizedAgents"
-        ],
         "adcp.types._generated": [
           "AuthorizedAgents"
         ]
