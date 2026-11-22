@@ -14,9 +14,10 @@ from ..enums.forecast_method import ForecastMethod
 from .country_code import CountryCode
 from .date_range import DateRange
 from .ext import ExtensionObject
-from .forecast_point import CoverageRate, ForecastPoint
+from .forecast_point import ForecastPoint
 from .forecast_point_dimensions import ForecastPointDimensions
 from .forecast_range import ForecastRange
+from .forecast_rate_range import ForecastRateRange
 
 
 class Metrics(AdCPBaseModel):
@@ -44,7 +45,7 @@ class Metrics(AdCPBaseModel):
     measured_impressions: Annotated[ForecastRange | None, OmittedNotNull] = None
     downloads: Annotated[ForecastRange | None, OmittedNotNull] = None
     plays: Annotated[ForecastRange | None, OmittedNotNull] = None
-    coverage_rate: Annotated[CoverageRate, Field(description="Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0.")]
+    coverage_rate: Annotated[ForecastRateRange, Field(description="Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0.")]
 
 
 class PointsItem(ForecastPoint):

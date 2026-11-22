@@ -294,7 +294,6 @@ StrDomainName = Annotated[str, Field(pattern='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.
 StrExperimentalFeatureID = Annotated[str, Field(max_length=128, min_length=1, pattern='^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$')]
 StrFormatHostname = Annotated[str, Field(json_schema_extra={'format': 'hostname'})]
 StrFormatUriTemplate = Annotated[str, Field(json_schema_extra={'format': 'uri-template'})]
-StrFormatUuid = Annotated[str, Field(json_schema_extra={'format': 'uuid'})]
 StrIANATimezoneIdentifier = Annotated[str, Field(max_length=255, min_length=1, pattern='^[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*$')]
 StrIdempotencyKey = Annotated[str, Field(max_length=255, min_length=16, pattern='^[A-Za-z0-9_.:-]{16,255}$')]
 StrLanguageTag = Annotated[str, Field(max_length=63, min_length=2, pattern='^(?:[a-z]{2,8}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?|x(?:-[a-z0-9]{1,8})+)$')]

@@ -959,6 +959,16 @@
     },
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "failed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "description": "Error response - operation failed completely",
       "not": {
         "anyOf": [

@@ -29,6 +29,24 @@ from .._schemas.adagents import (
     AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgents as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgents,
 )
 from .._schemas.adagents import (
+    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlineProperties as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlineProperties,
+)
+from .._schemas.adagents import (
+    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyIds as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyIds,
+)
+from .._schemas.adagents import (
+    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTags as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTags,
+)
+from .._schemas.adagents import (
+    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherProperties as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherProperties,
+)
+from .._schemas.adagents import (
+    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds,
+)
+from .._schemas.adagents import (
+    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags,
+)
+from .._schemas.adagents import (
     AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties,
 )
 from .._schemas.adagents import (
@@ -60,6 +78,9 @@ from .._schemas.adagents import (
 )
 from .._schemas.adagents import (
     AdCPAgentsAuthorizationCommunityFormatRegistrySignals as AdCPAgentsAuthorizationCommunityFormatRegistrySignals,
+)
+from .._schemas.adagents import (
+    AuthorizedAgentsItem as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem,
 )
 from .._schemas.adagents import Contact as AdCPAgentsAuthorizationCommunityFormatRegistryContact
 from .._schemas.adagents import DelegationType as DelegationType
@@ -97,6 +118,13 @@ __all__ = [
     'AdCPAgentsAuthorizationAuthoritativeLocation',
     'AdCPAgentsAuthorizationCommunityFormatRegistry',
     'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgents',
+    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlineProperties',
+    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyIds',
+    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTags',
+    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherProperties',
+    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds',
+    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags',
+    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem',
     'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties',
     'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds',
     'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags',

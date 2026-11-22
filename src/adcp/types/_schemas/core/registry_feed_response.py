@@ -5,9 +5,9 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types._wire import WireDatetime
-from adcp.types.constraints import IntMin1, StrFormatUuid
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
+from adcp.types._wire import WireDatetime, WireUuid
+from adcp.types.constraints import IntMin1
 
 from .registry_event import RegistryEvent
 
@@ -34,8 +34,11 @@ class RegistryFeedResponse(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-feed-response.json', pointer='#')
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/registry-feed-response.json', pointer='#/properties/cursor', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+    )
     events: list[RegistryEvent]
-    cursor: Annotated[StrFormatUuid | None, Field(description='Pass this value as cursor on the next request to continue polling. Null only when the feed has no events and no prior cursor.')]
+    cursor: Annotated[WireUuid | None, Field(description='Pass this value as cursor on the next request to continue polling. Null only when the feed has no events and no prior cursor.')]
     has_more: Annotated[StrictBool, Field(description='True when more events are immediately available after cursor.')]
     freshness: Annotated[Freshness, Field(description='Consumer-visible feed freshness metadata for the requested type filter.')]
 

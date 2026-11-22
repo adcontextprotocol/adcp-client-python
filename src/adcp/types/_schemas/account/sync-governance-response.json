@@ -1550,6 +1550,16 @@
     },
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "failed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "description": "Operation failed completely, no accounts were processed",
       "not": {
         "required": [
