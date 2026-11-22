@@ -75,15 +75,23 @@ def join(before: dict, after: dict) -> dict[str, object]:
     """The two directions, with every LOST word classified against the later tree."""
     was, now = set(before["advertised"]), set(after["advertised"])
     lost, gained = sorted(was - now), sorted(now - was)
-    groups: dict[str, list[dict[str, str]]] = {"RAISE": [], "RESOLVES-UNADVERTISED": [], "NOT-A-TYPE": []}
+    groups: dict[str, list[dict[str, str]]] = {
+        "RAISE": [],
+        "RESOLVES-UNADVERTISED": [],
+        "NOT-A-TYPE": [],
+    }
     for word in lost:
         #: Asked of the LATER tree, which is the only one that can say whether the word
         #: still resolves -- the earlier dump only says it was advertised.
         kind = after["binds"].get(word) or _kind_of(importlib.import_module("adcp.types"), word)
         if kind.startswith("RAISES:"):
-            groups["RAISE"].append({"word": word, "was": before["binds"].get(word, "?"), "now": kind})
+            groups["RAISE"].append(
+                {"word": word, "was": before["binds"].get(word, "?"), "now": kind}
+            )
         elif kind == "not-a-type":
-            groups["NOT-A-TYPE"].append({"word": word, "was": before["binds"].get(word, "?"), "now": kind})
+            groups["NOT-A-TYPE"].append(
+                {"word": word, "was": before["binds"].get(word, "?"), "now": kind}
+            )
         else:
             groups["RESOLVES-UNADVERTISED"].append(
                 {"word": word, "was": before["binds"].get(word, "?"), "now": kind}
@@ -98,6 +106,27 @@ def join(before: dict, after: dict) -> dict[str, object]:
     }
 
 
+def categories(destinations: pathlib.Path) -> dict[str, str]:
+    """``word`` -> ``survey/alias_destinations.py``'s own verdict for it.
+
+    **THE CATEGORY IS THAT INSTRUMENT'S AND NOT A SECOND READING.**  It attributes a word to
+    the layer that served it, confirmed by IDENTITY, or withholds it with the reason its
+    destination is not a class compiled from a document -- and those verdicts are the
+    evidence for which of `CLAUDE.md`'s four answers a lost word needs. Deriving a category
+    here instead would be the third place this is decided and the first to go stale.
+    """
+    report = json.loads(destinations.read_text())
+    out: dict[str, str] = {}
+    for row in report.get("rows", ()):
+        out[row["word"]] = f"row, answered by {row['layer']}"
+    for reason, words in (report.get("withheld") or {}).items():
+        for word in words:
+            out.setdefault(word, f"withheld: {reason}")
+    for word in (report.get("lazy") or {}).get("raises", ()):
+        out.setdefault(word, "_LAZY raises")
+    return out
+
+
 def _main() -> int:
     ap = argparse.ArgumentParser(prog="flat_surface_delta", description=__doc__)
     ap.add_argument("--dump", type=pathlib.Path, help="write this tree's advertisement")
@@ -105,6 +134,11 @@ def _main() -> int:
     ap.add_argument("--after", type=pathlib.Path)
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--out", type=pathlib.Path, default=OUT)
+    ap.add_argument(
+        "--categories",
+        type=pathlib.Path,
+        help="survey/alias_destinations.py's artifact, to label each word with ITS verdict",
+    )
     ns = ap.parse_args()
 
     if ns.dump:
@@ -122,14 +156,23 @@ def _main() -> int:
     for label, rows in result["groups"].items():
         print(f"    {label:24s} {len(rows)}")
     print(f"  GAINED {result['gained']}")
+    labels = categories(ns.categories) if ns.categories else {}
+    if labels:
+        for label, rows in result["groups"].items():
+            for row in rows:
+                row["category"] = labels.get(row["word"], "(no verdict from that instrument)")
+        for row in result["gained_words"]:
+            row["category"] = labels.get(row["word"], "(no verdict from that instrument)")
     if ns.report:
         for label, rows in result["groups"].items():
             print(f"\n--- LOST / {label}")
             for row in rows:
-                print(f"    {row['word']:40s} was {row['was']:10s} now {row['now']}")
+                extra = f"   [{row['category']}]" if "category" in row else ""
+                print(f"    {row['word']:40s} was {row['was']:10s} now {row['now']}{extra}")
         print("\n--- GAINED")
         for row in result["gained_words"]:
-            print(f"    {row['word']:40s} {row['kind']}")
+            extra = f"   [{row['category']}]" if "category" in row else ""
+            print(f"    {row['word']:40s} {row['kind']}{extra}")
     ns.out.mkdir(parents=True, exist_ok=True)
     (ns.out / "delta.json").write_text(json.dumps(result, indent=1) + "\n")
     print(f"\nwritten: {ns.out / 'delta.json'}")
