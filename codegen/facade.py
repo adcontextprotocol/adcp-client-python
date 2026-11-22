@@ -100,10 +100,12 @@ that the committed file is this template's output, which a re-emission answers.
 
 from __future__ import annotations
 
+import ast
 import importlib
 import pkgutil
 import sys
 from collections.abc import Iterable
+from pathlib import Path
 from types import ModuleType
 from typing import NamedTuple
 
@@ -182,51 +184,80 @@ class Table(NamedTuple):
     refused: dict[str, str]
 
 
-def words() -> list[str]:
-    """Every word ``adcp.types`` binds, unioned over the six layers that bind one.
+#: **THE TWO PUBLISHED LISTS THE FACADE'S ``__all__`` IS, each with its PRODUCER** (the
+#: owner's directive of 2026-11-22).  Every word ``adcp.types`` binds is minted by one of
+#: two runs, and each writes its own list at the moment it mints it:
+#:
+#: =========================  ======  ===========================================
+#: list                        words  producer
+#: =========================  ======  ===========================================
+#: ``_surface/_flat.py``       3,942  ``codegen/emit.py``, from the ``held`` the
+#:                                    aggregators are rendered from
+#: ``_adapter.py``               924  ``survey/adapter_surface.py``, from the
+#:                                    adapter-surface table
+#: =========================  ======  ===========================================
+PUBLISHED: tuple[tuple[str, str], ...] = (
+    ("_surface/_flat.py", "codegen/emit.py"),
+    ("_adapter.py", "survey/adapter_surface.py"),
+)
 
-    **THIS IS THE DERIVATION THE DELETED ``__getattr__`` BRANCH WAS**, moved from an access
-    to a build and otherwise unchanged: the same five module advertisements and the same
-    ``_advertised_layers`` screen, sorted into the same set.  The branch's own comment is
-    the reason the cost is acceptable here and was acceptable there -- ``compat`` imports
-    all 23 domain aggregators, so by the time any of these lists can be read the tree
-    ``_flat`` names is already in ``sys.modules``, and the union itself is a set operation
-    over 5,779 strings.
 
-    **ASKED OF THE PACKAGE AND NEVER RE-IMPLEMENTED.**  :func:`adcp.types._advertised_layers`
-    screens each late word with ``getattr`` on the package, which is a fact about what THIS
-    namespace resolves and is decided by a chain of nine consults in that module.  A copy of
-    it here would be a second reading of the facade's own answer, and the two would drift the
-    first time a layer was added.  So the generator asks and the facade answers.
+def published(package: Path) -> list[str]:
+    """The two producers' own lists, concatenated.  Nothing is unioned and nothing imported.
 
-    **IT READS THE COMMITTED PACKAGE, which is what makes the ORDER in
-    ``codegen/__main__.py`` part of the contract**: the run writes the tree and everything
-    beside it FIRST, so ``_surface/_flat.py`` on disk is this run's output before this
-    function imports it.  A reader who calls this with a stale tree beside it gets the stale
-    tree's words, and that is "regenerate, then grade" (``docs/plan/architecture.md`` §5)
-    rather than a hole -- there is no bundle reading that could answer for five layers the
-    bundle does not state.
+    **THIS REPLACES ``words()``, AND THE DIFFERENCE IS WHAT IS ASKED** (the owner,
+    2026-11-22: *"With two published lists it computes nothing and gets deleted"*).
+    ``words()`` imported ``adcp.types``, ``compat``, ``_adapter``, ``_restored`` and
+    ``_surface/_flat``, then called ``_advertised_layers`` -- which ``getattr``s the LIVE
+    package -- to compute a name set the two emitters already knew.  Three costs came with
+    that and all three are gone here:
+
+    * **it read the previous build.**  ``_flat.py`` had to be on disk as THIS run's output
+      before the import, so the ordering in ``codegen/__main__.py`` was load-bearing and a
+      caller who got it wrong silently wrote the last run's words.
+    * **it could not run at all with the package broken.**  Measured 2026-11-22: four
+      names ``legacy_names.py`` imports at module scope were refused by a fresh adapter
+      table, so ``_advertised_layers`` raised ``ImportError`` and the facade -- the file
+      that would have published the repaired surface -- could not be written.  A generator
+      that needs its own output importable cannot repair it.
+    * **it asked a live namespace what the emitter had just decided**, which is the
+      circular reading ``survey/adapter_surface.dump_ours`` is already forbidden.
+
+    So each list is read as a LITERAL, by ``ast``, out of the file its producer wrote: no
+    import, no ``getattr``, no interpreter that must hold a working package.  A file that
+    does not state ``__all__`` as a literal list of strings is an error and not an empty
+    layer -- a silently short ``__all__`` is the failure this whole arrangement exists to
+    prevent.
+
+    **AND THE SET IS SMALLER THAN THE SIX-LAYER UNION, STATED RATHER THAN FOUND.**
+    ``compat.__all__`` contributes 17 words neither list carries and ``_restored.__all__``
+    contributes 175; they resolve through the chain exactly as before and are no longer
+    ADVERTISED.  ``tests_emit/test_the_restored_flat_surface.py`` asserts the restored
+    layer is a subset of ``adcp.types.__all__`` and is the test that says so.
     """
-    facade = importlib.import_module(PACKAGE)
-    compat = importlib.import_module(f"{PACKAGE}.compat")
-    adapter = importlib.import_module(f"{PACKAGE}._adapter")
-    restored = importlib.import_module(f"{PACKAGE}._restored")
-    flat = importlib.import_module(f"{PACKAGE}._surface._flat")
-    return sorted(
-        {
-            *compat.__all__,
-            *compat.__adcp_flat_only__,
-            *adapter.__all__,
-            *restored.__all__,
-            *flat.__all__,
-            # **AND WHAT THE NAMESPACE BINDS AND USED NOT TO ADVERTISE** (the owner's ruling
-            # of 2026-11-18, the facade's own docstring).  Two layers, 148 words, of which
-            # 108 were served silently.  The advertisement is of the WORD and never of a
-            # subject: ``TaskStatus`` is in here and resolves to the DOCUMENT's enumeration,
-            # because the consult that binds it is reached last.
-            *facade._advertised_layers(),
-        }
-    )
+    found: list[str] = []
+    for relative, producer in PUBLISHED:
+        path = package / relative
+        if not path.is_file():
+            raise FileNotFoundError(f"{path} is {producer}'s list and is not there")
+        found.extend(_literal_all(path, producer))
+    return sorted(set(found))
+
+
+def _literal_all(path: Path, producer: str) -> list[str]:
+    """One file's ``__all__``, read as a literal and never evaluated as a module."""
+    for node in ast.parse(path.read_text()).body:
+        target = None
+        if isinstance(node, ast.Assign) and len(node.targets) == 1:
+            target = node.targets[0]
+        elif isinstance(node, ast.AnnAssign):
+            target = node.target
+        if isinstance(target, ast.Name) and target.id == "__all__":
+            value = ast.literal_eval(node.value)
+            if not isinstance(value, (list, tuple)) or not all(isinstance(w, str) for w in value):
+                raise TypeError(f"{path}: __all__ is not a literal list of strings")
+            return list(value)
+    raise ValueError(f"{path} states no literal __all__, and {producer} is what writes it")
 
 
 def owners() -> Table:
@@ -308,6 +339,20 @@ def owners() -> Table:
             # answers.  ``tests/test_public_api_accountability.py`` is where an advertised
             # word that does not resolve is graded; a router has nothing to say about it.
             continue
+        except ImportError as raised:
+            # **A CONSULT THAT RAISES IS ONE WORD'S REFUSAL AND NOT THE RUN'S** (the
+            # owner's directive of 2026-11-22; measured the same day).  ``_searched``
+            # imports each layer as it reaches it, so a layer left stale by another
+            # producer takes every word whose chain reaches it -- and it took the whole
+            # generator with it, twice: ``legacy_names`` naming four ``<Root>2`` words the
+            # fresh adapter table refuses, then ``compat`` naming ``adcp.types.brand``'s
+            # ``ClaimEntry``, which a fresh emission does not bind.  Both times the file
+            # that would have PUBLISHED the repaired surface was the one that could not be
+            # written, which is the worst available order of events.  So the word is
+            # refused by name with the raise as its reason, the other 4,269 are routed,
+            # and ``main`` prints every one of them.
+            refused[name] = f"{type(raised).__name__}: {raised}"
+            continue
         if isinstance(value, ModuleType):
             names_a_module[name] = value.__name__
             continue
@@ -353,10 +398,32 @@ def _candidates(facade: ModuleType) -> list[str]:
         except ImportError:
             continue
         for attr in attrs:
-            offered.extend(getattr(held, attr, ()) or ())
-    restored = importlib.import_module(f"{PACKAGE}._restored")
+            # **AND THE ``getattr`` IS GUARDED AS WELL AS THE IMPORT**, because a layer can
+            # be lazy: ``_restored.__getattr__('__all__')`` derives its surface by importing
+            # the twelve restored modules, one of which imports ``compat`` -- so the module
+            # imported cleanly and the ADVERTISEMENT raised. Measured 2026-11-22, on
+            # ``compat``'s stale ``from adcp.types.brand import ClaimEntry``.
+            try:
+                offered.extend(getattr(held, attr, ()) or ())
+            except ImportError:
+                continue
+    # **A LAYER THAT DOES NOT IMPORT COSTS ITS OWN ROWS AND NOT THE RUN** -- the guard the
+    # ``LAYERS`` loop above already has, extended to the restored arm for the same reason.
+    # Measured 2026-11-22: ``_restored`` imports ``compat``, ``compat`` states
+    # ``from adcp.types.brand import ClaimEntry`` and a fresh emission does not bind that
+    # word, so this line raised and ``python -m codegen`` could not finish writing the
+    # facade. The table is a ROUTER and not an advertisement -- ``__all__`` is
+    # :func:`published`'s answer now -- so a word missing from it costs that word's first
+    # access and changes no answer, where the raise cost every word.
+    try:
+        restored = importlib.import_module(f"{PACKAGE}._restored")
+    except ImportError:
+        restored = None
     for module in getattr(restored, "MODULES", ()) or ():
-        held = importlib.import_module(f"{PACKAGE}.{module}")
+        try:
+            held = importlib.import_module(f"{PACKAGE}.{module}")
+        except ImportError:
+            continue
         offered.extend(
             getattr(held, "__all__", None) or [n for n in vars(held) if not n.startswith("_")]
         )
@@ -607,9 +674,7 @@ def module(names: Iterable[str], table: Table) -> str:
                 "emit a surface the lookup below cannot read, which is what this generator is "
                 "for"
             )
-    return TEMPLATE.replace(SENTINEL, literal(names)).replace(
-        WHERE_SENTINEL, literal_owners(table)
-    )
+    return TEMPLATE.replace(SENTINEL, literal(names)).replace(WHERE_SENTINEL, literal_owners(table))
 
 
 #: ``adcp/types/__init__.py``, verbatim but for :data:`SENTINEL`.  The facade's prose and its

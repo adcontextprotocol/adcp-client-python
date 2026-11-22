@@ -30,7 +30,7 @@ def main() -> int:
     sys.path[:0] = [str(REPO), str(REPO / "src")]
     from codegen import facade
 
-    advertised = facade.words()
+    advertised = facade.published(PACKAGE)
     routing = facade.owners()
     path = PACKAGE / facade.MODULE
     path.write_text(facade.module(advertised, routing))

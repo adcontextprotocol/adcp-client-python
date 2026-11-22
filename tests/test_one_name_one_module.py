@@ -47,6 +47,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pathlib
+
 import pytest
 
 import adcp.types
@@ -129,7 +131,9 @@ def test_the_committed_table_is_what_a_fresh_derivation_says() -> None:
     assert adcp.types._OWNED == table.owned
     assert adcp.types._SPELLED == table.spelled
     assert adcp.types._NAMES_A_MODULE == table.names_a_module
-    assert sorted(set(adcp.types.__all__)) == facade.words()
+    assert sorted(set(adcp.types.__all__)) == facade.published(
+        pathlib.Path(adcp.types.__file__).parent
+    )
 
 
 def test_every_routed_word_resolves_to_the_object_the_chain_resolves() -> None:
