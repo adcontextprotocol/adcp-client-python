@@ -183,6 +183,16 @@ class Table(NamedTuple):
     names_a_module: dict[str, str]
     #: word -> why no module could be named for it, which is a FINDING and not a drop
     refused: dict[str, str]
+    #: **THE WORDS THE CHAIN CANNOT REACH AND A PUBLISHER ANSWERS FOR**, which is a ROUTE and
+    #: not a consult.  ``_restored.py`` used to derive the flat spelling of ``registry``,
+    #: ``_wire``, ``error_narrowing``, ``base`` and five more at runtime; with it deleted
+    #: ``_searched`` has no consult for them, and :func:`owners` routes them from the
+    #: publisher's own ``__all__`` instead -- the owner's directive of 2026-11-22, recorded
+    #: at that branch.  So for these words a row is the ONLY mechanism, and
+    #: ``tests/test_one_name_one_module.py``'s "one ``import_module`` plus one ``getattr`` IS
+    #: what the nine consults would return" is false for them BY DESIGN.  Naming them is
+    #: what lets that clause keep its meaning for the other 5,237 and still grade these.
+    publisher_routed: frozenset[str]
 
 
 #: **THE PUBLISHERS THE FACADE'S ``__all__`` DOES NOT CONCATENATE, EACH WITH ITS REASON.**
@@ -411,6 +421,7 @@ def owners() -> Table:
         for word in words:
             by_publisher.setdefault(word, held)
     owned: dict[str, list[str]] = {}
+    publisher_routed: set[str] = set()
     spelled: dict[str, str] = {}
     names_a_module: dict[str, str] = {}
     refused: dict[str, str] = {}
@@ -428,6 +439,8 @@ def owners() -> Table:
             # so this is a reading of two declarations and not a guess, and ``__getattr__``
             # reads this table BEFORE the chain.
             publisher = by_publisher.get(name)
+            if publisher is not None:
+                publisher_routed.add(name)
             if publisher is None:
                 # Not a word of this surface at all: a layer advertises it and no consult
                 # answers.  ``tests/test_public_api_accountability.py`` is where an
@@ -475,6 +488,7 @@ def owners() -> Table:
         spelled=dict(sorted(spelled.items())),
         names_a_module=dict(sorted(names_a_module.items())),
         refused=dict(sorted(refused.items())),
+        publisher_routed=frozenset(publisher_routed),
     )
 
 
@@ -754,6 +768,17 @@ def literal_owners(table: Table) -> str:
     out.append("_SPELLED: dict[str, str] = {")
     out.extend(_row("    ", f'"{name}": "{attr}",') for name, attr in table.spelled.items())
     out.append("}")
+    out.append("")
+    out.append("#: **THE WORDS A PUBLISHER ROUTES BECAUSE NO CONSULT OF THE CHAIN REACHES THEM.**")
+    out.append("#: `_restored.py` derived the flat spelling of `registry`, `_wire`, `base`,")
+    out.append("#: `error_narrowing`, `media_buy_status_helpers` and five more at runtime; with that")
+    out.append("#: layer deleted the chain has no consult for their words, so the row above is the")
+    out.append("#: only route and `__getattr__` reads it BEFORE the chain. They are named here")
+    out.append("#: because that makes `_searched` disagree with the row by DESIGN, and a check")
+    out.append("#: grading the two against each other has to know which rows it may not ask about.")
+    out.append("_PUBLISHER_ROUTED: frozenset[str] = frozenset({")
+    out.extend(_row("    ", f'"{name}",') for name in sorted(table.publisher_routed))
+    out.append("})")
     out.append("")
     out.append("#: A word that names a MODULE of ours rather than something inside one, by word.")
     out.append("#: `adcp.types.accept_proposal_request` IS a module; upstream published the")

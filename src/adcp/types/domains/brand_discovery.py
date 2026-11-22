@@ -99,6 +99,7 @@ from adcp.types.brand import BrandId as BrandId
 from adcp.types.brand import ColorValue as ColorValue
 from adcp.types.brand import HexColor as HexColor
 from adcp.types.brand import LogoId as LogoId
+from adcp.types.core import BrandReference as BrandRef
 from adcp.types.core import ProvenanceAiTool as AiTool
 from adcp.types.core import ProvenanceC2pa as C2pa
 from adcp.types.core import ProvenanceDeclaredBy as DeclaredBy
@@ -137,6 +138,7 @@ __all__ = [
     "BrandAgentType",
     "BrandId",
     "BrandIdentity",
+    "BrandRef",
     "BrandShapes",
     "C2pa",
     "C2paWatermarkAction",
@@ -225,7 +227,6 @@ __adcp_refused__ = {
     "BrandDiscovery4": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandDiscovery5": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandIdModel": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandRef": "DOCUMENT-WE-DO-NOT-COMPILE",
     "ColorRef1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "ColorRef2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "ColorRef3": "DOCUMENT-WE-DO-NOT-COMPILE",

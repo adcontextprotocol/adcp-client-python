@@ -14117,6 +14117,63 @@ _SPELLED: dict[str, str] = {
     "Window": "WindowsItem",
 }
 
+#: **THE WORDS A PUBLISHER ROUTES BECAUSE NO CONSULT OF THE CHAIN REACHES THEM.**
+#: `_restored.py` derived the flat spelling of `registry`, `_wire`, `base`,
+#: `error_narrowing`, `media_buy_status_helpers` and five more at runtime; with that
+#: layer deleted the chain has no consult for their words, so the row above is the
+#: only route and `__getattr__` reads it BEFORE the chain. They are named here
+#: because that makes `_searched` disagree with the row by DESIGN, and a check
+#: grading the two against each other has to know which rows it may not ask about.
+_PUBLISHER_ROUTED: frozenset[str] = frozenset({
+    "AdCPBaseModel",
+    "AdCPRootModel",
+    "AdcpRequest",
+    "AdcpResponse",
+    "AgeRestriction",
+    "CONSTRAINT_KEYWORDS",
+    "Capabilities",
+    "Code",
+    "ConversionTracking",
+    "DOCUMENTATION_KEYWORDS",
+    "Execution",
+    "FailedResponse",
+    "GeoPlaceSystemKey",
+    "GeoProximity",
+    "Idempotency3",
+    "LegacyCreateMediaBuyResponse",
+    "LegacySyncCreativesResponse",
+    "LegacyUpdateMediaBuyResponse",
+    "Metric",
+    "Mode",
+    "NoExplicitNull",
+    "PolicyEnforcement",
+    "Portfolio",
+    "Reason",
+    "Role",
+    "SCALAR_BASES",
+    "Signals",
+    "Specialism",
+    "Transport3",
+    "WireAnyUrl",
+    "WireDatetime",
+    "WireEmail",
+    "WireUuid",
+    "as_json_schema_integer",
+    "check_declaration_rules",
+    "coerce_legacy_asset",
+    "coerce_legacy_assets",
+    "defer_model_rebuild",
+    "discriminator_values",
+    "infer_asset_type",
+    "inherit_field",
+    "is_no_explicit_null",
+    "narrow_union_errors",
+    "plain_scalar",
+    "rfc3339",
+    "unwrap_enum_value",
+    "wire_text",
+})
+
 #: A word that names a MODULE of ours rather than something inside one, by word.
 #: `adcp.types.accept_proposal_request` IS a module; upstream published the
 #: spelling and `legacy_names` binds it, so the lookup is the import and there is

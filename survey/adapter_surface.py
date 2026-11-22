@@ -1124,6 +1124,48 @@ def _fields(schema: str) -> frozenset[str] | None:
 #: parent now exists.  ``at`` restricts an entry to the addresses whose binding is the union:
 #: ``adcp.types.registry.AuthorizedAgent`` is a different, document-less subject and keeps it.
 ASSERTED: dict[str, dict[str, object]] = {
+    "FormatId": {
+        "ours": "adcp.types._schemas.core.format_id.FormatReferenceStructuredObject",
+        "why": "core/format-id.json#, titled 'Format Reference (Structured Object)' with "
+        "required agent_url and id. CLAUDE.md: format_id is the LIVE v1 addressing form and "
+        "names a removal version at NO site -- 9 say deprecated with no target and 3 are not "
+        "marked deprecated at all -- so losing the word is not a cleanup",
+    },
+    "BrandRef": {
+        "ours": "adcp.types._schemas.core.brand_ref.BrandReference",
+        "why": "core/brand-ref.json#; this tree spells the document's title in full",
+    },
+    "MacroResolutionCapability": {
+        "ours": "adcp.types._schemas.core.macro_resolution_capability."
+        "MacroProcessingCapability",
+        "why": "core/macro-resolution-capability.json#",
+    },
+    "PlatformExtensionRef": {
+        "ours": "adcp.types._schemas.core.platform_extension_ref.PlatformExtensionReference",
+        "why": "core/platform-extension-ref.json#",
+    },
+    "ProviderIdentityMatchResponse": {
+        "ours": "adcp.types._schemas.trusted_match.provider_identity_match_response."
+        "IdentityMatchResponseProviderRouter",
+        "why": "trusted-match/provider-identity-match-response.json#",
+    },
+    "StaleResponse": {
+        "ours": "adcp.types._schemas.error_details.stale_response.StaleResponseDetails",
+        "why": "error-details/stale-response.json#",
+    },
+    "C2paWatermarkAction": {
+        "ours": "adcp.types._schemas.enums.c2pa_watermark_action.C2PAWatermarkAction",
+        "why": "the same enumeration, spelled C2PA rather than C2pa -- a case difference no "
+        "structural key crosses",
+    },
+    "MacroDialect": {
+        "ours": "adcp.types._schemas.enums.macro_dialect.MacroDialectFamily",
+        "why": "enums/macro-dialect.json's enumeration, named for the family it ranges over",
+    },
+    "MacroResolver": {
+        "ours": "adcp.types._schemas.enums.macro_resolver.MacroProcessingActor",
+        "why": "enums/macro-resolver.json's enumeration, named for the actor it ranges over",
+    },
     "BrandIdentity": {
         "ours": "adcp.types._schemas.brand.Brand",
         "why": "brand.json#/definitions/brand is the subject; upstream publishes it from "
