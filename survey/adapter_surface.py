@@ -1317,6 +1317,57 @@ def _cites(module: str, name: str, verdict: str) -> str:
     )
 
 
+#: **THE 88 CLUSTER DECISIONS, APPLIED FROM THE JOURNAL AND NOT TRANSCRIBED.**
+#: ``survey/apply_cluster_decisions.py`` parses
+#: ``survey/cluster-decisions-wf_3758eba6-cb1.jsonl`` -- ten agents' 88 decisions, committed
+#: verbatim because it was the only surviving copy -- and writes word -> target here, by
+#: BUCKET: a row with a target binds its names, a row with an EMPTY target names a target
+#: PER NAME and is reported for splitting rather than given a plurality, an
+#: ``EMITTER_DEFECT`` is re-checked against today's tree, and a ``CLOSED_NO_SUBJECT`` gets
+#: no row at all.
+#:
+#: Read from a FILE rather than inlined for the reason :data:`ASSERTED` is inlined: these are
+#: derived, 336 of them, and re-running the instrument is how they change. ``ASSERTED`` stays
+#: for the rulings a derivation cannot reach. Both go through :meth:`Join.asserted`, so both
+#: are verified against the ours dump by the same clause.
+_APPLIED_PATH = Path("survey/cluster-decisions-applied.json")
+
+
+@functools.cache
+def _applied() -> dict[str, dict[str, object]]:
+    """The applied cluster decisions, or empty where the instrument has not been run."""
+    if not _APPLIED_PATH.exists():
+        return {}
+    return {
+        word: {"ours": row["target"], "why": row.get("why", "")}
+        for word, row in json.loads(_APPLIED_PATH.read_text()).items()
+    }
+
+
+def target_resolves(target: str) -> bool:
+    """Does ``target`` name something this tree binds, OUTSIDE the ``_schemas`` dump?
+
+    **THE DUMP IS ``_schemas`` AND THE SURFACE IS WIDER**, which this guard learned by
+    refusing four true decisions: ``adcp.types.constraints.BrandDiscoveryColorValue`` and
+    three siblings are constrained-scalar aliases in ``constraints.py``, which
+    ``--dump-ours`` does not walk because it declares no document-bound class. Refusing them
+    said "the decision is stale" about a target that resolves.
+
+    It is an IMPORT and never a guess -- the name binds or it does not -- and it is the
+    SECOND reading, so a target the dump declares never reaches it. One function so that
+    ``survey/apply_cluster_decisions.py`` and :meth:`Join.asserted` cannot come apart about
+    what counts as resolvable.
+    """
+    module, _, word = target.rpartition(".")
+    if not module:
+        return False
+    try:
+        held = importlib.import_module(module)
+    except Exception:  # noqa: BLE001 - an unimportable module cannot be a target
+        return False
+    return hasattr(held, word)
+
+
 class Join:
     def __init__(
         self,
@@ -1652,7 +1703,17 @@ class Join:
         measured one, withheld from its domain by the positional-name ruling and still
         published flat.
         """
-        paths = self.ours["declarations"][key]["public"]
+        held = self.ours["declarations"].get(key)
+        if held is None:
+            # **A TARGET OUTSIDE THE ``_schemas`` DUMP IS ITS OWN PUBLIC PATH.**
+            # `target_resolves` admits `adcp.types.constraints.BrandDiscoveryColorValue` and
+            # three sibling constrained scalars, which `--dump-ours` does not walk because
+            # they are not document-bound classes. There is no domain pair to rank for such
+            # a name: the module that binds it IS the supported path, so the statement
+            # written is `from adcp.types.constraints import <Name>`.
+            module, _, word = key.rpartition(".")
+            return (module, word) if module else None
+        paths = held["public"]
         if not paths:
             return None
         return sorted(paths, key=lambda p: (p[0] == "adcp.types", len(p[0]), p[0], p[1]))[0]
@@ -2224,18 +2285,18 @@ class Join:
         not a free-text override: a stale assertion is caught by the run that carries it
         rather than by a consumer's import.
         """
-        entry = ASSERTED.get(name)
+        entry = ASSERTED.get(name) or _applied().get(name)
         if entry is None:
             return None
         where = entry.get("at")
         if where is not None and mod not in where:
             return None
         target = entry["ours"]
-        if target not in self.ours["declarations"]:
+        if target not in self.ours["declarations"] and not target_resolves(target):
             raise SystemExit(
-                f"ASSERTED[{name!r}] names {target}, which the ours dump does not declare. "
-                "An asserted binding that cannot be resolved is a stale assertion, not a "
-                "miss -- re-measure the target and correct the entry."
+                f"ASSERTED[{name!r}] names {target}, which neither the ours dump declares "
+                "nor an import resolves. An asserted binding that cannot be resolved is a "
+                "stale assertion, not a miss -- re-measure the target and correct the entry."
             )
         return self._bound({"module": mod, "name": name}, "asserted", [target], entry["why"])
 
@@ -3133,9 +3194,112 @@ def served_outside(out: Path, owned: set[Path]) -> set[str]:
                 continue
             if isinstance(node.value, (ast.List, ast.Tuple)):
                 words |= {
-                    e.value for e in node.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                    e.value for e in node.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)  # noqa: E501
                 }
     return words
+
+
+#: Where the codemod's generated maps go.  ``src/adcp/migrate/v3_to_v4.py`` imports them.
+CODEMOD = Path("src/adcp/migrate/_generated_maps.py")
+
+#: Upstream's own address prefix, stripped to get the key ``v3_to_v4`` uses: its
+#: ``GENERATED_POC_SOURCE_SYMBOL_MAP`` is keyed on the DEFINING private module stem --
+#: ``("core.product_filters", "Country")`` -- which is this prefix removed.
+_THEIR_PREFIX = "adcp.types.domains."
+
+#: The generated file's own docstring, assembled rather than quoted so this module carries
+#: no nested triple quote.
+_CODEMOD_DOC = "\n".join(
+    (
+        'r"""The v3 -> v4 codemod\'s maps, GENERATED from the adapter table.',
+        "",
+        "**ONE GENERATOR, ONE TABLE, TWO OUTPUTS.**  ``survey/adapter_surface.py`` writes the",
+        "alias layer a consumer imports today and this file, which is what rewrites a",
+        "consumer's imports so that layer can be withdrawn.  Both are the same statement about",
+        "the same rows -- an old name and the class holding its subject now -- so they are",
+        "emitted together and cannot drift.",
+        "",
+        "**THE ALIAS LAYER IS A CRUTCH AND THIS IS ITS EXIT.**  These maps do not need",
+        "``from adcp.types import AuthorizedAgents`` to work; they need to REWRITE it into the",
+        "import that does.  That is why a key carries an ADDRESS and not only a symbol: the",
+        "table's ``module`` column is upstream's path and ``public`` is the supported path of",
+        "ours, which is exactly the pair a rewrite needs.",
+        "",
+        "**HAND-MAINTAINED ROWS MUST SHRINK.**  ``v3_to_v4.py`` keeps its own maps for what the",
+        "table cannot express, and the suite gates that they only get smaller -- the same shape",
+        "as the ``BOUND``-count gate.  A row typed out by hand goes stale when a subject moves,",
+        "which is ``adcp-client-python-rpju``: ``(\"core.product_filters\", \"Country\")`` was",
+        "written down as ``adcp.types.ProductFilterCountry`` and the subject has since moved to",
+        "the shared scalar ``adcp.types.core.CountryCode``.  A generated row cannot do that.",
+        "",
+        "Regenerate with ``survey/adapter_surface.py ... --write-codemod``.  Do not edit.",
+        '"""',
+        "",
+        "from __future__ import annotations",
+        "",
+        "",
+    )
+)
+
+
+def codemod_maps(rows: list[dict]) -> tuple[dict, dict, dict]:
+    """``(symbol map, (stem, symbol) map, the names no row can rewrite)``.
+
+    A rewrite needs a destination that RESOLVES, so the value is the row's ``public`` pair
+    and never its ``target``: ``adcp.types._schemas.core.country_code.CountryCode`` is where
+    the class is declared and ``adcp.types.core.CountryCode`` is what a consumer may write.
+
+    **A BARE SYMBOL IS MAPPED ONLY WHERE IT IS UNAMBIGUOUS.**  The same word describes
+    different schemas in different generated modules, so a symbol two addresses disagree
+    about is left to the keyed map -- the reasoning ``GENERATED_POC_SOURCE_SYMBOL_MAP``
+    already carries in its own comment, applied to thousands of rows instead of 23.
+
+    **A ROW WITH NO TARGET IS A NAME THE CODEMOD CANNOT REWRITE.**  Returned rather than
+    dropped: that is the work a downstream repository does by hand, and it is what the
+    unmapped count actually measures.
+    """
+    keyed: dict[tuple[str, str], str] = {}
+    by_symbol: dict[str, set[str]] = collections.defaultdict(set)
+    unrewritable: dict[str, str] = {}
+    for row in rows:
+        module, name = row.get("module") or "", row.get("name") or ""
+        if not module.startswith(_THEIR_PREFIX) or not name:
+            continue
+        stem = module[len(_THEIR_PREFIX) :]
+        public = row.get("public") or []
+        pair = public[0] if public and public[0] else None
+        if row.get("verdict") not in ("BOUND", "BOUND-WITHOUT-A-KEY") or not pair:
+            unrewritable.setdefault(name, row.get("verdict") or "no verdict")
+            continue
+        keyed[(stem, name)] = f"{pair[0]}.{pair[1]}"
+        by_symbol[name].add(f"{pair[0]}.{pair[1]}")
+    symbols = {name: next(iter(found)) for name, found in by_symbol.items() if len(found) == 1}
+    for name in {n for _, n in keyed}:
+        unrewritable.pop(name, None)
+    return symbols, keyed, unrewritable
+
+
+def write_codemod(rows: list[dict], out: Path) -> tuple[int, int, int]:
+    """Write :data:`CODEMOD`; return ``(symbols, keyed rows, names it cannot rewrite)``."""
+    symbols, keyed, unrewritable = codemod_maps(rows)
+    body = [_CODEMOD_DOC]
+    body.append("#: Bare symbol -> the supported path, where ONE address answers for the word.\n")
+    body.append("SYMBOL_MAP: dict[str, str] = {\n")
+    body += [f'    "{n}": "{w}",\n' for n, w in sorted(symbols.items())]
+    body.append("}\n\n")
+    body.append("#: (defining private module stem, symbol) -> the supported path.  Keyed, because\n")
+    body.append("#: the same word describes different schemas in different modules.\n")
+    body.append("SOURCE_SYMBOL_MAP: dict[tuple[str, str], str] = {\n")
+    body += [f'    ("{s}", "{n}"): "{w}",\n' for (s, n), w in sorted(keyed.items())]
+    body.append("}\n\n")
+    body.append("#: A name no row can rewrite, with the verdict saying why: the work a downstream\n")
+    body.append("#: repository does BY HAND, and the honest reading of the unmapped count.\n")
+    body.append("UNREWRITABLE: dict[str, str] = {\n")
+    body += [f'    "{n}": "{w}",\n' for n, w in sorted(unrewritable.items())]
+    body.append("}\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(body))
+    return len(symbols), len(keyed), len(unrewritable)
 
 
 def write_modules(
@@ -3180,7 +3344,7 @@ def write_modules(
     # **THE EVIDENCE IS THE TABLE AND NEVER THE ARTIFACT.**  That is the whole difference
     # from `BOUND-WITHOUT-A-KEY`, which asked the live tree and so cited the alias layer as
     # the reason for generating the alias layer.  This reads the rows the join just decided.
-    bound_anywhere = {row["name"] for row in rows if row["verdict"] in ("BOUND", "BOUND-WITHOUT-A-KEY")}
+    bound_anywhere = {row["name"] for row in rows if row["verdict"] in ("BOUND", "BOUND-WITHOUT-A-KEY")}  # noqa: E501
     #: And the words another LAYER publishes, which a table of classes cannot see: a module
     #: name, an ``Annotated`` alias, a hand-written helper.  :func:`served_outside` reads
     #: them off each module's own ``__all__`` through the AST.
@@ -3343,6 +3507,14 @@ def main() -> None:
     parser.add_argument("--table", type=Path, metavar="PATH")
     parser.add_argument("--report", type=Path, metavar="PATH")
     parser.add_argument("--write", type=Path, metavar="DIR")
+    parser.add_argument(
+        "--write-codemod",
+        type=Path,
+        nargs="?",
+        const=CODEMOD,
+        metavar="PATH",
+        help="also write the v3->v4 codemod maps from the same rows",
+    )
     #: **THE BUNDLE A RUN READS**, which is the published one with the build's patch sets
     #: applied (`codegen.patch.for_build`) -- the same derivation `./check` and
     #: `tests_emit/fresh.py` take, so the pointers the keys below read off a document are the
@@ -3516,6 +3688,12 @@ def main() -> None:
             print(f"  wrote {module:34} {n[0]:5} names, {n[1]:4} refused")
         for module, why in sorted(refused_paths.items()):
             print(f"  NOT WRITTEN {module:28} {why}")
+    if getattr(args, "write_codemod", None):
+        symbols, keyed, unrewritable = write_codemod(rows, args.write_codemod)
+        print(f"  codemod {args.write_codemod}")
+        print(f"    rows it CAN rewrite, keyed (stem, symbol)  {keyed}")
+        print(f"    of those, unambiguous by bare symbol       {symbols}")
+        print(f"    names it CANNOT rewrite -- by hand         {unrewritable}")
 
 
 if __name__ == "__main__":

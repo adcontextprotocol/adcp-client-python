@@ -179,6 +179,7 @@ from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgents
 from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItemAuthentication as Authentication
 from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItemAuthentication as GovernanceAuthentication
 from adcp.types.account import SyncGovernanceResponse as SyncGovernanceResponse
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents
 from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties as AuthorizedAgentsByInlineProperties
 from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds as AuthorizedAgentsByPropertyId
 from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags as AuthorizedAgentsByPropertyTag
@@ -823,6 +824,7 @@ from adcp.types.governance import ReportPlanOutcomeResponse as ReportPlanOutcome
 from adcp.types.governance import SyncPlansRequest as SyncPlansRequest
 from adcp.types.governance import SyncPlansResponse as SyncPlansResponse
 from adcp.types.media_buy import AcceptProposalRequest as AcceptProposalRequest
+from adcp.types.media_buy import AcceptProposalResponse as AcceptProposalResponse
 from adcp.types.media_buy import AcceptanceContext as AcceptanceContext
 from adcp.types.media_buy import AcceptancePolicyCatalog as AcceptancePolicyCatalog
 from adcp.types.media_buy import AcceptancePolicyProfile as AcceptancePolicyProfile
@@ -846,6 +848,7 @@ from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCr
 from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSuccessResponse
+from adcp.types.media_buy import BuildCreativeSuccessPreviewPreviewsItemInput as Input
 from adcp.types.media_buy import BuildCreativeVariantSuccess as BuildCreativeResponse4
 from adcp.types.media_buy import BuildCreativeVariantSuccess as LegacyBuildCreativeResponse4
 from adcp.types.media_buy import BuildCreativeVariantSuccessCreativesItem as BuildCreativeCreative
@@ -917,6 +920,7 @@ from adcp.types.media_buy import LogEventSuccess as LogEventResponse1
 from adcp.types.media_buy import LogEventSuccess as LogEventSuccessResponse
 from adcp.types.media_buy import MediaBuyChangeTerm as MediaBuyChangeTerm
 from adcp.types.media_buy import MediaBuyChangeTermConstraints as MediaBuyChangeTermConstraints
+from adcp.types.media_buy import MediaBuyCommitmentResponse as BuyProductsResponse
 from adcp.types.media_buy import MediaBuyDeliveryWebhookResult as MediaBuyDeliveryWebhookResult
 from adcp.types.media_buy import MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItemStatus as MediaBuyDeliveryStatus
 from adcp.types.media_buy import MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItemStatus as Status
@@ -1121,6 +1125,7 @@ __all__ = [
     "A2UiComponent",
     "A2UiSurface",
     "AcceptProposalRequest",
+    "AcceptProposalResponse",
     "AcceptanceContext",
     "AcceptancePolicyCatalog",
     "AcceptancePolicyDiscovery",
@@ -1232,6 +1237,7 @@ __all__ = [
     "AuthoritativeParty",
     "AuthorizationRequiredDetails",
     "AuthorizedAgent",
+    "AuthorizedAgents",
     "AuthorizedAgents1",
     "AuthorizedAgents2",
     "AuthorizedAgents3",
@@ -1269,6 +1275,7 @@ __all__ = [
     "BusinessEntity",
     "BusinessEntityResponse",
     "BuyProductsRequest",
+    "BuyProductsResponse",
     "BuyingMode",
     "ByCatalogItemItem",
     "ByPackageItem",
@@ -1592,6 +1599,7 @@ __all__ = [
     "InlineAccountReference",
     "InlineDaastAsset",
     "InlineVastAsset",
+    "Input",
     "Issue",
     "IssueState",
     "JavascriptAsset",
@@ -2211,7 +2219,6 @@ __adcp_refused__ = {
     "GetSignalsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetSignalsSubmitted' of their union is BOUND-WITHOUT-A-KEY",
     "GroupFormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "IdentityMatchTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.identity_match_response.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "Input": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.creative_asset.Input, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "RefinementApplied": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'scope': the bare union under it admits a different set",
     "RequestSigningRequiredForItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.protocol.get_adcp_capabilities_response.RequiredForItem, which is DOCUMENT-NO-WORD-NO-IDENTITY",

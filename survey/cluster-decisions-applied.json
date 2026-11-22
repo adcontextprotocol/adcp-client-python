@@ -1,0 +1,1960 @@
+{
+ "AcceptProposalResponse": {
+  "stem": "AcceptProposalResponse",
+  "target": "adcp.types._schemas.media_buy.accept_proposal_response.AcceptProposalResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/accept-proposal-response.json#  $refs media-buy/media-buy-commitment-response.json#, so our document module is the alias `AcceptProposalResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact proposal-acceptance result containing the resulting MediaBuy identity and accepted immutable proposal snapshot.')]` -- the same description upstream puts on its `AcceptProposalRe"
+ },
+ "AcceptProposalResponse1": {
+  "stem": "AcceptProposalResponse",
+  "target": "adcp.types._schemas.media_buy.accept_proposal_response.AcceptProposalResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/accept-proposal-response.json#  $refs media-buy/media-buy-commitment-response.json#, so our document module is the alias `AcceptProposalResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact proposal-acceptance result containing the resulting MediaBuy identity and accepted immutable proposal snapshot.')]` -- the same description upstream puts on its `AcceptProposalRe"
+ },
+ "AcceptProposalResponse2": {
+  "stem": "AcceptProposalResponse",
+  "target": "adcp.types._schemas.media_buy.accept_proposal_response.AcceptProposalResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/accept-proposal-response.json#  $refs media-buy/media-buy-commitment-response.json#, so our document module is the alias `AcceptProposalResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact proposal-acceptance result containing the resulting MediaBuy identity and accepted immutable proposal snapshot.')]` -- the same description upstream puts on its `AcceptProposalRe"
+ },
+ "AcceptProposalResponse3": {
+  "stem": "AcceptProposalResponse",
+  "target": "adcp.types._schemas.media_buy.accept_proposal_response.AcceptProposalResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/accept-proposal-response.json#  $refs media-buy/media-buy-commitment-response.json#, so our document module is the alias `AcceptProposalResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact proposal-acceptance result containing the resulting MediaBuy identity and accepted immutable proposal snapshot.')]` -- the same description upstream puts on its `AcceptProposalRe"
+ },
+ "AcceptProposalResponse5": {
+  "stem": "AcceptProposalResponse",
+  "target": "adcp.types._schemas.media_buy.accept_proposal_response.AcceptProposalResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/accept-proposal-response.json#  $refs media-buy/media-buy-commitment-response.json#, so our document module is the alias `AcceptProposalResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact proposal-acceptance result containing the resulting MediaBuy identity and accepted immutable proposal snapshot.')]` -- the same description upstream puts on its `AcceptProposalRe"
+ },
+ "AcceptProposalResponse6": {
+  "stem": "AcceptProposalResponse",
+  "target": "adcp.types._schemas.media_buy.accept_proposal_response.AcceptProposalResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/accept-proposal-response.json#  $refs media-buy/media-buy-commitment-response.json#, so our document module is the alias `AcceptProposalResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact proposal-acceptance result containing the resulting MediaBuy identity and accepted immutable proposal snapshot.')]` -- the same description upstream puts on its `AcceptProposalRe"
+ },
+ "AcceptProposalResponse7": {
+  "stem": "AcceptProposalResponse",
+  "target": "adcp.types._schemas.media_buy.accept_proposal_response.AcceptProposalResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/accept-proposal-response.json#  $refs media-buy/media-buy-commitment-response.json#, so our document module is the alias `AcceptProposalResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact proposal-acceptance result containing the resulting MediaBuy identity and accepted immutable proposal snapshot.')]` -- the same description upstream puts on its `AcceptProposalRe"
+ },
+ "Action11": {
+  "stem": "Action",
+  "target": "adcp.types._schemas.media_buy.get_products_request.RefineItemProposalAction",
+  "verified": "declared in the ours dump",
+  "why": "THIS CLUSTER IS A STEM COLLISION OVER TWO UNRELATED SUBJECTS and only Action11 has our target. Action11 (/tmp/up961/.../media_buy/product_refinement.py:49-52) is StrEnum{include, omit, finalize}, used at ProductRefinementRequests4.action with default Action11.include on the scope='proposal' branch. Our class for that value set is RefineItemProposalAction (src/adcp/types/_schemas/media_buy/get_prod"
+ },
+ "Action23": {
+  "stem": "Action",
+  "target": "adcp.types._schemas.media_buy.get_products_request.RefineItemProposalAction",
+  "verified": "declared in the ours dump",
+  "why": "THIS CLUSTER IS A STEM COLLISION OVER TWO UNRELATED SUBJECTS and only Action11 has our target. Action11 (/tmp/up961/.../media_buy/product_refinement.py:49-52) is StrEnum{include, omit, finalize}, used at ProductRefinementRequests4.action with default Action11.include on the scope='proposal' branch. Our class for that value set is RefineItemProposalAction (src/adcp/types/_schemas/media_buy/get_prod"
+ },
+ "AdcpAgentsAuthorization2": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization21": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization210": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization211": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization212": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization213": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization22": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization23": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization24": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization25": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization26": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization27": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization28": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AdcpAgentsAuthorization29": {
+  "stem": "AdcpAgentsAuthorization",
+  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "verified": "declared in the ours dump",
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+ },
+ "AuthorizedAgents": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents10": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents11": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents12": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents13": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents14": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents15": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents16": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents17": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents18": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents19": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents20": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents21": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents22": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents23": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents24": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents25": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents26": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents27": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents28": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents29": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents30": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents31": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents32": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents33": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents34": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents35": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents36": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents37": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents38": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents39": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents40": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents41": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents42": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents43": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents44": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents45": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents46": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents47": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents48": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents7": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents8": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "AuthorizedAgents9": {
+  "stem": "AuthorizedAgents",
+  "target": "adcp.types._schemas.adagents.AuthorizedAgentsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: adagents.json#/oneOf/1/properties/authorized_agents/items now carries adcp.types._schemas.adagents.AuthorizedAgentsItem"
+ },
+ "BoundedValue": {
+  "stem": "BoundedValue",
+  "target": "adcp.types._schemas.governance.reported_outcome_error.BoundedValue",
+  "verified": "declared in the ours dump",
+  "why": "Upstream reported_outcome_error.py:65 BoundedValue = BoundedScalar | BoundedValue1 | dict[str, BoundedValueLevel2] | None. Ours, same module name, reported_outcome_error.py:31 BoundedValue = BoundedScalar | ListMaxItems32[BoundedValueLevel2] | DictMaxProperties32[str, BoundedValueLevel2]. Arm-for-arm identical against the document governance/reported-outcome-error.json #/definitions/bounded_value:"
+ },
+ "BoundedValue1": {
+  "stem": "BoundedValue",
+  "target": "adcp.types.constraints.ListMaxItems32",
+  "verified": "resolves by import, outside the _schemas dump",
+  "why": "The node carries a repeatable rule, so it lands on a constraints alias rather than nowhere. Upstream reported_outcome_error.py:61 class BoundedValue1(AdCPRootModel[list[BoundedValueLevel2]]) with root: Annotated[..., Field(max_length=32)] is the SECOND arm of bounded_value, i.e. governance/reported-outcome-error.json #/definitions/bounded_value/anyOf/1 = {'type':'array','items':{'$ref':'#/definiti"
+ },
+ "BrandDiscovery": {
+  "stem": "BrandDiscovery",
+  "target": "adcp.types._schemas.brand.BrandDiscovery",
+  "verified": "declared in the ours dump",
+  "why": "Document brand.json# is a 5-arm oneOf; we emit the parent + 5 children in src/adcp/types/_schemas/brand/__init__.py (BrandDiscovery:59 with __adcp_schema__ pointer '#', children at pointers #/oneOf/0..4), runtime BrandDiscovery._branch_models = (AuthoritativeLocationRedirect, HouseRedirect, BrandAgent, HousePortfolio, BrandCanonicalDocument). Field sets match exactly, branch for branch, read from "
+ },
+ "BrandDiscovery1": {
+  "stem": "BrandDiscovery",
+  "target": "adcp.types._schemas.brand.BrandDiscovery",
+  "verified": "declared in the ours dump",
+  "why": "Document brand.json# is a 5-arm oneOf; we emit the parent + 5 children in src/adcp/types/_schemas/brand/__init__.py (BrandDiscovery:59 with __adcp_schema__ pointer '#', children at pointers #/oneOf/0..4), runtime BrandDiscovery._branch_models = (AuthoritativeLocationRedirect, HouseRedirect, BrandAgent, HousePortfolio, BrandCanonicalDocument). Field sets match exactly, branch for branch, read from "
+ },
+ "BrandDiscovery2": {
+  "stem": "BrandDiscovery",
+  "target": "adcp.types._schemas.brand.BrandDiscovery",
+  "verified": "declared in the ours dump",
+  "why": "Document brand.json# is a 5-arm oneOf; we emit the parent + 5 children in src/adcp/types/_schemas/brand/__init__.py (BrandDiscovery:59 with __adcp_schema__ pointer '#', children at pointers #/oneOf/0..4), runtime BrandDiscovery._branch_models = (AuthoritativeLocationRedirect, HouseRedirect, BrandAgent, HousePortfolio, BrandCanonicalDocument). Field sets match exactly, branch for branch, read from "
+ },
+ "BrandDiscovery3": {
+  "stem": "BrandDiscovery",
+  "target": "adcp.types._schemas.brand.BrandDiscovery",
+  "verified": "declared in the ours dump",
+  "why": "Document brand.json# is a 5-arm oneOf; we emit the parent + 5 children in src/adcp/types/_schemas/brand/__init__.py (BrandDiscovery:59 with __adcp_schema__ pointer '#', children at pointers #/oneOf/0..4), runtime BrandDiscovery._branch_models = (AuthoritativeLocationRedirect, HouseRedirect, BrandAgent, HousePortfolio, BrandCanonicalDocument). Field sets match exactly, branch for branch, read from "
+ },
+ "BrandDiscovery4": {
+  "stem": "BrandDiscovery",
+  "target": "adcp.types._schemas.brand.BrandDiscovery",
+  "verified": "declared in the ours dump",
+  "why": "Document brand.json# is a 5-arm oneOf; we emit the parent + 5 children in src/adcp/types/_schemas/brand/__init__.py (BrandDiscovery:59 with __adcp_schema__ pointer '#', children at pointers #/oneOf/0..4), runtime BrandDiscovery._branch_models = (AuthoritativeLocationRedirect, HouseRedirect, BrandAgent, HousePortfolio, BrandCanonicalDocument). Field sets match exactly, branch for branch, read from "
+ },
+ "BrandDiscovery5": {
+  "stem": "BrandDiscovery",
+  "target": "adcp.types._schemas.brand.BrandDiscovery",
+  "verified": "declared in the ours dump",
+  "why": "Document brand.json# is a 5-arm oneOf; we emit the parent + 5 children in src/adcp/types/_schemas/brand/__init__.py (BrandDiscovery:59 with __adcp_schema__ pointer '#', children at pointers #/oneOf/0..4), runtime BrandDiscovery._branch_models = (AuthoritativeLocationRedirect, HouseRedirect, BrandAgent, HousePortfolio, BrandCanonicalDocument). Field sets match exactly, branch for branch, read from "
+ },
+ "BuyProductsResponse": {
+  "stem": "BuyProductsResponse",
+  "target": "adcp.types._schemas.media_buy.media_buy_commitment_response.MediaBuyCommitmentResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/buy-products-response.json is allOf:[$ref media-buy/media-buy-commitment-response.json] and states nothing of its own, so our src/adcp/types/_schemas/media_buy/buy_products_response.py:14 is BuyProductsResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact direct-purchase result...')] and all branch bodies live at media-buy/media-buy-commitment-response.json. Matched"
+ },
+ "BuyProductsResponse1": {
+  "stem": "BuyProductsResponse",
+  "target": "adcp.types._schemas.media_buy.media_buy_commitment_response.MediaBuyCommitmentResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/buy-products-response.json is allOf:[$ref media-buy/media-buy-commitment-response.json] and states nothing of its own, so our src/adcp/types/_schemas/media_buy/buy_products_response.py:14 is BuyProductsResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact direct-purchase result...')] and all branch bodies live at media-buy/media-buy-commitment-response.json. Matched"
+ },
+ "BuyProductsResponse2": {
+  "stem": "BuyProductsResponse",
+  "target": "adcp.types._schemas.media_buy.media_buy_commitment_response.MediaBuyCommitmentResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/buy-products-response.json is allOf:[$ref media-buy/media-buy-commitment-response.json] and states nothing of its own, so our src/adcp/types/_schemas/media_buy/buy_products_response.py:14 is BuyProductsResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact direct-purchase result...')] and all branch bodies live at media-buy/media-buy-commitment-response.json. Matched"
+ },
+ "BuyProductsResponse3": {
+  "stem": "BuyProductsResponse",
+  "target": "adcp.types._schemas.media_buy.media_buy_commitment_response.MediaBuyCommitmentResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/buy-products-response.json is allOf:[$ref media-buy/media-buy-commitment-response.json] and states nothing of its own, so our src/adcp/types/_schemas/media_buy/buy_products_response.py:14 is BuyProductsResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact direct-purchase result...')] and all branch bodies live at media-buy/media-buy-commitment-response.json. Matched"
+ },
+ "BuyProductsResponse5": {
+  "stem": "BuyProductsResponse",
+  "target": "adcp.types._schemas.media_buy.media_buy_commitment_response.MediaBuyCommitmentResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/buy-products-response.json is allOf:[$ref media-buy/media-buy-commitment-response.json] and states nothing of its own, so our src/adcp/types/_schemas/media_buy/buy_products_response.py:14 is BuyProductsResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact direct-purchase result...')] and all branch bodies live at media-buy/media-buy-commitment-response.json. Matched"
+ },
+ "BuyProductsResponse6": {
+  "stem": "BuyProductsResponse",
+  "target": "adcp.types._schemas.media_buy.media_buy_commitment_response.MediaBuyCommitmentResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/buy-products-response.json is allOf:[$ref media-buy/media-buy-commitment-response.json] and states nothing of its own, so our src/adcp/types/_schemas/media_buy/buy_products_response.py:14 is BuyProductsResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact direct-purchase result...')] and all branch bodies live at media-buy/media-buy-commitment-response.json. Matched"
+ },
+ "BuyProductsResponse7": {
+  "stem": "BuyProductsResponse",
+  "target": "adcp.types._schemas.media_buy.media_buy_commitment_response.MediaBuyCommitmentResponse",
+  "verified": "declared in the ours dump",
+  "why": "media-buy/buy-products-response.json is allOf:[$ref media-buy/media-buy-commitment-response.json] and states nothing of its own, so our src/adcp/types/_schemas/media_buy/buy_products_response.py:14 is BuyProductsResponse = Annotated[MediaBuyCommitmentResponse, Field(description='Compact direct-purchase result...')] and all branch bodies live at media-buy/media-buy-commitment-response.json. Matched"
+ },
+ "Cancellation": {
+  "stem": "Cancellation",
+  "target": "adcp.types._schemas.core.media_buy.ObjCanceledAtCanceledByReason",
+  "verified": "declared in the ours dump",
+  "why": "Two document nodes, byte-identical in shape, deduped by us onto one class. Measured on media-buy/get-media-buys-response.json after $ref resolution: #/properties/media_buys/items/properties/cancellation and #/properties/media_buys/items/properties/packages/items/properties/cancellation both state properties {canceled_at, canceled_by, reason}, required ['canceled_at','canceled_by'], additionalPrope"
+ },
+ "Cancellation1": {
+  "stem": "Cancellation",
+  "target": "adcp.types._schemas.core.media_buy.ObjCanceledAtCanceledByReason",
+  "verified": "declared in the ours dump",
+  "why": "Two document nodes, byte-identical in shape, deduped by us onto one class. Measured on media-buy/get-media-buys-response.json after $ref resolution: #/properties/media_buys/items/properties/cancellation and #/properties/media_buys/items/properties/packages/items/properties/cancellation both state properties {canceled_at, canceled_by, reason}, required ['canceled_at','canceled_by'], additionalPrope"
+ },
+ "CanonicalParameters": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters1": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters10": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters11": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters12": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters13": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters14": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters15": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters16": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters17": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters18": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters19": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters2": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters20": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters21": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters22": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters23": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters24": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters25": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters26": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters27": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters28": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters29": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters3": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters30": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters31": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters32": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters33": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters4": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters5": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters6": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters7": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters8": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CanonicalParameters9": {
+  "stem": "CanonicalParameters",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the inlined ProductFormatDeclaration at core/format.json#/properties/canonical_parameters. Measured on the document: that node is allOf[2]; allOf[0] carries oneOf with exactly 16 arms titled 'Image Format Declaration' ... 'Custom Format Declaration', and allOf[1] is {\"not\": {\"anyOf\": [Shared13(=required tracker_execution_contract), {required: [tracker_execution_contra"
+ },
+ "CheckGovernanceRequest1": {
+  "stem": "CheckGovernanceRequest",
+  "target": "adcp.types._schemas.governance.check_governance_request.CheckGovernanceRequest",
+  "verified": "declared in the ours dump",
+  "why": "All three are allOf-flattening scaffolding for the single node governance/check-governance-request.json#. check_governance_request.py:25 `class CheckGovernanceRequest1(AdCPBaseModel): pass` is empty (zero fields); :377 `CheckGovernanceRequest2(AdcpVersionEnvelope)` carries the document's own 19 properties {plan_id, caller, purchase_type, target_agent, proposed_commitment, execution_commitment, too"
+ },
+ "CheckGovernanceRequest2": {
+  "stem": "CheckGovernanceRequest",
+  "target": "adcp.types._schemas.governance.check_governance_request.CheckGovernanceRequest",
+  "verified": "declared in the ours dump",
+  "why": "All three are allOf-flattening scaffolding for the single node governance/check-governance-request.json#. check_governance_request.py:25 `class CheckGovernanceRequest1(AdCPBaseModel): pass` is empty (zero fields); :377 `CheckGovernanceRequest2(AdcpVersionEnvelope)` carries the document's own 19 properties {plan_id, caller, purchase_type, target_agent, proposed_commitment, execution_commitment, too"
+ },
+ "CheckGovernanceRequest3": {
+  "stem": "CheckGovernanceRequest",
+  "target": "adcp.types._schemas.governance.check_governance_request.CheckGovernanceRequest",
+  "verified": "declared in the ours dump",
+  "why": "All three are allOf-flattening scaffolding for the single node governance/check-governance-request.json#. check_governance_request.py:25 `class CheckGovernanceRequest1(AdCPBaseModel): pass` is empty (zero fields); :377 `CheckGovernanceRequest2(AdcpVersionEnvelope)` carries the document's own 19 properties {plan_id, caller, purchase_type, target_agent, proposed_commitment, execution_commitment, too"
+ },
+ "ClaimEntry": {
+  "stem": "ClaimEntry",
+  "target": "adcp.types._schemas.brand.verify_brand_claims_request.ClaimEntry",
+  "verified": "declared in the ours dump",
+  "why": "Upstream brand/verify_brand_claims_request.py:146 declares `ClaimEntry = Annotated[ClaimEntry1 | ClaimEntry2 | ClaimEntry3 | ClaimEntry4, Field(discriminator='claim_type')]` \u2014 a union alias, not a class \u2014 over four two-field branches. Document: brand/verify-brand-claims-request.json#/definitions/claim_entry, a 4-arm oneOf with discriminator {propertyName: 'claim_type'}, reached from #/properties/c"
+ },
+ "ClaimEntry1": {
+  "stem": "ClaimEntry",
+  "target": "adcp.types._schemas.brand.verify_brand_claims_request.ClaimEntry",
+  "verified": "declared in the ours dump",
+  "why": "Upstream brand/verify_brand_claims_request.py:146 declares `ClaimEntry = Annotated[ClaimEntry1 | ClaimEntry2 | ClaimEntry3 | ClaimEntry4, Field(discriminator='claim_type')]` \u2014 a union alias, not a class \u2014 over four two-field branches. Document: brand/verify-brand-claims-request.json#/definitions/claim_entry, a 4-arm oneOf with discriminator {propertyName: 'claim_type'}, reached from #/properties/c"
+ },
+ "ClaimEntry2": {
+  "stem": "ClaimEntry",
+  "target": "adcp.types._schemas.brand.verify_brand_claims_request.ClaimEntry",
+  "verified": "declared in the ours dump",
+  "why": "Upstream brand/verify_brand_claims_request.py:146 declares `ClaimEntry = Annotated[ClaimEntry1 | ClaimEntry2 | ClaimEntry3 | ClaimEntry4, Field(discriminator='claim_type')]` \u2014 a union alias, not a class \u2014 over four two-field branches. Document: brand/verify-brand-claims-request.json#/definitions/claim_entry, a 4-arm oneOf with discriminator {propertyName: 'claim_type'}, reached from #/properties/c"
+ },
+ "ClaimEntry3": {
+  "stem": "ClaimEntry",
+  "target": "adcp.types._schemas.brand.verify_brand_claims_request.ClaimEntry",
+  "verified": "declared in the ours dump",
+  "why": "Upstream brand/verify_brand_claims_request.py:146 declares `ClaimEntry = Annotated[ClaimEntry1 | ClaimEntry2 | ClaimEntry3 | ClaimEntry4, Field(discriminator='claim_type')]` \u2014 a union alias, not a class \u2014 over four two-field branches. Document: brand/verify-brand-claims-request.json#/definitions/claim_entry, a 4-arm oneOf with discriminator {propertyName: 'claim_type'}, reached from #/properties/c"
+ },
+ "ClaimEntry4": {
+  "stem": "ClaimEntry",
+  "target": "adcp.types._schemas.brand.verify_brand_claims_request.ClaimEntry",
+  "verified": "declared in the ours dump",
+  "why": "Upstream brand/verify_brand_claims_request.py:146 declares `ClaimEntry = Annotated[ClaimEntry1 | ClaimEntry2 | ClaimEntry3 | ClaimEntry4, Field(discriminator='claim_type')]` \u2014 a union alias, not a class \u2014 over four two-field branches. Document: brand/verify-brand-claims-request.json#/definitions/claim_entry, a 4-arm oneOf with discriminator {propertyName: 'claim_type'}, reached from #/properties/c"
+ },
+ "ColorRef": {
+  "stem": "ColorRef",
+  "target": "adcp.types._schemas.brand.ColorRef",
+  "verified": "declared in the ours dump",
+  "why": "The table's DOCUMENT-WE-DO-NOT-COMPILE verdict is a document-NAME miss, not a gap: upstream's module is generated from `_brand_discovery.json` but the subject is stated in the bundle at brand.json#/definitions/color_ref, which we do compile. Our ColorRef (src/adcp/types/_schemas/brand/__init__.py:1325) carries __adcp_schema__ = SchemaRef(document='brand.json', pointer='#/definitions/color_ref'), _"
+ },
+ "ColorRef1": {
+  "stem": "ColorRef",
+  "target": "adcp.types._schemas.brand.ColorRef",
+  "verified": "declared in the ours dump",
+  "why": "The table's DOCUMENT-WE-DO-NOT-COMPILE verdict is a document-NAME miss, not a gap: upstream's module is generated from `_brand_discovery.json` but the subject is stated in the bundle at brand.json#/definitions/color_ref, which we do compile. Our ColorRef (src/adcp/types/_schemas/brand/__init__.py:1325) carries __adcp_schema__ = SchemaRef(document='brand.json', pointer='#/definitions/color_ref'), _"
+ },
+ "ColorRef2": {
+  "stem": "ColorRef",
+  "target": "adcp.types._schemas.brand.ColorRef",
+  "verified": "declared in the ours dump",
+  "why": "The table's DOCUMENT-WE-DO-NOT-COMPILE verdict is a document-NAME miss, not a gap: upstream's module is generated from `_brand_discovery.json` but the subject is stated in the bundle at brand.json#/definitions/color_ref, which we do compile. Our ColorRef (src/adcp/types/_schemas/brand/__init__.py:1325) carries __adcp_schema__ = SchemaRef(document='brand.json', pointer='#/definitions/color_ref'), _"
+ },
+ "ColorRef3": {
+  "stem": "ColorRef",
+  "target": "adcp.types._schemas.brand.ColorRef",
+  "verified": "declared in the ours dump",
+  "why": "The table's DOCUMENT-WE-DO-NOT-COMPILE verdict is a document-NAME miss, not a gap: upstream's module is generated from `_brand_discovery.json` but the subject is stated in the bundle at brand.json#/definitions/color_ref, which we do compile. Our ColorRef (src/adcp/types/_schemas/brand/__init__.py:1325) carries __adcp_schema__ = SchemaRef(document='brand.json', pointer='#/definitions/color_ref'), _"
+ },
+ "ColorValue1": {
+  "stem": "ColorValue",
+  "target": "adcp.types.constraints.BrandDiscoveryColorValue",
+  "verified": "resolves by import, outside the _schemas dump",
+  "why": "Both names reduce to one repeatable string rule we already hold as an Annotated alias. Upstream ColorValue1 is `class ColorValue1(ScalarStr)` with `_constraints = {'pattern': '^#[0-9A-Fa-f]{6}$'}`; src/adcp/types/constraints.py:166 holds that exact pattern as `BrandDiscoveryColorValue = Annotated[str, Field(pattern='^#[0-9A-Fa-f]{6}$')]` (byte-identical regex, including the Fa-f ordering -- note c"
+ },
+ "ColorValue2": {
+  "stem": "ColorValue",
+  "target": "adcp.types.constraints.BrandDiscoveryColorValue",
+  "verified": "resolves by import, outside the _schemas dump",
+  "why": "Both names reduce to one repeatable string rule we already hold as an Annotated alias. Upstream ColorValue1 is `class ColorValue1(ScalarStr)` with `_constraints = {'pattern': '^#[0-9A-Fa-f]{6}$'}`; src/adcp/types/constraints.py:166 holds that exact pattern as `BrandDiscoveryColorValue = Annotated[str, Field(pattern='^#[0-9A-Fa-f]{6}$')]` (byte-identical regex, including the Fa-f ordering -- note c"
+ },
+ "CommittedMetrics": {
+  "stem": "CommittedMetrics",
+  "target": "adcp.types._schemas.media_buy.package_request.CommittedMetricsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/package-request.json#/properties/committed_metrics/items now carries adcp.types._schemas.media_buy.package_request.CommittedMetricsItem"
+ },
+ "CommittedMetrics1": {
+  "stem": "CommittedMetrics",
+  "target": "adcp.types._schemas.media_buy.package_request.CommittedMetricsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/package-request.json#/properties/committed_metrics/items now carries adcp.types._schemas.media_buy.package_request.CommittedMetricsItem"
+ },
+ "DisplayTagAsset1": {
+  "stem": "DisplayTagAsset",
+  "target": "adcp.types._schemas.core.assets.display_tag_asset.DisplayTagAsset",
+  "verified": "declared in the ours dump",
+  "why": "Read by field set, not ordinal. core/assets/asset-union.json#/oneOf/4 (asset_type const 'display_tag') carries an inner 3-arm oneOf with discriminator propertyName='delivery_type'; measured property sets are oneOf/0 {asset_type, delivery_type='tag_url', url, macro_declarations, provenance} required [asset_type, delivery_type, url]; oneOf/1 {..., delivery_type='inline_markup', markup_type, markup};"
+ },
+ "DisplayTagAsset2": {
+  "stem": "DisplayTagAsset",
+  "target": "adcp.types._schemas.core.assets.display_tag_asset.DisplayTagAsset",
+  "verified": "declared in the ours dump",
+  "why": "Read by field set, not ordinal. core/assets/asset-union.json#/oneOf/4 (asset_type const 'display_tag') carries an inner 3-arm oneOf with discriminator propertyName='delivery_type'; measured property sets are oneOf/0 {asset_type, delivery_type='tag_url', url, macro_declarations, provenance} required [asset_type, delivery_type, url]; oneOf/1 {..., delivery_type='inline_markup', markup_type, markup};"
+ },
+ "DisplayTagAsset3": {
+  "stem": "DisplayTagAsset",
+  "target": "adcp.types._schemas.core.assets.display_tag_asset.DisplayTagAsset",
+  "verified": "declared in the ours dump",
+  "why": "Read by field set, not ordinal. core/assets/asset-union.json#/oneOf/4 (asset_type const 'display_tag') carries an inner 3-arm oneOf with discriminator propertyName='delivery_type'; measured property sets are oneOf/0 {asset_type, delivery_type='tag_url', url, macro_declarations, provenance} required [asset_type, delivery_type, url]; oneOf/1 {..., delivery_type='inline_markup', markup_type, markup};"
+ },
+ "EnvelopeField": {
+  "stem": "EnvelopeField",
+  "target": "adcp.types.constraints.StrMinLen1",
+  "verified": "resolves by import, outside the _schemas dump",
+  "why": "Both are bare scalar positions, not types: upstream EnvelopeField (error_details/requote_required.py:17) is class EnvelopeField(ScalarStr) with _constraints={'min_length': 1}, and EnvelopeField1 (:30) is AdCPRootModel[list[EnvelopeField1Item]] where EnvelopeField1Item (:25) is again ScalarStr with min_length 1. The node is schemas/cache/3.2/error-details/requote-required.json#/properties/envelope_"
+ },
+ "EnvelopeField1": {
+  "stem": "EnvelopeField",
+  "target": "adcp.types.constraints.StrMinLen1",
+  "verified": "resolves by import, outside the _schemas dump",
+  "why": "Both are bare scalar positions, not types: upstream EnvelopeField (error_details/requote_required.py:17) is class EnvelopeField(ScalarStr) with _constraints={'min_length': 1}, and EnvelopeField1 (:30) is AdCPRootModel[list[EnvelopeField1Item]] where EnvelopeField1Item (:25) is again ScalarStr with min_length 1. The node is schemas/cache/3.2/error-details/requote-required.json#/properties/envelope_"
+ },
+ "FontRole": {
+  "stem": "FontRole",
+  "target": "adcp.types._schemas.brand.BrandDiscoveryFontRole",
+  "verified": "declared in the ours dump",
+  "why": "Document brand.json#/definitions/font_role is a 2-arm oneOf (string | object). Upstream `class FontRole(AdCPRootModel[str | FontRole1])` (brand_discovery.py:498, description 'A font role entry. Either a CSS font-family string (simple) or a structured object with family name and font files (rich).') = our src/adcp/types/_schemas/brand/__init__.py:424 `BrandDiscoveryFontRole = Annotated[str | BrandD"
+ },
+ "FontRole1": {
+  "stem": "FontRole",
+  "target": "adcp.types._schemas.brand.BrandDiscoveryFontRole",
+  "verified": "declared in the ours dump",
+  "why": "Document brand.json#/definitions/font_role is a 2-arm oneOf (string | object). Upstream `class FontRole(AdCPRootModel[str | FontRole1])` (brand_discovery.py:498, description 'A font role entry. Either a CSS font-family string (simple) or a structured object with family name and font files (rich).') = our src/adcp/types/_schemas/brand/__init__.py:424 `BrandDiscoveryFontRole = Annotated[str | BrandD"
+ },
+ "GeographicPlaceIdentifierSystem": {
+  "stem": "GeographicPlaceIdentifierSystem",
+  "target": "adcp.types._schemas.core.geo_place_system.GeographicPlaceIdentifierSystem",
+  "verified": "declared in the ours dump",
+  "why": "One node, core/geo-place-system.json#, rendered by upstream as three symbols in domains/core/geo_place_system.py: GeographicPlaceIdentifierSystem1 = StrEnum{geonames, google_ads, microsoft_ads}; GeographicPlaceIdentifierSystem2 = AdCPRootModel[WireAnyUrl] over the same description/title/examples; GeographicPlaceIdentifierSystem = Annotated[1 | 2, Field(title='Geographic Place Identifier System', ."
+ },
+ "GeographicPlaceIdentifierSystem1": {
+  "stem": "GeographicPlaceIdentifierSystem",
+  "target": "adcp.types._schemas.core.geo_place_system.GeographicPlaceIdentifierSystem",
+  "verified": "declared in the ours dump",
+  "why": "One node, core/geo-place-system.json#, rendered by upstream as three symbols in domains/core/geo_place_system.py: GeographicPlaceIdentifierSystem1 = StrEnum{geonames, google_ads, microsoft_ads}; GeographicPlaceIdentifierSystem2 = AdCPRootModel[WireAnyUrl] over the same description/title/examples; GeographicPlaceIdentifierSystem = Annotated[1 | 2, Field(title='Geographic Place Identifier System', ."
+ },
+ "GeographicPlaceIdentifierSystem2": {
+  "stem": "GeographicPlaceIdentifierSystem",
+  "target": "adcp.types._schemas.core.geo_place_system.GeographicPlaceIdentifierSystem",
+  "verified": "declared in the ours dump",
+  "why": "One node, core/geo-place-system.json#, rendered by upstream as three symbols in domains/core/geo_place_system.py: GeographicPlaceIdentifierSystem1 = StrEnum{geonames, google_ads, microsoft_ads}; GeographicPlaceIdentifierSystem2 = AdCPRootModel[WireAnyUrl] over the same description/title/examples; GeographicPlaceIdentifierSystem = Annotated[1 | 2, Field(title='Geographic Place Identifier System', ."
+ },
+ "GeographicPlaceType": {
+  "stem": "GeographicPlaceType",
+  "target": "adcp.types._schemas.core.geo_place_type.GeographicPlaceType",
+  "verified": "declared in the ours dump",
+  "why": "Upstream geo_place_type.py:53 GeographicPlaceType = Annotated[GeographicPlaceType1 | GeographicPlaceType2, Field(title='Geographic Place Type', description='Canonical place classification...')] -- a two-arm union alias over the document's anyOf. Ours is the same alias, same two arms, at geo_place_type.py:14: Annotated[Literal['airport',...,'ward'] | HTTPSURL, Field(description=<same text>)], carry"
+ },
+ "GeographicPlaceType2": {
+  "stem": "GeographicPlaceType",
+  "target": "adcp.types._schemas.core.https_url.HTTPSURL",
+  "verified": "declared in the ours dump",
+  "why": "Upstream geo_place_type.py:33 class GeographicPlaceType2(AdCPRootModel[WireAnyUrl]) is the anyOf/1 arm. core/geo-place-type.json anyOf[1] is a byte-identical inline copy of core/https-url.json (same $schema, title 'HTTPS URL', format 'uri', pattern '^https://', and the same '46 sites that stated it inline' description), so our emitter deduped it: geo_place_type.py imports HTTPSURL from .https_url "
+ },
+ "Indicator1": {
+  "stem": "Indicator",
+  "target": "adcp.types._schemas.media_buy.get_media_buys_response.PackagesItemIndicatorsItem",
+  "verified": "declared in the ours dump",
+  "why": "Upstream get_media_buys_response.py:260 Indicator1 has field set {type, detected_at, scope, ext} - identical to Indicator and Indicator2 - so the field set ties and the TYPE ENUM decides. Indicator1 types IndicatorTypesEvaluatedEnum1, whose duplicate members appended after the shared 7 are exactly [creative_diversity_low, audience_saturation, inventory_shortfall_forecast, pacing_risk, budget_const"
+ },
+ "Indicator2": {
+  "stem": "Indicator",
+  "target": "adcp.types._schemas.creative.list_creatives_response.ObjType",
+  "verified": "declared in the ours dump",
+  "why": "Upstream get_media_buys_response.py:295 Indicator2 shares the {type, detected_at, scope, ext} field set, and its enum IndicatorTypesEvaluatedEnum2 appends exactly [creative_fatigue, creative_quality_opportunity] = #/definitions/Shared207, the narrowing at #/properties/media_buys/items/properties/packages/items/properties/creative_approvals/items/allOf/1/properties/indicators/items; upstream's Crea"
+ },
+ "Input": {
+  "stem": "Input",
+  "target": "adcp.types._schemas.media_buy.build_creative_response.BuildCreativeSuccessPreviewPreviewsItemInput",
+  "verified": "declared in the ours dump",
+  "why": "One shape -- field set {name: str, macros: dict[str,str]|None, context_description: str|None} -- at six document positions; our emitter shares ONE class for four of them and emits two more for the response-side echoes. The named target is the plurality (4 of 6) and is reused by explicit import: `from ..media_buy.build_creative_response import BuildCreativeSuccessPreviewPreviewsItemInput` at _schem"
+ },
+ "Input10": {
+  "stem": "Input",
+  "target": "adcp.types._schemas.media_buy.build_creative_response.BuildCreativeSuccessPreviewPreviewsItemInput",
+  "verified": "declared in the ours dump",
+  "why": "One shape -- field set {name: str, macros: dict[str,str]|None, context_description: str|None} -- at six document positions; our emitter shares ONE class for four of them and emits two more for the response-side echoes. The named target is the plurality (4 of 6) and is reused by explicit import: `from ..media_buy.build_creative_response import BuildCreativeSuccessPreviewPreviewsItemInput` at _schem"
+ },
+ "Input2": {
+  "stem": "Input",
+  "target": "adcp.types._schemas.media_buy.build_creative_response.BuildCreativeSuccessPreviewPreviewsItemInput",
+  "verified": "declared in the ours dump",
+  "why": "One shape -- field set {name: str, macros: dict[str,str]|None, context_description: str|None} -- at six document positions; our emitter shares ONE class for four of them and emits two more for the response-side echoes. The named target is the plurality (4 of 6) and is reused by explicit import: `from ..media_buy.build_creative_response import BuildCreativeSuccessPreviewPreviewsItemInput` at _schem"
+ },
+ "InputFormat": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat1": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat10": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat11": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat12": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat13": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat14": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat15": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat16": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat17": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat18": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat19": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat2": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat20": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat21": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat22": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat23": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat24": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat25": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat26": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat27": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat28": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat29": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat3": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat30": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat31": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat32": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat33": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat4": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat5": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat6": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat7": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat8": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "InputFormat9": {
+  "stem": "InputFormat",
+  "target": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 34 names are one subject: the 16-arm oneOf of core/product-format-declaration.json as reached from core/transformer.json#/properties/input_formats/items. Field set read in $S/src/adcp/types/domains/core/transformer.py: InputFormat1..16 each carry the identical 15-field declaration set {format_option_id, publisher_domain, tracker_execution_contract, macro_resolution_capabilities, technical_requ"
+ },
+ "LocalizedCreativeAsset10": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset11": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset12": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset13": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset15": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset16": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset17": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset19": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset2": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset20": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset21": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset22": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset3": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset4": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset7": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset8": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedCreativeAsset9": {
+  "stem": "LocalizedCreativeAsset",
+  "target": "adcp.types._schemas.core.localized_creative_asset.LocalizedCreativeAsset",
+  "verified": "declared in the ours dump",
+  "why": "Document core/localized-creative-asset.json# is allOf[0]=the asset-union oneOf (21 titled arms: Audio/VAST/DisplayTag/Text/URL/HTML/JavaScript/Zip/Webhook/CSS/DAAST/Markdown/Brief/Catalog/PublishedPost/Card/PixelTracker/VASTTracker/DAASTTracker plus Shared0/Shared1), allOf[1]={if asset_type in [text,markdown] then language}. Upstream localized_creative_asset.py flattens the allOf by multiple inher"
+ },
+ "LocalizedScalar": {
+  "stem": "LocalizedScalar",
+  "target": "adcp.types._schemas.brand.LocalizedScalar",
+  "verified": "declared in the ours dump",
+  "why": "The subject is brand.json#/definitions/localized_scalar, measured by walking brand.json: the only node whose description is 'A legacy plain string or an ordered set of one-locale string maps. Producers MUST NOT repeat a locale...', with oneOf [{$ref '#/definitions/Shared0'} (plain string), {type array, items $ref '#/definitions/localized_name', minItems 1}]. Upstream brand_discovery.py:197 `class "
+ },
+ "LocalizedScalar1": {
+  "stem": "LocalizedScalar",
+  "target": "adcp.types._schemas.brand.LocalizedScalar",
+  "verified": "declared in the ours dump",
+  "why": "The subject is brand.json#/definitions/localized_scalar, measured by walking brand.json: the only node whose description is 'A legacy plain string or an ordered set of one-locale string maps. Producers MUST NOT repeat a locale...', with oneOf [{$ref '#/definitions/Shared0'} (plain string), {type array, items $ref '#/definitions/localized_name', minItems 1}]. Upstream brand_discovery.py:197 `class "
+ },
+ "LocalizedStringList": {
+  "stem": "LocalizedStringList",
+  "target": "adcp.types._schemas.brand.LocalizedStringList",
+  "verified": "declared in the ours dump",
+  "why": "The subject is stated by brand.json#/definitions/localized_string_list \u2014 the only node in the bundle whose description is 'A legacy plain string list or an ordered set of one-locale maps whose values are complete string lists...' (grep -rl over every _schemas/*.json returns exactly 1 file, brand.json) \u2014 and it is a 2-arm oneOf: [ $ref Shared1 (array of strings), {items: $ref localized_string_list_"
+ },
+ "LocalizedStringList1": {
+  "stem": "LocalizedStringList",
+  "target": "adcp.types._schemas.brand.LocalizedStringList",
+  "verified": "declared in the ours dump",
+  "why": "The subject is stated by brand.json#/definitions/localized_string_list \u2014 the only node in the bundle whose description is 'A legacy plain string list or an ordered set of one-locale maps whose values are complete string lists...' (grep -rl over every _schemas/*.json returns exactly 1 file, brand.json) \u2014 and it is a 2-arm oneOf: [ $ref Shared1 (array of strings), {items: $ref localized_string_list_"
+ },
+ "MacroBearingUrl1": {
+  "stem": "MacroBearingUrl",
+  "target": "adcp.types.constraints.StrMacroBearingURLFormatUri",
+  "verified": "resolves by import, outside the _schemas dump",
+  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28"
+ },
+ "MacroBearingUrl2": {
+  "stem": "MacroBearingUrl",
+  "target": "adcp.types.constraints.StrMacroBearingURLFormatUri",
+  "verified": "resolves by import, outside the _schemas dump",
+  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28"
+ },
+ "MacroBearingUrl3": {
+  "stem": "MacroBearingUrl",
+  "target": "adcp.types.constraints.StrMacroBearingURLFormatUri",
+  "verified": "resolves by import, outside the _schemas dump",
+  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28"
+ },
+ "MacroDeclaration1": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration10": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration12": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration15": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration16": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration2": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration20": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration3": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration4": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration5": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration6": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration7": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration8": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "MacroDeclaration9": {
+  "stem": "MacroDeclaration",
+  "target": "adcp.types._schemas.core.macro_declaration.MacroDeclaration",
+  "verified": "declared in the ours dump",
+  "why": "All 14 upstream classes carry one identical 15-field body, the body of core/macro-declaration.json#: {declaration_id, token, dialect, dialect_namespace, dialect_revision, dialect_semantic, mapping_status, universal_semantic, operation, performed_by, translation_target, location, encoding, required, unavailable_behavior} (MacroDeclaration5/8/9/10 reach it by inheriting asset_union.MacroDeclarationM"
+ },
+ "OptimizationGoal1": {
+  "stem": "OptimizationGoal",
+  "target": "adcp.types._schemas.core.optimization_goal.OptimizationGoalMetric",
+  "verified": "declared in the ours dump",
+  "why": "Upstream budget_allocation.py:240 OptimizationGoal1 has kind=Literal['metric'] and field order [kind, metric, standard, vendor, reach_unit, target_frequency, view_duration_seconds, target, priority]; our OptimizationGoalMetric (core/optimization-goal.json#/oneOf/0) has the identical 9 names in the identical order and the same const. OptimizationGoal5 (line 340) is `class OptimizationGoal5(Optimiza"
+ },
+ "OptimizationGoal2": {
+  "stem": "OptimizationGoal",
+  "target": "adcp.types._schemas.core.optimization_goal.OptimizationGoalEvent",
+  "verified": "declared in the ours dump",
+  "why": "Upstream budget_allocation.py:199 OptimizationGoal2 has kind=Literal['event'] and fields [kind, event_sources, target, attribution_window, priority]; our OptimizationGoalEvent (core/optimization-goal.json#/oneOf/1) has exactly those five in that order with const kind='event'. OptimizationGoal6 (line 236) = OptimizationGoal2 + the empty OptimizationGoal4 (the allOf/1 `not`), i.e. the same subject u"
+ },
+ "OptimizationGoal3": {
+  "stem": "OptimizationGoal",
+  "target": "adcp.types._schemas.core.optimization_goal.OptimizationGoalVendorMetric",
+  "verified": "declared in the ours dump",
+  "why": "Upstream budget_allocation.py:305 OptimizationGoal3 has kind=Literal['vendor_metric'] and fields [kind, vendor, metric_id, target, priority]; our OptimizationGoalVendorMetric (core/optimization-goal.json#/oneOf/2) has exactly those five with const kind='vendor_metric'. OptimizationGoal7 (line 344) = OptimizationGoal3 + empty OptimizationGoal4. Note for the orchestrator: our BudgetAllocationSellerO"
+ },
+ "OptimizationGoal5": {
+  "stem": "OptimizationGoal",
+  "target": "adcp.types._schemas.core.optimization_goal.OptimizationGoalMetric",
+  "verified": "declared in the ours dump",
+  "why": "Upstream budget_allocation.py:240 OptimizationGoal1 has kind=Literal['metric'] and field order [kind, metric, standard, vendor, reach_unit, target_frequency, view_duration_seconds, target, priority]; our OptimizationGoalMetric (core/optimization-goal.json#/oneOf/0) has the identical 9 names in the identical order and the same const. OptimizationGoal5 (line 340) is `class OptimizationGoal5(Optimiza"
+ },
+ "OptimizationGoal6": {
+  "stem": "OptimizationGoal",
+  "target": "adcp.types._schemas.core.optimization_goal.OptimizationGoalEvent",
+  "verified": "declared in the ours dump",
+  "why": "Upstream budget_allocation.py:199 OptimizationGoal2 has kind=Literal['event'] and fields [kind, event_sources, target, attribution_window, priority]; our OptimizationGoalEvent (core/optimization-goal.json#/oneOf/1) has exactly those five in that order with const kind='event'. OptimizationGoal6 (line 236) = OptimizationGoal2 + the empty OptimizationGoal4 (the allOf/1 `not`), i.e. the same subject u"
+ },
+ "OptimizationGoal7": {
+  "stem": "OptimizationGoal",
+  "target": "adcp.types._schemas.core.optimization_goal.OptimizationGoalVendorMetric",
+  "verified": "declared in the ours dump",
+  "why": "Upstream budget_allocation.py:305 OptimizationGoal3 has kind=Literal['vendor_metric'] and fields [kind, vendor, metric_id, target, priority]; our OptimizationGoalVendorMetric (core/optimization-goal.json#/oneOf/2) has exactly those five with const kind='vendor_metric'. OptimizationGoal7 (line 344) = OptimizationGoal3 + empty OptimizationGoal4. Note for the orchestrator: our BudgetAllocationSellerO"
+ },
+ "PackageFormatSnapshot": {
+  "stem": "PackageFormatSnapshot",
+  "target": "adcp.types._schemas.core.package_format_snapshot.PackageFormatSnapshot",
+  "verified": "declared in the ours dump",
+  "why": "Both names denote core/package-format-snapshot.json#. Upstream's bare `PackageFormatSnapshot` is the Annotated union over PackageFormatSnapshot18..33 (package_format_snapshot.py:2778-2799) carrying the document's own title 'Package Format Snapshot' and root description; our PackageFormatSnapshot (line 47-72) is that same root, emitted as the union PARENT with _BRANCH_DISCRIMINATOR='format_kind' an"
+ },
+ "PackageFormatSnapshot17": {
+  "stem": "PackageFormatSnapshot",
+  "target": "adcp.types._schemas.core.package_format_snapshot.PackageFormatSnapshot",
+  "verified": "declared in the ours dump",
+  "why": "Both names denote core/package-format-snapshot.json#. Upstream's bare `PackageFormatSnapshot` is the Annotated union over PackageFormatSnapshot18..33 (package_format_snapshot.py:2778-2799) carrying the document's own title 'Package Format Snapshot' and root description; our PackageFormatSnapshot (line 47-72) is that same root, emitted as the union PARENT with _BRANCH_DISCRIMINATOR='format_kind' an"
+ },
+ "Params": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.image.CanonicalFormatImage",
+  "verified": "declared in the ours dump",
+  "why": "NOT IN THE CLUSTER AS HANDED TO ME, ADDED: the TSV row (adcp.types.domains.formats.canonical.coordinated_placements, Params) is DOCUMENT-NO-WORD-NO-IDENTITY/unbound, but the clusterer dropped the bare word because the homonym at adcp.types.domains.compliance.comply_test_controller_request.Params is already BOUND. Body: coordinated_placements.py:1161 class Params(CanonicalFormatBase), slots default"
+ },
+ "Params10": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.native_in_feed.CanonicalFormatNativeInFeed",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:2508 class Params10, slots default asset_group_id='title', 19 fields incl. menu_placement, focus_behavior, title_max_chars, cta_max_chars, main_image_sizes, icon_size == CanonicalFormatNativeInFeed set-equal. Node: #/.../anyOf/1/oneOf/9/properties/params, format_kind const 'native_in_feed'. Discriminating field vs the image arm: icon_size+menu_placement present, width/hei"
+ },
+ "Params11": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.responsive_creative.CanonicalFormatResponsiveCreative",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:2712 class Params11, slots default asset_group_id='headlines', 29 fields {headlines_min/max, long_headlines_min/max, descriptions_min/max, images_landscape_*, images_square_*, images_vertical_*, videos_min/max, logo_min/max, logo_aspect_ratios, business_name_max_chars, asset_image_max_file_size_kb, supports_catalog_input, experimental, v1_translatable, slots, ...} == Cano"
+ },
+ "Params12": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.agent_placement.CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:2885 class Params12, slots default asset_group_id='offering_ref', 10 fields {experimental,v1_translatable,slots,output_modality,max_mention_length_chars,max_mention_duration_ms,supports_offering_reference,supports_landing_page_url,tone_constraints,disclosure_required} == CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement EXACTLY EQUAL. Node: #/.../anyOf/1/oneOf/11/p"
+ },
+ "Params13": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.CanonicalFormatSellerRenderedStatefulDisplay",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:3020 class Params13, slots default asset_group_id='state_canvases', 21 fields incl. states, initial_state_id, transitions, reveal, user_controls, supply_mode=SupplyMode.components, composition_model='deterministic', since_version='3.2' == CanonicalFormatSellerRenderedStatefulDisplay set-equal. Node: #/.../anyOf/1/oneOf/12/properties/params, format_kind const 'seller_rende"
+ },
+ "Params2": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.html5.CanonicalFormatHTML5Banner",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:1358 class Params2(CanonicalFormatBase), slots default asset_group_id='html5_bundle', 20 fields incl. max_initial_load_kb, max_polite_load_kb, host_initiated_subload, mraid_required, mraid_version, clicktag_macro, backup_image_required. Field set is set-equal to CanonicalFormatHTML5Banner (ast diff: up-only empty, ours-only only the _adcp_rules ClassVar). Node: coordinate"
+ },
+ "Params3": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.display_tag.CanonicalFormatDisplayTag",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:1556 class Params3, slots default asset_group_id='tag_url', 16 fields incl. supported_tag_types, supported_delivery_types, max_redirect_depth, max_response_time_ms. Set-equal to CanonicalFormatDisplayTag (only _adcp_rules extra on ours). Node: #/properties/components/items/anyOf/1/oneOf/2/properties/params, format_kind const 'display_tag', title 'Canonical Format: Display"
+ },
+ "Params4": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.image_carousel.CanonicalFormatImageCarousel",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:1728 class Params4, slots default asset_group_id='cards', 14 fields {v1_translatable,slots,card_aspect_ratio,min_cards,max_cards,allowed_card_media_asset_types,allowed_card_asset_types,card_image_max_file_size_kb,card_video_max_file_size_kb,card_video_max_duration_ms,primary_text_max_chars,card_headline_max_chars,card_description_max_chars,ssl_required} == CanonicalFormat"
+ },
+ "Params5": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.video_hosted.CanonicalFormatHostedVideo",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:1865 class Params5, slots default asset_group_id='video_main', 27 fields incl. video_codecs, containers, frame_rates, captions, companion_banner_widths/heights. Set-equal to CanonicalFormatHostedVideo (ours adds only the __adcp_approximations__ ClassVar). Node: #/.../anyOf/1/oneOf/4/properties/params, format_kind const 'video_hosted', title 'Canonical Format: Hosted Video"
+ },
+ "Params6": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.video_vast.CanonicalFormatVASTVideo",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:2022 class Params6, slots default asset_group_id='vast_tag', 23 fields incl. vast_versions, vast_version, vpaid_enabled, vpaid_version, simid_supported, max_wrapper_depth. Set-equal to CanonicalFormatVASTVideo. Node: #/.../anyOf/1/oneOf/5/properties/params, format_kind const 'video_vast'. NOTE this is video_vast, not audio_vast: the 13-arm oneOf states no audio_vast arm e"
+ },
+ "Params7": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.audio_hosted.CanonicalFormatHostedAudio",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:2232 class Params7, slots default asset_group_id='audio_main', 18 fields incl. audio_sample_rates, audio_channels, loudness_lufs, loudness_tolerance_db, true_peak_dbfs, companion_image_* == CanonicalFormatHostedAudio EXACTLY EQUAL (no diff). Node: #/.../anyOf/1/oneOf/6/properties/params, format_kind const 'audio_hosted'."
+ },
+ "Params8": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.audio_daast.CanonicalFormatDAASTAudio",
+  "verified": "declared in the ours dump",
+  "why": "ORDINAL ORDER IS NOT FILE ORDER HERE, matched by body: Params8 is declared LAST in upstream's module (coordinated_placements.py:3209, after Params13), slots default asset_group_id='daast_tag', 9 fields {slots,daast_version,daast_versions,duration_ms_range,duration_ms_exact,linear_required,max_wrapper_depth,ssl_required,companion_image_required} == CanonicalFormatDAASTAudio set-equal. Node: #/.../a"
+ },
+ "Params9": {
+  "stem": "Params",
+  "target": "adcp.types._schemas.formats.canonical.sponsored_placement.CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:2373 class Params9, slots default asset_group_id='source_catalog', 12 fields {experimental,v1_translatable,slots,supported_catalog_types,min_items,max_items,fanout_mode,required_catalog_fields,supported_id_types,hero_asset_supported,item_production_model,ctv_ad_experience} == CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven set-equal. The word 'catalog' is not in"
+ },
+ "Payload12": {
+  "stem": "Payload",
+  "target": "adcp.types._schemas.core.registry_event.AuthorizationPayload",
+  "verified": "declared in the ours dump",
+  "why": "Three of the four names are one subject and the fourth is a different document. Payload12 (registry_event.py:776) is the registry authorization payload; its 29 fields in order are id, agent_url, agent_url_canonical, publisher_domain, authorization_type, authorized_for, property_ids, property_tags, properties, publisher_properties, property_rid, property_id_slug, placement_ids, placement_tags, coll"
+ },
+ "Payload13": {
+  "stem": "Payload",
+  "target": "adcp.types._schemas.core.registry_event.AuthorizationPayload",
+  "verified": "declared in the ours dump",
+  "why": "Three of the four names are one subject and the fourth is a different document. Payload12 (registry_event.py:776) is the registry authorization payload; its 29 fields in order are id, agent_url, agent_url_canonical, publisher_domain, authorization_type, authorized_for, property_ids, property_tags, properties, publisher_properties, property_rid, property_id_slug, placement_ids, placement_tags, coll"
+ },
+ "Payload14": {
+  "stem": "Payload",
+  "target": "adcp.types._schemas.core.registry_event.AuthorizationPayload",
+  "verified": "declared in the ours dump",
+  "why": "Three of the four names are one subject and the fourth is a different document. Payload12 (registry_event.py:776) is the registry authorization payload; its 29 fields in order are id, agent_url, agent_url_canonical, publisher_domain, authorization_type, authorized_for, property_ids, property_tags, properties, publisher_properties, property_rid, property_id_slug, placement_ids, placement_tags, coll"
+ },
+ "Payload25": {
+  "stem": "Payload",
+  "target": "adcp.types._schemas.core.registry_event.AuthorizationPayload",
+  "verified": "declared in the ours dump",
+  "why": "Three of the four names are one subject and the fourth is a different document. Payload12 (registry_event.py:776) is the registry authorization payload; its 29 fields in order are id, agent_url, agent_url_canonical, publisher_domain, authorization_type, authorized_for, property_ids, property_tags, properties, publisher_properties, property_rid, property_id_slug, placement_ids, placement_tags, coll"
+ },
+ "PostalArea1": {
+  "stem": "PostalArea",
+  "target": "adcp.types._schemas.core.postal_area.PostalAreaCountrySystemValues",
+  "verified": "declared in the ours dump",
+  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou"
+ },
+ "PostalArea110": {
+  "stem": "PostalArea",
+  "target": "adcp.types._schemas.core.postal_area.PostalAreaCountrySystemValues",
+  "verified": "declared in the ours dump",
+  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou"
+ },
+ "PostalArea121": {
+  "stem": "PostalArea",
+  "target": "adcp.types._schemas.core.postal_area.PostalAreaCountrySystemValues",
+  "verified": "declared in the ours dump",
+  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou"
+ },
+ "PostalCountrySystem": {
+  "stem": "PostalCountrySystem",
+  "target": "adcp.types._schemas.core.postal_country_system.PostalCountrySystem",
+  "verified": "declared in the ours dump",
+  "why": "Upstream postal_country_system.py:252 PostalCountrySystem = Annotated[PostalCountrySystem1|...|PostalCountrySystem10, Field(title='Postal Country System', description='Valid country-local postal system pairing...')] -- the union over all ten arms. core/postal-country-system.json has exactly 10 anyOf arms, and our union PARENT at pointer '#' is that node: class PostalCountrySystem(BranchDispatchMix"
+ },
+ "PostalCountrySystem10": {
+  "stem": "PostalCountrySystem",
+  "target": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemCountrySystem",
+  "verified": "declared in the ours dump",
+  "why": "Arm 10 of 10. The nine siblings are already BOUND in the TSV in arm order (PostalCountrySystem1->PostalCountrySystemUS #/anyOf/0 ... PostalCountrySystem9->PostalCountrySystemZAPostalCode #/anyOf/8), leaving #/anyOf/9, and our only unclaimed branch there is PostalCountrySystemCountrySystem (postal_country_system.py:135, pointer '#/anyOf/9'). Bodies agree on the arm's defining negative: upstream pos"
+ },
+ "ProductRefinementRequests1": {
+  "stem": "ProductRefinementRequests",
+  "target": "adcp.types._schemas.media_buy.product_refinement.ProductRefinementRequestsItem",
+  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/product-refinement.json#/items now carries adcp.types._schemas.media_buy.product_refinement.ProductRefinementRequestsItem"
+ },
+ "ProductRefinementRequests2": {
+  "stem": "ProductRefinementRequests",
+  "target": "adcp.types._schemas.media_buy.get_products_request.ObjScopeAsk",
+  "verified": "declared in the ours dump",
+  "why": "Field set {scope: Literal['request'] (pinned const), ask: required str minLength1} - upstream product_refinement.py:14-21; the two-field arm with no id field. Ours: ObjScopeAsk, scope Annotated[Literal['request'], PinnedDefault], ask: StrMinLen1 required. Wrinkle worth recording: its __adcp_schema__ is media-buy/get-products-request.json#/properties/refine/items/oneOf/0, not product-refinement.jso"
+ },
+ "ProductRefinementRequests3": {
+  "stem": "ProductRefinementRequests",
+  "target": "adcp.types._schemas.media_buy.get_products_request.ObjScopeProductIdActionAsk",
+  "verified": "declared in the ours dump",
+  "why": "Field set {scope: Literal['product'], product_id: required, action: optional enum include|omit|more_like_this default 'include', ask: optional} - upstream product_refinement.py:30-46 with Action = {include, omit, more_like_this}. Ours: ObjScopeProductIdActionAsk at get-products-request.json#/properties/refine/items/oneOf/1, scope pinned 'product', product_id: StrMinLen1, action: RefineItemProductA"
+ },
+ "ProductRefinementRequests4": {
+  "stem": "ProductRefinementRequests",
+  "target": "adcp.types._schemas.media_buy.get_products_request.ObjScopeProposalIdActionAsk",
+  "verified": "declared in the ours dump",
+  "why": "Field set {scope: Literal['proposal'], proposal_id: required, action: optional enum include|omit|FINALIZE default 'include', ask: optional} - upstream product_refinement.py:55-73 with Action11 = {include, omit, finalize}. Ours: ObjScopeProposalIdActionAsk at get-products-request.json#/properties/refine/items/oneOf/2, scope pinned 'proposal', proposal_id required, action: RefineItemProposalAction. "
+ },
+ "Proposal2": {
+  "stem": "Proposal",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "verified": "declared in the ours dump",
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+ },
+ "Proposal3": {
+  "stem": "Proposal",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "verified": "declared in the ours dump",
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+ },
+ "Proposal4": {
+  "stem": "Proposal",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "verified": "declared in the ours dump",
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+ },
+ "Proposal5": {
+  "stem": "Proposal",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "verified": "declared in the ours dump",
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+ },
+ "Proposal6": {
+  "stem": "Proposal",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "verified": "declared in the ours dump",
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+ },
+ "ProposalRefinement3": {
+  "stem": "ProposalRefinement",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "verified": "declared in the ours dump",
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+ },
+ "ProposalRefinement4": {
+  "stem": "ProposalRefinement",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "verified": "declared in the ours dump",
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+ },
+ "ProposalRefinement5": {
+  "stem": "ProposalRefinement",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "verified": "declared in the ours dump",
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+ },
+ "ProposalRefinement6": {
+  "stem": "ProposalRefinement",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "verified": "declared in the ours dump",
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+ },
+ "ProposalRefinement7": {
+  "stem": "ProposalRefinement",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "verified": "declared in the ours dump",
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+ },
+ "ProposalRefinement8": {
+  "stem": "ProposalRefinement",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "verified": "declared in the ours dump",
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+ },
+ "PublishedPostAsset1": {
+  "stem": "PublishedPostAsset",
+  "target": "adcp.types._schemas.core.assets.asset_union.AssetVariantPublishedPost",
+  "verified": "declared in the ours dump",
+  "why": "Upstream splits one anyOf into two classes; we keep one class and lower the anyOf to a rule. core/assets/asset-union.json#/oneOf/16 states, inline, `anyOf: [{required: ['post_url']}, {required: ['platform_post_id']}]` with required: ['asset_type'] and the same anyOf is stated at core/assets/published-post-asset.json#. Read the bodies: upstream PublishedPostAsset1 (asset_union.py:2036) makes post_u"
+ },
+ "PublishedPostAsset2": {
+  "stem": "PublishedPostAsset",
+  "target": "adcp.types._schemas.core.assets.asset_union.AssetVariantPublishedPost",
+  "verified": "declared in the ours dump",
+  "why": "Upstream splits one anyOf into two classes; we keep one class and lower the anyOf to a rule. core/assets/asset-union.json#/oneOf/16 states, inline, `anyOf: [{required: ['post_url']}, {required: ['platform_post_id']}]` with required: ['asset_type'] and the same anyOf is stated at core/assets/published-post-asset.json#. Read the bodies: upstream PublishedPostAsset1 (asset_union.py:2036) makes post_u"
+ },
+ "PublisherProperty1": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty2": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty3": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty4": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty5": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty6": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty7": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty81": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty82": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty83": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty84": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty85": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty86": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "PublisherProperty87": {
+  "stem": "PublisherProperty",
+  "target": "adcp.types._schemas.core.publisher_property_selector.PublisherPropertySelector",
+  "verified": "declared in the ours dump",
+  "why": "All 14 are upstream's per-site re-inlining of ONE subject: core/publisher-property-selector.json# (3-arm oneOf, discriminator selection_type), inlined by the dereferenced bundle at core/canonical-product.json#/properties/publisher_properties/items/allOf/0 and core/product.json same pointer. Field sets, read from /tmp/up961/src/adcp/types/domains/core/canonical_product.py:54-164 and product.py:73-2"
+ },
+ "RecordedCalls": {
+  "stem": "RecordedCalls",
+  "target": "adcp.types._schemas.compliance.comply_test_controller_response.RecordedCallsItem",
+  "verified": "declared in the ours dump",
+  "why": "Upstream `RecordedCalls = Annotated[RecordedCalls1 | RecordedCalls2, Field(discriminator='attestation_mode')]` (comply_test_controller_response.py:313) is the union; we emit it as the parent RecordedCallsItem(BranchDispatchMixin, AdCPBaseModel) at __adcp_schema__ pointer 'compliance/comply-test-controller-response.json#/oneOf/6/properties/recorded_calls/items' with _BRANCH_DISCRIMINATOR = 'attesta"
+ },
+ "RecordedCalls1": {
+  "stem": "RecordedCalls",
+  "target": "adcp.types._schemas.compliance.comply_test_controller_response.RecordedCallsItem",
+  "verified": "declared in the ours dump",
+  "why": "Upstream `RecordedCalls = Annotated[RecordedCalls1 | RecordedCalls2, Field(discriminator='attestation_mode')]` (comply_test_controller_response.py:313) is the union; we emit it as the parent RecordedCallsItem(BranchDispatchMixin, AdCPBaseModel) at __adcp_schema__ pointer 'compliance/comply-test-controller-response.json#/oneOf/6/properties/recorded_calls/items' with _BRANCH_DISCRIMINATOR = 'attesta"
+ },
+ "RecordedCalls2": {
+  "stem": "RecordedCalls",
+  "target": "adcp.types._schemas.compliance.comply_test_controller_response.RecordedCallsItem",
+  "verified": "declared in the ours dump",
+  "why": "Upstream `RecordedCalls = Annotated[RecordedCalls1 | RecordedCalls2, Field(discriminator='attestation_mode')]` (comply_test_controller_response.py:313) is the union; we emit it as the parent RecordedCallsItem(BranchDispatchMixin, AdCPBaseModel) at __adcp_schema__ pointer 'compliance/comply-test-controller-response.json#/oneOf/6/properties/recorded_calls/items' with _BRANCH_DISCRIMINATOR = 'attesta"
+ },
+ "Results1": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.decline_proposals_response.ResultsItemDeclined",
+  "verified": "declared in the ours dump",
+  "why": "Field set {proposal_id: minLength1, outcome: Literal['declined'], reason: optional} with the pinned const outcome='declined' (upstream decline_proposals_response.py:26-39). Results4 (line 63) is `class Results4(Results1)` re-pinning the same const for the second anyOf arm - same node, duplicated because upstream re-renders results per response arm. Ours: ResultsItemDeclined at media-buy/decline-pr"
+ },
+ "Results10": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemPartial",
+  "verified": "declared in the ours dump",
+  "why": "Pinned const outcome='partial' (upstream lines 275-281, 475-481); both make reason_code and reason REQUIRED while keeping proposals required - the pair that separates partial from revised. Ours: ResultsItemPartial at #/properties/results/items/oneOf/1 with outcome Literal[Outcome.PARTIAL], proposals required, reason: StrMinLen1, reason_code: ProposalRefinementReason (both non-optional), ForbiddenG"
+ },
+ "Results11": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemFinalized",
+  "verified": "declared in the ours dump",
+  "why": "Pinned const outcome='finalized' (upstream lines 321-327, 521-527); the only branch where singular `proposal` is REQUIRED (typed Proposal3 / Proposal6, both proposal_status='committed' renderings) and `proposals` is optional. Ours: ResultsItemFinalized at #/properties/results/items/oneOf/2 with outcome Literal[Outcome.FINALIZED] and proposal: ResultsItemFinalizedProposal (proposal_status pinned 'c"
+ },
+ "Results12": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.RefineProposalsResponseResultsItemUnable",
+  "verified": "declared in the ours dump",
+  "why": "Pinned const outcome='unable' (upstream line 375-381); Results18 (line 575) is `class Results18(Results12)` re-pinning the same const. Both require reason_code and reason and leave proposal/proposals optional. Ours: RefineProposalsResponseResultsItemUnable at #/properties/results/items/oneOf/3, outcome Literal[Outcome.UNABLE], reason + reason_code required, ForbiddenGroups((('proposal',),('proposa"
+ },
+ "Results14": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItem",
+  "verified": "declared in the ours dump",
+  "why": "Both are Annotated unions, not classes: refine_proposals_response.py:422 `Results8 = Annotated[Results9|Results10|Results11|Results12, discriminator='outcome']` (used by RefineProposalsResponse1.results) and :579 `Results14 = Annotated[Results15|Results16|Results17|Results18, ...]` (used by RefineProposalsResponse2.results) - the same four branches rendered twice. Ours emits one base at media-buy/"
+ },
+ "Results15": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevised",
+  "verified": "declared in the ours dump",
+  "why": "Pinned const outcome='revised' in both (upstream lines 228-234 and 428-434); identical field sets {source_proposal_id, outcome, proposal, proposals (required, min_length 1), reason_code opt, reason opt, unsatisfied_constraints, unsatisfied_product_changes, suggestions, targeting_resolution}; they differ only in the proposals item class (Proposal vs Proposal4), which is upstream's per-arm duplicate"
+ },
+ "Results16": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemPartial",
+  "verified": "declared in the ours dump",
+  "why": "Pinned const outcome='partial' (upstream lines 275-281, 475-481); both make reason_code and reason REQUIRED while keeping proposals required - the pair that separates partial from revised. Ours: ResultsItemPartial at #/properties/results/items/oneOf/1 with outcome Literal[Outcome.PARTIAL], proposals required, reason: StrMinLen1, reason_code: ProposalRefinementReason (both non-optional), ForbiddenG"
+ },
+ "Results17": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemFinalized",
+  "verified": "declared in the ours dump",
+  "why": "Pinned const outcome='finalized' (upstream lines 321-327, 521-527); the only branch where singular `proposal` is REQUIRED (typed Proposal3 / Proposal6, both proposal_status='committed' renderings) and `proposals` is optional. Ours: ResultsItemFinalized at #/properties/results/items/oneOf/2 with outcome Literal[Outcome.FINALIZED] and proposal: ResultsItemFinalizedProposal (proposal_status pinned 'c"
+ },
+ "Results18": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.RefineProposalsResponseResultsItemUnable",
+  "verified": "declared in the ours dump",
+  "why": "Pinned const outcome='unable' (upstream line 375-381); Results18 (line 575) is `class Results18(Results12)` re-pinning the same const. Both require reason_code and reason and leave proposal/proposals optional. Ours: RefineProposalsResponseResultsItemUnable at #/properties/results/items/oneOf/3, outcome Literal[Outcome.UNABLE], reason + reason_code required, ForbiddenGroups((('proposal',),('proposa"
+ },
+ "Results2": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.decline_proposals_response.DeclineProposalsResponseResultsItemUnable",
+  "verified": "declared in the ours dump",
+  "why": "Field set {proposal_id, outcome: Literal['unable'], reason: REQUIRED str minLength1} (upstream lines 42-54); Results5 (line 67) is `class Results5(Results2)` re-pinning the same const. Document oneOf/1 required is ['outcome','reason']. Ours: DeclineProposalsResponseResultsItemUnable at #/properties/results/items/oneOf/1 with outcome Literal[Outcome.UNABLE] and reason non-optional - the required-re"
+ },
+ "Results3": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.decline_proposals_response.ResultsItem",
+  "verified": "declared in the ours dump",
+  "why": "Upstream decline_proposals_response.py:71 `Results3 = Annotated[Results4 | Results5, Field(discriminator='outcome')]` is the union over the decline results item, not a class. media-buy/decline-proposals-response.json#/properties/results/items states `discriminator:{propertyName:'outcome'}` + oneOf + shared properties {outcome, proposal_id, reason} with required ['proposal_id','outcome']; we emit t"
+ },
+ "Results4": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.decline_proposals_response.ResultsItemDeclined",
+  "verified": "declared in the ours dump",
+  "why": "Field set {proposal_id: minLength1, outcome: Literal['declined'], reason: optional} with the pinned const outcome='declined' (upstream decline_proposals_response.py:26-39). Results4 (line 63) is `class Results4(Results1)` re-pinning the same const for the second anyOf arm - same node, duplicated because upstream re-renders results per response arm. Ours: ResultsItemDeclined at media-buy/decline-pr"
+ },
+ "Results5": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.decline_proposals_response.DeclineProposalsResponseResultsItemUnable",
+  "verified": "declared in the ours dump",
+  "why": "Field set {proposal_id, outcome: Literal['unable'], reason: REQUIRED str minLength1} (upstream lines 42-54); Results5 (line 67) is `class Results5(Results2)` re-pinning the same const. Document oneOf/1 required is ['outcome','reason']. Ours: DeclineProposalsResponseResultsItemUnable at #/properties/results/items/oneOf/1 with outcome Literal[Outcome.UNABLE] and reason non-optional - the required-re"
+ },
+ "Results8": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItem",
+  "verified": "declared in the ours dump",
+  "why": "Both are Annotated unions, not classes: refine_proposals_response.py:422 `Results8 = Annotated[Results9|Results10|Results11|Results12, discriminator='outcome']` (used by RefineProposalsResponse1.results) and :579 `Results14 = Annotated[Results15|Results16|Results17|Results18, ...]` (used by RefineProposalsResponse2.results) - the same four branches rendered twice. Ours emits one base at media-buy/"
+ },
+ "Results9": {
+  "stem": "Results",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevised",
+  "verified": "declared in the ours dump",
+  "why": "Pinned const outcome='revised' in both (upstream lines 228-234 and 428-434); identical field sets {source_proposal_id, outcome, proposal, proposals (required, min_length 1), reason_code opt, reason opt, unsatisfied_constraints, unsatisfied_product_changes, suggestions, targeting_resolution}; they differ only in the proposals item class (Proposal vs Proposal4), which is upstream's per-arm duplicate"
+ },
+ "Style": {
+  "stem": "Style",
+  "target": "adcp.types._schemas.brand.FontFileStyle",
+  "verified": "declared in the ours dump",
+  "why": "Upstream brand_discovery.py:437 `class Style(StrEnum): normal|italic|oblique`, consumed at FontFile.style with description 'CSS font-style'. Ours: brand.json#/definitions/font_file/properties/style, enum {normal, italic, oblique}, description 'CSS font-style', emitted as FontFileStyle in src/adcp/types/_schemas/brand/__init__.py:384. The table's DOCUMENT-WE-DO-NOT-COMPILE verdict is an artifact of"
+ },
+ "Style1": {
+  "stem": "Style",
+  "target": "adcp.types._schemas.brand.IconographyStyle",
+  "verified": "declared in the ours dump",
+  "why": "Upstream brand_discovery.py:1302 `class Style1(StrEnum): outline|filled|duotone|flat|glyph|hand_drawn`, consumed at Iconography.style, description 'Icon rendering style'. Ours: brand.json#/definitions/iconography/properties/style with that exact six-value enum and that exact description, emitted as IconographyStyle (brand/__init__.py:861). Value set, not name, decides it: it is the only node in br"
+ },
+ "Style2": {
+  "stem": "Style",
+  "target": "adcp.types._schemas.brand.TextureStyle",
+  "verified": "declared in the ours dump",
+  "why": "Upstream brand_discovery.py:1363 `class Style2(StrEnum): none|subtle_grain|noise|paper|fabric|concrete`, consumed at Texture.style, description 'Texture style applied to creative assets'. Ours: brand.json#/definitions/composition_rules/properties/texture/properties/style with that exact six-value enum and description, emitted as TextureStyle (brand/__init__.py:942)."
+ },
+ "Subject10": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject11": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject12": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject13": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject15": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject16": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject19": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject2": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject20": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject21": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject22": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject23": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject25": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject26": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject3": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject31": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject32": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject33": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject35": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject36": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject4": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Subject8": {
+  "stem": "Subject",
+  "target": "adcp.types._schemas.core.attestation_subject.AttestationSubject",
+  "verified": "declared in the ours dump",
+  "why": "All 22 are upstream per-reference-site copies of ONE node, core/attestation-subject.json#, reached through core/attestation-reference.json#/properties/subject (schemas/cache/3.2/core/attestation-reference.json: /properties/subject/$ref -> attestation-subject.json). Our emission is the parent AttestationSubject (_BRANCH_DISCRIMINATOR='type', _branch_models=(AttestationBrandSubject, AttestationAgent"
+ },
+ "Transitions1": {
+  "stem": "Transitions",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemInViewTimer",
+  "verified": "declared in the ours dump",
+  "why": "Matched on the pinned discriminator, not the ordinal. coordinated_placements.py:543 Transitions1 pins trigger=Literal['in_view_timer'] and leaves delay_ms required (no default) while input/media_event/scroll_* default None; our TransitionsItemInViewTimer (seller_rendered_stateful_display.py:263, pointer #/properties/transitions/items/oneOf/1) pins trigger=Literal[Trigger.IN_VIEW_TIMER] with requir"
+ },
+ "Transitions2": {
+  "stem": "Transitions",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemScrollThresholdScroll",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:644 Transitions2 pins trigger='scroll_threshold' AND input='scroll', makes scroll_threshold_percent and scroll_reference required, defaults delay_ms/media_event/scroll_start_percent/scroll_end_percent to None. Our TransitionsItemScrollThresholdScroll (pointer #/properties/transitions/items/oneOf/2) pins the same two literals, requires the same two fields, and carries Forb"
+ },
+ "Transitions3": {
+  "stem": "Transitions",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemScrollProgressScrollScrollLinked",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:749 Transitions3 is the only branch pinning three values: trigger='scroll_progress', input='scroll', transition_mode='scroll_linked'; scroll_reference, scroll_start_percent, scroll_end_percent required. Our TransitionsItemScrollProgressScrollScrollLinked (pointer #/properties/transitions/items/oneOf/3) pins Trigger.SCROLL_PROGRESS, Input.SCROLL, TransitionsItemTransitionM"
+ },
+ "Transitions4": {
+  "stem": "Transitions",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemUserAction",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:847 Transitions4 pins trigger='user_action' and leaves input REQUIRED and unpinned (the only branch where input is required but not fixed to 'scroll'); all scroll_* and media_event default None. Our TransitionsItemUserAction (pointer #/properties/transitions/items/oneOf/4) pins Trigger.USER_ACTION with `input: Input` required and ForbiddenGroups over delay_ms/media_event/"
+ },
+ "Transitions5": {
+  "stem": "Transitions",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemMediaEvent",
+  "verified": "declared in the ours dump",
+  "why": "coordinated_placements.py:948 Transitions5 pins trigger='media_event' and makes media_event required (input defaults None). Our TransitionsItemMediaEvent (pointer #/properties/transitions/items/oneOf/5) pins Trigger.MEDIA_EVENT with `media_event: MediaEvent` required and ForbiddenGroups over input/delay_ms/scroll_*/direction. TSV corroboration: upstream Transitions11 already BOUND to this class."
+ },
+ "VerifyAgent": {
+  "stem": "VerifyAgent",
+  "target": "adcp.types._schemas.core.provenance.VerifyAgent",
+  "verified": "declared in the ours dump",
+  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us"
+ },
+ "VerifyAgent1": {
+  "stem": "VerifyAgent",
+  "target": "adcp.types._schemas.core.provenance.VerifyAgent",
+  "verified": "declared in the ours dump",
+  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us"
+ },
+ "VerifyAgent10": {
+  "stem": "VerifyAgent",
+  "target": "adcp.types._schemas.core.provenance.VerifyAgent",
+  "verified": "declared in the ours dump",
+  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us"
+ }
+}

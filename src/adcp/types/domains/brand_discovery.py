@@ -35,6 +35,12 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
+from adcp.types.brand import BrandDiscovery as BrandDiscovery
+from adcp.types.brand import BrandDiscovery as BrandDiscovery1
+from adcp.types.brand import BrandDiscovery as BrandDiscovery2
+from adcp.types.brand import BrandDiscovery as BrandDiscovery3
+from adcp.types.brand import BrandDiscovery as BrandDiscovery4
+from adcp.types.brand import BrandDiscovery as BrandDiscovery5
 from adcp.types.brand import BrandDiscoveryAssetLibrary as AssetLibrary
 from adcp.types.brand import BrandDiscoveryAssetLibraryColorGuide as ColorGuide
 from adcp.types.brand import BrandDiscoveryBorderRadius as BorderRadius
@@ -42,6 +48,10 @@ from adcp.types.brand import BrandDiscoveryBrand as BrandIdentity
 from adcp.types.brand import BrandDiscoveryBrandAvatar as Avatar
 from adcp.types.brand import BrandDiscoveryBrandShapes as BrandShapes
 from adcp.types.brand import BrandDiscoveryBrandVoiceSynthesis as VoiceSynthesis
+from adcp.types.brand import BrandDiscoveryColorRef as ColorRef
+from adcp.types.brand import BrandDiscoveryColorRef as ColorRef1
+from adcp.types.brand import BrandDiscoveryColorRef as ColorRef2
+from adcp.types.brand import BrandDiscoveryColorRef as ColorRef3
 from adcp.types.brand import BrandDiscoveryColorRefKind as Kind
 from adcp.types.brand import BrandDiscoveryColorRefSurface as Surface
 from adcp.types.brand import BrandDiscoveryColors as Colors
@@ -51,7 +61,11 @@ from adcp.types.brand import BrandDiscoveryCompositionRulesBackgrounds as Backgr
 from adcp.types.brand import BrandDiscoveryCompositionRulesOverlays as Overlays
 from adcp.types.brand import BrandDiscoveryCompositionRulesOverlaysGradientStyle as GradientStyle
 from adcp.types.brand import BrandDiscoveryCompositionRulesTexture as Texture
+from adcp.types.brand import BrandDiscoveryCompositionRulesTextureStyle as Style2
 from adcp.types.brand import BrandDiscoveryElevation as Elevation
+from adcp.types.brand import BrandDiscoveryFontFileStyle as Style
+from adcp.types.brand import BrandDiscoveryFontRole as FontRole
+from adcp.types.brand import BrandDiscoveryFontRole as FontRole1
 from adcp.types.brand import BrandDiscoveryGraphicElement as GraphicElement
 from adcp.types.brand import BrandDiscoveryGraphicStyle as GraphicStyle
 from adcp.types.brand import BrandDiscoveryGraphicStyleStrokeStyle as StrokeStyle
@@ -60,6 +74,7 @@ from adcp.types.brand import BrandDiscoveryGuidelineSeverity as GuidelineSeverit
 from adcp.types.brand import BrandDiscoveryHouseArchitecture as Architecture
 from adcp.types.brand import BrandDiscoveryIconography as Iconography
 from adcp.types.brand import BrandDiscoveryIconographyCornerStyle as CornerStyle
+from adcp.types.brand import BrandDiscoveryIconographyStyle as Style1
 from adcp.types.brand import BrandDiscoveryIdentityRelyingPartyScope as Scope
 from adcp.types.brand import BrandDiscoveryKellerType as KellerType
 from adcp.types.brand import BrandDiscoveryLogoBackground as Background
@@ -98,7 +113,13 @@ from adcp.types.brand import BrandDiscoveryVisualGuidelinesTypeScale as TypeScal
 from adcp.types.brand import BrandId as BrandId
 from adcp.types.brand import ColorValue as ColorValue
 from adcp.types.brand import HexColor as HexColor
+from adcp.types.brand import LocalizedScalar as LocalizedScalar
+from adcp.types.brand import LocalizedScalar as LocalizedScalar1
+from adcp.types.brand import LocalizedStringList as LocalizedStringList
+from adcp.types.brand import LocalizedStringList as LocalizedStringList1
 from adcp.types.brand import LogoId as LogoId
+from adcp.types.constraints import BrandDiscoveryColorValue as ColorValue1
+from adcp.types.constraints import BrandDiscoveryColorValue as ColorValue2
 from adcp.types.core import BrandReference as BrandRef
 from adcp.types.core import ProvenanceAiTool as AiTool
 from adcp.types.core import ProvenanceC2pa as C2pa
@@ -107,6 +128,8 @@ from adcp.types.core import ProvenanceDeclaredByRole as Role
 from adcp.types.core import ProvenanceHumanOversight as HumanOversight
 from adcp.types.core import ProvenanceVerificationItem as VerificationItem
 from adcp.types.core import ProvenanceVerificationItemResult as Result
+from adcp.types.core import ProvenanceWatermarksItemVerifyAgent as VerifyAgent
+from adcp.types.core import ProvenanceWatermarksItemVerifyAgent as VerifyAgent1
 from adcp.types.enums import AssetContentType as AssetContentType
 from adcp.types.enums import BrandAgentType as BrandAgentType
 from adcp.types.enums import C2PAWatermarkAction as C2paWatermarkAction
@@ -136,6 +159,12 @@ __all__ = [
     "Backgrounds",
     "BorderRadius",
     "BrandAgentType",
+    "BrandDiscovery",
+    "BrandDiscovery1",
+    "BrandDiscovery2",
+    "BrandDiscovery3",
+    "BrandDiscovery4",
+    "BrandDiscovery5",
     "BrandId",
     "BrandIdentity",
     "BrandRef",
@@ -143,8 +172,14 @@ __all__ = [
     "C2pa",
     "C2paWatermarkAction",
     "ColorGuide",
+    "ColorRef",
+    "ColorRef1",
+    "ColorRef2",
+    "ColorRef3",
     "ColorTemperature",
     "ColorValue",
+    "ColorValue1",
+    "ColorValue2",
     "Colors",
     "Colorway",
     "CompositionRules",
@@ -158,6 +193,8 @@ __all__ = [
     "Elevation",
     "EmbeddedProvenanceMethod",
     "FeedFormat",
+    "FontRole",
+    "FontRole1",
     "Framing",
     "GradientStyle",
     "GraphicElement",
@@ -169,6 +206,10 @@ __all__ = [
     "KellerType",
     "Kind",
     "LicenseType",
+    "LocalizedScalar",
+    "LocalizedScalar1",
+    "LocalizedStringList",
+    "LocalizedStringList1",
     "LockupType",
     "LogoId",
     "LogoPlacement",
@@ -196,6 +237,9 @@ __all__ = [
     "Status",
     "Store",
     "StrokeStyle",
+    "Style",
+    "Style1",
+    "Style2",
     "StyleType",
     "Subject",
     "Surface",
@@ -209,6 +253,8 @@ __all__ = [
     "TypeScaleEntry",
     "UpdateFrequency",
     "VerificationItem",
+    "VerifyAgent",
+    "VerifyAgent1",
     "VoiceSynthesis",
     "WatermarkMediaType",
 ]
@@ -221,17 +267,7 @@ __all__ = [
 #: caller asked for.
 __adcp_refused__ = {
     "Brand1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandDiscovery1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandDiscovery2": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandDiscovery3": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandDiscovery4": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "BrandDiscovery5": "DOCUMENT-WE-DO-NOT-COMPILE",
     "BrandIdModel": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "ColorRef1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "ColorRef2": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "ColorRef3": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "ColorValue1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "ColorValue2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "ColorValue2Item": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Colors1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Contact1": "DOCUMENT-WE-DO-NOT-COMPILE",
@@ -243,11 +279,7 @@ __adcp_refused__ = {
     "Fallback": "DOCUMENT-WE-DO-NOT-COMPILE",
     "FocalPointItem": "DOCUMENT-WE-DO-NOT-COMPILE",
     "FontFile": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "FontRole": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "FontRole1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "LocaleTag": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "LocalizedScalar1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "LocalizedStringList1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "NiceClass": "DOCUMENT-WE-DO-NOT-COMPILE",
     "OpentypeFeature": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Orientation1": "DOCUMENT-WE-DO-NOT-COMPILE",
@@ -256,16 +288,12 @@ __adcp_refused__ = {
     "RedirectReason": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Scope1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Separator": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Style": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Style1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "Style2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Tagline": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Type1": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Type2": "DOCUMENT-WE-DO-NOT-COMPILE",
     "TypesAllowedEnum": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Usage": "DOCUMENT-WE-DO-NOT-COMPILE",
     "Usage1": "DOCUMENT-WE-DO-NOT-COMPILE",
-    "VerifyAgent": "DOCUMENT-WE-DO-NOT-COMPILE",
     "WeightRangeItem": "DOCUMENT-WE-DO-NOT-COMPILE",
 }
 

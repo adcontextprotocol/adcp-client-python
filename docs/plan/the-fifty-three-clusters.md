@@ -22,8 +22,25 @@ upstream name instead, and you split the row before you write a binding.
 ## Bucket counts
 
 The agents returned 88 clusters. Only 32 cluster bodies reached this write-up; the remaining
-56 were truncated in transit. The clusters column is the figure the agents returned. The two
-rightmost columns count only what arrived, so treat them as a floor, not a total.
+56 were truncated in transit by a `JSON.stringify(rows).slice(0, 60000)` in the synthesiser.
+
+**THAT IS NO LONGER A LIMITATION, AND THE TWO RIGHTMOST COLUMNS ARE NO LONGER THE FLOOR.**
+All 88 decisions are in the repository, verbatim, at
+`survey/cluster-decisions-wf_3758eba6-cb1.jsonl` (151,069 bytes, md5
+`387850074c778ed9d0c02ace00ef8313`, committed at `310492cb8` because it was the only
+surviving copy and it lived under a session-scoped directory). **Read that file, not this
+table, for any count.** `survey/apply_cluster_decisions.py` parses it, applies it by bucket
+and writes `survey/cluster-decisions-applied.json`; measured over all 88 rather than the 32:
+
+| Bucket | Clusters | Upstream names | What the apply did |
+|---|---|---|---|
+| `MAP_ONE_TO_MANY` | 47 | — | 75 rows applied over both MAP buckets, 334 names bound |
+| `MAP_IT` | 34 | — | 6 rows carry an EMPTY target and name a target PER NAME, so they are reported for splitting rather than given a plurality |
+| `EMITTER_DEFECT` | 4 | 48 | all four **SUBJECT-GONE-COUNT-STALE**: the parent exists now, so 3 became MAP IT and 1 needs splitting. No emission work |
+| `CLOSED_NO_SUBJECT` | 3 | 8 | `Issuer` **DOES NOT REPRODUCE** and re-opens; the other two REPRODUCE |
+
+The table below is kept as the write-up of the 32 bodies that arrived, which carry the
+evidence prose in full. It is not the population.
 
 | Bucket | Clusters returned | Cluster bodies received | Upstream names in received bodies |
 |---|---|---|---|
@@ -189,3 +206,38 @@ No row is `CONTESTED`. Two cosmetic drifts turned up and neither changes a bindi
 `EnvelopeField` row cites `requote_required.py:25` and the field sits at line 24, and the
 `LegacyFallback` row cites `codegen/bundle.py:41`, which is the repository-root `codegen/`
 package rather than `src/adcp/codegen/`.
+
+## The 13 collapse groups are 5, and the unnamed siblings are owed nothing
+
+**RECORDED HERE SO THE 13 IS NOT HANDED OUT AGAIN**, because it was handed out under the
+wrong headline twice. `tests/test_two_words_two_subjects.py` reports 13 word groups that
+"collapse two subjects into one class". Measured with `survey/collapse.py`, which states its
+own population and sorts the collapses by FIELD SET rather than by count:
+
+| module | words resolve | identical (design) | nested | **DISJOINT (the defect)** |
+|---|---|---|---|---|
+| `adcp.types` | 820 of upstream's 853 | 24 | 8 | **4** |
+| `adcp.types.capabilities` | 55 of 58 | 0 | 0 | **1** |
+| `adcp.types.aliases` | 308 of 405 | 10 | 1 | 0 |
+| `adcp.types.buyer` | 39 of 46 | 0 | 0 | 0 |
+| `adcp.types.seller` | 41 of 44 | 0 | 0 | 0 |
+
+**So 5 disjoint collapses, not 13.** The other 32 rows are the N:1 relation the project is
+built on -- upstream emits a class per POSITION and this tree one per SUBJECT -- and calling
+them defects would condemn it. The 5 are `Creative` (4% shared), `CreditLimit` (50%),
+`PreviewCreativeRequest` (50%), `ObjUrlMessageExpiresAt` (60%) and capabilities' `Features`
+against `SignalsFeatures` (10 fields against 1).
+
+**AND THE UNNAMED-SIBLING HALF IS NOT A RENAME.** The gate's other complaint is that a
+sibling subject at the same document is named by no word of the module. Measured over eight
+of the siblings it names -- `Adcp`, `Filters`, `Scope`, `Governance`, `Oauth`, `C2pa`,
+`RendersItemParametersFromFormatId`, `CapabilityChanges` -- **upstream publishes a word for
+none of the eight**, and six of the eight are already reachable at the flat `adcp.types`.
+`_adapter` and `aliases` exist to serve upstream's spellings, so they cannot owe a word for a
+subject upstream never published; asking them to name `Filters` asks them to mint a name no
+document states, which §4 forbids. Eight of the 13 groups are in those two modules.
+
+The 5 groups in `adcp.types.capabilities` ARE owed a word, because `CLAUDE.md` calls that
+module "re-exports `get_adcp_capabilities_response` sub-models with disambiguated names" --
+it is ours, and the sibling classes exist. `Filters` and `Scope` are the two siblings
+reachable nowhere, which is a smaller and different question.

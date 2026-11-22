@@ -54,6 +54,7 @@ from adcp.types.core import TargetingOverlayInput as TargetingOverlayInput
 from adcp.types.enums import FeedbackSource as FeedbackSource
 from adcp.types.enums import PricingModel as PricingModel
 from adcp.types.media_buy import AcceptProposalRequest as AcceptProposalRequest
+from adcp.types.media_buy import AcceptProposalResponse as AcceptProposalResponse
 from adcp.types.media_buy import BuyProductsRequest as BuyProductsRequest
 from adcp.types.media_buy import ControlMediaBuyRequest as ControlMediaBuyRequest
 from adcp.types.media_buy import ControlMediaBuyResponse as ControlMediaBuyResponse
@@ -69,6 +70,7 @@ from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
 from adcp.types.media_buy import GetProductsResponse as GetProductsSuccessResponse
 from adcp.types.media_buy import ListProductsRequest as ListProductsRequest
 from adcp.types.media_buy import ListProductsResponse as ListProductsResponse
+from adcp.types.media_buy import MediaBuyCommitmentResponse as BuyProductsResponse
 from adcp.types.media_buy import PackageRequest as PackageRequest
 from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackByBuyerRefRequest
 from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackByMediaBuyRequest
@@ -89,10 +91,12 @@ from adcp.types.pricing_options import PriceGuidance as PriceGuidance
 
 __all__ = [
     "AcceptProposalRequest",
+    "AcceptProposalResponse",
     "AcquireRightsRequest",
     "BrandIdentity",
     "BrandReference",
     "BuyProductsRequest",
+    "BuyProductsResponse",
     "ControlMediaBuyRequest",
     "ControlMediaBuyResponse",
     "CpaPricingOption",
