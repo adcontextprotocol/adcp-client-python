@@ -146,6 +146,20 @@ def _state(module_name: str, name: str) -> tuple[str, str]:
     try:
         getattr(module, name)
     except AttributeError as e:
+        # **A SUBMODULE IS REACHED BY THE IMPORT AND NOT BY `getattr`, and reading only the
+        # attribute reports a module that imports as an outage.**  Measured: `from adcp.types
+        # import _generated` succeeds -- `from X import Y` falls back to importing `X.Y` when
+        # the attribute is absent -- while `getattr(adcp.types, "_generated")` raises until
+        # something has imported it.  Six of our own sites write that import, and the gate
+        # called all six broken; `_adapter.__adcp_refused__["_generated"]` was the only thing
+        # hiding it, a false row covering a false reading.  This file grades the import
+        # statements as WRITTEN, so it has to resolve them the way the statement does.
+        try:
+            importlib.import_module(f"{module_name}.{name}")
+        except Exception:
+            pass
+        else:
+            return "resolves", ""
         reason = _declared_refusal(module, name)
         if reason is not None:
             return "declared", reason

@@ -129,6 +129,7 @@ from adcp.types._schemas.core.product_format_declaration import ImageFormatDecla
 from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as Format
 from adcp.types._schemas.formats.canonical._base import CanonicalFormatBase as CanonicalFormatBase
 from adcp.types._schemas.formats.canonical._base import CompositionModel as CompositionModel
+from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyErrorResponse
 from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponseSubmitted as CreateMediaBuySubmittedResponse
 from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuyResponse1
 from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuySuccessResponse
@@ -1024,6 +1025,9 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuy as Capabilit
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyAcceptancePolicyDiscovery as AcceptancePolicyDiscovery
 from adcp.types.protocol import GetPrincipalRequest as GetPrincipalRequest
 from adcp.types.protocol import GetPrincipalResponse as GetPrincipalResponse
+from adcp.types.protocol import GetPrincipalResponseResult as PrincipalUnconfiguredResult
+from adcp.types.protocol import GetPrincipalResponseResult as Result
+from adcp.types.protocol import GetPrincipalResponseResult as _arm2_PrincipalReadResult
 from adcp.types.protocol import GetTaskStatusRequest as GetTaskStatusRequest
 from adcp.types.protocol import GetTaskStatusResponse as GetTaskStatusResponse
 from adcp.types.protocol import ListTasksRequest as ListTasksRequest
@@ -1037,11 +1041,8 @@ from adcp.types.protocol import SyncPrincipalRequest as SyncPrincipalRequest
 from adcp.types.protocol import SyncPrincipalRequestConfiguration as Configuration
 from adcp.types.protocol import SyncPrincipalRequestConfiguration as PrincipalConfiguration
 from adcp.types.protocol import SyncPrincipalResponse as SyncPrincipalResponse
-from adcp.types.protocol import UnconfiguredPrincipal as PrincipalUnconfiguredResult
-from adcp.types.protocol import UnconfiguredPrincipal as Result
-from adcp.types.protocol import UnconfiguredPrincipal as _arm2_PrincipalReadResult
-from adcp.types.protocol import ValidatedPrincipalDryRun as PrincipalValidatedResult
-from adcp.types.protocol import ValidatedPrincipalDryRun as _arm1_PrincipalSyncResult
+from adcp.types.protocol import SyncPrincipalResponseResult as PrincipalValidatedResult
+from adcp.types.protocol import SyncPrincipalResponseResult as _arm1_PrincipalSyncResult
 from adcp.types.registries import V1PatternFormatIdGlob as V1CanonicalGlobPattern
 from adcp.types.registries import V1PatternFormatIdGlob as V1Pattern
 from adcp.types.registries import V1PatternStructural as V1CanonicalStructuralPattern
@@ -1358,6 +1359,7 @@ __all__ = [
     "CreateContentStandardsResponse2",
     "CreateContentStandardsSuccessResponse",
     "CreateMediaBuyAuthentication",
+    "CreateMediaBuyErrorResponse",
     "CreateMediaBuyRequest",
     "CreateMediaBuyResponse",
     "CreateMediaBuyResponse1",
@@ -2182,7 +2184,6 @@ __adcp_refused__ = {
     "BuyProductsResponse": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "CanonicalCompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "CanonicalFormatKindStr": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "CreateMediaBuyErrorResponse": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.CreateMediaBuyResponse2, which is NO-DOCUMENT-NO-SUBJECT",
     "CreditLimit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.CreditLimit, which is BOUND-WITHOUT-A-KEY",
     "Disclaimer": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Disclaimer, which is DOCUMENT-WE-DO-NOT-COMPILE",
     "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
@@ -2216,11 +2217,8 @@ __adcp_refused__ = {
     "_generated": "UNRESOLVABLE-UPSTREAM",
     "aliases": "NOT-A-TYPE: upstream's own tree says module",
     "buyer": "NOT-A-TYPE",
-    "coerce_legacy_asset": "NO-DOCUMENT-NO-SUBJECT",
-    "coerce_legacy_assets": "NO-DOCUMENT-NO-SUBJECT",
     "creative": "NOT-A-TYPE",
     "generated": "NOT-A-TYPE: upstream's own tree says module",
-    "infer_asset_type": "NO-DOCUMENT-NO-SUBJECT",
     "is_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types.canonical_creative.is_canonical_format_kind, which is NO-DOCUMENT-NO-SUBJECT",
     "media_buy": "NOT-A-TYPE",
     "protocol": "NOT-A-TYPE",
