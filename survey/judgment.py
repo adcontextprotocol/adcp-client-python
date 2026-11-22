@@ -20,7 +20,11 @@ from collections import Counter
 from pathlib import Path
 
 from codegen import catalogue, emit
-from tests.judgment import BUNDLE, COLLAPSE, SPLIT, UNDECIDABLE, ask_for, judged, table
+#: ``tests_emit`` and not ``tests``: the module moved with the suite split and this import
+#: was never updated, so ``python -m survey judgment`` raised as well.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests_emit"))
+
+from judgment import BUNDLE, COLLAPSE, SPLIT, UNDECIDABLE, ask_for, judged, table  # noqa: E402
 
 
 def main(argv: list[str]) -> int:

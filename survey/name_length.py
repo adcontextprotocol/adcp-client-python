@@ -64,7 +64,17 @@ def _title_chain(document: dict, pointer: str) -> list[dict[str, object]]:
     out: list[dict[str, object]] = []
     node: object = document
     out.append({"segment": "#", "title": document.get("title"), "key": None})
-    for part in [p for p in pointer.split("/") if p and p != "#"]:
+    #: **JSON POINTER ESCAPING, which this walk got wrong and reported as a finding.**
+    #: RFC 6901 escapes ``/`` as ``~1`` and ``~`` as ``~0`` INSIDE a reference token, so a
+    #: `patternProperties` key like ``^https?:~1~1[^@]+@sha256:...`` is one token holding two
+    #: slashes. Splitting on ``/`` is right; looking the token up without unescaping is not,
+    #: and it made this reading report two `get-products-response.json` classes as sitting at
+    #: an address the document does not hold. The document holds them; the walker could not
+    #: spell the key. ``~1`` before ``~0`` is the order the RFC requires -- the other order
+    #: turns an escaped ``~1`` into a slash.
+    for part in [
+        p.replace("~1", "/").replace("~0", "~") for p in pointer.split("/") if p and p != "#"
+    ]:
         if isinstance(node, dict) and part in node:
             node = node[part]
         elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
@@ -95,6 +105,14 @@ def rows() -> list[dict[str, object]]:
 
     documents: dict[str, dict] = {}
     found: list[dict[str, object]] = []
+    #: **BY CLASS IDENTITY AND NOT BY BINDING, which this reading got wrong.**  A class can be
+    #: bound under several names in one module -- ``Extensions is ExtensionsValue`` in
+    #: ``media_buy.get_products_response``, one object and two words -- and counting the
+    #: bindings made one class read as two subjects. ``CLAUDE.md`` records the same failure by
+    #: name: ``class_signatures`` is "every published BINDING, not every class", and the "27
+    #: public names lost" figure was a per-module sum double-counting ``_flat`` against its
+    #: domain. So the row is the CLASS and the names it answers to are a list on it.
+    by_identity: dict[int, dict[str, object]] = {}
     for module_found in pkgutil.walk_packages(schemas.__path__, schemas.__name__ + "."):
         try:
             module = importlib.import_module(module_found.name)
@@ -117,26 +135,37 @@ def rows() -> list[dict[str, object]]:
                 str(step["segment"]) for step in chain[1:] if not step["title"] and step["key"]
             ]
             would = _pascal(str(leaf["title"])) if leaf["title"] else None
-            found.append(
-                {
-                    "name": name,
-                    "length": len(name),
-                    "module": module_found.name,
-                    "document": ref.document,
-                    "pointer": ref.pointer,
-                    #: **THE WHOLE STEP AND NOT A PROJECTION OF IT.**  This kept only
-                    #: ``segment`` and ``title``, so the ``unreachable`` marker
-                    #: :func:`_title_chain` sets for a pointer the RAW document does not
-                    #: hold was dropped on the way to the artifact -- and a count read back
-                    #: off it answered 0 for a population that is not empty. A reading that
-                    #: throws a field away cannot be asked about that field later.
-                    "titles": [dict(step) for step in chain],
-                    "composed_address": any("unreachable" in step for step in chain),
-                    "untitled_inner_nodes": untitled,
-                    "leaf_title": leaf["title"],
-                    "would_be": would,
-                }
-            )
+            held = by_identity.get(id(obj))
+            if held is not None:
+                names = held["bound_as"]
+                assert isinstance(names, list)
+                names.append(name)
+                #: The SHORTEST binding is the row's length, because that is the name a
+                #: reader would use; the others are reported beside it.
+                if len(name) < int(held["length"] or 0):
+                    held["name"], held["length"] = name, len(name)
+                continue
+            row = {
+                "name": name,
+                "bound_as": [name],
+                "length": len(name),
+                "module": module_found.name,
+                "document": ref.document,
+                "pointer": ref.pointer,
+                #: **THE WHOLE STEP AND NOT A PROJECTION OF IT.**  This kept only
+                #: ``segment`` and ``title``, so the ``unreachable`` marker
+                #: :func:`_title_chain` sets for a pointer the RAW document does not
+                #: hold was dropped on the way to the artifact -- and a count read back
+                #: off it answered 0 for a population that is not empty. A reading that
+                #: throws a field away cannot be asked about that field later.
+                "titles": [dict(step) for step in chain],
+                "composed_address": any("unreachable" in step for step in chain),
+                "untitled_inner_nodes": untitled,
+                "leaf_title": leaf["title"],
+                "would_be": would,
+            }
+            by_identity[id(obj)] = row
+            found.append(row)
     return found
 
 
