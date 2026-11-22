@@ -124,9 +124,14 @@ def rows() -> list[dict[str, object]]:
                     "module": module_found.name,
                     "document": ref.document,
                     "pointer": ref.pointer,
-                    "titles": [
-                        {"segment": step["segment"], "title": step["title"]} for step in chain
-                    ],
+                    #: **THE WHOLE STEP AND NOT A PROJECTION OF IT.**  This kept only
+                    #: ``segment`` and ``title``, so the ``unreachable`` marker
+                    #: :func:`_title_chain` sets for a pointer the RAW document does not
+                    #: hold was dropped on the way to the artifact -- and a count read back
+                    #: off it answered 0 for a population that is not empty. A reading that
+                    #: throws a field away cannot be asked about that field later.
+                    "titles": [dict(step) for step in chain],
+                    "composed_address": any("unreachable" in step for step in chain),
                     "untitled_inner_nodes": untitled,
                     "leaf_title": leaf["title"],
                     "would_be": would,
@@ -163,8 +168,11 @@ def distribution(found: list[dict[str, object]]) -> dict[str, object]:
             - len(untitled)
             - len(long_title),
         }
+    composed = [row for row in found if row.get("composed_address")]
     return {
         "emitted names read": len(found),
+        "at a COMPOSED address the raw document does not hold": len(composed),
+        "of those, over 60 characters": sum(1 for r in composed if int(r["length"] or 0) > 60),
         "longest": max((int(r["length"] or 0) for r in found), default=0),
         "bands": bands,
     }
