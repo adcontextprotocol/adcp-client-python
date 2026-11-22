@@ -27,12 +27,12 @@ __all__ = ["expand_key", "resolution_key", "snapshot_entry", "snapshot_modules"]
 #: distribution's facade. Built on first use so this module imports nothing from
 #: ``adcp`` until asked.
 #:
-#: ``error_details`` is deliberately absent. Every name it carries is a class
-#: its own domain module also exports, and the identity against the generated
-#: class is asserted by ``tests_emit/test_the_public_domain_path.py``. A snapshot
-#: of it would record what a derived test already proves.
-#: (It was ``tests/test_export_surface_is_derived.py`` until
-#: ``adcp-client-python-csj0`` removed that file with the generator it graded.)
+#: ``error_details`` appears once and not twice. It is a domain under
+#: ``adcp.types._surface``, so ``_domains`` already yields it; the flat facade an
+#: adopter imports is the same module at the same address, and the identity against
+#: the generated class is asserted by ``tests_emit/test_the_public_domain_path.py``.
+#: (That was ``tests/test_export_surface_is_derived.py`` until
+#: ``adcp-client-python-csj0`` removed the file with the generator it graded.)
 def snapshot_modules() -> tuple[tuple[str, str], ...]:
     """The namespaces to snapshot, in a stable order."""
     return (
@@ -42,29 +42,56 @@ def snapshot_modules() -> tuple[tuple[str, str], ...]:
         ("adcp.reporting", "adcp.reporting"),
         ("adcp.reporting.ledger", "adcp.reporting.ledger"),
         ("adcp_reporting_storage", "adcp_reporting_storage"),
-        *(
-            (f"adcp.types.domains.{domain}", f"adcp.types.domains.{domain}")
-            for domain in _domains()
-        ),
+        *((f"adcp.types.{domain}", f"adcp.types.{domain}") for domain in _domains()),
     )
 
 
 def _domains() -> tuple[str, ...]:
-    """The generated domains, from the module that owns the question.
+    """The public domain namespaces, read off the aggregator package that serves them.
 
-    This read ``adcp.types.domains.DOMAINS`` until 2026-11-16; that constant went with
-    v9.6's published tree, and its absence made this whole screen raise -- so
-    ``tests/test_public_api.py`` died in its own setup rather than comparing a surface.
-    ``domains.mirrored()`` derives the same names off ``adcp.types._schemas``, and lives
-    beside the mirror that resolves them so a second reader cannot drift from a first.
+    **THE DOMAIN SURFACE IS ``adcp.types.<domain>``, AND IT IS NOT
+    ``adcp.types.domains.<domain>``.** This read ``adcp.types.domains.DOMAINS`` until
+    2026-11-16 and ``domains.mirrored()`` until 2026-11-22. Both named a namespace that
+    cannot answer the question this function asks:
+
+    * ``DOMAINS`` went with v9.6's published tree, so the whole screen raised
+      ``AttributeError`` and ``tests/test_public_api.py`` died in its own setup.
+    * ``mirrored()`` derives off ``adcp.types._schemas``, a per-DOCUMENT tree reached
+      through a prefix-substituting mirror. ``adcp.types.domains.a2ui`` IS
+      ``adcp.types._schemas.a2ui``, a package of one module per document, and a package
+      carries no ``__all__`` -- so ``snapshot_entry`` raised
+      ``AttributeError: module 'adcp.types._schemas.a2ui' has no attribute '__all__'``
+      and ``scripts/regenerate_public_api_snapshot.py`` could not run at all.
+
+    ``adcp.types._surface`` is the compiler's own aggregator package, one module per
+    domain, which the public ``adcp.types.<domain>`` composes with a star re-export.
+    ``tests/test_public_api.py::test_no_public_all_repeats_a_name`` already reads it this
+    way; reading the same package here is what keeps the two from drifting.
+
+    ``mirrored()`` also answered 24 where the surface is 23: ``_schemas/common`` holds
+    ``_vocabularies.py`` and states no document subject, so no aggregator exists for it
+    and ``adcp.types.common`` does not import.
     """
-    import adcp.types.domains as domains
+    import pkgutil
 
-    return domains.mirrored()
+    from adcp.types import _surface
+
+    domains = tuple(
+        sorted(
+            module.name
+            for module in pkgutil.iter_modules(_surface.__path__)
+            if module.name[0] != "_"
+        )
+    )
+    assert domains, "no domain aggregator modules found under adcp.types._surface"
+    return domains
 
 
-#: Stripped from a key for brevity. Every generated class lives under it.
-_GENERATED_PREFIX = "adcp.types.domains."
+#: Stripped from a key for brevity. Every generated class lives under it -- in the
+#: per-document tree ``adcp.types._schemas``, which is where the compiler writes. This
+#: said ``adcp.types.domains.`` until 2026-11-22, a prefix no live class carries, so the
+#: elision was inert and every key stored the full dotted path.
+_GENERATED_PREFIX = "adcp.types._schemas."
 
 
 def resolution_key(obj: object) -> str:
