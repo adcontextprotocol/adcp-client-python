@@ -46,7 +46,7 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as Account
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcp as Adcp
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as Idempotency
-from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as IdempotencySupported
+from adcp.types.protocol import IdempotencySupported as IdempotencySupported
 from adcp.types.protocol import GetAdCPCapabilitiesResponseBrand as Brand
 from adcp.types.protocol import GetAdCPCapabilitiesResponseComplianceTesting as ComplianceTesting
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as CapabilitiesCreative

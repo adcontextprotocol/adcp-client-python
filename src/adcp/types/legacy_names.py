@@ -1244,7 +1244,7 @@ from adcp.types._schemas.core.format import Dimensions as Dimensions1
 from adcp.types._schemas.core.format import DisclosureCapability as DisclosureCapability
 from adcp.types._schemas.core.format import FormatCard as FormatCard
 from adcp.types._schemas.core.format import FormatCardDetailed as FormatCardDetailed
-from adcp.types._schemas.core.format import LegacyFormat as LegacyFormat  #  LegacyFormat: the subject this word now denotes (name_table.ASSERTED)
+from adcp.types._schemas.core.format import LegacyFormat as LegacyFormat  #  LegacyFormat: the subject this word now denotes (name_table.ASSERTED)  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.format import Renders as Renders
 from adcp.types._schemas.core.format import Renders1 as Renders1
 from adcp.types._schemas.core.format import Responsive as Responsive
@@ -1340,7 +1340,7 @@ from adcp.types._schemas.core.operator_identity import OperatorIdentity as Opera
 from adcp.types._schemas.core.operator_unit import OperatorUnit as OperatorUnit
 from adcp.types._schemas.core.opportunity_context import CloseReason as CloseReason
 from adcp.types._schemas.core.opportunity_context import Phase as Phase
-from adcp.types._schemas.core.optimization_goal import OptimizationGoalVendorMetric as OptimizationGoal10
+from adcp.types._schemas.core.optimization_goal import OptimizationGoalVendorMetric as OptimizationGoal10  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.optimization_goal import OptimizationGoalMetric as OptimizationGoal8
 from adcp.types._schemas.core.optimization_goal import OptimizationGoalEvent as OptimizationGoal9
 from adcp.types._schemas.core.optimization_goal import Target16 as Target16
@@ -1483,7 +1483,7 @@ from adcp.types._schemas.core.product_execution_requirement import ProductExecut
 from adcp.types._schemas.core.product_execution_requirement import ProductExecutionRequirement1 as ProductExecutionRequirement1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_execution_requirement import ProductExecutionRequirement2 as ProductExecutionRequirement2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_execution_requirement import ProductExecutionRequirement3 as ProductExecutionRequirement3  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.audience_activation_method import AdCPAudienceSync as SignalTargetingItem1
+from adcp.types._schemas.core.audience_activation_method import AdCPAudienceSync as SignalTargetingItem1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_filters import AudienceActivationMethods1 as AudienceActivationMethods1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_filters import AudienceActivationMethods2 as AudienceActivationMethods2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_filters import AudienceActivationMethods3 as AudienceActivationMethods3  # noqa: E501 -- upstream published this spelling
@@ -1496,7 +1496,7 @@ from adcp.types._schemas.core.product_filters import SignalTargetingBinary as Si
 from adcp.types._schemas.core.product_filters import SignalTargetingCategorical as SignalTargetingItem3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_filters import SignalTargetingItem as SignalTargetingItem
 from adcp.types._schemas.core.product_filters import SignalTargetingItem as SignalTargetingItem4
-from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as Format  #  Format: the subject this word now denotes (name_table.ASSERTED)
+from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as Format  #  Format: the subject this word now denotes (name_table.ASSERTED)  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as ProductFormatDeclaration  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration1 as ProductFormatDeclaration1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration10 as ProductFormatDeclaration10  # noqa: E501 -- upstream published this spelling

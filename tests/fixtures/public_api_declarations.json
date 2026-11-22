@@ -40,7 +40,7 @@
   },
   "counts": {
     "recorded_names": 8118,
-    "declared_here": 3953,
+    "declared_here": 3954,
     "clusters": 19,
     "by_kind": {
       "AWAITING-AN-EMISSION": 3,
@@ -51,7 +51,7 @@
       "RENAMED": 15,
       "RENAMED-NOT-YET-BOUND": 40,
       "RETIRED-DOCUMENT": 14,
-      "SAME-WORD-NEW-PATH": 2683
+      "SAME-WORD-NEW-PATH": 2684
     },
     "unaccounted": 0
   },
@@ -656,6 +656,7 @@
           "Evidence",
           "EvidencePresence",
           "EvidenceType",
+          "Execution",
           "Exemplars",
           "Feature",
           "Field1",
