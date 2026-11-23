@@ -940,7 +940,7 @@ REF_TARGET_CANDIDATE = (
 #: names the first move: *"a missing title is patched, not argued about ... after which the
 #: emission is correct and nothing needs an override."*  Measured, that is what
 #: ``core/format.json#/properties/renders/items/oneOf/0`` needed --
-#: ``patches/renders-untitled-arm`` states ``title: "Render With Dimensions"`` and ONE name
+#: ``patches/renders-untitled-branch`` states ``title: "Render With Dimensions"`` and ONE name
 #: moved in the whole bundle, ``Branch0`` to ``RenderWithDimensions``, with ``BOUND`` flat at
 #: 8,205 and zero verdict transitions.
 #:
@@ -1481,9 +1481,9 @@ def candidate_names(
 
     **WHAT A BRANCH NO CANDIDATE NAMES ACTUALLY NEEDS IS A ``title``.**  Measured over the one
     node that reached it: ``core/format.json#/properties/renders/items/oneOf/0`` is a presence
-    arm stating no ``title``, so §4 named it by its required key `dimensions` -- the IDENTICAL
+    branch stating no ``title``, so §4 named it by its required key `dimensions` -- the IDENTICAL
     chain to the sibling property of that name, with no depth left to separate them and no
-    requirement one level down to fall to. ``patches/renders-untitled-arm`` states the title
+    requirement one level down to fall to. ``patches/renders-untitled-branch`` states the title
     the document lacks and the collision dissolves: ONE name moved in the whole bundle,
     ``BOUND`` held at 8,205, every verdict count identical, and the two clauses went green.
     That is ``CLAUDE.md``'s first move at an untitled node and now its only one.
