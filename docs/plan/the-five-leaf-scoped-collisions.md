@@ -176,3 +176,62 @@ name and a position-derived one. The subject question per row is whether the two
 are the same structure reached twice — in which case §4's content dedup should have collapsed
 them and did not — or two structures the catalogue keys alike. Five rows, one shape, and the
 answer is probably one decision rather than five.
+
+## 7. THE OWNER'S THREE STEPS, MEASURED OVER THE WHOLE SURFACE
+
+`survey/name_conflicts.py` runs his algorithm as a reading. Step 2's test is "upstream
+publishes the word", read off the adapter table's own `name` column — that table IS the join
+between what upstream published and what this tree emits, so no second census is needed.
+
+```
+step 1 -- emitted classes (per CLASS)                          2395
+step 1 -- distinct emitted names                               2133
+step 2 -- aliases the flat surface binds                       2392
+step 2 --   OWED, upstream publishes the word                  1058
+step 2 --   MINTED by us, nobody published it                  1334
+step 3 (iii) MINTED alias on an emitted name -- DROP THE ALIAS     4
+step 3 (i)  OWED alias on an emitted name -- RENAME THE EMITTED   18
+step 3 (ii) two emitted names collide -- next-nearest word       122
+```
+
+**THE EXPECTATION THAT (iii) IS MOST OF IT DOES NOT HOLD.** It is the SMALLEST bucket at 4.
+The nine words of the five clauses did not generalise, which is why they were measured.
+
+**(ii) IS THE WORK, at 122.** 2,395 classes carry only 2,133 distinct emitted names, so 262
+names are shared by two or more classes and 122 of those are collisions on a name the surface
+has to resolve. The five clauses caught only the ones that reached a surface or domain
+boundary; this is the population at full scope.
+
+**(iii)'s FOUR, and the one the owner predicted is in it.** Each is a word nobody published
+standing where an emitted class already answers to that exact name, so the alias is dropped
+and no subject moves:
+
+```
+Location                                 -> core.destination_item.ObjLatLng
+Payload                                  -> core.wholesale_feed_event.ProductPricedProductPayload
+TargetingOverlayGeoProximityItemGeometry -> core.targeting.ObjTypeCoordinates
+VendorMetricTarget                       -> core.canonical_optimization_goal.MetricTarget
+```
+
+So his reading of the Geometry conflict is confirmed by the instrument: 0 occurrences
+upstream, a minted alias, and the conflict dissolves by not emitting it.
+
+**(i)'s EIGHTEEN INCLUDE FIVE I CREATED THIS CYCLE, which is worth saying plainly.**
+`Creative`, `Metric`, `PublisherProperties`, `Setup` and `AuthorizedAgents` are all words
+upstream publishes, and three of them are `ASSERTED` rows added earlier in this cycle to bind
+an upstream word to the right subject. Under the algorithm they are OWED and win, so the
+EMITTED class yields:
+
+```
+Creative            owed alias -> creative.list_creatives_response.CreativesItem
+                    emitted at protocol/get-adcp-capabilities-response.json#/properties/creative
+PublisherProperties owed alias -> core.publisher_property_selector.PublisherPropertySelector
+                    emitted at adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/3
+Setup               owed alias -> core.account.ObjUrlMessageExpiresAt
+                    emitted at core/account-status-changed-webhook.json#/properties/setup
+```
+
+The `PublisherProperties` row is the one to notice: the emitted class at that pointer is the
+class the overlay-twin screen produced, so the screen's own name is now standing on an
+upstream-owed word. That is not a defect in either change — it is exactly what step 3 exists
+to settle, and the answer is that the emitted class takes its document's next-nearest word.
