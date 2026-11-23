@@ -792,8 +792,9 @@ def branch_identity(hop: Branch, parent: tuple[str, ...]) -> tuple[str, ...] | N
     class.  §4 has no such rule, and its fourth candidate is not that rule either: an index is
     a fact of the branch's OWN position, so what it reads is where this branch is and
     never what its siblings happen to state.  Inserting a branch AFTER this one moves no
-    name, which is the property :data:`INDEX_IS_THE_LAST_CANDIDATE` states and
-    ``tests/test_names_collision.py`` grades.
+    name -- which was the argument for an index candidate and is no longer one:
+    :data:`NO_ORDINAL_NAMES` is the ruling, and insertion-stability does not make an ordinal
+    a name.
 
     **The index is the LAST candidate and only the last.**  It is tried after all FOUR identity
     candidates have answered nothing, because a positional name says nothing about
@@ -922,20 +923,38 @@ REF_TARGET_CANDIDATE = (
 )
 
 #: §4's fifth branch rule and the one ground it stands on, in the section's own terms.
-#: QUOTED by the check that grades it (``tests/test_names_collision.py``), so the sentence
-#: the code states and the sentence a check reports against are one string.
+#: **THE OWNER'S RULING OF 2026-11-23: "NO ordinal names, period."**  This constant used to
+#: say the opposite, and the repository stating §4 twice in two directions is what cost two
+#: cycles -- so the losing sentence is REPLACED rather than kept with a note.
 #:
-#: **The clause that says the name is PRIVATE is the second half of this rule and not a
-#: rider on it** (:data:`A_POSITIONAL_NAME_IS_PRIVATE`, the owner's ruling of 2026-11-10).
-#: The candidate still answers -- a branch has to be DECLARED or the union loses a branch and the
-#: model refuses a payload the document admits -- and what the ruling removes is the
-#: PUBLICATION of the name, which is the half a consumer meets.
-INDEX_IS_THE_LAST_CANDIDATE = (
-    "a branch with no title, no pinned const and no required set takes its index among "
-    "the branches, <Base>Branch<i>, as a PRIVATE declaration name pending an upstream "
-    "title; a name is not an acceptance fact, so the fallback neither widens nor narrows, "
-    "and the index is a fact of the branch's own position, so inserting a branch after it "
-    "moves no name (section 4)"
+#: What it said: *"a branch with no title, no pinned const and no required set takes its
+#: index among the branches, ``<Base>Branch<i>``, as a PRIVATE declaration name pending an
+#: upstream title"*. ``tests_emit/test_no_positional_name_is_public.py`` says no DECLARED
+#: name may carry an index at all, privately or otherwise, and it is correct as written.
+#: Both were in this tree; a positional fall was wired into :func:`candidate_names` on the
+#: strength of the losing one and minted ``core/format.py::Branch0``, which those two clauses
+#: caught.
+#:
+#: **SO THE FALL IS GONE AND THE REPAIR AT AN UNNAMEABLE BRANCH IS A PATCH.**  Where no
+#: candidate names a branch, the document is missing a ``title`` and ``CLAUDE.md`` already
+#: names the first move: *"a missing title is patched, not argued about ... after which the
+#: emission is correct and nothing needs an override."*  Measured, that is what
+#: ``core/format.json#/properties/renders/items/oneOf/0`` needed --
+#: ``patches/renders-untitled-arm`` states ``title: "Render With Dimensions"`` and ONE name
+#: moved in the whole bundle, ``Branch0`` to ``RenderWithDimensions``, with ``BOUND`` flat at
+#: 8,205 and zero verdict transitions.
+#:
+#: The BAN below (:data:`A_POSITIONAL_NAME_IS_PRIVATE`, :func:`the_positional_names`) stays
+#: and is now a backstop rather than a rider: nothing mints an ordinal, and the ban is what
+#: says so if anything ever does.  :func:`positional_chain` stays because the ban is derived
+#: from it -- one expression, so the namer and the ban cannot disagree about which chain is
+#: positional -- and it is read by no candidate list.
+NO_ORDINAL_NAMES = (
+    "no name a position settles on may carry its ordinal: not publicly, and not as a "
+    "private declaration name pending an upstream title. A branch no candidate of section "
+    "4 identifies is a document missing a `title`, and the repair is a patch that states it "
+    "(the owner's ruling, 2026-11-23; CLAUDE.md, 'a missing title is patched, not argued "
+    "about')"
 )
 
 #: **THE OWNER'S RULING OF 2026-11-10: A POSITIONAL NAME MAY EXIST, AND MAY NEVER BE
@@ -1454,33 +1473,20 @@ def candidate_names(
     to the CANDIDATE LIST it is a name available to a position that collides and nothing else, which
     is the one circumstance in which a branch needs a name beyond the one §4 derives for it.
 
-    **THE POSITIONAL CHAIN IS THE SECOND FALL AND THE LAST, which is what**
-    :func:`positional_chain`'s **own docstring already said and the code did not do.**  That
-    function was read by the privacy BAN alone (:func:`the_placeholder_chains`), so
-    :data:`INDEX_IS_THE_LAST_CANDIDATE` -- "a branch ... takes its index among the branches,
-    ``<Base>Branch<i>``, as a PRIVATE declaration name pending an upstream title" -- was a
-    rule with no reader on the naming axis, and a branch that had answered every identity
-    candidate and the requirement fall had nowhere left to go.  It is appended HERE and after
-    the requirement fall for :func:`_requirement_candidate`'s own reason: an index says
-    nothing about what the branch IS, so it may not be an identity candidate and may not
-    outrank a candidate that names a fact of the declaration.  The ban keeps it off every
-    ``__all__`` and off both surfaces (:data:`A_POSITIONAL_NAME_IS_PRIVATE`), and it is minted
-    at the one expression the ban reads, so the namer and the ban cannot disagree about which
-    name is positional.
+    **THE POSITIONAL CHAIN IS NOT A CANDIDATE, and this paragraph used to say it was.**
+    :func:`positional_chain` was appended here as a second fall, on the strength of a
+    sentence of §4 the owner's ruling of 2026-11-23 has since overruled -- "NO ordinal names,
+    period" (:data:`NO_ORDINAL_NAMES`). It minted ``core/format.py::Branch0``, which
+    ``tests_emit/test_no_positional_name_is_public.py`` caught in both of its clauses.
 
-    **MEASURED, and the option D re-emission is what reached it** (``_suffixed``, the owner's
-    DX ruling of 2026-11-23).  Spelling a suffix as a SEGMENT OF ITS OWN makes a branch named
-    after its required key derive the chain of the sibling PROPERTY of that key:
-    ``core/format.json#/properties/renders/items/oneOf/0`` requires ``dimensions`` and
-    ``#/properties/renders/items/properties/dimensions`` is that key, and both spell
-    ``(LegacyFormat, Renders, Item, Dimensions)`` -- EQUAL chains, so no depth separates them
-    and the property has one candidate.  The branch states ``required`` at its own top level
-    rather than one level down, so the requirement fall answers ``None`` too, and the document
-    refused on ``title``: **``core/format.json`` and the two documents that ``$ref`` it,
-    ``creative/`` and ``media-buy/list-creative-formats-response.json``, stopped emitting --
-    3 modules and 61 declarations.**  A refused document is lost coverage and not a rename,
-    which is the difference between a cost the ruling accepted ("I don't care how many it
-    changes") and one it did not.
+    **WHAT A BRANCH NO CANDIDATE NAMES ACTUALLY NEEDS IS A ``title``.**  Measured over the one
+    node that reached it: ``core/format.json#/properties/renders/items/oneOf/0`` is a presence
+    arm stating no ``title``, so §4 named it by its required key `dimensions` -- the IDENTICAL
+    chain to the sibling property of that name, with no depth left to separate them and no
+    requirement one level down to fall to. ``patches/renders-untitled-arm`` states the title
+    the document lacks and the collision dissolves: ONE name moved in the whole bundle,
+    ``BOUND`` held at 8,205, every verdict count identical, and the two clauses went green.
+    That is ``CLAUDE.md``'s first move at an untitled node and now its only one.
 
     **It serves a MEMBER TYPE above all, and that position is why the candidate exists.**  A
     branch §4 names after the union's own derived name has a candidate list of ONE -- no identity
@@ -1511,14 +1517,11 @@ def candidate_names(
     if isinstance(parent, Refusal):
         return parent
     chains = branch_candidates(hop, parent) or (parent,)
-    falls = (_requirement_candidate(hop, parent), positional_chain(hop, parent))
+    last = _requirement_candidate(hop, parent)
     # A candidate spelling a chain already in the candidate list is not a candidate to fall to, which is
     # ``branch_candidates``' own rule at the other end -- a branch whose top-level ``required``
     # and whose nested one name the same keys identifies itself no better the second time.
-    for fall in falls:
-        if fall is not None and fall not in chains:
-            chains = (*chains, fall)
-    return chains
+    return chains if last is None or last in chains else (*chains, last)
 
 
 #: §4's collision rule, in the section's own words.  QUOTED by the checks that grade it

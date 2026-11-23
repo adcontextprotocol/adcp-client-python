@@ -811,6 +811,7 @@ from .._schemas.core.format import LegacyFormat as LegacyFormat
 from .._schemas.core.format import LegacyFormatAssetsItem as LegacyFormatAssetsItem
 from .._schemas.core.format import ParametersFromFormatId as ParametersFromFormatId
 from .._schemas.core.format import RendersItem as LegacyFormatRendersItem
+from .._schemas.core.format import RenderWithDimensions as RenderWithDimensions
 from .._schemas.core.format import RepeatableGroupAsset as RepeatableGroupAsset
 from .._schemas.core.format import RepeatableGroupAssetAssetsItem as RepeatableGroupAssetAssetsItem
 from .._schemas.core.format import Responsive as LegacyFormatRendersItemDimensionsResponsive
@@ -3160,6 +3161,7 @@ __all__ = [
     'RemoveTargetingSetValues',
     'RemoveTargetingSetValuesPath',
     'RemoveTargetingSetValuesSelector',
+    'RenderWithDimensions',
     'RepeatableGroupAsset',
     'RepeatableGroupAssetAssetsItem',
     'RepeatableGroupAssetSelectionMode',
