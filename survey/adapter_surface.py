@@ -1171,6 +1171,30 @@ ASSERTED: dict[str, dict[str, object]] = {
         "why": "brand.json#/definitions/brand is the subject; upstream publishes it from "
         "its own brand_discovery domain, which this tree compiles under brand",
     },
+    # **THE ONE ROW OF 10,765 WHOSE VERDICT MOVED ACROSS THE RE-EMISSION, and it moved
+    # because its old justification was the CIRCULAR one this table replaces.**  It was
+    # ``BOUND-WITHOUT-A-KEY``: no key of the join reached the word, and the verdict was kept
+    # on the ground that "the tree binds it today" -- where the thing binding it was
+    # ``_adapter.py:59``, the artifact this join generates.  :meth:`Join.asserted`'s own
+    # docstring says what that is worth ("for a word the ALIAS LAYER bound it answered with
+    # the artifact this join is generating"), and a regeneration is exactly when such a
+    # justification evaporates.  It left ``src/adcp/__init__.py``'s hand-written ``__all__``
+    # advertising a word that raises ``AttributeError`` -- measured, the ONLY one of the 647
+    # unaccounted names that any live ``__all__`` advertises, and the reason trunk was
+    # reverted on 2026-11-23.
+    #
+    # The document is the non-circular evidence and it says the subject plainly.
+    "VerifyBrandClaimsResponse": {
+        "ours": "adcp.types._schemas.brand.verify_brand_claims_response."
+        "VerifyBrandClaimsResponseBulk",
+        "why": "brand/verify-brand-claims-response.json#, titled 'Verify Brand Claims "
+        "Response (Bulk)' -- so §4's pascal_case(title) spells the Bulk and upstream "
+        "spells the same document root without it. Its own description calls it the "
+        "'Bulk response for `verify_brand_claims`', and this is the only response document "
+        "the bundle states for that task, so the two words name one subject. HEAD's "
+        "_adapter.py:59 bound exactly this pair; what is new here is the EVIDENCE, which "
+        "survives the layer being deleted",
+    },
     "AssetInstance": {
         "ours": "adcp.types._schemas.core.assets.asset_union.AssetVariant",
         "why": "core/assets/asset-union.json#'s root, the dispatching base over every "
