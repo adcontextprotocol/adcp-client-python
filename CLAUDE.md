@@ -288,6 +288,15 @@ the document genuinely cannot carry the word.
 rows are sloppy — because a row's own notes can refute its own headline and the headline
 is what gets handed out.
 
+**NOTHING IN THIS REPOSITORY ENFORCES THIS, AND THAT IS THE OWNER'S RULING OF 2026-11-23:**
+*"I think this doesn't belong to tests at all. Beads hygiene belongs to the skills and that's
+it."* A clause in the emission suite used to grade it and is deleted;
+`tests_emit/` no longer shells out to `bd` at all. **The rule is enforced at the PICK-UP, by
+[`~/.claude/skills/ticket-start/SKILL.md`](file:///home/claudeuser/.claude/skills/ticket-start/SKILL.md),**
+which carries the four verdicts and the re-title instruction and runs before any row is
+worked. It lives here because it is a project instruction and because the measurements below
+are the record — not because a gate reads it.
+
 **MEASURED on 2026-11-20** over the open P0s. Four of about twenty already carried their
 own refutation in their notes, and nobody had acted on it:
 
