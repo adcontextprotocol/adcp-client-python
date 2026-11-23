@@ -24,7 +24,7 @@ class CanonicalMediaBuyAction(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class ControlMediaBuyAction(StrEnum):
+class CanonicalMediaBuyActionControlMediaBuyAction(StrEnum):
     PAUSE = 'pause'
     pause = MemberAlias('PAUSE')
     RESUME = 'resume'
@@ -67,7 +67,7 @@ class ControlMediaBuyAction(StrEnum):
     remove_packages = MemberAlias('REMOVE_PACKAGES')
 
 
-class ControlMediaBuy(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
+class CanonicalMediaBuyActionControlMediaBuy(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     """
     Shared closed field set for task-discriminated canonical MediaBuy actions.
     """
@@ -76,10 +76,10 @@ class ControlMediaBuy(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/0')
     task: Annotated[Literal['control_media_buy'], PinnedDefault]
-    action: ControlMediaBuyAction
+    action: CanonicalMediaBuyActionControlMediaBuyAction
 
 
-class RefineProposalsAction(StrEnum):
+class CanonicalMediaBuyActionRefineProposalsAction(StrEnum):
     CANCEL = 'cancel'
     cancel = MemberAlias('CANCEL')
     EXTEND_FLIGHT = 'extend_flight'
@@ -112,7 +112,7 @@ class RefineProposalsAction(StrEnum):
     remove_packages = MemberAlias('REMOVE_PACKAGES')
 
 
-class RefineProposals(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
+class CanonicalMediaBuyActionRefineProposals(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     """
     Shared closed field set for task-discriminated canonical MediaBuy actions.
     """
@@ -121,10 +121,10 @@ class RefineProposals(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/1')
     task: Annotated[Literal['refine_proposals'], PinnedDefault]
-    action: RefineProposalsAction
+    action: CanonicalMediaBuyActionRefineProposalsAction
 
 
-class SyncCreativesAction(StrEnum):
+class CanonicalMediaBuyActionSyncCreativesAction(StrEnum):
     REPLACE_CREATIVE = 'replace_creative'
     replace_creative = MemberAlias('REPLACE_CREATIVE')
     UPDATE_CREATIVE_ASSIGNMENTS = 'update_creative_assignments'
@@ -133,7 +133,7 @@ class SyncCreativesAction(StrEnum):
     remove_creative = MemberAlias('REMOVE_CREATIVE')
 
 
-class SyncCreatives(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
+class CanonicalMediaBuyActionSyncCreatives(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     """
     Shared closed field set for task-discriminated canonical MediaBuy actions.
     """
@@ -142,26 +142,26 @@ class SyncCreatives(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/2')
     task: Annotated[Literal['sync_creatives'], PinnedDefault]
-    action: SyncCreativesAction
+    action: CanonicalMediaBuyActionSyncCreativesAction
 
 
-CanonicalMediaBuyAction._branch_models = (ControlMediaBuy, RefineProposals, SyncCreatives,)
+CanonicalMediaBuyAction._branch_models = (CanonicalMediaBuyActionControlMediaBuy, CanonicalMediaBuyActionRefineProposals, CanonicalMediaBuyActionSyncCreatives,)
 CanonicalMediaBuyAction.model_rebuild(force=True)
 
 
-Action = ControlMediaBuyAction
+Action = CanonicalMediaBuyActionControlMediaBuyAction
 
 
-Action3 = RefineProposalsAction
+Action3 = CanonicalMediaBuyActionRefineProposalsAction
 
 
-Action4 = SyncCreativesAction
+Action4 = CanonicalMediaBuyActionSyncCreativesAction
 
 
-CanonicalMediaBuyAction1 = ControlMediaBuy
+CanonicalMediaBuyAction1 = CanonicalMediaBuyActionControlMediaBuy
 
 
-CanonicalMediaBuyAction2 = RefineProposals
+CanonicalMediaBuyAction2 = CanonicalMediaBuyActionRefineProposals
 
 
 __all__ = ["CanonicalMediaBuyAction"]

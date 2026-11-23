@@ -24,7 +24,7 @@ class Reason(StrEnum):
     ineligible = MemberAlias('INELIGIBLE')
 
 
-class Item(AdCPBaseModel):
+class UnmetRequirementsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -43,10 +43,10 @@ class ExecutionRequirementUnmetDetails(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/execution-requirement-unmet.json', pointer='#')
-    unmet_requirements: Annotated[list[Item], Field(min_length=1)]
+    unmet_requirements: Annotated[list[UnmetRequirementsItem], Field(min_length=1)]
 
 
-UnmetRequirement = Item
+UnmetRequirement = UnmetRequirementsItem
 
 
 __all__ = ["ExecutionRequirementUnmetDetails"]

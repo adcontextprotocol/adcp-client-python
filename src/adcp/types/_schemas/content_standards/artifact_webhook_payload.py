@@ -14,7 +14,7 @@ from ..core.idempotency_key import IdempotencyKey
 from .artifact import Artifact
 
 
-class Item(AdCPBaseModel):
+class ArtifactsItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact-webhook-payload.json', pointer='#/properties/artifacts/items')
     artifact: Annotated[Artifact, Field(description='The content artifact')]
     delivered_at: Annotated[WireDatetime, Field(description='When the impression was delivered (ISO 8601)')]
@@ -44,7 +44,7 @@ class ArtifactWebhookPayload(AdCPBaseModel):
     media_buy_id: Annotated[str, Field(description='Media buy identifier these artifacts belong to')]
     batch_id: Annotated[str, Field(description='Unique identifier for this batch of artifacts. Use for deduplication and acknowledgment.')]
     timestamp: Annotated[WireDatetime, Field(description='When this batch was generated (ISO 8601)')]
-    artifacts: Annotated[list[Item], Field(description='Content artifacts from delivered impressions')]
+    artifacts: Annotated[list[ArtifactsItem], Field(description='Content artifacts from delivered impressions')]
     pagination: Annotated[Pagination | None, Field(description='Pagination info when batching large artifact sets'), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 

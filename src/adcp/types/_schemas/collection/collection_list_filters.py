@@ -11,7 +11,7 @@ from ..core.content_rating import ContentRating
 from ..enums.collection_kind import CollectionKind
 from ..enums.genre_taxonomy import GenreTaxonomy
 from ..enums.production_quality import ProductionQuality
-from .base_collection_source import Item
+from .base_collection_source import IdentifiersItem
 
 
 class CollectionListFilters(AdCPBaseModel):
@@ -28,7 +28,7 @@ class CollectionListFilters(AdCPBaseModel):
     genres_include: Annotated[list[str] | None, Field(description='Include only collections with any of these genres (OR logic). Collections without genre metadata are excluded. Values are interpreted against genre_taxonomy when present.', min_length=1), OmittedNotNull] = None
     genre_taxonomy: Annotated[GenreTaxonomy | None, Field(description='Taxonomy for genre filter values. When present, genres_include and genres_exclude values are interpreted as taxonomy IDs.'), OmittedNotNull] = None
     kinds: Annotated[list[CollectionKind] | None, Field(description='Filter to these collection kinds', min_length=1), OmittedNotNull] = None
-    exclude_distribution_ids: Annotated[list[Item] | None, Field(description='Always exclude collections with these distribution identifiers', min_length=1), OmittedNotNull] = None
+    exclude_distribution_ids: Annotated[list[IdentifiersItem] | None, Field(description='Always exclude collections with these distribution identifiers', min_length=1), OmittedNotNull] = None
     production_quality: Annotated[list[ProductionQuality] | None, Field(description='Filter by production quality tier', min_length=1), OmittedNotNull] = None
 
 

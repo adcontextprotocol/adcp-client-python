@@ -16,7 +16,7 @@ from ..core.format import LegacyFormat
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.version_envelope import AdCPVersionEnvelope
-from ..creative.list_creative_formats_response import Item
+from ..creative.list_creative_formats_response import CreativeAgentsItem
 
 
 class Source(StrEnum):
@@ -42,7 +42,7 @@ class ListCreativeFormatsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/list-creative-formats-response.json', pointer='#')
     formats: Annotated[list[LegacyFormat], Field(deprecated=True, description="Deprecated named-format definitions projected for older 3.x callers. This list is neither the publisher acceptance catalog nor the seller's canonical product deliverability contract.")]
     source: Annotated[Source | None, Field(deprecated=True, description='Deprecated compatibility provenance. `publisher` means publisher-origin catalog; `aao_mirror` means community catalog; `agent_derived` is retained only to parse historical 3.x responses and MUST NOT be produced by a new 3.2 implementation because seller products are not publisher authority.'), OmittedNotNull] = None
-    creative_agents: Annotated[list[Item] | None, Field(deprecated=True, description="Deprecated recursive discovery projection retained for historical 3.x responses. New buyers query the registry's canonical creative capability index and confirm candidates with get_adcp_capabilities; they do not recursively walk agent-provided lists."), OmittedNotNull] = None
+    creative_agents: Annotated[list[CreativeAgentsItem] | None, Field(deprecated=True, description="Deprecated recursive discovery projection retained for historical 3.x responses. New buyers query the registry's canonical creative capability index and confirm candidates with get_adcp_capabilities; they do not recursively walk agent-provided lists."), OmittedNotNull] = None
     errors: Annotated[list[Error] | None, Field(description='Task-specific errors and warnings (e.g., format availability issues)'), OmittedNotNull] = None
     pagination: Annotated[PaginationResponse | None, OmittedNotNull] = None
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.'), OmittedNotNull] = None

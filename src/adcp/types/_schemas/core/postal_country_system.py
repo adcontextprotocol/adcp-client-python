@@ -39,7 +39,7 @@ class USPostalCodeSystem(StrEnum):
     zip_plus_four = MemberAlias('ZIP_PLUS_FOUR')
 
 
-class US(PostalCountrySystem):
+class PostalCountrySystemUS(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/0')
     country: Annotated[Literal['US'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[USPostalCodeSystem, Field(description='Country-local postal code system.')]
@@ -55,7 +55,7 @@ class GBPostalCodeSystem(StrEnum):
     full = MemberAlias('FULL')
 
 
-class GB(PostalCountrySystem):
+class PostalCountrySystemGB(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/1')
     country: Annotated[Literal['GB'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[GBPostalCodeSystem, Field(description='Country-local postal code system.')]
@@ -71,7 +71,7 @@ class CaPostalCodeSystem(StrEnum):
     full = MemberAlias('FULL')
 
 
-class CA(PostalCountrySystem):
+class PostalCountrySystemCA(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/2')
     country: Annotated[Literal['CA'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[CaPostalCodeSystem, Field(description='Country-local postal code system.')]
@@ -86,37 +86,37 @@ class Country(StrEnum):
     AT = 'AT'
 
 
-class Plz(PostalCountrySystem):
+class PostalCountrySystemPlz(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/3')
     country: Annotated[Country, Field(description='ISO 3166-1 alpha-2 country code.')]
     system: Annotated[Literal[PostalCodeSystem.PLZ], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class FRCodePostal(PostalCountrySystem):
+class PostalCountrySystemFRCodePostal(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/4')
     country: Annotated[Literal['FR'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal[PostalCodeSystem.CODE_POSTAL], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class AUPostcode(PostalCountrySystem):
+class PostalCountrySystemAUPostcode(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/5')
     country: Annotated[Literal['AU'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal[PostalCodeSystem.POSTCODE], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class BRCep(PostalCountrySystem):
+class PostalCountrySystemBRCep(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/6')
     country: Annotated[Literal['BR'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal[PostalCodeSystem.CEP], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class INPin(PostalCountrySystem):
+class PostalCountrySystemINPin(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/7')
     country: Annotated[Literal['IN'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal[PostalCodeSystem.PIN], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class ZAPostalCode(PostalCountrySystem):
+class PostalCountrySystemZAPostalCode(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/8')
     country: Annotated[Literal['ZA'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal[PostalCodeSystem.POSTAL_CODE], Field(description='Country-local postal code system.'), PinnedDefault]
@@ -132,23 +132,23 @@ class System(StrEnum):
     custom = MemberAlias('CUSTOM')
 
 
-class CountrySystem(PostalCountrySystem):
+class PostalCountrySystemCountrySystem(PostalCountrySystem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-country-system.json', pointer='#/anyOf/9')
     country: Annotated[Annotated[CountryCode, AfterValidator(NotValue(('US', 'GB', 'CA', 'DE', 'CH', 'AT', 'FR', 'AU', 'BR', 'IN', 'ZA')))], Field(description='ISO 3166-1 alpha-2 country code.')]
     system: Annotated[System, Field(description='Country-local postal code system.')]
 
 
-PostalCountrySystem._branch_models = (US, GB, CA, Plz, FRCodePostal, AUPostcode, BRCep, INPin, ZAPostalCode, CountrySystem,)
+PostalCountrySystem._branch_models = (PostalCountrySystemUS, PostalCountrySystemGB, PostalCountrySystemCA, PostalCountrySystemPlz, PostalCountrySystemFRCodePostal, PostalCountrySystemAUPostcode, PostalCountrySystemBRCep, PostalCountrySystemINPin, PostalCountrySystemZAPostalCode, PostalCountrySystemCountrySystem,)
 PostalCountrySystem.model_rebuild(force=True)
 
 
-PostalCountrySystem1 = US
+PostalCountrySystem1 = PostalCountrySystemUS
 
 
-PostalCountrySystem2 = GB
+PostalCountrySystem2 = PostalCountrySystemGB
 
 
-PostalCountrySystem3 = CA
+PostalCountrySystem3 = PostalCountrySystemCA
 
 
 __all__ = ["PostalCountrySystem"]

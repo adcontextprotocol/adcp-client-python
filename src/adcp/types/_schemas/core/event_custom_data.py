@@ -12,7 +12,7 @@ from .currency_code import CurrencyCode
 from .ext import ExtensionObject
 
 
-class Item(AdCPBaseModel):
+class ContentsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -42,11 +42,11 @@ class EventCustomData(AdCPBaseModel):
     search_string: Annotated[str | None, Field(description='Search query for search events'), OmittedNotNull] = None
     progress_percent: Annotated[FloatMin0Max100 | None, Field(description='Content progress percentage reached, primarily for `watch_milestone` events. Use 25, 50, 75, or 100 for quartiles, or another publisher-defined threshold. Do not use `value` for non-monetary progress.'), OmittedNotNull] = None
     progress_seconds: Annotated[NonNegativeFloat | None, Field(description='Content progress duration reached in seconds, primarily for `watch_milestone` events. Use when the milestone is time-based rather than percentage-based.'), OmittedNotNull] = None
-    contents: Annotated[list[Item] | None, Field(description='Per-item details for e-commerce events'), OmittedNotNull] = None
+    contents: Annotated[list[ContentsItem] | None, Field(description='Per-item details for e-commerce events'), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Content = Item
+Content = ContentsItem
 
 
 __all__ = ["EventCustomData"]

@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaR
 from adcp.types.constraints import UnpublishedDefault
 
 
-class Item(StrEnum):
+class ComponentsItem(StrEnum):
     TEXT = 'Text'
     Text = MemberAlias('TEXT')
     BUTTON = 'Button'
@@ -41,10 +41,10 @@ class SIComponentCatalog(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='a2ui/si-catalog.json', pointer='#')
     catalogId: Annotated[Literal['si-standard'] | None, Field(description='SI standard component catalog'), OmittedNotNull, UnpublishedDefault] = None
-    components: Annotated[list[Item] | None, Field(description='Available component types'), OmittedNotNull] = None
+    components: Annotated[list[ComponentsItem] | None, Field(description='Available component types'), OmittedNotNull] = None
 
 
-Component = Item
+Component = ComponentsItem
 
 
 SiComponentCatalog = SIComponentCatalog

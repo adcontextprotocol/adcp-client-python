@@ -102,7 +102,7 @@ class AudienceActivationMethodsItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class SyncAudiences(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemSyncAudiences(AudienceActivationMethodsItem):
     """
     Filter by AdCP audience sync path.
     """
@@ -113,7 +113,7 @@ class SyncAudiences(AudienceActivationMethodsItem):
     pattern: Annotated[Literal['sync_audiences'], PinnedDefault]
 
 
-class TmpIdentityMatch(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemTmpIdentityMatch(AudienceActivationMethodsItem):
     """
     Filter by TMP identity-match path, optionally pinned to a specific buyer agent.
     """
@@ -125,7 +125,7 @@ class TmpIdentityMatch(AudienceActivationMethodsItem):
     buyer_agent: Annotated[ObjAgentUrl | None, Field(description='Require this buyer agent on tmp_identity_match entries. Buyers typically filter on their own agent_url.'), OmittedNotNull] = None
 
 
-class ItemFileTransfer(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemFileTransfer(AudienceActivationMethodsItem):
     """
     Filter by bucket-addressed file exchange, optionally pinning transport, directions, or vendor.
     """
@@ -142,7 +142,7 @@ class ItemFileTransfer(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class ItemDatasetQuery(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemDatasetQuery(AudienceActivationMethodsItem):
     """
     Filter by vendor-mediated dataset query path.
     """
@@ -154,7 +154,7 @@ class ItemDatasetQuery(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class ItemCleanRoom(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemCleanRoom(AudienceActivationMethodsItem):
     """
     Filter by clean-room path.
     """
@@ -166,7 +166,7 @@ class ItemCleanRoom(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class ItemPlatformDistribution(AudienceActivationMethodsItem):
+class AudienceActivationMethodsItemPlatformDistribution(AudienceActivationMethodsItem):
     """
     Filter by platform distribution path.
     """
@@ -178,7 +178,7 @@ class ItemPlatformDistribution(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-AudienceActivationMethodsItem._branch_models = (SyncAudiences, TmpIdentityMatch, ItemFileTransfer, ItemDatasetQuery, ItemCleanRoom, ItemPlatformDistribution,)
+AudienceActivationMethodsItem._branch_models = (AudienceActivationMethodsItemSyncAudiences, AudienceActivationMethodsItemTmpIdentityMatch, AudienceActivationMethodsItemFileTransfer, AudienceActivationMethodsItemDatasetQuery, AudienceActivationMethodsItemCleanRoom, AudienceActivationMethodsItemPlatformDistribution,)
 AudienceActivationMethodsItem.model_rebuild(force=True)
 
 
@@ -224,7 +224,7 @@ class SignalTargetingItem(BranchDispatchMixin, AdCPBaseModel):
     targeting_mode: Annotated[TargetingMode | None, Field(description="Desired use of this signal on the product. 'include' requires the product option to allow use in an any group. 'exclude' requires the product option to allow use in a none group.", json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(TargetingMode).validate_python('include'))
 
 
-class ItemBinary(SignalTargetingItem, SignalTargetingBinary):
+class SignalTargetingItemBinary(SignalTargetingItem, SignalTargetingBinary):
     """
     Binary signal targeting - user either matches or doesn't
     """
@@ -234,7 +234,7 @@ class ItemBinary(SignalTargetingItem, SignalTargetingBinary):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-class ItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
+class SignalTargetingItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
     """
     Categorical signal targeting - target users with specific values
     """
@@ -244,7 +244,7 @@ class ItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-class ItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
+class SignalTargetingItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
     """
     Numeric signal targeting - target users within a value range. If min_value is provided, it must be <= max_value. Values should be within the signal's defined range (see signal definition).
     """
@@ -254,7 +254,7 @@ class ItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-SignalTargetingItem._branch_models = (ItemBinary, ItemCategorical, ItemNumeric,)
+SignalTargetingItem._branch_models = (SignalTargetingItemBinary, SignalTargetingItemCategorical, SignalTargetingItemNumeric,)
 SignalTargetingItem.model_rebuild(force=True)
 
 
@@ -407,22 +407,22 @@ class ProductFilters(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, Field(description='Vendor-namespaced extension parameters for seller-specific filter criteria not covered by standard fields. Keys MUST be namespaced under a vendor or platform key (e.g., ext.gam, ext.platform_x). Sellers MUST treat all values as untrusted buyer input; do not interpolate into LLM prompts, SQL queries, or system commands without sanitization. Persistent use of an extension key across multiple buyers is a signal to propose standardization.'), OmittedNotNull] = None
 
 
-AudienceActivationMethods = SyncAudiences
+AudienceActivationMethods = AudienceActivationMethodsItemSyncAudiences
 
 
-AudienceActivationMethods1 = TmpIdentityMatch
+AudienceActivationMethods1 = AudienceActivationMethodsItemTmpIdentityMatch
 
 
-AudienceActivationMethods2 = ItemFileTransfer
+AudienceActivationMethods2 = AudienceActivationMethodsItemFileTransfer
 
 
-AudienceActivationMethods3 = ItemDatasetQuery
+AudienceActivationMethods3 = AudienceActivationMethodsItemDatasetQuery
 
 
-AudienceActivationMethods4 = ItemCleanRoom
+AudienceActivationMethods4 = AudienceActivationMethodsItemCleanRoom
 
 
-AudienceActivationMethods5 = ItemPlatformDistribution
+AudienceActivationMethods5 = AudienceActivationMethodsItemPlatformDistribution
 
 
 Keyword = KeywordsItem

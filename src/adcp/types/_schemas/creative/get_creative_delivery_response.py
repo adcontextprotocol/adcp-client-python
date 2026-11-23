@@ -36,7 +36,7 @@ class ReportingPeriod(AdCPBaseModel):
     timezone: Annotated[str | None, Field(description="IANA timezone identifier for the reporting period (e.g., 'America/New_York', 'UTC'). Platforms report in their native timezone."), OmittedNotNull] = None
 
 
-class Item(AdCPBaseModel):
+class CreativesItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -78,14 +78,14 @@ class GetCreativeDeliveryResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
     media_buy_id: Annotated[str | None, Field(description="Publisher's media buy identifier. Present when the request was scoped to a single media buy."), OmittedNotNull] = None
     currency: Annotated[CurrencyCode, Field(description="ISO 4217 currency code for monetary values in this response (e.g., 'USD', 'EUR')")]
     reporting_period: Annotated[ReportingPeriod, Field(description='Date range for the report.')]
-    creatives: Annotated[list[Item], Field(description='Creative delivery data with variant breakdowns')]
+    creatives: Annotated[list[CreativesItem], Field(description='Creative delivery data with variant breakdowns')]
     pagination: Annotated[Pagination | None, Field(description='Pagination information. Present when the request included pagination parameters. **Note:** `get_creative_delivery` uses page-based pagination (`limit`/`offset`) for historical reasons, distinct from the cursor-based [`PaginationResponse`](/schemas/v3/core/pagination-response.json) used by `list_*` tools. Field naming aligned with `PaginationResponse.total_count` in 3.1; the legacy `total` field is retained as a deprecated alias until 4.0. Sellers MUST populate both fields identically; buyers SHOULD prefer `total_count` (the canonical name) and ignore `total` if both are present.'), OmittedNotNull] = None
     errors: Annotated[list[Error] | None, Field(description='Task-specific errors and warnings'), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Creative = Item
+Creative = CreativesItem
 
 
 __all__ = ["GetCreativeDeliveryResponse"]

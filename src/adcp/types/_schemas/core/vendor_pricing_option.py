@@ -42,7 +42,7 @@ class VendorPricingOptionCpm(VendorPricingOption, CpmPricing):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
 
 
-class PercentOfMedia(VendorPricingOption, PercentOfMediaPricing):
+class VendorPricingOptionPercentOfMedia(VendorPricingOption, PercentOfMediaPricing):
     """
     Percentage of media spend charged for this signal. When max_cpm is set, the effective rate is capped at that CPM — useful for platforms like The Trade Desk that use percent-of-media pricing with a CPM ceiling.
     """
@@ -52,7 +52,7 @@ class PercentOfMedia(VendorPricingOption, PercentOfMediaPricing):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
 
 
-class FlatFee(VendorPricingOption, FlatFeePricing):
+class VendorPricingOptionFlatFee(VendorPricingOption, FlatFeePricing):
     """
     Fixed charge per billing period, regardless of impressions or spend. Used for licensed data bundles and audience subscriptions.
     """
@@ -62,7 +62,7 @@ class FlatFee(VendorPricingOption, FlatFeePricing):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
 
 
-class PerUnit(VendorPricingOption, PerUnitPricing):
+class VendorPricingOptionPerUnit(VendorPricingOption, PerUnitPricing):
     """
     Fixed price per unit of work. Used for creative transformation (per format), AI generation (per image, per token), and rendering (per variant). The unit field describes what is counted; unit_price is the cost per one unit.
     """
@@ -82,7 +82,7 @@ class VendorPricingOptionCustom(VendorPricingOption, CustomPricing):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
 
 
-VendorPricingOption._branch_models = (VendorPricingOptionCpm, PercentOfMedia, FlatFee, PerUnit, VendorPricingOptionCustom,)
+VendorPricingOption._branch_models = (VendorPricingOptionCpm, VendorPricingOptionPercentOfMedia, VendorPricingOptionFlatFee, VendorPricingOptionPerUnit, VendorPricingOptionCustom,)
 VendorPricingOption.model_rebuild(force=True)
 
 

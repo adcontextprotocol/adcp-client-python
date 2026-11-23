@@ -1214,27 +1214,33 @@ ASSERTED: dict[str, dict[str, object]] = {
         "why": "brand/verify-brand-claims-response.json#/definitions/signed_response",
     },
     "AuthorizedAgentsByPropertyId": {
-        "ours": "adcp.types._schemas.adagents.PropertyIds",
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPropertyIds",
         "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/0",
     },
     "AuthorizedAgentsByPropertyTag": {
-        "ours": "adcp.types._schemas.adagents.PropertyTags",
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPropertyTags",
         "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/1",
     },
     "AuthorizedAgentsByInlineProperties": {
-        "ours": "adcp.types._schemas.adagents.InlineProperties",
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemInlineProperties",
         "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/2",
     },
     "AuthorizedAgentsByPublisherProperties": {
-        "ours": "adcp.types._schemas.adagents.PublisherProperties",
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemPublisherProperties",
         "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/3",
     },
     "AuthorizedAgentsBySignalId": {
-        "ours": "adcp.types._schemas.adagents.SignalIds",
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemSignalIds",
         "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/4",
     },
     "AuthorizedAgentsBySignalTag": {
-        "ours": "adcp.types._schemas.adagents.SignalTags",
+        "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormat"
+        "RegistryAuthorizedAgentsItemSignalTags",
         "why": "adagents.json#/oneOf/1/properties/authorized_agents/items/oneOf/5",
     },
     "Refine": {
@@ -1254,38 +1260,6 @@ ASSERTED: dict[str, dict[str, object]] = {
         "why": "the BASE at adagents.json#/oneOf/1/properties/authorized_agents/items, "
         "_BRANCH_DISCRIMINATOR = 'authorization_type', replacing a bare six-branch union",
         "at": ("adcp.types.aliases",),
-    },
-    # **THE TWO WORDS THE OPTION D RE-EMISSION TOOK THE KEY OUT FROM UNDER** (the owner's DX
-    # ruling of 2026-11-23, ``names._suffixed``).  Both were BOUND on a key that joins on a
-    # WORD -- ``document+word`` and ``word-unique`` -- and a leaf-scoped rename moves the
-    # word while the subject stays exactly where it was, so the key stops reaching a class
-    # the tree still emits.  That is the staleness ``docs/adapter-surface-pipeline.md``
-    # describes, reaching the half of the join a re-run cannot repair by itself: the table is
-    # regenerated and the KEY is what no longer spans the gap.  Each target below is DERIVED
-    # from the two OURS dumps and not chosen -- the node for one, the structural signature
-    # inside the one module for the other, which is ``survey/repin_applied_decisions.py``'s
-    # two readings applied by hand because ``ASSERTED`` is source and not a generated file.
-    "UsageItem": {
-        "ours": "adcp.types._schemas.account.report_usage_request.Item",
-        "why": "account/report-usage-request.json#/properties/usage/items -- the SAME node "
-        "the class upstream's word reached carried before the re-emission, which is the "
-        "whole evidence: option D spelled the element `Item` where it spelled it "
-        "`UsageItem`, and 2 rows (adcp.types.domains.account and "
-        "adcp.types.domains.account.report_usage_request) joined on that word",
-    },
-    "Metric": {
-        "ours": "adcp.types._schemas.core.canonical_optimization_goal.MetricMetric",
-        "why": "core/canonical-optimization-goal.json's metric enumeration, which carries "
-        "no node of its own (`method: enum`, `ref: None`) -- so the join is on its "
-        "STRUCTURAL SIGNATURE c6f27477715bf63b inside its own module, and that signature "
-        "names exactly one class bundle-wide. Option D renamed the enum `Metric` to "
-        "`MetricMetric`, which took `Metric` out of `word-unique`'s reach as well: the "
-        "bundle now emits three classes spelled `Metric` where it emitted one",
-        # RESTRICTED, because 7 rows carry this word and 6 of them are BOUND to three other
-        # subjects -- protocol's capability metric, compliance's test-controller metric and
-        # two document classes option D also shortened onto the word. An unrestricted entry
-        # would re-point six true bindings at a fourth subject.
-        "at": ("adcp.types.registry",),
     },
 }
 

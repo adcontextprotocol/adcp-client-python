@@ -25,7 +25,7 @@ class Axis(StrEnum):
     experimental_features = MemberAlias('EXPERIMENTAL_FEATURES')
 
 
-class Item(AdCPBaseModel):
+class ExclusionsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -46,10 +46,10 @@ class PrincipalDeclarationsState(AdCPBaseModel):
     declared: Annotated[AgentDeclarations, Field(description="The caller's current declared set, echoed verbatim.")]
     accepted: Annotated[AgentDeclarations, Field(description="The intersection of the declared set with the seller's objective support. Sellers select asynchronous payload versions, signing algorithms, and experimental behavior only from this set. A change to this set caused by seller-side evolution fires principal.changed with reason declarations_intersection_changed.")]
     selected_async_adcp_version: Annotated[PrincipalDeclarationsStateSelectedAsyncAdcpVersion | None, Field(description='The single AdCP minor version the seller will use for asynchronous payload shapes toward this principal. MUST be a member of accepted.async_adcp_versions and MUST be present whenever that set is non-empty, so the buyer knows the exact payload contract rather than inferring it from the intersection.'), OmittedNotNull] = None
-    exclusions: Annotated[list[Item] | None, Field(description="Every declared value that is absent from the accepted intersection, with the seller's reason. Present whenever declared and accepted differ, so a buyer can see why a capability it relies on was not accepted instead of diffing the two sets.", max_length=64), OmittedNotNull] = None
+    exclusions: Annotated[list[ExclusionsItem] | None, Field(description="Every declared value that is absent from the accepted intersection, with the seller's reason. Present whenever declared and accepted differ, so a buyer can see why a capability it relies on was not accepted instead of diffing the two sets.", max_length=64), OmittedNotNull] = None
 
 
-Exclusion = Item
+Exclusion = ExclusionsItem
 
 
 __all__ = ["PrincipalDeclarationsState"]

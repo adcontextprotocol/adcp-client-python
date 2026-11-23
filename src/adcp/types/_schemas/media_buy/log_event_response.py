@@ -33,7 +33,7 @@ class LogEventResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelop
         return "oneOf"
 
 
-class Item(AdCPBaseModel):
+class PartialFailuresItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -56,7 +56,7 @@ class LogEventSuccess(LogEventResponse):
     )
     events_received: Annotated[NonNegativeInt, Field(description='Number of events received')]
     events_processed: Annotated[NonNegativeInt, Field(description='Number of events successfully queued for processing')]
-    partial_failures: Annotated[list[Item] | None, Field(description='Events that failed validation'), OmittedNotNull] = None
+    partial_failures: Annotated[list[PartialFailuresItem] | None, Field(description='Events that failed validation'), OmittedNotNull] = None
     warnings: Annotated[list[str] | None, Field(description='Non-fatal issues (low match quality, missing recommended fields, deprecation notices)'), OmittedNotNull] = None
     match_quality: Annotated[FloatMin0Max1 | None, Field(description='Overall match quality score for the batch (0.0 = no matches, 1.0 = all matched)'), OmittedNotNull] = None
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.'), OmittedNotNull] = None
@@ -91,7 +91,7 @@ LogEventResponse1 = LogEventSuccess
 LogEventResponse2 = LogEventError
 
 
-PartialFailure = Item
+PartialFailure = PartialFailuresItem
 
 
 __all__ = ["LogEventResponse"]

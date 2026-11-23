@@ -12,7 +12,7 @@ from adcp.types.constraints import IntMin1
 from ...formats.canonical.audio_hosted import AudioChannels
 
 
-class Item(StrEnum):
+class FormatsItem(StrEnum):
     MP3 = 'mp3'
     mp3 = MemberAlias('MP3')
     AAC = 'aac'
@@ -35,7 +35,7 @@ class AudioAssetRequirements(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/audio-asset-requirements.json', pointer='#')
     min_duration_ms: Annotated[IntMin1 | None, Field(description='Minimum duration in milliseconds'), OmittedNotNull] = None
     max_duration_ms: Annotated[IntMin1 | None, Field(description='Maximum duration in milliseconds'), OmittedNotNull] = None
-    formats: Annotated[list[Item] | None, Field(description='Accepted audio file formats'), OmittedNotNull] = None
+    formats: Annotated[list[FormatsItem] | None, Field(description='Accepted audio file formats'), OmittedNotNull] = None
     max_file_size_kb: Annotated[IntMin1 | None, Field(description='Maximum file size in kilobytes'), OmittedNotNull] = None
     sample_rates: Annotated[list[IntMin1] | None, Field(description='Accepted sample rates in Hz (e.g., [44100, 48000])'), OmittedNotNull] = None
     channels: Annotated[list[AudioChannels] | None, Field(description='Accepted audio channel configurations'), OmittedNotNull] = None
@@ -46,7 +46,7 @@ class AudioAssetRequirements(AdCPBaseModel):
     true_peak_dbfs: Annotated[StrictFloat | None, Field(description='Maximum true-peak level in dBFS.'), OmittedNotNull] = None
 
 
-Format = Item
+Format = FormatsItem
 
 
 __all__ = ["AudioAssetRequirements"]

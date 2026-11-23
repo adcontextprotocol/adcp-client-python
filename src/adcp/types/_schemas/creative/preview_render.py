@@ -30,7 +30,7 @@ class PreviewRender(BranchDispatchMixin, AdCPBaseModel):
     )
 
 
-class UrlDimensions(AdCPBaseModel):
+class PreviewRenderUrlDimensions(AdCPBaseModel):
     """
     Dimensions for this rendered piece
     """
@@ -39,7 +39,7 @@ class UrlDimensions(AdCPBaseModel):
     height: NonNegativeFloat
 
 
-class UrlEmbedding(AdCPBaseModel):
+class PreviewRenderUrlEmbedding(AdCPBaseModel):
     """
     Optional security and embedding metadata for safe iframe integration
     """
@@ -50,7 +50,7 @@ class UrlEmbedding(AdCPBaseModel):
     csp_policy: Annotated[str | None, Field(description='Content Security Policy requirements for embedding'), OmittedNotNull] = None
 
 
-class Url(PreviewRender):
+class PreviewRenderUrl(PreviewRender):
     """
     URL-only preview format
     """
@@ -66,15 +66,15 @@ class Url(PreviewRender):
     output_format: Annotated[Literal['url'], Field(description='Discriminator indicating preview_url is provided'), PinnedDefault]
     preview_url: Annotated[HostedUrl, Field(description='Untrusted URL to an HTML page that renders this piece. Consumers MUST load it only in a cross-origin iframe with an empty sandbox token set and a caller-enforced restrictive CSP. Provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     role: Annotated[str, Field(description="Semantic role of this rendered piece. Use 'primary' for main content, 'companion' for associated banners, descriptive strings for device variants or custom roles.")]
-    dimensions: Annotated[UrlDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
-    embedding: Annotated[UrlEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration'), OmittedNotNull] = None
+    dimensions: Annotated[PreviewRenderUrlDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
+    embedding: Annotated[PreviewRenderUrlEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration'), OmittedNotNull] = None
     renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.'), OmittedNotNull] = None
 
 
-HtmlDimensions = UrlDimensions
+PreviewRenderHtmlDimensions = PreviewRenderUrlDimensions
 
 
-class HtmlEmbedding(AdCPBaseModel):
+class PreviewRenderHtmlEmbedding(AdCPBaseModel):
     """
     Optional security and embedding metadata
     """
@@ -85,7 +85,7 @@ class HtmlEmbedding(AdCPBaseModel):
     csp_policy: Annotated[str | None, Field(description='Content Security Policy requirements for embedding'), OmittedNotNull] = None
 
 
-class Html(PreviewRender):
+class PreviewRenderHtml(PreviewRender):
     """
     HTML-only preview format
     """
@@ -97,18 +97,18 @@ class Html(PreviewRender):
     output_format: Annotated[Literal['html'], Field(description='Discriminator indicating preview_html is provided'), PinnedDefault]
     preview_html: Annotated[str, Field(description='Untrusted HTML. Consumers MUST NOT inject it into the host DOM. Render only as iframe srcdoc with an empty sandbox token set and a caller-enforced restrictive CSP; provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     role: Annotated[str, Field(description="Semantic role of this rendered piece. Use 'primary' for main content, 'companion' for associated banners, descriptive strings for device variants or custom roles.")]
-    dimensions: Annotated[HtmlDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
-    embedding: Annotated[HtmlEmbedding | None, Field(description='Optional security and embedding metadata'), OmittedNotNull] = None
+    dimensions: Annotated[PreviewRenderHtmlDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
+    embedding: Annotated[PreviewRenderHtmlEmbedding | None, Field(description='Optional security and embedding metadata'), OmittedNotNull] = None
     renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.'), OmittedNotNull] = None
 
 
-BothDimensions = UrlDimensions
+PreviewRenderBothDimensions = PreviewRenderUrlDimensions
 
 
-BothEmbedding = UrlEmbedding
+PreviewRenderBothEmbedding = PreviewRenderUrlEmbedding
 
 
-class Both(PreviewRender):
+class PreviewRenderBoth(PreviewRender):
     """
     Both URL and HTML preview format
     """
@@ -125,25 +125,25 @@ class Both(PreviewRender):
     preview_url: Annotated[HostedUrl, Field(description='Untrusted URL to an HTML page that renders this piece. Consumers MUST load it only in a cross-origin iframe with an empty sandbox token set and a caller-enforced restrictive CSP. Provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     preview_html: Annotated[str, Field(description='Untrusted HTML. Consumers MUST NOT inject it into the host DOM. Render only as iframe srcdoc with an empty sandbox token set and a caller-enforced restrictive CSP; provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     role: Annotated[str, Field(description="Semantic role of this rendered piece. Use 'primary' for main content, 'companion' for associated banners, descriptive strings for device variants or custom roles.")]
-    dimensions: Annotated[BothDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
-    embedding: Annotated[BothEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration'), OmittedNotNull] = None
+    dimensions: Annotated[PreviewRenderBothDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
+    embedding: Annotated[PreviewRenderBothEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration'), OmittedNotNull] = None
     renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.'), OmittedNotNull] = None
 
 
-PreviewRender._branch_models = (Url, Html, Both,)
+PreviewRender._branch_models = (PreviewRenderUrl, PreviewRenderHtml, PreviewRenderBoth,)
 PreviewRender.model_rebuild(force=True)
 
 
-Dimensions = UrlDimensions
+Dimensions = PreviewRenderUrlDimensions
 
 
-PreviewRender1 = Url
+PreviewRender1 = PreviewRenderUrl
 
 
-PreviewRender2 = Html
+PreviewRender2 = PreviewRenderHtml
 
 
-PreviewRender3 = Both
+PreviewRender3 = PreviewRenderBoth
 
 
 __all__ = ["PreviewRender"]

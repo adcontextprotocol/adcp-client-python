@@ -64,7 +64,7 @@ class Role(StrEnum):
     general = MemberAlias('GENERAL')
 
 
-class Item(AdCPBaseModel):
+class ContactsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -103,12 +103,12 @@ class BusinessEntity(AdCPBaseModel):
     tax_id: Annotated[StrMaxLen30 | None, Field(description='Tax identification number for jurisdictions that do not use VAT (e.g., US EIN)'), OmittedNotNull] = None
     registration_number: Annotated[StrMaxLen50 | None, Field(description='Company registration number (e.g., HRB 12345 for German Handelsregister)'), OmittedNotNull] = None
     address: Annotated[Address | None, Field(description='Postal address for invoicing and legal correspondence'), OmittedNotNull] = None
-    contacts: Annotated[list[Item] | None, Field(description='Contacts for billing, legal, and operational matters. Contains personal data subject to GDPR and equivalent regulations. Implementations MUST use this data only for invoicing and account management.', max_length=10), OmittedNotNull] = None
+    contacts: Annotated[list[ContactsItem] | None, Field(description='Contacts for billing, legal, and operational matters. Contains personal data subject to GDPR and equivalent regulations. Implementations MUST use this data only for invoicing and account management.', max_length=10), OmittedNotNull] = None
     bank: Annotated[Bank | None, Field(description='Bank account details for payment processing. Write-only: included in requests to provide payment coordinates, but MUST NOT be echoed in responses. Sellers store these details and confirm receipt without returning them.'), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Contact = Item
+Contact = ContactsItem
 
 
 __all__ = ["BusinessEntity"]

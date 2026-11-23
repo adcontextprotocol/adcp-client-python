@@ -1348,25 +1348,6 @@ class Module:
     #: ("the adoption table pointer -> declaring pointer") and what lets the naming pass
     #: decide both names.
     adopted: dict[str, str] = field(default_factory=dict)
-    #: **CLASSES THIS MODULE DECLARED THROUGH A COMPOSITION, by node, so a position at a
-    #: pointer the document does NOT state can bind one instead of declaring a duplicate**
-    #: (``docs/plan/the-overlay-twins.md``).  §2's intersection merges a base's declaration
-    #: into a narrowing restatement, so the walk reaches a branch through an overlay that
-    #: states no ``items`` and no ``type`` of its own and declares a second class for a
-    #: subject already emitted at its real address -- six of them in ``adagents.json``, each
-    #: an identical twin of a shorter name, and the duplicate is also the collision that
-    #: made the shorter name spend a second segment.
-    #:
-    #: Kept SEPARATE from :attr:`collapsed`, which is §4's content dedup and is read by
-    #: ``names.same_node`` for every position: putting these nodes there would let any
-    #: position collapse onto one of them and would move names across the whole bundle.
-    #: This list is written and read at one site, ``lower.composition.lower_composition``'s
-    #: own ``declare_object`` call, which is where all twelve of the measured branches
-    #: arrive -- stated and overlay alike.
-    #:
-    #: A list and a linear scan, as ``same_node`` reads ``collapsed``: a parsed node is not
-    #: hashable and the population is one module's composed declarations.
-    composed_declared: list[tuple[nodes.Base, str]] = field(default_factory=list)
     #: The pointers :func:`local_reference` is in the middle of declaring, innermost last.
     #: A pointer meeting itself here is a local reference CYCLE, which refuses by name
     #: rather than recurring -- the same shape, and the same reason, as ``emit.emit``'s

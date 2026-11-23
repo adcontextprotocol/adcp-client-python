@@ -19,14 +19,14 @@ every name here.
 from __future__ import annotations
 
 from .._schemas.a2ui.bound_value import A2UIBoundValue as A2UIBoundValue
+from .._schemas.a2ui.bound_value import A2UIBoundValueLiteralBoolean as A2UIBoundValueLiteralBoolean
+from .._schemas.a2ui.bound_value import A2UIBoundValueLiteralNumber as A2UIBoundValueLiteralNumber
 from .._schemas.a2ui.bound_value import A2UIBoundValueLiteralString as A2UIBoundValueLiteralString
+from .._schemas.a2ui.bound_value import A2UIBoundValueLiteralStringPath as A2UIBoundValueLiteralStringPath
 from .._schemas.a2ui.bound_value import A2UIBoundValuePath as A2UIBoundValuePath
-from .._schemas.a2ui.bound_value import LiteralBoolean as LiteralBoolean
-from .._schemas.a2ui.bound_value import LiteralNumber as LiteralNumber
-from .._schemas.a2ui.bound_value import LiteralStringPath as LiteralStringPath
 from .._schemas.a2ui.component import A2UIComponent as A2UIComponent
-from .._schemas.a2ui.component import Value as Value
-from .._schemas.a2ui.si_catalog import Item as SIComponentCatalogComponentsItem
+from .._schemas.a2ui.component import ComponentValue as ComponentValue
+from .._schemas.a2ui.si_catalog import ComponentsItem as SIComponentCatalogComponentsItem
 from .._schemas.a2ui.si_catalog import SIComponentCatalog as SIComponentCatalog
 from .._schemas.a2ui.surface import A2UISurface as A2UISurface
 from .._schemas.a2ui.user_action import A2UIUserAction as A2UIUserAction
@@ -34,16 +34,16 @@ from .._schemas.a2ui.user_action import Action as A2UIUserActionAction
 
 __all__ = [
     'A2UIBoundValue',
+    'A2UIBoundValueLiteralBoolean',
+    'A2UIBoundValueLiteralNumber',
     'A2UIBoundValueLiteralString',
+    'A2UIBoundValueLiteralStringPath',
     'A2UIBoundValuePath',
     'A2UIComponent',
     'A2UISurface',
     'A2UIUserAction',
     'A2UIUserActionAction',
-    'LiteralBoolean',
-    'LiteralNumber',
-    'LiteralStringPath',
+    'ComponentValue',
     'SIComponentCatalog',
     'SIComponentCatalogComponentsItem',
-    'Value',
 ]

@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaR
 from adcp.types._runtime import Presence, PresenceGroups, Rule, UniqueItems
 from adcp.types.constraints import IntMin1
 
-from ._base import CanonicalFormatBase, Item
+from ._base import CanonicalFormatBase, SlotsItem
 
 
 class SizesItem(AdCPBaseModel):
@@ -52,7 +52,7 @@ class CanonicalFormatDisplayTag(CanonicalFormatBase):
         UniqueItems('supported_delivery_types'),
         PresenceGroups((Presence(require=(('width', 'height'),), forbid=(('sizes',), ('min_width',), ('max_width',), ('min_height',), ('max_height',))), Presence(require=(('sizes',),), forbid=(('width',), ('height',), ('min_width',), ('max_width',), ('min_height',), ('max_height',))), Presence(require=(('min_width',), ('max_width',), ('min_height',), ('max_height',)), forbid=(('width',), ('height',), ('sizes',))), Presence(require=(), forbid=(('width',), ('height',), ('sizes',), ('min_width',), ('max_width',), ('min_height',), ('max_height',)))), 'oneOf'),
     )
-    slots: Annotated[list[Item] | None, Field(description='Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic.', json_schema_extra={'default': [{'asset_group_id': 'tag_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'backup_image', 'asset_type': 'image', 'required': False}]}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(list[Item]).validate_python([{'asset_group_id': 'tag_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'backup_image', 'asset_type': 'image', 'required': False}]))
+    slots: Annotated[list[SlotsItem] | None, Field(description='Backward-compatible URL-delivery slots. `tag_url` MUST use `url_type: ad_request`. A format option accepting `inline_markup` or `paired_redirect` overrides this list with a required slot whose `asset_type` is `display_tag`; the display-tag asset keeps paired redirect URLs atomic.', json_schema_extra={'default': [{'asset_group_id': 'tag_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'backup_image', 'asset_type': 'image', 'required': False}]}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(list[SlotsItem]).validate_python([{'asset_group_id': 'tag_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'backup_image', 'asset_type': 'image', 'required': False}]))
     width: Annotated[IntMin1 | None, Field(description='Required tag rendering width in pixels — use for fixed-size slots. For multi-size flexible slots use `sizes[]`; for responsive use `min_width`/`max_width`/`min_height`/`max_height`. Exactly one of `(width, height)`, `sizes[]`, or `min/max_width` + `min/max_height` ranges MUST be set.'), OmittedNotNull] = None
     height: Annotated[IntMin1 | None, Field(description='Required tag rendering height in pixels. See `width` for size-mode mutual exclusion.'), OmittedNotNull] = None
     sizes: Annotated[list[SizesItem] | None, Field(description="List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges.", min_length=1), OmittedNotNull] = None

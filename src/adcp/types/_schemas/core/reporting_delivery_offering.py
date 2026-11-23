@@ -76,7 +76,7 @@ class ReportingDeliveryPattern(StrEnum):
     warehouse_materialization = MemberAlias('WAREHOUSE_MATERIALIZATION')
 
 
-class Item(StrEnum):
+class DestinationModesItem(StrEnum):
     PROVISION = 'provision'
     provision = MemberAlias('PROVISION')
     EXISTING = 'existing'
@@ -119,7 +119,7 @@ class Method(AdCPBaseModel):
     pattern: ReportingDeliveryPattern
     transport: AgentReportingDestinationFileTransferDestinationTransport
     orchestration: ReportingOrchestration
-    destination_modes: Annotated[list[Item], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    destination_modes: Annotated[list[DestinationModesItem], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     provider: Annotated[ObjDomain | None, OmittedNotNull] = None
     format: Annotated[FileFormat | None, OmittedNotNull] = None
     access_mode: Annotated[AgentReportingDestinationFileTransferDestinationTransport | None, OmittedNotNull] = None
@@ -155,7 +155,7 @@ class ReportingDeliveryOffering(AdCPBaseModel):
     method: Annotated[Method | None, Field(description='Managed delivery method for this offering. Omit for a Core (API-delivered) offering: rows flow through existing get_media_buy_delivery and reporting_webhook transports and no destination is involved. Present only when the seller advertises managed_delivery.'), OmittedNotNull] = None
 
 
-DestinationMode = Item
+DestinationMode = DestinationModesItem
 
 
 __all__ = ["ReportingDeliveryOffering", "ReportingDeliveryPattern", "ReportingFeedPurpose"]

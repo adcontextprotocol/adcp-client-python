@@ -13,7 +13,7 @@ from ..enums.outcome_target_cost_strength import OutcomeTargetCostStrength
 from .bidding_policy import RoasStrength
 
 
-class Item(StrEnum):
+class ModesItem(StrEnum):
     AUTOMATIC = 'automatic'
     automatic = MemberAlias('AUTOMATIC')
     BID_AMOUNT = 'bid_amount'
@@ -65,7 +65,7 @@ class PolicyProfile(AdCPBaseModel):
         Approximation(document='core/bidding-policy-capability.json', pointer='#/definitions/policy_profile/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'modes': {'contains': {'const': 'cost_per'}}}, 'required': ['modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
         Approximation(document='core/bidding-policy-capability.json', pointer='#/definitions/policy_profile/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'modes': {'contains': {'const': 'roas'}}}, 'required': ['modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
     )
-    modes: Annotated[list[Item] | None, Field(description='Standalone policy modes accepted in this exact scope and allocation context. Combination-only components belong only in supported_combinations and need not appear here. `automatic` means the seller accepts and preserves an explicit `{automatic:true}` authored block; omission only invokes inheritance/default behavior.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    modes: Annotated[list[ModesItem] | None, Field(description='Standalone policy modes accepted in this exact scope and allocation context. Combination-only components belong only in supported_combinations and need not appear here. `automatic` means the seller accepts and preserves an explicit `{automatic:true}` authored block; omission only invokes inheritance/default behavior.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     cost_per_strengths: Annotated[list[OutcomeTargetCostStrength] | None, Field(description='Supported standalone cost_per strengths in this profile. Required exactly when modes includes cost_per.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     roas_strengths: Annotated[list[RoasStrength] | None, Field(description='Supported standalone roas strengths in this profile. Required exactly when modes includes roas.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     supported_combinations: Annotated[list[MaxBidWithCostPer | MaxBidWithRoas] | None, Field(description='Multi-field policies supported in this exact scope and allocation context. Each entry independently qualifies the strengths supported in that combination; standalone strength support does not imply combination support. Absence means no multi-field combination is claimed.', min_length=1), OmittedNotNull] = None
@@ -101,7 +101,7 @@ class BiddingPolicyCapability(AdCPBaseModel):
     package: Annotated[ScopeCapability | None, Field(description='Policies accepted as package-authored policies, including explicit automatic overrides.'), OmittedNotNull] = None
 
 
-Mode = Item
+Mode = ModesItem
 
 
 __all__ = ["BiddingPolicyCapability", "MaxBidWithCostPer", "MaxBidWithRoas", "PolicyProfile", "ScopeCapability"]

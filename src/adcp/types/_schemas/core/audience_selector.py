@@ -26,7 +26,7 @@ class AudienceSelector(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class SignalBinary(AudienceSelector):
+class AudienceSelectorSignalBinary(AudienceSelector):
     """
     Signal-based selector for binary signals — user either matches or doesn't. The governance agent can resolve published signal definitions for structural validation.
     """
@@ -44,7 +44,7 @@ class SignalBinary(AudienceSelector):
     value: Annotated[StrictBool, Field(description='Whether to include (true) or exclude (false) users matching this signal')]
 
 
-class SignalCategorical(AudienceSelector):
+class AudienceSelectorSignalCategorical(AudienceSelector):
     """
     Signal-based selector for categorical signals — target users with specific values.
     """
@@ -62,7 +62,7 @@ class SignalCategorical(AudienceSelector):
     values: Annotated[list[str], Field(description='Values to target. Users with any of these values will be included.', min_length=1)]
 
 
-class SignalNumeric(AudienceSelector):
+class AudienceSelectorSignalNumeric(AudienceSelector):
     """
     Signal-based selector for numeric signals — target users within a value range.
     """
@@ -81,7 +81,7 @@ class SignalNumeric(AudienceSelector):
     max_value: Annotated[StrictFloat | None, Field(description='Maximum value (inclusive). Omit for no maximum. Must be >= min_value when both are provided.'), OmittedNotNull] = None
 
 
-class Description(AudienceSelector):
+class AudienceSelectorDescription(AudienceSelector):
     """
     Description-based selector — natural language audience description. Used when the caller doesn't have a specific signal reference (e.g., buyer setting plan-level goals, or seller using proprietary segments without public catalog entries).
     """
@@ -94,20 +94,20 @@ class Description(AudienceSelector):
     category: Annotated[str | None, Field(description="Optional grouping hint for the governance agent (e.g., 'demographic', 'behavioral', 'contextual', 'financial')"), OmittedNotNull] = None
 
 
-AudienceSelector._branch_models = (SignalBinary, SignalCategorical, SignalNumeric, Description,)
+AudienceSelector._branch_models = (AudienceSelectorSignalBinary, AudienceSelectorSignalCategorical, AudienceSelectorSignalNumeric, AudienceSelectorDescription,)
 AudienceSelector.model_rebuild(force=True)
 
 
-AudienceSelector1 = SignalBinary
+AudienceSelector1 = AudienceSelectorSignalBinary
 
 
-AudienceSelector2 = SignalCategorical
+AudienceSelector2 = AudienceSelectorSignalCategorical
 
 
-AudienceSelector3 = SignalNumeric
+AudienceSelector3 = AudienceSelectorSignalNumeric
 
 
-AudienceSelector4 = Description
+AudienceSelector4 = AudienceSelectorDescription
 
 
 __all__ = ["AudienceSelector"]

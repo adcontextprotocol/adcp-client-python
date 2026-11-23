@@ -46,7 +46,7 @@ class Status(StrEnum):
     not_configured = MemberAlias('NOT_CONFIGURED')
 
 
-class Item(AdCPBaseModel):
+class SourceCoverageItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -84,13 +84,13 @@ class ListAccountChangesResponse(BranchDispatchMixin, AdCPVersionEnvelope, Proto
     has_more: Annotated[StrictBool | None, Field(description='True when more retained matching changes were available at generation time. False means caught up to seller ingestion, not necessarily to an unavailable or delayed connected source.'), OmittedNotNull] = None
     available_since: Annotated[WireDatetime | None, Field(description='Oldest time for which the seller currently retains change records for this account and caller. The capability guarantees at least 90 days after adoption; pre-adoption history is not fabricated.'), OmittedNotNull] = None
     generated_at: Annotated[WireDatetime | None, Field(description='Seller time when this page and its source-coverage watermarks were generated.'), OmittedNotNull] = None
-    source_coverage: Annotated[list[Item] | None, Field(description='Account-specific feed and connector coverage. Buyers use this to distinguish feed catch-up from upstream freshness. Omission means no additional connected-source coverage is declared.', max_length=50), OmittedNotNull] = None
+    source_coverage: Annotated[list[SourceCoverageItem] | None, Field(description='Account-specific feed and connector coverage. Buyers use this to distinguish feed catch-up from upstream freshness. Omission means no additional connected-source coverage is declared.', max_length=50), OmittedNotNull] = None
     errors: Annotated[list[Error] | None, OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class Completed(ListAccountChangesResponse):
+class ListAccountChangesResponseCompleted(ListAccountChangesResponse):
     """
     Successful feed page.
     """
@@ -109,7 +109,7 @@ class Completed(ListAccountChangesResponse):
     has_more: Annotated[StrictBool, Field(description='True when more retained matching changes were available at generation time. False means caught up to seller ingestion, not necessarily to an unavailable or delayed connected source.')]
 
 
-class Failed(ListAccountChangesResponse):
+class ListAccountChangesResponseFailed(ListAccountChangesResponse):
     """
     Fatal feed failure, including CURSOR_EXPIRED. Both envelope and payload error layers are present.
     """
@@ -122,11 +122,8 @@ class Failed(ListAccountChangesResponse):
     adcp_error: Annotated[Error, Field(description="Transport-envelope error signal for fatal task failures. Per the two-layer model in `error-handling.mdx#envelope-vs-payload-errors-the-two-layer-model`, a fatal task failure SHOULD populate both this envelope-level field AND the payload's `errors[]` array — the envelope carries a typed, extractable error so MCP/A2A clients can dispatch without re-parsing the payload, while the payload's structured `errors[]` remains the canonical normative shape. Non-fatal warnings populate ONLY `payload.errors[]` with `severity: warning` — the envelope MUST NOT carry `adcp_error` for non-failures.")]
 
 
-ListAccountChangesResponse._branch_models = (Completed, Failed,)
+ListAccountChangesResponse._branch_models = (ListAccountChangesResponseCompleted, ListAccountChangesResponseFailed,)
 ListAccountChangesResponse.model_rebuild(force=True)
-
-
-SourceCoverageItem = Item
 
 
 __all__ = ["ListAccountChangesResponse"]

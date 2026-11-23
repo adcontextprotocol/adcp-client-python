@@ -67,7 +67,7 @@ class Setup(AdCPBaseModel):
     instructions: Annotated[str | None, Field(description='Human/agent-readable setup instructions'), OmittedNotNull] = None
 
 
-class Item(AdCPBaseModel):
+class EventSourcesItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -101,7 +101,7 @@ class SyncEventSourcesSuccess(SyncEventSourcesResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('errors',),)),
     )
-    event_sources: Annotated[list[Item], Field(description='Results for each event source, including both synced and seller-managed sources on the account')]
+    event_sources: Annotated[list[EventSourcesItem], Field(description='Results for each event source, including both synced and seller-managed sources on the account')]
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.'), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None

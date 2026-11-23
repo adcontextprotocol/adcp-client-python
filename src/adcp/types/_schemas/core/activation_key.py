@@ -21,7 +21,7 @@ class ActivationKey(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class SegmentId(ActivationKey):
+class ActivationKeySegmentId(ActivationKey):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -30,7 +30,7 @@ class SegmentId(ActivationKey):
     segment_id: Annotated[str, Field(description='The platform-specific segment identifier to use in campaign targeting')]
 
 
-class KeyValue(ActivationKey):
+class ActivationKeyKeyValue(ActivationKey):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -40,14 +40,14 @@ class KeyValue(ActivationKey):
     value: Annotated[str, Field(description='The targeting parameter value')]
 
 
-ActivationKey._branch_models = (SegmentId, KeyValue,)
+ActivationKey._branch_models = (ActivationKeySegmentId, ActivationKeyKeyValue,)
 ActivationKey.model_rebuild(force=True)
 
 
-ActivationKey1 = SegmentId
+ActivationKey1 = ActivationKeySegmentId
 
 
-ActivationKey2 = KeyValue
+ActivationKey2 = ActivationKeyKeyValue
 
 
 __all__ = ["ActivationKey"]

@@ -16,7 +16,7 @@ from .offering_asset_group import OfferingAssetGroup
 from .postal_area import PostalArea
 
 
-class Item(AdCPBaseModel):
+class MetrosItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -35,7 +35,7 @@ class GeoTargets(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering.json', pointer='#/properties/geo_targets')
     countries: Annotated[list[CountryCode] | None, Field(description="Countries where this offering is relevant. ISO 3166-1 alpha-2 codes (e.g., 'US', 'NL', 'DE').", min_length=1), OmittedNotNull] = None
     regions: Annotated[list[GeoForecastDimensionCode] | None, Field(description="Regions or states where this offering is relevant. ISO 3166-2 subdivision codes (e.g., 'NL-NH', 'US-CA').", min_length=1), OmittedNotNull] = None
-    metros: Annotated[list[Item] | None, Field(description='Metro areas where this offering is relevant. Each entry specifies the classification system and target values.', min_length=1), OmittedNotNull] = None
+    metros: Annotated[list[MetrosItem] | None, Field(description='Metro areas where this offering is relevant. Each entry specifies the classification system and target values.', min_length=1), OmittedNotNull] = None
     postal_areas: Annotated[list[PostalArea] | None, Field(description='Postal areas where this offering is relevant. Prefer the native country + postal system form. Deprecated legacy country-fused postal-system tokens remain accepted for compatibility.', min_length=1), OmittedNotNull] = None
 
 
@@ -68,7 +68,7 @@ class Offering(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Metro = Item
+Metro = MetrosItem
 
 
 __all__ = ["Offering"]

@@ -52,7 +52,7 @@ class RefinementAppliedItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class RequestStatus(StrEnum):
+class RefinementAppliedItemRequestStatus(StrEnum):
     """
     'applied': the ask was fulfilled. 'partial': the ask was partially fulfilled — see notes for details. 'unable': the seller could not fulfill the ask — see notes for why.
     """
@@ -70,11 +70,11 @@ class RefinementAppliedItemRequest(RefinementAppliedItem):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/properties/refinement_applied/items/oneOf/0')
     scope: Annotated[Literal['request'], Field(description="Echoes scope 'request' from the corresponding refine entry."), PinnedDefault]
-    status: Annotated[RequestStatus, Field(description="'applied': the ask was fulfilled. 'partial': the ask was partially fulfilled — see notes for details. 'unable': the seller could not fulfill the ask — see notes for why.")]
+    status: Annotated[RefinementAppliedItemRequestStatus, Field(description="'applied': the ask was fulfilled. 'partial': the ask was partially fulfilled — see notes for details. 'unable': the seller could not fulfill the ask — see notes for why.")]
     notes: Annotated[str | None, Field(description="Seller explanation of what was done, what couldn't be done, or why. Recommended when status is 'partial' or 'unable'."), OmittedNotNull] = None
 
 
-ProductStatus = RequestStatus
+RefinementAppliedItemProductStatus = RefinementAppliedItemRequestStatus
 
 
 class RefinementAppliedItemProduct(RefinementAppliedItem):
@@ -84,11 +84,11 @@ class RefinementAppliedItemProduct(RefinementAppliedItem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/properties/refinement_applied/items/oneOf/1')
     scope: Annotated[Literal['product'], Field(description="Echoes scope 'product' from the corresponding refine entry."), PinnedDefault]
     product_id: Annotated[str, Field(description='Echoes product_id from the corresponding refine entry.')]
-    status: Annotated[ProductStatus, Field(description="'applied': the ask was fulfilled. 'partial': the ask was partially fulfilled — see notes for details. 'unable': the seller could not fulfill the ask — see notes for why.")]
+    status: Annotated[RefinementAppliedItemProductStatus, Field(description="'applied': the ask was fulfilled. 'partial': the ask was partially fulfilled — see notes for details. 'unable': the seller could not fulfill the ask — see notes for why.")]
     notes: Annotated[str | None, Field(description="Seller explanation of what was done, what couldn't be done, or why. Recommended when status is 'partial' or 'unable'."), OmittedNotNull] = None
 
 
-ProposalStatus = RequestStatus
+RefinementAppliedItemProposalStatus = RefinementAppliedItemRequestStatus
 
 
 class RefinementAppliedItemProposal(RefinementAppliedItem):
@@ -98,7 +98,7 @@ class RefinementAppliedItemProposal(RefinementAppliedItem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/properties/refinement_applied/items/oneOf/2')
     scope: Annotated[Literal['proposal'], Field(description="Echoes scope 'proposal' from the corresponding refine entry."), PinnedDefault]
     proposal_id: Annotated[str, Field(description='Echoes proposal_id from the corresponding refine entry.')]
-    status: Annotated[ProposalStatus, Field(description="'applied': the ask was fulfilled. 'partial': the ask was partially fulfilled — see notes for details. 'unable': the seller could not fulfill the ask — see notes for why.")]
+    status: Annotated[RefinementAppliedItemProposalStatus, Field(description="'applied': the ask was fulfilled. 'partial': the ask was partially fulfilled — see notes for details. 'unable': the seller could not fulfill the ask — see notes for why.")]
     notes: Annotated[str | None, Field(description="Seller explanation of what was done, what couldn't be done, or why. Recommended when status is 'partial' or 'unable'."), OmittedNotNull] = None
 
 
@@ -231,7 +231,7 @@ RefinementApplied2 = RefinementAppliedItemProduct
 RefinementApplied3 = RefinementAppliedItemProposal
 
 
-Status = RequestStatus
+Status = RefinementAppliedItemRequestStatus
 
 
 __all__ = ["GetProductsResponse"]

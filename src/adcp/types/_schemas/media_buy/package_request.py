@@ -33,7 +33,7 @@ from ..enums.available_metric import AvailableMetric
 from ..enums.pacing import Pacing
 
 
-class Item(BranchDispatchMixin, AdCPBaseModel):
+class CommittedMetricsItem(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/package-request.json', pointer='#/properties/committed_metrics/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -43,7 +43,7 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class Standard(Item):
+class CommittedMetricsItemStandard(CommittedMetricsItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -53,7 +53,7 @@ class Standard(Item):
     qualifier: Annotated[CanonicalMetricQualifier | None, Field(description='Disambiguator — same shape as on the response-side `committed_metrics`. Required when the buyer wants to pin a specific measurement path: `viewability_standard` for MRC vs GroupM viewability; `completion_source` for seller- vs vendor-attested `completion_rate`; `attribution_methodology` for how attribution was computed (deterministic_purchase, probabilistic, panel_based, modeled); `attribution_window` for the time window over which outcomes are attributed. See response-side description for full semantics.'), OmittedNotNull] = None
 
 
-class Vendor(Item):
+class CommittedMetricsItemVendor(CommittedMetricsItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -65,8 +65,8 @@ class Vendor(Item):
     qualifier: Annotated[CanonicalMetricQualifier | None, Field(description='Optional disambiguator for vendor metrics committed under more than one methodology or window — same closed key set as standard-scope entries.'), OmittedNotNull] = None
 
 
-Item._branch_models = (Standard, Vendor,)
-Item.model_rebuild(force=True)
+CommittedMetricsItem._branch_models = (CommittedMetricsItemStandard, CommittedMetricsItemVendor,)
+CommittedMetricsItem.model_rebuild(force=True)
 
 
 class PackageRequest(AdCPVersionEnvelope):
@@ -112,7 +112,7 @@ class PackageRequest(AdCPVersionEnvelope):
     audience_evidence_pins: Annotated[list[AudienceEvidencePin] | None, Field(description="Exact immutable evidence snapshots selected by the buyer during discovery. The seller MUST match evidence_id, snapshot_id, version, and content_digest against one published snapshot and MUST reject catalog mutation, snapshot reuse, missing snapshots, or substitutions. Every accepted pin MUST be echoed in the confirmed package's audience_evidence_selections with decision_use package_construction.", min_length=1), OmittedNotNull] = None
     measurement_terms: Annotated[MeasurementTerms | None, Field(description="Buyer's proposed billing measurement and makegood terms. Overrides product defaults. Seller accepts (echoed on confirmed package), rejects with TERMS_REJECTED, or adjusts. When absent, product's measurement_terms apply."), OmittedNotNull] = None
     performance_standards: Annotated[list[PerformanceStandard] | None, Field(description="Buyer's proposed performance standards for this package. Overrides product defaults. Seller accepts, rejects with TERMS_REJECTED, or adjusts. When absent, product's performance_standards apply.", min_length=1), OmittedNotNull] = None
-    committed_metrics: Annotated[list[Item] | None, Field(description="Buyer's proposed reporting contract for this package — the metrics the buyer wants the seller to commit to populating in delivery reports. Same negotiation pattern as `measurement_terms` and `performance_standards`: seller accepts (echoes on confirmed package with `committed_at` stamped), rejects with `TERMS_REJECTED` (with explanation of which entries were unworkable), or normalizes (echoes a different but compatible list — buyer can accept by retrying with the normalized terms). When absent, the seller decides what to commit based on the product's `available_metrics` and the buyer's `required_metrics` filter on `get_products`. Each entry uses an explicit `scope` discriminator (`standard` or `vendor`) and identifies the metric — request-side entries do NOT carry `committed_at`; that timestamp is stamped by the seller on accept. Constraints on what the buyer MAY propose: each `scope: standard` entry's `metric_id` MUST be in the product's `available_metrics`, and each `scope: vendor` entry's `(vendor, metric_id)` MUST appear in the product's `vendor_metrics` — sellers SHOULD reject with `TERMS_REJECTED` and reference the offending entry when the proposal exceeds product capability.", min_length=1), OmittedNotNull] = None
+    committed_metrics: Annotated[list[CommittedMetricsItem] | None, Field(description="Buyer's proposed reporting contract for this package — the metrics the buyer wants the seller to commit to populating in delivery reports. Same negotiation pattern as `measurement_terms` and `performance_standards`: seller accepts (echoes on confirmed package with `committed_at` stamped), rejects with `TERMS_REJECTED` (with explanation of which entries were unworkable), or normalizes (echoes a different but compatible list — buyer can accept by retrying with the normalized terms). When absent, the seller decides what to commit based on the product's `available_metrics` and the buyer's `required_metrics` filter on `get_products`. Each entry uses an explicit `scope` discriminator (`standard` or `vendor`) and identifies the metric — request-side entries do NOT carry `committed_at`; that timestamp is stamped by the seller on accept. Constraints on what the buyer MAY propose: each `scope: standard` entry's `metric_id` MUST be in the product's `available_metrics`, and each `scope: vendor` entry's `(vendor, metric_id)` MUST appear in the product's `vendor_metrics` — sellers SHOULD reject with `TERMS_REJECTED` and reference the offending entry when the proposal exceeds product capability.", min_length=1), OmittedNotNull] = None
     creative_assignments: Annotated[list[CreativeAssignment] | None, Field(description='Assign existing library creatives to this package with optional rotation, grouping, weights, and placement targeting. rotation_mode is package-scoped: omission resolves to weighted, and every assignment MUST resolve to the same effective mode. In sequential mode, sequence_position MUST be unique within each package-local group. Sellers reject conflicts with VALIDATION_ERROR before creating the package.', min_length=1), OmittedNotNull] = None
     creatives: Annotated[list[Annotated[CreativeAsset, AfterValidator(ForbiddenGroups((('localization',),)))]] | None, Field(description="Upload creative assets inline and assign to this package. Native localization is not accepted on this path; use sync_creatives before assigning the library creative. When the seller also advertises creative.has_creative_library: true, these creatives enter the seller's creative library and can be reused by creative_id while retained; inline-only sellers may store them as package-scoped assets. Use creative_assignments instead for existing library creatives.", max_length=100, min_length=1), OmittedNotNull] = None
     agency_estimate_number: Annotated[StrMaxLen100 | None, Field(description='Agency estimate or authorization number for this package. Overrides the media buy-level estimate number when different packages correspond to different agency estimates (e.g., different stations or flights within the same buy).'), OmittedNotNull] = None
@@ -120,10 +120,10 @@ class PackageRequest(AdCPVersionEnvelope):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-CommittedMetrics1 = Standard
+CommittedMetrics1 = CommittedMetricsItemStandard
 
 
-CommittedMetrics2 = Vendor
+CommittedMetrics2 = CommittedMetricsItemVendor
 
 
 __all__ = ["PackageRequest"]

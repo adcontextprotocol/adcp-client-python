@@ -183,7 +183,7 @@ class AssetVariantMarkdown(AssetVariant, MarkdownAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/13')
 
 
-class Brief(AssetVariant, BriefAsset):
+class AssetVariantBrief(AssetVariant, BriefAsset):
     """
     Campaign-level creative context as an asset. Carries the creative brief through the manifest so it travels with the creative through regeneration, resizing, and auditing.
     """
@@ -203,7 +203,7 @@ class AssetVariantCatalog(AssetVariant, CatalogAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/15')
 
 
-class PublishedPost(AssetVariant, PublishedPostAsset):
+class AssetVariantPublishedPost(AssetVariant, PublishedPostAsset):
     """
     Reference to an already-published post on a publisher, creator, or social platform. The buyer supplies a reference to the existing post; the seller resolves, authorizes, reviews, and serves the referenced post according to the target product's format declaration. This asset is for post references, not uploaded bytes and not catalog rows.
     """
@@ -213,7 +213,7 @@ class PublishedPost(AssetVariant, PublishedPostAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/16')
 
 
-class Card(AssetVariant, CardAsset):
+class AssetVariantCard(AssetVariant, CardAsset):
     """
     A single card in a multi-card creative (image_carousel, future composed carousels). Carries: `media` (an image OR video asset), optional `headline` (short text), optional `description` (longer text), optional `cta` (call-to-action label), optional `landing_page_url` (url asset with `url_type: "clickthrough"`).
 
@@ -227,7 +227,7 @@ class Card(AssetVariant, CardAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/17')
 
 
-class PixelTracker(AssetVariant, PixelTrackerAsset):
+class AssetVariantPixelTracker(AssetVariant, PixelTrackerAsset):
     """
     A single renderer-fired HTTP tracker URL — image pixel or JavaScript include — bound to a measurement event (impression, viewability, click, custom). Generic web-pixel tracker primitive applicable to any web-rendered canonical format (image, html5, image_carousel, responsive_creative, sponsored_placement, native_*, plus the non-VAST/DAAST events of video_hosted and audio_hosted). The buyer's measurement vendor declares the tracker URL; the seller's renderer fires it at serve time without buyer-side involvement.
 
@@ -298,7 +298,7 @@ class AssetVariantDaastTracker(AssetVariant, DAASTTrackerAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/20')
 
 
-AssetVariant._branch_models = (AssetVariantImage, AssetVariantVideo, AssetVariantAudio, AssetVariantVast, AssetVariantDisplayTag, AssetVariantText, AssetVariantUrl, AssetVariantHtml, AssetVariantJavascript, AssetVariantZip, AssetVariantWebhook, AssetVariantCss, AssetVariantDaast, AssetVariantMarkdown, Brief, AssetVariantCatalog, PublishedPost, Card, PixelTracker, AssetVariantVastTracker, AssetVariantDaastTracker,)
+AssetVariant._branch_models = (AssetVariantImage, AssetVariantVideo, AssetVariantAudio, AssetVariantVast, AssetVariantDisplayTag, AssetVariantText, AssetVariantUrl, AssetVariantHtml, AssetVariantJavascript, AssetVariantZip, AssetVariantWebhook, AssetVariantCss, AssetVariantDaast, AssetVariantMarkdown, AssetVariantBrief, AssetVariantCatalog, AssetVariantPublishedPost, AssetVariantCard, AssetVariantPixelTracker, AssetVariantVastTracker, AssetVariantDaastTracker,)
 AssetVariant.model_rebuild(force=True)
 
 

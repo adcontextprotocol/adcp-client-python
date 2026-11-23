@@ -29,7 +29,7 @@ from ..core.format_id import FormatReferenceStructuredObject
 from ..core.provenance import Provenance
 
 
-class Item(BranchDispatchMixin, AdCPBaseModel):
+class AssetsItem(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -82,7 +82,7 @@ class ContentFormat(StrEnum):
     application_json = MemberAlias('APPLICATION_JSON')
 
 
-class ItemText(Item):
+class AssetsItemText(AssetsItem):
     """
     Text block (paragraph, heading, etc.)
     """
@@ -109,7 +109,7 @@ class AssetAccess(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class BearerToken(AssetAccess):
+class AssetAccessBearerToken(AssetAccess):
     """
     Short-lived bearer-token access for origins that cannot use signed URLs or pre-configured workload identity. The token is a live secret and must be scoped to the asset. Consumers MUST send it only to the HTTPS origin authorized for that asset and MUST NOT forward the Authorization header across redirects.
     """
@@ -128,7 +128,7 @@ class Provider(StrEnum):
     aws = MemberAlias('AWS')
 
 
-class ServiceAccount(AssetAccess):
+class AssetAccessServiceAccount(AssetAccess):
     """
     Credential-free workload-identity access. The asset origin authorizes an identity already controlled by the component that performs the asset fetch, such as a GCP service account or AWS IAM role, through authenticated out-of-band onboarding. The consumer MUST use workload credentials only for the pre-authorized HTTPS origin and resource prefix; the payload's method, provider, and URL are not authorization. No provider key or access secret crosses the AdCP payload.
     """
@@ -138,7 +138,7 @@ class ServiceAccount(AssetAccess):
     credentials: Annotated[dict[str, Any] | None, Field(deprecated=True, description="Deprecated in AdCP 3.2 and eligible for removal in 4.0 or later only after the deprecation-policy notice and release-cycle gates are satisfied. Presence denotes the legacy inline-credential form, not workload-identity authorization. New producers MUST omit this field. Consumers MUST NOT activate received credentials automatically; they may process them only for an explicitly allowlisted legacy peer and otherwise MUST reject or quarantine them. Consumers MUST redact the complete value from logs, traces, errors, metrics, analytics, model context, and durable storage. Use the consumer's pre-authorized workload identity or `signed_url` instead."), OmittedNotNull] = None
 
 
-class SignedUrl(AssetAccess):
+class AssetAccessSignedUrl(AssetAccess):
     """
     Recommended default for one-off access. The asset `url` is a time-limited bearer capability and requires no additional authentication. Producers SHOULD scope it to one asset and the shortest practical access window under their documented maximum TTL. Consumers MUST redact the complete URL from logs, traces, errors, metrics, analytics, model context, and durable storage, and MUST NOT forward it outside the intended recipient trust boundary.
     """
@@ -146,11 +146,11 @@ class SignedUrl(AssetAccess):
     method: Annotated[Literal['signed_url'], PinnedDefault]
 
 
-AssetAccess._branch_models = (BearerToken, ServiceAccount, SignedUrl,)
+AssetAccess._branch_models = (AssetAccessBearerToken, AssetAccessServiceAccount, AssetAccessSignedUrl,)
 AssetAccess.model_rebuild(force=True)
 
 
-class Image(Item):
+class AssetsItemImage(AssetsItem):
     """
     Image asset
     """
@@ -169,7 +169,7 @@ class Image(Item):
     provenance: Annotated[Provenance | None, Field(description='Provenance for this image, overrides artifact-level provenance'), OmittedNotNull] = None
 
 
-class VideoTranscriptFormat(StrEnum):
+class AssetsItemVideoTranscriptFormat(StrEnum):
     """
     MIME type indicating how to parse the transcript field. Default: text/plain.
     """
@@ -181,7 +181,7 @@ class VideoTranscriptFormat(StrEnum):
     application_json = MemberAlias('APPLICATION_JSON')
 
 
-class VideoTranscriptSource(StrEnum):
+class AssetsItemVideoTranscriptSource(StrEnum):
     """
     How the transcript was generated
     """
@@ -197,7 +197,7 @@ class VideoTranscriptSource(StrEnum):
     generated = MemberAlias('GENERATED')
 
 
-class Video(Item):
+class AssetsItemVideo(AssetsItem):
     """
     Video asset
     """
@@ -213,16 +213,16 @@ class Video(Item):
     access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs'), OmittedNotNull] = None
     duration_ms: Annotated[StrictInt | None, Field(description='Video duration in milliseconds'), OmittedNotNull, SchemaIntegral] = None
     transcript: Annotated[AssetsItemTranscript | None, Field(description='Video transcript. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.'), OmittedNotNull] = None
-    transcript_format: Annotated[VideoTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(VideoTranscriptFormat).validate_python('text/plain'))
-    transcript_source: Annotated[VideoTranscriptSource | None, Field(description='How the transcript was generated'), OmittedNotNull] = None
+    transcript_format: Annotated[AssetsItemVideoTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(AssetsItemVideoTranscriptFormat).validate_python('text/plain'))
+    transcript_source: Annotated[AssetsItemVideoTranscriptSource | None, Field(description='How the transcript was generated'), OmittedNotNull] = None
     thumbnail_url: Annotated[HostedUrl | None, Field(description='Video thumbnail URL'), OmittedNotNull] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance for this video, overrides artifact-level provenance'), OmittedNotNull] = None
 
 
-AudioTranscriptFormat = VideoTranscriptFormat
+AssetsItemAudioTranscriptFormat = AssetsItemVideoTranscriptFormat
 
 
-class AudioTranscriptSource(StrEnum):
+class AssetsItemAudioTranscriptSource(StrEnum):
     """
     How the transcript was generated
     """
@@ -234,7 +234,7 @@ class AudioTranscriptSource(StrEnum):
     generated = MemberAlias('GENERATED')
 
 
-class Audio(Item):
+class AssetsItemAudio(AssetsItem):
     """
     Audio asset
     """
@@ -248,13 +248,13 @@ class Audio(Item):
     access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs'), OmittedNotNull] = None
     duration_ms: Annotated[StrictInt | None, Field(description='Audio duration in milliseconds'), OmittedNotNull, SchemaIntegral] = None
     transcript: Annotated[AssetsItemTranscript | None, Field(description='Audio transcript. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.'), OmittedNotNull] = None
-    transcript_format: Annotated[AudioTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(AudioTranscriptFormat).validate_python('text/plain'))
-    transcript_source: Annotated[AudioTranscriptSource | None, Field(description='How the transcript was generated'), OmittedNotNull] = None
+    transcript_format: Annotated[AssetsItemAudioTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(AssetsItemAudioTranscriptFormat).validate_python('text/plain'))
+    transcript_source: Annotated[AssetsItemAudioTranscriptSource | None, Field(description='How the transcript was generated'), OmittedNotNull] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance for this audio, overrides artifact-level provenance'), OmittedNotNull] = None
 
 
-Item._branch_models = (ItemText, Image, Video, Audio,)
-Item.model_rebuild(force=True)
+AssetsItem._branch_models = (AssetsItemText, AssetsItemImage, AssetsItemVideo, AssetsItemAudio,)
+AssetsItem.model_rebuild(force=True)
 
 
 class Metadata(AdCPBaseModel):
@@ -328,40 +328,40 @@ class Artifact(AdCPBaseModel):
     url: Annotated[HostedUrl | None, Field(description='Optional URL for this artifact (web page, podcast feed, video page). Not all artifacts have URLs (e.g., Instagram content, podcast segments, TV scenes).'), OmittedNotNull] = None
     published_time: Annotated[WireDatetime | None, Field(description='When the artifact was published (ISO 8601 format)'), OmittedNotNull] = None
     last_update_time: Annotated[WireDatetime | None, Field(description='When the artifact was last modified (ISO 8601 format)'), OmittedNotNull] = None
-    assets: Annotated[list[Item], Field(description='Artifact assets in document flow order - text blocks, images, video, audio', max_length=200)]
+    assets: Annotated[list[AssetsItem], Field(description='Artifact assets in document flow order - text blocks, images, video, audio', max_length=200)]
     metadata: Annotated[Metadata | None, Field(description='Rich metadata extracted from the artifact'), OmittedNotNull] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this artifact. Serves as the default provenance for all assets within this artifact — individual assets can override with their own provenance.'), OmittedNotNull] = None
     identifiers: Annotated[Identifiers | None, Field(description='Platform-specific identifiers for this artifact'), OmittedNotNull] = None
 
 
-AssetAccess1 = BearerToken
+AssetAccess1 = AssetAccessBearerToken
 
 
-AssetAccess2 = ServiceAccount
+AssetAccess2 = AssetAccessServiceAccount
 
 
-AssetAccess3 = SignedUrl
+AssetAccess3 = AssetAccessSignedUrl
 
 
-Assets1 = ItemText
+Assets1 = AssetsItemText
 
 
-Assets2 = Image
+Assets2 = AssetsItemImage
 
 
-Assets3 = Video
+Assets3 = AssetsItemVideo
 
 
-Assets4 = Audio
+Assets4 = AssetsItemAudio
 
 
-TranscriptFormat = VideoTranscriptFormat
+TranscriptFormat = AssetsItemVideoTranscriptFormat
 
 
-TranscriptSource = VideoTranscriptSource
+TranscriptSource = AssetsItemVideoTranscriptSource
 
 
-TranscriptSource1 = AudioTranscriptSource
+TranscriptSource1 = AssetsItemAudioTranscriptSource
 
 
 __all__ = ["Artifact", "AssetAccess"]

@@ -48,7 +48,7 @@ class Metrics(AdCPBaseModel):
     coverage_rate: Annotated[ForecastRateRange, Field(description="Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0.")]
 
 
-class Item(ForecastPoint):
+class PointsItem(ForecastPoint):
     """
     A forecast data point. When budget is present, the point pairs a spend level with expected delivery — multiple points at ascending budgets form a curve. When budget is omitted, the point represents total available inventory for the requested targeting and dates, independent of spend.
     """
@@ -125,7 +125,7 @@ class SignalCoverageForecast(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/signal-coverage-forecast.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'type': 'object', 'properties': {'kind': {'const': 'product'}}, 'required': ['kind']}}, 'required': ['scope']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
     )
-    points: Annotated[list[Item], Field(description='Coverage or availability points. Each point reuses the standard ForecastPoint shape, MUST include a signal dimension, and MUST include metrics.coverage_rate. Use metrics.impressions for count denominators and metrics.coverage_rate for the fraction of the declared scope represented by the point.', min_length=1)]
+    points: Annotated[list[PointsItem], Field(description='Coverage or availability points. Each point reuses the standard ForecastPoint shape, MUST include a signal dimension, and MUST include metrics.coverage_rate. Use metrics.impressions for count denominators and metrics.coverage_rate for the fraction of the declared scope represented by the point.', min_length=1)]
     forecast_range_unit: Annotated[Literal['availability'], Field(description="How to interpret the points array. Signal coverage forecasts always use 'availability' because the points describe available inventory or population coverage, not spend curves or temporal pacing."), PinnedDefault]
     method: Annotated[ForecastMethod, Field(description='Method used to produce this coverage forecast.')]
     scope: Annotated[Scope, Field(description='Explicit denominator for the coverage forecast. This identifies the inventory, product, account, or custom universe that coverage_rate values are relative to. Additional seller-specific qualifiers are allowed for scopes such as line item type, ad server, inventory class, country, or flight window.')]
@@ -136,7 +136,7 @@ class SignalCoverageForecast(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Point = Item
+Point = PointsItem
 
 
 __all__ = ["SignalCoverageForecast"]

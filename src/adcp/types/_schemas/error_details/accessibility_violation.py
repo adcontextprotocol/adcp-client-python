@@ -36,7 +36,7 @@ class FailureKind(StrEnum):
     other = MemberAlias('OTHER')
 
 
-class Item(AdCPBaseModel):
+class ViolationsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -57,11 +57,11 @@ class AccessibilityViolationDetails(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/accessibility-violation.json', pointer='#')
-    violations: Annotated[list[Item], Field(description='Accessibility requirements the creative or its assets failed. This is distinct from error.issues, which carries JSON Schema validator failures.', max_length=4, min_length=1)]
+    violations: Annotated[list[ViolationsItem], Field(description='Accessibility requirements the creative or its assets failed. This is distinct from error.issues, which carries JSON Schema validator failures.', max_length=4, min_length=1)]
     truncated: Annotated[StrictBool | None, Field(description='True when the producer omitted additional violations or remediation text to keep the complete serialized error within the 4096-byte transport safety limit. Omission means false.'), OmittedNotNull] = None
 
 
-Violation = Item
+Violation = ViolationsItem
 
 
 __all__ = ["AccessibilityViolationDetails"]

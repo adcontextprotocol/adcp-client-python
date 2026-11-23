@@ -15,7 +15,7 @@ from .price_breakdown import PriceBreakdown
 from .price_guidance import PriceGuidance
 
 
-class DurationSeconds(AdCPBaseModel):
+class ViewThresholdDurationSeconds(AdCPBaseModel):
     """
     Time-based view threshold
     """
@@ -34,7 +34,7 @@ class Parameters(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='pricing-options/cpv-option.json', pointer='#/properties/parameters')
-    view_threshold: FloatMin0Max1 | DurationSeconds
+    view_threshold: FloatMin0Max1 | ViewThresholdDurationSeconds
 
 
 class CPVPricingOption(AdCPBaseModel):
@@ -64,7 +64,7 @@ class CPVPricingOption(AdCPBaseModel):
 CpvPricingOption = CPVPricingOption
 
 
-ViewThreshold1 = DurationSeconds
+ViewThreshold1 = ViewThresholdDurationSeconds
 
 
 __all__ = ["CPVPricingOption"]

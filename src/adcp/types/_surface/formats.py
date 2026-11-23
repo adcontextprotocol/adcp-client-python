@@ -21,8 +21,8 @@ from __future__ import annotations
 from .._schemas.formats.canonical._base import AssetType as CanonicalFormatBaseSlotsItemAssetType
 from .._schemas.formats.canonical._base import CanonicalFormatBase as CanonicalFormatBase
 from .._schemas.formats.canonical._base import CompositionModel as CanonicalFormatBaseCompositionModel
-from .._schemas.formats.canonical._base import Item as CanonicalFormatBaseSlotsItem
 from .._schemas.formats.canonical._base import ReferenceMutability as CanonicalFormatBaseReferenceMutability
+from .._schemas.formats.canonical._base import SlotsItem as CanonicalFormatBaseSlotsItem
 from .._schemas.formats.canonical.agent_placement import (
     CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement as CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement,
 )
@@ -38,28 +38,59 @@ from .._schemas.formats.canonical.audio_hosted import (
 )
 from .._schemas.formats.canonical.audio_hosted import CanonicalFormatHostedAudio as CanonicalFormatHostedAudio
 from .._schemas.formats.canonical.audio_vast import CanonicalFormatVASTAudio as CanonicalFormatVASTAudio
-from .._schemas.formats.canonical.coordinated_placements import AgentPlacement as AgentPlacement
 from .._schemas.formats.canonical.coordinated_placements import (
     AssetType as CanonicalFormatCoordinatedPlacementsSharedSlotsItemAssetType,
 )
-from .._schemas.formats.canonical.coordinated_placements import AudioDaast as AudioDaast
-from .._schemas.formats.canonical.coordinated_placements import AudioHosted as AudioHosted
 from .._schemas.formats.canonical.coordinated_placements import (
     CanonicalFormatCoordinatedPlacements as CanonicalFormatCoordinatedPlacements,
 )
 from .._schemas.formats.canonical.coordinated_placements import (
     ComponentsItem as CanonicalFormatCoordinatedPlacementsComponentsItem,
 )
-from .._schemas.formats.canonical.coordinated_placements import DisplayTag as DisplayTag
-from .._schemas.formats.canonical.coordinated_placements import FormatKindParams as FormatKindParams
-from .._schemas.formats.canonical.coordinated_placements import FormatOptionRef as FormatOptionRef
-from .._schemas.formats.canonical.coordinated_placements import Html5 as Html5
-from .._schemas.formats.canonical.coordinated_placements import Image as Image
-from .._schemas.formats.canonical.coordinated_placements import ImageCarousel as ImageCarousel
-from .._schemas.formats.canonical.coordinated_placements import NativeInFeed as NativeInFeed
-from .._schemas.formats.canonical.coordinated_placements import ResponsiveCreative as ResponsiveCreative
 from .._schemas.formats.canonical.coordinated_placements import (
-    SellerRenderedStatefulDisplay as SellerRenderedStatefulDisplay,
+    ComponentsItemFormatKindParams as ComponentsItemFormatKindParams,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsAgentPlacement as ComponentsItemFormatKindParamsAgentPlacement,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsAudioDaast as ComponentsItemFormatKindParamsAudioDaast,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsAudioHosted as ComponentsItemFormatKindParamsAudioHosted,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsDisplayTag as ComponentsItemFormatKindParamsDisplayTag,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsHtml5 as ComponentsItemFormatKindParamsHtml5,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsImage as ComponentsItemFormatKindParamsImage,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsImageCarousel as ComponentsItemFormatKindParamsImageCarousel,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsNativeInFeed as ComponentsItemFormatKindParamsNativeInFeed,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsResponsiveCreative as ComponentsItemFormatKindParamsResponsiveCreative,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay as ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsSponsoredPlacement as ComponentsItemFormatKindParamsSponsoredPlacement,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsVideoHosted as ComponentsItemFormatKindParamsVideoHosted,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatKindParamsVideoVast as ComponentsItemFormatKindParamsVideoVast,
+)
+from .._schemas.formats.canonical.coordinated_placements import (
+    ComponentsItemFormatOptionRef as ComponentsItemFormatOptionRef,
 )
 from .._schemas.formats.canonical.coordinated_placements import (
     ServingPolicy as CanonicalFormatCoordinatedPlacementsComponentsItemServingPolicy,
@@ -67,9 +98,6 @@ from .._schemas.formats.canonical.coordinated_placements import (
 from .._schemas.formats.canonical.coordinated_placements import (
     SharedSlotsItem as CanonicalFormatCoordinatedPlacementsSharedSlotsItem,
 )
-from .._schemas.formats.canonical.coordinated_placements import SponsoredPlacement as SponsoredPlacement
-from .._schemas.formats.canonical.coordinated_placements import VideoHosted as VideoHosted
-from .._schemas.formats.canonical.coordinated_placements import VideoVast as VideoVast
 from .._schemas.formats.canonical.display_tag import CanonicalFormatDisplayTag as CanonicalFormatDisplayTag
 from .._schemas.formats.canonical.display_tag import SizesItem as CanonicalFormatDisplayTagSizesItem
 from .._schemas.formats.canonical.display_tag import (
@@ -121,14 +149,9 @@ from .._schemas.formats.canonical.seller_rendered_stateful_display import (
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     Input as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemInput,
 )
-from .._schemas.formats.canonical.seller_rendered_stateful_display import InViewTimer as InViewTimer
-from .._schemas.formats.canonical.seller_rendered_stateful_display import (
-    ItemTransitionMode as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemTransitionMode,
-)
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     MediaEvent as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemMediaEvent,
 )
-from .._schemas.formats.canonical.seller_rendered_stateful_display import MediaEventTrigger as MediaEventTrigger
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     Motion as CanonicalFormatSellerRenderedStatefulDisplayStatesItemMotion,
 )
@@ -136,27 +159,42 @@ from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     Reveal as CanonicalFormatSellerRenderedStatefulDisplayReveal,
 )
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
-    ScrollProgressScrollScrollLinked as ScrollProgressScrollScrollLinked,
-)
-from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     ScrollReference as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemScrollReference,
 )
-from .._schemas.formats.canonical.seller_rendered_stateful_display import ScrollThresholdScroll as ScrollThresholdScroll
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     StatesItem as CanonicalFormatSellerRenderedStatefulDisplayStatesItem,
 )
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     SupplyMode as CanonicalFormatSellerRenderedStatefulDisplaySupplyMode,
 )
-from .._schemas.formats.canonical.seller_rendered_stateful_display import Timer as Timer
-from .._schemas.formats.canonical.seller_rendered_stateful_display import TimerTransitionMode as TimerTransitionMode
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     TransitionsItem as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItem,
 )
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
+    TransitionsItemInViewTimer as TransitionsItemInViewTimer,
+)
+from .._schemas.formats.canonical.seller_rendered_stateful_display import (
+    TransitionsItemMediaEvent as TransitionsItemMediaEvent,
+)
+from .._schemas.formats.canonical.seller_rendered_stateful_display import (
+    TransitionsItemScrollProgressScrollScrollLinked as TransitionsItemScrollProgressScrollScrollLinked,
+)
+from .._schemas.formats.canonical.seller_rendered_stateful_display import (
+    TransitionsItemScrollThresholdScroll as TransitionsItemScrollThresholdScroll,
+)
+from .._schemas.formats.canonical.seller_rendered_stateful_display import TransitionsItemTimer as TransitionsItemTimer
+from .._schemas.formats.canonical.seller_rendered_stateful_display import (
+    TransitionsItemTimerTransitionMode as TransitionsItemTimerTransitionMode,
+)
+from .._schemas.formats.canonical.seller_rendered_stateful_display import (
+    TransitionsItemTransitionMode as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemTransitionMode,
+)
+from .._schemas.formats.canonical.seller_rendered_stateful_display import (
+    TransitionsItemUserAction as TransitionsItemUserAction,
+)
+from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     Trigger as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemTrigger,
 )
-from .._schemas.formats.canonical.seller_rendered_stateful_display import UserAction as UserAction
 from .._schemas.formats.canonical.seller_rendered_stateful_display import (
     UserControls as CanonicalFormatSellerRenderedStatefulDisplayUserControls,
 )
@@ -191,10 +229,7 @@ from .._schemas.formats.canonical.video_vast import CreativeType as CanonicalFor
 from .._schemas.formats.canonical.video_vast import VpaidVersion as CanonicalFormatVASTVideoVpaidVersion
 
 __all__ = [
-    'AgentPlacement',
     'AllowedCardAssetTypesItem',
-    'AudioDaast',
-    'AudioHosted',
     'CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement',
     'CanonicalFormatAgentPlacementAISurfaceSponsoredPlacementOutputModality',
     'CanonicalFormatBase',
@@ -267,23 +302,26 @@ __all__ = [
     'CanonicalFormatVASTVideo',
     'CanonicalFormatVASTVideoCreativeType',
     'CanonicalFormatVASTVideoVpaidVersion',
-    'DisplayTag',
-    'FormatKindParams',
-    'FormatOptionRef',
-    'Html5',
-    'Image',
-    'ImageCarousel',
-    'InViewTimer',
-    'MediaEventTrigger',
-    'NativeInFeed',
-    'ResponsiveCreative',
-    'ScrollProgressScrollScrollLinked',
-    'ScrollThresholdScroll',
-    'SellerRenderedStatefulDisplay',
-    'SponsoredPlacement',
-    'Timer',
-    'TimerTransitionMode',
-    'UserAction',
-    'VideoHosted',
-    'VideoVast',
+    'ComponentsItemFormatKindParams',
+    'ComponentsItemFormatKindParamsAgentPlacement',
+    'ComponentsItemFormatKindParamsAudioDaast',
+    'ComponentsItemFormatKindParamsAudioHosted',
+    'ComponentsItemFormatKindParamsDisplayTag',
+    'ComponentsItemFormatKindParamsHtml5',
+    'ComponentsItemFormatKindParamsImage',
+    'ComponentsItemFormatKindParamsImageCarousel',
+    'ComponentsItemFormatKindParamsNativeInFeed',
+    'ComponentsItemFormatKindParamsResponsiveCreative',
+    'ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay',
+    'ComponentsItemFormatKindParamsSponsoredPlacement',
+    'ComponentsItemFormatKindParamsVideoHosted',
+    'ComponentsItemFormatKindParamsVideoVast',
+    'ComponentsItemFormatOptionRef',
+    'TransitionsItemInViewTimer',
+    'TransitionsItemMediaEvent',
+    'TransitionsItemScrollProgressScrollScrollLinked',
+    'TransitionsItemScrollThresholdScroll',
+    'TransitionsItemTimer',
+    'TransitionsItemTimerTransitionMode',
+    'TransitionsItemUserAction',
 ]

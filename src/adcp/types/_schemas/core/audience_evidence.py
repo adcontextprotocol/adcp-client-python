@@ -82,7 +82,7 @@ class Subject(AttestationResourceSubject):
     content_digest: Annotated[ZipAssetDigest, Field(description='Optional SHA-256 pin for the exact content or immutable snapshot identified by this resource subject. This is part of the complete typed subject identity and is distinct from AttestationReference.content_digest, which pins credential bytes.')]
 
 
-class Item(AttestationReference):
+class AttestationRefsItem(AttestationReference):
     """
     Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.
     """
@@ -125,11 +125,11 @@ class AudienceEvidence(AdCPBaseModel):
     confidence: Annotated[FloatMin0Max1 | None, Field(description="Provider-defined confidence score in [0,1]. Consumers MUST compare scores only when the provider's methodology makes them comparable."), OmittedNotNull] = None
     last_updated: Annotated[WireDatetime, Field(description='When the provider last produced or refreshed this immutable snapshot.')]
     methodology_url: Annotated[HTTPSURL | None, Field(description='Documentation for interpreting the methodology. It is disclosure, not executable routing.'), OmittedNotNull] = None
-    attestation_refs: Annotated[list[Item] | None, Field(description="Optional portable attestations about this exact evidence snapshot. Each subject MUST be resource type https://adcontextprotocol.org/claims/subjects/audience-evidence, subject.id MUST equal snapshot_id, and subject.content_digest MUST equal this evidence object's content_digest. Buyer references do not override evaluator issuer or resolver policy.", max_length=10, min_length=1), OmittedNotNull] = None
+    attestation_refs: Annotated[list[AttestationRefsItem] | None, Field(description="Optional portable attestations about this exact evidence snapshot. Each subject MUST be resource type https://adcontextprotocol.org/claims/subjects/audience-evidence, subject.id MUST equal snapshot_id, and subject.content_digest MUST equal this evidence object's content_digest. Buyer references do not override evaluator issuer or resolver policy.", max_length=10, min_length=1), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-AttestationRef = Item
+AttestationRef = AttestationRefsItem
 
 
 __all__ = ["AudienceEvidence"]

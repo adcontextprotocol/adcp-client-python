@@ -74,7 +74,7 @@ class Action(StrEnum):
     failed = MemberAlias('FAILED')
 
 
-class Item(AdCPBaseModel):
+class AccountsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -131,7 +131,7 @@ class SyncAccountsSuccess(SyncAccountsResponse):
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dry_run': {'const': True}}, 'required': ['dry_run']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
     )
     dry_run: Annotated[StrictBool | None, Field(description='Whether this was a dry run (no actual changes made)'), OmittedNotNull] = None
-    accounts: Annotated[list[Item], Field(description='Results for each account processed')]
+    accounts: Annotated[list[AccountsItem], Field(description='Results for each account processed')]
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 

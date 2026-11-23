@@ -39,7 +39,7 @@ class Scope(StrEnum):
     wholesale_feed = MemberAlias('WHOLESALE_FEED')
 
 
-class Item(AdCPBaseModel):
+class IncompleteItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -72,13 +72,13 @@ class ListProductsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
     feed_version: Annotated[str | None, Field(description='Opaque version of the selected offer feed. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.'), OmittedNotNull] = None
     pricing_version: Annotated[str | None, Field(description='Opaque version of the selected pricing layer.'), OmittedNotNull] = None
     cache_scope: Annotated[CacheScope | None, OmittedNotNull] = None
-    incomplete: Annotated[list[Item] | None, Field(description='Usable partial response with explicitly missing product-list scopes.', min_length=1), OmittedNotNull] = None
+    incomplete: Annotated[list[IncompleteItem] | None, Field(description='Usable partial response with explicitly missing product-list scopes.', min_length=1), OmittedNotNull] = None
     replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class Listed(ListProductsResponse):
+class ListProductsResponseListed(ListProductsResponse):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -89,7 +89,7 @@ class Listed(ListProductsResponse):
     products: list[CanonicalProduct]
 
 
-class Unchanged(ListProductsResponse):
+class ListProductsResponseUnchanged(ListProductsResponse):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -102,7 +102,7 @@ class Unchanged(ListProductsResponse):
     feed_version: Annotated[str, Field(description='Opaque version of the selected offer feed. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')]
 
 
-ListProductsResponse._branch_models = (Listed, Unchanged,)
+ListProductsResponse._branch_models = (ListProductsResponseListed, ListProductsResponseUnchanged,)
 ListProductsResponse.model_rebuild(force=True)
 
 

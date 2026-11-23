@@ -36,7 +36,7 @@ class ListContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, Pro
     )
 
 
-class Standards(ListContentStandardsResponse):
+class ListContentStandardsResponseStandards(ListContentStandardsResponse):
     """
     Success response - returns array of content standards
     """
@@ -63,11 +63,11 @@ class ListContentStandardsResponseErrors(ListContentStandardsResponse, FailedRes
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-ListContentStandardsResponse._branch_models = (Standards, ListContentStandardsResponseErrors,)
+ListContentStandardsResponse._branch_models = (ListContentStandardsResponseStandards, ListContentStandardsResponseErrors,)
 ListContentStandardsResponse.model_rebuild(force=True)
 
 
-ListContentStandardsResponse1 = Standards
+ListContentStandardsResponse1 = ListContentStandardsResponseStandards
 
 
 ListContentStandardsResponse2 = ListContentStandardsResponseErrors

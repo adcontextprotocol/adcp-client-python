@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from .._schemas.collection.base_collection_source import BaseCollectionSource as BaseCollectionSource
 from .._schemas.collection.base_collection_source import DistributionIDsSource as DistributionIDsSource
-from .._schemas.collection.base_collection_source import Item as DistributionIDsSourceIdentifiersItem
+from .._schemas.collection.base_collection_source import IdentifiersItem as DistributionIDsSourceIdentifiersItem
 from .._schemas.collection.base_collection_source import PublisherCollectionsSource as PublisherCollectionsSource
 from .._schemas.collection.base_collection_source import PublisherGenresSource as PublisherGenresSource
 from .._schemas.collection.collection_list import CollectionList as CollectionList

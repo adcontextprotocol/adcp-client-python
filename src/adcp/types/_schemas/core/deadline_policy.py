@@ -9,7 +9,7 @@ from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
 from adcp.types._runtime import PropertyCount, Rule
 
 
-class Item(AdCPBaseModel):
+class MaterialStagesItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -32,11 +32,11 @@ class DeadlinePolicy(AdCPBaseModel):
     )
     booking_lead_days: Annotated[NonNegativeInt | None, Field(description='Days before scheduled_at by which the placement must be booked'), OmittedNotNull] = None
     cancellation_lead_days: Annotated[NonNegativeInt | None, Field(description='Days before scheduled_at by which cancellation is penalty-free'), OmittedNotNull] = None
-    material_stages: Annotated[list[Item] | None, Field(description='Default material submission stages. Items MUST be in chronological order (earliest due first). Agents compute due_at as: installment.scheduled_at minus lead_days.', min_length=1), OmittedNotNull] = None
+    material_stages: Annotated[list[MaterialStagesItem] | None, Field(description='Default material submission stages. Items MUST be in chronological order (earliest due first). Agents compute due_at as: installment.scheduled_at minus lead_days.', min_length=1), OmittedNotNull] = None
     business_days_only: Annotated[StrictBool | None, Field(description='When true, lead_days counts business days (Mon-Fri) rather than calendar days. Defaults to false.'), OmittedNotNull] = False
 
 
-MaterialStage = Item
+MaterialStage = MaterialStagesItem
 
 
 __all__ = ["DeadlinePolicy"]

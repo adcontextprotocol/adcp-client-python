@@ -24,7 +24,7 @@ class Catchment(BranchDispatchMixin, AdCPBaseModel):
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ('catchment_id',)
     _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
-    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('TransportModeTravelTime', Presence(require=(('travel_time', 'transport_mode'),), forbid=(('radius',), ('geometry',)))), ('CatchmentRadius', Presence(require=(('radius',),), forbid=(('travel_time',), ('geometry',)))), ('CatchmentGeometry', Presence(require=(('geometry',),), forbid=(('travel_time',), ('radius',)))),)
+    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('CatchmentTransportModeTravelTime', Presence(require=(('travel_time', 'transport_mode'),), forbid=(('radius',), ('geometry',)))), ('CatchmentRadius', Presence(require=(('radius',),), forbid=(('travel_time',), ('geometry',)))), ('CatchmentGeometry', Presence(require=(('geometry',),), forbid=(('travel_time',), ('radius',)))),)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
@@ -37,7 +37,7 @@ class Catchment(BranchDispatchMixin, AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class TransportModeTravelTime(Catchment):
+class CatchmentTransportModeTravelTime(Catchment):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -71,7 +71,7 @@ class CatchmentGeometry(Catchment):
     geometry: Annotated[ObjTypeCoordinates, Field(description='Pre-computed GeoJSON geometry defining the catchment boundary. Use this when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom trade area boundaries. Supports Polygon and MultiPolygon types.')]
 
 
-Catchment._branch_models = (TransportModeTravelTime, CatchmentRadius, CatchmentGeometry,)
+Catchment._branch_models = (CatchmentTransportModeTravelTime, CatchmentRadius, CatchmentGeometry,)
 Catchment.model_rebuild(force=True)
 
 

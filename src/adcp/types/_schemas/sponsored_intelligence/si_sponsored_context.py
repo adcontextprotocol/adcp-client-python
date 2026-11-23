@@ -83,7 +83,7 @@ class Proximity(StrEnum):
     near_influenced_output = MemberAlias('NEAR_INFLUENCED_OUTPUT')
 
 
-class Item(AdCPBaseModel):
+class JurisdictionsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -105,7 +105,7 @@ class DisclosureObligation(AdCPBaseModel):
     label_text: Annotated[str | None, Field(description='Disclosure label text the host should render when disclosure is required.'), OmittedNotNull] = None
     timing: Annotated[Timing | None, Field(description="When the disclosure must be presented relative to the sponsored context's influence."), OmittedNotNull] = None
     proximity: Annotated[Proximity | None, Field(description='Where the disclosure should appear relative to the affected output.'), OmittedNotNull] = None
-    jurisdictions: Annotated[list[Item] | None, Field(description='Jurisdictions where this declared disclosure obligation applies.', min_length=1), OmittedNotNull] = None
+    jurisdictions: Annotated[list[JurisdictionsItem] | None, Field(description='Jurisdictions where this declared disclosure obligation applies.', min_length=1), OmittedNotNull] = None
 
 
 class Role(StrEnum):
@@ -153,7 +153,7 @@ class SISponsoredContext(AdCPBaseModel):
 Account = PayingPrincipalAccount
 
 
-Jurisdiction = Item
+Jurisdiction = JurisdictionsItem
 
 
 SiSponsoredContext = SISponsoredContext

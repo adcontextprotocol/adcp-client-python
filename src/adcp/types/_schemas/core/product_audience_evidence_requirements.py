@@ -71,7 +71,7 @@ class MaximumAge(Duration):
     unit: Annotated[Unit, Field(description="Time unit. 'seconds' for sub-minute precision. 'campaign' spans the full campaign flight.")]
 
 
-class Item(BranchDispatchMixin, AdCPBaseModel):
+class AcceptedAttestationIssuersItem(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_issuers/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -81,7 +81,7 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class Brand(Item):
+class AcceptedAttestationIssuersItemBrand(AcceptedAttestationIssuersItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -91,7 +91,7 @@ class Brand(Item):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class ItemAgent(Item):
+class AcceptedAttestationIssuersItemAgent(AcceptedAttestationIssuersItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -101,7 +101,7 @@ class ItemAgent(Item):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class Origin(Item):
+class AcceptedAttestationIssuersItemOrigin(AcceptedAttestationIssuersItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -111,8 +111,8 @@ class Origin(Item):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Item._branch_models = (Brand, ItemAgent, Origin,)
-Item.model_rebuild(force=True)
+AcceptedAttestationIssuersItem._branch_models = (AcceptedAttestationIssuersItemBrand, AcceptedAttestationIssuersItemAgent, AcceptedAttestationIssuersItemOrigin,)
+AcceptedAttestationIssuersItem.model_rebuild(force=True)
 
 
 class ProductAudienceEvidenceRequirements(AdCPBaseModel):
@@ -150,18 +150,18 @@ class ProductAudienceEvidenceRequirements(AdCPBaseModel):
     maximum_age: Annotated[MaximumAge | None, OmittedNotNull] = None
     methodology_documentation_required: Annotated[StrictBool | None, OmittedNotNull] = False
     independent_attestation_required: Annotated[StrictBool | None, OmittedNotNull] = False
-    accepted_attestation_issuers: Annotated[list[Item] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    accepted_attestation_issuers: Annotated[list[AcceptedAttestationIssuersItem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     accepted_attestation_claim_types: Annotated[list[HostedUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-AcceptedAttestationIssuers1 = Brand
+AcceptedAttestationIssuers1 = AcceptedAttestationIssuersItemBrand
 
 
-AcceptedAttestationIssuers2 = ItemAgent
+AcceptedAttestationIssuers2 = AcceptedAttestationIssuersItemAgent
 
 
-AcceptedAttestationIssuers3 = Origin
+AcceptedAttestationIssuers3 = AcceptedAttestationIssuersItemOrigin
 
 
 __all__ = ["ProductAudienceEvidenceRequirements"]

@@ -34,7 +34,7 @@ class RequestType(StrEnum):
     variant = MemberAlias('VARIANT')
 
 
-class Item(AdCPBaseModel):
+class RequestsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -81,7 +81,7 @@ class PreviewCreativeRequest(AdCPVersionEnvelope, AdcpRequest):
     quality: Annotated[CreativeQuality | None, Field(description="Render quality. 'draft' produces fast, lower-fidelity renderings. 'production' produces full-quality renderings. In batch mode, sets the default for all requests (individual items can override)."), OmittedNotNull] = None
     output_format: Annotated[PreviewOutputFormat | None, Field(description="Output format. 'url' returns preview_url (iframe-embeddable URL), 'html' returns preview_html (raw HTML). In batch mode, sets the default for all requests (individual items can override). Default: 'url'.", json_schema_extra={'default': 'url'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(PreviewOutputFormat).validate_python('url'))
     item_limit: Annotated[IntMin1 | None, Field(description='Maximum number of catalog items to render per preview variant. Used in single mode. Creative agents SHOULD default to a reasonable sample when omitted and the catalog is large.'), OmittedNotNull] = None
-    requests: Annotated[list[Item] | None, Field(description="Array of preview requests (1-50 items). Required when request_type is 'batch'. Each item follows the single request structure.", max_length=50, min_length=1), OmittedNotNull] = None
+    requests: Annotated[list[RequestsItem] | None, Field(description="Array of preview requests (1-50 items). Required when request_type is 'batch'. Each item follows the single request structure.", max_length=50, min_length=1), OmittedNotNull] = None
     variant_id: Annotated[str | None, Field(description="Agent-assigned AdCP served-execution identifier from get_creative_delivery. Required when request_type is 'variant'. It is agent-unique when the source agent advertises creative.supports_revisions; for legacy agents the published scope remains agent plus creative, and callers SHOULD also send creative_id to disambiguate reused values."), OmittedNotNull] = None
     creative_id: Annotated[str | None, Field(description='Creative-library identifier. In single mode, previews the stored canonical creative without requiring the caller to reconstruct its manifest. Also available as context in variant mode.'), OmittedNotNull] = None
     allow_async: Annotated[StrictBool | None, Field(description="Opt in to an asynchronous preview response. When true, the creative agent MAY return status 'submitted' with a task_id only when rendering has been handed to a queue or external renderer and will continue after the request connection is released. Active processing on an open connection uses working progress instead. The buyer polls get_task_status for completion. When false or absent, the agent MUST return a synchronous preview response or a terminal protocol error; it MUST NOT return the submitted shape. This field applies to preview_creative only; build_creative already defines its own async lifecycle."), OmittedNotNull] = False
@@ -90,7 +90,7 @@ class PreviewCreativeRequest(AdCPVersionEnvelope, AdcpRequest):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Request = Item
+Request = RequestsItem
 
 
 __all__ = ["PreviewCreativeRequest"]

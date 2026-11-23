@@ -26,7 +26,7 @@ class CreativeItem(BranchDispatchMixin, AdCPBaseModel):
     )
 
 
-class Media(CreativeItem):
+class CreativeItemMedia(CreativeItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -52,11 +52,11 @@ class CreativeItemText(CreativeItem):
     content: Annotated[str | list[str], Field(description='Text content for text-based assets like headlines, body text, CTA text, etc.')]
 
 
-CreativeItem._branch_models = (Media, CreativeItemText,)
+CreativeItem._branch_models = (CreativeItemMedia, CreativeItemText,)
 CreativeItem.model_rebuild(force=True)
 
 
-CreativeItem1 = Media
+CreativeItem1 = CreativeItemMedia
 
 
 CreativeItem2 = CreativeItemText

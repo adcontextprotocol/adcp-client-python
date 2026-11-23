@@ -37,7 +37,7 @@ class DeliveryPeriodState(StrEnum):
     closed = MemberAlias('CLOSED')
 
 
-class Item(AdCPBaseModel):
+class FindingsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -73,14 +73,14 @@ class ReportPlanOutcomeResponse(AdCPVersionEnvelope, AdcpResponse):
     committed_budget: Annotated[StrictFloat | None, Field(description="Budget committed from this outcome. Present for 'completed' and 'failed' outcomes."), OmittedNotNull] = None
     delivery_reconciliation_status: Annotated[DeliveryReconciliationStatus | None, Field(description='Comparison state between the buyer-attributed observation and canonical seller statement. Present for delivery outcomes. A disputed state blocks adjustment verification while the period is open. measurement_variance records a buyer-measured cumulative_spend that differs from the seller statement; it never blocks verification — the higher amount bounds conservative exposure and decommitments instead. closed_unresolved preserves the discrepancy after operational closure without claiming a final billing result.'), OmittedNotNull] = None
     delivery_period_state: Annotated[DeliveryPeriodState | None, Field(description='Operational state of the governance reporting period. Closure freezes governance evidence for that period but is not billing settlement.'), OmittedNotNull] = None
-    findings: Annotated[list[Item] | None, Field(description="Issues detected. Present only when outcome_state is 'findings'."), OmittedNotNull] = None
+    findings: Annotated[list[FindingsItem] | None, Field(description="Issues detected. Present only when outcome_state is 'findings'."), OmittedNotNull] = None
     plan_summary: Annotated[PlanSummary | None, Field(description="Updated plan budget state. Present for 'completed' and 'failed' outcomes."), OmittedNotNull] = None
     replayed: Annotated[StrictBool | None, Field(description="Set to true when this response was returned from the idempotency cache rather than from a fresh execution. Set to false (or omitted) when the request was executed fresh. Buyers use this to distinguish cached replays from new executions — matters for billing reconciliation, audit logs, state-machine routing (cached state-tracking fields are historical snapshots, not current state — re-read via the resource's read endpoint), and any downstream system that assumes exactly-once event semantics. `replayed` appears only when the request actually resolved through the idempotency cache. Pure reads may ignore an optional `idempotency_key`; when a seller voluntarily caches keyed reads, those responses use the same replay indicator and full cache contract."), OmittedNotNull] = False
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Finding = Item
+Finding = FindingsItem
 
 
 __all__ = ["ReportPlanOutcomeResponse"]

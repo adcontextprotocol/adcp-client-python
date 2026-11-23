@@ -24,7 +24,7 @@ from .get_plan_audit_logs_response import Source
 from .reported_outcome_error import ReportedOutcomeError
 
 
-class Item(AdCPBaseModel):
+class PackagesItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -42,7 +42,7 @@ class SellerResponse(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/report-plan-outcome-request.json', pointer='#/properties/seller_response')
     seller_reference: Annotated[StrMaxLen255 | None, Field(description="The seller's identifier for the created resource (e.g., media_buy_id, rights_grant_id, deployment_id). Not interpreted by the governance agent — included in audit logs for human-readable traceability alongside the opaque governance_context."), OmittedNotNull] = None
     committed_budget: Annotated[NonNegativeFloat | None, Field(description='Buyer-reported seller amount retained for reconciliation and audit. It is never ledger authority: the governance agent derives the reserved commitment from its own approved intent check, or from the matching purchase execution check when one exists. A report above that authorized amount is rejected; a lower report does not restore headroom.'), OmittedNotNull] = None
-    packages: Annotated[list[Item] | None, Field(description='Confirmed packages with actual budget and targeting.'), OmittedNotNull] = None
+    packages: Annotated[list[PackagesItem] | None, Field(description='Confirmed packages with actual budget and targeting.'), OmittedNotNull] = None
     planned_delivery: Annotated[PlannedDelivery | None, Field(description="What the seller said it will deliver. When seller-side governance is not configured, this is the governance agent's only view of the seller's delivery parameters."), OmittedNotNull] = None
     creative_deadline: Annotated[WireDatetime | None, Field(description='ISO 8601 deadline for creative submission.'), OmittedNotNull] = None
 
@@ -96,7 +96,7 @@ class ReportPlanOutcomeRequest(AdCPVersionEnvelope, AdcpRequest):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Package = Item
+Package = PackagesItem
 
 
 __all__ = ["ReportPlanOutcomeRequest"]

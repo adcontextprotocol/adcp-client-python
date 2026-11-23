@@ -14,7 +14,7 @@ from ..macro_bearing_url import MacroBearingURL
 from ..macro_declaration import MacroDeclaration
 from ..provenance import Provenance
 from .daast_asset import ObjLocation
-from .url_asset import Item
+from .url_asset import MacroDeclarationsItem
 
 
 class VASTAsset(BranchDispatchMixin, AdCPBaseModel):
@@ -55,7 +55,7 @@ class VASTAssetUrl(VASTAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/vast-asset.json', pointer='#/oneOf/0')
     delivery_type: Annotated[Literal['url'], Field(description='Discriminator indicating VAST is delivered via URL endpoint'), PinnedDefault]
     url: Annotated[MacroBearingURL, Field(description='URL endpoint returning VAST XML. Macro delimiters remain byte-preserved; declarations distinguish occurrences in this locator URL from occurrences in inline or fetched VAST content.')]
-    macro_declarations: Annotated[list[Item] | None, Field(description='One declaration per exact occurrence in a field carried by this asset. A URL-delivered asset can declare only occurrences in its locator `url`; tokens discovered later in a fetched VAST response require document validation evidence or an inline/snapshotted asset and MUST NOT be guessed from the locator. IAB tokens cite a registry namespace and revision rather than copying the live registry into AdCP.', min_length=1), OmittedNotNull] = None
+    macro_declarations: Annotated[list[MacroDeclarationsItem] | None, Field(description='One declaration per exact occurrence in a field carried by this asset. A URL-delivered asset can declare only occurrences in its locator `url`; tokens discovered later in a fetched VAST response require document validation evidence or an inline/snapshotted asset and MUST NOT be guessed from the locator. IAB tokens cite a registry namespace and revision rather than copying the live registry into AdCP.', min_length=1), OmittedNotNull] = None
 
 
 class VASTAssetInline(VASTAsset):

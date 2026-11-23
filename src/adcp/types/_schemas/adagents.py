@@ -82,7 +82,7 @@ class AdCPAgentsAuthorization(BranchDispatchMixin, AdCPBaseModel):
     )
 
 
-class AuthoritativeLocation(AdCPAgentsAuthorization):
+class AdCPAgentsAuthorizationAuthoritativeLocation(AdCPAgentsAuthorization):
     """
     URL reference variant - points to the authoritative location of the adagents.json file
     """
@@ -165,74 +165,74 @@ class FormatsItem(BranchDispatchMixin, AdCPBaseModel):
     format_revision: Annotated[AdCPAgentsAuthorizationFormatsItemFormatRevision | None, Field(description="Registry-managed revision of this community format entry's input contract. Required when reference_renderer is present, but independent of any reference-renderer package version or legacy reference_renderer.format_revision annotation. A contract update may retain an existing renderer pin when that export still passes the updated declaration's contract fixtures."), OmittedNotNull] = None
 
 
-class Image(FormatsItem, ImageFormatDeclaration):
+class FormatsItemImage(FormatsItem, ImageFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class Html5(FormatsItem, HTML5FormatDeclaration):
+class FormatsItemHtml5(FormatsItem, HTML5FormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class DisplayTag(FormatsItem, DisplayTagFormatDeclaration):
+class FormatsItemDisplayTag(FormatsItem, DisplayTagFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class ImageCarousel(FormatsItem, ImageCarouselFormatDeclaration):
+class FormatsItemImageCarousel(FormatsItem, ImageCarouselFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class VideoHosted(FormatsItem, HostedVideoFormatDeclaration):
+class FormatsItemVideoHosted(FormatsItem, HostedVideoFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class VideoVast(FormatsItem, VASTVideoFormatDeclaration):
+class FormatsItemVideoVast(FormatsItem, VASTVideoFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class AudioHosted(FormatsItem, HostedAudioFormatDeclaration):
+class FormatsItemAudioHosted(FormatsItem, HostedAudioFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class AudioVast(FormatsItem, VASTAudioFormatDeclaration):
+class FormatsItemAudioVast(FormatsItem, VASTAudioFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class AudioDaast(FormatsItem, DAASTAudioFormatDeclaration):
+class FormatsItemAudioDaast(FormatsItem, DAASTAudioFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class SponsoredPlacement(FormatsItem, SponsoredPlacementFormatDeclaration):
+class FormatsItemSponsoredPlacement(FormatsItem, SponsoredPlacementFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class NativeInFeed(FormatsItem, NativeInFeedFormatDeclaration):
+class FormatsItemNativeInFeed(FormatsItem, NativeInFeedFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class ResponsiveCreative(FormatsItem, ResponsiveCreativeFormatDeclaration):
+class FormatsItemResponsiveCreative(FormatsItem, ResponsiveCreativeFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class AgentPlacement(FormatsItem, AgentPlacementFormatDeclaration):
+class FormatsItemAgentPlacement(FormatsItem, AgentPlacementFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class SellerRenderedStatefulDisplay(FormatsItem, SellerRenderedStatefulDisplayFormatDeclaration):
+class FormatsItemSellerRenderedStatefulDisplay(FormatsItem, SellerRenderedStatefulDisplayFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class CoordinatedPlacements(FormatsItem, CoordinatedPlacementsFormatDeclaration):
+class FormatsItemCoordinatedPlacements(FormatsItem, CoordinatedPlacementsFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-class Custom(FormatsItem, CustomFormatDeclaration):
+class FormatsItemCustom(FormatsItem, CustomFormatDeclaration):
     """
     Adopter-defined shape that doesn't fit the 15 canonicals. Requires `format_shape` (vocabulary-registered global pattern) and `format_schema` (URI+digest reference to a fetchable schema describing the actual params/slots). `params` shape is governed by the fetched schema rather than baked into AdCP — kept as `type: object` here with `additionalProperties: true` because the canonical schema validates dynamically post-fetch.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
 
 
-FormatsItem._branch_models = (Image, Html5, DisplayTag, ImageCarousel, VideoHosted, VideoVast, AudioHosted, AudioVast, AudioDaast, SponsoredPlacement, NativeInFeed, ResponsiveCreative, AgentPlacement, SellerRenderedStatefulDisplay, CoordinatedPlacements, Custom,)
+FormatsItem._branch_models = (FormatsItemImage, FormatsItemHtml5, FormatsItemDisplayTag, FormatsItemImageCarousel, FormatsItemVideoHosted, FormatsItemVideoVast, FormatsItemAudioHosted, FormatsItemAudioVast, FormatsItemAudioDaast, FormatsItemSponsoredPlacement, FormatsItemNativeInFeed, FormatsItemResponsiveCreative, FormatsItemAgentPlacement, FormatsItemSellerRenderedStatefulDisplay, FormatsItemCoordinatedPlacements, FormatsItemCustom,)
 FormatsItem.model_rebuild(force=True)
 
 
@@ -276,7 +276,7 @@ class DelegationType(StrEnum):
     ad_network = MemberAlias('AD_NETWORK')
 
 
-class PropertyIds(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     """
     Fields shared by every variant of `authorized_agents[*]` in adagents.json, regardless of authorization_type. Variants `allOf` this base and add their discriminator-specific fields. Centralized to prevent drift across all authorization-type variants.
     """
@@ -300,10 +300,10 @@ class PropertyIds(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     effective_until: Annotated[WireDatetime | None, Field(description='Optional end time for this authorization window.'), OmittedNotNull] = None
 
 
-CommunityFormatRegistryAuthorizedAgentsItemPropertyTagsDelegationType = DelegationType
+AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTagsDelegationType = DelegationType
 
 
-class PropertyTags(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     """
     Fields shared by every variant of `authorized_agents[*]` in adagents.json, regardless of authorization_type. Variants `allOf` this base and add their discriminator-specific fields. Centralized to prevent drift across all authorization-type variants.
     """
@@ -320,17 +320,17 @@ class PropertyTags(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     collections: Annotated[list[CollectionSelector] | None, Field(description="Optional collection constraints. When present, authorization only applies to inventory associated with these collections. A selector without collection_ids grants for all collections declared in that selector's publisher_domain adagents.json (the bulk-grant form for owner-sold carriage).", min_length=1), OmittedNotNull] = None
     placement_ids: Annotated[list[str] | None, Field(description='Optional placement constraints. When present, authorization only applies to these placement IDs from the top-level placements array in this file.', min_length=1), OmittedNotNull] = None
     placement_tags: Annotated[list[str] | None, Field(description='Optional placement tag constraints. When present, authorization only applies to placements whose tags include any of these publisher-defined values.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    delegation_type: Annotated[CommunityFormatRegistryAuthorizedAgentsItemPropertyTagsDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
+    delegation_type: Annotated[AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTagsDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
     exclusive: Annotated[StrictBool | None, Field(description="Whether this agent is the publisher's sole authorized path for the scoped inventory slice. When false or absent, other authorized agents may also sell the same inventory."), OmittedNotNull] = None
     countries: Annotated[list[CountryCode] | None, Field(description='Optional ISO 3166-1 alpha-2 country codes limiting where this authorization applies. Omit for worldwide authorization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     effective_from: Annotated[WireDatetime | None, Field(description='Optional start time for this authorization window.'), OmittedNotNull] = None
     effective_until: Annotated[WireDatetime | None, Field(description='Optional end time for this authorization window.'), OmittedNotNull] = None
 
 
-CommunityFormatRegistryAuthorizedAgentsItemInlinePropertiesDelegationType = DelegationType
+AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlinePropertiesDelegationType = DelegationType
 
 
-class InlineProperties(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     """
     Fields shared by every variant of `authorized_agents[*]` in adagents.json, regardless of authorization_type. Variants `allOf` this base and add their discriminator-specific fields. Centralized to prevent drift across all authorization-type variants.
     """
@@ -347,17 +347,17 @@ class InlineProperties(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     collections: Annotated[list[CollectionSelector] | None, Field(description="Optional collection constraints. When present, authorization only applies to inventory associated with these collections. A selector without collection_ids grants for all collections declared in that selector's publisher_domain adagents.json (the bulk-grant form for owner-sold carriage).", min_length=1), OmittedNotNull] = None
     placement_ids: Annotated[list[str] | None, Field(description='Optional placement constraints. When present, authorization only applies to these placement IDs from the top-level placements array in this file.', min_length=1), OmittedNotNull] = None
     placement_tags: Annotated[list[str] | None, Field(description='Optional placement tag constraints. When present, authorization only applies to placements whose tags include any of these publisher-defined values.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    delegation_type: Annotated[CommunityFormatRegistryAuthorizedAgentsItemInlinePropertiesDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
+    delegation_type: Annotated[AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlinePropertiesDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
     exclusive: Annotated[StrictBool | None, Field(description="Whether this agent is the publisher's sole authorized path for the scoped inventory slice. When false or absent, other authorized agents may also sell the same inventory."), OmittedNotNull] = None
     countries: Annotated[list[CountryCode] | None, Field(description='Optional ISO 3166-1 alpha-2 country codes limiting where this authorization applies. Omit for worldwide authorization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     effective_from: Annotated[WireDatetime | None, Field(description='Optional start time for this authorization window.'), OmittedNotNull] = None
     effective_until: Annotated[WireDatetime | None, Field(description='Optional end time for this authorization window.'), OmittedNotNull] = None
 
 
-CommunityFormatRegistryAuthorizedAgentsItemPublisherPropertiesDelegationType = DelegationType
+AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherPropertiesDelegationType = DelegationType
 
 
-class PublisherProperties(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     """
     Fields shared by every variant of `authorized_agents[*]` in adagents.json, regardless of authorization_type. Variants `allOf` this base and add their discriminator-specific fields. Centralized to prevent drift across all authorization-type variants.
     """
@@ -374,14 +374,14 @@ class PublisherProperties(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     collections: Annotated[list[CollectionSelector] | None, Field(description="Optional collection constraints. When present, authorization only applies to inventory associated with these collections. A selector without collection_ids grants for all collections declared in that selector's publisher_domain adagents.json (the bulk-grant form for owner-sold carriage).", min_length=1), OmittedNotNull] = None
     placement_ids: Annotated[list[str] | None, Field(description='Optional placement constraints. When present, authorization only applies to these placement IDs from the top-level placements array in this file.', min_length=1), OmittedNotNull] = None
     placement_tags: Annotated[list[str] | None, Field(description='Optional placement tag constraints. When present, authorization only applies to placements whose tags include any of these publisher-defined values.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    delegation_type: Annotated[CommunityFormatRegistryAuthorizedAgentsItemPublisherPropertiesDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
+    delegation_type: Annotated[AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherPropertiesDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
     exclusive: Annotated[StrictBool | None, Field(description="Whether this agent is the publisher's sole authorized path for the scoped inventory slice. When false or absent, other authorized agents may also sell the same inventory."), OmittedNotNull] = None
     countries: Annotated[list[CountryCode] | None, Field(description='Optional ISO 3166-1 alpha-2 country codes limiting where this authorization applies. Omit for worldwide authorization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     effective_from: Annotated[WireDatetime | None, Field(description='Optional start time for this authorization window.'), OmittedNotNull] = None
     effective_until: Annotated[WireDatetime | None, Field(description='Optional end time for this authorization window.'), OmittedNotNull] = None
 
 
-class SignalIds(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     """
     Authorization for signals by specific signal IDs
     """
@@ -393,7 +393,7 @@ class SignalIds(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     signal_ids: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem], Field(description='Signal IDs this agent is authorized to resell. Resolved against the top-level signals array in this file', min_length=1)]
 
 
-class SignalTags(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalTags(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     """
     Authorization for signals by tag membership
     """
@@ -405,7 +405,7 @@ class SignalTags(AuthorizedAgentsItem, AuthorizedAgentBaseFields):
     signal_tags: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalTagsItem], Field(description='Signal tags this agent is authorized for. Agent can resell all signals with these tags', min_length=1)]
 
 
-AuthorizedAgentsItem._branch_models = (PropertyIds, PropertyTags, InlineProperties, PublisherProperties, SignalIds, SignalTags,)
+AuthorizedAgentsItem._branch_models = (AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds, AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags, AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties, AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties, AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds, AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalTags,)
 AuthorizedAgentsItem.model_rebuild(force=True)
 
 
@@ -427,7 +427,7 @@ class PropertyFeaturesItem(AdCPBaseModel):
 SignalTagsValue = TagsValue
 
 
-class CommunityFormatRegistry(AdCPAgentsAuthorization):
+class AdCPAgentsAuthorizationCommunityFormatRegistry(AdCPAgentsAuthorization):
     """
     Inline structure variant - contains full agent authorization data
     """
@@ -467,27 +467,147 @@ class CommunityFormatRegistry(AdCPAgentsAuthorization):
     signal_tags: Annotated[dict[str, SignalTagsValue] | None, Field(description='Metadata for each tag referenced by signals. Provides human-readable context for signal tag values.'), OmittedNotNull] = None
 
 
-PropertyIdsDelegationType = DelegationType
+AuthorizedAgentsItemPropertyIdsDelegationType = DelegationType
 
 
-AuthorizedAgentsAuthorizedAgentsItemPropertyTagsDelegationType = DelegationType
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyIds(AuthorizedAgentBaseFields):
+    """
+    Fields shared by every variant of `authorized_agents[*]` in adagents.json, regardless of authorization_type. Variants `allOf` this base and add their discriminator-specific fields. Centralized to prevent drift across all authorization-type variants.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('placement_tags'),
+        UniqueItems('countries'),
+    )
+    authorization_type: Annotated[Literal['property_ids'], Field(description='Discriminator indicating authorization by specific property IDs'), PinnedDefault]
+    property_ids: Annotated[list[PropertyID], Field(description='Property IDs this agent is authorized for. Resolved against the top-level properties array in this file', min_length=1)]
+    collections: Annotated[list[CollectionSelector] | None, Field(description="Optional collection constraints. When present, authorization only applies to inventory associated with these collections. A selector without collection_ids grants for all collections declared in that selector's publisher_domain adagents.json (the bulk-grant form for owner-sold carriage).", min_length=1), OmittedNotNull] = None
+    placement_ids: Annotated[list[str] | None, Field(description='Optional placement constraints. When present, authorization only applies to these placement IDs from the top-level placements array in this file.', min_length=1), OmittedNotNull] = None
+    placement_tags: Annotated[list[str] | None, Field(description='Optional placement tag constraints. When present, authorization only applies to placements whose tags include any of these publisher-defined values.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    delegation_type: Annotated[AuthorizedAgentsItemPropertyIdsDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
+    exclusive: Annotated[StrictBool | None, Field(description="Whether this agent is the publisher's sole authorized path for the scoped inventory slice. When false or absent, other authorized agents may also sell the same inventory."), OmittedNotNull] = None
+    countries: Annotated[list[CountryCode] | None, Field(description='Optional ISO 3166-1 alpha-2 country codes limiting where this authorization applies. Omit for worldwide authorization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    effective_from: Annotated[WireDatetime | None, Field(description='Optional start time for this authorization window.'), OmittedNotNull] = None
+    effective_until: Annotated[WireDatetime | None, Field(description='Optional end time for this authorization window.'), OmittedNotNull] = None
 
 
-AuthorizedAgentsAuthorizedAgentsItemInlinePropertiesDelegationType = DelegationType
+AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTagsDelegationType = DelegationType
 
 
-AuthorizedAgentsAuthorizedAgentsItemPublisherPropertiesDelegationType = DelegationType
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTags(AuthorizedAgentBaseFields):
+    """
+    Fields shared by every variant of `authorized_agents[*]` in adagents.json, regardless of authorization_type. Variants `allOf` this base and add their discriminator-specific fields. Centralized to prevent drift across all authorization-type variants.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('placement_tags'),
+        UniqueItems('countries'),
+    )
+    authorization_type: Annotated[Literal['property_tags'], Field(description='Discriminator indicating authorization by property tags'), PinnedDefault]
+    property_tags: Annotated[list[PropertyTag], Field(description='Tags identifying which properties this agent is authorized for. Resolved against the top-level properties array in this file using tag matching', min_length=1)]
+    collections: Annotated[list[CollectionSelector] | None, Field(description="Optional collection constraints. When present, authorization only applies to inventory associated with these collections. A selector without collection_ids grants for all collections declared in that selector's publisher_domain adagents.json (the bulk-grant form for owner-sold carriage).", min_length=1), OmittedNotNull] = None
+    placement_ids: Annotated[list[str] | None, Field(description='Optional placement constraints. When present, authorization only applies to these placement IDs from the top-level placements array in this file.', min_length=1), OmittedNotNull] = None
+    placement_tags: Annotated[list[str] | None, Field(description='Optional placement tag constraints. When present, authorization only applies to placements whose tags include any of these publisher-defined values.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    delegation_type: Annotated[AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTagsDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
+    exclusive: Annotated[StrictBool | None, Field(description="Whether this agent is the publisher's sole authorized path for the scoped inventory slice. When false or absent, other authorized agents may also sell the same inventory."), OmittedNotNull] = None
+    countries: Annotated[list[CountryCode] | None, Field(description='Optional ISO 3166-1 alpha-2 country codes limiting where this authorization applies. Omit for worldwide authorization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    effective_from: Annotated[WireDatetime | None, Field(description='Optional start time for this authorization window.'), OmittedNotNull] = None
+    effective_until: Annotated[WireDatetime | None, Field(description='Optional end time for this authorization window.'), OmittedNotNull] = None
 
 
-class AuthorizedAgents(CommunityFormatRegistry):
+AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlinePropertiesDelegationType = DelegationType
+
+
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlineProperties(AuthorizedAgentBaseFields):
+    """
+    Fields shared by every variant of `authorized_agents[*]` in adagents.json, regardless of authorization_type. Variants `allOf` this base and add their discriminator-specific fields. Centralized to prevent drift across all authorization-type variants.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf/2')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('placement_tags'),
+        UniqueItems('countries'),
+    )
+    authorization_type: Annotated[Literal['inline_properties'], Field(description='Discriminator indicating authorization by inline property definitions. Companion field is `properties` (not `inline_properties`) — the only authorization_type whose companion field name does not mirror the discriminator value.'), PinnedDefault]
+    properties: Annotated[list[Property], Field(description='Specific properties this agent is authorized for, defined inline on the agent entry (alternative to property_ids/property_tags). Note: this is the companion field for `authorization_type: "inline_properties"` — the field is named `properties`, not `inline_properties`.', min_length=1)]
+    collections: Annotated[list[CollectionSelector] | None, Field(description="Optional collection constraints. When present, authorization only applies to inventory associated with these collections. A selector without collection_ids grants for all collections declared in that selector's publisher_domain adagents.json (the bulk-grant form for owner-sold carriage).", min_length=1), OmittedNotNull] = None
+    placement_ids: Annotated[list[str] | None, Field(description='Optional placement constraints. When present, authorization only applies to these placement IDs from the top-level placements array in this file.', min_length=1), OmittedNotNull] = None
+    placement_tags: Annotated[list[str] | None, Field(description='Optional placement tag constraints. When present, authorization only applies to placements whose tags include any of these publisher-defined values.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    delegation_type: Annotated[AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlinePropertiesDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
+    exclusive: Annotated[StrictBool | None, Field(description="Whether this agent is the publisher's sole authorized path for the scoped inventory slice. When false or absent, other authorized agents may also sell the same inventory."), OmittedNotNull] = None
+    countries: Annotated[list[CountryCode] | None, Field(description='Optional ISO 3166-1 alpha-2 country codes limiting where this authorization applies. Omit for worldwide authorization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    effective_from: Annotated[WireDatetime | None, Field(description='Optional start time for this authorization window.'), OmittedNotNull] = None
+    effective_until: Annotated[WireDatetime | None, Field(description='Optional end time for this authorization window.'), OmittedNotNull] = None
+
+
+AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherPropertiesDelegationType = DelegationType
+
+
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherProperties(AuthorizedAgentBaseFields):
+    """
+    Fields shared by every variant of `authorized_agents[*]` in adagents.json, regardless of authorization_type. Variants `allOf` this base and add their discriminator-specific fields. Centralized to prevent drift across all authorization-type variants.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf/3')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('placement_tags'),
+        UniqueItems('countries'),
+    )
+    authorization_type: Annotated[Literal['publisher_properties'], Field(description='Discriminator indicating authorization for properties from other publisher domains'), PinnedDefault]
+    publisher_properties: Annotated[list[PublisherPropertySelector], Field(description='Properties from other publisher domains this agent is authorized for. Each entry specifies a publisher domain and which of their properties this agent can sell', min_length=1)]
+    collections: Annotated[list[CollectionSelector] | None, Field(description="Optional collection constraints. When present, authorization only applies to inventory associated with these collections. A selector without collection_ids grants for all collections declared in that selector's publisher_domain adagents.json (the bulk-grant form for owner-sold carriage).", min_length=1), OmittedNotNull] = None
+    placement_ids: Annotated[list[str] | None, Field(description='Optional placement constraints. When present, authorization only applies to these placement IDs from the top-level placements array in this file.', min_length=1), OmittedNotNull] = None
+    placement_tags: Annotated[list[str] | None, Field(description='Optional placement tag constraints. When present, authorization only applies to placements whose tags include any of these publisher-defined values.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    delegation_type: Annotated[AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherPropertiesDelegationType | None, Field(description="Commercial relationship for this inventory path. 'direct' means the publisher treats this as a direct way to buy from them, even if a third party operates the software. 'delegated' means the agent is authorized to sell on the publisher's behalf. 'ad_network' means the inventory is sold as part of a network/package context rather than as the publisher's direct endpoint."), OmittedNotNull] = None
+    exclusive: Annotated[StrictBool | None, Field(description="Whether this agent is the publisher's sole authorized path for the scoped inventory slice. When false or absent, other authorized agents may also sell the same inventory."), OmittedNotNull] = None
+    countries: Annotated[list[CountryCode] | None, Field(description='Optional ISO 3166-1 alpha-2 country codes limiting where this authorization applies. Omit for worldwide authorization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    effective_from: Annotated[WireDatetime | None, Field(description='Optional start time for this authorization window.'), OmittedNotNull] = None
+    effective_until: Annotated[WireDatetime | None, Field(description='Optional end time for this authorization window.'), OmittedNotNull] = None
+
+
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds(AuthorizedAgentBaseFields):
+    """
+    Authorization for signals by specific signal IDs
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf/4')
+    authorization_type: Annotated[Literal['signal_ids'], Field(description='Discriminator indicating authorization by specific signal IDs'), PinnedDefault]
+    signal_ids: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem], Field(description='Signal IDs this agent is authorized to resell. Resolved against the top-level signals array in this file', min_length=1)]
+
+
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags(AuthorizedAgentBaseFields):
+    """
+    Authorization for signals by tag membership
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf/5')
+    authorization_type: Annotated[Literal['signal_tags'], Field(description='Discriminator indicating authorization by signal tags'), PinnedDefault]
+    signal_tags: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalTagsItem], Field(description='Signal tags this agent is authorized for. Agent can resell all signals with these tags', min_length=1)]
+
+
+class AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgents(AdCPAgentsAuthorizationCommunityFormatRegistry):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/allOf/0/anyOf/0')
-    authorized_agents: Annotated[list[PropertyIds | PropertyTags | InlineProperties | PublisherProperties | SignalIds | SignalTags], Field(description='Array of sales agents authorized to make inventory from this file available to buyers. Authorization can be scoped to specific properties, collections, countries, and time windows, with optional delegation metadata indicating whether the path is direct, delegated, or network-mediated. MAY be empty (`[]`) for a catalog-only community mirror — a file that publishes `formats`/`properties`/`placements` (with `catalog_etag`) for a platform that has not adopted AdCP, where there is no sales agent to authorize (see `catalog_etag`, `formats`, `superseded_by`). An empty array asserts *no sales authorization*: validators MUST NOT read it as deny-all, authorize-all, or a revocation, MUST NOT treat its presence as an error, and MUST still consume the catalog arrays.', min_length=1)]
+    authorized_agents: Annotated[list[AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyIds | AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTags | AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlineProperties | AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherProperties | AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds | AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags], Field(description='Array of sales agents authorized to make inventory from this file available to buyers. Authorization can be scoped to specific properties, collections, countries, and time windows, with optional delegation metadata indicating whether the path is direct, delegated, or network-mediated. MAY be empty (`[]`) for a catalog-only community mirror — a file that publishes `formats`/`properties`/`placements` (with `catalog_etag`) for a platform that has not adopted AdCP, where there is no sales agent to authorize (see `catalog_etag`, `formats`, `superseded_by`). An empty array asserts *no sales authorization*: validators MUST NOT read it as deny-all, authorize-all, or a revocation, MUST NOT treat its presence as an error, and MUST still consume the catalog arrays.', min_length=1)]
 
 
-class Formats(CommunityFormatRegistry):
+class AdCPAgentsAuthorizationCommunityFormatRegistryFormats(AdCPAgentsAuthorizationCommunityFormatRegistry):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -495,7 +615,7 @@ class Formats(CommunityFormatRegistry):
     formats: Annotated[list[FormatsItem], Field(description='Publisher-authoritative format catalog. Declares the 3.1+ canonical format-option shapes the publisher supports across its properties — the single place a publisher (or its community-registry stand-in) asserts "these are the formats my inventory accepts." Products selling this publisher\'s inventory SHOULD reference these declarations by `format_option_id` on the placement or via inline `format_options` whose `format_option_id` matches an entry here, eliminating the N-copies-of-Meta-Reels-on-N-products drift surface.\n\nEach item is a `ProductFormatDeclaration` (same 3.1+ canonical format-option shape used on Products) plus optional `applies_to_property_ids` / `applies_to_property_tags` for property scoping within the file. A `formats[]` entry without scope applies to all properties in the file; with scope, only to the named subset (e.g., Reels applies to Instagram + Facebook but not WhatsApp).\n\n**Community registry pattern (normative for unadopted platforms).** When a platform hasn\'t adopted AdCP (Meta, TikTok, Snap, Pinterest, etc.), AAO publishes a community-maintained adagents.json at `https://creative.adcontextprotocol.org/translated/<platform>/adagents.json` carrying that platform\'s `formats[]`. Buyer SDKs fetch the platform\'s own `<domain>/.well-known/adagents.json` first; on 404 or absence-of-formats[], they fall back to the AAO mirror. When the platform adopts AdCP and publishes their own adagents.json with `formats[]`, the platform-hosted file takes precedence and the mirror entry becomes redundant (AAO maintainers deprecate it).\n\nThe `v1_format_ref.agent_url` on each declaration SHOULD match the agent_url of the file\'s hosting location — platform-hosted formats point at the platform\'s agent, community-mirror formats point at `https://creative.adcontextprotocol.org/translated/<platform>`. This keeps the legacy named-format namespace converged regardless of which side hosts the catalog. See `docs/creative/canonical-formats.mdx` Meta Reels worked example.', min_length=1)]
 
 
-class Properties(CommunityFormatRegistry):
+class AdCPAgentsAuthorizationCommunityFormatRegistryProperties(AdCPAgentsAuthorizationCommunityFormatRegistry):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -503,7 +623,7 @@ class Properties(CommunityFormatRegistry):
     properties: Annotated[list[Property], Field(description='Array of all properties covered by this adagents.json file. Defines the canonical property list that authorized agents reference.', min_length=1)]
 
 
-class Placements(CommunityFormatRegistry):
+class AdCPAgentsAuthorizationCommunityFormatRegistryPlacements(AdCPAgentsAuthorizationCommunityFormatRegistry):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -511,7 +631,7 @@ class Placements(CommunityFormatRegistry):
     placements: Annotated[list[PlacementDefinition], Field(description='Canonical placement definitions for properties in this file. Products SHOULD reuse these placement_id values when exposing inventory in get_products, and authorized agents can scope authorization to these placement IDs.', min_length=1)]
 
 
-class Collections(CommunityFormatRegistry):
+class AdCPAgentsAuthorizationCommunityFormatRegistryCollections(AdCPAgentsAuthorizationCommunityFormatRegistry):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -519,7 +639,7 @@ class Collections(CommunityFormatRegistry):
     collections: Annotated[list[Collection], Field(description='Collections produced or distributed by this publisher. Declares the content programs whose inventory is sold through authorized agents. Products in get_products responses reference these collections by collection_id.', min_length=1)]
 
 
-class Signals(CommunityFormatRegistry):
+class AdCPAgentsAuthorizationCommunityFormatRegistrySignals(AdCPAgentsAuthorizationCommunityFormatRegistry):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -527,18 +647,18 @@ class Signals(CommunityFormatRegistry):
     signals: Annotated[list[SignalDefinition], Field(description="Signal definitions published by this domain. Each entry defines a signal id within this file's publishing-domain namespace; entries do not include signal_ref objects. Signals Protocol discovery and media-buy product targeting reference these through signal_ref scope 'data_provider', with data_provider_domain set to this file's publishing domain and signal_id set to signals[].id.", min_length=1)]
 
 
-CommunityFormatRegistry._branch_models = (AuthorizedAgents, Formats, Properties, Placements, Collections, Signals,)
-CommunityFormatRegistry.model_rebuild(force=True)
+AdCPAgentsAuthorizationCommunityFormatRegistry._branch_models = (AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgents, AdCPAgentsAuthorizationCommunityFormatRegistryFormats, AdCPAgentsAuthorizationCommunityFormatRegistryProperties, AdCPAgentsAuthorizationCommunityFormatRegistryPlacements, AdCPAgentsAuthorizationCommunityFormatRegistryCollections, AdCPAgentsAuthorizationCommunityFormatRegistrySignals,)
+AdCPAgentsAuthorizationCommunityFormatRegistry.model_rebuild(force=True)
 
 
-AdCPAgentsAuthorization._branch_models = (AuthoritativeLocation, CommunityFormatRegistry,)
+AdCPAgentsAuthorization._branch_models = (AdCPAgentsAuthorizationAuthoritativeLocation, AdCPAgentsAuthorizationCommunityFormatRegistry,)
 AdCPAgentsAuthorization.model_rebuild(force=True)
 
 
 AdcpAgentsAuthorization = AdCPAgentsAuthorization
 
 
-AdcpAgentsAuthorization1 = AuthoritativeLocation
+AdcpAgentsAuthorization1 = AdCPAgentsAuthorizationAuthoritativeLocation
 
 
 PropertyFeature = PropertyFeaturesItem

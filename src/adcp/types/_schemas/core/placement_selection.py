@@ -9,7 +9,7 @@ from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull,
 from adcp.types._runtime import Rule, UniqueItems
 
 from .ext import ExtensionObject
-from .package_format_snapshot import Item
+from .package_format_snapshot import PlacementRefsItem
 from .placement_identity import PlacementIdentity
 
 
@@ -35,7 +35,7 @@ class SelectedPlacements(PlacementSelection):
         UniqueItems('placement_refs'),
     )
     mode: Annotated[Literal['selected'], PinnedDefault]
-    placement_refs: Annotated[list[Item | PlacementIdentity], Field(description="Complete required placement set. A reference normally identifies a mode targetable placement. It MAY identify a mode included placement only when the set exactly equals the product's complete fixed included set, which is an inherent match rather than independent selection. Legacy publisher refs use {publisher_domain, placement_id}; authority-discriminated 3.2 identities use placement-identity.json so seller-inline inventory is selected by {seller_agent, placement_id}. An item that exactly matches placement-identity uses that canonical identity; otherwise a released-compatible item with publisher_domain and placement_id uses legacy product-context matching, and tolerated product metadata such as kind, name, or mode has no selection effect.", json_schema_extra={'uniqueItems': True}, min_length=1)]
+    placement_refs: Annotated[list[PlacementRefsItem | PlacementIdentity], Field(description="Complete required placement set. A reference normally identifies a mode targetable placement. It MAY identify a mode included placement only when the set exactly equals the product's complete fixed included set, which is an inherent match rather than independent selection. Legacy publisher refs use {publisher_domain, placement_id}; authority-discriminated 3.2 identities use placement-identity.json so seller-inline inventory is selected by {seller_agent, placement_id}. An item that exactly matches placement-identity uses that canonical identity; otherwise a released-compatible item with publisher_domain and placement_id uses legacy product-context matching, and tolerated product metadata such as kind, name, or mode has no selection effect.", json_schema_extra={'uniqueItems': True}, min_length=1)]
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 

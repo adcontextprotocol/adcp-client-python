@@ -34,7 +34,7 @@ class GetCreativeFeaturesResponse(BranchDispatchMixin, AdCPVersionEnvelope, Prot
         return "oneOf"
 
 
-class Completed(GetCreativeFeaturesResponse, GetCreativeFeaturesSuccess):
+class GetCreativeFeaturesResponseCompleted(GetCreativeFeaturesResponse, GetCreativeFeaturesSuccess):
     """
     Terminal success response. In AdCP 3.x evaluation_id is an optional migration field that providers SHOULD emit; it becomes required in AdCP 4.0. When present, it is the provider-side reconciliation identity allocated when the evaluation was accepted and remains stable across exact replays and asynchronous completion.
     """
@@ -82,11 +82,11 @@ class GetCreativeFeaturesResponseSubmitted(GetCreativeFeaturesResponse):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-GetCreativeFeaturesResponse._branch_models = (Completed, GetCreativeFeaturesError, GetCreativeFeaturesResponseSubmitted,)
+GetCreativeFeaturesResponse._branch_models = (GetCreativeFeaturesResponseCompleted, GetCreativeFeaturesError, GetCreativeFeaturesResponseSubmitted,)
 GetCreativeFeaturesResponse.model_rebuild(force=True)
 
 
-GetCreativeFeaturesResponse1 = Completed
+GetCreativeFeaturesResponse1 = GetCreativeFeaturesResponseCompleted
 
 
 GetCreativeFeaturesResponse2 = GetCreativeFeaturesError

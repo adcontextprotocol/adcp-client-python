@@ -29,7 +29,7 @@ class TrackerExecutionSelector(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class PixelTrackerImg(TrackerExecutionSelector):
+class TrackerExecutionSelectorPixelTrackerImg(TrackerExecutionSelector):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -88,11 +88,11 @@ class TrackerExecutionSelectorDaastTracker(TrackerExecutionSelector, DAASTTracke
     firing_paths: Annotated[list[TrackerFiringPath], Field(description='Complete set of permitted initiation environments. Exactly one path is selected for each logical event occurrence.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-TrackerExecutionSelector._branch_models = (PixelTrackerImg, TrackerExecutionSelectorVastTracker, TrackerExecutionSelectorDaastTracker,)
+TrackerExecutionSelector._branch_models = (TrackerExecutionSelectorPixelTrackerImg, TrackerExecutionSelectorVastTracker, TrackerExecutionSelectorDaastTracker,)
 TrackerExecutionSelector.model_rebuild(force=True)
 
 
-TrackerExecutionSelector1 = PixelTrackerImg
+TrackerExecutionSelector1 = TrackerExecutionSelectorPixelTrackerImg
 
 
 __all__ = ["TrackerExecutionSelector"]

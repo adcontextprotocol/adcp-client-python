@@ -33,7 +33,7 @@ class AudienceType(StrEnum):
     lookalike_seed = MemberAlias('LOOKALIKE_SEED')
 
 
-class Item(AdCPBaseModel):
+class AudiencesItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -68,13 +68,13 @@ class SyncAudiencesRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. `audience_id` gives resource-level dedup per audience, but the sync envelope emits audit events and may trigger downstream refreshes — this key prevents those side effects from firing twice on retry. Also serves as a request ID on discovery-only calls (when `audiences` is omitted). MUST be unique per (seller, request) pair. Use a fresh UUID v4 for each request.')]
     account: Annotated[AccountReference, Field(description='Account to manage audiences for.')]
-    audiences: Annotated[list[Item] | None, Field(description='Audiences to sync (create or update). When omitted, the call is discovery-only and returns all existing audiences on the account without modification.', min_length=1), OmittedNotNull] = None
+    audiences: Annotated[list[AudiencesItem] | None, Field(description='Audiences to sync (create or update). When omitted, the call is discovery-only and returns all existing audiences on the account without modification.', min_length=1), OmittedNotNull] = None
     delete_missing: Annotated[StrictBool | None, Field(description='When true, buyer-managed audiences on the account not included in this sync will be removed. Does not affect seller-managed audiences. Do not combine with an omitted audiences array or all buyer-managed audiences will be deleted.'), OmittedNotNull] = False
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Audience = Item
+Audience = AudiencesItem
 
 
 __all__ = ["SyncAudiencesRequest"]

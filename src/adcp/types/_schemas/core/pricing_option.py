@@ -42,7 +42,7 @@ class PricingOptionCpm(PricingOption, CPMPricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/0')
 
 
-class Vcpm(PricingOption, VCPMPricingOption):
+class PricingOptionVcpm(PricingOption, VCPMPricingOption):
     """
     Viewable Cost Per Mille (cost per 1,000 viewable impressions) pricing - MRC viewability standard. If fixed_price is present, it's fixed pricing. If absent, it's auction-based.
     """
@@ -52,7 +52,7 @@ class Vcpm(PricingOption, VCPMPricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/1')
 
 
-class Cpc(PricingOption, CPCPricingOption):
+class PricingOptionCpc(PricingOption, CPCPricingOption):
     """
     Cost Per Click pricing. If fixed_price is present, it's fixed pricing. If absent, it's auction-based.
     """
@@ -62,7 +62,7 @@ class Cpc(PricingOption, CPCPricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/2')
 
 
-class Cpcv(PricingOption, CPCVPricingOption):
+class PricingOptionCpcv(PricingOption, CPCVPricingOption):
     """
     Cost Per Completed View (100% video/audio completion) pricing. If fixed_price is present, it's fixed pricing. If absent, it's auction-based.
     """
@@ -72,7 +72,7 @@ class Cpcv(PricingOption, CPCVPricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/3')
 
 
-class Cpv(PricingOption, CPVPricingOption):
+class PricingOptionCpv(PricingOption, CPVPricingOption):
     """
     Cost Per View (at publisher-defined threshold) pricing for video/audio. If fixed_price is present, it's fixed pricing. If absent, it's auction-based.
     """
@@ -82,7 +82,7 @@ class Cpv(PricingOption, CPVPricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/4')
 
 
-class Cpp(PricingOption, CPPPricingOption):
+class PricingOptionCpp(PricingOption, CPPPricingOption):
     """
     Cost Per Point (Gross Rating Point) pricing for TV and audio campaigns. If fixed_price is present, it's fixed pricing. If absent, it's auction-based.
     """
@@ -92,7 +92,7 @@ class Cpp(PricingOption, CPPPricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/5')
 
 
-class Cpa(PricingOption, CPAPricingOption):
+class PricingOptionCpa(PricingOption, CPAPricingOption):
     """
     Cost Per Acquisition pricing. Advertiser pays a fixed price when a specified conversion event occurs. The event_type field declares which event triggers billing (e.g., purchase, lead, app_install).
     """
@@ -102,7 +102,7 @@ class Cpa(PricingOption, CPAPricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/6')
 
 
-class RevenueShare(PricingOption, RevenueSharePricingOption):
+class PricingOptionRevenueShare(PricingOption, RevenueSharePricingOption):
     """
     Revenue-share pricing. The advertiser pays a fixed decimal commission rate applied to settled commissionable_value attributed to the declared conversion event and event source. Spend is rounded once to the ISO 4217 minor-unit precision of currency after multiplication: spend = round_currency(commissionable_value × commission_rate). This is contingent pricing, not fixed-unit pricing or an auction.
     """
@@ -112,7 +112,7 @@ class RevenueShare(PricingOption, RevenueSharePricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/7')
 
 
-class FlatRate(PricingOption, FlatRatePricingOption):
+class PricingOptionFlatRate(PricingOption, FlatRatePricingOption):
     """
     Flat rate pricing for sponsorships, takeovers, and DOOH exclusive placements. A fixed total cost regardless of delivery volume. For duration-scaled pricing (rate × time units), use the `time` model instead. If fixed_price is present, it's fixed pricing. If absent, it's auction-based.
     """
@@ -132,7 +132,7 @@ class PricingOptionTime(PricingOption, TimeBasedPricingOption):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pricing-option.json', pointer='#/oneOf/9')
 
 
-PricingOption._branch_models = (PricingOptionCpm, Vcpm, Cpc, Cpcv, Cpv, Cpp, Cpa, RevenueShare, FlatRate, PricingOptionTime,)
+PricingOption._branch_models = (PricingOptionCpm, PricingOptionVcpm, PricingOptionCpc, PricingOptionCpcv, PricingOptionCpv, PricingOptionCpp, PricingOptionCpa, PricingOptionRevenueShare, PricingOptionFlatRate, PricingOptionTime,)
 PricingOption.model_rebuild(force=True)
 
 

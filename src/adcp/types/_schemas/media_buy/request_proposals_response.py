@@ -83,7 +83,7 @@ class PurchaseContinuation(BranchDispatchMixin, AdCPBaseModel):
     )
 
 
-class ListedPurchaseAccount(PurchaseContinuation):
+class PurchaseContinuationListedPurchaseAccount(PurchaseContinuation):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -119,7 +119,7 @@ class LossesItem(StrEnum):
     mutation_idempotency_not_guaranteed = MemberAlias('MUTATION_IDEMPOTENCY_NOT_GUARANTEED')
 
 
-class LegacyCreate(PurchaseContinuation):
+class PurchaseContinuationLegacyCreate(PurchaseContinuation):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -140,7 +140,7 @@ class LegacyCreate(PurchaseContinuation):
     requires_explicit_acceptance: Annotated[Literal[True], PinnedDefault]
 
 
-PurchaseContinuation._branch_models = (ListedPurchaseAccount, LegacyCreate,)
+PurchaseContinuation._branch_models = (PurchaseContinuationListedPurchaseAccount, PurchaseContinuationLegacyCreate,)
 PurchaseContinuation.model_rebuild(force=True)
 
 
@@ -183,7 +183,7 @@ class RequestProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse)
     replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
-class ProposedCompleted(RequestProposalsResponse):
+class RequestProposalsResponseProposedCompleted(RequestProposalsResponse):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -197,7 +197,7 @@ class ProposedCompleted(RequestProposalsResponse):
     proposals: Annotated[list[ProposalsItem], Field(min_length=1)]
 
 
-class ProductsAvailableCompleted(RequestProposalsResponse):
+class RequestProposalsResponseProductsAvailableCompleted(RequestProposalsResponse):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -214,7 +214,7 @@ class ProductsAvailableCompleted(RequestProposalsResponse):
     purchase_continuation: Annotated[PurchaseContinuation, Field(deprecated=True, description='Deprecated AdCP 3.x projection instruction for purchasing products returned without a proposal. This is coordinator state, not a claim that the established seller implements a compact task. A native 3.2 seller MUST NOT emit it.')]
 
 
-class RejectedCompleted(RequestProposalsResponse):
+class RequestProposalsResponseRejectedCompleted(RequestProposalsResponse):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -239,7 +239,7 @@ class RequestProposalsResponseSubmitted(RequestProposalsResponse, CompactTaskSub
     status: Annotated[Literal['submitted'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-RequestProposalsResponse._branch_models = (ProposedCompleted, ProductsAvailableCompleted, RejectedCompleted, RequestProposalsResponseSubmitted,)
+RequestProposalsResponse._branch_models = (RequestProposalsResponseProposedCompleted, RequestProposalsResponseProductsAvailableCompleted, RequestProposalsResponseRejectedCompleted, RequestProposalsResponseSubmitted,)
 RequestProposalsResponse.model_rebuild(force=True)
 
 

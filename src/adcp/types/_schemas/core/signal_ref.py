@@ -44,7 +44,7 @@ class SignalRefProduct(SignalRef):
     signal_id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description='Product-local signal identifier. For local signals exposed on both get_signals and get_products, this MUST match get_signals.signals[].signal_ref.signal_id for the same signal.')]
 
 
-class DataProvider(SignalRef):
+class SignalRefDataProvider(SignalRef):
     """
     Data-provider-scoped signal. The signal_id resolves through the data provider's published adagents.json signals[] and can be authorization-verified there.
     """
@@ -80,14 +80,14 @@ class SignalRefSignalSource(SignalRef):
     signal_id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description="Signal identifier within the issuing signal source's signal set.")]
 
 
-SignalRef._branch_models = (SignalRefProduct, DataProvider, SignalRefSignalSource,)
+SignalRef._branch_models = (SignalRefProduct, SignalRefDataProvider, SignalRefSignalSource,)
 SignalRef.model_rebuild(force=True)
 
 
 SignalRef1 = SignalRefProduct
 
 
-SignalRef2 = DataProvider
+SignalRef2 = SignalRefDataProvider
 
 
 SignalRef3 = SignalRefSignalSource

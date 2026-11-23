@@ -30,7 +30,7 @@ from .._schemas.media_buy.accept_proposal_request import IoAcceptance as AcceptP
 from .._schemas.media_buy.accept_proposal_request import Opportunity as AcceptProposalRequestOpportunity
 from .._schemas.media_buy.accept_proposal_response import AcceptProposalResponse as AcceptProposalResponse
 from .._schemas.media_buy.acceptance_context import AcceptanceContext as AcceptanceContext
-from .._schemas.media_buy.acceptance_context import Item as AcceptanceContextSubjectsItem
+from .._schemas.media_buy.acceptance_context import SubjectsItem as AcceptanceContextSubjectsItem
 from .._schemas.media_buy.acceptance_policy_catalog import AcceptancePolicyCatalog as AcceptancePolicyCatalog
 from .._schemas.media_buy.acceptance_policy_profile import AcceptancePolicyProfile as AcceptancePolicyProfile
 from .._schemas.media_buy.acceptance_policy_profile import Coverage as AcceptancePolicyProfileCoverage
@@ -42,26 +42,60 @@ from .._schemas.media_buy.acceptance_policy_profile_ref import (
 from .._schemas.media_buy.acceptance_policy_requirement import (
     AcceptancePolicyRequirement as AcceptancePolicyRequirement,
 )
-from .._schemas.media_buy.acceptance_policy_requirement import AccountSetup as AccountSetup
-from .._schemas.media_buy.acceptance_policy_requirement import AdvertiserEligibility as AdvertiserEligibility
-from .._schemas.media_buy.acceptance_policy_requirement import AdvertiserVerification as AdvertiserVerification
-from .._schemas.media_buy.acceptance_policy_requirement import CategoryDeclaration as CategoryDeclaration
-from .._schemas.media_buy.acceptance_policy_requirement import Certification as Certification
-from .._schemas.media_buy.acceptance_policy_requirement import CreativeRestriction as CreativeRestriction
-from .._schemas.media_buy.acceptance_policy_requirement import Custom as Custom
-from .._schemas.media_buy.acceptance_policy_requirement import DestinationRestriction as DestinationRestriction
-from .._schemas.media_buy.acceptance_policy_requirement import Disclosure as Disclosure
-from .._schemas.media_buy.acceptance_policy_requirement import FormatRestriction as FormatRestriction
-from .._schemas.media_buy.acceptance_policy_requirement import FundingRestriction as FundingRestriction
-from .._schemas.media_buy.acceptance_policy_requirement import License as License
-from .._schemas.media_buy.acceptance_policy_requirement import PriorAuthorization as PriorAuthorization
-from .._schemas.media_buy.acceptance_policy_requirement import SalesAssisted as SalesAssisted
-from .._schemas.media_buy.acceptance_policy_requirement import TargetingRestriction as TargetingRestriction
-from .._schemas.media_buy.acceptance_policy_requirement import TimeRestriction as TimeRestriction
-from .._schemas.media_buy.acceptance_policy_requirement import TransparencyReporting as TransparencyReporting
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementAccountSetup as AcceptancePolicyRequirementAccountSetup,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementAdvertiserEligibility as AcceptancePolicyRequirementAdvertiserEligibility,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementAdvertiserVerification as AcceptancePolicyRequirementAdvertiserVerification,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementCategoryDeclaration as AcceptancePolicyRequirementCategoryDeclaration,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementCertification as AcceptancePolicyRequirementCertification,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementCreativeRestriction as AcceptancePolicyRequirementCreativeRestriction,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementCustom as AcceptancePolicyRequirementCustom,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementDestinationRestriction as AcceptancePolicyRequirementDestinationRestriction,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementDisclosure as AcceptancePolicyRequirementDisclosure,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementFormatRestriction as AcceptancePolicyRequirementFormatRestriction,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementFundingRestriction as AcceptancePolicyRequirementFundingRestriction,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementLicense as AcceptancePolicyRequirementLicense,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementPriorAuthorization as AcceptancePolicyRequirementPriorAuthorization,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementSalesAssisted as AcceptancePolicyRequirementSalesAssisted,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementTargetingRestriction as AcceptancePolicyRequirementTargetingRestriction,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementTimeRestriction as AcceptancePolicyRequirementTimeRestriction,
+)
+from .._schemas.media_buy.acceptance_policy_requirement import (
+    AcceptancePolicyRequirementTransparencyReporting as AcceptancePolicyRequirementTransparencyReporting,
+)
 from .._schemas.media_buy.acceptance_policy_rule import AcceptancePolicyRule as AcceptancePolicyRule
+from .._schemas.media_buy.acceptance_policy_rule import AppliesToItem as AcceptancePolicyRuleAppliesToItem
 from .._schemas.media_buy.acceptance_policy_rule import Disposition as AcceptancePolicyRuleDisposition
-from .._schemas.media_buy.acceptance_policy_rule import Item as AcceptancePolicyRuleAppliesToItem
 from .._schemas.media_buy.build_creative_async_response_input_required import (
     BuildCreativeInputRequired as BuildCreativeInputRequired,
 )
@@ -70,14 +104,16 @@ from .._schemas.media_buy.build_creative_async_response_submitted import (
     BuildCreativeSubmitted as BuildCreativeSubmitted,
 )
 from .._schemas.media_buy.build_creative_async_response_working import BuildCreativeWorking as BuildCreativeWorking
-from .._schemas.media_buy.build_creative_request import Binary as Binary
 from .._schemas.media_buy.build_creative_request import BuildCreativeRequest as BuildCreativeRequest
-from .._schemas.media_buy.build_creative_request import Categorical as Categorical
 from .._schemas.media_buy.build_creative_request import Dimension as BuildCreativeRequestVariantAxisDimension
-from .._schemas.media_buy.build_creative_request import Item as BuildCreativeRequestSignalConditionsItem
 from .._schemas.media_buy.build_creative_request import MaxSpend as BuildCreativeRequestMaxSpend
 from .._schemas.media_buy.build_creative_request import Mode as BuildCreativeRequestMode
-from .._schemas.media_buy.build_creative_request import Numeric as Numeric
+from .._schemas.media_buy.build_creative_request import SignalConditionsItem as BuildCreativeRequestSignalConditionsItem
+from .._schemas.media_buy.build_creative_request import SignalConditionsItemBinary as SignalConditionsItemBinary
+from .._schemas.media_buy.build_creative_request import (
+    SignalConditionsItemCategorical as SignalConditionsItemCategorical,
+)
+from .._schemas.media_buy.build_creative_request import SignalConditionsItemNumeric as SignalConditionsItemNumeric
 from .._schemas.media_buy.build_creative_request import VariantAxis as BuildCreativeRequestVariantAxis
 from .._schemas.media_buy.build_creative_response import Basis as BuildCreativeEstimateEstimateBasis
 from .._schemas.media_buy.build_creative_response import BudgetStatus as BuildCreativeVariantSuccessBudgetStatus
@@ -129,7 +165,7 @@ from .._schemas.media_buy.buy_products_request import BuyProductsRequestAccount 
 from .._schemas.media_buy.buy_products_request import BuyProductsRequestBrand as BuyProductsRequestBrand
 from .._schemas.media_buy.buy_products_request import Opportunity as BuyProductsRequestOpportunity
 from .._schemas.media_buy.buy_products_response import BuyProductsResponse as BuyProductsResponse
-from .._schemas.media_buy.change_term import Item as MediaBuyChangeTermAllowedStatusesItem
+from .._schemas.media_buy.change_term import AllowedStatusesItem as MediaBuyChangeTermAllowedStatusesItem
 from .._schemas.media_buy.change_term import MediaBuyChangeTerm as MediaBuyChangeTerm
 from .._schemas.media_buy.change_term_constraints import BudgetChangeConstraints as BudgetChangeConstraints
 from .._schemas.media_buy.change_term_constraints import EffectiveTimingConstraints as EffectiveTimingConstraints
@@ -155,7 +191,7 @@ from .._schemas.media_buy.control_media_buy_response import ControlApplied as Co
 from .._schemas.media_buy.control_media_buy_response import ControlError as ControlError
 from .._schemas.media_buy.control_media_buy_response import ControlMediaBuyResponse as ControlMediaBuyResponse
 from .._schemas.media_buy.control_media_buy_response import ControlSubmitted as ControlSubmitted
-from .._schemas.media_buy.control_media_buy_response import Item as ControlAppliedWarningsItem
+from .._schemas.media_buy.control_media_buy_response import WarningsItem as ControlAppliedWarningsItem
 from .._schemas.media_buy.create_media_buy_async_response_input_required import (
     CreateMediaBuyInputRequired as CreateMediaBuyInputRequired,
 )
@@ -182,8 +218,10 @@ from .._schemas.media_buy.create_media_buy_request import (
     ExplicitPackagesWithSellerOptimizedAllocation as ExplicitPackagesWithSellerOptimizedAllocation,
 )
 from .._schemas.media_buy.create_media_buy_request import IoAcceptance as CreateMediaBuyRequestIoAcceptance
-from .._schemas.media_buy.create_media_buy_request import Item as ExplicitPackagesWithFixedAllocationPackagesItem
 from .._schemas.media_buy.create_media_buy_request import Opportunity as CreateMediaBuyRequestOpportunity
+from .._schemas.media_buy.create_media_buy_request import (
+    PackagesItem as ExplicitPackagesWithFixedAllocationPackagesItem,
+)
 from .._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyError
 from .._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponse as CreateMediaBuyResponse
 from .._schemas.media_buy.create_media_buy_response import (
@@ -200,17 +238,19 @@ from .._schemas.media_buy.decline_proposals_async_response_working import (
     DeclineProposalsWorking as DeclineProposalsWorking,
 )
 from .._schemas.media_buy.decline_proposals_request import DeclineProposalsRequest as DeclineProposalsRequest
-from .._schemas.media_buy.decline_proposals_response import Declined as Declined
 from .._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse as DeclineProposalsResponse
+from .._schemas.media_buy.decline_proposals_response import (
+    DeclineProposalsResponseResults as DeclineProposalsResponseResults,
+)
 from .._schemas.media_buy.decline_proposals_response import (
     DeclineProposalsResponseResultsItemUnable as DeclineProposalsResponseResultsItemUnable,
 )
 from .._schemas.media_buy.decline_proposals_response import (
     DeclineProposalsResponseSubmitted as DeclineProposalsResponseSubmitted,
 )
-from .._schemas.media_buy.decline_proposals_response import Item as DeclineProposalsResponseResultsItem
 from .._schemas.media_buy.decline_proposals_response import Outcome as DeclineProposalsResponseResultsItemOutcome
-from .._schemas.media_buy.decline_proposals_response import Results as Results
+from .._schemas.media_buy.decline_proposals_response import ResultsItem as DeclineProposalsResponseResultsItem
+from .._schemas.media_buy.decline_proposals_response import ResultsItemDeclined as ResultsItemDeclined
 from .._schemas.media_buy.get_media_buy_delivery_request import (
     Audience as GetMediaBuyDeliveryRequestReportingDimensionsAudience,
 )
@@ -320,14 +360,18 @@ from .._schemas.media_buy.get_products_async_response_working import GetProducts
 from .._schemas.media_buy.get_products_rejected import GetProductsRejected as GetProductsRejected
 from .._schemas.media_buy.get_products_request import BuyingMode as GetProductsRequestBuyingMode
 from .._schemas.media_buy.get_products_request import FieldsItem as GetProductsRequestFieldsItem
+from .._schemas.media_buy.get_products_request import FieldsItemString as FieldsItemString
 from .._schemas.media_buy.get_products_request import GetProductsRequest as GetProductsRequest
 from .._schemas.media_buy.get_products_request import ObjScopeAsk as ObjScopeAsk
 from .._schemas.media_buy.get_products_request import ObjScopeProductIdActionAsk as ObjScopeProductIdActionAsk
 from .._schemas.media_buy.get_products_request import ObjScopeProposalIdActionAsk as ObjScopeProposalIdActionAsk
-from .._schemas.media_buy.get_products_request import ProductAction as GetProductsRequestRefineItemProductAction
-from .._schemas.media_buy.get_products_request import ProposalAction as GetProductsRequestRefineItemProposalAction
 from .._schemas.media_buy.get_products_request import RefineItem as GetProductsRequestRefineItem
-from .._schemas.media_buy.get_products_request import String as String
+from .._schemas.media_buy.get_products_request import (
+    RefineItemProductAction as GetProductsRequestRefineItemProductAction,
+)
+from .._schemas.media_buy.get_products_request import (
+    RefineItemProposalAction as GetProductsRequestRefineItemProposalAction,
+)
 from .._schemas.media_buy.get_products_response import CacheScope as GetProductsResponseCacheScope
 from .._schemas.media_buy.get_products_response import (
     ExcludedByValue as GetProductsResponseFilterDiagnosticsExcludedByValue,
@@ -340,7 +384,9 @@ from .._schemas.media_buy.get_products_response import RefinementAppliedItem as 
 from .._schemas.media_buy.get_products_response import RefinementAppliedItemProduct as RefinementAppliedItemProduct
 from .._schemas.media_buy.get_products_response import RefinementAppliedItemProposal as RefinementAppliedItemProposal
 from .._schemas.media_buy.get_products_response import RefinementAppliedItemRequest as RefinementAppliedItemRequest
-from .._schemas.media_buy.get_products_response import RequestStatus as RequestStatus
+from .._schemas.media_buy.get_products_response import (
+    RefinementAppliedItemRequestStatus as RefinementAppliedItemRequestStatus,
+)
 from .._schemas.media_buy.get_products_response import Scope as GetProductsResponseIncompleteItemScope
 from .._schemas.media_buy.get_products_response import Semantics as GetProductsResponseFilterDiagnosticsSemantics
 from .._schemas.media_buy.get_products_targeting_resolution import (
@@ -377,17 +423,17 @@ from .._schemas.media_buy.list_creative_formats_response import (
 )
 from .._schemas.media_buy.list_creative_formats_response import Source as ListCreativeFormatsResponseSource
 from .._schemas.media_buy.list_products_request import ListProductsRequest as ListProductsRequest
-from .._schemas.media_buy.list_products_response import Item as ListProductsResponseIncompleteItem
-from .._schemas.media_buy.list_products_response import Listed as Listed
+from .._schemas.media_buy.list_products_response import IncompleteItem as ListProductsResponseIncompleteItem
 from .._schemas.media_buy.list_products_response import ListProductsResponse as ListProductsResponse
+from .._schemas.media_buy.list_products_response import ListProductsResponseListed as ListProductsResponseListed
+from .._schemas.media_buy.list_products_response import ListProductsResponseUnchanged as ListProductsResponseUnchanged
 from .._schemas.media_buy.list_products_response import Outcome as ListProductsResponseOutcome
 from .._schemas.media_buy.list_products_response import Scope as ListProductsResponseIncompleteItemScope
-from .._schemas.media_buy.list_products_response import Unchanged as Unchanged
 from .._schemas.media_buy.log_event_request import LogEventRequest as LogEventRequest
-from .._schemas.media_buy.log_event_response import Item as LogEventSuccessPartialFailuresItem
 from .._schemas.media_buy.log_event_response import LogEventError as LogEventError
 from .._schemas.media_buy.log_event_response import LogEventResponse as LogEventResponse
 from .._schemas.media_buy.log_event_response import LogEventSuccess as LogEventSuccess
+from .._schemas.media_buy.log_event_response import PartialFailuresItem as LogEventSuccessPartialFailuresItem
 from .._schemas.media_buy.media_buy_commitment_response import AcceptedProposal as CommittedMediaBuyAcceptedProposal
 from .._schemas.media_buy.media_buy_commitment_response import Code as CommittedMediaBuyWarningsItemCode
 from .._schemas.media_buy.media_buy_commitment_response import CommitmentError as CommitmentError
@@ -421,17 +467,17 @@ from .._schemas.media_buy.media_buy_delivery_webhook_result import (
 )
 from .._schemas.media_buy.outcome_target import Goal as OutcomeTargetGoal
 from .._schemas.media_buy.outcome_target import GoalEvent as GoalEvent
-from .._schemas.media_buy.outcome_target import Metric as Metric
+from .._schemas.media_buy.outcome_target import GoalMetric as GoalMetric
 from .._schemas.media_buy.outcome_target import OutcomeTarget as OutcomeTarget
 from .._schemas.media_buy.package_control import PackageControl as PackageControl
-from .._schemas.media_buy.package_request import Item as PackageRequestCommittedMetricsItem
+from .._schemas.media_buy.package_request import CommittedMetricsItem as PackageRequestCommittedMetricsItem
+from .._schemas.media_buy.package_request import CommittedMetricsItemStandard as CommittedMetricsItemStandard
+from .._schemas.media_buy.package_request import CommittedMetricsItemVendor as CommittedMetricsItemVendor
 from .._schemas.media_buy.package_request import PackageRequest as PackageRequest
-from .._schemas.media_buy.package_request import Standard as Standard
-from .._schemas.media_buy.package_request import Vendor as Vendor
 from .._schemas.media_buy.package_update import PackageUpdate as PackageUpdate
 from .._schemas.media_buy.product_discovery_criteria import ProductDiscoveryCriteria as ProductDiscoveryCriteria
-from .._schemas.media_buy.product_fields import Item as ProductResponseFieldsItem
 from .._schemas.media_buy.product_fields import ProductResponseFields as ProductResponseFields
+from .._schemas.media_buy.product_fields import ProductResponseFieldsItem as ProductResponseFieldsItem
 from .._schemas.media_buy.product_purchase import AgencyEstimateNumber as AgencyEstimateNumber
 from .._schemas.media_buy.product_purchase import AudienceEvidencePins as AudienceEvidencePins
 from .._schemas.media_buy.product_purchase import Budget as Budget
@@ -447,38 +493,54 @@ from .._schemas.media_buy.product_purchase import ProductId as ProductId
 from .._schemas.media_buy.product_purchase import ProductPurchase as ProductPurchase
 from .._schemas.media_buy.product_purchase import StartTime as StartTime
 from .._schemas.media_buy.product_purchase_input import ProductPurchaseInput as ProductPurchaseInput
-from .._schemas.media_buy.product_refinement import Item as ProductRefinementRequestsItem
-from .._schemas.media_buy.product_refinement import ProductAction as ProductRefinementRequestsItemProductAction
 from .._schemas.media_buy.product_refinement import ProductRefinementRequests as ProductRefinementRequests
+from .._schemas.media_buy.product_refinement import ProductRefinementRequestsItem as ProductRefinementRequestsItem
 from .._schemas.media_buy.product_refinement import (
     ProductRefinementRequestsItemProduct as ProductRefinementRequestsItemProduct,
+)
+from .._schemas.media_buy.product_refinement import (
+    ProductRefinementRequestsItemProductAction as ProductRefinementRequestsItemProductAction,
 )
 from .._schemas.media_buy.product_refinement import (
     ProductRefinementRequestsItemProposal as ProductRefinementRequestsItemProposal,
 )
 from .._schemas.media_buy.product_refinement import (
+    ProductRefinementRequestsItemProposalAction as ProductRefinementRequestsItemProposalAction,
+)
+from .._schemas.media_buy.product_refinement import (
     ProductRefinementRequestsItemRequest as ProductRefinementRequestsItemRequest,
 )
-from .._schemas.media_buy.product_refinement import ProposalAction as ProductRefinementRequestsItemProposalAction
 from .._schemas.media_buy.proposal_budget_constraint import ProposalBudgetConstraint as ProposalBudgetConstraint
 from .._schemas.media_buy.proposal_decline import ProposalDecline as ProposalDecline
 from .._schemas.media_buy.proposal_refinement import Action as ProposalRefinementAction
-from .._schemas.media_buy.proposal_refinement import Ask as Ask
-from .._schemas.media_buy.proposal_refinement import Cancellation as Cancellation
+from .._schemas.media_buy.proposal_refinement import Alternatives as ProposalRefinementAlternatives
 from .._schemas.media_buy.proposal_refinement import ChangeKind as ProposalRefinementChangeKind
+from .._schemas.media_buy.proposal_refinement import Constraints as ProposalRefinementConstraints
 from .._schemas.media_buy.proposal_refinement import Cpm as ProposalRefinementConstraintsCpm
-from .._schemas.media_buy.proposal_refinement import Criteria as Criteria
-from .._schemas.media_buy.proposal_refinement import Finalize as Finalize
 from .._schemas.media_buy.proposal_refinement import Flight as ProposalRefinementConstraintsFlight
 from .._schemas.media_buy.proposal_refinement import Impressions as ProposalRefinementConstraintsImpressions
-from .._schemas.media_buy.proposal_refinement import ProductChanges as ProductChanges
 from .._schemas.media_buy.proposal_refinement import ProposalRefinement as ProposalRefinement
-from .._schemas.media_buy.proposal_refinement import ProposalRefinementAlternatives as ProposalRefinementAlternatives
-from .._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as ProposalRefinementConstraints
-from .._schemas.media_buy.proposal_refinement import RemoveMediaBuyFrequencyCap as RemoveMediaBuyFrequencyCap
-from .._schemas.media_buy.proposal_refinement import Revise as Revise
-from .._schemas.media_buy.proposal_refinement import ReviseAlternatives as ReviseAlternatives
-from .._schemas.media_buy.proposal_refinement import ReviseConstraints as ReviseConstraints
+from .._schemas.media_buy.proposal_refinement import ProposalRefinementFinalize as ProposalRefinementFinalize
+from .._schemas.media_buy.proposal_refinement import ProposalRefinementRevise as ProposalRefinementRevise
+from .._schemas.media_buy.proposal_refinement import (
+    ProposalRefinementReviseAlternatives as ProposalRefinementReviseAlternatives,
+)
+from .._schemas.media_buy.proposal_refinement import ProposalRefinementReviseAsk as ProposalRefinementReviseAsk
+from .._schemas.media_buy.proposal_refinement import (
+    ProposalRefinementReviseCancellation as ProposalRefinementReviseCancellation,
+)
+from .._schemas.media_buy.proposal_refinement import (
+    ProposalRefinementReviseConstraints as ProposalRefinementReviseConstraints,
+)
+from .._schemas.media_buy.proposal_refinement import (
+    ProposalRefinementReviseCriteria as ProposalRefinementReviseCriteria,
+)
+from .._schemas.media_buy.proposal_refinement import (
+    ProposalRefinementReviseProductChanges as ProposalRefinementReviseProductChanges,
+)
+from .._schemas.media_buy.proposal_refinement import (
+    ProposalRefinementReviseRemoveMediaBuyFrequencyCap as ProposalRefinementReviseRemoveMediaBuyFrequencyCap,
+)
 from .._schemas.media_buy.provide_performance_feedback_request import (
     ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackRequest,
 )
@@ -504,15 +566,11 @@ from .._schemas.media_buy.refine_proposals_async_response_working import (
     RefineProposalsWorking as RefineProposalsWorking,
 )
 from .._schemas.media_buy.refine_proposals_request import RefineProposalsRequest as RefineProposalsRequest
-from .._schemas.media_buy.refine_proposals_response import Completed as Completed
-from .._schemas.media_buy.refine_proposals_response import Finalized as Finalized
-from .._schemas.media_buy.refine_proposals_response import (
-    FinalizedProposal as RefineProposalsResponseResultsItemFinalizedProposal,
-)
 from .._schemas.media_buy.refine_proposals_response import Outcome as RefineProposalsResponseResultsItemOutcome
-from .._schemas.media_buy.refine_proposals_response import Partial as Partial
-from .._schemas.media_buy.refine_proposals_response import PartialProposalsItem as PartialProposalsItem
 from .._schemas.media_buy.refine_proposals_response import RefineProposalsResponse as RefineProposalsResponse
+from .._schemas.media_buy.refine_proposals_response import (
+    RefineProposalsResponseCompleted as RefineProposalsResponseCompleted,
+)
 from .._schemas.media_buy.refine_proposals_response import (
     RefineProposalsResponseResultsItemUnable as RefineProposalsResponseResultsItemUnable,
 )
@@ -520,7 +578,15 @@ from .._schemas.media_buy.refine_proposals_response import (
     RefineProposalsResponseSubmitted as RefineProposalsResponseSubmitted,
 )
 from .._schemas.media_buy.refine_proposals_response import ResultsItem as RefineProposalsResponseResultsItem
-from .._schemas.media_buy.refine_proposals_response import Revised as Revised
+from .._schemas.media_buy.refine_proposals_response import ResultsItemFinalized as ResultsItemFinalized
+from .._schemas.media_buy.refine_proposals_response import (
+    ResultsItemFinalizedProposal as RefineProposalsResponseResultsItemFinalizedProposal,
+)
+from .._schemas.media_buy.refine_proposals_response import ResultsItemPartial as ResultsItemPartial
+from .._schemas.media_buy.refine_proposals_response import (
+    ResultsItemPartialProposalsItem as ResultsItemPartialProposalsItem,
+)
+from .._schemas.media_buy.refine_proposals_response import ResultsItemRevised as ResultsItemRevised
 from .._schemas.media_buy.refine_proposals_response import Status as RefineProposalsResponseStatus
 from .._schemas.media_buy.request_proposals_async_response_input_required import (
     RequestProposalsInputRequired as RequestProposalsInputRequired,
@@ -538,28 +604,38 @@ from .._schemas.media_buy.request_proposals_request import (
 )
 from .._schemas.media_buy.request_proposals_request import RequestProposalsRequestBrand as RequestProposalsRequestBrand
 from .._schemas.media_buy.request_proposals_response import IncompleteItem as RequestProposalsResponseIncompleteItem
-from .._schemas.media_buy.request_proposals_response import LegacyCreate as LegacyCreate
-from .._schemas.media_buy.request_proposals_response import ListedPurchaseAccount as ListedPurchaseAccount
 from .._schemas.media_buy.request_proposals_response import (
     LossesItem as RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem,
 )
 from .._schemas.media_buy.request_proposals_response import Outcome as RequestProposalsResponseOutcome
-from .._schemas.media_buy.request_proposals_response import ProductsAvailableCompleted as ProductsAvailableCompleted
 from .._schemas.media_buy.request_proposals_response import ProposalsItem as RequestProposalsResponseProposalsItem
-from .._schemas.media_buy.request_proposals_response import ProposedCompleted as ProposedCompleted
 from .._schemas.media_buy.request_proposals_response import (
     PurchaseContinuation as RequestProposalsResponsePurchaseContinuation,
 )
-from .._schemas.media_buy.request_proposals_response import RejectedCompleted as RejectedCompleted
+from .._schemas.media_buy.request_proposals_response import (
+    PurchaseContinuationLegacyCreate as PurchaseContinuationLegacyCreate,
+)
+from .._schemas.media_buy.request_proposals_response import (
+    PurchaseContinuationListedPurchaseAccount as PurchaseContinuationListedPurchaseAccount,
+)
 from .._schemas.media_buy.request_proposals_response import RequestProposalsResponse as RequestProposalsResponse
+from .._schemas.media_buy.request_proposals_response import (
+    RequestProposalsResponseProductsAvailableCompleted as RequestProposalsResponseProductsAvailableCompleted,
+)
+from .._schemas.media_buy.request_proposals_response import (
+    RequestProposalsResponseProposedCompleted as RequestProposalsResponseProposedCompleted,
+)
+from .._schemas.media_buy.request_proposals_response import (
+    RequestProposalsResponseRejectedCompleted as RequestProposalsResponseRejectedCompleted,
+)
 from .._schemas.media_buy.request_proposals_response import (
     RequestProposalsResponseSubmitted as RequestProposalsResponseSubmitted,
 )
 from .._schemas.media_buy.request_proposals_response import (
     SourceAdcpVersion as RequestProposalsResponsePurchaseContinuationLegacyCreateSourceAdcpVersion,
 )
+from .._schemas.media_buy.sync_audiences_request import AudiencesItem as SyncAudiencesRequestAudiencesItem
 from .._schemas.media_buy.sync_audiences_request import AudienceType as SyncAudiencesRequestAudiencesItemAudienceType
-from .._schemas.media_buy.sync_audiences_request import Item as SyncAudiencesRequestAudiencesItem
 from .._schemas.media_buy.sync_audiences_request import SyncAudiencesRequest as SyncAudiencesRequest
 from .._schemas.media_buy.sync_audiences_response import (
     AccessStatus as SyncAudiencesSuccessAudiencesItemSourceAccessStatus,
@@ -589,9 +665,9 @@ from .._schemas.media_buy.sync_catalogs_response import SyncCatalogsError as Syn
 from .._schemas.media_buy.sync_catalogs_response import SyncCatalogsResponse as SyncCatalogsResponse
 from .._schemas.media_buy.sync_catalogs_response import SyncCatalogsResponseSubmitted as SyncCatalogsResponseSubmitted
 from .._schemas.media_buy.sync_catalogs_response import SyncCatalogsSuccess as SyncCatalogsSuccess
-from .._schemas.media_buy.sync_event_sources_request import Item as SyncEventSourcesRequestEventSourcesItem
+from .._schemas.media_buy.sync_event_sources_request import EventSourcesItem as SyncEventSourcesRequestEventSourcesItem
 from .._schemas.media_buy.sync_event_sources_request import SyncEventSourcesRequest as SyncEventSourcesRequest
-from .._schemas.media_buy.sync_event_sources_response import Item as SyncEventSourcesSuccessEventSourcesItem
+from .._schemas.media_buy.sync_event_sources_response import EventSourcesItem as SyncEventSourcesSuccessEventSourcesItem
 from .._schemas.media_buy.sync_event_sources_response import Setup as SyncEventSourcesSuccessEventSourcesItemSetup
 from .._schemas.media_buy.sync_event_sources_response import (
     SnippetType as SyncEventSourcesSuccessEventSourcesItemSetupSnippetType,
@@ -626,15 +702,15 @@ from .._schemas.media_buy.sync_reporting_receipts_response import UnchangedRepor
 from .._schemas.media_buy.sync_reporting_receipts_response import (
     UnchangedReportingReceiptReceipt as UnchangedReportingReceiptReceipt,
 )
-from .._schemas.media_buy.sync_reporting_status_request import Item as SyncReportingStatusRequestStatusesItem
+from .._schemas.media_buy.sync_reporting_status_request import StatusesItem as SyncReportingStatusRequestStatusesItem
 from .._schemas.media_buy.sync_reporting_status_request import SyncReportingStatusRequest as SyncReportingStatusRequest
 from .._schemas.media_buy.sync_reporting_status_response import (
     FailedReportingConsumerStatus as FailedReportingConsumerStatus,
 )
-from .._schemas.media_buy.sync_reporting_status_response import Item as SyncReportingStatusResponseResultsItem
 from .._schemas.media_buy.sync_reporting_status_response import (
     RecordedReportingConsumerStatus as RecordedReportingConsumerStatus,
 )
+from .._schemas.media_buy.sync_reporting_status_response import ResultsItem as SyncReportingStatusResponseResultsItem
 from .._schemas.media_buy.sync_reporting_status_response import (
     SyncReportingStatusResponse as SyncReportingStatusResponse,
 )
@@ -678,16 +754,28 @@ __all__ = [
     'AcceptancePolicyProfilePolicyRefsItem',
     'AcceptancePolicyProfileScope',
     'AcceptancePolicyRequirement',
+    'AcceptancePolicyRequirementAccountSetup',
+    'AcceptancePolicyRequirementAdvertiserEligibility',
+    'AcceptancePolicyRequirementAdvertiserVerification',
+    'AcceptancePolicyRequirementCategoryDeclaration',
+    'AcceptancePolicyRequirementCertification',
+    'AcceptancePolicyRequirementCreativeRestriction',
+    'AcceptancePolicyRequirementCustom',
+    'AcceptancePolicyRequirementDestinationRestriction',
+    'AcceptancePolicyRequirementDisclosure',
+    'AcceptancePolicyRequirementFormatRestriction',
+    'AcceptancePolicyRequirementFundingRestriction',
+    'AcceptancePolicyRequirementLicense',
+    'AcceptancePolicyRequirementPriorAuthorization',
+    'AcceptancePolicyRequirementSalesAssisted',
+    'AcceptancePolicyRequirementTargetingRestriction',
+    'AcceptancePolicyRequirementTimeRestriction',
+    'AcceptancePolicyRequirementTransparencyReporting',
     'AcceptancePolicyRule',
     'AcceptancePolicyRuleAppliesToItem',
     'AcceptancePolicyRuleDisposition',
-    'AccountSetup',
-    'AdvertiserEligibility',
-    'AdvertiserVerification',
     'AgencyEstimateNumber',
-    'Ask',
     'AudienceEvidencePins',
-    'Binary',
     'Budget',
     'BudgetChangeConstraints',
     'BuildCreativeError',
@@ -730,11 +818,7 @@ __all__ = [
     'BuyProductsResponse',
     'BuyProductsSubmitted',
     'BuyProductsWorking',
-    'Cancellation',
     'CatalogIds',
-    'Categorical',
-    'CategoryDeclaration',
-    'Certification',
     'CommercialTerms',
     'CommercialTermsCancellationTerms',
     'CommercialTermsPurchasesItem',
@@ -746,9 +830,10 @@ __all__ = [
     'CommittedMediaBuyPurchaseBindingsItem',
     'CommittedMediaBuyWarningsItem',
     'CommittedMediaBuyWarningsItemCode',
+    'CommittedMetricsItemStandard',
+    'CommittedMetricsItemVendor',
     'CommittedProposalExecution',
     'CompatibilityPurchaseCoordinatorInput',
-    'Completed',
     'ControlApplied',
     'ControlAppliedWarningsItem',
     'ControlError',
@@ -773,22 +858,17 @@ __all__ = [
     'CreateMediaBuySuccess',
     'CreateMediaBuyWorking',
     'CreativeApprovalsItemIndicatorTypesEvaluatedItem',
-    'CreativeRestriction',
-    'Criteria',
-    'Custom',
     'DailyBudgetCap',
     'DeclineProposalsInputRequired',
     'DeclineProposalsRequest',
     'DeclineProposalsResponse',
+    'DeclineProposalsResponseResults',
     'DeclineProposalsResponseResultsItem',
     'DeclineProposalsResponseResultsItemOutcome',
     'DeclineProposalsResponseResultsItemUnable',
     'DeclineProposalsResponseSubmitted',
     'DeclineProposalsSubmitted',
     'DeclineProposalsWorking',
-    'Declined',
-    'DestinationRestriction',
-    'Disclosure',
     'EffectiveTimingConstraints',
     'EndTime',
     'ExplicitPackagesWithFixedAllocation',
@@ -797,12 +877,9 @@ __all__ = [
     'FailedLookup',
     'FailedReportingConsumerStatus',
     'FailedReportingReceipt',
-    'Finalize',
-    'Finalized',
+    'FieldsItemString',
     'FlightChangeConstraints',
     'FormatOptionRefs',
-    'FormatRestriction',
-    'FundingRestriction',
     'GetMediaBuyDeliveryRequest',
     'GetMediaBuyDeliveryRequestReportingDimensions',
     'GetMediaBuyDeliveryRequestReportingDimensionsAudience',
@@ -865,8 +942,7 @@ __all__ = [
     'GetReportingStatusResponseScope',
     'GetReportingStatusResponseScopeDeliveryConfigGenerationsItem',
     'GoalEvent',
-    'LegacyCreate',
-    'License',
+    'GoalMetric',
     'ListCreativeFormatsRequest',
     'ListCreativeFormatsResponse',
     'ListCreativeFormatsResponseSource',
@@ -874,9 +950,9 @@ __all__ = [
     'ListProductsResponse',
     'ListProductsResponseIncompleteItem',
     'ListProductsResponseIncompleteItemScope',
+    'ListProductsResponseListed',
     'ListProductsResponseOutcome',
-    'Listed',
-    'ListedPurchaseAccount',
+    'ListProductsResponseUnchanged',
     'LogEventError',
     'LogEventRequest',
     'LogEventResponse',
@@ -895,9 +971,7 @@ __all__ = [
     'MediaBuyDeliveryWebhookResultNotificationType',
     'MediaBuyDeliveryWebhookResultReportingPeriod',
     'MediaBuysItemIndicatorsItemType',
-    'Metric',
     'MinSpendTarget',
-    'Numeric',
     'ObjScopeAsk',
     'ObjScopeProductIdActionAsk',
     'ObjScopeProposalIdActionAsk',
@@ -911,13 +985,9 @@ __all__ = [
     'PackageRequestCommittedMetricsItem',
     'PackageUpdate',
     'PackagesItemIndicatorsItemType',
-    'Partial',
-    'PartialProposalsItem',
     'PerformanceStandards',
     'PeriodsView',
     'PricingOptionId',
-    'PriorAuthorization',
-    'ProductChanges',
     'ProductDiscoveryCriteria',
     'ProductDiscoveryTargetingResolution',
     'ProductId',
@@ -932,7 +1002,6 @@ __all__ = [
     'ProductRefinementRequestsItemRequest',
     'ProductResponseFields',
     'ProductResponseFieldsItem',
-    'ProductsAvailableCompleted',
     'ProposalBudgetConstraint',
     'ProposalDecline',
     'ProposalRefinement',
@@ -943,18 +1012,29 @@ __all__ = [
     'ProposalRefinementConstraintsCpm',
     'ProposalRefinementConstraintsFlight',
     'ProposalRefinementConstraintsImpressions',
-    'ProposedCompleted',
+    'ProposalRefinementFinalize',
+    'ProposalRefinementRevise',
+    'ProposalRefinementReviseAlternatives',
+    'ProposalRefinementReviseAsk',
+    'ProposalRefinementReviseCancellation',
+    'ProposalRefinementReviseConstraints',
+    'ProposalRefinementReviseCriteria',
+    'ProposalRefinementReviseProductChanges',
+    'ProposalRefinementReviseRemoveMediaBuyFrequencyCap',
     'ProvidePerformanceFeedbackError',
     'ProvidePerformanceFeedbackRequest',
     'ProvidePerformanceFeedbackResponse',
     'ProvidePerformanceFeedbackSuccess',
     'ProvidePerformanceFeedbackSuccessApplicationStatus',
+    'PurchaseContinuationLegacyCreate',
+    'PurchaseContinuationListedPurchaseAccount',
     'RecordedReportingAdjustmentReceipt',
     'RecordedReportingConsumerStatus',
     'RecordedReportingReceipt',
     'RefineProposalsInputRequired',
     'RefineProposalsRequest',
     'RefineProposalsResponse',
+    'RefineProposalsResponseCompleted',
     'RefineProposalsResponseResultsItem',
     'RefineProposalsResponseResultsItemFinalizedProposal',
     'RefineProposalsResponseResultsItemOutcome',
@@ -966,9 +1046,8 @@ __all__ = [
     'RefinementAppliedItemProduct',
     'RefinementAppliedItemProposal',
     'RefinementAppliedItemRequest',
+    'RefinementAppliedItemRequestStatus',
     'RegistryAcceptancePolicyProfileReference',
-    'RejectedCompleted',
-    'RemoveMediaBuyFrequencyCap',
     'RequestProposalsInputRequired',
     'RequestProposalsRequest',
     'RequestProposalsRequestAccount',
@@ -977,25 +1056,27 @@ __all__ = [
     'RequestProposalsResponse',
     'RequestProposalsResponseIncompleteItem',
     'RequestProposalsResponseOutcome',
+    'RequestProposalsResponseProductsAvailableCompleted',
     'RequestProposalsResponseProposalsItem',
+    'RequestProposalsResponseProposedCompleted',
     'RequestProposalsResponsePurchaseContinuation',
     'RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem',
     'RequestProposalsResponsePurchaseContinuationLegacyCreateSourceAdcpVersion',
+    'RequestProposalsResponseRejectedCompleted',
     'RequestProposalsResponseSubmitted',
     'RequestProposalsSubmitted',
     'RequestProposalsWorking',
-    'RequestStatus',
-    'Results',
-    'Revise',
-    'ReviseAlternatives',
-    'ReviseConstraints',
-    'Revised',
+    'ResultsItemDeclined',
+    'ResultsItemFinalized',
+    'ResultsItemPartial',
+    'ResultsItemPartialProposalsItem',
+    'ResultsItemRevised',
     'RevisionView',
     'RevisionViewPagination',
-    'SalesAssisted',
-    'Standard',
+    'SignalConditionsItemBinary',
+    'SignalConditionsItemCategorical',
+    'SignalConditionsItemNumeric',
     'StartTime',
-    'String',
     'SuccessfulLookup',
     'SummaryView',
     'SyncAudiencesError',
@@ -1039,13 +1120,9 @@ __all__ = [
     'SyncReportingStatusRequestStatusesItem',
     'SyncReportingStatusResponse',
     'SyncReportingStatusResponseResultsItem',
-    'TargetingRestriction',
-    'TimeRestriction',
-    'TransparencyReporting',
     'UnavailableLookup',
     'UnavailableLookupAdcpError',
     'UnavailableLookupErrorsItem',
-    'Unchanged',
     'UnchangedReportingAdjustmentReceipt',
     'UnchangedReportingAdjustmentReceiptAdjustmentReceipt',
     'UnchangedReportingConsumerStatus',
@@ -1061,5 +1138,4 @@ __all__ = [
     'UpdateMediaBuySubmitted',
     'UpdateMediaBuySuccess',
     'UpdateMediaBuyWorking',
-    'Vendor',
 ]

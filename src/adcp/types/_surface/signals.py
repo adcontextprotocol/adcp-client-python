@@ -25,8 +25,8 @@ from .._schemas.signals.activate_signal_response import ActivateSignalResponse a
 from .._schemas.signals.activate_signal_response import ActivateSignalSuccess as ActivateSignalSuccess
 from .._schemas.signals.get_signals_async_response_submitted import GetSignalsSubmitted as GetSignalsSubmitted
 from .._schemas.signals.get_signals_async_response_working import GetSignalsWorking as GetSignalsWorking
+from .._schemas.signals.get_signals_request import FieldsItem as GetSignalsRequestFieldsItem
 from .._schemas.signals.get_signals_request import GetSignalsRequest as GetSignalsRequest
-from .._schemas.signals.get_signals_request import Item as GetSignalsRequestFieldsItem
 from .._schemas.signals.get_signals_response import GetSignalsResponse as GetSignalsResponse
 from .._schemas.signals.get_signals_response import IncompleteItem as GetSignalsResponseIncompleteItem
 from .._schemas.signals.get_signals_response import Scope as GetSignalsResponseIncompleteItemScope

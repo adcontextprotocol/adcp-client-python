@@ -27,7 +27,7 @@ class Execution(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class ContinuousBounds(Execution):
+class ExecutionContinuousBounds(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -36,7 +36,7 @@ class ContinuousBounds(Execution):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class EnumeratedIntervals(Execution):
+class ExecutionEnumeratedIntervals(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -49,7 +49,7 @@ class EnumeratedIntervals(Execution):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class Signals(Execution):
+class ExecutionSignals(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -62,7 +62,7 @@ class Signals(Execution):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Execution._branch_models = (ContinuousBounds, EnumeratedIntervals, Signals,)
+Execution._branch_models = (ExecutionContinuousBounds, ExecutionEnumeratedIntervals, ExecutionSignals,)
 Execution.model_rebuild(force=True)
 
 
@@ -94,10 +94,10 @@ class DemographicTargetingResolution(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Execution1 = EnumeratedIntervals
+Execution1 = ExecutionEnumeratedIntervals
 
 
-Execution2 = Signals
+Execution2 = ExecutionSignals
 
 
 __all__ = ["DemographicTargetingResolution"]

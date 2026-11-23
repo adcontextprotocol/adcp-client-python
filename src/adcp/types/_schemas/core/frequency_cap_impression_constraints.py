@@ -23,7 +23,7 @@ class FrequencyCapImpressionConstraints(BranchDispatchMixin, AdCPBaseModel):
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
     _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
-    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('AllowedValues', Presence(require=(('allowed_values',),), forbid=(('minimum',), ('maximum',)))), ('MaximumMinimum', Presence(require=(('minimum', 'maximum'),), forbid=(('allowed_values',),))),)
+    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('FrequencyCapImpressionConstraintsAllowedValues', Presence(require=(('allowed_values',),), forbid=(('minimum',), ('maximum',)))), ('FrequencyCapImpressionConstraintsMaximumMinimum', Presence(require=(('minimum', 'maximum'),), forbid=(('allowed_values',),))),)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
@@ -36,7 +36,7 @@ class FrequencyCapImpressionConstraints(BranchDispatchMixin, AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class AllowedValues(FrequencyCapImpressionConstraints):
+class FrequencyCapImpressionConstraintsAllowedValues(FrequencyCapImpressionConstraints):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -47,7 +47,7 @@ class AllowedValues(FrequencyCapImpressionConstraints):
     allowed_values: Annotated[list[IntMin1], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-class MaximumMinimum(FrequencyCapImpressionConstraints):
+class FrequencyCapImpressionConstraintsMaximumMinimum(FrequencyCapImpressionConstraints):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -59,7 +59,7 @@ class MaximumMinimum(FrequencyCapImpressionConstraints):
     minimum: IntMin1
 
 
-FrequencyCapImpressionConstraints._branch_models = (AllowedValues, MaximumMinimum,)
+FrequencyCapImpressionConstraints._branch_models = (FrequencyCapImpressionConstraintsAllowedValues, FrequencyCapImpressionConstraintsMaximumMinimum,)
 FrequencyCapImpressionConstraints.model_rebuild(force=True)
 
 

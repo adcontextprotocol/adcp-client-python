@@ -22,19 +22,21 @@ from .._schemas.sponsored_intelligence.si_capabilities import A2ui as SICapabili
 from .._schemas.sponsored_intelligence.si_capabilities import Avatar as Avatar
 from .._schemas.sponsored_intelligence.si_capabilities import Commerce as SICapabilitiesCommerce
 from .._schemas.sponsored_intelligence.si_capabilities import Components as SICapabilitiesComponents
-from .._schemas.sponsored_intelligence.si_capabilities import Item as SICapabilitiesComponentsStandardItem
 from .._schemas.sponsored_intelligence.si_capabilities import Modalities as SICapabilitiesModalities
 from .._schemas.sponsored_intelligence.si_capabilities import SICapabilities as SICapabilities
+from .._schemas.sponsored_intelligence.si_capabilities import StandardItem as SICapabilitiesComponentsStandardItem
 from .._schemas.sponsored_intelligence.si_capabilities import Video as Video
 from .._schemas.sponsored_intelligence.si_capabilities import Voice as Voice
 from .._schemas.sponsored_intelligence.si_context_use import SIContextUse as SIContextUse
 from .._schemas.sponsored_intelligence.si_get_offering_request import SIGetOfferingRequest as SIGetOfferingRequest
-from .._schemas.sponsored_intelligence.si_get_offering_response import Item as SIGetOfferingResponseMatchingProductsItem
+from .._schemas.sponsored_intelligence.si_get_offering_response import (
+    MatchingProductsItem as SIGetOfferingResponseMatchingProductsItem,
+)
 from .._schemas.sponsored_intelligence.si_get_offering_response import SIGetOfferingResponse as SIGetOfferingResponse
 from .._schemas.sponsored_intelligence.si_get_offering_response import (
     SIGetOfferingResponseOffering as SIGetOfferingResponseOffering,
 )
-from .._schemas.sponsored_intelligence.si_identity import Item as SIIdentityConsentScopeItem
+from .._schemas.sponsored_intelligence.si_identity import ConsentScopeItem as SIIdentityConsentScopeItem
 from .._schemas.sponsored_intelligence.si_identity import (
     PrivacyPolicyAcknowledged as SIIdentityPrivacyPolicyAcknowledged,
 )
@@ -68,7 +70,7 @@ from .._schemas.sponsored_intelligence.si_sponsored_context import (
     DisclosureObligation as SISponsoredContextDisclosureObligation,
 )
 from .._schemas.sponsored_intelligence.si_sponsored_context import (
-    Item as SISponsoredContextDisclosureObligationJurisdictionsItem,
+    JurisdictionsItem as SISponsoredContextDisclosureObligationJurisdictionsItem,
 )
 from .._schemas.sponsored_intelligence.si_sponsored_context import PayingPrincipal as SISponsoredContextPayingPrincipal
 from .._schemas.sponsored_intelligence.si_sponsored_context import (

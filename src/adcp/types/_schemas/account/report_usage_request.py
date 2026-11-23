@@ -18,7 +18,7 @@ from ..core.ext import ExtensionObject
 from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class Item(AdCPBaseModel):
+class UsageItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -54,12 +54,9 @@ class ReportUsageRequest(AdCPVersionEnvelope, AdcpRequest):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/report-usage-request.json', pointer='#')
     idempotency_key: Annotated[str, Field(description='Client-generated unique key for this request. If a request with the same key has already been accepted, the server returns the original response without re-processing. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request. Prevents duplicate billing on retries.')]
     reporting_period: Annotated[DatetimeRange, Field(description='The time range covered by this usage report. Applies to all records in the request.')]
-    usage: Annotated[list[Item], Field(description='One or more usage records. Each record is self-contained: it carries its own account, allowing a single request to span multiple accounts.', min_length=1)]
+    usage: Annotated[list[UsageItem], Field(description='One or more usage records. Each record is self-contained: it carries its own account, allowing a single request to span multiple accounts.', min_length=1)]
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-
-
-UsageItem = Item
 
 
 __all__ = ["ReportUsageRequest"]

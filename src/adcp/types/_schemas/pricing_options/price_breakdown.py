@@ -12,7 +12,7 @@ from adcp.types.constraints import FloatGt0, FloatGt0Lt1, StrMaxLen64, StrMaxLen
 from ..enums.adjustment_kind import PriceAdjustmentKind
 
 
-class Item(AdCPBaseModel):
+class AdjustmentsItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -37,10 +37,10 @@ class PriceBreakdown(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='pricing-options/price-breakdown.json', pointer='#')
     list_price: Annotated[FloatGt0, Field(description='Rate card or base price before any adjustments. The starting point from which fixed_price is derived by applying fee and discount adjustments sequentially.')]
-    adjustments: Annotated[list[Item], Field(description="Ordered list of price adjustments. Fee and discount adjustments walk list_price to fixed_price — fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.", max_length=20, min_length=1)]
+    adjustments: Annotated[list[AdjustmentsItem], Field(description="Ordered list of price adjustments. Fee and discount adjustments walk list_price to fixed_price — fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.", max_length=20, min_length=1)]
 
 
-Adjustment = Item
+Adjustment = AdjustmentsItem
 
 
 __all__ = ["PriceBreakdown"]

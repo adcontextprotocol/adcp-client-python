@@ -66,7 +66,7 @@ class Budget(BranchDispatchMixin, AdCPBaseModel):
     allocations: Annotated[dict[PurchaseType, AllocationsValue] | None, Field(description='Optional budget partition across purchase types. Keys are purchase-type enum values (media_buy, rights_license, signal_activation, creative_services). When present, the governance agent validates spend against both the total and the per-type allocation. When absent, all spend counts against the single total regardless of purchase type.'), OmittedNotNull] = None
 
 
-class ReallocationThreshold(Budget):
+class BudgetReallocationThreshold(Budget):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -77,7 +77,7 @@ class ReallocationThreshold(Budget):
     reallocation_threshold: Annotated[NonNegativeFloat, Field(description='Amount above which budget reallocations require human escalation. The orchestrator can reallocate spend across sellers, channels, or purchase types up to this threshold per change without asking a human. Set equal to `total` for effectively unlimited reallocation; set to 0 to require approval for every reallocation. Separate from `plan.human_review_required`, which governs decisions affecting data subjects (targeting, creative, delivery) under GDPR Art 22 / EU AI Act Annex III. Denominated in `budget.currency`.')]
 
 
-class ReallocationUnlimited(Budget):
+class BudgetReallocationUnlimited(Budget):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -88,7 +88,7 @@ class ReallocationUnlimited(Budget):
     reallocation_unlimited: Annotated[Literal[True], Field(description='Set to true to allow the orchestrator to reallocate without any limit up to `total`. Mutually exclusive with `reallocation_threshold`. Use this for deliberate full-autonomy declarations rather than setting `reallocation_threshold: total` (which silently tightens when `total` changes).'), PinnedDefault]
 
 
-Budget._branch_models = (ReallocationThreshold, ReallocationUnlimited,)
+Budget._branch_models = (BudgetReallocationThreshold, BudgetReallocationUnlimited,)
 Budget.model_rebuild(force=True)
 
 
@@ -228,7 +228,7 @@ class SyncPlansRequest(AdCPVersionEnvelope, AdcpRequest):
 Allocations = AllocationsValue
 
 
-Budget2 = ReallocationUnlimited
+Budget2 = BudgetReallocationUnlimited
 
 
 Delegation = DelegationsItem

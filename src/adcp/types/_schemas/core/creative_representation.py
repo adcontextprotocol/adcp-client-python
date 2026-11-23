@@ -33,7 +33,7 @@ class CreativeRepresentation(BranchDispatchMixin, AdCPBaseModel):
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ('format_kind', 'representation_id', 'source')
     _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
-    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('FormatKind', Presence(require=(('format_kind',),), forbid=(('format_id',),))),)
+    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('CreativeRepresentationFormatKind', Presence(require=(('format_kind',),), forbid=(('format_id',),))),)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
@@ -47,7 +47,7 @@ class CreativeRepresentation(BranchDispatchMixin, AdCPBaseModel):
     source: Source
 
 
-class FormatKind(CreativeRepresentation, CanonicalFormatManifest):
+class CreativeRepresentationFormatKind(CreativeRepresentation, CanonicalFormatManifest):
     """
     Manifest declares which canonical format it targets via `format_kind` (e.g., `image`). This 3.1+ canonical-format path was introduced by RFC #3305.
     """
@@ -57,7 +57,7 @@ class FormatKind(CreativeRepresentation, CanonicalFormatManifest):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-representation.json', pointer='#/allOf/0')
 
 
-CreativeRepresentation._branch_models = (FormatKind,)
+CreativeRepresentation._branch_models = (CreativeRepresentationFormatKind,)
 CreativeRepresentation.model_rebuild(force=True)
 
 

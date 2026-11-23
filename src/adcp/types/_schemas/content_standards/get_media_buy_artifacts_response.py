@@ -60,7 +60,7 @@ class LocalVerdict(StrEnum):
     unevaluated = MemberAlias('UNEVALUATED')
 
 
-class Item(AdCPBaseModel):
+class ArtifactsItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf/0/properties/artifacts/items')
     record_id: Annotated[str, Field(description='Unique identifier for this delivery record')]
     timestamp: Annotated[WireDatetime | None, Field(description='When the delivery occurred'), OmittedNotNull] = None
@@ -83,7 +83,7 @@ class CollectionInfo(AdCPBaseModel):
     effective_rate: Annotated[StrictFloat | None, Field(description='Actual collection rate achieved (total_collected / total_deliveries)'), OmittedNotNull] = None
 
 
-class ArtifactsMediaBuyId(GetMediaBuyArtifactsResponse):
+class GetMediaBuyArtifactsResponseArtifactsMediaBuyId(GetMediaBuyArtifactsResponse):
     """
     Success response with artifacts
     """
@@ -92,7 +92,7 @@ class ArtifactsMediaBuyId(GetMediaBuyArtifactsResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf/0')
     media_buy_id: Annotated[str, Field(description='Media buy these artifacts belong to')]
-    artifacts: Annotated[list[Item], Field(description='Delivery records with full artifact content')]
+    artifacts: Annotated[list[ArtifactsItem], Field(description='Delivery records with full artifact content')]
     collection_info: Annotated[CollectionInfo | None, Field(description='Information about artifact collection for this media buy. Sampling is configured at buy creation time — this reports what was actually collected.'), OmittedNotNull] = None
     pagination: Annotated[PaginationResponse | None, OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
@@ -112,14 +112,14 @@ class GetMediaBuyArtifactsResponseErrors(GetMediaBuyArtifactsResponse, FailedRes
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-GetMediaBuyArtifactsResponse._branch_models = (ArtifactsMediaBuyId, GetMediaBuyArtifactsResponseErrors,)
+GetMediaBuyArtifactsResponse._branch_models = (GetMediaBuyArtifactsResponseArtifactsMediaBuyId, GetMediaBuyArtifactsResponseErrors,)
 GetMediaBuyArtifactsResponse.model_rebuild(force=True)
 
 
 BrandContext = ObjBrandIdSkuId
 
 
-GetMediaBuyArtifactsResponse1 = ArtifactsMediaBuyId
+GetMediaBuyArtifactsResponse1 = GetMediaBuyArtifactsResponseArtifactsMediaBuyId
 
 
 GetMediaBuyArtifactsResponse2 = GetMediaBuyArtifactsResponseErrors

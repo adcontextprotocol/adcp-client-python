@@ -642,8 +642,8 @@
   },
   {
    "their": "SourceCoverageItem",
-   "ours": "adcp.types._schemas.account.list_account_changes_response.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.account.list_account_changes_response.SourceCoverageItem",
+   "how": "signature"
   },
   {
    "their": "ListAccountChangesResponse",
@@ -822,8 +822,8 @@
   },
   {
    "their": "UsageItem",
-   "ours": "adcp.types._schemas.account.report_usage_request.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.account.report_usage_request.UsageItem",
+   "how": "signature"
   },
   {
    "their": "ReportUsageRequest",
@@ -1397,8 +1397,8 @@
   },
   {
    "their": "AuthorizedAgents2",
-   "ours": "adcp.types._schemas.adagents.AuthoritativeLocation",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationAuthoritativeLocation",
+   "how": "branch-order"
   },
   {
    "their": "AuthorizedAgents4",
@@ -1407,8 +1407,8 @@
   },
   {
    "their": "AuthorizedAgents5",
-   "ours": "adcp.types._schemas.adagents.CommunityFormatRegistry",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+   "how": "branch-order"
   },
   {
    "their": "AuthorizedAgents6",
@@ -1477,8 +1477,8 @@
   },
   {
    "their": "AdcpAgentsAuthorization2",
-   "ours": "adcp.types._schemas.adagents.AuthoritativeLocation",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationAuthoritativeLocation",
+   "how": "branch-order"
   },
   {
    "their": "AdcpAgentsAuthorization",
@@ -4242,8 +4242,8 @@
   },
   {
    "their": "Artifact",
-   "ours": "adcp.types._schemas.content_standards.artifact_webhook_payload.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.content_standards.artifact_webhook_payload.ArtifactsItem",
+   "how": "signature"
   },
   {
    "their": "ArtifactWebhookPayload",
@@ -12367,8 +12367,8 @@
   },
   {
    "their": "AttestationEvaluation",
-   "ours": "adcp.types._schemas.core.audience_evidence_selection.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.core.audience_evidence_selection.AttestationEvaluationsItem",
+   "how": "signature"
   },
   {
    "their": "AudienceEvidenceSelection",
@@ -12882,13 +12882,13 @@
   },
   {
    "their": "BrandResponseAuthorizationResult1",
-   "ours": "adcp.types._schemas.core.brand_response_authorization_result.Trusted",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.brand_response_authorization_result.BrandResponseAuthorizationResultTrusted",
+   "how": "branch-order"
   },
   {
    "their": "BrandResponseAuthorizationResult2",
-   "ours": "adcp.types._schemas.core.brand_response_authorization_result.Untrusted",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.brand_response_authorization_result.BrandResponseAuthorizationResultUntrusted",
+   "how": "branch-order"
   },
   {
    "their": "BrandResponseAuthorizationResult",
@@ -13767,8 +13767,8 @@
   },
   {
    "their": "CanonicalMediaBuyAction3",
-   "ours": "adcp.types._schemas.core.canonical_media_buy_action.RefineProposals",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.canonical_media_buy_action.CanonicalMediaBuyActionRefineProposals",
+   "how": "branch-order"
   },
   {
    "their": "CanonicalMediaBuyAction",
@@ -16857,8 +16857,8 @@
   },
   {
    "their": "CreativeRepresentation",
-   "ours": "adcp.types._schemas.core.creative_representation.FormatKind",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.core.creative_representation.CreativeRepresentationFormatKind",
+   "how": "signature"
   },
   {
    "their": "annotations",
@@ -18577,8 +18577,8 @@
   },
   {
    "their": "RankByItem",
-   "ours": "adcp.types._schemas.core.evaluator_spec.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.core.evaluator_spec.RankByItem",
+   "how": "signature"
   },
   {
    "their": "FeatureAgent",
@@ -18592,13 +18592,13 @@
   },
   {
    "their": "RankByItem1",
-   "ours": "adcp.types._schemas.core.evaluator_spec.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.core.evaluator_spec.RankByItem",
+   "how": "signature"
   },
   {
    "their": "RankByItem2",
-   "ours": "adcp.types._schemas.core.evaluator_spec.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.core.evaluator_spec.RankByItem",
+   "how": "signature"
   },
   {
    "their": "EvaluatorSpec2",
@@ -25582,8 +25582,8 @@
   },
   {
    "their": "System2",
-   "ours": "adcp.types._schemas.core.postal_area.CountrySystemValues",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_area.PostalAreaCountrySystemValues",
+   "how": "branch-order"
   },
   {
    "their": "PostalArea13",
@@ -25757,8 +25757,8 @@
   },
   {
    "their": "System11",
-   "ours": "adcp.types._schemas.core.postal_country_system.INPin",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemINPin",
+   "how": "branch-order"
   },
   {
    "their": "PostalCountrySystem2",
@@ -25767,8 +25767,8 @@
   },
   {
    "their": "System12",
-   "ours": "adcp.types._schemas.core.postal_country_system.ZAPostalCode",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemZAPostalCode",
+   "how": "branch-order"
   },
   {
    "their": "PostalCountrySystem3",
@@ -25782,8 +25782,8 @@
   },
   {
    "their": "System13",
-   "ours": "adcp.types._schemas.core.postal_country_system.CountrySystem",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemCountrySystem",
+   "how": "branch-order"
   },
   {
    "their": "PostalCountrySystem4",
@@ -25792,8 +25792,8 @@
   },
   {
    "their": "PostalCountrySystem5",
-   "ours": "adcp.types._schemas.core.postal_country_system.CA",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemCA",
+   "how": "branch-order"
   },
   {
    "their": "PostalCountrySystem6",
@@ -25802,23 +25802,23 @@
   },
   {
    "their": "PostalCountrySystem7",
-   "ours": "adcp.types._schemas.core.postal_country_system.Plz",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemPlz",
+   "how": "branch-order"
   },
   {
    "their": "PostalCountrySystem8",
-   "ours": "adcp.types._schemas.core.postal_country_system.FRCodePostal",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemFRCodePostal",
+   "how": "branch-order"
   },
   {
    "their": "PostalCountrySystem9",
-   "ours": "adcp.types._schemas.core.postal_country_system.AUPostcode",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemAUPostcode",
+   "how": "branch-order"
   },
   {
    "their": "PostalCountrySystem10",
-   "ours": "adcp.types._schemas.core.postal_country_system.BRCep",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemBRCep",
+   "how": "branch-order"
   },
   {
    "their": "PostalCountrySystem",
@@ -28607,8 +28607,8 @@
   },
   {
    "their": "RegistryEvent3",
-   "ours": "adcp.types._schemas.core.registry_event.PropertyMergedProperty",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPropertyMergedProperty",
+   "how": "branch-order"
   },
   {
    "their": "Payload1",
@@ -28617,18 +28617,18 @@
   },
   {
    "their": "RegistryEvent4",
-   "ours": "adcp.types._schemas.core.registry_event.PropertyStaleProperty",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPropertyStaleProperty",
+   "how": "branch-order"
   },
   {
    "their": "Payload3",
-   "ours": "adcp.types._schemas.core.registry_event.PropertyMergedProperty",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPropertyMergedProperty",
+   "how": "branch-order"
   },
   {
    "their": "RegistryEvent8",
-   "ours": "adcp.types._schemas.core.registry_event.CollectionMergedCollection",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventCollectionMergedCollection",
+   "how": "branch-order"
   },
   {
    "their": "Status",
@@ -28707,8 +28707,8 @@
   },
   {
    "their": "RegistryEvent10",
-   "ours": "adcp.types._schemas.core.registry_event.AgentDiscoveredAgent",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAgentDiscoveredAgent",
+   "how": "branch-order"
   },
   {
    "their": "Payload5",
@@ -28717,8 +28717,8 @@
   },
   {
    "their": "RegistryEvent11",
-   "ours": "adcp.types._schemas.core.registry_event.AgentRemovedAgent",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAgentRemovedAgent",
+   "how": "branch-order"
   },
   {
    "their": "Payload6",
@@ -28727,8 +28727,8 @@
   },
   {
    "their": "RegistryEvent12",
-   "ours": "adcp.types._schemas.core.registry_event.AgentProfileUpdatedAgent",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAgentProfileUpdatedAgent",
+   "how": "branch-order"
   },
   {
    "their": "Storyboard",
@@ -28742,8 +28742,8 @@
   },
   {
    "their": "RegistryEvent13",
-   "ours": "adcp.types._schemas.core.registry_event.AgentComplianceChangedAgent",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAgentComplianceChangedAgent",
+   "how": "branch-order"
   },
   {
    "their": "Payload8",
@@ -28752,8 +28752,8 @@
   },
   {
    "their": "RegistryEvent14",
-   "ours": "adcp.types._schemas.core.registry_event.AgentVerificationEarnedAgent",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAgentVerificationEarnedAgent",
+   "how": "branch-order"
   },
   {
    "their": "Payload9",
@@ -28762,18 +28762,18 @@
   },
   {
    "their": "RegistryEvent15",
-   "ours": "adcp.types._schemas.core.registry_event.AgentVerificationLostAgent",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAgentVerificationLostAgent",
+   "how": "branch-order"
   },
   {
    "their": "Payload10",
-   "ours": "adcp.types._schemas.core.registry_event.AgentDiscoveredAgent",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAgentDiscoveredAgent",
+   "how": "branch-order"
   },
   {
    "their": "RegistryEvent16",
-   "ours": "adcp.types._schemas.core.registry_event.PublisherAdagentsDiscoveredPublisher",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPublisherAdagentsDiscoveredPublisher",
+   "how": "branch-order"
   },
   {
    "their": "Payload12",
@@ -28782,8 +28782,8 @@
   },
   {
    "their": "RegistryEvent18",
-   "ours": "adcp.types._schemas.core.registry_event.AuthorizationGrantedAuthorization",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAuthorizationGrantedAuthorization",
+   "how": "branch-order"
   },
   {
    "their": "Payload13",
@@ -28792,8 +28792,8 @@
   },
   {
    "their": "RegistryEvent19",
-   "ours": "adcp.types._schemas.core.registry_event.AuthorizationRevokedAuthorization",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAuthorizationRevokedAuthorization",
+   "how": "branch-order"
   },
   {
    "their": "Payload14",
@@ -28802,8 +28802,8 @@
   },
   {
    "their": "RegistryEvent20",
-   "ours": "adcp.types._schemas.core.registry_event.AuthorizationModifiedAuthorization",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAuthorizationModifiedAuthorization",
+   "how": "branch-order"
   },
   {
    "their": "PublisherAdagentsPayload",
@@ -28827,13 +28827,13 @@
   },
   {
    "their": "RegistryEvent1",
-   "ours": "adcp.types._schemas.core.registry_event.PropertyCreatedProperty",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPropertyCreatedProperty",
+   "how": "branch-order"
   },
   {
    "their": "RegistryEvent2",
-   "ours": "adcp.types._schemas.core.registry_event.PropertyUpdatedProperty",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPropertyUpdatedProperty",
+   "how": "branch-order"
   },
   {
    "their": "Payload2",
@@ -28842,18 +28842,18 @@
   },
   {
    "their": "RegistryEvent5",
-   "ours": "adcp.types._schemas.core.registry_event.PropertyReactivatedProperty",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPropertyReactivatedProperty",
+   "how": "branch-order"
   },
   {
    "their": "Payload11",
-   "ours": "adcp.types._schemas.core.registry_event.AgentRemovedAgent",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventAgentRemovedAgent",
+   "how": "branch-order"
   },
   {
    "their": "RegistryEvent17",
-   "ours": "adcp.types._schemas.core.registry_event.PublisherAdagentsChangedPublisher",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPublisherAdagentsChangedPublisher",
+   "how": "branch-order"
   },
   {
    "their": "CollectionPayload",
@@ -28862,23 +28862,23 @@
   },
   {
    "their": "RegistryEvent6",
-   "ours": "adcp.types._schemas.core.registry_event.CollectionCreatedCollection",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventCollectionCreatedCollection",
+   "how": "branch-order"
   },
   {
    "their": "RegistryEvent7",
-   "ours": "adcp.types._schemas.core.registry_event.CollectionUpdatedCollection",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventCollectionUpdatedCollection",
+   "how": "branch-order"
   },
   {
    "their": "Payload4",
-   "ours": "adcp.types._schemas.core.registry_event.PropertyStaleProperty",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventPropertyStaleProperty",
+   "how": "branch-order"
   },
   {
    "their": "RegistryEvent9",
-   "ours": "adcp.types._schemas.core.registry_event.CollectionRemovedCollection",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.registry_event.RegistryEventCollectionRemovedCollection",
+   "how": "branch-order"
   },
   {
    "their": "RegistryEvent",
@@ -29132,8 +29132,8 @@
   },
   {
    "their": "AdditionalItem",
-   "ours": "adcp.types._schemas.core.reporting_canonicalization_contract.Item",
-   "how": "name+repinned-by-node"
+   "ours": "adcp.types._schemas.core.reporting_canonicalization_contract.AdditionalItem",
+   "how": "name"
   },
   {
    "their": "GoldenVectors",
@@ -30537,8 +30537,8 @@
   },
   {
    "their": "AdjustmentMagnitudeItem",
-   "ours": "adcp.types._schemas.core.reporting_reliability_statistics.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.core.reporting_reliability_statistics.AdjustmentMagnitudeItem",
+   "how": "signature"
   },
   {
    "their": "Basis",
@@ -36347,8 +36347,8 @@
   },
   {
    "their": "WholesaleFeedEvent3",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.ProductPricedProduct",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventProductPricedProduct",
+   "how": "branch-order"
   },
   {
    "their": "Payload20",
@@ -36357,8 +36357,8 @@
   },
   {
    "their": "WholesaleFeedEvent4",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.ProductRemovedProduct",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventProductRemovedProduct",
+   "how": "branch-order"
   },
   {
    "their": "Payload23",
@@ -36367,8 +36367,8 @@
   },
   {
    "their": "WholesaleFeedEvent7",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.SignalPricedSignal",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventSignalPricedSignal",
+   "how": "branch-order"
   },
   {
    "their": "Payload24",
@@ -36377,18 +36377,18 @@
   },
   {
    "their": "WholesaleFeedEvent8",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.SignalRemovedSignal",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventSignalRemovedSignal",
+   "how": "branch-order"
   },
   {
    "their": "Payload25",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedBulkChangeFeedPayload",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload",
+   "how": "signature"
   },
   {
    "their": "WholesaleFeedEvent9",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedBulkChangeFeed",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventWholesaleFeedBulkChangeFeed",
+   "how": "branch-order"
   },
   {
    "their": "Signal",
@@ -36402,8 +36402,8 @@
   },
   {
    "their": "WholesaleFeedEvent5",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.SignalCreatedSignal",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventSignalCreatedSignal",
+   "how": "branch-order"
   },
   {
    "their": "Payload22",
@@ -36412,8 +36412,8 @@
   },
   {
    "their": "WholesaleFeedEvent6",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.SignalUpdatedSignal",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventSignalUpdatedSignal",
+   "how": "branch-order"
   },
   {
    "their": "Payload17",
@@ -36422,8 +36422,8 @@
   },
   {
    "their": "WholesaleFeedEvent1",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.ProductCreatedProduct",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventProductCreatedProduct",
+   "how": "branch-order"
   },
   {
    "their": "Payload18",
@@ -36432,8 +36432,8 @@
   },
   {
    "their": "WholesaleFeedEvent2",
-   "ours": "adcp.types._schemas.core.wholesale_feed_event.ProductUpdatedProduct",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.core.wholesale_feed_event.WholesaleFeedEventProductUpdatedProduct",
+   "how": "branch-order"
   },
   {
    "their": "WholesaleFeedEvent",
@@ -37792,8 +37792,8 @@
   },
   {
    "their": "ExpandPaginationItem",
-   "ours": "adcp.types._schemas.creative.list_transformers_request.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.creative.list_transformers_request.ExpandPaginationItem",
+   "how": "signature"
   },
   {
    "their": "ListTransformersRequestCreativeAgent",
@@ -46612,8 +46612,8 @@
   },
   {
    "their": "Budget",
-   "ours": "adcp.types._schemas.governance.sync_plans_request.ReallocationThreshold",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.governance.sync_plans_request.BudgetReallocationThreshold",
+   "how": "signature"
   },
   {
    "their": "Budget2",
@@ -48077,8 +48077,8 @@
   },
   {
    "their": "SignalCondition4",
-   "ours": "adcp.types._schemas.media_buy.build_creative_request.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.build_creative_request.SignalConditionsItem",
+   "how": "signature"
   },
   {
    "their": "Dimension",
@@ -49462,8 +49462,8 @@
   },
   {
    "their": "Results1",
-   "ours": "adcp.types._schemas.media_buy.decline_proposals_response.Results",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.decline_proposals_response.DeclineProposalsResponseResults",
+   "how": "branch-order"
   },
   {
    "their": "Results2",
@@ -51312,23 +51312,23 @@
   },
   {
    "their": "IncompleteItem",
-   "ours": "adcp.types._schemas.media_buy.list_products_response.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.list_products_response.IncompleteItem",
+   "how": "signature"
   },
   {
    "their": "IncompleteItem3",
-   "ours": "adcp.types._schemas.media_buy.list_products_response.Item",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.list_products_response.IncompleteItem",
+   "how": "signature"
   },
   {
    "their": "ListProductsResponse1",
-   "ours": "adcp.types._schemas.media_buy.list_products_response.Listed",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.list_products_response.ListProductsResponseListed",
+   "how": "branch-order"
   },
   {
    "their": "ListProductsResponse2",
-   "ours": "adcp.types._schemas.media_buy.list_products_response.Unchanged",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.list_products_response.ListProductsResponseUnchanged",
+   "how": "branch-order"
   },
   {
    "their": "ListProductsResponse",
@@ -52462,48 +52462,48 @@
   },
   {
    "their": "Constraints",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementConstraints",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Constraints",
+   "how": "signature"
   },
   {
    "their": "Alternatives",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementAlternatives",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Alternatives",
+   "how": "signature"
   },
   {
    "their": "Constraints1",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementConstraints",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Constraints",
+   "how": "signature"
   },
   {
    "their": "Constraints2",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementConstraints",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Constraints",
+   "how": "signature"
   },
   {
    "their": "Constraints3",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementConstraints",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Constraints",
+   "how": "signature"
   },
   {
    "their": "Constraints4",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementConstraints",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Constraints",
+   "how": "signature"
   },
   {
    "their": "Constraints5",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementConstraints",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Constraints",
+   "how": "signature"
   },
   {
    "their": "Constraints6",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementConstraints",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Constraints",
+   "how": "signature"
   },
   {
    "their": "Constraints7",
-   "ours": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementConstraints",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.proposal_refinement.Constraints",
+   "how": "signature"
   },
   {
    "their": "ProposalRefinement2",
@@ -52827,8 +52827,8 @@
   },
   {
    "their": "Proposal",
-   "ours": "adcp.types._schemas.media_buy.refine_proposals_response.FinalizedProposal",
-   "how": "property-key+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemFinalizedProposal",
+   "how": "property-key"
   },
   {
    "their": "Proposal2",
@@ -52837,8 +52837,8 @@
   },
   {
    "their": "RefineProposalsResponse1",
-   "ours": "adcp.types._schemas.media_buy.refine_proposals_response.Completed",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.refine_proposals_response.RefineProposalsResponseCompleted",
+   "how": "signature"
   },
   {
    "their": "RefineProposalsResponse2",
@@ -53082,8 +53082,8 @@
   },
   {
    "their": "PurchaseContinuation1",
-   "ours": "adcp.types._schemas.media_buy.request_proposals_response.ProposedCompleted",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.request_proposals_response.RequestProposalsResponseProposedCompleted",
+   "how": "branch-order"
   },
   {
    "their": "Status",
@@ -53097,13 +53097,13 @@
   },
   {
    "their": "PurchaseContinuation2",
-   "ours": "adcp.types._schemas.media_buy.request_proposals_response.ProductsAvailableCompleted",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.request_proposals_response.RequestProposalsResponseProductsAvailableCompleted",
+   "how": "branch-order"
   },
   {
    "their": "PurchaseContinuation3",
-   "ours": "adcp.types._schemas.media_buy.request_proposals_response.RejectedCompleted",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.request_proposals_response.RequestProposalsResponseRejectedCompleted",
+   "how": "branch-order"
   },
   {
    "their": "IncompleteItem6",
@@ -53127,18 +53127,18 @@
   },
   {
    "their": "RequestProposalsResponse1",
-   "ours": "adcp.types._schemas.media_buy.request_proposals_response.ProposedCompleted",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.request_proposals_response.RequestProposalsResponseProposedCompleted",
+   "how": "branch-order"
   },
   {
    "their": "RequestProposalsResponse2",
-   "ours": "adcp.types._schemas.media_buy.request_proposals_response.ProductsAvailableCompleted",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.request_proposals_response.RequestProposalsResponseProductsAvailableCompleted",
+   "how": "branch-order"
   },
   {
    "their": "RequestProposalsResponse3",
-   "ours": "adcp.types._schemas.media_buy.request_proposals_response.RejectedCompleted",
-   "how": "branch-order+repinned-by-node"
+   "ours": "adcp.types._schemas.media_buy.request_proposals_response.RequestProposalsResponseRejectedCompleted",
+   "how": "branch-order"
   },
   {
    "their": "RequestProposalsResponse4",
@@ -57807,8 +57807,8 @@
   },
   {
    "their": "Structural",
-   "ours": "adcp.types._schemas.registries.v1_canonical_mapping.StructuralStructural",
-   "how": "signature+repinned-by-node"
+   "ours": "adcp.types._schemas.registries.v1_canonical_mapping.Structural",
+   "how": "signature"
   },
   {
    "their": "V1Pattern1",
@@ -60897,8 +60897,8 @@
   },
   {
    "their": "V1CanonicalStructural",
-   "ours": "adcp.types._schemas.registries.v1_canonical_mapping.StructuralStructural",
-   "how": "their-reexport+repinned-by-node"
+   "ours": "adcp.types._schemas.registries.v1_canonical_mapping.Structural",
+   "how": "their-reexport"
   },
   {
    "their": "V1CanonicalStructuralPattern",

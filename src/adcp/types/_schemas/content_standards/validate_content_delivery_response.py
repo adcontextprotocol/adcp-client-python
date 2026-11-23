@@ -15,7 +15,7 @@ from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.binary_verdict import BinaryVerdict
-from .calibrate_content_response import Item
+from .calibrate_content_response import FeaturesItem
 
 
 class ValidateContentDeliveryResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
@@ -51,10 +51,10 @@ class ResultsItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/validate-content-delivery-response.json', pointer='#/oneOf/0/properties/results/items')
     record_id: Annotated[str, Field(description='Which delivery record was evaluated')]
     verdict: BinaryVerdict
-    features: Annotated[list[Item] | None, Field(description="Per-feature breakdown. When present, SHOULD include all failed and warning features. MAY include passed features. Oracle pattern: exposes verdict + rule pointer, never the seller's threshold or the caller's submitted value (the seller authored the content standards)."), OmittedNotNull] = None
+    features: Annotated[list[FeaturesItem] | None, Field(description="Per-feature breakdown. When present, SHOULD include all failed and warning features. MAY include passed features. Oracle pattern: exposes verdict + rule pointer, never the seller's threshold or the caller's submitted value (the seller authored the content standards)."), OmittedNotNull] = None
 
 
-class ResultsSummary(ValidateContentDeliveryResponse):
+class ValidateContentDeliveryResponseResultsSummary(ValidateContentDeliveryResponse):
     """
     Success response
     """
@@ -81,14 +81,14 @@ class ValidateContentDeliveryResponseErrors(ValidateContentDeliveryResponse, Fai
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-ValidateContentDeliveryResponse._branch_models = (ResultsSummary, ValidateContentDeliveryResponseErrors,)
+ValidateContentDeliveryResponse._branch_models = (ValidateContentDeliveryResponseResultsSummary, ValidateContentDeliveryResponseErrors,)
 ValidateContentDeliveryResponse.model_rebuild(force=True)
 
 
 Result = ResultsItem
 
 
-ValidateContentDeliveryResponse1 = ResultsSummary
+ValidateContentDeliveryResponse1 = ValidateContentDeliveryResponseResultsSummary
 
 
 ValidateContentDeliveryResponse2 = ValidateContentDeliveryResponseErrors

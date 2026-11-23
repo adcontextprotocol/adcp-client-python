@@ -2329,33 +2329,6 @@ def lower_composition(
         # position declares no symbol of its own -- the field's annotation is the imported
         # name -- so there is nothing for a second reach to be.
         return ir.Decided(conjunct_bases[0])
-    # **A POSITION AT A POINTER THE DOCUMENT DOES NOT STATE BINDS THE EQUAL CLASS INSTEAD
-    # OF DECLARING A SECOND ONE** (``docs/plan/the-overlay-twins.md``; ``d68c283e4``'s own
-    # sentence, "it must decide a type and bind the stated twin's class").
-    #
-    # **MEASURED, AND THIS IS THE ONE SITE ALL TWELVE ARRIVE AT.**  ``adagents.json``'s
-    # authorized-agent branches reach ``declare_object`` twelve times -- six at pointers
-    # ``mod.stated`` holds and six at pointers it does not -- and the IMMEDIATE caller of
-    # every one of the twelve is this call.  Three other sites were tried first on the
-    # strength of a stack scan that took the nearest ``union.py`` frame rather than the
-    # calling frame, and all three were dead: ``union.py``'s own ``declare_object`` is not
-    # on this path at all.
-    #
-    # ``mod.stated`` is the pointers the document's own text holds, the same reading
-    # ``union.dispatches`` uses for the BASE at the same node, including its
-    # EMPTY-MEANS-NOT-ASKED guard: a module lowered outside ``emit.lower_document`` has no
-    # stated set and nothing here may narrow on one.
-    #
-    # Declaration ORDER makes this safe and needs no change: measured, all six stated
-    # branches declare before all six overlay ones, so the twin is always registered by the
-    # time an unstated position asks for it.  Where it is not -- an unstated position whose
-    # twin has not been reached -- the screen does not fire and the position declares as
-    # before, which is the degradation that keeps a subject rather than losing it.
-    if mod.stated and pointer not in mod.stated:
-        twin = next((sym for held, sym in mod.composed_declared if held == node), None)
-        if twin is not None:
-            mod.adopted[pointer] = twin
-            return ir.Decided(ir.TypeRef(twin, local=True))
     declared = objects.declare_object(
         node,
         pointer,
@@ -2405,9 +2378,6 @@ def lower_composition(
         # ``core/canonical-media-buy-action.json``'s three branches).
         description=inherited_description,
     )
-    if isinstance(declared, str):
-        # Registered for the screen above, and only for it.
-        mod.composed_declared.append((node, declared))
     if distributing is None or isinstance(declared, Refusal):
         return declared
     return _distribute(

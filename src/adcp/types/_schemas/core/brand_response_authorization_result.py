@@ -65,7 +65,7 @@ class BrandResponseAuthorizationResult(BranchDispatchMixin, AdCPBaseModel):
     jwks_uri: Annotated[HTTPSURL | None, Field(description='JWKS URI selected only from the matched brand.json agent entry, or its same-origin default.'), OmittedNotNull] = None
 
 
-class Trusted(BrandResponseAuthorizationResult):
+class BrandResponseAuthorizationResultTrusted(BrandResponseAuthorizationResult):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -78,7 +78,7 @@ class Trusted(BrandResponseAuthorizationResult):
     kid: Annotated[StrMinLen1, Field(description='JWS kid evaluated by the cross-check.')]
 
 
-class Untrusted(BrandResponseAuthorizationResult):
+class BrandResponseAuthorizationResultUntrusted(BrandResponseAuthorizationResult):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -87,7 +87,7 @@ class Untrusted(BrandResponseAuthorizationResult):
     reason: Annotated[Reason, Field(description='Machine-readable reason for an untrusted result.')]
 
 
-BrandResponseAuthorizationResult._branch_models = (Trusted, Untrusted,)
+BrandResponseAuthorizationResult._branch_models = (BrandResponseAuthorizationResultTrusted, BrandResponseAuthorizationResultUntrusted,)
 BrandResponseAuthorizationResult.model_rebuild(force=True)
 
 
