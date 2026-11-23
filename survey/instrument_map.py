@@ -139,6 +139,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "upstream_issues",
             "arch_audit",
             "instrument_map",
+            "registry_projection",
         ),
     ),
 )
