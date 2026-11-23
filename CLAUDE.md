@@ -234,6 +234,44 @@ upstream's names block upstream's own tests, 113 of 1,105, last measured 2026-11
 Regenerate in the same change that moves an emitted name, and gate the result on the
 `BOUND` count: fewer than before is a surface regression however clean the diff looks.
 
+**AND THE `BOUND` COUNT IS NOT THAT GATE EITHER. THE GATE IS "DOES ANY LIVE `__all__` NAME A
+WORD THAT RAISES".** Measured 2026-11-23: a re-emission held `BOUND` at **8,203 before and
+8,203 after** and shipped a public surface with a word that raised `AttributeError`. A count
+cannot see it, because the count is a sum and one row left `BOUND` while another arrived. Ask
+the surface instead — it is one measurement and it was never taken:
+
+```
+adcp.__all__          745 names, 0 raise
+adcp.types.__all__  4,588 names, 0 raise
+```
+
+**A VERDICT WHOSE EVIDENCE IS THE GENERATED ARTIFACT SURVIVES UNTIL THE NEXT REGENERATION,
+AND THEN FAILS AS SOMETHING ELSE.** That is what the 8,203 hid, and it is one row of 10,765 —
+found by diffing the table's verdict **TRANSITIONS** and not its totals:
+
+```
+adcp.types.VerifyBrandClaimsResponse   BOUND-WITHOUT-A-KEY -> NO-DOCUMENT-NO-SUBJECT
+```
+
+`BOUND-WITHOUT-A-KEY` means "no key of the join reaches this word and the tree binds it
+today, so the binding is kept". The thing binding it was `_adapter.py:59` — **the artifact
+the join generates.** So the justification was the previous run's output, and a regeneration
+is precisely the moment such a justification evaporates: the word reverts to the verdict a
+key would have given it, the writer refuses it, and the hand-written `src/adcp/__init__.py`
+goes on advertising it. `survey/adapter_surface.Join.asserted`'s own docstring already says
+this ("for a word the ALIAS LAYER bound it answered with the artifact this join is
+generating"); what was missing is that it is a LIVE hazard and not a historical one.
+
+So: **a circular verdict is a deferred failure, and the repair is evidence that outlives the
+layer** — an `ASSERTED` row naming the DOCUMENT. `brand/verify-brand-claims-response.json` is
+titled "Verify Brand Claims Response (Bulk)", which is why §4 spells the `Bulk` and upstream
+spells the same root without it; that sentence is true whether or not any layer exists.
+
+**AND DIFF TRANSITIONS, NOT TOTALS, WHENEVER A GENERATED TABLE IS REGENERATED.** Over the
+same run: `BOUND` unchanged, `BOUND-WITHOUT-A-KEY` 458 → 457, `NO-DOCUMENT-NO-SUBJECT`
+701 → 702. Three totals moved by one and the pair is invisible in any of them; the
+transition names the row.
+
 **A MISSING TITLE IS PATCHED, NOT ARGUED ABOUT.** Measured: `GetCreativeFeaturesResponseSuccess`
 became `...Completed` because `creative/get-creative-features-response.json#/oneOf/0`
 states no `title`, so §4's `pascal_case(title)` had nothing to rank and the pinned `const`
