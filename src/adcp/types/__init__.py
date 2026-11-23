@@ -21081,7 +21081,17 @@ if not TYPE_CHECKING:
         owner = _WHERE.get(name)
         if owner is not None:
             try:
-                return getattr(importlib.import_module(owner), _SPELLED.get(name, name))
+                # **SCREENED LIKE EVERY OTHER LAYER, AND THIS ROUTE WAS THE ONE EXCEPTION.**
+                # :func:`_decided`'s docstring says the screen is "said at EVERY layer rather
+                # than at one", and this fast path -- the generated routing table, which is
+                # the route a vendored word actually takes -- returned unscreened. Measured:
+                # `_decided('Role', registry.Role)` answered `AdCPProtocol` while
+                # `adcp.types.Role` answered the vendored enum, because the lookup never
+                # reached the screen. Five words of `RENAMED_COUNTERPARTS` were inert for
+                # exactly this reason.
+                return _decided(
+                    name, getattr(importlib.import_module(owner), _SPELLED.get(name, name))
+                )
             except (ImportError, AttributeError):
                 # **A ROW THAT CANNOT BE HONOURED FALLS THROUGH AND DOES NOT RAISE.**  The table
                 # is written against the tree beside it, and a tree whose compiler has not been
@@ -21335,6 +21345,47 @@ def _searched(name: str) -> object:
 _VENDORED = f"{__name__}.registry"
 
 
+_RENAMED_COUNTERPARTS = {
+    'AdagentsAuthorizationType': ('adcp.types._schemas.core.registry_event', 'AuthorizationType',
+        'member sets IDENTICAL, 6 of 6: inline_properties, property_ids, property_tags, publisher_properties, signal_ids, signal_tags -- the authorization kinds core/registry-event.json enumerates and adagents.json states at #/oneOf/1/properties/authorized_agents/items'),
+    'AdagentsDiscoveryMethod': ('adcp.types._schemas.aao.agent_publishers', 'DiscoveryMethod',
+        'member sets IDENTICAL, 4 of 4: adagents_authoritative, ads_txt_managerdomain, authoritative_location, direct -- how a publisher relationship was discovered, enumerated by aao/agent-publishers.json'),
+    'PolicyEnforcement': ('adcp.types._schemas.enums.policy_enforcement', 'PolicyEnforcementLevel',
+        'member sets IDENTICAL, 3 of 3: may, must, should -- the enforcement levels enums/policy-enforcement.json enumerates'),
+    'Role': ('adcp.types._schemas.enums.adcp_protocol', 'AdCPProtocol',
+        'member sets IDENTICAL, 7 of 7: brand, creative, governance, measurement, media-buy, signals, sponsored-intelligence -- the AdCP protocols enums/adcp-protocol.json enumerates. NOT the three same-word core classes: content_standards.artifact.Role, core.provenance.Role and si_sponsored_context.Role are all DISJOINT from it, so this row is found by member set and never by the word'),
+    'VerifiedRole': ('adcp.types._schemas.enums.adcp_protocol', 'AdCPProtocol',
+        'member sets IDENTICAL, 7 of 7, the same seven as Role above -- enums/adcp-protocol.json states the subject once and the vendored spec spells it twice'),
+}
+
+
+def _renamed_counterpart(name: str) -> object | None:
+    """The core-schema class a vendored word's subject is emitted as, under ANOTHER spelling.
+
+    :func:`_decided`'s own screen asks whether a domain path owns THE SAME WORD, which is
+    what settled ``FINDINGS-sixwords.md``'s ten.  It cannot see a counterpart spelled
+    differently -- ``AdagentsAuthorizationType`` against ``core.registry_event``'s
+    ``AuthorizationType`` -- so a declared table carries those, with the evidence for each
+    row beside it in ``codegen/facade.py``.
+
+    ``None`` where the import or the attribute does not resolve, which is the degradation
+    that is correct here for :func:`_flat_module`'s reason: a tree that has not run the
+    compiler must still import, and the answer "no counterpart" leaves the flat word exactly
+    as it was.  ``tests/test_the_renamed_counterparts_resolve.py`` is what makes that
+    silence a RED rather than a shrug.
+    """
+    row = _RENAMED_COUNTERPARTS.get(name)
+    if row is None:
+        return None
+    where, leaf, _why = row
+    import importlib
+
+    try:
+        return getattr(importlib.import_module(where), leaf)
+    except (ImportError, AttributeError):
+        return None
+
+
 def _decided(name: str, value: object) -> object:
     """``value``, unless it is the VENDORED module's class for a word a DOMAIN path owns.
 
@@ -21358,7 +21409,15 @@ def _decided(name: str, value: object) -> object:
     if getattr(value, "__module__", None) != _VENDORED:
         return value
     owned = _domain_subjects((name,)).get(name)
-    return value if owned is None else owned
+    if owned is not None:
+        return owned
+    #: **AND THE COUNTERPART UNDER ANOTHER SPELLING**, which the same-word reading above
+    #: cannot reach: five vendored words whose subject the core schema emits under a
+    #: different name, each an enum whose member set is IDENTICAL to its target's, so the
+    #: accepted set a consumer meets does not move.  ``codegen.facade.RENAMED_COUNTERPARTS``
+    #: carries the row and the evidence.
+    renamed = _renamed_counterpart(name)
+    return value if renamed is None else renamed
 
 
 def _domain_paths() -> tuple[str, ...]:
