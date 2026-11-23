@@ -363,6 +363,15 @@ VERIFIED: Mapping[str, Sighting] = {
         title="schemas(brand): title data_subject_contestation (#8735)",
         seen="2026-11-05",
     ),
+    "adcontextprotocol/adcp#9200": Sighting(
+        reference="adcontextprotocol/adcp#9200",
+        state="OPEN",
+        title=(
+            "brand tone: two incompatible contracts in one bundle (localized vs plain, "
+            "closed vs open)"
+        ),
+        seen="2026-11-23",
+    ),
 }
 
 
