@@ -501,7 +501,21 @@ def domain_exports(
 #: nested-union names -- because the symptom of an unbounded loop is a HANG, and a hang is
 #: the one outcome a reader cannot act on. A cap that returned a partial census silently
 #: would be worse again: the names would be wrong and the tree would still be written.
-_CENSUS_ROUNDS = 12
+#: **12 -> 16, AND THE RE-MEASURE IS WHAT FORCED IT, not a hang.**  The cost on this bundle
+#: moved from 2 rounds to 4 with the leaf-scoped rename of 2026-11-23: a round is needed when
+#: two positions derive one name, and naming a position by its LEAF WORD makes far more of
+#: them start from the same short word, so there are more collisions to resolve per round.
+#: ``tests_emit/test_the_census_settles_or_reddens.py`` states the margin as a RATIO rather
+#: than a number -- ``_CENSUS_ROUNDS >= SETTLES_IN * 4`` -- precisely so that re-measuring the
+#: cost cannot quietly turn this bound into a tripwire, and at 4 rounds a bound of 12 is a 3x
+#: margin where that clause requires 4x. So the re-pin of the cost IS a decision about the
+#: bound, and the two move together or the clause that keeps them honest goes red.
+#:
+#: What the bound is still for is unchanged and is the reason it may be generous: a census
+#: that cannot settle AT ALL manifests as a HANG, which is the one outcome a reader cannot
+#: act on. 16 is further from 4 than 12 was from 2 in absolute terms and the same multiple;
+#: it is nowhere near the 26-and-still-climbing a real unbounded loop measured.
+_CENSUS_ROUNDS = 16
 
 
 def _the_domains_exports(
