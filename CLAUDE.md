@@ -149,6 +149,30 @@ owner as fact. Each was produced in a shell heredoc that left nothing behind, so
 could check it until a later run contradicted it — which is the whole reason `/tmp` is
 forbidden for artifacts and `test-results/` is not a style preference.
 
+**AND THE INSTRUMENT IS USUALLY RIGHT WHILE THE READING OF IT IS WRONG, which is a DIFFERENT
+failure from the ad-hoc script and costs just as much.** The tool existed, it ran, and then a
+column of its output was summarised into a claim it could not support. Measured over one week:
+
+| the reading | what the artifact actually held |
+|---|---|
+| "the speller never lengthens for a real collision — the column is 0" | that column is `name_length`'s own RESIDUE: it attributes a name to the untitled-node shape first and reaches the collision column only if nothing else explains it, so it could never be anything but 0. The speller lengthens 218 times, 148 of them on a sibling collision |
+| "0 classes sit at a composed address" | the walker found 8; the SERIALISER dropped the `unreachable` marker, so the field the question needed was not in the artifact |
+| "2 of the 8 are at an unaddressable pattern key" | RFC 6901 escapes `/` as `~1` inside a token; the walker split on `/` correctly and never UNESCAPED, so it could not spell a key the document holds. The population is 6 |
+| "3,145 emitted names, 437 over 30 characters" | 3,145 BINDINGS over 2,401 classes — 726 classes answer to several names, so over-30 was inflated 38% and over-40 40% |
+
+**THE LOWEST-LEVEL CASE, and the one worth memorising because it reads as a catastrophe:**
+`emit.emit(...).emitted` is keyed by **DOCUMENT** and its values are the **JSON sidecars**,
+not module source. So `re.findall(r"^class ", out.emitted["adagents.json"])` answers **0** for
+every document in the bundle and reads as "the emission is empty". It cost three wrong
+readings in a row in one session. **To count emitted classes, write the output with
+`emit.write` into a temporary tree and read `_schemas/<module>.py`** — which is exactly what
+`tests_emit/test_emit.py::test_the_committed_tree_is_what_a_fresh_run_emits` already does.
+
+So the rule has a second half: **call an instrument, and then read the artifact rather than a
+summary of it — including your own summary one step earlier.** A derived column, a dropped
+field, an unescaped key and a binding counted as a class are all the same mistake, and each
+of them reached the owner as a figure before a later run contradicted it.
+
 ## A NAME THAT EXISTED BEFORE IS A MAPPING QUESTION, NEVER A RENAME QUESTION
 
 **The owner, 2026-11-20, after being asked a third time to rule on a public rename:**
