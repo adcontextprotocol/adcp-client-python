@@ -176,6 +176,101 @@ def reduce(where: Path, top: int) -> int:
     return 0
 
 
+#: **THE RETAINED COST OF ONE ``Emitted``, measured as a CHILD PROGRAM.**
+#:
+#: ``survey/emit_calls.py`` found that ``compiled.compiled`` is ``functools.cache``d with
+#: nothing evicting, so a worker retains one ``Emitted`` per distinct
+#: ``(bundle, population)`` it ever asks for -- five in the worst worker of one run.
+#: Turning "five instead of two" into GiB needs the retained size of ONE, and no profile
+#: of a test file gives it: a file that holds two near-full populations peaks at 1.33 GiB,
+#: and 1.33 / 2 is the arithmetic of a reader who did not look.
+#:
+#: So this asks for each population IN TURN in one process and reads ``VmRSS``/``VmHWM``
+#: between asks.  Every ask is a hit on the warm disk store, so what it measures is the
+#: cost of HOLDING one -- an unpickle and the graph it leaves behind -- and not the cost of
+#: compiling it.  A child program rather than an import, so the parent's own interpreter
+#: contributes nothing to the figures.
+_POPULATIONS = """\
+import json, sys
+
+import fresh
+from compiled import compiled
+
+from codegen import bundle
+
+
+def mem():
+    out = {}
+    with open("/proc/self/status", encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith(("VmRSS:", "VmHWM:")):
+                out[line.split(":")[0].lower()] = int(line.split()[1])
+    return out
+
+
+# NAMED populations only, each resolvable from this tree, because a document count is not
+# a population: two sets of 1,059 names would read the same and key differently.
+asks = [
+    ("fresh.population() -- the patched bundle's portable set", fresh.BUNDLE, fresh.population()),
+    (
+        "the PUBLISHED bundle's portable set",
+        fresh.PUBLISHED,
+        sorted(bundle.portable(fresh.PUBLISHED)),
+    ),
+    ("one document", fresh.BUNDLE, fresh.population()[:1]),
+]
+rows = [{"stage": "before any ask", **mem()}]
+held = []
+for label, where, population in asks:
+    held.append(compiled(where, population))
+    rows.append({"stage": label, "documents": len(population), **mem()})
+print(json.dumps(rows))
+"""
+
+
+def populations(label: str, timeout: int) -> int:
+    """Run :data:`_POPULATIONS` and report the RSS each retained population costs."""
+    where = OUT / label
+    where.mkdir(parents=True, exist_ok=True)
+    roots = (str(REPO), str(REPO / "src"), str(REPO / "tests_emit"))
+    done = subprocess.run(
+        [sys.executable, "-c", _POPULATIONS],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(roots)},
+        check=False,
+    )
+    (where / "populations.out").write_text(done.stdout + done.stderr, encoding="utf-8")
+    try:
+        rows = json.loads(done.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        print(f"   the child produced no reading; see {where / 'populations.out'}")
+        return 1
+    (where / "populations.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    mib = 1024
+    print(f"\n   {where}")
+    print("   RSS AFTER EACH RETAINED POPULATION, one process, every ask a warm-store hit")
+    previous = None
+    for row in rows:
+        delta = "" if previous is None else f"  (+{(row['vmrss'] - previous) / mib:7.1f} MiB)"
+        print(
+            f"      VmRSS {row['vmrss'] / mib:8.1f} MiB   VmHWM {row['vmhwm'] / mib:8.1f} MiB"
+            f"{delta}   {row['stage']}"
+        )
+        previous = row["vmrss"]
+    if len(rows) > 2:
+        per = (rows[2]["vmrss"] - rows[1]["vmrss"]) / mib
+        print(
+            f"\n   so one further NEAR-FULL population costs about {per:.0f} MiB to RETAIN,"
+            f"\n   and the first one costs {(rows[1]['vmrss'] - rows[0]['vmrss']) / mib:.0f} MiB"
+            " on top of a bare interpreter"
+        )
+    print(f"\n   {where / 'populations.json'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--run", nargs="*", default=None, help="pytest paths/args")
@@ -184,7 +279,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--native", action="store_true", help="attribute C frames too")
     parser.add_argument("--top", type=int, default=30)
     parser.add_argument("--timeout", type=int, default=5400)
+    parser.add_argument(
+        "--populations",
+        action="store_true",
+        help="measure the RSS one retained compile costs, population by population",
+    )
     args = parser.parse_args(argv)
+    if args.populations:
+        return populations(args.label, args.timeout)
     if args.reduce:
         return reduce(args.reduce, args.top)
     if args.run is None:
