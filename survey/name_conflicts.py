@@ -67,42 +67,46 @@ OUT = pathlib.Path("test-results/name-conflicts")
 FLAT = ("adcp.types", "adcp")
 
 
-#: Verdicts meaning **upstream's own dump holds no declaration under this word**, so the
-#: word is not a type of theirs.  ``_by_dump``'s own clause: "none means the name is not a
-#: type of theirs and was never measured."
-_NOT_A_TYPE_OF_THEIRS = frozenset(
-    {"UNRESOLVABLE-UPSTREAM", "UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE", "NOT-A-TYPE"}
+#: **VERDICTS THAT MEAN THE WORD IS NOT A TYPE OBLIGATION**, so a word carrying only these is
+#: not OWED however loudly the table names it.
+#:
+#: Step 2 asks "which aliases do we NEED to emit", and an alias is a word standing in front of
+#: a CLASS.  A word upstream binds to a function, a constant or a module is not a type anybody
+#: can alias, and a word that does not resolve in upstream's own tree is not published at all.
+#: Counting them as owed overstates the obligation, which the other lane proved the hard way by
+#: watching two supposedly-owed words refuse to bind.
+#:
+#: **MEASURED over the 9.6.1 join: 20 of 3,771 names carry ONLY these verdicts** --
+#: ``NOT-A-TYPE`` at 15 rows and ``UNRESOLVABLE-UPSTREAM`` at 5 -- and they are mostly module
+#: names (``buyer``, ``creative``, ``protocol``, ``signals``), dunder-ish exports (``DOMAINS``,
+#: ``PRIMARY_CANONICAL_MODELS``) and two functions (``make_versioned_base``,
+#: ``schema_model_for_version``).
+#:
+#: ``UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE`` is named here and **matches 0 rows of this table**.
+#: It is the other lane's spelling for the same subject; listed so that a regeneration which
+#: starts emitting it is covered on arrival rather than silently re-admitting those words.
+NOT_AN_OBLIGATION = frozenset(
+    {"NOT-A-TYPE", "UNRESOLVABLE-UPSTREAM", "UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE"}
 )
 
 
 def upstream_words() -> frozenset[str]:
-    """Every word upstream published AS A TYPE, from the table.
+    """Every word upstream published AS A TYPE, from the table's own verdict column.
 
-    **PRESENCE IN THE ``name`` COLUMN IS NOT PUBLICATION, and reading it that way cost a
-    wrong declaration.** The column holds a row for every word the join was asked about, and
-    a row can say that upstream's structural dump holds NO declaration under that word --
-    ``UNRESOLVABLE-UPSTREAM``, whose clause is "none means the name is not a type of theirs
-    and was never measured". A word like that is one of OURS carrying a table row, not an
-    obligation.
-
-    **MEASURED on 2026-11-24: 5 of the table's 3,771 distinct words are in that state at
-    EVERY row, and four of the five are exactly the old spellings the seven broken `tests/`
-    modules imported** -- `AccountsItem`, `PricingOptionFlatRate`,
-    `RegistryEventAgentVerificationEarnedAgentPayload` and
-    `AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds`. On the
-    loose reading two of them were declared an OPEN HOLE owed an alias; on this one they are
-    ours and nothing is owed. So the step-2 figures move by at most four words, and the
-    difference decides whether a name is an obligation or a free choice.
+    **A NAME IS JUDGED OVER ALL ITS ROWS AND NOT ONE OF THEM**: the table is keyed per module,
+    so one word can be ``BOUND`` in one module and ``NOT-A-TYPE`` in another -- 488 of the
+    3,771 names carry mixed verdicts.  A word is owed if ANY row gives it a type verdict,
+    because upstream publishing a type under it anywhere is what creates the obligation.  Over
+    this table the ANY and ALL readings agree on every excluded word, since all 20 carry
+    nothing but :data:`NOT_AN_OBLIGATION` verdicts -- so the choice is stated rather than
+    load-bearing, and it will matter the first time a mixed name appears.
     """
     with TABLE.open() as handle:
         lines = [line for line in handle if not line.startswith("#")]
-    rows = list(csv.DictReader(lines, delimiter="\t"))
     verdicts: dict[str, set[str]] = {}
-    for row in rows:
+    for row in csv.DictReader(lines, delimiter="\t"):
         verdicts.setdefault(row["name"], set()).add(row["verdict"])
-    return frozenset(
-        name for name, seen in verdicts.items() if not seen <= _NOT_A_TYPE_OF_THEIRS
-    )
+    return frozenset(name for name, held in verdicts.items() if held - NOT_AN_OBLIGATION)
 
 
 def emitted() -> dict[int, dict[str, object]]:

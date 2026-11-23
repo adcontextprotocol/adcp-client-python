@@ -253,3 +253,56 @@ question" gives the four answers, and inventing one in a fixture is not among th
   cases resolve `adcp` from `/srv/ws/adcp-client-python/src` — the figures in gate 4 above
   were taken with `sys.path` inserted explicitly, which is the only way to measure this
   worktree. Both are outside this lane's write scope and are reported, not fixed.
+
+---
+
+## THE DISPATCHING PARENT, RULED AND REPAIRED — AND A SURFACE DEFECT UNDER IT
+
+**The owner, 2026-11-23:** *"this is correct behavior and the parent should not be
+constructible. The way to do it, you just do the model validate. Pass the payload, it returns
+you the right branch and you're done."*
+
+So the 4 `call-arg` errors on `AuthorizedAgentsItem` were correct and the fixture was wrong.
+Repaired to `model_validate` plus an `isinstance` narrowing, which is three of CLAUDE.md's
+four union obligations in two lines:
+
+| | before | after |
+|---|---|---|
+| `tests/type_checks` total | 103 | **95** |
+| `authorized_agents_variants.py` | 18 | **10** |
+| `call-arg` | 10 | 6 |
+| `attr-defined` | 19 | 17 |
+| `assert-type` | 22 | 20 |
+
+**Eight closed for a four-error repair, and nothing new exposed.** The narrowing fixes the
+READS as well as the construction: `bare.authorization_type` and `bare.property_ids` stop
+being `attr-defined` errors and their two `assert_type` assertions start holding. Verified at
+runtime — the parent returns `PropertyIds`, `isinstance` holds against the branch and the
+parent, and the fields arrive.
+
+### THE 7 `list-item` ERRORS ARE NOT REPAIRED, BECAUSE THE FIXTURE IS RIGHT
+
+`agents: list[AuthorizedAgent]` filled with the six branches is refused, and the reason is not
+in the fixture: **`adcp.types.AuthorizedAgent` is not the union parent.** It resolves to
+`adcp.types.registry.AuthorizedAgent` — generated from `schemas/registry-openapi.yaml`, two
+fields, no subclasses — so no branch of the adagents union is assignable to it. The adapter
+table carries both bindings and they disagree:
+
+```
+adcp.types.aliases.AuthorizedAgent   BOUND (asserted)      _schemas.adagents.AuthorizedAgentsItem
+adcp.types.AuthorizedAgent           BOUND-WITHOUT-A-KEY   adcp.types.registry.AuthorizedAgent
+adcp.types.seller.AuthorizedAgent    NO-DOCUMENT-NO-SUBJECT
+```
+
+The alias layer's row is **ASSERTED** and names the union base at
+`adagents.json#/oneOf/1/properties/authorized_agents/items`. The flat row's own note says *"no
+key of this instrument reaches it and the tree binds it to `adcp.types.registry.AuthorizedAgent`
+today, so the binding is kept"* — **the circular verdict CLAUDE.md calls a deferred failure,
+and here it has already produced the consequence rather than waiting for a regeneration.**
+
+Editing the fixture to say `list[AuthorizedAgents]` would make it pass and would hide that.
+It is the same trap the owner named for the enum widening — the plain reading is correct and
+the defect is upstream of the fixture — so it is filed (`adcp-client-python-eld1`) rather
+than fixed. The question is §4's mapping question and not a rename: does upstream's published
+`AuthorizedAgent` mean the adagents union element or the registry type? The alias layer
+asserts the former; one of the two bindings is wrong either way.
