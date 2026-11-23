@@ -142,6 +142,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "arch_audit",
             "instrument_map",
             "registry_projection",
+            "openapi_decided_key",
         ),
     ),
 )

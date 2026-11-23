@@ -317,3 +317,97 @@ the real post-regeneration surface and not a projection of one.
 after**, and none of the five words has an `adcp.types`-module row in
 `survey/adapter-surface-9.6.1.tsv`, so the flat retarget moves no row. The join becomes owed by
 whoever regenerates the facade, in that same change.
+
+---
+
+# THE THREE THE RE-PARTITION ADDED: 2 HELD, 1 CLOSED, 0 MAP IT
+
+No new table rows. Each was graded for EQUALITY rather than overlap, which is the trap
+`AuthorizedAgent` already cost once.
+
+**`AdagentsAuthorizedAgent` — HELD.** 18 fields, and it equals **no branch** of the core union
+(`PropertyIds`/`PropertyTags`/`InlineProperties`/`PublisherProperties` carry 15 each,
+`SignalIds`/`SignalTags` 7). It is a proper SUBSET of the union of the six branches (20 fields,
+missing `encryption_keys` and `last_updated`) — and that union is my own convenience for a
+dispatching base with no fields of its own, which is weaker evidence than any equality. Same
+word family as the held `AuthorizedAgent`, same subset shape, so it joins the owner's queue
+rather than the table.
+
+**`AdagentsPublisherProperty` — HELD.** Its "exact match" is against
+`core/publisher-property-selector.json#`, which is **another dispatching union base with 0
+fields**; the registry's five fields equal the UNION of its three branches, so the vendored
+generator flattened a three-arm `oneOf` into one model. It equals no single branch (3, 3, 4
+fields, each requiring different ones), and the narrowing is measured through
+`strict_validate`:
+
+```
+{"selection_type": "all"}    registry ACCEPTS   core REFUSES: selection_type: 'by_id' was expected
+{"selection_type": "by_id"}  registry ACCEPTS   core REFUSES: selection_type: 'all' was expected
+{"selection_type": "by_id", "property_ids": ["x"], "publisher_domain": "a.example"}
+                             registry ACCEPTS   core ACCEPTS -> PublisherPropertySelectorById
+```
+
+**`VerifiedSpecialism` — CLOSED, with the document named.** 22 members, a strict subset of
+`enums/specialism.json`'s `AdCPSpecialism` (32); the ten extra are `buyer-*`,
+`orchestrator-multi-agent` and `sales-*`. **Measured: 0 core enums state exactly the 22**, so
+no core document states "the specialisms a verified agent may claim" as a vocabulary of its
+own, and retargeting would WIDEN the accepted set by ten members.
+
+# THE COMPARABLE KEY: `survey/openapi_decided_key.py`
+
+Both sides keyed by `catalogue.Admitted.of` — the OpenAPI spec as one pseudo-document whose
+`$ref`s are all local, which is the case `Admitted.target` already answers. The key is reused,
+not re-derived.
+
+**THE PARTITION OF THE 108**, and the transitions against the field-name join:
+
+| | |
+|---|---|
+| of the 108 (c): now **(b)** | **82** |
+| of the 108 (c): now **(a)** | **1** |
+| of the 108 (c): still **(c)** | **25** |
+| whole module | (a) 4, (b) 114, (c) 37 |
+
+Transitions, not totals: `(c)→(b)` 82, `(c)→(a)` 1, `(a)→(b)` 7, `(a)→(c)` 10, `(b)→(c)` 2,
+unchanged 53.
+
+## AND THE KEY IS STRICTER THAN SUBJECT IDENTITY FOR ENUMS, WHICH THE TRANSITIONS EXPOSE
+
+`AdagentsDiscoveryMethod`, `PolicyEnforcement`, `Role` and `VerifiedRole` — **four of the five
+already retargeted and live** — are demoted by this join. That is not evidence against the
+retargets, and the mechanism is measured:
+
+```
+YAML  /components/schemas/AdagentsValidationResult/properties/discovery_method
+      enum ['direct', 'authoritative_location', 'ads_txt_managerdomain', 'adagents_authoritative']
+core  aao/agent-publishers.json#/properties/publishers/items/properties/discovery_method
+      enum ['direct', 'authoritative_location', 'adagents_authoritative', 'ads_txt_managerdomain']
+      SAME SET: True    SAME ORDER: False
+```
+
+**The decided key keeps enum ORDER in, deliberately** — `value_list`'s own measurement is that
+`["closed","open"]` and `["open","closed"]` are two vocabularies the bundle means to keep
+apart. Across two schema sources an order difference is not a subject difference, so **(b)
+here means "no core node has this exact key" and not "no core document states the subject"**.
+The right reading is the one the five that landed used: **enums by member SET, models by
+decided KEY.** `Role` and `VerifiedRole` fall to (c) for a different reason again — no YAML
+node is located for them, which is 35 of the 37 (c) rows.
+
+## THE DIALECT PASS IS VACUOUS AND SAYS SO
+
+Both passes answer identically because the keywords barely occur: `nullable` **0**,
+`discriminator` **0**, `xml` **0**, `externalDocs` **0**, `example` 149 — and `example` is
+already dropped by the compiler's own annotation screen. So OpenAPI-versus-JSON-Schema dialect
+is **not** what keeps these keys apart; enum order and unlocated YAML nodes are.
+
+**Nothing is retargeted on this evidence**, per the instruction and for the reason CLAUDE.md
+gives: a key match is stronger than a field-name overlap and it is still structure.
+
+## GATES
+
+`tests/test_the_renamed_counterparts_resolve.py` 16 passed ·
+`tests/test_public_words_resolve.py` 5 passed · `tests/test_instrument_map_is_current.py`
+65 passed · `./check` `emitted 1059 / refused 0; accounted 1059`, 822 facts in 242 documents ·
+`adcp.__all__` 745 names / 0 raise · `adcp.types.__all__` 4,589 names / 0 raise · adapter
+`BOUND` **8,205**, unchanged, over 10,752 rows — no emitted name moved and no verdict
+transitioned.

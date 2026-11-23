@@ -1,0 +1,251 @@
+"""THE OPENAPI SIDE LOWERED TO THE DECIDED KEY, so the join is an EQUALITY and not an overlap.
+
+    PYTHONPATH=.:src python -m survey openapi_decided_key
+    PYTHONPATH=.:src python -m survey openapi_decided_key --report
+
+Writes ``test-results/openapi-decided-key/``.
+
+**WHY THIS EXISTS, in the words of the reading that asked for it.**
+``docs/plan/the-registry-projection.md``: *"(c) at 57 % is a limit of the join and is reported
+as one... Closing (c) needs the TYPES, which means lowering both sides to a comparable key --
+the decided key (`catalogue.Admitted.of`) does that for core nodes and there is no equivalent
+for the OpenAPI side. That is a second instrument, not a tightening of this one."*  This is
+that instrument.  ``survey/registry_projection.py`` joins on field NAMES, which cannot
+separate ``{type, value}`` on a registry identifier from ``{type, value}`` on seven core
+nodes; 108 of 155 classes were left undecidable by it and every one of them holds a public
+word.
+
+**THE KEY IS NOT RE-DERIVED, IT IS REUSED.**  :class:`OpenApiAdmitted` subclasses
+``catalogue.Admitted`` and replaces only where a document comes FROM: the OpenAPI spec is one
+pseudo-document whose ``$ref``s are all local (``#/components/schemas/X``), which is exactly
+the case ``Admitted.target`` already answers -- a local reference names a node of the referrer.
+Everything that decides what the key HOLDS -- the annotation screen, the resolved ``$ref``, the
+sorted property bag, ``required`` sorted, a combinator's branches as a MULTISET -- is the
+compiler's own and is not restated here.  Re-deriving it would be the ad-hoc reconstruction
+CLAUDE.md forbids, and the key would be a different key.
+
+**AND AN OPENAPI DIALECT IS NOT JSON SCHEMA, WHICH IS MEASURED RATHER THAN ASSUMED.**  OpenAPI
+3 spells nullability ``nullable: true`` where the bundle writes ``type: [x, "null"]``, and it
+carries ``discriminator``, ``example`` and ``xml`` that no bundle node states.  Any of those
+in a node puts a member in the key that no core key can carry, so the two keys differ for
+subjects that are the same.  So the join is run TWICE -- once on the raw nodes, once with a
+DECLARED normalisation set (:data:`DIALECT`) stripped -- and both figures are reported.  The
+difference between them is the size of the dialect's contribution and nothing is hidden inside
+one number.
+
+**IT DECIDES NOTHING AND RETARGETS NOTHING.**  A key match is stronger evidence than a
+field-name overlap and it is still structure; CLAUDE.md's record of this program is that
+structure cannot decide identity on its own.  The output is a partition and a transition
+diff against ``survey/registry_projection.py``'s verdicts, for a later pass to act on.
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import pathlib
+import sys
+from typing import Any
+
+REPO = pathlib.Path(__file__).resolve().parents[1]
+OUT = REPO / "test-results" / "openapi-decided-key"
+YAML = REPO / "schemas" / "registry-openapi.yaml"
+PROJECTION = REPO / "test-results" / "registry-projection" / "projection.json"
+PUBLISHED = pathlib.Path("schemas/cache/3.2")
+
+#: The pseudo-document the OpenAPI spec is keyed as.  One name, because every ``$ref`` in the
+#: spec is local and a local reference names a node of the REFERRER
+#: (``catalogue.Admitted.target``'s empty-document half).
+SPEC = "registry-openapi.yaml"
+
+#: **THE DIALECT'S OWN KEYWORDS, declared because stripping them is a decision and not a
+#: cleanup.**  Each would put a member in the key that no bundle node can carry, so a subject
+#: the two schemas agree about would key differently for a reason that is about OpenAPI and
+#: not about what is admitted:
+#:
+#: * ``nullable`` -- OpenAPI 3.0's spelling of what the bundle writes ``type: [x, "null"]``;
+#: * ``discriminator`` -- OpenAPI's dispatch hint beside a combinator, which the bundle states
+#:   as ``const`` on the branch;
+#: * ``example``, ``xml``, ``externalDocs`` -- annotations the bundle's own screen would drop
+#:   if it had ever seen them.
+#:
+#: Stripped only in the SECOND pass, and the first pass's figure is reported beside it.
+DIALECT = ("nullable", "discriminator", "example", "xml", "externalDocs")
+
+
+class OpenApiAdmitted:
+    """``catalogue.Admitted`` over the OpenAPI spec: one pseudo-document, local ``$ref``s.
+
+    Built by subclassing at call time rather than at import so this module imports without a
+    compiler on the path, which is every instrument's own rule here.
+    """
+
+    def __new__(cls, spec: dict[str, Any]) -> Any:  # noqa: D102
+        from codegen import catalogue
+
+        class _Spec(catalogue.Admitted):
+            def __init__(self) -> None:
+                #: Every attribute the inherited methods read, set WITHOUT
+                #: ``Admitted.__init__``: that constructor globs a bundle directory for its
+                #: portable documents, and there is no directory here -- the spec is one
+                #: object already in memory.
+                self.dir = REPO
+                self.documents = frozenset({SPEC})
+                self._read = {SPEC: spec}
+                self._keys = {}
+                self._targets = {}
+                self.screens = {}
+
+            def document(self, name: str) -> dict:
+                return spec
+
+        return _Spec()
+
+
+def _strip(node: Any, drop: tuple[str, ...]) -> Any:
+    """``node`` with the dialect's own keywords removed, recursively."""
+    if isinstance(node, dict):
+        return {k: _strip(v, drop) for k, v in node.items() if k not in drop}
+    if isinstance(node, list):
+        return [_strip(v, drop) for v in node]
+    return node
+
+
+def _core_keys() -> dict[Any, list[str]]:
+    """``decided key -> the core nodes that state it``, over every emitted class's node."""
+    from codegen import catalogue, patch
+
+    bundle_dir = patch.for_build(PUBLISHED)
+    admitted = catalogue.Admitted(bundle_dir)
+    out: dict[Any, list[str]] = {}
+    for document in sorted(admitted.documents):
+        root = admitted.document(document)
+        #: ``Admitted.stating`` walks the document's RESOLVED tree -- a ``$ref`` is the thing
+        #: it names -- which is the population the decided key is defined over.
+        for pointer, node in admitted.stating(document, root):
+            try:
+                key = admitted.of(document, node)
+            except RecursionError:
+                continue
+            out.setdefault(key, []).append(f"{document}#{pointer or ''}")
+    return out
+
+
+def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
+    """One row per registry class whose YAML node is known, with the key join's answer."""
+    import yaml as yaml_lib
+
+    from codegen import bundle as bundle_mod
+
+    spec = yaml_lib.safe_load(YAML.read_text(encoding="utf-8"))
+    projection = json.loads(PROJECTION.read_text(encoding="utf-8"))
+    core = _core_keys()
+    admitted = OpenApiAdmitted(_strip(spec, drop))
+
+    out: list[dict[str, Any]] = []
+    for row in projection["rows"]:
+        pointer = row.get("yaml_node") or ""
+        if not pointer:
+            out.append(
+                {
+                    "word": row["word"],
+                    "was": row["verdict"],
+                    "now": "c",
+                    "why": "no YAML node is known for this class, so there is nothing to key",
+                }
+            )
+            continue
+        try:
+            node = bundle_mod.node_at(_strip(spec, drop), pointer)
+        except Exception:  # noqa: BLE001 -- a pointer naming no node keys nothing
+            out.append(
+                {
+                    "word": row["word"],
+                    "was": row["verdict"],
+                    "now": "c",
+                    "why": f"the YAML pointer {pointer} names no node",
+                }
+            )
+            continue
+        try:
+            key = admitted.of(SPEC, node)
+        except RecursionError:
+            out.append(
+                {
+                    "word": row["word"],
+                    "was": row["verdict"],
+                    "now": "c",
+                    "why": "keying the YAML node recursed past the limit",
+                }
+            )
+            continue
+        matched = core.get(key, [])
+        out.append(
+            {
+                "word": row["word"],
+                "was": row["verdict"],
+                "now": "a" if matched else "b",
+                "why": (
+                    f"its decided key EQUALS the key of {len(matched)} core node(s): "
+                    f"{matched[0]}"
+                    if matched
+                    else "no core node states a node with this decided key"
+                ),
+                "yaml_node": pointer,
+                "core_nodes": matched[:4],
+                "core_node_count": len(matched),
+            }
+        )
+    return out
+
+
+def _main() -> int:
+    ap = argparse.ArgumentParser(prog="openapi_decided_key", description=__doc__)
+    ap.add_argument("--report", action="store_true")
+    ap.add_argument("--out", type=pathlib.Path, default=OUT)
+    ns = ap.parse_args()
+
+    if not PROJECTION.is_file():
+        raise SystemExit(
+            f"REFUSED: {PROJECTION} is not there. Run `python -m survey registry_projection` "
+            "first -- this instrument diffs against its verdicts rather than re-deriving them."
+        )
+
+    both: dict[str, list[dict[str, Any]]] = {}
+    for label, drop in (("raw", ()), ("dialect-stripped", DIALECT)):
+        found = rows(drop)
+        both[label] = found
+        counted = collections.Counter(r["now"] for r in found)
+        print(f"\n{label}: {len(found)} classes keyed")
+        for verdict in ("a", "b", "c"):
+            print(f"  ({verdict}) {counted[verdict]:4d}")
+
+    print("\nTRANSITIONS against survey/registry_projection.py's verdicts, dialect-stripped:")
+    moved = collections.Counter(
+        (r["was"], r["now"]) for r in both["dialect-stripped"] if r["was"] != r["now"]
+    )
+    for (was, now), count in sorted(moved.items()):
+        print(f"  ({was}) -> ({now})   {count}")
+    held = sum(1 for r in both["dialect-stripped"] if r["was"] == r["now"])
+    print(f"  unchanged         {held}")
+
+    was_c = [r for r in both["dialect-stripped"] if r["was"] == "c"]
+    print(f"\nTHE 108 THE FIELD-NAME JOIN COULD NOT DECIDE: {len(was_c)} of them here")
+    for verdict, count in collections.Counter(r["now"] for r in was_c).most_common():
+        print(f"  now ({verdict})  {count}")
+
+    ns.out.mkdir(parents=True, exist_ok=True)
+    (ns.out / "keyed.json").write_text(
+        json.dumps({"dialect": list(DIALECT), "passes": both}, indent=1, default=str),
+        encoding="utf-8",
+    )
+    print(f"\nwritten: {(ns.out / 'keyed.json').relative_to(REPO)}")
+    if ns.report:
+        for r in both["dialect-stripped"]:
+            print(f"  {r['word']:34} ({r['was']}) -> ({r['now']})  {r['why'][:70]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(_main())
