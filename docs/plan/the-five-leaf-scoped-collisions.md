@@ -96,7 +96,69 @@ in which case the dedup should have collapsed them and the clause's expectation 
 a word into a clash; it is more likely two positions whose chains converge. It needs the node
 pair read the way §1 was.
 
-## 5. `ObjScope*` — and it is FIVE structures, not one
+## 5. SHAPE 2 — ANSWERED: not the overlay twins, not a `$ref`, and a BUNDLE defect
+
+**It is NOT the same repair at a second call site, and three measured facts say so.**
+
+1. **The two classes carry different NODES in different DOCUMENTS.**
+   `ObjScopeProductIdActionAsk` is at
+   `media-buy/get-products-request.json#/properties/refine/items/oneOf/1`;
+   `ProductRefinementRequestsItemProduct` is at
+   `media-buy/product-refinement.json#/items/oneOf/1`. The adagents twins were two pointers
+   in ONE document, one of which the document did not hold.
+2. **The screen could not fire here even if the predicate matched.** Its registry is
+   per-Module (`compiler.Module.composed_declared`) and its adoption is a LOCAL reference
+   (`ir.TypeRef(twin, local=True)`). Neither can reach another module's class by
+   construction — that was deliberate, so that "no other position can collapse onto a branch
+   class".
+3. **The predicate is false for both.** `mod.stated` holds a pointer the document's own text
+   states, and BOTH of these pointers are stated by their own documents. The adagents case
+   was precisely a pointer no document holds.
+
+**AND `same_node` IS NOT ANSWERING DIFFERENTLY — IT IS NEVER ASKED.** `mod.collapsed` is
+per-Module too, so §4's content dedup has no cross-document reading at all. That is the
+finding in its own right: **this tree has no mechanism by which one structure stated in two
+documents becomes one class.** Nothing is malfunctioning; nothing is looking.
+
+**THE PREMISE THAT IT IS `$ref`-ED IS FALSE, and it is the load-bearing correction.**
+`get-products-request.json`'s `refine` property states `type`, `description`, `minItems` and
+its own `items` — no `$ref` anywhere. And measured over the whole bundle, **zero documents
+mention `product-refinement.json`**: nothing references it, so no inlining is involved and no
+import was missed.
+
+**WHAT IT IS: ONE STRUCTURE STATED TWICE, IDENTICAL MODULO PROSE.** Dropping annotation
+keywords (`description`, `title`, `examples`, `$comment`, `deprecated`) the two `items` nodes
+are EQUAL — same `discriminator: {propertyName: scope}`, three arms each, same field sets
+(`{ask, scope}`, `{action, ask, product_id, scope}`, `{action, ask, proposal_id, scope}`),
+same `required`, same `const` pins. Only the descriptions differ.
+
+That is `patches/8735`'s own sentence — *"the bundle states this structure at two positions in
+two documents"* — and CLAUDE.md §2's rule: *"Where the bundle is internally inconsistent,
+`patches/` is the answer and making the documents consistent is preferred over carrying the
+inconsistency into the types."*
+
+**So the repair is an EXTRACTION**, which is the patch kind whose definition is *"gives a
+repeated structure a document path"*: `get-products-request.json#/properties/refine/items`
+becomes a `$ref` to `product-refinement.json`, §5's `$ref` row makes it an IMPORT, and the
+referring module stops declaring. **Four classes go and nothing renames** — the cheap answer,
+reached by a different mechanism than the composed-address screen.
+
+**THE COST TO NAME BEFORE APPLYING IT: the prose.** An extraction replaces a restatement with
+a reference, so the extracted document's descriptions win. `get-products-request.json`'s are
+the richer ones — *"Change scoped to the overall request — direction for the selection as a
+whole"* against *"Change scoped to the overall request."* — so the patch must carry them onto
+`product-refinement.json` or they are lost.
+
+**AND THE FOUR ROWS ARE NOT ONE SHAPE.** Two are cross-document duplicate DECLARATIONS, both
+confirmed as real classes in two modules: the pair above, and
+`core/attestation-issuer.json#/oneOf/2` (`AttestationOriginIssuer`) against
+`core/product-audience-evidence-requirements.json#/properties/accepted_attestation_issuers/items/oneOf/2`
+(`Origin`). The other two are different: **no class named `VerifyTrademarkClaim` or
+`VerifyPropertyClaim` exists anywhere in the tree** — those rows name a catalogue STRUCTURE
+whose only definition is `ClaimEntryTrademark`, so the fact being reported is about the
+canonical name and not about a duplicate class. They need their own reading.
+
+## 6. `ObjScope*` — and it is FIVE structures, not one
 
 **Not answered, and the population is larger than reported.**
 `test_catalogue::test_no_object_structure_emits_more_than_one_definition` names at least five:
