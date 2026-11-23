@@ -1,7 +1,10 @@
 # The 105 `[call-arg]` errors are ONE line in `_base.py`, not 105 fixture defects
 
-**Classification only. Nothing is repaired, and the repair is not this lane's to make**:
-it is in `src/adcp/types/_base.py`, which another lane holds.
+**APPLIED. 105 → 10, and the one line is a `dataclass_transform` decorator on
+`_Dispatching`.** "WHAT LANDED" at the end of this file is the result and the gates; the
+classification above is kept as it was taken, because two of its readings were wrong before
+they were right and the record of that is the point. Two things it predicted held: the
+decorator does NOT close the 4 dispatching errors, and (b) was and remains **0**.
 
 ## THE THREE COUNTS ASKED FOR
 
@@ -136,3 +139,117 @@ so the next reader does not repeat them:
    `extra` is consulted, so 4 of the 6 are correct constructions returning the right branch.
    The column that decides is `_dispatching()`, and it must be read on the class the fixture
    CALLS, not on its base.
+
+---
+
+## WHAT LANDED: ONE DECORATOR, AND 95 OF THE 105 WENT
+
+`@dataclass_transform(kw_only_default=True, field_specifiers=(Field, PrivateAttr, NoInitField))`
+on `_Dispatching`, mirroring pydantic's spec on `ModelMetaclass` exactly — including
+`NoInitField`, whose omission would reintroduce `adcp-client-python-82m.53` (BaseModel
+declares `__pydantic_extra__` as `NoInitField(init=False)`; a spec that does not name that
+specifier puts the dunder back into the synthesised `__init__`). Imported under
+`TYPE_CHECKING` and bound to `object()` at runtime, which is pydantic's own pattern at
+`_internal/_model_construction.py:39-47`, and from `typing_extensions` because
+`dataclass_transform` is 3.11+ in the stdlib and this package supports 3.10.
+
+**MYPYPATH FORCED to this worktree, per category, and the total is the gate:**
+
+| category | before | after the decorator | after the (a) repair |
+|---|---|---|---|
+| **call-arg** | **105** | **11** | **10** |
+| arg-type | 5 | 22 | 22 |
+| assert-type | 22 | 22 | 22 |
+| attr-defined | 19 | 19 | 19 |
+| list-item | 7 | 7 | 7 |
+| assignment | 7 | 7 | 7 |
+| type-arg | 5 | 5 | 5 |
+| import-not-found | 4 | 4 | 4 |
+| no-any-return | 3 | 3 | 3 |
+| valid-type | 2 | 2 | 2 |
+| operator | 2 | 2 | 2 |
+| **total** | **181** | **104** | **103** |
+
+**"99 go and nothing else moves" is not what happened, and the difference is the point.**
+95 of the 105 went. 17 `arg-type` ARRIVED, and every one of them is the next layer of the
+same thing: a constructor that exists can finally have its VALUES checked. All 17 are one
+shape — the field's declared type is a wrapper and the fixture passes the plain value:
+
+    status="completed"          str      -> expected TaskStatus
+    url=AnyUrl(...)             AnyUrl   -> expected WireAnyUrl
+    confirmed_at=datetime(...)  datetime -> expected WireDatetime | None
+
+Whether the public constructor should demand `WireAnyUrl`/`WireDatetime`/`TaskStatus` where
+an adopter would naturally pass `AnyUrl`/`datetime`/`"completed"` is a DX question and is
+not repaired here.
+
+**And 6 `Missing named argument` arrived for the same reason** — `status` at five sites,
+`type` at one. Before, no constructor existed, so no argument could be missing; the before
+run has **0** such lines. These are genuine fixture defects of the opposite sign, and one of
+the fixtures already says so in a comment: *"`status` is required by
+`core/protocol-envelope.json`, which this document composes via allOf"*.
+
+### THE ANSWER TO "DOES THE DECORATOR CLOSE THE 4 DISPATCHING ONES": NO
+
+Measured, not predicted. The 4 survive verbatim as
+`Unexpected keyword argument "…" for "AuthorizedAgentsItem"`, and they are now CORRECT: the
+union parent genuinely declares none of those fields, so a real constructor must refuse
+them. `_Dispatching.__call__` returning the branch is invisible to a checker and no
+decorator can express it, so **these need their own answer** — a typed `__new__`, overloads,
+or a stub — which is the owner's design choice and not a fixture repair.
+
+The 10 survivors, therefore: **4** the dispatch gap above, **6** newly visible missing
+required arguments.
+
+### (a), REPAIRED: THE BRANCH AND NOT THE PARENT
+
+`tests/type_checks/type_validation_helpers.py` read `class StrictFormat(Format)`, and
+`Format` is `ProductFormatDeclaration` — the union parent. Measured both shapes:
+
+    class OnTheParent(Format):           model_validate({...}) -> params is a field? False
+    class OnTheBranch(ImageFormatDeclaration):                 -> params is a field? True
+
+So the parent subclass produced a format declaration with no `params` at all, silently.
+Repaired to subclass `ImageFormatDeclaration`, and the construction now goes through
+`model_validate` because `params` is a MODEL on the branch and `{}` is a payload. The
+`params` error is gone and that file gained nothing.
+
+**Its 4 `attr-defined` errors are NOT repaired and are a MAPPING question, not a fixture
+one.** `CanonicalFormatKindStr`, `VendorPricingOptionUnion`, `require_canonical_format_kind`
+and `validate_union` are all declared in `src/adcp/types/_adapter.py` and none binds on
+`adcp.types` for either reader. CLAUDE.md §"a name that existed before is a mapping
+question" gives the four answers, and inventing one in a fixture is not among them.
+
+### THE GATES
+
+1. **Emission.** `./check` → `emitted 1059 / refused 0; accounted 1059`, 822 facts in 242
+   documents, unchanged; `test_the_committed_tree_is_what_a_fresh_run_emits` GREEN.
+2. **Type checks.** The table above, `MYPYPATH` forced.
+3. **The runtime is unchanged, measured and not argued** —
+   `test-results/type-checks/runtime_snapshot.py` over all of `adcp.types.__all__` before and
+   after: **3,471 models, field-sets digest `43d5f4c1c6fb0051`, field-shapes digest
+   `77224a98731db197`** (every `model_fields` key set, every `is_required()`, every alias,
+   every `extra`, every `_dispatching()`), and the three sampled constructions — all
+   UNCHANGED, 0 models moved. `Format(format_kind='image', params={})` is still an
+   `ImageFormatDeclaration` and `AuthorizedAgents(...)` still a `PropertyIds`.
+4. **Import peak RSS**, the same probe `tests/test_import_memory.py` uses, before and after:
+   `adcp.client` 203, `adcp.server` 223, `adcp.server.test_controller` 223,
+   `adcp.decisioning` 231, `adcp.compat.versions` 127 MiB — identical to the MiB on both
+   halves, against a 320 MiB budget. No `model_rebuild(force=True)` is added and no
+   `model_fields` is edited, so #1694's rule is untouched.
+
+### TWO GATE HAZARDS FOUND WHILE MEASURING, both the sibling-worktree problem
+
+* **`make test-type-checks` in a worktree cannot see a `src/` change.** `[tool.mypy]` sets no
+  `mypy_path`, so `adcp` resolves through the venv's editable `.pth` to
+  `/srv/ws/adcp-client-python/src` — verified by reading the path mypy loaded:
+  `/srv/ws/adcp-client-python/src/adcp/types/_base.py`. Unforced, the run reports **179
+  errors with 103 still `call-arg`**; forced, **103 with 10**. The 179 is the neighbouring
+  checkout's `_base.py` graded against this worktree's fixtures. CI installs the repo under
+  test so it will see the decorator, but no local run will without `MYPYPATH`.
+* **`tests/test_import_memory.py::[adcp.types.compat]` fails on trunk and measures the wrong
+  tree.** `adcp.types.compat` exists in NEITHER checkout, so the parametrization names a
+  module that is gone. And the probe runs `python -I`, which ignores `PYTHONPATH`, so all six
+  cases resolve `adcp` from `/srv/ws/adcp-client-python/src` — the figures in gate 4 above
+  were taken with `sys.path` inserted explicitly, which is the only way to measure this
+  worktree. Both are outside this lane's write scope and are reported, not fixed.
