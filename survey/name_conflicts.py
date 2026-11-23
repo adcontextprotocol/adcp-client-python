@@ -67,11 +67,42 @@ OUT = pathlib.Path("test-results/name-conflicts")
 FLAT = ("adcp.types", "adcp")
 
 
+#: Verdicts meaning **upstream's own dump holds no declaration under this word**, so the
+#: word is not a type of theirs.  ``_by_dump``'s own clause: "none means the name is not a
+#: type of theirs and was never measured."
+_NOT_A_TYPE_OF_THEIRS = frozenset(
+    {"UNRESOLVABLE-UPSTREAM", "UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE", "NOT-A-TYPE"}
+)
+
+
 def upstream_words() -> frozenset[str]:
-    """Every word upstream published, from the table's ``name`` column."""
+    """Every word upstream published AS A TYPE, from the table.
+
+    **PRESENCE IN THE ``name`` COLUMN IS NOT PUBLICATION, and reading it that way cost a
+    wrong declaration.** The column holds a row for every word the join was asked about, and
+    a row can say that upstream's structural dump holds NO declaration under that word --
+    ``UNRESOLVABLE-UPSTREAM``, whose clause is "none means the name is not a type of theirs
+    and was never measured". A word like that is one of OURS carrying a table row, not an
+    obligation.
+
+    **MEASURED on 2026-11-24: 5 of the table's 3,771 distinct words are in that state at
+    EVERY row, and four of the five are exactly the old spellings the seven broken `tests/`
+    modules imported** -- `AccountsItem`, `PricingOptionFlatRate`,
+    `RegistryEventAgentVerificationEarnedAgentPayload` and
+    `AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds`. On the
+    loose reading two of them were declared an OPEN HOLE owed an alias; on this one they are
+    ours and nothing is owed. So the step-2 figures move by at most four words, and the
+    difference decides whether a name is an obligation or a free choice.
+    """
     with TABLE.open() as handle:
         lines = [line for line in handle if not line.startswith("#")]
-    return frozenset(row["name"] for row in csv.DictReader(lines, delimiter="\t"))
+    rows = list(csv.DictReader(lines, delimiter="\t"))
+    verdicts: dict[str, set[str]] = {}
+    for row in rows:
+        verdicts.setdefault(row["name"], set()).add(row["verdict"])
+    return frozenset(
+        name for name, seen in verdicts.items() if not seen <= _NOT_A_TYPE_OF_THEIRS
+    )
 
 
 def emitted() -> dict[int, dict[str, object]]:
