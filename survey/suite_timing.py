@@ -115,11 +115,24 @@ def _quiet() -> list[str]:
     done = subprocess.run(
         ["ps", "-eo", "pid,etimes,args"], capture_output=True, text=True, check=False
     )
-    return [
-        " ".join(line.split()[:2])
-        for line in done.stdout.splitlines()
-        if "pytest" in line and "tests_emit" in line and "survey" not in line
-    ]
+    out = []
+    for line in done.stdout.splitlines():
+        fields = line.split(maxsplit=2)
+        if len(fields) < 3:
+            continue
+        args = fields[2]
+        # **IT MUST BE A pytest PROCESS AND NOT A LINE THAT MENTIONS ONE.**  The first
+        # spelling was ``"pytest" in line and "tests_emit" in line``, and on 2026-11-23 it
+        # reported a neighbour that was a long-lived ``/bin/bash -c source
+        # <shell-snapshot>`` from another lane whose command line merely CONTAINED the
+        # words.  A quiet-box check that cries wolf is worse than none: the next operator
+        # learns to ignore it, and then it is silent on the run that matters.
+        if not args.startswith(("/bin/bash", "bash", "sh ", "/bin/sh")) and (
+            " -m pytest" in f" {args}" or "/pytest" in args.split(maxsplit=1)[0]
+        ):
+            if "survey" not in args:
+                out.append(" ".join(fields[:2]))
+    return out
 
 
 def _run(
