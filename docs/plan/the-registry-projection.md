@@ -109,3 +109,116 @@ All are in `src/` or `scripts/` and outside the write scope:
   is emitted once, so each should become a re-export of the core class or be dropped;
 * **the 41 registry-only shapes have no core document and are not candidates for deletion** —
   retiring the module wholesale would lose them.
+
+---
+
+# THE 11 CONTESTED WORDS: 7 MAP IT, 4 CLOSED — AND THE BINDING NEEDS `codegen/facade.py`
+
+**No `src/` file is changed. The repair is out of this lane's write scope and is named below.**
+
+## THE FOUR-WAY VERDICT, PER WORD
+
+Graded on the SUBJECT and not on the word: enums by member-value set, models by field set
+plus `strict_validate`.
+
+| word | verdict | core target | wire |
+|---|---|---|---|
+| `AdagentsAuthorizationType` | **MAP IT** | `core.registry_event.AuthorizationType` | 6 members identical |
+| `AdagentsDiscoveryMethod` | **MAP IT** | `aao.agent_publishers.DiscoveryMethod` | 4 identical |
+| `PolicyEnforcement` | **MAP IT** | `enums.policy_enforcement.PolicyEnforcementLevel` | 3 identical |
+| `Role` | **MAP IT** | `enums.adcp_protocol.AdCPProtocol` | 7 identical |
+| `VerifiedRole` | **MAP IT** | `enums.adcp_protocol.AdCPProtocol` | 7 identical |
+| `AuthorizedAgent` | **MAP IT** | `adagents.AuthorizedAgentsItem` (union base) | **NARROWS** |
+| `FeedPage` | **MAP IT** | `core.registry_feed_response.RegistryFeedResponse` | **NARROWS** |
+| `Code` | **CLOSED** | none — the registry's 7 members are adagents *validation* codes | — |
+| `Mode` | **CLOSED** | none — `aao_hosted`/`self`/`self_redirected` is an adagents *hosting* mode | — |
+| `Reason` | **CLOSED** | none — the single member `tier_required` | — |
+| `AdagentsValidationIssue` | **CLOSED** | none — see below | — |
+
+**None is ONE-TO-MANY and none is an EMITTER DEFECT.** Every MAP IT target already exists in
+the emitted tree.
+
+**`Role` was found by MEMBER SET, not by word.** The adapter table offers three same-word
+candidates — `content_standards.artifact.Role`, `core.provenance.Role`,
+`si_sponsored_context.Role` — and all three are **disjoint** from the registry's members. The
+class whose members match exactly is `AdCPProtocol`, the same target as `VerifiedRole`: two
+words, one core subject.
+
+**The four CLOSED words are the measured answer to "is any of the 11 a (b)".** For `Code`,
+`Mode` and `Reason` the table's "one word, two trees" is a **word collision**: registry `Code`
+is `{field_too_long, invalid_url, missing_field, …}` against core enums about representation
+rejections, property errors and trusted-match failures — zero members shared. For
+`AdagentsValidationIssue` the only structural candidate is `creative/audit-observation.json#`,
+which **requires six fields** (`code`, `details`, `recovery` among them) and is a creative
+audit, not an adagents validation; retargeting would refuse every payload the registry class
+accepts.
+
+## THE WIRE, THROUGH `strict_validate` — TWO RETARGETS NARROW
+
+The registry classes derive from `RegistryBaseModel` and have **no `strict_validate`**, so the
+comparison is the registry class's own surface against `strict_validate` on the core side:
+
+```
+AuthorizedAgent  {"url": …, "authorized_for": "display"}
+    registry  ACCEPTS                core  REFUSES: 'authorization_type' is a required property
+             + "authorization_type": "property_ids"    core  ACCEPTS -> PropertyIds
+FeedPage         {"cursor": …, "events": [], "has_more": false}
+    registry  ACCEPTS                core  REFUSES: 'freshness' is a required property
+             + "freshness": {…}      core  REFUSES: freshness requires generated_at, latest_event_created_at
+```
+
+**A consumer parsing through either word today feels both narrowings.** The five enum
+retargets narrow nothing — identical member sets, which is the right instrument for an enum.
+
+## THE REPAIR IS IN `codegen/facade.py`, WHICH IS OUT OF SCOPE
+
+`src/adcp/types/__init__.py` is **generated**: `scripts/regenerate_facade.py` states that
+*"`codegen/facade.py` owns every literal in that file"*, and the screen that would do this
+work — `_decided` — lives there. Hand-editing the generated facade would be reverted by the
+next `make regenerate-facade`, which is the drift this repository records costing a false
+escalation.
+
+**And the screen cannot see these 11 by construction.** `_decided` demotes a vendored class
+only where `_domain_subjects((name,))` finds **the same word** at a domain path — which is how
+the ten words of `FINDINGS-sixwords.md` were fixed. All seven MAP IT words have a core
+counterpart under a **different spelling** (`AuthorizationType`, `DiscoveryMethod`,
+`PolicyEnforcementLevel`, `AdCPProtocol`, `AuthorizedAgentsItem`, `RegistryFeedResponse`), so
+there is no same-word competitor and the screen correctly finds nothing. **`_decided` needs a
+declared RENAMED-counterpart table, not a reordering** — and by its own docstring the screen
+must stay said at every layer rather than become an ordering.
+
+Two in-scope routes were considered and rejected rather than taken quietly: emitting
+re-exports from `scripts/generate_registry_types.py` inverts the vendored generator's
+dependency and **cannot work for `AuthorizedAgent` or `FeedPage`**, whose field sets differ;
+and binding in `aliases.py` would be exactly the layer-ordering fix the facade forbids.
+
+## THE MODULE-WIDE COUNTS ARE CORRECTED, AND MY OWN PUBLISHED FIGURES MOVE
+
+Two population defects in this instrument, both found by grading the 11 by hand first:
+
+* **J3 was read as subject-level and is word-level.** It now requires the named core class's
+  keys to AGREE. This is what moves `Code`, `Mode` and `Reason` out of (a).
+* **Emitted enums carry no `__adcp_schema__`**, and requiring one emptied the enum population
+  entirely — so every registry *enum* was scored against nothing and could only reach (a)
+  through the word-level join. The document is now derived from the module path and the row
+  says so. A dispatching union base's keys are taken as the union of its branches', because
+  `AuthorizedAgentsItem` declares none of its own.
+
+| | published | corrected |
+|---|---|---|
+| (a) DUPLICATE | 25 | **20** |
+| (b) REGISTRY-ONLY | 41 | **27** |
+| (c) UNDECIDABLE | 89 | **108** |
+| public words resolving to a duplicate | 11 | **14** |
+
+The brief's 11 are a subset of the 14; the three that join are `AdagentsAuthorizedAgent`,
+`AdagentsPublisherProperty` and `VerifiedSpecialism`, with `MemberAgentTypeInput`,
+`SpecialismStatus` and `Status4` also now (a). **The work is larger than 11, not smaller.**
+
+## GATES
+
+| gate | result |
+|---|---|
+| `tests/test_import_layering.py` + `tests/test_instrument_map_is_current.py` + `tests_emit/test_the_published_spelling_is_emitted.py` | **72 passed** |
+| `./check` | `emitted 1059 / refused 0; accounted 1059`, 822 facts in 242 documents — unchanged |
+| adapter join `BOUND` | **8,205 before and after** — no emitted name moved, so the join is not re-derived |
