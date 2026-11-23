@@ -222,3 +222,98 @@ The brief's 11 are a subset of the 14; the three that join are `AdagentsAuthoriz
 | `tests/test_import_layering.py` + `tests/test_instrument_map_is_current.py` + `tests_emit/test_the_published_spelling_is_emitted.py` | **72 passed** |
 | `./check` | `emitted 1059 / refused 0; accounted 1059`, 822 facts in 242 documents — unchanged |
 | adapter join `BOUND` | **8,205 before and after** — no emitted name moved, so the join is not re-derived |
+
+---
+
+# THE RENAMED-COUNTERPART TABLE, AND THE FIVE THAT NARROW NOTHING
+
+`codegen.facade.RENAMED_COUNTERPARTS` is the declaration, rendered into the generated facade
+through a fourth sentinel so the dict is the ONE source the generated file and
+`tests/test_the_renamed_counterparts_resolve.py` both read. Five rows:
+
+| word | target | evidence |
+|---|---|---|
+| `AdagentsAuthorizationType` | `core.registry_event.AuthorizationType` | member sets identical, 6 of 6 |
+| `AdagentsDiscoveryMethod` | `aao.agent_publishers.DiscoveryMethod` | identical, 4 of 4 |
+| `PolicyEnforcement` | `enums.policy_enforcement.PolicyEnforcementLevel` | identical, 3 of 3 |
+| `Role` | `enums.adcp_protocol.AdCPProtocol` | identical, 7 of 7 |
+| `VerifiedRole` | `enums.adcp_protocol.AdCPProtocol` | identical, 7 of 7 — the same seven |
+
+Each row's `why` names the **document** and lists the members, so a later reader re-derives it
+from the bundle rather than from a generated artifact — the circular verdict CLAUDE.md records
+as a deferred failure. `Role` and `VerifiedRole` are one word each to one subject: the bundle
+states the seven AdCP protocols once and the vendored spec spells the enumeration twice.
+
+## THE SCREEN WAS NOT SAID AT EVERY LAYER, WHICH IS WHY THE TABLE WAS INERT
+
+`_decided`'s own docstring claims it is *"said at EVERY layer rather than at one"*. It was not:
+the `_WHERE` fast path — the generated routing table, **the route a vendored word actually
+takes** — returned `getattr(importlib.import_module(owner), ...)` unscreened. Measured:
+`_decided('Role', registry.Role)` answered `AdCPProtocol` while `adcp.types.Role` answered the
+vendored enum, because the lookup never reached the screen. All five rows were inert for that
+reason, and the ten words of `FINDINGS-sixwords.md` were fixed only because their routing
+entry already pointed at a domain module. The fast path is now screened like the others.
+
+## MEASURED: 5 OF 5,334 WORDS MOVED, AND NOTHING ELSE
+
+Every word of `adcp.__all__` and `adcp.types.__all__` resolved in both trees and diffed as
+TRANSITIONS rather than totals:
+
+```
+words whose resolution MOVED: 5 of 5334
+  adcp.types.AdagentsAuthorizationType  registry.AdagentsAuthorizationType -> core.registry_event.AuthorizationType
+  adcp.types.AdagentsDiscoveryMethod    registry.AdagentsDiscoveryMethod   -> aao.agent_publishers.DiscoveryMethod
+  adcp.types.PolicyEnforcement          registry.PolicyEnforcement         -> enums.policy_enforcement.PolicyEnforcementLevel
+  adcp.types.Role                       registry.Role                      -> enums.adcp_protocol.AdCPProtocol
+  adcp.types.VerifiedRole               registry.VerifiedRole              -> enums.adcp_protocol.AdCPProtocol
+raises before: 0    after: 0
+```
+
+`adcp.__all__` 745 names / 0 raise and `adcp.types.__all__` 4,589 names / 0 raise, in **both**
+trees. Screening the fast path moved nothing beyond the five, which is the proof the fix is
+confined: 5,329 words answer exactly as before.
+
+`AuthorizedAgent` and `FeedPage` are HELD and still resolve to `adcp.types.registry`, as
+instructed.
+
+## WHAT THE TABLE WOULD NEED IF THE OWNER RULES MAP IT ON THE HELD TWO
+
+A row for either needs a **fourth** field the five do not: the narrowing, stated. `why` cannot
+say "member sets identical" because these are models whose field sets are a proper SUBSET of
+the target's, which CLAUDE.md records as evidence structure cannot settle alone. Each row would
+have to carry the refusal a consumer meets, measured through `strict_validate`:
+
+* `AuthorizedAgent` → `adagents.AuthorizedAgentsItem`: the target is a dispatching union base
+  with **0 fields of its own**, so the evidence is the union of its six branches, and the row
+  must record `'authorization_type' is a required property` — every payload without it, which
+  the vendored class accepts, is refused after the retarget;
+* `FeedPage` → `core.registry_feed_response.RegistryFeedResponse`: `'freshness' is a required
+  property`, and `freshness` itself requires `generated_at` and `latest_event_created_at`.
+
+The gate would also need a clause the member-set one cannot express: that the documented
+narrowing is still exactly the narrowing, so a row cannot quietly widen into a different
+refusal set.
+
+## THE GATE
+
+`tests/test_the_renamed_counterparts_resolve.py`, 16 passed, four clauses per row: the target
+module imports, the leaf exists and is a class, the vendored module still binds the word (a row
+for a word that is gone retargets nothing), and **the claimed member sets are still
+identical** with the claimed cardinality. Verified to redden: changing one row's "6 of 6" to
+"7 of 7" fails that row by name.
+
+## THE ONE FILE THIS LANE COULD NOT WRITE
+
+**`src/adcp/types/__init__.py`** is the generated facade and is not in the write scope, so the
+committed surface does not move yet. The change is in the generator; landing it is one command:
+
+    PYTHONPATH=.:src ./.venv/bin/python scripts/regenerate_facade.py
+
+The measurement above was taken by rendering `facade.module(...)` into a copy of the package
+under `test-results/renamed-counterparts/tree/` and importing from there, so the figures are
+the real post-regeneration surface and not a projection of one.
+
+**The adapter join is unmoved and no regeneration is owed yet**: `BOUND` is **8,205 before and
+after**, and none of the five words has an `adcp.types`-module row in
+`survey/adapter-surface-9.6.1.tsv`, so the flat retarget moves no row. The join becomes owed by
+whoever regenerates the facade, in that same change.
