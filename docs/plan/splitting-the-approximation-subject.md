@@ -1,9 +1,33 @@
-# Splitting the approximation subject: PROPOSAL, and the first thing it says is don't
+# Splitting the approximation subject: NOT NEXT WORK. A bound to RE-MEASURE, not to trust.
 
-**This corrects the recommendation this lane gave one cycle earlier.** That recommendation
-was *"the gap is mostly ONE unsplittable subject, so splitting it inside the harness is
-cheaper than swapping the harness for a flag"*. The arithmetic says the first half is true
-and the conclusion is false.
+**READ THIS HEAD BEFORE THE TABLES BELOW, because the state changed after they were
+written.**
+
+* **At `EMIT_JOBS = 6`, where this note was written, splitting made every scenario WORSE.**
+  The harness was work-limited and the pole sat BELOW the floor, so there was nothing to
+  split. That is still the correct reading of the `EMIT_JOBS = 6` tables below.
+* **`EMIT_JOBS` is 8 now** (landed, measured: 1,579 s → **1,381 s**, identical outcomes), so
+  the run is pole-limited: wall 1,381 s against a pole of 1,382 s. **The split does bind at
+  eight.** Recomputed over the `J = 8` measured times, a two-way split predicts **1,128 s**.
+* **BUT THAT FIGURE CARRIES THIS WORK'S OWN CAVEAT AND IS A BOUND, NOT A PROMISE.**  Subject
+  times are **not invariant to the job count**: the approximation subject was 1,286 s at six
+  jobs and **1,382 s at eight**, and the 108 subjects summed 8,627 s against 8,946 s. More
+  concurrency makes every subject slower, which an LPT replay over fixed weights cannot see
+  — so the `EMIT_JOBS = 8` prediction of 1,286 s came in at 1,381 s, optimistic by ~95 s, and
+  1,128 s should be expected to come in high by a similar margin.
+* **And the tree is about to move**: the tracker clause's deletion had not landed when any
+  of this was measured.
+
+**So the next lane must RE-MEASURE at the job count it intends to run, not trust 1,128 s.**
+The axis analysis below stands unchanged and is the useful part: the unit is natural and the
+assignment is arbitrary.
+
+---
+
+**This section corrects the recommendation this lane gave one cycle earlier.** That
+recommendation was *"the gap is mostly ONE unsplittable subject, so splitting it inside the
+harness is cheaper than swapping the harness for a flag"*. The arithmetic says the first
+half is true and the conclusion is false.
 
 ## THE HARNESS IS WORK-LIMITED, NOT POLE-LIMITED
 
@@ -92,7 +116,10 @@ with nothing failing.
 
 **Do step 1 and stop there until it is measured.** `EMIT_JOBS` 6 → 8 is one character, needs
 no reconciliation change, costs ~5.6 GiB more in flight, and is predicted at **1,286 s
-against 1,579 s**. Splitting buys a further 211 s and costs a committed arbitrary
+against 1,579 s**.  *(DONE: it landed and measured **1,381 s** — the prediction was ~95 s
+optimistic, for the reason in the head of this document. Peak concurrent RSS was 11.49 GiB
+with 43.1 GiB still available, so the ~22.6 GiB estimated as 8 x the largest child never
+happened.)* Splitting buys a further 211 s and costs a committed arbitrary
 assignment plus a recipe change — which is a worse ratio than it looked, and is the owner's
 design call rather than a profiling one.
 
