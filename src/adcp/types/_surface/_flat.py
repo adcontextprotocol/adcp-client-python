@@ -2599,6 +2599,7 @@ from .core import Rejected as Rejected
 from .core import RemoveTargetingSetValues as RemoveTargetingSetValues
 from .core import RemoveTargetingSetValuesPath as RemoveTargetingSetValuesPath
 from .core import RemoveTargetingSetValuesSelector as RemoveTargetingSetValuesSelector
+from .core import RenderWithDimensions as RenderWithDimensions
 from .core import RepeatableGroupAsset as RepeatableGroupAsset
 from .core import RepeatableGroupAssetAssetsItem as RepeatableGroupAssetAssetsItem
 from .core import RepeatableGroupAssetSelectionMode as RepeatableGroupAssetSelectionMode
@@ -7639,6 +7640,7 @@ __all__ = [
     'RemoveTargetingSetValues',
     'RemoveTargetingSetValuesPath',
     'RemoveTargetingSetValuesSelector',
+    'RenderWithDimensions',
     'Renders',
     'Renders1',
     'RepeatableGroupAsset',

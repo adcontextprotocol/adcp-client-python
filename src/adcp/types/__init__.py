@@ -3623,6 +3623,7 @@ __all__ = [
     "RemoveTargetingSetValues",
     "RemoveTargetingSetValuesPath",
     "RemoveTargetingSetValuesSelector",
+    "RenderWithDimensions",
     "RenderingOrigin",
     "Renders",
     "Renders1",
@@ -6858,6 +6859,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MarkdownFormatAsset",
         "MarkdownFormatGroupAsset",
         "ParametersFromFormatId",
+        "RenderWithDimensions",
         "Renders",
         "Renders1",
         "RepeatableAssetGroup",
@@ -13258,7 +13260,7 @@ _SPELLED: dict[str, str] = {
     "RegulatoryFramework": "RegulatoryFrameworksItem",
     "RelatedCollection": "Item",
     "RemoveTargetingSetValuesSelector": "Selector",
-    "Renders": "Branch0",
+    "Renders": "RenderWithDimensions",
     "Renders1": "ParametersFromFormatId",
     "RepeatableAssetGroup": "RepeatableGroupAsset",
     "RepeatableGroupAssetSelectionMode": "SelectionMode",
@@ -16950,7 +16952,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.format import BaseIndividualAsset as BaseIndividualAsset
     from adcp.types._schemas.core.format import BaseIndividualAsset as LegacyFormatBaseIndividualAsset
     from adcp.types._schemas.core.format import BaseIndividualAsset as UnknownFormatAsset
-    from adcp.types._schemas.core.format import Branch0 as Renders
     from adcp.types._schemas.core.format import Dimensions as Dimensions
     from adcp.types._schemas.core.format import Dimensions as Dimensions1
     from adcp.types._schemas.core.format import Dimensions as LegacyFormatRendersItemDimensions
@@ -17075,6 +17076,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.format import LegacyFormatAssetsItem as LegacyFormatAssetsItem
     from adcp.types._schemas.core.format import ParametersFromFormatId as ParametersFromFormatId
     from adcp.types._schemas.core.format import ParametersFromFormatId as Renders1
+    from adcp.types._schemas.core.format import RenderWithDimensions as RenderWithDimensions
+    from adcp.types._schemas.core.format import RenderWithDimensions as Renders
     from adcp.types._schemas.core.format import RendersItem as LegacyFormatRendersItem
     from adcp.types._schemas.core.format import RepeatableGroupAsset as Assets29
     from adcp.types._schemas.core.format import RepeatableGroupAsset as Assets94

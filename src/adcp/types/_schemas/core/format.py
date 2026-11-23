@@ -83,7 +83,7 @@ class RendersItem(BranchDispatchMixin, AdCPBaseModel):
     dimensions: Annotated[Dimensions | None, Field(description='Dimensions for this rendered piece. Defaults to pixels when unit is absent.'), OmittedNotNull] = None
 
 
-class Branch0(RendersItem):
+class RenderWithDimensions(RendersItem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/renders/items/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('parameters_from_format_id',),)),
@@ -99,7 +99,7 @@ class ParametersFromFormatId(RendersItem):
     parameters_from_format_id: Annotated[Literal[True], Field(description='When true, parameters for this render (dimensions and/or duration) are specified in the format_id. Used for template formats that accept parameters. Mutually exclusive with specifying dimensions object explicitly.'), PinnedDefault]
 
 
-RendersItem._branch_models = (Branch0, ParametersFromFormatId,)
+RendersItem._branch_models = (RenderWithDimensions, ParametersFromFormatId,)
 RendersItem.model_rebuild(force=True)
 
 
@@ -799,7 +799,7 @@ Assets94 = RepeatableGroupAsset
 DisclosureCapability = DisclosureCapabilitiesItem
 
 
-Renders = Branch0
+Renders = RenderWithDimensions
 
 
 Renders1 = ParametersFromFormatId

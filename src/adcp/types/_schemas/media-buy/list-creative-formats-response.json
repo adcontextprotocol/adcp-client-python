@@ -10840,7 +10840,8 @@
                   },
                   "required": [
                     "dimensions"
-                  ]
+                  ],
+                  "title": "Render With Dimensions"
                 },
                 {
                   "not": {

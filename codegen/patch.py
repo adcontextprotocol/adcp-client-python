@@ -151,7 +151,17 @@ RECORD_SUFFIX = ".provenance.json"
 #: proved against the bundle the two sets BEFORE it produce -- which is what ``additions``
 #: reads and what the 18 entries were screened against. Moving it earlier would prove the
 #: direction against a bundle no run reads.
-BUILD = ("patches/8525", "patches/8735", "patches/ejmg")
+#: ``patches/renders-untitled-arm`` is LAST for the reason the paragraph above gives about
+#: ``ejmg``: it states a keyword at a node the three sets before it do not touch, so its
+#: entry is proved against the bundle those produce. It is one ``title``, and the owner's
+#: ruling of 2026-11-23 -- "NO ordinal names, period" -- is what makes it the only available
+#: repair for ``core/format.json``'s unresolvable collision rather than one of two.
+BUILD = (
+    "patches/8525",
+    "patches/8735",
+    "patches/ejmg",
+    "patches/renders-untitled-arm",
+)
 
 
 def record_path(bundle_dir: Path) -> Path:

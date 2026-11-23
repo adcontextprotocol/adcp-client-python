@@ -48,7 +48,6 @@ from adcp.core import ResolvedBrand as ResolvedBrand
 from adcp.core import ResolvedProperty as ResolvedProperty
 from adcp.core import TaskResult as TaskResult
 from adcp.core import WebhookMetadata as WebhookMetadata
-from adcp.types import Renders as Renders
 from adcp.types._schemas.adagents import AuthoritativeLocation as AuthorizedAgents2
 from adcp.types._schemas.adagents import AuthoritativeLocation as AuthorizedAgents3
 from adcp.types._schemas.adagents import CommunityFormatRegistry as AuthorizedAgents5
@@ -520,6 +519,7 @@ from adcp.types.core import PushNotificationConfigAuthentication as ReportingWeb
 from adcp.types.core import RealEstateItemAreaUnit as RealEstateUnit
 from adcp.types.core import ReferenceRenderer as ReferenceRenderer
 from adcp.types.core import ReferenceRendererProvenance as ReferenceRendererProvenance
+from adcp.types.core import RenderWithDimensions as Renders
 from adcp.types.core import ReportingAdjustment as ReportingAdjustment
 from adcp.types.core import ReportingAdjustmentReceipt as ReportingAdjustmentReceipt
 from adcp.types.core import ReportingCanonicalContentDigest as ReportingCanonicalContentDigest
