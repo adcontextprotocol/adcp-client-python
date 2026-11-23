@@ -37,6 +37,12 @@ import pytest
 #: plugin was loaded by hand; it then writes nothing and costs one ``getenv`` per phase.
 _ENV = "ADCP_TIMING_EVENTS"
 
+#: How often ``VmRSS`` is attached to an event.  Every event would be one ``/proc`` read
+#: per phase and 36,306 phases were recorded in the first full run, so it is sampled; the
+#: PEAK does not depend on this number, because ``VmHWM`` is the kernel's own high-water
+#: mark and is read at session end whatever the sampling did.
+_RSS_EVERY = 250
+
 
 class _Recorder:
     """One open file per process, LINE buffered, holding this process's CPU clock too.
@@ -53,6 +59,16 @@ class _Recorder:
     does not.  ``process_time()`` excludes child processes and excludes sleep, so a
     phase that waits on the fresh-tree lock reads ~0 CPU against a large wall span --
     which is itself the finding, stated rather than averaged away.
+
+    **AND PEAK RSS, BECAUSE THE SCHEDULER DECIDES HOW MANY COPIES OF A MEMO EXIST.**
+    ``tests_emit/constructed.py`` holds a warmed ``witness.Construction`` ``functools.cache``d
+    PER PROCESS, priced at ~660 MB by ``test_witness_applied.py``'s own docstring, and eight
+    files read it.  Which scheduler runs decides how many workers build their own -- so a
+    change of ``--dist`` is a change in peak memory, and on this box that is the binding
+    constraint rather than a curiosity: ``journalctl -k`` recorded two 4 GB pytest workers
+    OOM-killed on other lanes during the first full run here.  ``VmHWM`` is the kernel's own
+    high-water mark, so it needs no sampling to be correct; ``VmRSS`` is sampled beside it
+    every :data:`_RSS_EVERY` events so a reader can see WHEN the peak arrived.
     """
 
     def __init__(self, dest: Path, worker: str) -> None:
@@ -61,12 +77,37 @@ class _Recorder:
         self.path = dest / f"{worker}.jsonl"
         self.handle = self.path.open("w", encoding="utf-8", buffering=1)
         self.cpu = time.process_time()
+        self.events = 0
+
+    @staticmethod
+    def _memory() -> dict[str, int]:
+        """``VmRSS`` and ``VmHWM`` in kB, or ``{}`` where ``/proc`` does not answer.
+
+        Read from ``/proc/self/status`` rather than through ``resource.getrusage``, because
+        ``ru_maxrss`` is the peak and this needs BOTH the peak and the current value, and
+        because a missing ``/proc`` must cost a blank rather than an exception inside a
+        hook that every phase runs through.
+        """
+        out: dict[str, int] = {}
+        try:
+            with open("/proc/self/status", encoding="utf-8") as handle:
+                for line in handle:
+                    if line.startswith(("VmRSS:", "VmHWM:")):
+                        out[line.split(":")[0].lower()] = int(line.split()[1])
+                        if len(out) == 2:
+                            break
+        except (OSError, ValueError, IndexError):
+            pass
+        return out
 
     def write(self, **event: object) -> None:
         now = time.process_time()
         event["worker"] = self.worker
         event["cpu"] = round(now - self.cpu, 6)
         event["cpu_total"] = round(now, 6)
+        self.events += 1
+        if self.events % _RSS_EVERY == 0:
+            event.update(self._memory())
         self.cpu = now
         self.handle.write(json.dumps(event, separators=(",", ":")) + "\n")
 
@@ -105,7 +146,9 @@ def pytest_collection_finish(session: pytest.Session) -> None:
     is in module import shows up here and nowhere in ``--durations``.
     """
     if _RECORDER is not None:
-        _RECORDER.write(e="collected", t=time.time(), items=len(session.items))
+        _RECORDER.write(
+            e="collected", t=time.time(), items=len(session.items), **_RECORDER._memory()
+        )
 
 
 @pytest.hookimpl(trylast=True)
@@ -131,5 +174,10 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     if _RECORDER is not None:
-        _RECORDER.write(e="sessionfinish", t=time.time(), exitstatus=int(exitstatus))
+        _RECORDER.write(
+            e="sessionfinish",
+            t=time.time(),
+            exitstatus=int(exitstatus),
+            **_RECORDER._memory(),
+        )
         _RECORDER.close()

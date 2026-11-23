@@ -292,8 +292,19 @@ def reduce(where: Path, jobs: int, groups: list[str] | None = None) -> int:
                 f"\t{row['worker']}\t{row['start'] - session_first:.2f}\n"
             )
 
+    # **PEAK RSS PER WORKER, which is what decides whether a scheduler change is runnable.**
+    # ``VmHWM`` is the kernel's high-water mark, so the figure is exact whatever the
+    # sampling did, and it is per PROCESS -- which is the unit a memo cached with
+    # ``functools.cache`` is multiplied by when the distribution changes.
+    peak: dict[str, int] = {}
+    for row in rows:
+        if "vmhwm" in row:
+            peak[row["worker"]] = max(peak.get(row["worker"], 0), int(row["vmhwm"]))
+
     with (where / "per-worker.tsv").open("w", encoding="utf-8") as handle:
-        handle.write("worker\tbusy_s\tcpu_s\tspan_s\tidle_s\tfiles\ttests\tcollect_rel\n")
+        handle.write(
+            "worker\tbusy_s\tcpu_s\tspan_s\tidle_s\tfiles\ttests\tcollect_rel\tpeak_rss_kb\n"
+        )
         for worker, intervals in sorted(per_worker.items()):
             busy = sum(stop - start for start, stop in _merge(intervals))
             got = collected.get(worker, {})
@@ -303,7 +314,8 @@ def reduce(where: Path, jobs: int, groups: list[str] | None = None) -> int:
                 f"\t{session_last - session_first - busy:.2f}"
                 f"\t{sum(1 for e in files.values() if worker in e['workers'])}"
                 f"\t{len(intervals)}"
-                f"\t{got.get('t', session_first) - session_first:.2f}\n"
+                f"\t{got.get('t', session_first) - session_first:.2f}"
+                f"\t{peak.get(worker, 0)}\n"
             )
 
     # ---- the tail: how many workers were busy, as the run ends ------------------
@@ -368,6 +380,9 @@ def reduce(where: Path, jobs: int, groups: list[str] | None = None) -> int:
         "wall_first_to_last_phase_s": last - first,
         "busy_total_s": sum(r["duration"] for r in phases),
         "cpu_total_s": sum(r.get("cpu", 0.0) for r in phases),
+        "wait_total_s": sum(e["busy"] - e["cpu"] for e in files.values()),
+        "peak_rss_kb_max": max(peak.values()) if peak else None,
+        "peak_rss_kb_sum": sum(peak.values()) if peak else None,
         "busy_longest_file_s": busy_by_file[worst],
         "longest_file": worst,
         "lpt_makespan_s": as_is,
@@ -384,7 +399,15 @@ def reduce(where: Path, jobs: int, groups: list[str] | None = None) -> int:
         f"   {report['tests']} tests in {report['files']} files on {report['workers']} processes"
     )
     print(f"   wall {report['wall_session_s']:.0f} s   busy {report['busy_total_s']:.0f} CPU-s")
-    print(f"   utilisation {report['utilisation'] * 100:.0f}% of {jobs} workers\n")
+    print(f"   utilisation {report['utilisation'] * 100:.0f}% of {jobs} workers")
+    if peak:
+        print(
+            f"   peak RSS: {max(peak.values()) / 1048576:.2f} GiB worst worker, "
+            f"{sum(peak.values()) / 1048576:.2f} GiB summed over {len(peak)} processes"
+        )
+    else:
+        print("   peak RSS: not recorded (this run predates the VmHWM line)")
+    print()
 
     print("   BY WALL SPAN -- what occupies the schedule")
     for path, entry in sorted(files.items(), key=lambda kv: -(kv[1]["stop"] - kv[1]["start"]))[:15]:
@@ -400,6 +423,28 @@ def reduce(where: Path, jobs: int, groups: list[str] | None = None) -> int:
             f"      {entry['busy']:8.1f} s busy  setup {entry['setup']:7.1f}"
             f"  call {entry['call']:7.1f}  {len(entry['tests']):5d} tests  {path}"
         )
+
+    # **THE WAITING HALF, AND WHY IT IS A SEPARATE RANKING.**  ``busy`` is wall on a worker
+    # and ``cpu`` is that process's own ``process_time``, so ``busy - cpu`` is everything
+    # the worker was NOT computing: a subprocess it is waiting on, a lock, a read, and --
+    # on a loaded box -- time the scheduler gave to somebody else.  Those two are conflated
+    # and the ratio is what separates them: a file at 2x is the box, a file at 100x is not,
+    # because descheduling can only inflate wall by the contention factor.  So the column
+    # printed is the RATIO beside the difference, and a reader can tell which they have.
+    print("\n   BY WAIT -- busy minus cpu: what the worker was NOT computing")
+    waits = sorted(files.items(), key=lambda kv: -(kv[1]["busy"] - kv[1]["cpu"]))
+    for path, entry in waits[:15]:
+        wait = entry["busy"] - entry["cpu"]
+        ratio = entry["busy"] / entry["cpu"] if entry["cpu"] > 1e-6 else float("inf")
+        print(
+            f"      {wait:8.1f} s wait  {entry['busy']:8.1f} busy / {entry['cpu']:7.1f} cpu"
+            f"  = {ratio:6.1f}x  {len(entry['tests']):5d} tests  {path}"
+        )
+    total_wait = sum(e["busy"] - e["cpu"] for e in files.values())
+    print(
+        f"      {total_wait:8.1f} s of waiting in total, "
+        f"{total_wait / max(1e-9, sum(e['busy'] for e in files.values())) * 100:.0f} % of all busy"
+    )
 
     print("\n   BY CPU -- the same ranking with the box's contention removed")
     for path, entry in sorted(files.items(), key=lambda kv: -kv[1]["cpu"])[:15]:
