@@ -84,7 +84,7 @@ class AssetRequirementsMarkdown(AssetRequirements, MarkdownAssetRequirements):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/asset-requirements.json', pointer='#/anyOf/4')
 
 
-class AssetRequirementsHTML(AssetRequirements, HTMLAssetRequirements):
+class HTML(AssetRequirements, HTMLAssetRequirements):
     """
     Requirements for HTML creative assets. These define the execution environment constraints that the HTML must be compatible with.
     """
@@ -94,7 +94,7 @@ class AssetRequirementsHTML(AssetRequirements, HTMLAssetRequirements):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/asset-requirements.json', pointer='#/anyOf/5')
 
 
-class AssetRequirementsCSS(AssetRequirements, CSSAssetRequirements):
+class CSS(AssetRequirements, CSSAssetRequirements):
     """
     Requirements for CSS creative assets.
     """
@@ -104,7 +104,7 @@ class AssetRequirementsCSS(AssetRequirements, CSSAssetRequirements):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/asset-requirements.json', pointer='#/anyOf/6')
 
 
-class AssetRequirementsJavaScript(AssetRequirements, JavaScriptAssetRequirements):
+class JavaScript(AssetRequirements, JavaScriptAssetRequirements):
     """
     Requirements for JavaScript creative assets. These define the execution environment constraints that the JavaScript must be compatible with.
     """
@@ -114,7 +114,7 @@ class AssetRequirementsJavaScript(AssetRequirements, JavaScriptAssetRequirements
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/asset-requirements.json', pointer='#/anyOf/7')
 
 
-class AssetRequirementsVAST(AssetRequirements, VASTAssetRequirements):
+class VAST(AssetRequirements, VASTAssetRequirements):
     """
     Requirements for VAST (Video Ad Serving Template) creative assets.
     """
@@ -124,7 +124,7 @@ class AssetRequirementsVAST(AssetRequirements, VASTAssetRequirements):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/asset-requirements.json', pointer='#/anyOf/8')
 
 
-class AssetRequirementsDAAST(AssetRequirements, DAASTAssetRequirements):
+class DAAST(AssetRequirements, DAASTAssetRequirements):
     """
     Requirements for DAAST (Digital Audio Ad Serving Template) creative assets.
     """
@@ -134,7 +134,7 @@ class AssetRequirementsDAAST(AssetRequirements, DAASTAssetRequirements):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/asset-requirements.json', pointer='#/anyOf/9')
 
 
-class AssetRequirementsURL(AssetRequirements, URLAssetRequirements):
+class URL(AssetRequirements, URLAssetRequirements):
     """
     Requirements for URL assets such as click-through URLs, tracking pixels, and landing pages.
     """
@@ -154,7 +154,7 @@ class AssetRequirementsWebhook(AssetRequirements, WebhookAssetRequirements):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/asset-requirements.json', pointer='#/anyOf/11')
 
 
-AssetRequirements._branch_models = (AssetRequirementsImage, AssetRequirementsVideo, AssetRequirementsAudio, AssetRequirementsText, AssetRequirementsMarkdown, AssetRequirementsHTML, AssetRequirementsCSS, AssetRequirementsJavaScript, AssetRequirementsVAST, AssetRequirementsDAAST, AssetRequirementsURL, AssetRequirementsWebhook,)
+AssetRequirements._branch_models = (AssetRequirementsImage, AssetRequirementsVideo, AssetRequirementsAudio, AssetRequirementsText, AssetRequirementsMarkdown, HTML, CSS, JavaScript, VAST, DAAST, URL, AssetRequirementsWebhook,)
 AssetRequirements.model_rebuild(force=True)
 
 

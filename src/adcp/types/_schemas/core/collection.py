@@ -22,7 +22,7 @@ from .special import Special
 from .talent import Talent
 
 
-class RelatedCollectionsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -57,11 +57,11 @@ class Collection(AdCPBaseModel):
     limited_series: Annotated[LimitedSeries | None, Field(description='When present, this collection is a limited series — a bounded run with a defined arc, installment count, and end date.'), OmittedNotNull] = None
     distribution: Annotated[list[CollectionDistribution] | None, Field(description="Where this collection is distributed. Each entry maps the collection to a publisher platform using host property IDs, identifiers, or both. For channel collections this is the carriage map. It is a publisher assertion for discovery, not sales authorization; buyers validate owner-sold carriage against the host publisher's collection-scoped authorized_agents declaration. Collections SHOULD include at least one platform-independent identifier (imdb_id, gracenote_id, eidr_id) when available."), OmittedNotNull] = None
     deadline_policy: Annotated[DeadlinePolicy | None, Field(description="Default deadline rules for installments of this collection. Agents compute absolute deadlines from each installment's scheduled_at and these lead times. Installments with explicit deadlines override this policy. Only meaningful when installments carry scheduled_at; a continuously programmed channel collection without enumerated installments has no deadlines to derive."), OmittedNotNull] = None
-    related_collections: Annotated[list[RelatedCollectionsItem] | None, Field(description="Relationships to other collections (spin-offs, companion collections, etc.). Each entry references another collection by collection_id within the same publisher's adagents.json."), OmittedNotNull] = None
+    related_collections: Annotated[list[Item] | None, Field(description="Relationships to other collections (spin-offs, companion collections, etc.). Each entry references another collection by collection_id within the same publisher's adagents.json."), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-RelatedCollection = RelatedCollectionsItem
+RelatedCollection = Item
 
 
 __all__ = ["Collection"]

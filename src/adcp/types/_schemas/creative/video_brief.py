@@ -9,7 +9,7 @@ from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
 from adcp.types.constraints import IntMin1
 
 
-class SegmentsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -29,10 +29,10 @@ class VideoBrief(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/video-brief.json', pointer='#')
-    segments: Annotated[list[SegmentsItem], Field(description="Ordered list of per-segment prompts that compose the generated video. The sum of `duration_ms` across segments should match the target video duration declared by the format declaration's `duration_ms_exact` or `duration_ms_range`.", min_length=1)]
+    segments: Annotated[list[Item], Field(description="Ordered list of per-segment prompts that compose the generated video. The sum of `duration_ms` across segments should match the target video duration declared by the format declaration's `duration_ms_exact` or `duration_ms_range`.", min_length=1)]
 
 
-Segment = SegmentsItem
+Segment = Item
 
 
 __all__ = ["VideoBrief"]

@@ -14,7 +14,7 @@ from ...enums.macro_value_context import MacroValueContext
 from ..macro_bearing_url import MacroBearingURL
 from ..macro_declaration import MacroDeclaration
 from ..provenance import Provenance
-from .url_asset import MacroDeclarationsItem
+from .url_asset import Item
 
 
 class DisplayTagAsset(BranchDispatchMixin, AdCPBaseModel):
@@ -36,7 +36,7 @@ class DisplayTagAsset(BranchDispatchMixin, AdCPBaseModel):
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overriding manifest-level provenance.'), OmittedNotNull] = None
 
 
-TagURLMacroDeclarationsItem = Annotated[MacroDeclarationsItem, Field(description='The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.')]
+TagURLMacroDeclarationsItem = Annotated[Item, Field(description='The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.')]
 
 
 class TagURL(DisplayTagAsset):

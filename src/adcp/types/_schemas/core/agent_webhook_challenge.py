@@ -45,7 +45,7 @@ class ObjModeCredentialFingerprint(AdCPBaseModel):
     credential_fingerprint: Annotated[ComplyTestControllerRequestParamsIdentifierValueDigestsItem | None, Field(description='SHA-256 hex fingerprint of the exact legacy credential string supplied in notification_configs[].authentication.credentials. Required when mode is Bearer or HMAC-SHA256; absent for rfc9421.'), OmittedNotNull] = None
 
 
-class EventTypesItem(StrEnum):
+class Item(StrEnum):
     CAPABILITIES_CHANGED = _VALUES_CAPABILITIES_CHANGED[0]
     capabilities_changed = MemberAlias('CAPABILITIES_CHANGED')
 
@@ -71,7 +71,7 @@ class AgentWebhookChallenge(AdCPBaseModel):
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description='Buyer-supplied subscriber identifier from the caller-scoped notification_configs[] entry being challenged.')]
     seller_agent_url: Annotated[HostedUrl, Field(description='Exact seller agent URL whose RFC 9421 webhook profile key signs this challenge and that will send subsequent webhooks.')]
     delivery_auth: Annotated[ObjModeCredentialFingerprint, Field(description='Authentication/signing mode the seller will use for subsequent webhooks delivered to this notification config.')]
-    event_types: Annotated[list[EventTypesItem], Field(description='Normalized agent-level notification types requested by the subscriber at the time of the challenge. Part of the endpoint proof scope; changing event_types[] requires a fresh challenge before the new set can become active. Currently only `capabilities.changed` is valid.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    event_types: Annotated[list[Item], Field(description='Normalized agent-level notification types requested by the subscriber at the time of the challenge. Part of the endpoint proof scope; changing event_types[] requires a fresh challenge before the new set can become active. Currently only `capabilities.changed` is valid.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
 DeliveryAuth = ObjModeCredentialFingerprint

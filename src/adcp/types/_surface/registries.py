@@ -22,24 +22,24 @@ from .._schemas.registries.v1_canonical_mapping import V2 as V1V2CanonicalFormat
 from .._schemas.registries.v1_canonical_mapping import (
     Dimensions as V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions,
 )
+from .._schemas.registries.v1_canonical_mapping import FormatIdGlob as FormatIdGlob
 from .._schemas.registries.v1_canonical_mapping import MappingsItem as V1V2CanonicalFormatMappingRegistryMappingsItem
 from .._schemas.registries.v1_canonical_mapping import (
     ParameterMappingsItem as V1V2CanonicalFormatMappingRegistryMappingsItemV2ParameterMappingsItem,
 )
 from .._schemas.registries.v1_canonical_mapping import (
-    Structural as V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural,
+    StructuralStructural as V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural,
 )
 from .._schemas.registries.v1_canonical_mapping import (
     Transform as V1V2CanonicalFormatMappingRegistryMappingsItemV2ParameterMappingsItemTransform,
 )
-from .._schemas.registries.v1_canonical_mapping import V1PatternFormatIdGlob as V1PatternFormatIdGlob
 from .._schemas.registries.v1_canonical_mapping import V1PatternStructural as V1PatternStructural
 from .._schemas.registries.v1_canonical_mapping import (
     V1V2CanonicalFormatMappingRegistry as V1V2CanonicalFormatMappingRegistry,
 )
 
 __all__ = [
-    'V1PatternFormatIdGlob',
+    'FormatIdGlob',
     'V1PatternStructural',
     'V1V2CanonicalFormatMappingRegistry',
     'V1V2CanonicalFormatMappingRegistryMappingsItem',

@@ -11,7 +11,7 @@ from adcp.types.constraints import IntMin1
 
 from ...core.daast_tracker_constraints import DaastVersions
 from ...enums.daast_version import DAASTVersion
-from ._base import CanonicalFormatBase, SlotsItem
+from ._base import CanonicalFormatBase, Item
 
 
 class CanonicalFormatDAASTAudio(CanonicalFormatBase):
@@ -25,7 +25,7 @@ class CanonicalFormatDAASTAudio(CanonicalFormatBase):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('daast_version', 'daast_versions'),)),
     )
-    slots: Annotated[list[SlotsItem] | None, Field(description="Default slots for audio_daast canonical. Buyer ships a DAAST tag (URL or inline XML, 1.0 or 1.1) plus an optional clickthrough URL. Tracking events are inherent to DAAST and don't require explicit slots.", json_schema_extra={'default': [{'asset_group_id': 'daast_tag', 'asset_type': 'daast', 'required': True}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(list[SlotsItem]).validate_python([{'asset_group_id': 'daast_tag', 'asset_type': 'daast', 'required': True}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]))
+    slots: Annotated[list[Item] | None, Field(description="Default slots for audio_daast canonical. Buyer ships a DAAST tag (URL or inline XML, 1.0 or 1.1) plus an optional clickthrough URL. Tracking events are inherent to DAAST and don't require explicit slots.", json_schema_extra={'default': [{'asset_group_id': 'daast_tag', 'asset_type': 'daast', 'required': True}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(list[Item]).validate_python([{'asset_group_id': 'daast_tag', 'asset_type': 'daast', 'required': True}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]))
     daast_version: Annotated[DAASTVersion | None, Field(deprecated=True, description='Deprecated one-element alias for `daast_versions`. Producers use either the singular legacy alias or the plural 3.2 field, never both.'), OmittedNotNull] = None
     daast_versions: Annotated[DaastVersions | None, Field(description="Accepted DAAST versions for this format option. A tracker execution selector's daast_versions must be a nonempty subset of this set."), OmittedNotNull] = None
     duration_ms_range: Annotated[list[NonNegativeInt] | None, Field(description='[min, max] duration in milliseconds. **Precedence**: `duration_ms_exact` takes precedence when both ship. SDKs SHOULD lint a warning when both fields ship.', max_length=2, min_length=2), OmittedNotNull] = None

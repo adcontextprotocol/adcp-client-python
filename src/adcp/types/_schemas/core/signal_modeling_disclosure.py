@@ -27,7 +27,7 @@ class Audience(StrEnum):
     public = MemberAlias('PUBLIC')
 
 
-class JurisdictionsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -60,11 +60,11 @@ class SignalModelingDisclosure(AdCPBaseModel):
         Approximation(document='core/signal-modeling-disclosure.json', pointer='#/properties/jurisdictions/items/properties/disclosure_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
     required: Annotated[StrictBool, Field(description="The provider's claim that a modeling or AI-use disclosure is required for this signal in at least one applicable jurisdiction. This is a declared compliance signal, not a protocol-level legal determination.")]
-    jurisdictions: Annotated[list[JurisdictionsItem] | None, Field(description='Jurisdictions where a modeling or AI-use disclosure applies.', min_length=1), OmittedNotNull] = None
+    jurisdictions: Annotated[list[Item] | None, Field(description='Jurisdictions where a modeling or AI-use disclosure applies.', min_length=1), OmittedNotNull] = None
     notes: Annotated[StrMaxLen2000 | None, Field(description='Optional provider notes on how the disclosure should be interpreted. Informational only; buyers should not branch programmatically on this text.'), OmittedNotNull] = None
 
 
-Jurisdiction = JurisdictionsItem
+Jurisdiction = Item
 
 
 __all__ = ["SignalModelingDisclosure"]

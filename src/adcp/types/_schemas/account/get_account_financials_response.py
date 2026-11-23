@@ -104,7 +104,7 @@ class Status(StrEnum):
     void = MemberAlias('VOID')
 
 
-class InvoicesItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/get-account-financials-response.json', pointer='#/oneOf/0/properties/invoices/items')
     invoice_id: Annotated[str, Field(description='Seller-assigned invoice identifier')]
     period: Annotated[DateRange | None, Field(description='Billing period covered by this invoice'), OmittedNotNull] = None
@@ -134,7 +134,7 @@ class GetAccountFinancialsSuccess(GetAccountFinancialsResponse):
     balance: Annotated[Balance | None, Field(description='Prepay balance. Present for prepay accounts.'), OmittedNotNull] = None
     payment_status: Annotated[PaymentStatus | None, Field(description='Overall payment status. current: all obligations met. past_due: one or more invoices overdue. suspended: account suspended due to payment issues.'), OmittedNotNull] = None
     payment_terms: Annotated[PaymentTerms | None, Field(description='Payment terms in effect for this account'), OmittedNotNull] = None
-    invoices: Annotated[list[InvoicesItem] | None, Field(description='Recent invoices. Sellers may limit the number returned.'), OmittedNotNull] = None
+    invoices: Annotated[list[Item] | None, Field(description='Recent invoices. Sellers may limit the number returned.'), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 

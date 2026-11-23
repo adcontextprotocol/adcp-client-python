@@ -14,7 +14,7 @@ from ...enums.macro_value_context import MacroValueContext
 from ..macro_bearing_url import MacroBearingURL
 from ..macro_declaration import MacroDeclaration
 from ..provenance import Provenance
-from .url_asset import MacroDeclarationsItem
+from .url_asset import Item
 
 
 class DAASTAsset(BranchDispatchMixin, AdCPBaseModel):
@@ -52,7 +52,7 @@ class DAASTAssetUrl(DAASTAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/daast-asset.json', pointer='#/oneOf/0')
     delivery_type: Annotated[Literal['url'], Field(description='Discriminator indicating DAAST is delivered via URL endpoint'), PinnedDefault]
     url: Annotated[MacroBearingURL, Field(description='URL endpoint returning DAAST XML. Macro delimiters remain byte-preserved and are processed only under attached occurrence declarations.')]
-    macro_declarations: Annotated[list[MacroDeclarationsItem] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1), OmittedNotNull] = None
+    macro_declarations: Annotated[list[Item] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1), OmittedNotNull] = None
 
 
 class Location(AdCPBaseModel):

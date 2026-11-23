@@ -35,7 +35,7 @@ class GetContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, Prot
     )
 
 
-class GetContentStandardsResponseSuccess(GetContentStandardsResponse, ContentStandards):
+class Success(GetContentStandardsResponse, ContentStandards):
     """
     Success response - returns the content standards configuration
     """
@@ -59,11 +59,11 @@ class GetContentStandardsResponseErrors(GetContentStandardsResponse, FailedRespo
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-GetContentStandardsResponse._branch_models = (GetContentStandardsResponseSuccess, GetContentStandardsResponseErrors,)
+GetContentStandardsResponse._branch_models = (Success, GetContentStandardsResponseErrors,)
 GetContentStandardsResponse.model_rebuild(force=True)
 
 
-GetContentStandardsResponse1 = GetContentStandardsResponseSuccess
+GetContentStandardsResponse1 = Success
 
 
 GetContentStandardsResponse2 = GetContentStandardsResponseErrors

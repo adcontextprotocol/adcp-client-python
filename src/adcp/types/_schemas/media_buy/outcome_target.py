@@ -27,7 +27,7 @@ class Goal(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class GoalMetric(Goal):
+class Metric(Goal):
     """
     Plan against a seller-tracked delivery metric. The response forecast carries this metric as a key in points' metrics.
     """
@@ -55,7 +55,7 @@ class GoalEvent(Goal):
     custom_event_name: Annotated[StrMinLen1 | None, Field(description="Required when event_type is 'custom'. Platform-specific name for the custom event."), OmittedNotNull] = None
 
 
-Goal._branch_models = (GoalMetric, GoalEvent,)
+Goal._branch_models = (Metric, GoalEvent,)
 Goal.model_rebuild(force=True)
 
 

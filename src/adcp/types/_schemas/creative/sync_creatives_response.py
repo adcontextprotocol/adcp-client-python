@@ -48,7 +48,7 @@ class SyncCreativesResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEn
 AssignmentErrorsValue = Annotated[str, Field(description='Error message for this package assignment')]
 
 
-class CreativesItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -96,7 +96,7 @@ class SyncCreativesSuccess(SyncCreativesResponse):
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/assignment_errors', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, attribution='docs/plan/rebuild-plan.md §5 objects/additionalProperties'),
     )
     dry_run: Annotated[StrictBool | None, Field(description='Whether this was a dry run (no actual changes made)'), OmittedNotNull] = None
-    creatives: Annotated[list[CreativesItem], Field(description="Results for each creative processed. Items with action='failed' indicate per-item validation/processing failures, not operation-level failures.")]
+    creatives: Annotated[list[Item], Field(description="Results for each creative processed. Items with action='failed' indicate per-item validation/processing failures, not operation-level failures.")]
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.'), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
@@ -143,7 +143,7 @@ SyncCreativesResponse._branch_models = (SyncCreativesSuccess, SyncCreativesError
 SyncCreativesResponse.model_rebuild(force=True)
 
 
-Creative = CreativesItem
+Creative = Item
 
 
 SyncCreativesResponse1 = SyncCreativesSuccess

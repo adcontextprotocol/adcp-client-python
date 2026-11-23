@@ -11,7 +11,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import EmailAddress, HostedUrl
 
 
-class ConsentScopeItem(StrEnum):
+class Item(StrEnum):
     NAME = 'name'
     EMAIL = 'email'
     email = MemberAlias('EMAIL')
@@ -83,13 +83,13 @@ class SIIdentity(AdCPBaseModel):
     )
     consent_granted: Annotated[StrictBool, Field(description='Whether user consented to share identity')]
     consent_timestamp: Annotated[WireDatetime | None, Field(description='When consent was granted (ISO 8601)'), OmittedNotNull] = None
-    consent_scope: Annotated[list[ConsentScopeItem] | None, Field(description='What data was consented to share'), OmittedNotNull] = None
+    consent_scope: Annotated[list[Item] | None, Field(description='What data was consented to share'), OmittedNotNull] = None
     privacy_policy_acknowledged: Annotated[PrivacyPolicyAcknowledged | None, Field(description='Brand privacy policy acknowledgment'), OmittedNotNull] = None
     user: Annotated[User | None, Field(description='User data (only present if consent_granted is true)'), OmittedNotNull] = None
     anonymous_session_id: Annotated[str | None, Field(description='Session ID for anonymous users (when consent_granted is false)'), OmittedNotNull] = None
 
 
-ConsentScopeEnum = ConsentScopeItem
+ConsentScopeEnum = Item
 
 
 SiIdentity = SIIdentity

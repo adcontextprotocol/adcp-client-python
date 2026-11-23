@@ -19,145 +19,93 @@ every name here.
 from __future__ import annotations
 
 from .._schemas.adagents import AdCPAgentsAuthorization as AdCPAgentsAuthorization
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationAuthoritativeLocation as AdCPAgentsAuthorizationAuthoritativeLocation,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistry as AdCPAgentsAuthorizationCommunityFormatRegistry,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgents as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgents,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlineProperties as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlineProperties,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyIds as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyIds,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTags as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTags,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherProperties as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherProperties,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalTags as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalTags,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryCollections as AdCPAgentsAuthorizationCommunityFormatRegistryCollections,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryFormats as AdCPAgentsAuthorizationCommunityFormatRegistryFormats,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryPlacements as AdCPAgentsAuthorizationCommunityFormatRegistryPlacements,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistryProperties as AdCPAgentsAuthorizationCommunityFormatRegistryProperties,
-)
-from .._schemas.adagents import (
-    AdCPAgentsAuthorizationCommunityFormatRegistrySignals as AdCPAgentsAuthorizationCommunityFormatRegistrySignals,
-)
+from .._schemas.adagents import AgentPlacement as AgentPlacement
+from .._schemas.adagents import AudioDaast as AudioDaast
+from .._schemas.adagents import AudioHosted as AudioHosted
+from .._schemas.adagents import AudioVast as AudioVast
+from .._schemas.adagents import AuthoritativeLocation as AuthoritativeLocation
+from .._schemas.adagents import AuthorizedAgents as AuthorizedAgents
 from .._schemas.adagents import (
     AuthorizedAgentsItem as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem,
 )
+from .._schemas.adagents import Collections as Collections
+from .._schemas.adagents import CommunityFormatRegistry as CommunityFormatRegistry
 from .._schemas.adagents import Contact as AdCPAgentsAuthorizationCommunityFormatRegistryContact
+from .._schemas.adagents import CoordinatedPlacements as CoordinatedPlacements
+from .._schemas.adagents import Custom as Custom
 from .._schemas.adagents import DelegationType as DelegationType
+from .._schemas.adagents import DisplayTag as DisplayTag
+from .._schemas.adagents import Formats as Formats
 from .._schemas.adagents import FormatsItem as AdCPAgentsAuthorizationCommunityFormatRegistryFormatsItem
-from .._schemas.adagents import FormatsItemAgentPlacement as FormatsItemAgentPlacement
-from .._schemas.adagents import FormatsItemAudioDaast as FormatsItemAudioDaast
-from .._schemas.adagents import FormatsItemAudioHosted as FormatsItemAudioHosted
-from .._schemas.adagents import FormatsItemAudioVast as FormatsItemAudioVast
-from .._schemas.adagents import FormatsItemCoordinatedPlacements as FormatsItemCoordinatedPlacements
-from .._schemas.adagents import FormatsItemCustom as FormatsItemCustom
-from .._schemas.adagents import FormatsItemDisplayTag as FormatsItemDisplayTag
-from .._schemas.adagents import FormatsItemHtml5 as FormatsItemHtml5
-from .._schemas.adagents import FormatsItemImage as FormatsItemImage
-from .._schemas.adagents import FormatsItemImageCarousel as FormatsItemImageCarousel
-from .._schemas.adagents import FormatsItemNativeInFeed as FormatsItemNativeInFeed
-from .._schemas.adagents import FormatsItemResponsiveCreative as FormatsItemResponsiveCreative
-from .._schemas.adagents import FormatsItemSellerRenderedStatefulDisplay as FormatsItemSellerRenderedStatefulDisplay
-from .._schemas.adagents import FormatsItemSponsoredPlacement as FormatsItemSponsoredPlacement
-from .._schemas.adagents import FormatsItemVideoHosted as FormatsItemVideoHosted
-from .._schemas.adagents import FormatsItemVideoVast as FormatsItemVideoVast
+from .._schemas.adagents import Html5 as Html5
+from .._schemas.adagents import Image as Image
+from .._schemas.adagents import ImageCarousel as ImageCarousel
+from .._schemas.adagents import InlineProperties as InlineProperties
+from .._schemas.adagents import NativeInFeed as NativeInFeed
+from .._schemas.adagents import Placements as Placements
 from .._schemas.adagents import PlacementTagsValue as AdCPAgentsAuthorizationCommunityFormatRegistryPlacementTagsValue
+from .._schemas.adagents import Properties as Properties
 from .._schemas.adagents import (
     PropertyFeaturesItem as AdCPAgentsAuthorizationCommunityFormatRegistryPropertyFeaturesItem,
 )
+from .._schemas.adagents import PropertyIds as PropertyIds
+from .._schemas.adagents import PropertyTags as PropertyTags
+from .._schemas.adagents import PublisherProperties as PublisherProperties
 from .._schemas.adagents import (
     Reason as AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItemReason,
 )
+from .._schemas.adagents import ResponsiveCreative as ResponsiveCreative
 from .._schemas.adagents import (
     RevokedPublisherDomainsItem as AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItem,
 )
+from .._schemas.adagents import SellerRenderedStatefulDisplay as SellerRenderedStatefulDisplay
+from .._schemas.adagents import SignalIds as SignalIds
+from .._schemas.adagents import Signals as Signals
+from .._schemas.adagents import SignalTags as SignalTags
 from .._schemas.adagents import SignalTagsValue as SignalTagsValue
+from .._schemas.adagents import SponsoredPlacement as SponsoredPlacement
+from .._schemas.adagents import VideoHosted as VideoHosted
+from .._schemas.adagents import VideoVast as VideoVast
 
 __all__ = [
     'AdCPAgentsAuthorization',
-    'AdCPAgentsAuthorizationAuthoritativeLocation',
-    'AdCPAgentsAuthorizationCommunityFormatRegistry',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgents',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemInlineProperties',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyIds',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPropertyTags',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemPublisherProperties',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags',
     'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalTags',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryCollections',
     'AdCPAgentsAuthorizationCommunityFormatRegistryContact',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryFormats',
     'AdCPAgentsAuthorizationCommunityFormatRegistryFormatsItem',
     'AdCPAgentsAuthorizationCommunityFormatRegistryPlacementTagsValue',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryPlacements',
-    'AdCPAgentsAuthorizationCommunityFormatRegistryProperties',
     'AdCPAgentsAuthorizationCommunityFormatRegistryPropertyFeaturesItem',
     'AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItem',
     'AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItemReason',
-    'AdCPAgentsAuthorizationCommunityFormatRegistrySignals',
+    'AgentPlacement',
+    'AudioDaast',
+    'AudioHosted',
+    'AudioVast',
+    'AuthoritativeLocation',
+    'AuthorizedAgents',
+    'Collections',
+    'CommunityFormatRegistry',
+    'CoordinatedPlacements',
+    'Custom',
     'DelegationType',
-    'FormatsItemAgentPlacement',
-    'FormatsItemAudioDaast',
-    'FormatsItemAudioHosted',
-    'FormatsItemAudioVast',
-    'FormatsItemCoordinatedPlacements',
-    'FormatsItemCustom',
-    'FormatsItemDisplayTag',
-    'FormatsItemHtml5',
-    'FormatsItemImage',
-    'FormatsItemImageCarousel',
-    'FormatsItemNativeInFeed',
-    'FormatsItemResponsiveCreative',
-    'FormatsItemSellerRenderedStatefulDisplay',
-    'FormatsItemSponsoredPlacement',
-    'FormatsItemVideoHosted',
-    'FormatsItemVideoVast',
+    'DisplayTag',
+    'Formats',
+    'Html5',
+    'Image',
+    'ImageCarousel',
+    'InlineProperties',
+    'NativeInFeed',
+    'Placements',
+    'Properties',
+    'PropertyIds',
+    'PropertyTags',
+    'PublisherProperties',
+    'ResponsiveCreative',
+    'SellerRenderedStatefulDisplay',
+    'SignalIds',
+    'SignalTags',
     'SignalTagsValue',
+    'Signals',
+    'SponsoredPlacement',
+    'VideoHosted',
+    'VideoVast',
 ]

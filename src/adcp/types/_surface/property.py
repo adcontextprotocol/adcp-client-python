@@ -64,7 +64,7 @@ from .._schemas.property.validate_property_delivery_response import Summary as V
 from .._schemas.property.validate_property_delivery_response import (
     ValidatePropertyDeliveryResponse as ValidatePropertyDeliveryResponse,
 )
-from .._schemas.property.validation_result import FeaturesItem as ValidationResultFeaturesItem
+from .._schemas.property.validation_result import Item as ValidationResultFeaturesItem
 from .._schemas.property.validation_result import Requirement as ValidationResultFeaturesItemRequirement
 from .._schemas.property.validation_result import Status as ValidationResultStatus
 from .._schemas.property.validation_result import ValidationResult as ValidationResult
