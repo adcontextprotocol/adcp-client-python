@@ -235,3 +235,73 @@ The `PublisherProperties` row is the one to notice: the emitted class at that po
 class the overlay-twin screen produced, so the screen's own name is now standing on an
 upstream-owed word. That is not a defect in either change — it is exactly what step 3 exists
 to settle, and the answer is that the emitted class takes its document's next-nearest word.
+
+## 8. THE EXTRACTION PATCH CANNOT BE WRITTEN -- both mechanisms refuse it, each by design
+
+Re-verified after the brief. `media-buy/product-refinement.json` IS in `bundle.portable()`
+(1,054 documents), which is what decides the first refusal.
+
+* **`extractions` refuses it.** `patch.load`: `if document in held: raise ValueError(f"{document}:
+  the published bundle already holds it")`, and its docstring gives the reason -- *"a patch
+  REPLACING a published document is a different operation from this one and the record check
+  could not tell the two apart"*. Extractions ADD a document and repoint shape-matching sites
+  to it; `patches/8525` supplies its five under `documents/`. Ours is already published.
+* **`additions` refuses it too.** A `$ref` is not an annotation, so an entry carrying one is an
+  ASSERTING entry, and `_direction`'s first line is *"THE ADMISSIBILITY OF AN ASSERTING ENTRY:
+  it may only NARROW, proved by value"* -- the proof being an instance the published node
+  admits and the patched node refuses. The whole point here is that the two statements are
+  EQUIVALENT: identical once annotations are dropped. An equivalence narrows nothing, so no
+  `narrows` witness exists and none can be written.
+
+**SO THE MISSING KIND IS PRECISELY CHARACTERISED, and it is a third one rather than a flag on
+either.** A `reference` entry: at a PUBLISHED pointer, replace the statement with a `$ref` to
+another PUBLISHED document. Its proof obligation is the mirror of an addition's -- an addition
+proves NARROWING by a witness value, a reference proves EQUIVALENCE, and the proof is exactly
+the structural equality modulo annotations that both this lane and the other measured
+independently. Nothing in `patches/` can express that today, which is why the four classes
+stay.
+
+## 9. `Tone` IS DELIBERATE, and the extra-keys premise is backwards
+
+**Asked: are the two documents a bundle inconsistency? Answer: no, and nothing is owed.**
+
+First the correction. The premise was that "one allows extra keys while the other does not".
+**Neither closes the object.** `brand.json#/definitions/brand/properties/tone`'s object arm
+states exactly three keys -- `type`, `properties`, `description` -- and no
+`additionalProperties`, `propertyNames` or `unevaluatedProperties`, so draft-07's default
+leaves it open. The response states `additionalProperties: true`, which is the same thing said
+out loud. They AGREE about extra keys; one is explicit.
+
+The real differences are two, and both are the record/projection split:
+
+| | `brand.json` (the record) | `get-brand-identity-response.json` (the projection) |
+|---|---|---|
+| whole `tone` | `oneOf`: a plain string OR the object | the object only |
+| `voice` | `$ref: #/definitions/localized_scalar` | `type: string` |
+
+**The sentences that decide it:**
+
+* the response document's own description -- *"Core identity (house, names, description,
+  logos) is always public. Authorized callers receive richer data (high-res assets, voice
+  synthesis, **tone guidelines**, rights availability)"*. The response is a PROJECTION of the
+  record, gated by authorization. Its tone is what a caller is handed, not what is stored.
+* `localized_scalar`'s own normative prose -- *"A legacy plain string or an ordered set of
+  one-locale string maps. **Producers MUST NOT** repeat a locale after replacing '_' with '-'
+  ... **Readers resolve** ..."*. Those are PRODUCER and READER obligations about storage. A
+  response that has already resolved a locale for its caller has no use for them.
+* the response's `voice` names the resolved wire form and gives an example -- *"Brand
+  personality described as comma-separated adjectives (e.g., 'enthusiastic, warm,
+  competitive')"*. That is one resolved string, which is precisely what a reader HAS after
+  resolving a localized scalar.
+* and `brand.json`'s string arm says why it exists -- *"Simple tone descriptors for
+  **backwards compatibility**"*. A legacy allowance on the record is not a shape a new
+  response is obliged to echo.
+
+**And the containment runs one way, which is the structural evidence.** The record's type is a
+SUPERSET of the response's: a plain-string `voice` is admitted by `localized_scalar`, and the
+response's object is admitted by the record's object arm. A projection strictly narrower than
+its record is what a projection should be, and a ONE-DIRECTIONAL relationship is what
+distinguishes this from drift -- two documents drifting apart diverge in both directions, and
+these do not.
+
+So two subjects, two classes, correct as they stand. Not patched, as asked.
