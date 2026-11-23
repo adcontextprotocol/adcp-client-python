@@ -124,9 +124,53 @@ EMIT_SUBJECTS := $(EMIT_FIRST) \
 # A cut is a red with the file named, never a skip.
 EMIT_TEST_TIMEOUT ?= 1800
 EMIT_FILE_TIMEOUT ?= 2700
-# Six, because the box this was measured on has 24 cores and the suite's own children take
-# more: `test_emit.py` and three others spawn a whole `python -m codegen` emission each.
-EMIT_JOBS ?= 6
+# **EIGHT, AND SIX WAS A REASON RATHER THAN A MEASUREMENT -- so this contradicts the reason
+# explicitly.**  The old comment read: *"Six, because the box this was measured on has 24
+# cores and the suite's own children take more: `test_emit.py` and three others spawn a
+# whole `python -m codegen` emission each."*  That is an argument about CORES and about
+# child processes, and both halves of it still stand.  What it was not is a timing of 6
+# against anything else.
+#
+# **WHY IT MOVES: AT SIX THIS HARNESS IS WORK-LIMITED, NOT POLE-LIMITED**, which is the
+# opposite of `--dist loadfile` and is invisible without the per-subject timings.  LPT over
+# the harness's own 108 `.status` files (`docs/plan/splitting-the-approximation-subject.md`):
+#
+#     107 subjects, 8,522 s of subject-seconds, longest subject 1,286 s
+#     EMIT_JOBS = 6  ->  work floor 8,522 / 6 = 1,420 s ; pole 1,286 s   <- pole BELOW floor
+#     EMIT_JOBS = 8  ->  work floor          = 1,065 s ; pole 1,286 s   <- pole BINDS
+#
+# So at six there was never anything to split -- the floor was above the pole -- and raising
+# the knob is what makes the pole the constraint.  Predicted 1,286 s against a measured
+# 1,579 s.
+#
+# **MEASURED AFTER THE CHANGE: 1,381 s against 1,579 s -- -198 s, 12.5 %.**  Same 9,471 node
+# ids, same 301 failed / 8,912 passed / 257 skipped / 1 xfailed.  The prediction was ~95 s
+# optimistic and the reason is worth keeping: **subject times are not invariant to the job
+# count.**  The approximation subject was 1,286 s at six jobs and **1,382 s at eight**, and
+# the 108 subjects summed 8,627 s against 8,946 s -- more concurrency makes every subject
+# slower, which an LPT replay over fixed weights cannot see.  The run is now exactly
+# pole-limited: wall 1,381 s against a pole of 1,382 s.
+#
+# **AND THE MEMORY BOUND IS NOT CLOSE, which is what made eight safe rather than merely
+# fast.**  Measured by sampling summed RSS across the live children every 5 s
+# (`python -m survey suite_memory --watch --pattern "bin/pytest tests_emit"`): **peak
+# 11.49 GiB over 19 processes, with 53.8 GiB still available**, and the lowest
+# `MemAvailable` seen all run was 43.1 GiB.  The 22.6 GiB estimated from 8 x the largest
+# child never happened, because the heavy subjects do not overlap -- the largest single
+# child was 2.70 GiB, essentially unchanged from six jobs.  So memory is not what bounds
+# this knob on this box; the next bound to check is CPU, at 551 % against 484 % before.
+#
+# **AND THE BOUND ON THIS KNOB IS MEMORY, NOT CORES.**  The largest emit-suite child is
+# 2.83 GiB, so six is ~17 GiB of concurrent demand and eight is ~22.6 GiB.  This box has
+# reached GLOBAL OOM -- `journalctl -k` on 2026-11-23 recorded two python workers killed at
+# 3.83 and 3.60 GiB after six qemu guests at 8-62 GB had already gone -- so the figure that
+# decides this knob is summed concurrent RSS against `MemAvailable`, measured by
+# `python -m survey suite_memory --watch`, and NOT the core count.  Twelve would be ~34 GiB,
+# which is xdist `loadgroup`'s own measured footprint and spends the reason for keeping this
+# harness at all.
+#
+# `?=` so a box with fewer cores or less memory lowers it without editing this file.
+EMIT_JOBS ?= 8
 
 # THE REPORT, which is what makes a sharded run readable as one result. It fails on a
 # subject that left no report (a kill, which is what a hang looks like once it is bounded),

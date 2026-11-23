@@ -290,6 +290,62 @@ def populations(label: str, timeout: int) -> int:
     return 0
 
 
+def watch(label: str, pattern: str, seconds: float, interval: float) -> int:
+    """Sample the CONCURRENT resident demand of every process matching ``pattern``.
+
+    **PEAK-PER-PROCESS IS NOT CONCURRENT DEMAND, and summing high-water marks overstates
+    it.**  ``VmHWM`` is a per-process maximum over that process's whole life, so adding the
+    marks of 107 sequential subjects answers a question nobody asked.  What decides whether
+    a concurrency knob is safe is how much is resident AT ONCE, which only a sampler can
+    say.
+
+    Written for `make emit-suite`, which is ``xargs -P EMIT_JOBS`` over one single-process
+    pytest per subject and therefore has no xdist worker to read ``VmHWM`` from.  It
+    records the live process count, their summed RSS, and the box's ``MemAvailable``
+    beside them -- because the figure that matters is not the suite's demand alone but the
+    headroom it leaves on a box that has reached global OOM.
+    """
+    where = OUT / label
+    where.mkdir(parents=True, exist_ok=True)
+    path = where / "concurrent-rss.tsv"
+    began = time.time()
+    peak = (0.0, 0, 0.0)
+    with path.open("w", encoding="utf-8", buffering=1) as handle:
+        handle.write("t_rel\tprocesses\tsum_rss_kb\tmem_available_kb\n")
+        while time.time() - began < seconds:
+            done = subprocess.run(
+                ["ps", "-eo", "rss,args"], capture_output=True, text=True, check=False
+            )
+            total = 0
+            count = 0
+            for line in done.stdout.splitlines()[1:]:
+                head, _, args = line.strip().partition(" ")
+                if pattern in args and "ps -eo" not in args:
+                    try:
+                        total += int(head)
+                    except ValueError:
+                        continue
+                    count += 1
+            available = 0
+            try:
+                for line in Path("/proc/meminfo").read_text().splitlines():
+                    if line.startswith("MemAvailable:"):
+                        available = int(line.split()[1])
+                        break
+            except OSError:
+                pass
+            handle.write(
+                f"{time.time() - began:.0f}\t{count}\t{total}\t{available}\n"
+            )
+            if total > peak[0]:
+                peak = (total, count, available)
+            time.sleep(interval)
+    print(f"   peak concurrent RSS {peak[0] / 1048576:.2f} GiB over {peak[1]} processes, "
+          f"MemAvailable then {peak[2] / 1048576:.2f} GiB")
+    print(f"   {path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--run", nargs="*", default=None, help="pytest paths/args")
@@ -298,6 +354,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--native", action="store_true", help="attribute C frames too")
     parser.add_argument("--top", type=int, default=30)
     parser.add_argument("--timeout", type=int, default=5400)
+    parser.add_argument("--watch", type=float, default=None, help="sample concurrent RSS for N s")
+    parser.add_argument("--pattern", default="-m pytest tests_emit", help="argv substring to sum")
+    parser.add_argument("--interval", type=float, default=5.0)
     parser.add_argument(
         "--populations",
         action="store_true",
@@ -306,6 +365,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.populations:
         return populations(args.label, args.timeout)
+    if args.watch is not None:
+        return watch(args.label, args.pattern, args.watch, args.interval)
     if args.reduce:
         return reduce(args.reduce, args.top)
     if args.run is None:
