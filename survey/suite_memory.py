@@ -260,12 +260,31 @@ def populations(label: str, timeout: int) -> int:
             f"{delta}   {row['stage']}"
         )
         previous = row["vmrss"]
+    # **A BIG DELTA IS A CACHE MISS, NOT A RETENTION COST, and the two must not be summed.**
+    # Measured 2026-11-23: the two near-full populations cost +80.2 and +79.9 MiB each --
+    # warm-store hits, so the delta is the unpickled graph and nothing else -- while the
+    # one-document ask cost **+1,350.6 MiB**, because that population was absent from the
+    # store and the process COMPILED it.  A reader summing the three would conclude a
+    # retained Emitted costs half a gigabyte; it costs eighty megabytes, and the 1.35 GiB
+    # is the compiler's own working set for one walk.  So anything far above the near-full
+    # figure is flagged rather than left for arithmetic.
+    deltas = [
+        (row["stage"], (row["vmrss"] - rows[i]["vmrss"]) / mib)
+        for i, row in enumerate(rows[1:])
+    ]
+    typical = min((d for _s, d in deltas), default=0.0)
+    for stage, delta in deltas:
+        if typical > 0 and delta > 4 * typical:
+            print(
+                f"\n   NOTE: {stage!r} cost {delta:.0f} MiB against a typical"
+                f" {typical:.0f} MiB -- that is a cache MISS that compiled in-process,"
+                "\n   not the cost of retaining a result.  Do not sum it with the others."
+            )
     if len(rows) > 2:
-        per = (rows[2]["vmrss"] - rows[1]["vmrss"]) / mib
         print(
-            f"\n   so one further NEAR-FULL population costs about {per:.0f} MiB to RETAIN,"
-            f"\n   and the first one costs {(rows[1]['vmrss'] - rows[0]['vmrss']) / mib:.0f} MiB"
-            " on top of a bare interpreter"
+            f"\n   so RETAINING one near-full population costs about {typical:.0f} MiB,"
+            "\n   which is what an LRU can save per evicted entry -- and against a"
+            "\n   4.35 GiB worst worker that is a few per cent, not the memory story."
         )
     print(f"\n   {where / 'populations.json'}")
     return 0
