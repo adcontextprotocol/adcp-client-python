@@ -1,15 +1,24 @@
-# The enum widening: DOES NOT REPRODUCE where it can be graded, and the rest waits on a tool
+# The enum widening: DOES NOT REPRODUCE, over 1,984 gradable nodes and three populations
 
-**Two verdicts over two populations, because collapsing them into one would be a figure
+> **RE-TITLED 2026-11-24.** This read "…where it can be graded, and the rest waits on a
+> tool", which §"Closing `control-refused`" now refutes twice: the waiting bucket is 1,328
+> rows closed and 3,968 named, and **the tool this document named does not exist.** A note
+> that refutes a heading has to move the heading.
+
+**Three verdicts over three populations, because collapsing them into one would be a figure
 nobody can act on.** The re-measure was owed before any repair, under `CLAUDE.md`
 §"A BEAD'S TITLE IS WHAT GETS READ" — and it was owed more than usual here, because the
 figures being re-measured had no artifact at all.
 
 | the stale claim | the verdict | over |
 |---|---|---|
-| **15 enum cases** the lowering widens | **DOES NOT REPRODUCE** | 446 `enum` nodes graded, 0 widened |
-| **8 wire wrappers** (`WireAnyUrl`, `WireDatetime`) | **DOES NOT REPRODUCE** | 127 `format` nodes graded, 0 widened |
-| the same question beyond the graded slice | **INSTRUMENT-CANNOT-ANSWER** | 34,163 nodes, and the tool that would close most of them already exists |
+| **15 enum cases** the lowering widens | **DOES NOT REPRODUCE** | 1,025 `enum` nodes graded, 0 widened |
+| **8 wire wrappers** (`WireAnyUrl`, `WireDatetime`) | **DOES NOT REPRODUCE** | 610 `format` nodes graded, 0 widened |
+| the `control-refused` bucket, 5,296 | **1,328 CLOSED**, 3,968 named | the three remainders below, each a different reason |
+| the branch population, 8,033 | **INSTRUMENT-CANNOT-ANSWER**, still | 4,597 of them have an instance a later change could use |
+
+The figures in §"The measurement" below are the FIRST pass (656 gradable) and are kept as
+written, because the transitions table is read against them.
 
 ## The figures had no artifact, which is the first finding
 
@@ -66,10 +75,9 @@ Every refusal is ATTRIBUTABLE, which is what makes the 656 mean anything — see
 | `no-control-derivable` | 72 | no candidate value the node admits could be derived |
 
 **`control-refused-cannot-answer` is where a widening would most plausibly still hide**, and
-it waits on a tool rather than on a measurement: closing it needs a FULL valid instance of
-the class, which `codegen/harness.py` already generates (`one_instance`, `_Draws`) for the
-whole-bundle grade. That is the INSTRUMENT-CANNOT-ANSWER row in the table at the top, and
-per `CLAUDE.md` it is *"a different defect with a different owner."*
+it waits on a tool rather than on a measurement. **That extension is now done — see §"Closing
+`control-refused`" below, which also corrects what this section originally said the tool
+was.**
 
 ## Two errors this instrument made before it was right, recorded because both were silent
 
@@ -108,3 +116,93 @@ graded, never dropped.
 **Both errors produced confident, plausible, wrong numbers that no gate would have caught**,
 which is the argument for the instrument carrying its own controls rather than for reading
 its output more carefully.
+
+## Closing `control-refused`: 1,328 of 5,296 CLOSED, 3,968 relabelled with a reason each
+
+**And the tool this document named does not exist.** The previous section said closing the
+bucket needed *"a FULL valid instance of the class, which `codegen/harness.py` already
+generates (`one_instance`, `_Draws`)"*. `_Draws` is real; **`one_instance` is not** —
+`hasattr(harness, "one_instance")` is `False`. It was deleted and survives only in three
+docstring references (`harness.py:3692`, `:7951`, `:7956`), which is where that claim was
+read from. A name quoted off a stale docstring is the same failure mode as a figure quoted
+with no artifact.
+
+And `_Draws` is the wrong instrument here regardless, on its own header's numbers: drawing
+with `hypothesis_jsonschema` cost **1,606 s of wall clock over 52 pairs**, with single draws
+cut off at 600 s and 900 s on multi-megabyte conjunctions. A census over 5,296 nodes cannot
+pay that — and does not need to, because a substitution test needs ONE accepted instance,
+not a distribution over them.
+
+**So the instance comes from two routes, neither of them a generator:**
+
+| route | what it is | used |
+|---|---|---|
+| `stated-examples` | `harness.stated_instances` — the document's own `examples`, screened by its own validator. The bundle's own keyword for "here is a valid instance" | 40 |
+| `required-closure` | the node's `required` closure filled recursively, each leaf from its own keywords. Deterministic and bounded (depth 6) | 1,288 |
+
+`codegen/harness.py` is **unmodified**: `stated_instances` was already a public module-level
+function, so nothing the whole-bundle grade draws has changed.
+
+### The transitions, which are the point and not the totals
+
+```
+verdict                                         before    after
+branch-not-gradable-in-isolation                  8033     8033     <- third population, untouched
+control-refused-cannot-answer                     5296        0     <- split, not renamed
+  control-refused-no-instance-derivable              0     1872
+  control-refused-substitution-impossible            0     1345
+  control-refused-instance-also-refused              0      751
+refused-by-both                                    656     1984     <- +1328 GRADABLE
+no-payload-derivable                             19773    19773
+no-class-above / owes-none / two-classes / no-control   unchanged
+closed-by-strict                                     0        0
+accepted-set-moved                                   0        0
+```
+
+**1,328 closed + 3,968 still unanswerable = 5,296 exactly**, so every row of the old bucket
+is accounted for and none was lost in the relabelling. The three remainders, each a
+different reason and not a renaming of the old one:
+
+* **`no-instance-derivable`, 1,872** — neither route produced an instance the anchor node
+  admits. The required closure cannot satisfy the node's other keywords.
+* **`substitution-impossible`, 1,345** — an instance exists, but the pointer suffix cannot
+  be walked into it (the path runs through a container the instance does not have).
+* **`instance-also-refused`, 751** — an instance the DOCUMENT admits that the CLASS refuses.
+  **This is a finding in its own right and not a limit of this census**: the class is
+  narrower than its document at the anchor, which is the `admits` / `model_refused_admitted`
+  subject and a different row's.
+
+### The headline did not move, over three times the coverage
+
+```
+refused-by-both     1984    enum 1025   const 349   format 610    (was 656)
+closed-by-strict       0
+accepted-set-moved     0    <- the only defect kind
+```
+
+All 1,984 accept their control; all 1,984 have the witness refused by `model_validate` AND
+`strict_validate`. **So with the gradable population tripled, there is still no widening of
+either kind — the DOES NOT REPRODUCE verdict on the 15 and the 8 is stronger, not weaker.**
+`codegen/lower/` is untouched and `./check` is trunk's: 1059 / 0 / 1059, 822 facts in 242
+documents.
+
+### The third population, reported as one and not folded in
+
+The 8,033 `branch-not-gradable-in-isolation` rows are **unchanged and ungraded**. An instance
+does plausibly make some answerable, since the instance decides which branch applies — but
+that is a different question from supplying required siblings, and folding the two would
+report one population's progress as another's. So the instance is derived and RECORDED on
+those rows without any verdict being read from it:
+
+**4,597 of the 8,033 have an instance a later change could use.** That is the size of the
+next step, measured rather than guessed, and it stays a separate row.
+
+### A third silent error, found the same way as the first two
+
+Merging the root's `definitions` into a node for validation was written as
+`{"definitions": root, **node}` — so a node carrying its OWN `definitions` replaced the whole
+mapping with its one entry. `reporting/dataset-share-destination.json`'s inner node holds
+`ReportingCloud` while its `$ref`s still name `#/definitions/Shared2` from the root, and
+every other reference became `PointerToNowhere`. It raised rather than returning a wrong
+number, which is the only reason it was cheap. The merge is now per key, with the node's own
+entries winning and the root's surviving alongside them.
