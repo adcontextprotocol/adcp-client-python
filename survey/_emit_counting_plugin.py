@@ -12,6 +12,13 @@ TREE on disk) and ``codegen/store.py`` (§1's bundle-wide census on disk) -- and
 read of the call sites cannot say which of them answered.  So the calls are counted as
 they happen.
 
+**IT WRAPS FOUR LAYERS AND THE FOURTH WAS MISSING, which made a whole cache unmeasured.**
+The first run wrapped ``codegen.emit.emit``, ``compiled.compiled`` and
+``codegen.store.held`` -- and ``tests_emit/fresh.py``, the third cache the question names,
+was never on the list.  So the census was silent about it and silence reads as "it answered
+nothing".  ``fresh._build`` is the honest probe: one call is one full tree compile in a
+child process, and a run that never calls it found the tree on disk.
+
 **IT WRAPS AND IT DOES NOT PATCH.**  Three functions get a counting shim installed on
 their own module at session start and removed at session end; no file under ``codegen/``
 or ``tests_emit/`` is edited, so the measured run is the run the suite performs.  The shim
@@ -51,7 +58,23 @@ _WRAP = (
     ("codegen.emit", "emit"),
     ("compiled", "compiled"),
     ("codegen.store", "held"),
+    ("fresh", "_build"),
 )
+
+#: **DEPTH IS NOT A MISS COUNT, and reading it as one cost a wrong figure.**  ``depth`` is
+#: how many WRAPPED frames were already on the stack, so the three nestings mean three
+#: different things and only the second is a cache miss:
+#:
+#: ===========================  =========================================================
+#: ``emit`` at depth 0          a call site that went round ``compiled()`` entirely
+#: ``emit`` at depth 1          ``compiled()`` MISSED and compiled
+#: ``emit`` at depth 2          a ``store.held`` round INSIDE an outer emit -- §1's
+#:                              domain-collision repetition, not a miss at all
+#: ===========================  =========================================================
+#:
+#: Measured over one run: 100 / 4 / 35.  Counting every ``depth >= 1`` emit as a miss gave
+#: 39 misses of 293 asks and an 86.7 % hit rate; the true figure is 4 of 293 and **98.6 %**.
+#: ``tests_emit/compiled.py`` works far better than the wrong reading said.
 
 
 class _Counter:
@@ -140,6 +163,14 @@ def pytest_sessionstart(session: pytest.Session) -> None:
         original = getattr(module, attribute)
         _RESTORE.append((module, attribute, original))
         setattr(module, attribute, _shim(f"{module_name}.{attribute}", original))
+        # **A POSITIVE RECORD OF WHAT WAS WRAPPED, because silence is not zero.**  A layer
+        # absent from :data:`_WRAP` produces no lines, and a reducer reading no lines as
+        # "that cache answered nothing" states the opposite of the truth -- which happened:
+        # ``fresh`` was not on the list and the reduction reported "0 tree builds, the tree
+        # was found on disk" off a capture that could not have seen a build either way.
+        # So every wrap writes a row, and a reducer can tell an uninstrumented layer from
+        # an instrumented one that was never called.
+        _COUNTER.write(call="(wrapped)", nodeid=f"{module_name}.{attribute}", depth=-2)
 
 
 def pytest_runtest_setup(item: pytest.Item) -> None:
