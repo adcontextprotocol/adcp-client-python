@@ -291,9 +291,62 @@ def _asked_for(held: Path, key: str) -> None:
         pass
 
 
-@functools.cache
+#: **HOW MANY COMPILES A PROCESS HOLDS AT ONCE, and it is three because a REPLAY said so.**
+#:
+#: This was ``functools.cache`` -- unbounded, nothing evicting -- so a worker retained one
+#: :class:`emit.Emitted` per distinct ``(bundle, population)`` it ever asked for, for the
+#: life of the process.  Measured over one full run (``survey/emit_calls.py``,
+#: ``test-results/suite-timing/census-n12``): five in the worst case.
+#: ``tests_emit/test_emit.py`` alone asks for five populations -- 1,059 / 988 / 7 / 3 / 1
+#: documents -- and ``tests_emit/test_a_patch_set_reaches_the_tree.py`` asks for two
+#: NEAR-FULL ones, the patched bundle at 1,059 and the published at 1,054.
+#:
+#: **AN IN-PROCESS MISS IS NOT A RECOMPILE, which is what makes a bound free rather than a
+#: trade.**  There are two layers here and they key alike, so evicting from the first
+#: leaves the second: a miss costs a ``pickle.loads`` of the entry on disk, not a 97 s
+#: compile.  A compile only happens if the disk entry is absent, which :data:`KEPT_SECONDS`
+#: cannot have done to a key the run just asked for.  Measured cost of an ask over one run,
+#: hits included: **0.58 s**.
+#:
+#: **THE FIGURE IS A REPLAY OF THE MEASURED ASK SEQUENCE AND NOT A GUESS**
+#: (``python -m survey emit_calls --reduce <dir> --lru 0 1 2 3 4``).  Every
+#: :func:`compiled` ask is recorded with its worker, its timestamp and its key, so
+#: simulating a bound over the sequence each process actually performed is arithmetic.
+#: Over 293 asks of one run:
+#:
+#: ==========  ============  =================  =====================
+#: LRU size    extra misses  est. extra wall    distinct keys held
+#: ==========  ============  =================  =====================
+#: unbounded              0            0.0 s    5
+#: 1                     20           11.7 s    1
+#: 2                      7            4.1 s    2
+#: **3**                  0            0.0 s    **3**
+#: 4                      0            0.0 s    4
+#: ==========  ============  =================  =====================
+#:
+#: So three is the smallest bound that costs NOTHING: the reuse distance in this suite
+#: never exceeds three, and an LRU of 1 or 2 would be cheap rather than free (11.7 s and
+#: 4.1 s over a ~10,000 s run).  This replaces an earlier recommendation of 2 that was
+#: argued from the alternation pattern rather than replayed, and was right about the shape
+#: and wrong about the number.
+#:
+#: **WHAT IT DOES NOT BUY, said plainly, because this lane claimed otherwise and was
+#: wrong.**  It was reported that the retained compiles were the ~3 GiB a worker holds
+#: beyond collection.  They are not: over the twelve workers of one run, peak ``VmHWM``
+#: correlates with the retained-population count at **r = -0.51** and with the number of
+#: files a worker runs at **r = +0.08**.  The worker holding FIVE populations had the
+#: LOWEST peak (1.74 GiB) and one holding ONE had the highest (4.32 GiB).  Peak RSS is a
+#: property of WHICH files a worker runs.  So this bound is hygiene on an unbounded
+#: structure -- free by measurement, and not the memory repair.
+_HELD = 3
+
+
+@functools.lru_cache(maxsize=_HELD)
 def _compiled(bundle: str, population: tuple[str, ...]) -> emit.Emitted:
     """The one compile, keyed by the compiler's source, the bundle and the population.
+
+    **BOUNDED AT :data:`_HELD`, not unbounded** -- that constant carries the replay the
+    figure comes from, and the reason a bound here is free rather than a trade.
 
     The population is a tuple because a list is unhashable, and it is NOT sorted here:
     ``emit.emit`` reads it in order, so sorting would make this function answer a
