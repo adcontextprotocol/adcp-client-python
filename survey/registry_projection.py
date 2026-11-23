@@ -106,22 +106,44 @@ def _core_classes() -> list[dict[str, Any]]:
             if not isinstance(held, type) or held.__module__ != found.name or word != held.__name__:
                 continue
             ref = getattr(held, "__adcp_schema__", None)
-            if ref is None:
-                continue
             if issubclass(held, pydantic.BaseModel):
                 keys = frozenset(held.model_fields)
+                #: **A DISPATCHING UNION BASE DECLARES NO FIELDS AND ITS BRANCHES DECLARE
+                #: THEM ALL**, so comparing a projection against the base's own (empty) key
+                #: set says every projection disagrees with it.  ``AuthorizedAgentsItem`` is
+                #: the measured case: 0 fields, six branches, and the adapter table asserts it
+                #: as the core target for ``AuthorizedAgent``.  The union of the branches is
+                #: what the base ADMITS, which is the set a projection should be compared to.
+                if not keys:
+                    for branch in held.__subclasses__():
+                        keys |= frozenset(getattr(branch, "model_fields", ()))
                 kind = "model"
             elif issubclass(held, enum.Enum):
                 keys = frozenset(str(member.value) for member in held)
                 kind = "enum"
             else:
                 continue
+            #: **AN EMITTED ENUM CARRIES NO ``__adcp_schema__``, AND REQUIRING ONE EMPTIED THE
+            #: ENUM POPULATION ENTIRELY** -- so every registry ENUM was scored against nothing
+            #: and could only ever be (a) through the word-level J3.  That is this
+            #: repository's "check that the instrument's population is the question's
+            #: population" failure, in this instrument, found when tightening J3 dropped five
+            #: enums whose member sets are IDENTICAL to a core enum's.  Where the ref is
+            #: absent the document is derived from the module path, which is the emitter's own
+            #: one-to-one convention, and the row says so.
+            if ref is not None:
+                node = f"{ref.document}{ref.pointer}"
+            else:
+                tail = found.name[len(SCHEMAS) + 1 :].rsplit(".", 1)
+                document = "/".join(part.replace("_", "-") for part in tail) + ".json"
+                node = f"{document} (derived from the module path; the class states no ref)"
             out.append(
                 {
                     "name": word,
                     "kind": kind,
                     "keys": keys,
-                    "node": f"{ref.document}{ref.pointer}",
+                    "node": node,
+                    "dotted": f"{found.name}.{word}",
                 }
             )
     return out
@@ -322,6 +344,22 @@ def rows() -> list[dict[str, Any]]:
         core_targets = sorted(
             {row["target"] for row in table.get(word, []) if SCHEMAS in row.get("target", "")}
         )
+        #: **J3 IS A WORD-LEVEL JOIN AND THE FIRST VERSION READ IT AS A SUBJECT-LEVEL ONE**,
+        #: which inflated (a).  The table records that our tree binds one WORD in both trees;
+        #: for a generic word that is a name clash and nothing more.  MEASURED over the 11
+        #: contested public words: ``Code`` is adagents validation codes against three core
+        #: enums about rejections, property errors and trusted-match failures -- member sets
+        #: DISJOINT -- and ``Mode`` and ``Reason`` are the same shape of mistake.  So a target
+        #: counts only where the named class's own keys AGREE: equal, or a superset of this
+        #: class's, which is what a projection of the same subject looks like.
+        agreeing = sorted(
+            {
+                target
+                for target in core_targets
+                for candidate in core
+                if candidate["dotted"] in target and keys and keys <= candidate["keys"]
+            }
+        )
 
         row: dict[str, Any] = {
             "word": word,
@@ -352,6 +390,7 @@ def rows() -> list[dict[str, Any]]:
             "core_subset": [c["node"] for c in subset][:4],
             "core_best_overlap": overlap,
             "core_targets_in_the_adapter_table": core_targets,
+            "core_targets_whose_shape_agrees": agreeing,
             "public": _public(word, held),
         }
         row.update(_verdict(row))
@@ -361,12 +400,21 @@ def rows() -> list[dict[str, Any]]:
 
 def _verdict(row: dict[str, Any]) -> dict[str, str]:
     """(a) DUPLICATE, (b) REGISTRY-ONLY or (c) UNDECIDABLE, from the three joins."""
-    if row["core_targets_in_the_adapter_table"]:
+    if row["core_targets_whose_shape_agrees"]:
         return {
             "verdict": "a",
             "because": (
-                "the adapter table binds this WORD to a core-schema class as well: "
-                f"{row['core_targets_in_the_adapter_table'][0]} -- one word, two trees"
+                "the adapter table binds this WORD to a core class whose shape AGREES: "
+                f"{row['core_targets_whose_shape_agrees'][0]}"
+            ),
+        }
+    if row["core_targets_in_the_adapter_table"]:
+        return {
+            "verdict": "b",
+            "because": (
+                "the adapter table binds this word in both trees and NO named core class's "
+                "shape agrees with it -- a WORD COLLISION, not a shared subject "
+                f"({len(row['core_targets_in_the_adapter_table'])} candidate(s) checked)"
             ),
         }
     if row["core_exact_count"] == 1 and row["field_count"] >= DISTINCTIVE:
