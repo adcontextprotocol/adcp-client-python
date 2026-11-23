@@ -166,7 +166,7 @@ class CreateMediaBuyRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpReques
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class PackagesItem(PackageRequest):
+class Item(PackageRequest):
     """
     Package configuration for media buy creation.
 
@@ -193,7 +193,7 @@ class ExplicitPackagesWithFixedAllocation(CreateMediaBuyRequest):
         ForbiddenGroups((('proposal_id',),)),
     )
     budget_allocation: Annotated[BudgetAllocationFixed | None, Field(description='How budget is allocated across explicit packages. Omission means fixed allocation (legacy-compatible). Buyer agents SHOULD send budget_allocation explicitly ({mode: "fixed"} or seller_optimized) rather than rely on omission, and when the principal\'s instruction does not determine whether the budget is one shared pool across packages or split per package, SHOULD ask the principal rather than guess. seller_optimized requires advertised media_buy.features.seller_optimized_budget; inside it, package budget caps, min_spend_target, and package pacing each require their own advertised sub-capability (seller_optimized_package_budgets, seller_optimized_min_spend_targets, seller_optimized_package_pacing), otherwise the request is rejected with UNSUPPORTED_FEATURE before any over-subscription validation. In proposal mode the committed proposal supplies this configuration and callers MUST omit it here.'), OmittedNotNull] = None
-    packages: Annotated[list[PackagesItem], Field(description='Array of package configurations. Required when not using proposal_id. Mutually exclusive: provide packages or proposal_id, not both. Fixed allocation requires budget on every package. Seller-optimized allocation permits package budget to be omitted or to act as a hard cap. When executing a proposal, omit packages; the seller derives them from the committed proposal.', min_length=1)]
+    packages: Annotated[list[Item], Field(description='Array of package configurations. Required when not using proposal_id. Mutually exclusive: provide packages or proposal_id, not both. Fixed allocation requires budget on every package. Seller-optimized allocation permits package budget to be omitted or to act as a hard cap. When executing a proposal, omit packages; the seller derives them from the committed proposal.', min_length=1)]
 
 
 class ExplicitPackagesWithSellerOptimizedAllocation(CreateMediaBuyRequest):

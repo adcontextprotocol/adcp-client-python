@@ -13,7 +13,7 @@ from adcp.types.constraints import FloatGt0, FormatRendersItemDimensionsAspectRa
 from ...enums.dimension_unit import DimensionUnit
 
 
-class FormatsItem(StrEnum):
+class Item(StrEnum):
     JPG = 'jpg'
     jpg = MemberAlias('JPG')
     JPEG = 'jpeg'
@@ -36,7 +36,7 @@ class FormatsItem(StrEnum):
     eps = MemberAlias('EPS')
 
 
-class BleedUniform(AdCPBaseModel):
+class Uniform(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -44,7 +44,7 @@ class BleedUniform(AdCPBaseModel):
     uniform: Annotated[NonNegativeFloat, Field(description='Same bleed on all four sides')]
 
 
-class BleedBottomLeftRightTop(AdCPBaseModel):
+class BottomLeftRightTop(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -87,9 +87,9 @@ class ImageAssetRequirements(AdCPBaseModel):
     parameters_from_format_id: Annotated[StrictBool | None, Field(description="When true on a legacy template format, logical width, logical height, and pixel ratio are supplied by the parameterized format_id. The image asset's intrinsic dimensions MUST equal logical dimensions multiplied by pixel_ratio (which defaults to 1 when omitted)."), OmittedNotNull] = None
     unit: Annotated[DimensionUnit | None, Field(description="Unit of measurement for width/height values. Defaults to 'px' when absent. Print formats use 'inches' or 'cm'."), OmittedNotNull] = None
     aspect_ratio: Annotated[FormatRendersItemDimensionsAspectRatio | None, Field(description="Required aspect ratio (e.g., '16:9', '1:1', '1.91:1')"), OmittedNotNull] = None
-    formats: Annotated[list[FormatsItem] | None, Field(description='Accepted image file formats'), OmittedNotNull] = None
+    formats: Annotated[list[Item] | None, Field(description='Accepted image file formats'), OmittedNotNull] = None
     min_dpi: Annotated[IntMin1 | None, Field(description='Minimum resolution in dots per inch. Always in DPI regardless of the dimension unit. Standard print requires 300 DPI, newspaper 150 DPI.'), OmittedNotNull] = None
-    bleed: Annotated[BleedUniform | BleedBottomLeftRightTop | None, Field(description='Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.'), OmittedNotNull] = None
+    bleed: Annotated[Uniform | BottomLeftRightTop | None, Field(description='Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.'), OmittedNotNull] = None
     color_space: Annotated[ColorSpace | None, Field(description='Required color space. Print typically requires CMYK.'), OmittedNotNull] = None
     max_file_size_kb: Annotated[IntMin1 | None, Field(description='Maximum file size in kilobytes'), OmittedNotNull] = None
     transparency_required: Annotated[StrictBool | None, Field(description='Whether the image must support transparency (requires PNG, WebP, or GIF)'), OmittedNotNull] = None
@@ -98,13 +98,13 @@ class ImageAssetRequirements(AdCPBaseModel):
     max_weight_grams: Annotated[MaxWeightGrams | None, Field(description='Maximum weight in grams for the finished physical piece (print inserts, flyers). Affects postage calculations and production constraints. Only applicable to print channels.'), OmittedNotNull] = None
 
 
-Bleed = BleedUniform
+Bleed = Uniform
 
 
-Bleed1 = BleedBottomLeftRightTop
+Bleed1 = BottomLeftRightTop
 
 
-Format = FormatsItem
+Format = Item
 
 
 __all__ = ["ImageAssetRequirements"]

@@ -14,7 +14,7 @@ from ..core.ext import ExtensionObject
 from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class ProtocolsItem(StrEnum):
+class Item(StrEnum):
     MEDIA_BUY = 'media_buy'
     media_buy = MemberAlias('MEDIA_BUY')
     SIGNALS = 'signals'
@@ -35,7 +35,7 @@ class GetAdCPCapabilitiesRequest(AdCPVersionEnvelope, AdcpRequest):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-request.json', pointer='#')
-    protocols: Annotated[list[ProtocolsItem] | None, Field(description='Specific protocols to query capabilities for. If omitted, returns capabilities for all supported protocols.', min_length=1), OmittedNotNull] = None
+    protocols: Annotated[list[Item] | None, Field(description='Specific protocols to query capabilities for. If omitted, returns capabilities for all supported protocols.', min_length=1), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 

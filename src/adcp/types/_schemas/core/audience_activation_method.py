@@ -117,7 +117,7 @@ class ConsumerIdentitiesItem(AdCPBaseModel):
     identity: Annotated[StrMinLen1, Field(description="Principal to grant, interpreted relative to the enclosing entry's vendor.domain. Format is vendor-specific and opaque — Snowflake: orgname.accountname; Databricks: sharing recipient identifier; BigQuery: IAM principal.")]
 
 
-class DatasetQuery(AudienceActivationMethod):
+class AudienceActivationMethodDatasetQuery(AudienceActivationMethod):
     """
     Vendor-mediated query access: the seller reads a dataset the buyer shares through the vendor's grantee-identified sharing mechanism (e.g., Snowflake Secure Data Sharing, Databricks Delta Sharing, BigQuery authorized views). Admissible only when the grant names a principal and no secret is conveyed; token-bearer flows remain out-of-band.
     """
@@ -130,7 +130,7 @@ class DatasetQuery(AudienceActivationMethod):
     consumer_identities: Annotated[list[ConsumerIdentitiesItem] | None, Field(description="Principals the buyer grants access to in the vendor's system. identity is always required. cloud and region are optional, paired deployment metadata: omit both for global principals (for example, an IAM principal or federated identity). Their operational meaning is vendor-specific — they may constrain direct-share reachability or select a fulfillment route, or may be routing and cost hints only. They are not compliance boundaries; data-transfer assessments key on the recipient entity's jurisdiction, not the grantee account's region. Optional: sellers MAY instead communicate identities during account setup.", min_length=1), OmittedNotNull] = None
 
 
-class CleanRoom(AudienceActivationMethod):
+class AudienceActivationMethodCleanRoom(AudienceActivationMethod):
     """
     Privacy-preserving match in the named vendor's clean room; neither party sees the other's raw rows. A seller MUST declare this audience-activation pattern only when the collaboration can produce an audience targetable on this product; analytics-only or measurement-only room access does not qualify. The declaration does not imply that output is portable. Room setup is bilateral onboarding. Platform-native or partner-distributed output pairs with platform_distribution; queryable output pairs with dataset_query. The resulting audience binds through a dataset or platform_segment source reference on sync_audiences (core/audience-source.json).
     """
@@ -142,7 +142,7 @@ class CleanRoom(AudienceActivationMethod):
     vendor: Annotated[BrandReference, Field(description="Clean-room product's operating domain.")]
 
 
-class PlatformDistribution(AudienceActivationMethod):
+class AudienceActivationMethodPlatformDistribution(AudienceActivationMethod):
     """
     The vendor's rails deliver segments to the seller's destination; the buyer initiates distribution in the vendor's system and binds the arriving segment with a platform_segment source reference on sync_audiences (core/audience-source.json). destination_ref is optional because many vendors create or reveal the account-scoped destination only during bilateral account setup.
     """
@@ -156,7 +156,7 @@ class PlatformDistribution(AudienceActivationMethod):
     bind_expiry_days: Annotated[IntMin1 | None, Field(description="Window after which the seller MAY expire an unfulfilled platform_segment bind (per-audience action: failed on sync_audiences). Initial vendor distribution is days-scale; windows shorter than the vendor's documented distribution latency are non-conformant."), OmittedNotNull] = None
 
 
-AudienceActivationMethod._branch_models = (AdCPAudienceSync, TMPIdentityMatch, AudienceActivationMethodFileTransfer, DatasetQuery, CleanRoom, PlatformDistribution,)
+AudienceActivationMethod._branch_models = (AdCPAudienceSync, TMPIdentityMatch, AudienceActivationMethodFileTransfer, AudienceActivationMethodDatasetQuery, AudienceActivationMethodCleanRoom, AudienceActivationMethodPlatformDistribution,)
 AudienceActivationMethod.model_rebuild(force=True)
 
 
@@ -169,13 +169,13 @@ AudienceActivationMethod2 = TMPIdentityMatch
 AudienceActivationMethod3 = AudienceActivationMethodFileTransfer
 
 
-AudienceActivationMethod4 = DatasetQuery
+AudienceActivationMethod4 = AudienceActivationMethodDatasetQuery
 
 
-AudienceActivationMethod5 = CleanRoom
+AudienceActivationMethod5 = AudienceActivationMethodCleanRoom
 
 
-AudienceActivationMethod6 = PlatformDistribution
+AudienceActivationMethod6 = AudienceActivationMethodPlatformDistribution
 
 
 BuyerAgent = ObjAgentUrl

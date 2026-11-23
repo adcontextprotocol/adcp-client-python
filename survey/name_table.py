@@ -318,113 +318,140 @@ def applied(rows):
     return out, moved
 
 
-rows, residue = [], []
 OUR_NAME, OUR_SIG, OUR_REQ, OUR_FLAT = _index(ours)
 #: Every module path of ours, so an ASSERTED entry naming a class that does not exist
 #: fails loudly rather than resolving to nothing.
 OUR_PATHS = frozenset(ours)
-for mod in sorted(set(theirs_by_module) & set(ours_by_module)):
-    theirs, mine = theirs_by_module[mod], ours_by_module[mod]
-    if len(mine) == 1:
+def main() -> int:  # noqa: C901 -- the nine rules, moved WHOLESALE under a guard
+    """Derive the table and WRITE it -- under a main guard, which it was not.
+
+    **THE WHOLE DERIVATION AND THE WRITE WERE MODULE-LEVEL, so IMPORTING this module
+    regenerated its own output.**  ``survey/emit_legacy_names.py`` needs exactly one name
+    from here -- :func:`applied` -- and `import name_table` therefore re-ran the nine rules
+    over ``/tmp/bind_up.json`` and ``/tmp/bind_ours.json`` and overwrote
+    ``survey/name-table-9.6.1.json`` before a single alias was rendered.
+
+    **MEASURED on 2026-11-23, and it is what made a repair look impossible.**  86 rows of
+    that table were re-pinned onto the names the option D re-emission gave them
+    (``survey/repin_applied_decisions.py --name-table``), the renderer was run, and the
+    re-pins were gone: the render's own import had rewritten the table from the frozen
+    snapshots first.  The symptom was a file whose mtime moved while `git status` reported it
+    unchanged, which reads as "the instrument re-derived the same answer" and is instead
+    "the instrument destroyed the input it was handed".
+
+    The write stays exactly where it was and runs when this module is the command, which is
+    the only time regenerating the table is what the caller asked for.
+    """
+    rows: list[dict] = []
+    residue: list[dict] = []
+    for mod in sorted(set(theirs_by_module) & set(ours_by_module)):
+        theirs, mine = theirs_by_module[mod], ours_by_module[mod]
+        if len(mine) == 1:
+            for t in theirs:
+                #: The assertion first, so a declared binding is never shadowed by a
+                #: derivation that happens to reach a different subject.
+                said = asserted(t["name"], OUR_PATHS)
+                if said is not None:
+                    rows.append({"their": t["name"], "ours": said, "how": "asserted"})
+                    continue
+                rows.append({"their": t["name"], "ours": mine[0]["path"], "how": "collapse"})
+            continue
+        by_sig = collections.defaultdict(list)
+        by_name = collections.defaultdict(list)
+        by_tail = collections.defaultdict(list)  # last path segment of our pointer
+        branches = []  # our branch classes, in document order
+        for o in mine:
+            by_sig[(tuple(o["fields"]), tuple(o["required"]))].append(o)
+            by_name[o["name"]].append(o)
+            ptr = o["pointer"] or ""
+            tail = ptr.rstrip("/").split("/")[-1] if ptr else ""
+            by_tail[tail].append(o)
+            g = re.search(r"#/(?:oneOf|anyOf)/(\d+)$", ptr)
+            if g:
+                branches.append((int(g.group(1)), o))
+        branches.sort(key=lambda pair: pair[0])
         for t in theirs:
-            #: The assertion first, so a declared binding is never shadowed by a
-            #: derivation that happens to reach a different subject.
+            # **ONLY A TYPE GETS A TYPE ALIAS.**  The binding dump records `value` rows -- their
+            # module-level variables and constants -- and a rule that reads a name can match one:
+            # `branch-order` bound `channels_1` and `delivery_type_1`, lowercase variables, to
+            # `AdCPAudienceSync`, purely because the name ends in a digit.  That is a rule
+            # absorbing a row it does not understand, which is how a field-set key once bound
+            # upstream's `Brand` to our `GetAdCPCapabilitiesResponse`.  A `value` is not refused
+            # outright -- a constant of theirs their tests import is a real row -- but it may only
+            # be answered by its own WORD or by its own target, never by a structural rule.
+            structural = t["kind"] in ("model", "enum", "class")
+            sig = (tuple(t["fields"]), tuple(t["required"]))
+            pick = how = None
             said = asserted(t["name"], OUR_PATHS)
             if said is not None:
                 rows.append({"their": t["name"], "ours": said, "how": "asserted"})
                 continue
-            rows.append({"their": t["name"], "ours": mine[0]["path"], "how": "collapse"})
-        continue
-    by_sig = collections.defaultdict(list)
-    by_name = collections.defaultdict(list)
-    by_tail = collections.defaultdict(list)  # last path segment of our pointer
-    branches = []  # our branch classes, in document order
-    for o in mine:
-        by_sig[(tuple(o["fields"]), tuple(o["required"]))].append(o)
-        by_name[o["name"]].append(o)
-        ptr = o["pointer"] or ""
-        tail = ptr.rstrip("/").split("/")[-1] if ptr else ""
-        by_tail[tail].append(o)
-        g = re.search(r"#/(?:oneOf|anyOf)/(\d+)$", ptr)
-        if g:
-            branches.append((int(g.group(1)), o))
-    branches.sort(key=lambda pair: pair[0])
-    for t in theirs:
-        # **ONLY A TYPE GETS A TYPE ALIAS.**  The binding dump records `value` rows -- their
-        # module-level variables and constants -- and a rule that reads a name can match one:
-        # `branch-order` bound `channels_1` and `delivery_type_1`, lowercase variables, to
-        # `AdCPAudienceSync`, purely because the name ends in a digit.  That is a rule
-        # absorbing a row it does not understand, which is how a field-set key once bound
-        # upstream's `Brand` to our `GetAdCPCapabilitiesResponse`.  A `value` is not refused
-        # outright -- a constant of theirs their tests import is a real row -- but it may only
-        # be answered by its own WORD or by its own target, never by a structural rule.
-        structural = t["kind"] in ("model", "enum", "class")
-        sig = (tuple(t["fields"]), tuple(t["required"]))
-        pick = how = None
-        said = asserted(t["name"], OUR_PATHS)
-        if said is not None:
-            rows.append({"their": t["name"], "ours": said, "how": "asserted"})
-            continue
-        cand = (by_sig.get(sig) or []) if structural else []
-        if len(cand) == 1:
-            pick, how = cand[0]["path"], "signature"
-        elif len(by_name.get(t["name"], [])) == 1:
-            pick, how = by_name[t["name"]][0]["path"], "name"
-        else:
-            g = re.match(r"^(.*?)(\d+)$", t["name"]) if structural else None
-            if g and branches:
-                k = int(g.group(2)) - 1  # their X1 is branch 0
-                if 0 <= k < len(branches):
-                    pick, how = branches[k][1]["path"], "branch-order"
+            cand = (by_sig.get(sig) or []) if structural else []
+            if len(cand) == 1:
+                pick, how = cand[0]["path"], "signature"
+            elif len(by_name.get(t["name"], [])) == 1:
+                pick, how = by_name[t["name"]][0]["path"], "name"
+            else:
+                g = re.match(r"^(.*?)(\d+)$", t["name"]) if structural else None
+                if g and branches:
+                    k = int(g.group(2)) - 1  # their X1 is branch 0
+                    if 0 <= k < len(branches):
+                        pick, how = branches[k][1]["path"], "branch-order"
+                if pick is None:
+                    key = snake(t["name"])
+                    hit = (by_tail.get(key) or []) if structural else []
+                    if len(hit) == 1:
+                        pick, how = hit[0]["path"], "property-key"
             if pick is None:
-                key = snake(t["name"])
-                hit = (by_tail.get(key) or []) if structural else []
-                if len(hit) == 1:
-                    pick, how = hit[0]["path"], "property-key"
-        if pick is None:
-            # **THE MODULE IS NOT THE LAST WORD, because WE EMIT PER SUBJECT AND THEY EMIT PER
-            # POSITION.**  §3a: collect every type the bundle states, deduplicate, name each
-            # subject once.  So `credit_limit` belongs to `core/account.json` and we emit ONE
-            # class there, which every position reaching that subject points at; their
-            # generator emits a fresh class at each position, so `CreditLimit` exists in
-            # `core.account` for them AND again in `sync_accounts_response`.  Their 3,226
-            # against our 2,500 is largely that.  A module-scoped lookup therefore reports a
-            # name as unplaceable when our class for it is simply one module over.
-            pick, how = _cross_tree(t)
+                # **THE MODULE IS NOT THE LAST WORD, because WE EMIT PER SUBJECT AND THEY EMIT PER
+                # POSITION.**  §3a: collect every type the bundle states, deduplicate, name each
+                # subject once.  So `credit_limit` belongs to `core/account.json` and we emit ONE
+                # class there, which every position reaching that subject points at; their
+                # generator emits a fresh class at each position, so `CreditLimit` exists in
+                # `core.account` for them AND again in `sync_accounts_response`.  Their 3,226
+                # against our 2,500 is largely that.  A module-scoped lookup therefore reports a
+                # name as unplaceable when our class for it is simply one module over.
+                pick, how = _cross_tree(t)
+            if pick:
+                rows.append({"their": t["name"], "ours": pick, "how": how})
+            else:
+                residue.append(
+                    {"their": t["name"], "module": mod, "ours_in_module": [o["name"] for o in mine]}
+                )
+    # the hand-written layer: no document, so the module-scoped rules cannot apply
+    seen = {r["their"] for r in rows}
+    for r in elsewhere:
+        if r["name"] in seen:
+            continue
+        #: The assertion reaches the cross-tree path too: a word upstream publishes from its
+        #: hand-written layer has no shared module, and ``Format`` is exactly such a word on
+        #: their side (``_eager.py``), so an assertion consulted only in the module loop would
+        #: never be read for it.
+        said = asserted(r["name"], OUR_PATHS)
+        if said is not None:
+            rows.append({"their": r["name"], "ours": said, "how": "asserted"})
+            seen.add(r["name"])
+            continue
+        pick, how = _cross_tree(r)
         if pick:
-            rows.append({"their": t["name"], "ours": pick, "how": how})
+            rows.append({"their": r["name"], "ours": pick, "how": how})
+            seen.add(r["name"])
         else:
-            residue.append(
-                {"their": t["name"], "module": mod, "ours_in_module": [o["name"] for o in mine]}
-            )
-# the hand-written layer: no document, so the module-scoped rules cannot apply
-seen = {r["their"] for r in rows}
-for r in elsewhere:
-    if r["name"] in seen:
-        continue
-    #: The assertion reaches the cross-tree path too: a word upstream publishes from its
-    #: hand-written layer has no shared module, and ``Format`` is exactly such a word on
-    #: their side (``_eager.py``), so an assertion consulted only in the module loop would
-    #: never be read for it.
-    said = asserted(r["name"], OUR_PATHS)
-    if said is not None:
-        rows.append({"their": r["name"], "ours": said, "how": "asserted"})
-        seen.add(r["name"])
-        continue
-    pick, how = _cross_tree(r)
-    if pick:
-        rows.append({"their": r["name"], "ours": pick, "how": how})
-        seen.add(r["name"])
-    else:
-        residue.append({"their": r["name"], "module": r["module"], "ours_in_module": []})
+            residue.append({"their": r["name"], "module": r["module"], "ours_in_module": []})
 
-total = sum(len(v) for k, v in theirs_by_module.items() if k in ours_by_module) + len(
-    {r["name"] for r in elsewhere}
-)
-print(f"their names in shared modules : {total}")
-print(f"  MAPPED                      : {len(rows)}  ({100 * len(rows) // total}%)")
-for h, c in collections.Counter(r["how"] for r in rows).most_common():
-    print(f"      {h:14s} {c}")
-print(f"  residue for agents          : {len(residue)}")
-pathlib.Path("survey/name-table-9.6.1.json").write_text(json.dumps({"rows": rows, "residue":
-residue}, indent=1))
+    total = sum(len(v) for k, v in theirs_by_module.items() if k in ours_by_module) + len(
+        {r["name"] for r in elsewhere}
+    )
+    print(f"their names in shared modules : {total}")
+    print(f"  MAPPED                      : {len(rows)}  ({100 * len(rows) // total}%)")
+    for h, c in collections.Counter(r["how"] for r in rows).most_common():
+        print(f"      {h:14s} {c}")
+    print(f"  residue for agents          : {len(residue)}")
+    pathlib.Path("survey/name-table-9.6.1.json").write_text(
+        json.dumps({"rows": rows, "residue": residue}, indent=1)
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

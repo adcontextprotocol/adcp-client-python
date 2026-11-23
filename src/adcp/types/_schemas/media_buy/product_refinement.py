@@ -20,7 +20,7 @@ from adcp.types.constraints import StrMinLen1
 from ._vocabularies import _VALUES_INCLUDE_OMIT_FINALIZE, _VALUES_INCLUDE_OMIT_MORE_LIKE_THIS
 
 
-class ProductRefinementRequestsItem(BranchDispatchMixin, AdCPBaseModel):
+class Item(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -30,7 +30,7 @@ class ProductRefinementRequestsItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class ProductRefinementRequestsItemRequest(ProductRefinementRequestsItem):
+class ProductRefinementRequestsItemRequest(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -39,7 +39,7 @@ class ProductRefinementRequestsItemRequest(ProductRefinementRequestsItem):
     ask: Annotated[StrMinLen1, Field(description='What the buyer is asking for at the request level.')]
 
 
-class ProductRefinementRequestsItemProductAction(StrEnum):
+class ProductAction(StrEnum):
     """
     Requested product-level action.
     """
@@ -51,18 +51,18 @@ class ProductRefinementRequestsItemProductAction(StrEnum):
     more_like_this = MemberAlias('MORE_LIKE_THIS')
 
 
-class ProductRefinementRequestsItemProduct(ProductRefinementRequestsItem):
+class ProductRefinementRequestsItemProduct(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/1')
     scope: Annotated[Literal['product'], Field(description='Change scoped to a specific product.'), PinnedDefault]
     product_id: Annotated[StrMinLen1, Field(description='Product ID from a previous product-discovery response.')]
-    action: Annotated[ProductRefinementRequestsItemProductAction | None, Field(description='Requested product-level action.', json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(ProductRefinementRequestsItemProductAction).validate_python('include'))
+    action: Annotated[ProductAction | None, Field(description='Requested product-level action.', json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(ProductAction).validate_python('include'))
     ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this product.'), OmittedNotNull] = None
 
 
-class ProductRefinementRequestsItemProposalAction(StrEnum):
+class ProposalAction(StrEnum):
     """
     Requested proposal-level action.
     """
@@ -74,31 +74,31 @@ class ProductRefinementRequestsItemProposalAction(StrEnum):
     finalize = MemberAlias('FINALIZE')
 
 
-class ProductRefinementRequestsItemProposal(ProductRefinementRequestsItem):
+class ProductRefinementRequestsItemProposal(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/2')
     scope: Annotated[Literal['proposal'], Field(description='Change scoped to a specific proposal.'), PinnedDefault]
     proposal_id: Annotated[StrMinLen1, Field(description='Proposal ID from a previous product-discovery response.')]
-    action: Annotated[ProductRefinementRequestsItemProposalAction | None, Field(description='Requested proposal-level action.', json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(ProductRefinementRequestsItemProposalAction).validate_python('include'))
+    action: Annotated[ProposalAction | None, Field(description='Requested proposal-level action.', json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(ProposalAction).validate_python('include'))
     ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this proposal.'), OmittedNotNull] = None
 
 
-ProductRefinementRequestsItem._branch_models = (ProductRefinementRequestsItemRequest, ProductRefinementRequestsItemProduct, ProductRefinementRequestsItemProposal,)
-ProductRefinementRequestsItem.model_rebuild(force=True)
+Item._branch_models = (ProductRefinementRequestsItemRequest, ProductRefinementRequestsItemProduct, ProductRefinementRequestsItemProposal,)
+Item.model_rebuild(force=True)
 
 
 class ProductRefinementRequests(AdCPRootModel):
     """Change requests for iterating on product discovery results and proposals."""
-    root: Annotated[list[ProductRefinementRequestsItem], Field(min_length=1)]
+    root: Annotated[list[Item], Field(min_length=1)]
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#')
 
 
-Action = ProductRefinementRequestsItemProductAction
+Action = ProductAction
 
 
-Action11 = ProductRefinementRequestsItemProposalAction
+Action11 = ProposalAction
 
 
 ProductRefinementRequests2 = ProductRefinementRequestsItemRequest

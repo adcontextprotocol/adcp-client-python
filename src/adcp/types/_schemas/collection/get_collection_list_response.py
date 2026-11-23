@@ -17,7 +17,7 @@ from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.collection_kind import CollectionKind
 from ..enums.genre_taxonomy import GenreTaxonomy
-from .base_collection_source import IdentifiersItem
+from .base_collection_source import Item
 from .collection_list import CollectionList
 
 
@@ -30,7 +30,7 @@ class CollectionsItem(AdCPBaseModel):
     publisher_domain: Annotated[str | None, Field(description='Domain of the adagents.json that declares this collection — the canonical namespace for collection_id. SHOULD be returned whenever known: together with collection_id it is the domain-qualified identity that makes a resolved row matchable when no platform-independent distribution identifier exists (e.g. a channel known only by a platform_channel_id).'), OmittedNotNull] = None
     collection_id: Annotated[str | None, Field(description="Publisher-assigned collection ID within publisher_domain's adagents.json. SHOULD be returned whenever known; identity is the tuple (publisher_domain, collection_id)."), OmittedNotNull] = None
     name: Annotated[str, Field(description='Human-readable collection name')]
-    distribution_ids: Annotated[list[IdentifiersItem] | None, Field(description='Platform-independent identifiers for cross-publisher matching'), OmittedNotNull] = None
+    distribution_ids: Annotated[list[Item] | None, Field(description='Platform-independent identifiers for cross-publisher matching'), OmittedNotNull] = None
     content_rating: Annotated[ContentRating | None, Field(description='Baseline content rating for this collection'), OmittedNotNull] = None
     genre: Annotated[list[str] | None, Field(description='Genre tags for this collection'), OmittedNotNull] = None
     genre_taxonomy: Annotated[GenreTaxonomy | None, Field(description='Taxonomy system for genre values'), OmittedNotNull] = None
@@ -50,7 +50,7 @@ class GetCollectionListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRespo
     pagination: Annotated[PaginationResponse | None, OmittedNotNull] = None
     resolved_at: Annotated[WireDatetime | None, Field(description='When the list was resolved'), OmittedNotNull] = None
     cache_valid_until: Annotated[WireDatetime | None, Field(description='Cache expiration timestamp. Re-fetch the list after this time to get updated collections.'), OmittedNotNull] = None
-    coverage_gaps: Annotated[dict[str, list[IdentifiersItem]] | None, Field(description="Collections included in the list despite missing metadata for a filtered dimension. Maps dimension name (e.g., 'genre', 'content_rating') to arrays of distribution identifiers for collections not covered. Only present when filters are applied and some collections lack the filtered metadata."), OmittedNotNull] = None
+    coverage_gaps: Annotated[dict[str, list[Item]] | None, Field(description="Collections included in the list despite missing metadata for a filtered dimension. Maps dimension name (e.g., 'genre', 'content_rating') to arrays of distribution identifiers for collections not covered. Only present when filters are applied and some collections lack the filtered metadata."), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 

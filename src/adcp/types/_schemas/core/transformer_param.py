@@ -39,7 +39,7 @@ class ValueSource(StrEnum):
     free_text = MemberAlias('FREE_TEXT')
 
 
-class OptionsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -72,14 +72,14 @@ class TransformerParam(AdCPBaseModel):
     allowed_values: Annotated[list[Any] | None, Field(description='The closed set of legal values. Present when `value_source` is `inline`.', min_length=1), OmittedNotNull] = None
     minimum: Annotated[StrictFloat | None, Field(description='Inclusive lower bound. Present when `value_source` is `range`.'), OmittedNotNull] = None
     maximum: Annotated[StrictFloat | None, Field(description='Inclusive upper bound. Present when `value_source` is `range`.'), OmittedNotNull] = None
-    options: Annotated[list[OptionsItem] | None, Field(description="Account-scoped legal values for an `enumerable` param. Populated ONLY when this param's `field` was named in the list_transformers `expand_params` request — otherwise omitted (the buyer enumerates on demand). Brief-filtered and paginated; use `options_cursor` for the next page."), OmittedNotNull] = None
+    options: Annotated[list[Item] | None, Field(description="Account-scoped legal values for an `enumerable` param. Populated ONLY when this param's `field` was named in the list_transformers `expand_params` request — otherwise omitted (the buyer enumerates on demand). Brief-filtered and paginated; use `options_cursor` for the next page."), OmittedNotNull] = None
     options_cursor: Annotated[str | None, Field(description="Opaque pagination cursor for this param's `options[]`. Present when more option values are available than were returned. Pass back to list_transformers (scoped to this transformer + field) to fetch the next page."), OmittedNotNull] = None
     default: Annotated[Any | None, Field(description='The value applied when the buyer omits this field from `config`. Type matches `type`.'), OmittedWhenNone] = None
     required: Annotated[StrictBool | None, Field(description='Whether the buyer MUST supply this field in `config`. When false and no `default` is declared, the agent chooses.'), OmittedNotNull] = False
     description: Annotated[str | None, Field(description='Human-readable explanation of what this knob does.'), OmittedNotNull] = None
 
 
-Option = OptionsItem
+Option = Item
 
 
 __all__ = ["TransformerParam"]

@@ -51,7 +51,7 @@ class Modalities(AdCPBaseModel):
     avatar: Annotated[StrictBool | Avatar | None, Field(description='Animated video presence with brand avatar'), OmittedNotNull] = None
 
 
-class StandardItem(StrEnum):
+class Item(StrEnum):
     TEXT = 'text'
     text = MemberAlias('TEXT')
     LINK = 'link'
@@ -74,7 +74,7 @@ class Components(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-capabilities.json', pointer='#/properties/components')
-    standard: Annotated[list[StandardItem] | None, Field(description='Standard components that all SI hosts must render'), OmittedNotNull] = None
+    standard: Annotated[list[Item] | None, Field(description='Standard components that all SI hosts must render'), OmittedNotNull] = None
     extensions: Annotated[dict[str, Any] | None, Field(description='Platform-specific extensions (chatgpt_apps_sdk, maps, forms, etc.)'), OmittedNotNull] = None
 
 
@@ -119,7 +119,7 @@ class SICapabilities(AdCPBaseModel):
 SiCapabilities = SICapabilities
 
 
-StandardEnum = StandardItem
+StandardEnum = Item
 
 
 __all__ = ["SICapabilities"]

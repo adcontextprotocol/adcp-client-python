@@ -10,7 +10,7 @@ from adcp.types._base import MemberAlias, SchemaRef, strict_alias
 from adcp.types.constraints import StrMinLen1
 
 
-class ProductChangeMapValue(StrEnum):
+class Value(StrEnum):
     INCLUDE = 'include'
     include = MemberAlias('INCLUDE')
     OMIT = 'omit'
@@ -19,13 +19,13 @@ class ProductChangeMapValue(StrEnum):
 
 __adcp_schema__ = SchemaRef(document='core/product-change-map.json', pointer='#')
 
-ProductChangeMap = Annotated[dict[StrMinLen1, ProductChangeMapValue], Field(description='Product IDs mapped to deterministic membership actions. Object keys are product identifiers, so contradictory actions for one product cannot be represented.', min_length=1)]
+ProductChangeMap = Annotated[dict[StrMinLen1, Value], Field(description='Product IDs mapped to deterministic membership actions. Object keys are product identifiers, so contradictory actions for one product cannot be represented.', min_length=1)]
 
 
 strict_validate = strict_alias(__adcp_schema__, "ProductChangeMap", ProductChangeMap)
 
 
-ProductChangeMap1 = ProductChangeMapValue
+ProductChangeMap1 = Value
 
 
 __all__ = ["ProductChangeMap"]

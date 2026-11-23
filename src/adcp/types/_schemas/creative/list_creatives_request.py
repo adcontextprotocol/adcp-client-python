@@ -43,7 +43,7 @@ class AssignmentProjection(StrEnum):
     matching = MemberAlias('MATCHING')
 
 
-class FieldsItem(StrEnum):
+class Item(StrEnum):
     CREATIVE_ID = 'creative_id'
     creative_id = MemberAlias('CREATIVE_ID')
     NAME = 'name'
@@ -114,12 +114,12 @@ class ListCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
     include_webhook_activity: Annotated[StrictBool | None, Field(description='Include recent webhook activity per creative. When true, each returned creative carries a `webhook_activity[]` array of the most recent fires scoped to that creative — `creative.status_changed` and `creative.purged` deliveries. Adoption of the `webhook_activity[]` pattern per `snapshot-and-log.mdx § Webhook activity log pattern`. Retention is 30 days from `completed_at` (MUST). Three-state presence applies: omitted = seller does not surface; `[]` = persists but no recent fires; non-empty = actual records.'), OmittedNotNull] = False
     webhook_activity_limit: Annotated[IntMin1Max200 | None, Field(description="Maximum number of `webhook_activity[]` records to return per creative. Only meaningful when `include_webhook_activity: true`. Sellers MUST respect the cap; structural enforcement is provided by the response schema's `maxItems: 200` on the array."), OmittedNotNull] = 50
     account: Annotated[AccountReference | None, Field(description="Account reference for pricing and access. When provided with include_pricing, the agent returns pricing_options from this account's rate card on each creative."), OmittedNotNull] = None
-    fields: Annotated[list[FieldsItem] | None, Field(description="Specific fields to include in response (omit for all fields). The 'concept' value returns both concept_id and concept_name. `format_id` is a deprecated 3.x compatibility projection; new integrations request `format_kind` and `format_option_ref`. Selecting localization automatically includes creative_id, status, assets, the selected format identity, and localization_unavailable when applicable. Selecting rights_attestation_evaluations automatically includes rights so each seller-produced result can be reconciled with the exact retained constraint and reference.", min_length=1), OmittedNotNull] = None
+    fields: Annotated[list[Item] | None, Field(description="Specific fields to include in response (omit for all fields). The 'concept' value returns both concept_id and concept_name. `format_id` is a deprecated 3.x compatibility projection; new integrations request `format_kind` and `format_option_ref`. Selecting localization automatically includes creative_id, status, assets, the selected format identity, and localization_unavailable when applicable. Selecting rights_attestation_evaluations automatically includes rights so each seller-produced result can be reconciled with the exact retained constraint and reference.", min_length=1), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Field1 = FieldsItem
+Field1 = Item
 
 
 __all__ = ["ListCreativesRequest"]

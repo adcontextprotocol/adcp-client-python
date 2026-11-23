@@ -43,99 +43,99 @@
  },
  "Action11": {
   "stem": "Action",
-  "target": "adcp.types._schemas.media_buy.get_products_request.RefineItemProposalAction",
+  "target": "adcp.types._schemas.media_buy.get_products_request.ProposalAction",
   "verified": "declared in the ours dump",
-  "why": "THIS CLUSTER IS A STEM COLLISION OVER TWO UNRELATED SUBJECTS and only Action11 has our target. Action11 (/tmp/up961/.../media_buy/product_refinement.py:49-52) is StrEnum{include, omit, finalize}, used at ProductRefinementRequests4.action with default Action11.include on the scope='proposal' branch. Our class for that value set is RefineItemProposalAction (src/adcp/types/_schemas/media_buy/get_prod"
+  "why": "THIS CLUSTER IS A STEM COLLISION OVER TWO UNRELATED SUBJECTS and only Action11 has our target. Action11 (/tmp/up961/.../media_buy/product_refinement.py:49-52) is StrEnum{include, omit, finalize}, used at ProductRefinementRequests4.action with default Action11.include on the scope='proposal' branch. Our class for that value set is RefineItemProposalAction (src/adcp/types/_schemas/media_buy/get_prod [re-pinned onto adcp.types._schemas.media_buy.get_products_request.ProposalAction by structural signature 10081c7285b0341c inside adcp.types._schemas.media_buy.get_products_request, the target carrying no node of its own, by survey/repin_applied_decisions.py]"
  },
  "Action23": {
   "stem": "Action",
-  "target": "adcp.types._schemas.media_buy.get_products_request.RefineItemProposalAction",
+  "target": "adcp.types._schemas.media_buy.get_products_request.ProposalAction",
   "verified": "declared in the ours dump",
-  "why": "THIS CLUSTER IS A STEM COLLISION OVER TWO UNRELATED SUBJECTS and only Action11 has our target. Action11 (/tmp/up961/.../media_buy/product_refinement.py:49-52) is StrEnum{include, omit, finalize}, used at ProductRefinementRequests4.action with default Action11.include on the scope='proposal' branch. Our class for that value set is RefineItemProposalAction (src/adcp/types/_schemas/media_buy/get_prod"
+  "why": "THIS CLUSTER IS A STEM COLLISION OVER TWO UNRELATED SUBJECTS and only Action11 has our target. Action11 (/tmp/up961/.../media_buy/product_refinement.py:49-52) is StrEnum{include, omit, finalize}, used at ProductRefinementRequests4.action with default Action11.include on the scope='proposal' branch. Our class for that value set is RefineItemProposalAction (src/adcp/types/_schemas/media_buy/get_prod [re-pinned onto adcp.types._schemas.media_buy.get_products_request.ProposalAction by structural signature 10081c7285b0341c inside adcp.types._schemas.media_buy.get_products_request, the target carrying no node of its own, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization2": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization21": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization210": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization211": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization212": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization213": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization22": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization23": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization24": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization25": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization26": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization27": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization28": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AdcpAgentsAuthorization29": {
   "stem": "AdcpAgentsAuthorization",
-  "target": "adcp.types._schemas.adagents.AdCPAgentsAuthorizationCommunityFormatRegistry",
+  "target": "adcp.types._schemas.adagents.CommunityFormatRegistry",
   "verified": "declared in the ours dump",
-  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc"
+  "why": "The cluster is adagents.json#/oneOf/1 (the \"Inline structure variant - contains full agent authorization data\" arm) plus its 6 anyOf arms, which upstream states TWICE each. 2 of ours already carry it: AdcpAgentsAuthorization (->#) and AdcpAgentsAuthorization1 (->#/oneOf/0) are BOUND in the table. (a) adagents.py:1074 `class AdcpAgentsAuthorization2(AdCPRootModel[28|29|210|211|212|213])`, root desc [re-pinned onto adcp.types._schemas.adagents.CommunityFormatRegistry at adagents.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "AuthorizedAgents": {
   "stem": "AuthorizedAgents",
@@ -744,13 +744,13 @@
  },
  "CommittedMetrics": {
   "stem": "CommittedMetrics",
-  "target": "adcp.types._schemas.media_buy.package_request.CommittedMetricsItem",
-  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/package-request.json#/properties/committed_metrics/items now carries adcp.types._schemas.media_buy.package_request.CommittedMetricsItem"
+  "target": "adcp.types._schemas.media_buy.package_request.Item",
+  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/package-request.json#/properties/committed_metrics/items now carries adcp.types._schemas.media_buy.package_request.CommittedMetricsItem [re-pinned onto adcp.types._schemas.media_buy.package_request.Item at media-buy/package-request.json#/properties/committed_metrics/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "CommittedMetrics1": {
   "stem": "CommittedMetrics",
-  "target": "adcp.types._schemas.media_buy.package_request.CommittedMetricsItem",
-  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/package-request.json#/properties/committed_metrics/items now carries adcp.types._schemas.media_buy.package_request.CommittedMetricsItem"
+  "target": "adcp.types._schemas.media_buy.package_request.Item",
+  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/package-request.json#/properties/committed_metrics/items now carries adcp.types._schemas.media_buy.package_request.CommittedMetricsItem [re-pinned onto adcp.types._schemas.media_buy.package_request.Item at media-buy/package-request.json#/properties/committed_metrics/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "DisplayTagAsset1": {
   "stem": "DisplayTagAsset",
@@ -1288,9 +1288,9 @@
  },
  "OptimizationGoal1": {
   "stem": "OptimizationGoal",
-  "target": "adcp.types._schemas.core.optimization_goal.OptimizationGoalMetric",
+  "target": "adcp.types._schemas.core.optimization_goal.Metric",
   "verified": "declared in the ours dump",
-  "why": "Upstream budget_allocation.py:240 OptimizationGoal1 has kind=Literal['metric'] and field order [kind, metric, standard, vendor, reach_unit, target_frequency, view_duration_seconds, target, priority]; our OptimizationGoalMetric (core/optimization-goal.json#/oneOf/0) has the identical 9 names in the identical order and the same const. OptimizationGoal5 (line 340) is `class OptimizationGoal5(Optimiza"
+  "why": "Upstream budget_allocation.py:240 OptimizationGoal1 has kind=Literal['metric'] and field order [kind, metric, standard, vendor, reach_unit, target_frequency, view_duration_seconds, target, priority]; our OptimizationGoalMetric (core/optimization-goal.json#/oneOf/0) has the identical 9 names in the identical order and the same const. OptimizationGoal5 (line 340) is `class OptimizationGoal5(Optimiza [re-pinned onto adcp.types._schemas.core.optimization_goal.Metric at core/optimization-goal.json#/oneOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "OptimizationGoal2": {
   "stem": "OptimizationGoal",
@@ -1306,9 +1306,9 @@
  },
  "OptimizationGoal5": {
   "stem": "OptimizationGoal",
-  "target": "adcp.types._schemas.core.optimization_goal.OptimizationGoalMetric",
+  "target": "adcp.types._schemas.core.optimization_goal.Metric",
   "verified": "declared in the ours dump",
-  "why": "Upstream budget_allocation.py:240 OptimizationGoal1 has kind=Literal['metric'] and field order [kind, metric, standard, vendor, reach_unit, target_frequency, view_duration_seconds, target, priority]; our OptimizationGoalMetric (core/optimization-goal.json#/oneOf/0) has the identical 9 names in the identical order and the same const. OptimizationGoal5 (line 340) is `class OptimizationGoal5(Optimiza"
+  "why": "Upstream budget_allocation.py:240 OptimizationGoal1 has kind=Literal['metric'] and field order [kind, metric, standard, vendor, reach_unit, target_frequency, view_duration_seconds, target, priority]; our OptimizationGoalMetric (core/optimization-goal.json#/oneOf/0) has the identical 9 names in the identical order and the same const. OptimizationGoal5 (line 340) is `class OptimizationGoal5(Optimiza [re-pinned onto adcp.types._schemas.core.optimization_goal.Metric at core/optimization-goal.json#/oneOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "OptimizationGoal6": {
   "stem": "OptimizationGoal",
@@ -1438,21 +1438,21 @@
  },
  "PostalArea1": {
   "stem": "PostalArea",
-  "target": "adcp.types._schemas.core.postal_area.PostalAreaCountrySystemValues",
+  "target": "adcp.types._schemas.core.postal_area.CountrySystemValues",
   "verified": "declared in the ours dump",
-  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou"
+  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou [re-pinned onto adcp.types._schemas.core.postal_area.CountrySystemValues at core/postal-area.json#/anyOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "PostalArea110": {
   "stem": "PostalArea",
-  "target": "adcp.types._schemas.core.postal_area.PostalAreaCountrySystemValues",
+  "target": "adcp.types._schemas.core.postal_area.CountrySystemValues",
   "verified": "declared in the ours dump",
-  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou"
+  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou [re-pinned onto adcp.types._schemas.core.postal_area.CountrySystemValues at core/postal-area.json#/anyOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "PostalArea121": {
   "stem": "PostalArea",
-  "target": "adcp.types._schemas.core.postal_area.PostalAreaCountrySystemValues",
+  "target": "adcp.types._schemas.core.postal_area.CountrySystemValues",
   "verified": "declared in the ours dump",
-  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou"
+  "why": "Three names, all real nodes, read by body. PostalArea1 (postal_area.py:382) = AdCPRootModel[PostalArea112|...|PostalArea121] titled 'PostalArea' with the anyOf/0 description -- that is core/postal-area.json#/anyOf/0 (title 'PostalArea', required country/system/values, additionalProperties false, allOf:[$ref core/postal-country-system.json]) whose ten members are the ten country/system pairings; ou [re-pinned onto adcp.types._schemas.core.postal_area.CountrySystemValues at core/postal-area.json#/anyOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "PostalCountrySystem": {
   "stem": "PostalCountrySystem",
@@ -1462,14 +1462,14 @@
  },
  "PostalCountrySystem10": {
   "stem": "PostalCountrySystem",
-  "target": "adcp.types._schemas.core.postal_country_system.PostalCountrySystemCountrySystem",
+  "target": "adcp.types._schemas.core.postal_country_system.CountrySystem",
   "verified": "declared in the ours dump",
-  "why": "Arm 10 of 10. The nine siblings are already BOUND in the TSV in arm order (PostalCountrySystem1->PostalCountrySystemUS #/anyOf/0 ... PostalCountrySystem9->PostalCountrySystemZAPostalCode #/anyOf/8), leaving #/anyOf/9, and our only unclaimed branch there is PostalCountrySystemCountrySystem (postal_country_system.py:135, pointer '#/anyOf/9'). Bodies agree on the arm's defining negative: upstream pos"
+  "why": "Arm 10 of 10. The nine siblings are already BOUND in the TSV in arm order (PostalCountrySystem1->PostalCountrySystemUS #/anyOf/0 ... PostalCountrySystem9->PostalCountrySystemZAPostalCode #/anyOf/8), leaving #/anyOf/9, and our only unclaimed branch there is PostalCountrySystemCountrySystem (postal_country_system.py:135, pointer '#/anyOf/9'). Bodies agree on the arm's defining negative: upstream pos [re-pinned onto adcp.types._schemas.core.postal_country_system.CountrySystem at core/postal-country-system.json#/anyOf/9, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProductRefinementRequests1": {
   "stem": "ProductRefinementRequests",
-  "target": "adcp.types._schemas.media_buy.product_refinement.ProductRefinementRequestsItem",
-  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/product-refinement.json#/items now carries adcp.types._schemas.media_buy.product_refinement.ProductRefinementRequestsItem"
+  "target": "adcp.types._schemas.media_buy.product_refinement.Item",
+  "why": "EMITTER_DEFECT closed by the re-emission: media-buy/product-refinement.json#/items now carries adcp.types._schemas.media_buy.product_refinement.ProductRefinementRequestsItem [re-pinned onto adcp.types._schemas.media_buy.product_refinement.Item at media-buy/product-refinement.json#/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProductRefinementRequests2": {
   "stem": "ProductRefinementRequests",
@@ -1491,81 +1491,81 @@
  },
  "Proposal2": {
   "stem": "Proposal",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem",
   "verified": "declared in the ours dump",
-  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/0/properties/proposals/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Proposal3": {
   "stem": "Proposal",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem",
   "verified": "declared in the ours dump",
-  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/0/properties/proposals/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Proposal4": {
   "stem": "Proposal",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem",
   "verified": "declared in the ours dump",
-  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/0/properties/proposals/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Proposal5": {
   "stem": "Proposal",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem",
   "verified": "declared in the ours dump",
-  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/0/properties/proposals/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Proposal6": {
   "stem": "Proposal",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevisedProposalsItem",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem",
   "verified": "declared in the ours dump",
-  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo"
+  "why": "THE CLUSTER SPLITS 3/2 ACROSS TWO TARGETS and the named target covers Proposal2/4/5 only. Read by body, not ordinal: upstream's base Proposal (refine_proposals_response.py:75-141) pins proposal_status = Literal['draft'] with expires_at OPTIONAL and parent_proposal_id required; Proposal3 (line 148-214) pins proposal_status = Literal['committed'] with expires_at REQUIRED. Proposal2 (line 144), Propo [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.RevisedProposalsItem at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/0/properties/proposals/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProposalRefinement3": {
   "stem": "ProposalRefinement",
-  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.Revise",
   "verified": "declared in the ours dump",
-  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const [re-pinned onto adcp.types._schemas.media_buy.proposal_refinement.Revise at media-buy/proposal-refinement.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProposalRefinement4": {
   "stem": "ProposalRefinement",
-  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.Revise",
   "verified": "declared in the ours dump",
-  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const [re-pinned onto adcp.types._schemas.media_buy.proposal_refinement.Revise at media-buy/proposal-refinement.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProposalRefinement5": {
   "stem": "ProposalRefinement",
-  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.Revise",
   "verified": "declared in the ours dump",
-  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const [re-pinned onto adcp.types._schemas.media_buy.proposal_refinement.Revise at media-buy/proposal-refinement.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProposalRefinement6": {
   "stem": "ProposalRefinement",
-  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.Revise",
   "verified": "declared in the ours dump",
-  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const [re-pinned onto adcp.types._schemas.media_buy.proposal_refinement.Revise at media-buy/proposal-refinement.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProposalRefinement7": {
   "stem": "ProposalRefinement",
-  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.Revise",
   "verified": "declared in the ours dump",
-  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const [re-pinned onto adcp.types._schemas.media_buy.proposal_refinement.Revise at media-buy/proposal-refinement.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProposalRefinement8": {
   "stem": "ProposalRefinement",
-  "target": "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinementRevise",
+  "target": "adcp.types._schemas.media_buy.proposal_refinement.Revise",
   "verified": "declared in the ours dump",
-  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const"
+  "why": "All six carry action=Literal['revise'] (default 'revise') and the identical 9-field set {proposal_id, action, change_kind, constraints, product_changes, alternatives, ask, criteria, remove_media_buy_frequency_cap}; they differ ONLY in which single field loses its `| None`, i.e. they are the 6 anyOf arms under media-buy/proposal-refinement.json#/oneOf/1. Exact 1:1 by required field name: PR3 `const [re-pinned onto adcp.types._schemas.media_buy.proposal_refinement.Revise at media-buy/proposal-refinement.json#/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "PublishedPostAsset1": {
   "stem": "PublishedPostAsset",
-  "target": "adcp.types._schemas.core.assets.asset_union.AssetVariantPublishedPost",
+  "target": "adcp.types._schemas.core.assets.asset_union.PublishedPost",
   "verified": "declared in the ours dump",
-  "why": "Upstream splits one anyOf into two classes; we keep one class and lower the anyOf to a rule. core/assets/asset-union.json#/oneOf/16 states, inline, `anyOf: [{required: ['post_url']}, {required: ['platform_post_id']}]` with required: ['asset_type'] and the same anyOf is stated at core/assets/published-post-asset.json#. Read the bodies: upstream PublishedPostAsset1 (asset_union.py:2036) makes post_u"
+  "why": "Upstream splits one anyOf into two classes; we keep one class and lower the anyOf to a rule. core/assets/asset-union.json#/oneOf/16 states, inline, `anyOf: [{required: ['post_url']}, {required: ['platform_post_id']}]` with required: ['asset_type'] and the same anyOf is stated at core/assets/published-post-asset.json#. Read the bodies: upstream PublishedPostAsset1 (asset_union.py:2036) makes post_u [re-pinned onto adcp.types._schemas.core.assets.asset_union.PublishedPost at core/assets/asset-union.json#/oneOf/16, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "PublishedPostAsset2": {
   "stem": "PublishedPostAsset",
-  "target": "adcp.types._schemas.core.assets.asset_union.AssetVariantPublishedPost",
+  "target": "adcp.types._schemas.core.assets.asset_union.PublishedPost",
   "verified": "declared in the ours dump",
-  "why": "Upstream splits one anyOf into two classes; we keep one class and lower the anyOf to a rule. core/assets/asset-union.json#/oneOf/16 states, inline, `anyOf: [{required: ['post_url']}, {required: ['platform_post_id']}]` with required: ['asset_type'] and the same anyOf is stated at core/assets/published-post-asset.json#. Read the bodies: upstream PublishedPostAsset1 (asset_union.py:2036) makes post_u"
+  "why": "Upstream splits one anyOf into two classes; we keep one class and lower the anyOf to a rule. core/assets/asset-union.json#/oneOf/16 states, inline, `anyOf: [{required: ['post_url']}, {required: ['platform_post_id']}]` with required: ['asset_type'] and the same anyOf is stated at core/assets/published-post-asset.json#. Read the bodies: upstream PublishedPostAsset1 (asset_union.py:2036) makes post_u [re-pinned onto adcp.types._schemas.core.assets.asset_union.PublishedPost at core/assets/asset-union.json#/oneOf/16, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "PublisherProperty1": {
   "stem": "PublisherProperty",
@@ -1671,21 +1671,21 @@
  },
  "Results1": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.decline_proposals_response.ResultsItemDeclined",
+  "target": "adcp.types._schemas.media_buy.decline_proposals_response.Declined",
   "verified": "declared in the ours dump",
-  "why": "Field set {proposal_id: minLength1, outcome: Literal['declined'], reason: optional} with the pinned const outcome='declined' (upstream decline_proposals_response.py:26-39). Results4 (line 63) is `class Results4(Results1)` re-pinning the same const for the second anyOf arm - same node, duplicated because upstream re-renders results per response arm. Ours: ResultsItemDeclined at media-buy/decline-pr"
+  "why": "Field set {proposal_id: minLength1, outcome: Literal['declined'], reason: optional} with the pinned const outcome='declined' (upstream decline_proposals_response.py:26-39). Results4 (line 63) is `class Results4(Results1)` re-pinning the same const for the second anyOf arm - same node, duplicated because upstream re-renders results per response arm. Ours: ResultsItemDeclined at media-buy/decline-pr [re-pinned onto adcp.types._schemas.media_buy.decline_proposals_response.Declined at media-buy/decline-proposals-response.json#/properties/results/items/oneOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Results10": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemPartial",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.Partial",
   "verified": "declared in the ours dump",
-  "why": "Pinned const outcome='partial' (upstream lines 275-281, 475-481); both make reason_code and reason REQUIRED while keeping proposals required - the pair that separates partial from revised. Ours: ResultsItemPartial at #/properties/results/items/oneOf/1 with outcome Literal[Outcome.PARTIAL], proposals required, reason: StrMinLen1, reason_code: ProposalRefinementReason (both non-optional), ForbiddenG"
+  "why": "Pinned const outcome='partial' (upstream lines 275-281, 475-481); both make reason_code and reason REQUIRED while keeping proposals required - the pair that separates partial from revised. Ours: ResultsItemPartial at #/properties/results/items/oneOf/1 with outcome Literal[Outcome.PARTIAL], proposals required, reason: StrMinLen1, reason_code: ProposalRefinementReason (both non-optional), ForbiddenG [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.Partial at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Results11": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemFinalized",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.Finalized",
   "verified": "declared in the ours dump",
-  "why": "Pinned const outcome='finalized' (upstream lines 321-327, 521-527); the only branch where singular `proposal` is REQUIRED (typed Proposal3 / Proposal6, both proposal_status='committed' renderings) and `proposals` is optional. Ours: ResultsItemFinalized at #/properties/results/items/oneOf/2 with outcome Literal[Outcome.FINALIZED] and proposal: ResultsItemFinalizedProposal (proposal_status pinned 'c"
+  "why": "Pinned const outcome='finalized' (upstream lines 321-327, 521-527); the only branch where singular `proposal` is REQUIRED (typed Proposal3 / Proposal6, both proposal_status='committed' renderings) and `proposals` is optional. Ours: ResultsItemFinalized at #/properties/results/items/oneOf/2 with outcome Literal[Outcome.FINALIZED] and proposal: ResultsItemFinalizedProposal (proposal_status pinned 'c [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.Finalized at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/2, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Results12": {
   "stem": "Results",
@@ -1701,21 +1701,21 @@
  },
  "Results15": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevised",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.Revised",
   "verified": "declared in the ours dump",
-  "why": "Pinned const outcome='revised' in both (upstream lines 228-234 and 428-434); identical field sets {source_proposal_id, outcome, proposal, proposals (required, min_length 1), reason_code opt, reason opt, unsatisfied_constraints, unsatisfied_product_changes, suggestions, targeting_resolution}; they differ only in the proposals item class (Proposal vs Proposal4), which is upstream's per-arm duplicate"
+  "why": "Pinned const outcome='revised' in both (upstream lines 228-234 and 428-434); identical field sets {source_proposal_id, outcome, proposal, proposals (required, min_length 1), reason_code opt, reason opt, unsatisfied_constraints, unsatisfied_product_changes, suggestions, targeting_resolution}; they differ only in the proposals item class (Proposal vs Proposal4), which is upstream's per-arm duplicate [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.Revised at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Results16": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemPartial",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.Partial",
   "verified": "declared in the ours dump",
-  "why": "Pinned const outcome='partial' (upstream lines 275-281, 475-481); both make reason_code and reason REQUIRED while keeping proposals required - the pair that separates partial from revised. Ours: ResultsItemPartial at #/properties/results/items/oneOf/1 with outcome Literal[Outcome.PARTIAL], proposals required, reason: StrMinLen1, reason_code: ProposalRefinementReason (both non-optional), ForbiddenG"
+  "why": "Pinned const outcome='partial' (upstream lines 275-281, 475-481); both make reason_code and reason REQUIRED while keeping proposals required - the pair that separates partial from revised. Ours: ResultsItemPartial at #/properties/results/items/oneOf/1 with outcome Literal[Outcome.PARTIAL], proposals required, reason: StrMinLen1, reason_code: ProposalRefinementReason (both non-optional), ForbiddenG [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.Partial at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Results17": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemFinalized",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.Finalized",
   "verified": "declared in the ours dump",
-  "why": "Pinned const outcome='finalized' (upstream lines 321-327, 521-527); the only branch where singular `proposal` is REQUIRED (typed Proposal3 / Proposal6, both proposal_status='committed' renderings) and `proposals` is optional. Ours: ResultsItemFinalized at #/properties/results/items/oneOf/2 with outcome Literal[Outcome.FINALIZED] and proposal: ResultsItemFinalizedProposal (proposal_status pinned 'c"
+  "why": "Pinned const outcome='finalized' (upstream lines 321-327, 521-527); the only branch where singular `proposal` is REQUIRED (typed Proposal3 / Proposal6, both proposal_status='committed' renderings) and `proposals` is optional. Ours: ResultsItemFinalized at #/properties/results/items/oneOf/2 with outcome Literal[Outcome.FINALIZED] and proposal: ResultsItemFinalizedProposal (proposal_status pinned 'c [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.Finalized at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/2, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Results18": {
   "stem": "Results",
@@ -1731,15 +1731,15 @@
  },
  "Results3": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.decline_proposals_response.ResultsItem",
+  "target": "adcp.types._schemas.media_buy.decline_proposals_response.Item",
   "verified": "declared in the ours dump",
-  "why": "Upstream decline_proposals_response.py:71 `Results3 = Annotated[Results4 | Results5, Field(discriminator='outcome')]` is the union over the decline results item, not a class. media-buy/decline-proposals-response.json#/properties/results/items states `discriminator:{propertyName:'outcome'}` + oneOf + shared properties {outcome, proposal_id, reason} with required ['proposal_id','outcome']; we emit t"
+  "why": "Upstream decline_proposals_response.py:71 `Results3 = Annotated[Results4 | Results5, Field(discriminator='outcome')]` is the union over the decline results item, not a class. media-buy/decline-proposals-response.json#/properties/results/items states `discriminator:{propertyName:'outcome'}` + oneOf + shared properties {outcome, proposal_id, reason} with required ['proposal_id','outcome']; we emit t [re-pinned onto adcp.types._schemas.media_buy.decline_proposals_response.Item at media-buy/decline-proposals-response.json#/properties/results/items, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Results4": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.decline_proposals_response.ResultsItemDeclined",
+  "target": "adcp.types._schemas.media_buy.decline_proposals_response.Declined",
   "verified": "declared in the ours dump",
-  "why": "Field set {proposal_id: minLength1, outcome: Literal['declined'], reason: optional} with the pinned const outcome='declined' (upstream decline_proposals_response.py:26-39). Results4 (line 63) is `class Results4(Results1)` re-pinning the same const for the second anyOf arm - same node, duplicated because upstream re-renders results per response arm. Ours: ResultsItemDeclined at media-buy/decline-pr"
+  "why": "Field set {proposal_id: minLength1, outcome: Literal['declined'], reason: optional} with the pinned const outcome='declined' (upstream decline_proposals_response.py:26-39). Results4 (line 63) is `class Results4(Results1)` re-pinning the same const for the second anyOf arm - same node, duplicated because upstream re-renders results per response arm. Ours: ResultsItemDeclined at media-buy/decline-pr [re-pinned onto adcp.types._schemas.media_buy.decline_proposals_response.Declined at media-buy/decline-proposals-response.json#/properties/results/items/oneOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Results5": {
   "stem": "Results",
@@ -1755,9 +1755,9 @@
  },
  "Results9": {
   "stem": "Results",
-  "target": "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemRevised",
+  "target": "adcp.types._schemas.media_buy.refine_proposals_response.Revised",
   "verified": "declared in the ours dump",
-  "why": "Pinned const outcome='revised' in both (upstream lines 228-234 and 428-434); identical field sets {source_proposal_id, outcome, proposal, proposals (required, min_length 1), reason_code opt, reason opt, unsatisfied_constraints, unsatisfied_product_changes, suggestions, targeting_resolution}; they differ only in the proposals item class (Proposal vs Proposal4), which is upstream's per-arm duplicate"
+  "why": "Pinned const outcome='revised' in both (upstream lines 228-234 and 428-434); identical field sets {source_proposal_id, outcome, proposal, proposals (required, min_length 1), reason_code opt, reason opt, unsatisfied_constraints, unsatisfied_product_changes, suggestions, targeting_resolution}; they differ only in the proposals item class (Proposal vs Proposal4), which is upstream's per-arm duplicate [re-pinned onto adcp.types._schemas.media_buy.refine_proposals_response.Revised at media-buy/refine-proposals-response.json#/properties/results/items/oneOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Style": {
   "stem": "Style",
@@ -1911,33 +1911,33 @@
  },
  "Transitions1": {
   "stem": "Transitions",
-  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemInViewTimer",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.InViewTimer",
   "verified": "declared in the ours dump",
-  "why": "Matched on the pinned discriminator, not the ordinal. coordinated_placements.py:543 Transitions1 pins trigger=Literal['in_view_timer'] and leaves delay_ms required (no default) while input/media_event/scroll_* default None; our TransitionsItemInViewTimer (seller_rendered_stateful_display.py:263, pointer #/properties/transitions/items/oneOf/1) pins trigger=Literal[Trigger.IN_VIEW_TIMER] with requir"
+  "why": "Matched on the pinned discriminator, not the ordinal. coordinated_placements.py:543 Transitions1 pins trigger=Literal['in_view_timer'] and leaves delay_ms required (no default) while input/media_event/scroll_* default None; our TransitionsItemInViewTimer (seller_rendered_stateful_display.py:263, pointer #/properties/transitions/items/oneOf/1) pins trigger=Literal[Trigger.IN_VIEW_TIMER] with requir [re-pinned onto adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.InViewTimer at formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Transitions2": {
   "stem": "Transitions",
-  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemScrollThresholdScroll",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.ScrollThresholdScroll",
   "verified": "declared in the ours dump",
-  "why": "coordinated_placements.py:644 Transitions2 pins trigger='scroll_threshold' AND input='scroll', makes scroll_threshold_percent and scroll_reference required, defaults delay_ms/media_event/scroll_start_percent/scroll_end_percent to None. Our TransitionsItemScrollThresholdScroll (pointer #/properties/transitions/items/oneOf/2) pins the same two literals, requires the same two fields, and carries Forb"
+  "why": "coordinated_placements.py:644 Transitions2 pins trigger='scroll_threshold' AND input='scroll', makes scroll_threshold_percent and scroll_reference required, defaults delay_ms/media_event/scroll_start_percent/scroll_end_percent to None. Our TransitionsItemScrollThresholdScroll (pointer #/properties/transitions/items/oneOf/2) pins the same two literals, requires the same two fields, and carries Forb [re-pinned onto adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.ScrollThresholdScroll at formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/2, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Transitions3": {
   "stem": "Transitions",
-  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemScrollProgressScrollScrollLinked",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.ScrollProgressScrollScrollLinked",
   "verified": "declared in the ours dump",
-  "why": "coordinated_placements.py:749 Transitions3 is the only branch pinning three values: trigger='scroll_progress', input='scroll', transition_mode='scroll_linked'; scroll_reference, scroll_start_percent, scroll_end_percent required. Our TransitionsItemScrollProgressScrollScrollLinked (pointer #/properties/transitions/items/oneOf/3) pins Trigger.SCROLL_PROGRESS, Input.SCROLL, TransitionsItemTransitionM"
+  "why": "coordinated_placements.py:749 Transitions3 is the only branch pinning three values: trigger='scroll_progress', input='scroll', transition_mode='scroll_linked'; scroll_reference, scroll_start_percent, scroll_end_percent required. Our TransitionsItemScrollProgressScrollScrollLinked (pointer #/properties/transitions/items/oneOf/3) pins Trigger.SCROLL_PROGRESS, Input.SCROLL, TransitionsItemTransitionM [re-pinned onto adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.ScrollProgressScrollScrollLinked at formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/3, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Transitions4": {
   "stem": "Transitions",
-  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemUserAction",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.UserAction",
   "verified": "declared in the ours dump",
-  "why": "coordinated_placements.py:847 Transitions4 pins trigger='user_action' and leaves input REQUIRED and unpinned (the only branch where input is required but not fixed to 'scroll'); all scroll_* and media_event default None. Our TransitionsItemUserAction (pointer #/properties/transitions/items/oneOf/4) pins Trigger.USER_ACTION with `input: Input` required and ForbiddenGroups over delay_ms/media_event/"
+  "why": "coordinated_placements.py:847 Transitions4 pins trigger='user_action' and leaves input REQUIRED and unpinned (the only branch where input is required but not fixed to 'scroll'); all scroll_* and media_event default None. Our TransitionsItemUserAction (pointer #/properties/transitions/items/oneOf/4) pins Trigger.USER_ACTION with `input: Input` required and ForbiddenGroups over delay_ms/media_event/ [re-pinned onto adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.UserAction at formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/4, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Transitions5": {
   "stem": "Transitions",
-  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.TransitionsItemMediaEvent",
+  "target": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.MediaEventTrigger",
   "verified": "declared in the ours dump",
-  "why": "coordinated_placements.py:948 Transitions5 pins trigger='media_event' and makes media_event required (input defaults None). Our TransitionsItemMediaEvent (pointer #/properties/transitions/items/oneOf/5) pins Trigger.MEDIA_EVENT with `media_event: MediaEvent` required and ForbiddenGroups over input/delay_ms/scroll_*/direction. TSV corroboration: upstream Transitions11 already BOUND to this class."
+  "why": "coordinated_placements.py:948 Transitions5 pins trigger='media_event' and makes media_event required (input defaults None). Our TransitionsItemMediaEvent (pointer #/properties/transitions/items/oneOf/5) pins Trigger.MEDIA_EVENT with `media_event: MediaEvent` required and ForbiddenGroups over input/delay_ms/scroll_*/direction. TSV corroboration: upstream Transitions11 already BOUND to this class. [re-pinned onto adcp.types._schemas.formats.canonical.seller_rendered_stateful_display.MediaEventTrigger at formats/canonical/seller_rendered_stateful_display.json#/properties/transitions/items/oneOf/5, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "VerifyAgent": {
   "stem": "VerifyAgent",

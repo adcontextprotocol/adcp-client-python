@@ -82,7 +82,7 @@ class ObjTypeResourceType(AttestationResourceSubject):
     content_digest: Annotated[ZipAssetDigest, Field(description='Optional SHA-256 pin for the exact content or immutable snapshot identified by this resource subject. This is part of the complete typed subject identity and is distinct from AttestationReference.content_digest, which pins credential bytes.')]
 
 
-class AttestationRefsItem(AttestationReference):
+class Item(AttestationReference):
     """
     Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.
     """
@@ -131,7 +131,7 @@ class RightsConstraint(AdCPBaseModel):
     creative_approval_required: Annotated[StrictBool | None, Field(description='Whether each creative produced under this grant requires holder approval before distribution. This enforceable term is bound by content_digest.'), OmittedNotNull] = None
     verification_url: Annotated[HostedUrl | None, Field(deprecated=True, description='DEPRECATED legacy informational locator. It is not proof of grant status, a revocation source, a credential locator, or permission to make a network request. Receivers MUST NOT fetch it during rights evaluation, and HTTP status codes have no AdCP authorization meaning. Rights authorization uses attestation_refs and a verifier-of-record evaluation under evaluator-owned policy.'), OmittedNotNull] = None
     content_digest: Annotated[ZipAssetDigest | None, Field(description='SHA-256 of UTF8(JCS(rights_constraint minus content_digest, attestation_refs, and verification_url)), formatted as sha256:<lowercase hex>. This binds all serving-relevant grant fields, including future extension fields, while deliberately excluding the legacy non-authoritative URL.'), OmittedNotNull] = None
-    attestation_refs: Annotated[list[AttestationRefsItem] | None, Field(description='Alternative portable presentations of a holder-issued rights-grant credential signed by its authorized rights agent. The buyer carries references only; the serving party remains verifier-of-record. At least one reference must evaluate to verified and match rights_holder, rights_id, rights_agent, content_digest, validity, revocation state, and local policy before this constraint can contribute to serving eligibility.', json_schema_extra={'uniqueItems': True}, max_length=4, min_length=1), OmittedNotNull] = None
+    attestation_refs: Annotated[list[Item] | None, Field(description='Alternative portable presentations of a holder-issued rights-grant credential signed by its authorized rights agent. The buyer carries references only; the serving party remains verifier-of-record. At least one reference must evaluate to verified and match rights_holder, rights_id, rights_agent, content_digest, validity, revocation state, and local policy before this constraint can contribute to serving eligibility.', json_schema_extra={'uniqueItems': True}, max_length=4, min_length=1), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 

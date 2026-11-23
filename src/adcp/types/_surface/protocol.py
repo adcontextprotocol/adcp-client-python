@@ -19,10 +19,11 @@ every name here.
 from __future__ import annotations
 
 from .._schemas.protocol.get_adcp_capabilities_request import GetAdCPCapabilitiesRequest as GetAdCPCapabilitiesRequest
-from .._schemas.protocol.get_adcp_capabilities_request import ProtocolsItem as GetAdCPCapabilitiesRequestProtocolsItem
+from .._schemas.protocol.get_adcp_capabilities_request import Item as GetAdCPCapabilitiesRequestProtocolsItem
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AcceptancePolicyDiscovery as GetAdCPCapabilitiesResponseMediaBuyAcceptancePolicyDiscovery,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import AcceptProposal as AcceptProposal
 from .._schemas.protocol.get_adcp_capabilities_response import AccountChangeFeedSupported as AccountChangeFeedSupported
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AccountChangeFeedUnsupported as AccountChangeFeedUnsupported,
@@ -48,6 +49,8 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AccreditationsItem as GetAdCPCapabilitiesResponseMeasurementMetricsItemAccreditationsItem,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import AcquireRights as AcquireRights
+from .._schemas.protocol.get_adcp_capabilities_response import ActivateSignal as ActivateSignal
 from .._schemas.protocol.get_adcp_capabilities_response import Adcp as GetAdCPCapabilitiesResponseAdcp
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AgeRestriction as GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingAgeRestriction,
@@ -65,6 +68,8 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     BudgetCappingTimezoneBasis as GetAdCPCapabilitiesResponseBudgetCappingTimezoneBasis,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import BuildCreative as BuildCreative
+from .._schemas.protocol.get_adcp_capabilities_response import BuyProducts as BuyProducts
 from .._schemas.protocol.get_adcp_capabilities_response import (
     CapabilityChangeNotificationsSupported as CapabilityChangeNotificationsSupported,
 )
@@ -92,12 +97,15 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     CompromiseNotification as GetAdCPCapabilitiesResponseIdentityCompromiseNotification,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import ControlMediaBuy as ControlMediaBuy
 from .._schemas.protocol.get_adcp_capabilities_response import (
     ConversionTracking as GetAdCPCapabilitiesResponseMediaBuyConversionTracking,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     CoversContentDigest as GetAdCPCapabilitiesResponseRequestSigningCoversContentDigest,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import CreateMediaBuy as CreateMediaBuy
+from .._schemas.protocol.get_adcp_capabilities_response import CreateMediaBuyModesItem as CreateMediaBuyModesItem
 from .._schemas.protocol.get_adcp_capabilities_response import Creative as GetAdCPCapabilitiesResponseCreative
 from .._schemas.protocol.get_adcp_capabilities_response import (
     CreativeApprovalMode as GetAdCPCapabilitiesResponseMediaBuyCreativeApprovalMode,
@@ -152,6 +160,9 @@ from .._schemas.protocol.get_adcp_capabilities_response import IdempotencyUnsupp
 from .._schemas.protocol.get_adcp_capabilities_response import Identity as GetAdCPCapabilitiesResponseIdentity
 from .._schemas.protocol.get_adcp_capabilities_response import (
     IdentityUpdates as GetAdCPCapabilitiesResponseAccountIdentityUpdates,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    ItemPattern as GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItemPattern,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     KeyOrigins as GetAdCPCapabilitiesResponseIdentityKeyOrigins,
@@ -229,9 +240,6 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
     ReportingDestinationOfferingsItem as GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItem,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
-    ReportingDestinationOfferingsItemPattern as GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItemPattern,
-)
-from .._schemas.protocol.get_adcp_capabilities_response import (
     RepresentationResolution as GetAdCPCapabilitiesResponseCreativeRepresentationResolution,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
@@ -295,24 +303,14 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     TasksItem as GetAdCPCapabilitiesResponseAdcpGovernanceEnforcementTasksItem,
 )
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemAcceptProposal as TasksItemAcceptProposal
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemAcquireRights as TasksItemAcquireRights
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemActivateSignal as TasksItemActivateSignal
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemBuildCreative as TasksItemBuildCreative
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemBuyProducts as TasksItemBuyProducts
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemControlMediaBuy as TasksItemControlMediaBuy
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemCreateMediaBuy as TasksItemCreateMediaBuy
-from .._schemas.protocol.get_adcp_capabilities_response import (
-    TasksItemCreateMediaBuyModesItem as TasksItemCreateMediaBuyModesItem,
-)
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemUpdateMediaBuy as TasksItemUpdateMediaBuy
-from .._schemas.protocol.get_adcp_capabilities_response import TasksItemUpdateRights as TasksItemUpdateRights
 from .._schemas.protocol.get_adcp_capabilities_response import (
     TransportsItem as GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointTransportsItem,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     TrustedMatch as GetAdCPCapabilitiesResponseMediaBuyExecutionTrustedMatch,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import UpdateMediaBuy as UpdateMediaBuy
+from .._schemas.protocol.get_adcp_capabilities_response import UpdateRights as UpdateRights
 from .._schemas.protocol.get_adcp_capabilities_response import (
     VariantDimensionsItem as GetAdCPCapabilitiesResponseCreativeMultiplicityVariantDimensionsItem,
 )
@@ -342,7 +340,7 @@ from .._schemas.protocol.get_task_status_response import GetTaskStatusResponse a
 from .._schemas.protocol.list_tasks_request import ListTasksRequest as ListTasksRequest
 from .._schemas.protocol.list_tasks_response import ListTasksResponse as ListTasksResponse
 from .._schemas.protocol.sync_agent_notification_configs_request import (
-    NotificationConfigsItem as SyncAgentNotificationConfigsRequestNotificationConfigsItem,
+    Item as SyncAgentNotificationConfigsRequestNotificationConfigsItem,
 )
 from .._schemas.protocol.sync_agent_notification_configs_request import (
     SyncAgentNotificationConfigsRequest as SyncAgentNotificationConfigsRequest,
@@ -354,9 +352,7 @@ from .._schemas.protocol.sync_agent_notification_configs_response import (
     SyncAgentNotificationConfigsResponse as SyncAgentNotificationConfigsResponse,
 )
 from .._schemas.protocol.sync_principal_request import Configuration as SyncPrincipalRequestConfiguration
-from .._schemas.protocol.sync_principal_request import (
-    NotificationConfigsItem as SyncPrincipalRequestConfigurationNotificationConfigsItem,
-)
+from .._schemas.protocol.sync_principal_request import Item as SyncPrincipalRequestConfigurationNotificationConfigsItem
 from .._schemas.protocol.sync_principal_request import SyncPrincipalRequest as SyncPrincipalRequest
 from .._schemas.protocol.sync_principal_response import AppliedPrincipalConfiguration as AppliedPrincipalConfiguration
 from .._schemas.protocol.sync_principal_response import (
@@ -369,6 +365,7 @@ from .._schemas.protocol.sync_principal_response import ValidatedPrincipalDryRun
 from .._schemas.protocol.sync_principal_response import ValidatedPrincipalDryRunAction as ValidatedPrincipalDryRunAction
 
 __all__ = [
+    'AcceptProposal',
     'AccountChangeFeedSupported',
     'AccountChangeFeedUnsupported',
     'AccountIdentityUpdatesSupported',
@@ -377,12 +374,19 @@ __all__ = [
     'AccountNotificationsSupported',
     'AccountNotificationsSupportedEventTypesItem',
     'AccountNotificationsUnsupported',
+    'AcquireRights',
+    'ActivateSignal',
     'AppliedPrincipalConfiguration',
     'AppliedPrincipalConfigurationAction',
+    'BuildCreative',
+    'BuyProducts',
     'CapabilityChangeNotificationsSupported',
     'CapabilityChangeNotificationsSupportedEventTypesItem',
     'CapabilityChangeNotificationsSupportedRegistrationTask',
     'CapabilityChangeNotificationsUnsupported',
+    'ControlMediaBuy',
+    'CreateMediaBuy',
+    'CreateMediaBuyModesItem',
     'CreativeFeaturesItemRange',
     'CreativeFeaturesItemType',
     'CurrentPrincipalConfiguration',
@@ -505,17 +509,9 @@ __all__ = [
     'SyncPrincipalRequestConfigurationNotificationConfigsItem',
     'SyncPrincipalResponse',
     'SyncPrincipalResponseResult',
-    'TasksItemAcceptProposal',
-    'TasksItemAcquireRights',
-    'TasksItemActivateSignal',
-    'TasksItemBuildCreative',
-    'TasksItemBuyProducts',
-    'TasksItemControlMediaBuy',
-    'TasksItemCreateMediaBuy',
-    'TasksItemCreateMediaBuyModesItem',
-    'TasksItemUpdateMediaBuy',
-    'TasksItemUpdateRights',
     'UnconfiguredPrincipal',
+    'UpdateMediaBuy',
+    'UpdateRights',
     'ValidatedPrincipalDryRun',
     'ValidatedPrincipalDryRunAction',
 ]

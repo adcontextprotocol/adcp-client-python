@@ -64,7 +64,7 @@ class Impact(AdCPBaseModel):
     reason: Annotated[StrMinLen1MaxLen1000 | None, OmittedNotNull] = None
 
 
-class NonblockingImpactsItemEffect(StrEnum):
+class ItemEffect(StrEnum):
     PRESERVED = 'preserved'
     preserved = MemberAlias('PRESERVED')
     REVALIDATION_REQUIRED = 'revalidation_required'
@@ -73,15 +73,15 @@ class NonblockingImpactsItemEffect(StrEnum):
     revoke_and_regrant = MemberAlias('REVOKE_AND_REGRANT')
 
 
-class NonblockingImpactsItem(Impact):
+class Item(Impact):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#/definitions/nonblocking_impacts/items')
-    effect: NonblockingImpactsItemEffect
+    effect: ItemEffect
 
 
-NonblockingImpacts = Annotated[list[NonblockingImpactsItem], Field(description='Account areas the seller evaluated for continuity or reauthorization. Non-blocked outcomes cannot carry a blocked effect.', max_length=16, min_length=1)]
+NonblockingImpacts = Annotated[list[Item], Field(description='Account areas the seller evaluated for continuity or reauthorization. Non-blocked outcomes cannot carry a blocked effect.', max_length=16, min_length=1)]
 
 
 class AccountIdentityChangeWouldApply(AccountIdentityChangePreview):
@@ -134,7 +134,7 @@ AccountIdentityChangePreview3 = AccountIdentityChangeBlocked
 Effect = ImpactEffect
 
 
-Effect1 = NonblockingImpactsItemEffect
+Effect1 = ItemEffect
 
 
 __all__ = ["AccountIdentityChangePreview", "BlockedImpacts", "Impact", "NonblockingImpacts"]

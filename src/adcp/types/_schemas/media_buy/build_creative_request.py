@@ -55,7 +55,7 @@ class MaxSpend(AdCPBaseModel):
     currency: Annotated[CurrencyCode, Field(description='ISO 4217 currency; MUST match the rate card.')]
 
 
-class SignalConditionsItem(BranchDispatchMixin, AdCPBaseModel):
+class Item(BranchDispatchMixin, AdCPBaseModel):
     """
     Targeting constraint for a specific signal. Uses value_type as discriminator to determine the targeting expression format.
     """
@@ -69,7 +69,7 @@ class SignalConditionsItem(BranchDispatchMixin, AdCPBaseModel):
     signal_agent_segment_id: Annotated[str | None, Field(description="Optional opaque resolved-segment handle for this fan-out condition — the RESOLVED condition identity, distinct from signal_ref's DEFINITION identity. When get_signals or a product signal_targeting_options entry exposed a signal_agent_segment_id for the targeted signal, echo it here verbatim so the produced creative's signal_condition carries the resolved-segment identity that the trafficking-compatibility check (SIGNAL_TARGETING_INCOMPATIBLE) matches on exactly. Providers MAY namespace it (e.g. provider_a:weather:rain_realtime vs provider_b:precip:high) so cross-provider conditions stay distinct without a shared taxonomy registry; treat as opaque, do not parse the namespace for business logic. Prefer it over reconstructing condition identity from categorical values — categorical {signal_ref,value} identity is the weaker fallback, appropriate only for inherently-categorical signals with no resolved handle, and never a cross-provider equivalence claim."), OmittedNotNull] = None
 
 
-class SignalConditionsItemBinary(SignalConditionsItem, SignalTargetingBinary):
+class Binary(Item, SignalTargetingBinary):
     """
     Binary signal targeting - user either matches or doesn't
     """
@@ -79,7 +79,7 @@ class SignalConditionsItemBinary(SignalConditionsItem, SignalTargetingBinary):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0')
 
 
-class SignalConditionsItemCategorical(SignalConditionsItem, SignalTargetingCategorical):
+class Categorical(Item, SignalTargetingCategorical):
     """
     Categorical signal targeting - target users with specific values
     """
@@ -89,7 +89,7 @@ class SignalConditionsItemCategorical(SignalConditionsItem, SignalTargetingCateg
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0')
 
 
-class SignalConditionsItemNumeric(SignalConditionsItem, SignalTargetingNumeric):
+class Numeric(Item, SignalTargetingNumeric):
     """
     Numeric signal targeting - target users within a value range. If min_value is provided, it must be <= max_value. Values should be within the signal's defined range (see signal definition).
     """
@@ -99,8 +99,8 @@ class SignalConditionsItemNumeric(SignalConditionsItem, SignalTargetingNumeric):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0')
 
 
-SignalConditionsItem._branch_models = (SignalConditionsItemBinary, SignalConditionsItemCategorical, SignalConditionsItemNumeric,)
-SignalConditionsItem.model_rebuild(force=True)
+Item._branch_models = (Binary, Categorical, Numeric,)
+Item.model_rebuild(force=True)
 
 
 class Dimension(StrEnum):
@@ -177,7 +177,7 @@ class BuildCreativeRequest(AdCPVersionEnvelope, AdcpRequest):
     mode: Annotated[Mode | None, Field(description="`execute` (default) produces and bills the creative(s). `estimate` is a DRY RUN: the agent produces nothing and bills nothing, and returns a BuildCreativeEstimate with a projected cost band (cost_low/cost_high) computed against THIS request's actual inputs (script length, brief, catalog size, max_creatives × max_variants) — the band the buyer cannot derive itself, since per_unit gives the rate but not the unit count. Requires the agent to advertise `creative.supports_spend_controls`; otherwise rejected with `UNSUPPORTED_FEATURE`.", json_schema_extra={'default': 'execute'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(Mode).validate_python('execute'))
     max_spend: Annotated[MaxSpend | None, Field(description='Hard per-call spend ceiling. The agent produces leaves until the NEXT leaf would push the run\'s aggregate vendor_cost over `amount`, then STOPS and returns the partial BuildCreativeVariantSuccess produced so far with `budget_status: "capped"` (every returned leaf is real, trafficable, and billed — nothing produced is discarded; the leaf shortfall is `leaves_returned` < `leaves_total`). If even the first leaf would exceed the cap, the call fails with BUDGET_CAP_REACHED. `currency` MUST match the rate card\'s currency (the agent does not FX-convert) or the request is rejected with INVALID_REQUEST (error.field `max_spend.currency`). Requires `creative.supports_spend_controls`. Caps a SINGLE call — to bound a refinement loop, track aggregate vendor_cost across calls and stop issuing them (buyer responsibility in this revision). max_spend bounds only build-time vendor_cost: CPM-priced builds (estimate basis `cpm_deferred`) have build-time vendor_cost 0 and accrue at serve time, so max_spend never engages for them — bound a CPM fan-out with max_creatives instead.'), OmittedNotNull] = None
     max_creatives: Annotated[IntMin1 | None, Field(description='Caps how many DISTINCT creatives to produce along the catalog/item fan-out axis — one creative per catalog item. Use it to sample a large catalog (e.g. send 150 job openings, set max_creatives: 5 to preview five). Distinct from item_limit, which caps how many catalog items a SINGLE creative consumes (DCO-style). Omitted with a catalog input means one creative per item up to the catalog/format bound; omitted without a catalog collapses to a single creative. Large fan-outs may return asynchronously. Mutually exclusive with `refine_from_build_variant_id` (refinement targets one prior creative, not a catalog fan-out). Supported only when the agent advertises `creative.multiplicity.supports_catalog_fanout`; values above `max_creatives_limit` are clamped. Pair with `max_spend` to bound the bill of a large fan-out.'), OmittedNotNull] = None
-    signal_conditions: Annotated[list[SignalConditionsItem] | None, Field(description="Advisory keep-all PRODUCTION axis: produce one distinct creative group per signal condition, each kept and trafficked with its own signal targeting (e.g. a rain creative AND a sun creative). Sibling to max_creatives (catalog axis), NOT a variant_axis value (which is choose-among). Each item reuses SignalTargeting (value_type-discriminated binary/categorical/numeric over signal_ref) so the produced group's signal_condition resolves condition identity through the SAME schema the sales-side package targeting uses, plus an optional signal_agent_segment_id carrying the RESOLVED-segment identity (vs signal_ref's definition identity) — echo a provider-exposed handle verbatim; it is the primary trafficking-compatibility key, with categorical signal_ref+value as the weaker fallback. Per #5280 this is an ADVISORY context pointer — it informs production and MUST NOT hard-block at the build_creative layer; trafficking-compatibility (a sun creative MUST NOT serve into rain-targeted packages) is enforced reject-at-trafficking on the sales side (SIGNAL_TARGETING_INCOMPATIBLE), not here. Triggers the BuildCreativeVariantSuccess shape. Supported only when the agent advertises creative.multiplicity.supports_signal_fanout; condition counts above max_signal_conditions_limit are CLAMPED (not rejected), consistent with max_creatives. Composes with max_creatives (catalog × conditions cross-product) and max_variants (variants per group).", min_length=1), OmittedNotNull] = None
+    signal_conditions: Annotated[list[Item] | None, Field(description="Advisory keep-all PRODUCTION axis: produce one distinct creative group per signal condition, each kept and trafficked with its own signal targeting (e.g. a rain creative AND a sun creative). Sibling to max_creatives (catalog axis), NOT a variant_axis value (which is choose-among). Each item reuses SignalTargeting (value_type-discriminated binary/categorical/numeric over signal_ref) so the produced group's signal_condition resolves condition identity through the SAME schema the sales-side package targeting uses, plus an optional signal_agent_segment_id carrying the RESOLVED-segment identity (vs signal_ref's definition identity) — echo a provider-exposed handle verbatim; it is the primary trafficking-compatibility key, with categorical signal_ref+value as the weaker fallback. Per #5280 this is an ADVISORY context pointer — it informs production and MUST NOT hard-block at the build_creative layer; trafficking-compatibility (a sun creative MUST NOT serve into rain-targeted packages) is enforced reject-at-trafficking on the sales side (SIGNAL_TARGETING_INCOMPATIBLE), not here. Triggers the BuildCreativeVariantSuccess shape. Supported only when the agent advertises creative.multiplicity.supports_signal_fanout; condition counts above max_signal_conditions_limit are CLAMPED (not rejected), consistent with max_creatives. Composes with max_creatives (catalog × conditions cross-product) and max_variants (variants per group).", min_length=1), OmittedNotNull] = None
     max_variants: Annotated[IntMin1 | None, Field(description='Caps how many ALTERNATIVES to produce per creative (different voices, themes, best-of-N, etc.). Default 1 preserves single-output behavior. Each variant is a real, independently-billed build (you pay for all produced); the buyer keeps one or many. When variant_axis.values[] is provided, its length is authoritative over max_variants. Resolutions/quality tiers are NOT variants — request them as additional target formats.'), OmittedNotNull] = 1
     variant_axis: Annotated[VariantAxis | None, Field(description='Declares the dimension along which variants differ. When `values` is provided, the agent produces exactly one variant per value (e.g. an A/B of two voices). When only `dimension` is provided, the agent chooses up to max_variants variants along that dimension (e.g. best-of-N, themes).'), OmittedNotNull] = None
     keep_mode: Annotated[KeepMode | None, Field(description='Advisory hint for how the buyer intends to use the variants. `keep_one` (best-of-N) and `keep_some` signal the agent to set `recommended`/`rank` on returned variants. Advisory only — it does not change what is returned or billed; every produced variant is returned and charged. Keeping is a client act of trafficking the chosen build_variant_id(s).'), OmittedNotNull] = 'keep_all'

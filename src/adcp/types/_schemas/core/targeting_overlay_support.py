@@ -25,7 +25,7 @@ from .positive_postal_area_support import PositivePostalAreaSupport
 Supported = Annotated[Literal[True], PinnedDefault]
 
 
-class CountrySupportMaxValuesPerPackage(AdCPBaseModel):
+class MaxValuesPerPackage(AdCPBaseModel):
     """
     Binding support for protocol-valid ISO 3166-1 alpha-2 country values, subject to the declared per-package cardinality limit. This object does not enumerate or restrict individual country codes.
     """
@@ -37,7 +37,7 @@ class CountrySupportMaxValuesPerPackage(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-CountrySupport = Supported | CountrySupportMaxValuesPerPackage
+CountrySupport = Supported | MaxValuesPerPackage
 
 
 class MetroSupportSystems(AdCPBaseModel):
@@ -237,7 +237,7 @@ class TargetingOverlaySupport(AdCPBaseModel):
 BrowserSupport1 = BrowserSupportFamilies
 
 
-CountrySupport1 = CountrySupportMaxValuesPerPackage
+CountrySupport1 = MaxValuesPerPackage
 
 
 DaypartSupport1 = DaypartSupportTimezoneModes

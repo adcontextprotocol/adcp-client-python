@@ -72,7 +72,7 @@ class ResultsItem(BranchDispatchMixin, AdCPBaseModel):
     targeting_resolution: Annotated[ProductDiscoveryTargetingResolution | None, Field(description="Confirmation of structured targeting interpreted from this refinement's explicit hard prose instructions. Required when that interpretation materially affects the revised proposal's eligibility, pricing, or forecast; otherwise a best practice."), OmittedNotNull] = None
 
 
-class ResultsItemRevisedProposalsItem(CanonicalProposal):
+class RevisedProposalsItem(CanonicalProposal):
     """
     Compact immutable proposal for the AdCP 3.2 lifecycle. commercial_terms is the sole authoritative commercial envelope; narrative fields do not duplicate legacy allocation or creative graphs.
     """
@@ -84,7 +84,7 @@ class ResultsItemRevisedProposalsItem(CanonicalProposal):
     parent_proposal_id: Annotated[StrMinLen1MaxLen255, Field(description="Immediate predecessor this snapshot was forked from. Every proposal produced by refine_proposals carries it, equal to the request's source proposal_id, so negotiation lineage is reconstructible from proposals alone.")]
 
 
-class ResultsItemRevised(ResultsItem):
+class Revised(ResultsItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -93,13 +93,13 @@ class ResultsItemRevised(ResultsItem):
         ForbiddenGroups((('proposal',), ('reason_code',), ('reason',), ('unsatisfied_constraints',), ('unsatisfied_product_changes',))),
     )
     outcome: Annotated[Literal[Outcome.REVISED], PinnedDefault]
-    proposals: Annotated[list[ResultsItemRevisedProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
+    proposals: Annotated[list[RevisedProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
 
 
-ResultsItemPartialProposalsItem = ResultsItemRevisedProposalsItem
+PartialProposalsItem = RevisedProposalsItem
 
 
-class ResultsItemPartial(ResultsItem):
+class Partial(ResultsItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -108,12 +108,12 @@ class ResultsItemPartial(ResultsItem):
         ForbiddenGroups((('proposal',),)),
     )
     outcome: Annotated[Literal[Outcome.PARTIAL], PinnedDefault]
-    proposals: Annotated[list[ResultsItemPartialProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
+    proposals: Annotated[list[PartialProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
     reason: StrMinLen1
     reason_code: Annotated[ProposalRefinementReason, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.')]
 
 
-class ResultsItemFinalizedProposal(CanonicalProposal):
+class FinalizedProposal(CanonicalProposal):
     """
     Compact immutable proposal for the AdCP 3.2 lifecycle. commercial_terms is the sole authoritative commercial envelope; narrative fields do not duplicate legacy allocation or creative graphs.
     """
@@ -126,7 +126,7 @@ class ResultsItemFinalizedProposal(CanonicalProposal):
     parent_proposal_id: Annotated[StrMinLen1MaxLen255, Field(description="Immediate predecessor this snapshot was forked from. Every proposal produced by refine_proposals carries it, equal to the request's source proposal_id, so negotiation lineage is reconstructible from proposals alone.")]
 
 
-class ResultsItemFinalized(ResultsItem):
+class Finalized(ResultsItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -135,7 +135,7 @@ class ResultsItemFinalized(ResultsItem):
         ForbiddenGroups((('proposals',), ('reason_code',), ('reason',), ('unsatisfied_constraints',), ('unsatisfied_product_changes',))),
     )
     outcome: Annotated[Literal[Outcome.FINALIZED], PinnedDefault]
-    proposal: ResultsItemFinalizedProposal
+    proposal: FinalizedProposal
 
 
 class RefineProposalsResponseResultsItemUnable(ResultsItem):
@@ -151,7 +151,7 @@ class RefineProposalsResponseResultsItemUnable(ResultsItem):
     reason_code: Annotated[ProposalRefinementReason, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.')]
 
 
-ResultsItem._branch_models = (ResultsItemRevised, ResultsItemPartial, ResultsItemFinalized, RefineProposalsResponseResultsItemUnable,)
+ResultsItem._branch_models = (Revised, Partial, Finalized, RefineProposalsResponseResultsItemUnable,)
 ResultsItem.model_rebuild(force=True)
 
 
@@ -194,7 +194,7 @@ class RefineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
     replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
 
 
-class RefineProposalsResponseCompleted(RefineProposalsResponse):
+class Completed(RefineProposalsResponse):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -219,7 +219,7 @@ class RefineProposalsResponseSubmitted(RefineProposalsResponse, CompactTaskSubmi
     status: Annotated[Literal['submitted'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-RefineProposalsResponse._branch_models = (RefineProposalsResponseCompleted, RefineProposalsResponseSubmitted,)
+RefineProposalsResponse._branch_models = (Completed, RefineProposalsResponseSubmitted,)
 RefineProposalsResponse.model_rebuild(force=True)
 
 

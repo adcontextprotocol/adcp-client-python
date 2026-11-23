@@ -27,7 +27,7 @@ class AcceptancePolicyRequirement(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AcceptancePolicyRequirementCategoryDeclaration(AcceptancePolicyRequirement):
+class CategoryDeclaration(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -37,7 +37,7 @@ class AcceptancePolicyRequirementCategoryDeclaration(AcceptancePolicyRequirement
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementAdvertiserVerification(AcceptancePolicyRequirement):
+class AdvertiserVerification(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -47,7 +47,7 @@ class AcceptancePolicyRequirementAdvertiserVerification(AcceptancePolicyRequirem
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementAdvertiserEligibility(AcceptancePolicyRequirement):
+class AdvertiserEligibility(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -60,7 +60,7 @@ class AcceptancePolicyRequirementAdvertiserEligibility(AcceptancePolicyRequireme
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementFundingRestriction(AcceptancePolicyRequirement):
+class FundingRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -73,7 +73,7 @@ class AcceptancePolicyRequirementFundingRestriction(AcceptancePolicyRequirement)
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementCertification(AcceptancePolicyRequirement):
+class Certification(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -83,7 +83,7 @@ class AcceptancePolicyRequirementCertification(AcceptancePolicyRequirement):
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementLicense(AcceptancePolicyRequirement):
+class License(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -93,7 +93,7 @@ class AcceptancePolicyRequirementLicense(AcceptancePolicyRequirement):
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementPriorAuthorization(AcceptancePolicyRequirement):
+class PriorAuthorization(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -102,7 +102,7 @@ class AcceptancePolicyRequirementPriorAuthorization(AcceptancePolicyRequirement)
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementAccountSetup(AcceptancePolicyRequirement):
+class AccountSetup(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -111,7 +111,7 @@ class AcceptancePolicyRequirementAccountSetup(AcceptancePolicyRequirement):
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementSalesAssisted(AcceptancePolicyRequirement):
+class SalesAssisted(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -120,7 +120,7 @@ class AcceptancePolicyRequirementSalesAssisted(AcceptancePolicyRequirement):
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementDisclosure(AcceptancePolicyRequirement):
+class Disclosure(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -131,7 +131,7 @@ class AcceptancePolicyRequirementDisclosure(AcceptancePolicyRequirement):
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementTargetingRestriction(AcceptancePolicyRequirement):
+class TargetingRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -144,7 +144,7 @@ class AcceptancePolicyRequirementTargetingRestriction(AcceptancePolicyRequiremen
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementCreativeRestriction(AcceptancePolicyRequirement):
+class CreativeRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -153,7 +153,7 @@ class AcceptancePolicyRequirementCreativeRestriction(AcceptancePolicyRequirement
     description: StrMinLen1
 
 
-class AcceptancePolicyRequirementDestinationRestriction(AcceptancePolicyRequirement):
+class DestinationRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -162,7 +162,7 @@ class AcceptancePolicyRequirementDestinationRestriction(AcceptancePolicyRequirem
     description: StrMinLen1
 
 
-class AcceptancePolicyRequirementFormatRestriction(AcceptancePolicyRequirement):
+class FormatRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -175,7 +175,7 @@ class AcceptancePolicyRequirementFormatRestriction(AcceptancePolicyRequirement):
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementTimeRestriction(AcceptancePolicyRequirement):
+class TimeRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -186,7 +186,7 @@ class AcceptancePolicyRequirementTimeRestriction(AcceptancePolicyRequirement):
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementTransparencyReporting(AcceptancePolicyRequirement):
+class TransparencyReporting(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -195,7 +195,7 @@ class AcceptancePolicyRequirementTransparencyReporting(AcceptancePolicyRequireme
     description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
 
 
-class AcceptancePolicyRequirementCustom(AcceptancePolicyRequirement):
+class Custom(AcceptancePolicyRequirement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -206,59 +206,59 @@ class AcceptancePolicyRequirementCustom(AcceptancePolicyRequirement):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-AcceptancePolicyRequirement._branch_models = (AcceptancePolicyRequirementCategoryDeclaration, AcceptancePolicyRequirementAdvertiserVerification, AcceptancePolicyRequirementAdvertiserEligibility, AcceptancePolicyRequirementFundingRestriction, AcceptancePolicyRequirementCertification, AcceptancePolicyRequirementLicense, AcceptancePolicyRequirementPriorAuthorization, AcceptancePolicyRequirementAccountSetup, AcceptancePolicyRequirementSalesAssisted, AcceptancePolicyRequirementDisclosure, AcceptancePolicyRequirementTargetingRestriction, AcceptancePolicyRequirementCreativeRestriction, AcceptancePolicyRequirementDestinationRestriction, AcceptancePolicyRequirementFormatRestriction, AcceptancePolicyRequirementTimeRestriction, AcceptancePolicyRequirementTransparencyReporting, AcceptancePolicyRequirementCustom,)
+AcceptancePolicyRequirement._branch_models = (CategoryDeclaration, AdvertiserVerification, AdvertiserEligibility, FundingRestriction, Certification, License, PriorAuthorization, AccountSetup, SalesAssisted, Disclosure, TargetingRestriction, CreativeRestriction, DestinationRestriction, FormatRestriction, TimeRestriction, TransparencyReporting, Custom,)
 AcceptancePolicyRequirement.model_rebuild(force=True)
 
 
-AcceptancePolicyRequirement1 = AcceptancePolicyRequirementCategoryDeclaration
+AcceptancePolicyRequirement1 = CategoryDeclaration
 
 
-AcceptancePolicyRequirement10 = AcceptancePolicyRequirementDisclosure
+AcceptancePolicyRequirement10 = Disclosure
 
 
-AcceptancePolicyRequirement11 = AcceptancePolicyRequirementTargetingRestriction
+AcceptancePolicyRequirement11 = TargetingRestriction
 
 
-AcceptancePolicyRequirement12 = AcceptancePolicyRequirementCreativeRestriction
+AcceptancePolicyRequirement12 = CreativeRestriction
 
 
-AcceptancePolicyRequirement13 = AcceptancePolicyRequirementDestinationRestriction
+AcceptancePolicyRequirement13 = DestinationRestriction
 
 
-AcceptancePolicyRequirement14 = AcceptancePolicyRequirementFormatRestriction
+AcceptancePolicyRequirement14 = FormatRestriction
 
 
-AcceptancePolicyRequirement15 = AcceptancePolicyRequirementTimeRestriction
+AcceptancePolicyRequirement15 = TimeRestriction
 
 
-AcceptancePolicyRequirement16 = AcceptancePolicyRequirementTransparencyReporting
+AcceptancePolicyRequirement16 = TransparencyReporting
 
 
-AcceptancePolicyRequirement17 = AcceptancePolicyRequirementCustom
+AcceptancePolicyRequirement17 = Custom
 
 
-AcceptancePolicyRequirement2 = AcceptancePolicyRequirementAdvertiserVerification
+AcceptancePolicyRequirement2 = AdvertiserVerification
 
 
-AcceptancePolicyRequirement3 = AcceptancePolicyRequirementAdvertiserEligibility
+AcceptancePolicyRequirement3 = AdvertiserEligibility
 
 
-AcceptancePolicyRequirement4 = AcceptancePolicyRequirementFundingRestriction
+AcceptancePolicyRequirement4 = FundingRestriction
 
 
-AcceptancePolicyRequirement5 = AcceptancePolicyRequirementCertification
+AcceptancePolicyRequirement5 = Certification
 
 
-AcceptancePolicyRequirement6 = AcceptancePolicyRequirementLicense
+AcceptancePolicyRequirement6 = License
 
 
-AcceptancePolicyRequirement7 = AcceptancePolicyRequirementPriorAuthorization
+AcceptancePolicyRequirement7 = PriorAuthorization
 
 
-AcceptancePolicyRequirement8 = AcceptancePolicyRequirementAccountSetup
+AcceptancePolicyRequirement8 = AccountSetup
 
 
-AcceptancePolicyRequirement9 = AcceptancePolicyRequirementSalesAssisted
+AcceptancePolicyRequirement9 = SalesAssisted
 
 
 __all__ = ["AcceptancePolicyRequirement"]

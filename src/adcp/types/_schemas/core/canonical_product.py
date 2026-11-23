@@ -29,7 +29,7 @@ from .canonical_placement import CanonicalProductPlacement
 from .canonical_pricing_option import CanonicalPricingOption
 from .canonical_product_action import CanonicalProductAction
 from .canonical_reporting_capabilities import CanonicalReportingCapabilities
-from .collection_selection import CollectionsItem
+from .collection_selection import Item
 from .demographic_targeting_capability import DemographicTargetingCapability
 from .ext import ExtensionObject
 from .inventory_list_application import InventoryListApplication
@@ -87,7 +87,7 @@ class CanonicalProduct(AdCPBaseModel):
     social_placement_surfaces: Annotated[list[SocialPlacementSurface] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     format_options: Annotated[list[CanonicalFormatOption] | None, Field(min_length=1), OmittedNotNull] = None
     placements: Annotated[list[CanonicalProductPlacement] | None, OmittedNotNull] = None
-    collections: Annotated[list[CollectionsItem] | None, Field(description='Collections available in this product, each referencing collections declared in an adagents.json by domain and explicit collection_ids. The domain-only bulk-grant selector form is for authorization scoping, not product composition. A selected-mode collection_selection names collections from this set.', min_length=1), OmittedNotNull] = None
+    collections: Annotated[list[Item] | None, Field(description='Collections available in this product, each referencing collections declared in an adagents.json by domain and explicit collection_ids. The domain-only bulk-grant selector form is for authorization scoping, not product composition. A selected-mode collection_selection names collections from this set.', min_length=1), OmittedNotNull] = None
     collection_targeting_allowed: Annotated[StrictBool | None, Field(description="Whether buyers can select a subset of this product's collections through targeting_overlay.collection_list or targeting_overlay.collection_selection. When false, the product is a fixed bundle (a collection_selection that exactly restates the complete bundle remains an inherent match)."), OmittedNotNull] = False
     delivery_type: Annotated[DeliveryType | None, OmittedNotNull] = None
     exclusivity: Annotated[Exclusivity | None, OmittedNotNull] = None

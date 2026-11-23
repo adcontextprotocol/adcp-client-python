@@ -42,7 +42,7 @@ class Reason(StrEnum):
     capability_unknown = MemberAlias('CAPABILITY_UNKNOWN')
 
 
-class LimitationsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -85,10 +85,10 @@ class ReportingCoverage(AdCPBaseModel):
     covered_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True})]
     unsupported_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True})]
     unknown_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True})]
-    limitations: Annotated[list[LimitationsItem], Field(description='Stable reasons that some requested scope is not covered by the exact selected offering. These are capability facts, not delivery failures.')]
+    limitations: Annotated[list[Item], Field(description='Stable reasons that some requested scope is not covered by the exact selected offering. These are capability facts, not delivery failures.')]
 
 
-Limitation = LimitationsItem
+Limitation = Item
 
 
 __all__ = ["ReportingCoverage", "ReportingMediaBuyId", "ReportingPackageId"]

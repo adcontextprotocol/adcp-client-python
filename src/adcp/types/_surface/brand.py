@@ -51,9 +51,6 @@ from .._schemas.brand import CollectionsItem as BrandDiscoveryBrandCollectionsIt
 from .._schemas.brand import ColorConstraint as BrandDiscoveryColorConstraint
 from .._schemas.brand import ColorGuide as BrandDiscoveryAssetLibraryColorGuide
 from .._schemas.brand import ColorRef as BrandDiscoveryColorRef
-from .._schemas.brand import ColorRefName as ColorRefName
-from .._schemas.brand import ColorRefSurface as ColorRefSurface
-from .._schemas.brand import ColorRefValue as ColorRefValue
 from .._schemas.brand import Colors as BrandDiscoveryColors
 from .._schemas.brand import ColorTemperature as BrandDiscoveryPhotographyStyleColorTemperature
 from .._schemas.brand import ColorValue as ColorValue
@@ -85,6 +82,7 @@ from .._schemas.brand import IdentityRelyingParty as BrandDiscoveryIdentityRelyi
 from .._schemas.brand import Intensity as BrandDiscoveryCompositionRulesTextureIntensity
 from .._schemas.brand import KellerType as BrandDiscoveryKellerType
 from .._schemas.brand import Kind as BrandDiscoveryColorRefKind
+from .._schemas.brand import KindSurface as KindSurface
 from .._schemas.brand import LicenseType as BrandDiscoveryTrademarkLicenseType
 from .._schemas.brand import LocalizedName as LocalizedName
 from .._schemas.brand import LocalizedScalar as LocalizedScalar
@@ -101,6 +99,7 @@ from .._schemas.brand import MarkLockup as BrandDiscoveryMarkLockup
 from .._schemas.brand import MinimumSize as BrandDiscoveryLogoUsageRuleMinimumSize
 from .._schemas.brand import MotionGuidelines as BrandDiscoveryMotionGuidelines
 from .._schemas.brand import MotionGuidelinesPacing as BrandDiscoveryMotionGuidelinesPacing
+from .._schemas.brand import Name as Name
 from .._schemas.brand import ObjUrlWeightWeightRangeStyle as BrandDiscoveryFontFile
 from .._schemas.brand import Ordering as BrandDiscoveryMarkLockupOrdering
 from .._schemas.brand import Orientation as BrandDiscoveryGraphicElementOrientation
@@ -137,6 +136,7 @@ from .._schemas.brand import TransitionStyle as BrandDiscoveryMotionGuidelinesTr
 from .._schemas.brand import TypesAllowedItem as BrandDiscoveryCompositionRulesBackgroundsTypesAllowedItem
 from .._schemas.brand import TypeScale as BrandDiscoveryVisualGuidelinesTypeScale
 from .._schemas.brand import TypeScaleEntry as BrandDiscoveryTypeScaleEntry
+from .._schemas.brand import Value as Value
 from .._schemas.brand import VisualGuidelines as BrandDiscoveryVisualGuidelines
 from .._schemas.brand import VoiceSynthesis as BrandDiscoveryBrandVoiceSynthesis
 from .._schemas.brand.acquire_rights_request import AcquireRightsRequest as AcquireRightsRequest
@@ -188,7 +188,7 @@ from .._schemas.brand.rights_pricing_option import RightsPricingOption as Rights
 from .._schemas.brand.rights_terms import RightsTerms as RightsTerms
 from .._schemas.brand.rights_terms import RightsTermsExclusivity as RightsTermsExclusivity
 from .._schemas.brand.search_brands_request import SearchBrandsRequest as SearchBrandsRequest
-from .._schemas.brand.search_brands_response import LogosItem as SearchBrandsResponseSearchBrandResultLogosItem
+from .._schemas.brand.search_brands_response import Item as SearchBrandsResponseSearchBrandResultLogosItem
 from .._schemas.brand.search_brands_response import (
     RelationshipTrust as SearchBrandsResponseSearchBrandResultRelationshipTrust,
 )
@@ -374,9 +374,6 @@ __all__ = [
     'ClaimEntryProperty',
     'ClaimEntrySubsidiary',
     'ClaimEntryTrademark',
-    'ColorRefName',
-    'ColorRefSurface',
-    'ColorRefValue',
     'ColorValue',
     'CreativeApprovalError',
     'CreativeApprovalRequest',
@@ -411,11 +408,13 @@ __all__ = [
     'HousePortfolio',
     'HouseRedirect',
     'HouseRedirectRedirectReason',
+    'KindSurface',
     'LocalizedName',
     'LocalizedScalar',
     'LocalizedStringList',
     'LocalizedStringListEntry',
     'LogoId',
+    'Name',
     'ResultEntry',
     'RevocationNotification',
     'RightsPricingOption',
@@ -435,6 +434,7 @@ __all__ = [
     'UpdateRightsResponse',
     'UpdateRightsSuccess',
     'UpdateRightsSuccessRightsConstraint',
+    'Value',
     'VerificationStatus',
     'VerifyBrandClaimError',
     'VerifyBrandClaimRequest',

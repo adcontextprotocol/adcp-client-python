@@ -51,7 +51,7 @@ class CatalogFieldBinding(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class CatalogFieldBindingScalar(CatalogFieldBinding, ScalarBinding):
+class Scalar(CatalogFieldBinding, ScalarBinding):
     """
     Maps an individual format asset to a catalog item field via dot-notation path.
     """
@@ -61,7 +61,7 @@ class CatalogFieldBindingScalar(CatalogFieldBinding, ScalarBinding):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/catalog-field-binding.json', pointer='#/oneOf/0')
 
 
-class CatalogFieldBindingAssetPool(CatalogFieldBinding, AssetPoolBinding):
+class AssetPool(CatalogFieldBinding, AssetPoolBinding):
     """
     Maps an individual format asset to a typed asset pool on the catalog item (e.g., images_landscape, images_vertical, logo). The format slot receives the first item in the pool.
     """
@@ -71,7 +71,7 @@ class CatalogFieldBindingAssetPool(CatalogFieldBinding, AssetPoolBinding):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/catalog-field-binding.json', pointer='#/oneOf/1')
 
 
-class CatalogFieldBindingCatalogGroup(CatalogFieldBinding):
+class CatalogGroup(CatalogFieldBinding):
     """
     A format repeatable_group where each repetition corresponds to one catalog item. Iterates the group over catalog items in catalog item order.
     """
@@ -86,11 +86,11 @@ class CatalogFieldBindingCatalogGroup(CatalogFieldBinding):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-CatalogFieldBinding._branch_models = (CatalogFieldBindingScalar, CatalogFieldBindingAssetPool, CatalogFieldBindingCatalogGroup,)
+CatalogFieldBinding._branch_models = (Scalar, AssetPool, CatalogGroup,)
 CatalogFieldBinding.model_rebuild(force=True)
 
 
-CatalogFieldBinding1 = CatalogFieldBindingCatalogGroup
+CatalogFieldBinding1 = CatalogGroup
 
 
 __all__ = ["AssetPoolBinding", "CatalogFieldBinding", "ScalarBinding"]

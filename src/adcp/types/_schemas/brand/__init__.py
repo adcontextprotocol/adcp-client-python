@@ -1342,7 +1342,7 @@ class ColorRef(BranchDispatchMixin, AdCPBaseModel):
     surface: Annotated[Surface | None, Field(description='Usage surface rather than a specific color value.'), OmittedNotNull] = None
 
 
-class ColorRefName(ColorRef):
+class Name(ColorRef):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -1351,7 +1351,7 @@ class ColorRefName(ColorRef):
     name: Annotated[str, Field(description='Key from the colors object, such as market_yellow, river_green, or any custom palette key. Unambiguous lookup into colors{}.')]
 
 
-class ColorRefValue(ColorRef):
+class Value(ColorRef):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -1360,7 +1360,7 @@ class ColorRefValue(ColorRef):
     value: Annotated[HexColor, Field(description='Literal hex color when no palette key exists.')]
 
 
-class ColorRefSurface(ColorRef):
+class KindSurface(ColorRef):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -1369,7 +1369,7 @@ class ColorRefSurface(ColorRef):
     surface: Annotated[Surface, Field(description='Usage surface rather than a specific color value.')]
 
 
-ColorRef._branch_models = (ColorRefName, ColorRefValue, ColorRefSurface,)
+ColorRef._branch_models = (Name, Value, KindSurface,)
 ColorRef.model_rebuild(force=True)
 
 

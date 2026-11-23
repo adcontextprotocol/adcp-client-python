@@ -32,7 +32,7 @@ class A2UIBoundValueLiteralString(A2UIBoundValue):
     literalString: Annotated[str, Field(description='Static string value')]
 
 
-class A2UIBoundValueLiteralNumber(A2UIBoundValue):
+class LiteralNumber(A2UIBoundValue):
     """
     Literal number value
     """
@@ -43,7 +43,7 @@ class A2UIBoundValueLiteralNumber(A2UIBoundValue):
     literalNumber: Annotated[StrictFloat, Field(description='Static number value')]
 
 
-class A2UIBoundValueLiteralBoolean(A2UIBoundValue):
+class LiteralBoolean(A2UIBoundValue):
     """
     Literal boolean value
     """
@@ -65,7 +65,7 @@ class A2UIBoundValuePath(A2UIBoundValue):
     path: Annotated[str, Field(description="JSON pointer path to value in data model (e.g., '/products/0/title')")]
 
 
-class A2UIBoundValueLiteralStringPath(A2UIBoundValue):
+class LiteralStringPath(A2UIBoundValue):
     """
     Literal with path binding (sets default and binds)
     """
@@ -77,7 +77,7 @@ class A2UIBoundValueLiteralStringPath(A2UIBoundValue):
     path: str
 
 
-A2UIBoundValue._branch_models = (A2UIBoundValueLiteralString, A2UIBoundValueLiteralNumber, A2UIBoundValueLiteralBoolean, A2UIBoundValuePath, A2UIBoundValueLiteralStringPath,)
+A2UIBoundValue._branch_models = (A2UIBoundValueLiteralString, LiteralNumber, LiteralBoolean, A2UIBoundValuePath, LiteralStringPath,)
 A2UIBoundValue.model_rebuild(force=True)
 
 
@@ -87,16 +87,16 @@ A2UiBoundValue = A2UIBoundValue
 A2UiBoundValue1 = A2UIBoundValueLiteralString
 
 
-A2UiBoundValue2 = A2UIBoundValueLiteralNumber
+A2UiBoundValue2 = LiteralNumber
 
 
-A2UiBoundValue3 = A2UIBoundValueLiteralBoolean
+A2UiBoundValue3 = LiteralBoolean
 
 
 A2UiBoundValue4 = A2UIBoundValuePath
 
 
-A2UiBoundValue5 = A2UIBoundValueLiteralStringPath
+A2UiBoundValue5 = LiteralStringPath
 
 
 __all__ = ["A2UIBoundValue"]

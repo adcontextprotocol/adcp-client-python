@@ -24,7 +24,7 @@ class GovernanceAgentNotAcceptedDetails(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class GovernanceAgentNotAcceptedDetailsDisclosed(GovernanceAgentNotAcceptedDetails):
+class Disclosed(GovernanceAgentNotAcceptedDetails):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -34,7 +34,7 @@ class GovernanceAgentNotAcceptedDetailsDisclosed(GovernanceAgentNotAcceptedDetai
     accepted_governance_agents: AcceptedGovernanceAgents
 
 
-class GovernanceAgentNotAcceptedDetailsOpaque(GovernanceAgentNotAcceptedDetails):
+class Opaque(GovernanceAgentNotAcceptedDetails):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -43,14 +43,14 @@ class GovernanceAgentNotAcceptedDetailsOpaque(GovernanceAgentNotAcceptedDetails)
     rejection_ref: Annotated[RejectionRef | None, Field(description='Optional seller-local correlation reference. It does not identify or reveal an acceptance rule.'), OmittedNotNull] = None
 
 
-GovernanceAgentNotAcceptedDetails._branch_models = (GovernanceAgentNotAcceptedDetailsDisclosed, GovernanceAgentNotAcceptedDetailsOpaque,)
+GovernanceAgentNotAcceptedDetails._branch_models = (Disclosed, Opaque,)
 GovernanceAgentNotAcceptedDetails.model_rebuild(force=True)
 
 
-GovernanceAgentNotAcceptedDetails1 = GovernanceAgentNotAcceptedDetailsDisclosed
+GovernanceAgentNotAcceptedDetails1 = Disclosed
 
 
-GovernanceAgentNotAcceptedDetails2 = GovernanceAgentNotAcceptedDetailsOpaque
+GovernanceAgentNotAcceptedDetails2 = Opaque
 
 
 __all__ = ["GovernanceAgentNotAcceptedDetails"]

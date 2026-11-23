@@ -17,7 +17,7 @@ from ..core.reporting_consumer_status import ReportingConsumerStatus
 from ..core.version_envelope import AdcpMajorVersion, AdcpVersion, AdCPVersionEnvelope
 
 
-class StatusesItem(ReportingConsumerStatus):
+class Item(ReportingConsumerStatus):
     """
     One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, and period while preserving append-only history.
     """
@@ -42,7 +42,7 @@ class SyncReportingStatusRequest(AdCPVersionEnvelope, AdcpRequest):
     adcp_major_version: Annotated[AdcpMajorVersion | None, OmittedNotNull] = None
     account: CanonicalAccountReference
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated batch key. Exact retries reuse the key and body.')]
-    statuses: Annotated[list[StatusesItem], Field(description='Immutable status updates. New state uses a new reporting_status_id and explicitly supersedes the current status for that expected period. A batch contains at most one update for each logical status chain. content_mismatch entries report a consumed revision that contradicts the accepted configuration generation; they are operational disagreements about contract facts, never measurement disputes.', max_length=100, min_length=1)]
+    statuses: Annotated[list[Item], Field(description='Immutable status updates. New state uses a new reporting_status_id and explicitly supersedes the current status for that expected period. A batch contains at most one update for each logical status chain. content_mismatch entries report a consumed revision that contradicts the accepted configuration generation; they are operational disagreements about contract facts, never measurement disputes.', max_length=100, min_length=1)]
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 

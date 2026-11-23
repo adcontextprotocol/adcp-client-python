@@ -45,7 +45,7 @@ class Status(StrEnum):
     failed = MemberAlias('FAILED')
 
 
-class AccountsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -71,7 +71,7 @@ class SyncGovernanceSuccess(SyncGovernanceResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('errors',),)),
     )
-    accounts: Annotated[list[AccountsItem], Field(description='Per-account sync results')]
+    accounts: Annotated[list[Item], Field(description='Per-account sync results')]
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
@@ -97,7 +97,7 @@ SyncGovernanceResponse._branch_models = (SyncGovernanceSuccess, SyncGovernanceEr
 SyncGovernanceResponse.model_rebuild(force=True)
 
 
-Account = AccountsItem
+Account = Item
 
 
 SyncGovernanceResponse1 = SyncGovernanceSuccess

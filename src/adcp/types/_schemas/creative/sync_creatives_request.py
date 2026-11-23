@@ -41,7 +41,7 @@ class CreativesItem(BranchDispatchMixin, AdCPBaseModel):
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
     _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
-    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('CreativesItemFormatId', Presence(require=(('format_id',),), forbid=(('format_kind',),))), ('CreativesItemFormatKind', Presence(require=(('format_kind',),), forbid=(('format_id',),))),)
+    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('FormatId', Presence(require=(('format_id',),), forbid=(('format_kind',),))), ('FormatKind', Presence(require=(('format_kind',),), forbid=(('format_id',),))),)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
@@ -52,7 +52,7 @@ class CreativesItem(BranchDispatchMixin, AdCPBaseModel):
     localization: Annotated[CreativeLocalization | None, Field(description='Sync-only materialized-localization mutation. The top-level assets are the source variant; optional locale_fallbacks declare buyer-approved language-family substitutions, and default_locale_variant_id selects the final serving fallback. An object transactionally replaces the source assets and complete locale set, omission preserves existing localization only when the top-level source assets are unchanged, and null removes localization. This field never requests translation or generation. Receivers MUST advertise get_adcp_capabilities creative.localization before accepting it.'), OmittedWhenNone] = None
 
 
-class CreativesItemFormatId(CreativesItem, V1CreativeNamedFormatReference):
+class FormatId(CreativesItem, V1CreativeNamedFormatReference):
     """
     Deprecated 3.x compatibility branch using a structured named-format reference.
     """
@@ -62,7 +62,7 @@ class CreativesItemFormatId(CreativesItem, V1CreativeNamedFormatReference):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/creatives/items/allOf/0')
 
 
-class CreativesItemFormatKind(CreativesItem, V2CreativeCanonicalFormatKind):
+class FormatKind(CreativesItem, V2CreativeCanonicalFormatKind):
     """
     Creative declares the portable canonical contract it targets via `format_kind` and optional `format_option_ref`.
     """
@@ -72,7 +72,7 @@ class CreativesItemFormatKind(CreativesItem, V2CreativeCanonicalFormatKind):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/creatives/items/allOf/0')
 
 
-CreativesItem._branch_models = (CreativesItemFormatId, CreativesItemFormatKind,)
+CreativesItem._branch_models = (FormatId, FormatKind,)
 CreativesItem.model_rebuild(force=True)
 
 

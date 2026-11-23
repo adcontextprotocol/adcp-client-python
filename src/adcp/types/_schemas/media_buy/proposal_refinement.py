@@ -75,7 +75,7 @@ class Flight(AdCPBaseModel):
     end_no_earlier_than: Annotated[WireDatetime | None, OmittedNotNull] = None
 
 
-class Constraints(AdCPBaseModel):
+class ProposalRefinementConstraints(AdCPBaseModel):
     """
     Hard requirements for every revised proposal. Keys are echoed in unsatisfied_constraints on partial or unable results. A draft that fails any present constraint MUST NOT be returned as revised: the result is partial or unable with reason_code constraint_unsatisfiable — which takes precedence over every other reason code — and the failing keys in unsatisfied_constraints.
     """
@@ -92,7 +92,7 @@ class Constraints(AdCPBaseModel):
     flight: Annotated[Flight | None, Field(description='Hard flight-window bounds checked against commercial_terms.start_time and end_time. start_no_later_than is satisfied only by a concrete start_time at or before the bound; an asap start is unverifiable and therefore unsatisfied. end_no_earlier_than is satisfied only by an end_time at or after the bound.'), OmittedNotNull] = None
 
 
-class Alternatives(AdCPBaseModel):
+class ProposalRefinementAlternatives(AdCPBaseModel):
     """
     Request drafts with distinct commercial terms by count. Every returned alternative MUST carry distinct commercial_terms and therefore a unique terms_digest; diversity preferences remain in ask.
     """
@@ -120,15 +120,15 @@ class ProposalRefinement(BranchDispatchMixin, AdCPBaseModel):
     proposal_id: StrMinLen1
     action: Annotated[Action | None, Field(description='revise creates a new draft snapshot with changed commercial terms. finalize MUST target a draft; it creates a new committed snapshot without changing terms and reserves inventory until its expires_at.'), OmittedNotNull] = None
     change_kind: Annotated[ChangeKind | None, Field(description='Desired successor proposal. cancellation is valid only when the source proposal is accepted and attached to a non-terminal MediaBuy.', json_schema_extra={'default': 'amendment'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(ChangeKind).validate_python('amendment'))
-    constraints: Annotated[Constraints | None, Field(description='Hard requirements for every revised proposal. Keys are echoed in unsatisfied_constraints on partial or unable results. A draft that fails any present constraint MUST NOT be returned as revised: the result is partial or unable with reason_code constraint_unsatisfiable — which takes precedence over every other reason code — and the failing keys in unsatisfied_constraints.'), OmittedNotNull] = None
+    constraints: Annotated[ProposalRefinementConstraints | None, Field(description='Hard requirements for every revised proposal. Keys are echoed in unsatisfied_constraints on partial or unable results. A draft that fails any present constraint MUST NOT be returned as revised: the result is partial or unable with reason_code constraint_unsatisfiable — which takes precedence over every other reason code — and the failing keys in unsatisfied_constraints.'), OmittedNotNull] = None
     product_changes: Annotated[ProductChangeMap | None, Field(description='Product IDs mapped to membership actions checked against commercial_terms.purchases. include requires presence; omit requires absence. The verbs match legacy get_products refinement.'), OmittedNotNull] = None
-    alternatives: Annotated[Alternatives | None, Field(description='Request drafts with distinct commercial terms by count. Every returned alternative MUST carry distinct commercial_terms and therefore a unique terms_digest; diversity preferences remain in ask.'), OmittedNotNull] = None
+    alternatives: Annotated[ProposalRefinementAlternatives | None, Field(description='Request drafts with distinct commercial terms by count. Every returned alternative MUST carry distinct commercial_terms and therefore a unique terms_digest; diversity preferences remain in ask.'), OmittedNotNull] = None
     ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this proposal, or the cancellation reason for action revise. The seller returns a new draft proposal snapshot; this text never directly mutates the source proposal or MediaBuy.'), OmittedNotNull] = None
     criteria: Annotated[ProductDiscoveryCriteria | None, Field(description='Structured discovery changes for action revise. Each present field replaces that criterion from the source proposal; omitted fields inherit. Concrete targeting, future targeting support, and offer filters belong here rather than being repeated in ask.'), OmittedNotNull] = None
     remove_media_buy_frequency_cap: Annotated[Literal[True] | None, Field(description='Request a revised draft whose commercial terms omit the existing MediaBuy frequency cap. Omission inherits it. To replace it, provide criteria.media_buy_frequency_cap instead.'), OmittedNotNull, UnpublishedDefault] = None
 
 
-class ProposalRefinementFinalize(ProposalRefinement):
+class Finalize(ProposalRefinement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -139,7 +139,7 @@ class ProposalRefinementFinalize(ProposalRefinement):
     action: Annotated[Literal[Action.FINALIZE], Field(description='revise creates a new draft snapshot with changed commercial terms. finalize MUST target a draft; it creates a new committed snapshot without changing terms and reserves inventory until its expires_at.'), PinnedDefault]
 
 
-class ProposalRefinementRevise(ProposalRefinement):
+class Revise(ProposalRefinement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -153,15 +153,15 @@ class ProposalRefinementRevise(ProposalRefinement):
     action: Annotated[Literal[Action.REVISE], Field(description='revise creates a new draft snapshot with changed commercial terms. finalize MUST target a draft; it creates a new committed snapshot without changing terms and reserves inventory until its expires_at.'), PinnedDefault]
 
 
-class ProposalRefinementReviseConstraints(ProposalRefinementRevise):
+class ReviseConstraints(Revise):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/proposal-refinement.json', pointer='#/oneOf/1/anyOf/0')
-    constraints: Annotated[Constraints, Field(description='Hard requirements for every revised proposal. Keys are echoed in unsatisfied_constraints on partial or unable results. A draft that fails any present constraint MUST NOT be returned as revised: the result is partial or unable with reason_code constraint_unsatisfiable — which takes precedence over every other reason code — and the failing keys in unsatisfied_constraints.')]
+    constraints: Annotated[ProposalRefinementConstraints, Field(description='Hard requirements for every revised proposal. Keys are echoed in unsatisfied_constraints on partial or unable results. A draft that fails any present constraint MUST NOT be returned as revised: the result is partial or unable with reason_code constraint_unsatisfiable — which takes precedence over every other reason code — and the failing keys in unsatisfied_constraints.')]
 
 
-class ProposalRefinementReviseProductChanges(ProposalRefinementRevise):
+class ProductChanges(Revise):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -169,15 +169,15 @@ class ProposalRefinementReviseProductChanges(ProposalRefinementRevise):
     product_changes: Annotated[ProductChangeMap, Field(description='Product IDs mapped to membership actions checked against commercial_terms.purchases. include requires presence; omit requires absence. The verbs match legacy get_products refinement.')]
 
 
-class ProposalRefinementReviseAlternatives(ProposalRefinementRevise):
+class ReviseAlternatives(Revise):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/proposal-refinement.json', pointer='#/oneOf/1/anyOf/2')
-    alternatives: Annotated[Alternatives, Field(description='Request drafts with distinct commercial terms by count. Every returned alternative MUST carry distinct commercial_terms and therefore a unique terms_digest; diversity preferences remain in ask.')]
+    alternatives: Annotated[ProposalRefinementAlternatives, Field(description='Request drafts with distinct commercial terms by count. Every returned alternative MUST carry distinct commercial_terms and therefore a unique terms_digest; diversity preferences remain in ask.')]
 
 
-class ProposalRefinementReviseAsk(ProposalRefinementRevise):
+class Ask(Revise):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -185,7 +185,7 @@ class ProposalRefinementReviseAsk(ProposalRefinementRevise):
     ask: Annotated[StrMinLen1, Field(description='What the buyer is asking for on this proposal, or the cancellation reason for action revise. The seller returns a new draft proposal snapshot; this text never directly mutates the source proposal or MediaBuy.')]
 
 
-class ProposalRefinementReviseCriteria(ProposalRefinementRevise):
+class Criteria(Revise):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -193,7 +193,7 @@ class ProposalRefinementReviseCriteria(ProposalRefinementRevise):
     criteria: Annotated[ProductDiscoveryCriteria, Field(description='Structured discovery changes for action revise. Each present field replaces that criterion from the source proposal; omitted fields inherit. Concrete targeting, future targeting support, and offer filters belong here rather than being repeated in ask.')]
 
 
-class ProposalRefinementReviseRemoveMediaBuyFrequencyCap(ProposalRefinementRevise):
+class RemoveMediaBuyFrequencyCap(Revise):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -201,7 +201,7 @@ class ProposalRefinementReviseRemoveMediaBuyFrequencyCap(ProposalRefinementRevis
     remove_media_buy_frequency_cap: Annotated[Literal[True], Field(description='Request a revised draft whose commercial terms omit the existing MediaBuy frequency cap. Omission inherits it. To replace it, provide criteria.media_buy_frequency_cap instead.'), PinnedDefault]
 
 
-class ProposalRefinementReviseCancellation(ProposalRefinementRevise):
+class Cancellation(Revise):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -209,12 +209,15 @@ class ProposalRefinementReviseCancellation(ProposalRefinementRevise):
     change_kind: Annotated[Literal[ChangeKind.CANCELLATION], Field(description='Desired successor proposal. cancellation is valid only when the source proposal is accepted and attached to a non-terminal MediaBuy.'), PinnedDefault]
 
 
-ProposalRefinementRevise._branch_models = (ProposalRefinementReviseConstraints, ProposalRefinementReviseProductChanges, ProposalRefinementReviseAlternatives, ProposalRefinementReviseAsk, ProposalRefinementReviseCriteria, ProposalRefinementReviseRemoveMediaBuyFrequencyCap, ProposalRefinementReviseCancellation,)
-ProposalRefinementRevise.model_rebuild(force=True)
+Revise._branch_models = (ReviseConstraints, ProductChanges, ReviseAlternatives, Ask, Criteria, RemoveMediaBuyFrequencyCap, Cancellation,)
+Revise.model_rebuild(force=True)
 
 
-ProposalRefinement._branch_models = (ProposalRefinementFinalize, ProposalRefinementRevise,)
+ProposalRefinement._branch_models = (Finalize, Revise,)
 ProposalRefinement.model_rebuild(force=True)
+
+
+Alternatives = ProposalRefinementAlternatives
 
 
 __all__ = ["ProposalRefinement"]

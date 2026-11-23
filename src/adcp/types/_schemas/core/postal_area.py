@@ -14,20 +14,20 @@ from ..enums.postal_system import PostalCodeSystem
 from ._vocabularies import _VALUES_POSTAL_CODE_CUSTOM
 from .country_code import CountryCode
 from .postal_country_system import (
+    CA,
+    GB,
+    US,
+    AUPostcode,
+    BRCep,
     CaPostalCodeSystem,
     Country,
+    CountrySystem,
+    FRCodePostal,
     GBPostalCodeSystem,
-    PostalCountrySystemAUPostcode,
-    PostalCountrySystemBRCep,
-    PostalCountrySystemCA,
-    PostalCountrySystemCountrySystem,
-    PostalCountrySystemFRCodePostal,
-    PostalCountrySystemGB,
-    PostalCountrySystemINPin,
-    PostalCountrySystemPlz,
-    PostalCountrySystemUS,
-    PostalCountrySystemZAPostalCode,
+    INPin,
+    Plz,
     USPostalCodeSystem,
+    ZAPostalCode,
 )
 
 
@@ -44,7 +44,7 @@ class PostalArea(BranchDispatchMixin, AdCPBaseModel):
         return "anyOf"
 
 
-class PostalAreaCountrySystemValues(PostalArea, AdCPBaseModel):
+class CountrySystemValues(PostalArea, AdCPBaseModel):
     """
     Valid country-local postal system pairing. Registered countries only accept their registered local systems; countries without a registered local system use postal_code or custom.
     """
@@ -63,7 +63,7 @@ class PostalAreaCountrySystemValues(PostalArea, AdCPBaseModel):
     values: Annotated[list[str], Field(description='Postal codes within the country and system.', min_length=1)]
 
 
-class PostalAreaUS(PostalAreaCountrySystemValues, PostalCountrySystemUS):
+class PostalAreaUS(CountrySystemValues, US):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -72,7 +72,7 @@ class PostalAreaUS(PostalAreaCountrySystemValues, PostalCountrySystemUS):
     system: Annotated[USPostalCodeSystem, Field(description='Country-local postal code system.')]
 
 
-class PostalAreaGB(PostalAreaCountrySystemValues, PostalCountrySystemGB):
+class PostalAreaGB(CountrySystemValues, GB):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -81,7 +81,7 @@ class PostalAreaGB(PostalAreaCountrySystemValues, PostalCountrySystemGB):
     system: Annotated[GBPostalCodeSystem, Field(description='Country-local postal code system.')]
 
 
-class PostalAreaCA(PostalAreaCountrySystemValues, PostalCountrySystemCA):
+class PostalAreaCA(CountrySystemValues, CA):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -90,7 +90,7 @@ class PostalAreaCA(PostalAreaCountrySystemValues, PostalCountrySystemCA):
     system: Annotated[CaPostalCodeSystem, Field(description='Country-local postal code system.')]
 
 
-class PostalAreaPlz(PostalAreaCountrySystemValues, PostalCountrySystemPlz):
+class PostalAreaPlz(CountrySystemValues, Plz):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -99,7 +99,7 @@ class PostalAreaPlz(PostalAreaCountrySystemValues, PostalCountrySystemPlz):
     system: Annotated[Literal['plz'], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class PostalAreaFRCodePostal(PostalAreaCountrySystemValues, PostalCountrySystemFRCodePostal):
+class PostalAreaFRCodePostal(CountrySystemValues, FRCodePostal):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -108,7 +108,7 @@ class PostalAreaFRCodePostal(PostalAreaCountrySystemValues, PostalCountrySystemF
     system: Annotated[Literal['code_postal'], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class PostalAreaAUPostcode(PostalAreaCountrySystemValues, PostalCountrySystemAUPostcode):
+class PostalAreaAUPostcode(CountrySystemValues, AUPostcode):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -117,7 +117,7 @@ class PostalAreaAUPostcode(PostalAreaCountrySystemValues, PostalCountrySystemAUP
     system: Annotated[Literal['postcode'], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class PostalAreaBRCep(PostalAreaCountrySystemValues, PostalCountrySystemBRCep):
+class PostalAreaBRCep(CountrySystemValues, BRCep):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -126,7 +126,7 @@ class PostalAreaBRCep(PostalAreaCountrySystemValues, PostalCountrySystemBRCep):
     system: Annotated[Literal['cep'], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class PostalAreaINPin(PostalAreaCountrySystemValues, PostalCountrySystemINPin):
+class PostalAreaINPin(CountrySystemValues, INPin):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -135,7 +135,7 @@ class PostalAreaINPin(PostalAreaCountrySystemValues, PostalCountrySystemINPin):
     system: Annotated[Literal['pin'], Field(description='Country-local postal code system.'), PinnedDefault]
 
 
-class PostalAreaZAPostalCode(PostalAreaCountrySystemValues, PostalCountrySystemZAPostalCode):
+class PostalAreaZAPostalCode(CountrySystemValues, ZAPostalCode):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -154,7 +154,7 @@ class System(StrEnum):
     custom = MemberAlias('CUSTOM')
 
 
-class PostalAreaCountrySystem(PostalAreaCountrySystemValues, PostalCountrySystemCountrySystem):
+class PostalAreaCountrySystem(CountrySystemValues, CountrySystem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -163,8 +163,8 @@ class PostalAreaCountrySystem(PostalAreaCountrySystemValues, PostalCountrySystem
     system: Annotated[System, Field(description='Country-local postal code system.')]
 
 
-PostalAreaCountrySystemValues._branch_models = (PostalAreaUS, PostalAreaGB, PostalAreaCA, PostalAreaPlz, PostalAreaFRCodePostal, PostalAreaAUPostcode, PostalAreaBRCep, PostalAreaINPin, PostalAreaZAPostalCode, PostalAreaCountrySystem,)
-PostalAreaCountrySystemValues.model_rebuild(force=True)
+CountrySystemValues._branch_models = (PostalAreaUS, PostalAreaGB, PostalAreaCA, PostalAreaPlz, PostalAreaFRCodePostal, PostalAreaAUPostcode, PostalAreaBRCep, PostalAreaINPin, PostalAreaZAPostalCode, PostalAreaCountrySystem,)
+CountrySystemValues.model_rebuild(force=True)
 
 
 class PostalAreaWithFusedSystem(PostalArea):
@@ -177,7 +177,7 @@ class PostalAreaWithFusedSystem(PostalArea):
     values: Annotated[list[str], Field(description='Postal codes within the legacy system.', min_length=1)]
 
 
-PostalArea._branch_models = (PostalAreaCountrySystemValues, PostalAreaWithFusedSystem,)
+PostalArea._branch_models = (CountrySystemValues, PostalAreaWithFusedSystem,)
 PostalArea.model_rebuild(force=True)
 
 

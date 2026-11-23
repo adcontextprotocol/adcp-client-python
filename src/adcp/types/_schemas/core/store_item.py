@@ -13,7 +13,7 @@ from .destination_item import ObjLatLng
 from .ext import ExtensionObject
 from .hotel_item import Address
 
-HoursValue = Annotated[str, Field(description="Time range in HH:MM-HH:MM format (e.g., '09:00-21:00'). Use 'closed' for days the store is not open.")]
+Value = Annotated[str, Field(description="Time range in HH:MM-HH:MM format (e.g., '09:00-21:00'). Use 'closed' for days the store is not open.")]
 
 
 class StoreItem(AdCPBaseModel):
@@ -35,7 +35,7 @@ class StoreItem(AdCPBaseModel):
     catchments: Annotated[list[Catchment] | None, Field(description='Catchment areas for this store. Each defines a reachable area using travel time (isochrone), simple radius, or pre-computed GeoJSON. Multiple catchments allow different modes — e.g., 15-minute drive AND 10-minute walk.', min_length=1), OmittedNotNull] = None
     phone: Annotated[str | None, Field(description="Store phone number in E.164 format (e.g., '+31201234567')."), OmittedNotNull] = None
     url: Annotated[HostedUrl | None, Field(description='Store-specific page URL (e.g., store locator detail page).'), OmittedNotNull] = None
-    hours: Annotated[dict[Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], HoursValue] | None, Field(description='Operating hours. Keys are ISO day names (monday–sunday), values are time ranges.'), OmittedNotNull] = None
+    hours: Annotated[dict[Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], Value] | None, Field(description='Operating hours. Keys are ISO day names (monday–sunday), values are time ranges.'), OmittedNotNull] = None
     tags: Annotated[list[str] | None, Field(description="Tags for filtering stores in targeting and creative selection (e.g., 'flagship', 'pickup', 'pharmacy').", min_length=1), OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 

@@ -394,20 +394,31 @@ def upstream_class_name(title: str) -> str | None:
 
 
 def _suffixed(chain: tuple[str, ...], suffix: str) -> tuple[str, ...]:
-    """``chain`` with ``suffix`` spelled onto its LAST segment rather than appended as a
-    segment of its own.
+    """``chain`` with ``suffix`` as a SEGMENT OF ITS OWN, so depth 1 is the leaf word.
 
-    §4 names three positions off their container -- ``<Property>Item`` for an element,
-    ``<Property>Value`` for a mapping value, ``<Base><Const>`` for a pinned branch -- and
-    each of the three is ONE segment, because ``Item``, ``Value`` and a pinned value name
-    no position on their own: a collision between two elements has to lengthen past the
-    container to say anything at all.
+    **THE OWNER'S DX RULING, 2026-11-23: "YES, D. Short and easy. Good DX."**  This used to
+    spell the suffix ONTO the chain's last segment, on §4's reading that ``Item``, ``Value``
+    and a pinned ``const`` name no position on their own -- so an element was
+    ``<Property>Item`` as one segment and the shortest name a position could have was its
+    container's plus its own. That is overruled for the EMITTED surface: the module carries
+    the context (``CLAUDE.md``: "A domain path is a supported import"), so the leaf word
+    alone is the name and ``adcp.types.adagents.PublisherProperties`` says what
+    ``AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties``
+    said.
+
+    **WHY HERE AND NOT AT THE DEPTH CHOICE.**  ``survey/spell_depth.py`` measured that
+    1,475 of 1,693 positions ALREADY spell at depth 1, so depth was never the problem: a
+    39-character depth-1 name was a single segment folded from three hops. Finer segments are
+    what make depth 1 short, and :func:`_lengthened` is unchanged -- it still starts at depth
+    1 and grows only a group that still shares a name, so a leaf word that genuinely collides
+    earns ``Item`` or its property back, which is the minimum that separates the two.
+    Nothing is special-cased: the loop decides.
 
     An empty chain is the position under a mapping's KEY, which derives no name
-    (:class:`Unnamed`), and the suffix is then the whole chain -- which is what the fold
-    produced there before this pass had segments.
+    (:class:`Unnamed`), and the suffix is then the whole chain -- unchanged, because
+    ``(*(), suffix)`` is ``(suffix,)``.
     """
-    return (*chain[:-1], chain[-1] + suffix) if chain else (suffix,)
+    return (*chain, suffix)
 
 
 #: One WORD of a derived symbol: an acronym run, a capitalised word, or a lowercase run.
@@ -1443,6 +1454,34 @@ def candidate_names(
     to the CANDIDATE LIST it is a name available to a position that collides and nothing else, which
     is the one circumstance in which a branch needs a name beyond the one §4 derives for it.
 
+    **THE POSITIONAL CHAIN IS THE SECOND FALL AND THE LAST, which is what**
+    :func:`positional_chain`'s **own docstring already said and the code did not do.**  That
+    function was read by the privacy BAN alone (:func:`the_placeholder_chains`), so
+    :data:`INDEX_IS_THE_LAST_CANDIDATE` -- "a branch ... takes its index among the branches,
+    ``<Base>Branch<i>``, as a PRIVATE declaration name pending an upstream title" -- was a
+    rule with no reader on the naming axis, and a branch that had answered every identity
+    candidate and the requirement fall had nowhere left to go.  It is appended HERE and after
+    the requirement fall for :func:`_requirement_candidate`'s own reason: an index says
+    nothing about what the branch IS, so it may not be an identity candidate and may not
+    outrank a candidate that names a fact of the declaration.  The ban keeps it off every
+    ``__all__`` and off both surfaces (:data:`A_POSITIONAL_NAME_IS_PRIVATE`), and it is minted
+    at the one expression the ban reads, so the namer and the ban cannot disagree about which
+    name is positional.
+
+    **MEASURED, and the option D re-emission is what reached it** (``_suffixed``, the owner's
+    DX ruling of 2026-11-23).  Spelling a suffix as a SEGMENT OF ITS OWN makes a branch named
+    after its required key derive the chain of the sibling PROPERTY of that key:
+    ``core/format.json#/properties/renders/items/oneOf/0`` requires ``dimensions`` and
+    ``#/properties/renders/items/properties/dimensions`` is that key, and both spell
+    ``(LegacyFormat, Renders, Item, Dimensions)`` -- EQUAL chains, so no depth separates them
+    and the property has one candidate.  The branch states ``required`` at its own top level
+    rather than one level down, so the requirement fall answers ``None`` too, and the document
+    refused on ``title``: **``core/format.json`` and the two documents that ``$ref`` it,
+    ``creative/`` and ``media-buy/list-creative-formats-response.json``, stopped emitting --
+    3 modules and 61 declarations.**  A refused document is lost coverage and not a rename,
+    which is the difference between a cost the ruling accepted ("I don't care how many it
+    changes") and one it did not.
+
     **It serves a MEMBER TYPE above all, and that position is why the candidate exists.**  A
     branch §4 names after the union's own derived name has a candidate list of ONE -- no identity
     candidate answered and the walk recorded no index, because a member type needs no name of its
@@ -1472,11 +1511,14 @@ def candidate_names(
     if isinstance(parent, Refusal):
         return parent
     chains = branch_candidates(hop, parent) or (parent,)
-    last = _requirement_candidate(hop, parent)
+    falls = (_requirement_candidate(hop, parent), positional_chain(hop, parent))
     # A candidate spelling a chain already in the candidate list is not a candidate to fall to, which is
     # ``branch_candidates``' own rule at the other end -- a branch whose top-level ``required``
     # and whose nested one name the same keys identifies itself no better the second time.
-    return chains if last is None or last in chains else (*chains, last)
+    for fall in falls:
+        if fall is not None and fall not in chains:
+            chains = (*chains, fall)
+    return chains
 
 
 #: §4's collision rule, in the section's own words.  QUOTED by the checks that grade it

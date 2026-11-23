@@ -21,7 +21,7 @@ from adcp.types.constraints import (
 
 from ...core.canvas_constraint import CanvasConstraint
 from ...enums.co_branding_requirement import CoBrandingRequirement
-from ._base import CanonicalFormatBase, CompositionModel, SlotsItem
+from ._base import CanonicalFormatBase, CompositionModel, Item
 
 
 class SupplyMode(StrEnum):
@@ -184,7 +184,7 @@ class Direction(StrEnum):
     up = MemberAlias('UP')
 
 
-class TransitionsItemTransitionMode(StrEnum):
+class ItemTransitionMode(StrEnum):
     """
     `scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.
     """
@@ -224,7 +224,7 @@ class TransitionsItem(BranchDispatchMixin, AdCPBaseModel):
     input: Annotated[Input | None, Field(description='Input driving a user or scroll transition. `hover` expansion is disallowed by IAB NAP guidance and emits a LEAN policy warning visible to buyers.'), OmittedNotNull] = None
     media_event: Annotated[MediaEvent | None, Field(description='Playback milestone of `video_main` driving a `media_event` transition (endframes, collapse-on-complete).'), OmittedNotNull] = None
     direction: Annotated[Direction | None, Field(description='Scroll direction that arms a `scroll_threshold` transition; enables direction-aware expand/collapse cycles. Re-crossing in the opposite direction does not re-fire this transition.', json_schema_extra={'default': 'down'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(Direction).validate_python('down'))
-    transition_mode: Annotated[TransitionsItemTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
+    transition_mode: Annotated[ItemTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
     delay_ms: Annotated[NonNegativeInt | None, Field(description='For `timer`: delay after `from_state_id` activates (re-entry restarts it). For `in_view_timer`: accumulated viewable milliseconds in `from_state_id`. Timer-class transitions in a state cycle MUST declare at least 1000 (anti-strobe floor).'), OmittedNotNull] = None
     duration_ms: Annotated[NonNegativeInt | None, Field(description='Duration of a seller-rendered animated transition.'), OmittedNotNull] = None
     scroll_threshold_percent: Annotated[FloatMin0Max100 | None, Field(description='Viewport/page scroll threshold that starts a `scroll_threshold` transition.'), OmittedNotNull] = None
@@ -234,7 +234,7 @@ class TransitionsItem(BranchDispatchMixin, AdCPBaseModel):
     preserve_playback: Annotated[StrictBool | None, Field(description='Whether `video_main` continues without restart while the seller changes state.'), OmittedNotNull] = False
 
 
-class TransitionsItemTimerTransitionMode(StrEnum):
+class TimerTransitionMode(StrEnum):
     """
     `scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.
     """
@@ -244,7 +244,7 @@ class TransitionsItemTimerTransitionMode(StrEnum):
     animated = MemberAlias('ANIMATED')
 
 
-class TransitionsItemTimer(TransitionsItem):
+class Timer(TransitionsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -253,14 +253,14 @@ class TransitionsItemTimer(TransitionsItem):
         ForbiddenGroups((('input',), ('media_event',), ('scroll_reference',), ('scroll_threshold_percent',), ('scroll_start_percent',), ('scroll_end_percent',))),
     )
     trigger: Annotated[Literal[Trigger.TIMER], Field(description='Cause of the transition. `timer` counts from state entry; `in_view_timer` counts viewable time in the current state (industry auto-collapse is N seconds in view). `media_event` fires on `video_main` playback milestones. The outcome is expressed separately by `to_state_id`.'), PinnedDefault]
-    transition_mode: Annotated[TransitionsItemTimerTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
+    transition_mode: Annotated[TimerTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
     delay_ms: Annotated[NonNegativeInt, Field(description='For `timer`: delay after `from_state_id` activates (re-entry restarts it). For `in_view_timer`: accumulated viewable milliseconds in `from_state_id`. Timer-class transitions in a state cycle MUST declare at least 1000 (anti-strobe floor).')]
 
 
-TransitionsItemInViewTimerTransitionMode = TransitionsItemTimerTransitionMode
+InViewTimerTransitionMode = TimerTransitionMode
 
 
-class TransitionsItemInViewTimer(TransitionsItem):
+class InViewTimer(TransitionsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -269,14 +269,14 @@ class TransitionsItemInViewTimer(TransitionsItem):
         ForbiddenGroups((('input',), ('media_event',), ('scroll_reference',), ('scroll_threshold_percent',), ('scroll_start_percent',), ('scroll_end_percent',))),
     )
     trigger: Annotated[Literal[Trigger.IN_VIEW_TIMER], Field(description='Cause of the transition. `timer` counts from state entry; `in_view_timer` counts viewable time in the current state (industry auto-collapse is N seconds in view). `media_event` fires on `video_main` playback milestones. The outcome is expressed separately by `to_state_id`.'), PinnedDefault]
-    transition_mode: Annotated[TransitionsItemInViewTimerTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
+    transition_mode: Annotated[InViewTimerTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
     delay_ms: Annotated[NonNegativeInt, Field(description='For `timer`: delay after `from_state_id` activates (re-entry restarts it). For `in_view_timer`: accumulated viewable milliseconds in `from_state_id`. Timer-class transitions in a state cycle MUST declare at least 1000 (anti-strobe floor).')]
 
 
-TransitionsItemScrollThresholdScrollTransitionMode = TransitionsItemTimerTransitionMode
+ScrollThresholdScrollTransitionMode = TimerTransitionMode
 
 
-class TransitionsItemScrollThresholdScroll(TransitionsItem):
+class ScrollThresholdScroll(TransitionsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -286,12 +286,12 @@ class TransitionsItemScrollThresholdScroll(TransitionsItem):
     )
     trigger: Annotated[Literal[Trigger.SCROLL_THRESHOLD], Field(description='Cause of the transition. `timer` counts from state entry; `in_view_timer` counts viewable time in the current state (industry auto-collapse is N seconds in view). `media_event` fires on `video_main` playback milestones. The outcome is expressed separately by `to_state_id`.'), PinnedDefault]
     input: Annotated[Literal[Input.SCROLL], Field(description='Input driving a user or scroll transition. `hover` expansion is disallowed by IAB NAP guidance and emits a LEAN policy warning visible to buyers.'), PinnedDefault]
-    transition_mode: Annotated[TransitionsItemScrollThresholdScrollTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
+    transition_mode: Annotated[ScrollThresholdScrollTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
     scroll_reference: Annotated[ScrollReference, Field(description='Reference frame for scroll percentages. Progress is `scroll_offset / max(scroll_extent - viewport_extent, 1) * 100`, measured on either the page document or the nearest seller-declared containing scroller.')]
     scroll_threshold_percent: Annotated[FloatMin0Max100, Field(description='Viewport/page scroll threshold that starts a `scroll_threshold` transition.')]
 
 
-class TransitionsItemScrollProgressScrollScrollLinked(TransitionsItem):
+class ScrollProgressScrollScrollLinked(TransitionsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -301,16 +301,16 @@ class TransitionsItemScrollProgressScrollScrollLinked(TransitionsItem):
     )
     trigger: Annotated[Literal[Trigger.SCROLL_PROGRESS], Field(description='Cause of the transition. `timer` counts from state entry; `in_view_timer` counts viewable time in the current state (industry auto-collapse is N seconds in view). `media_event` fires on `video_main` playback milestones. The outcome is expressed separately by `to_state_id`.'), PinnedDefault]
     input: Annotated[Literal[Input.SCROLL], Field(description='Input driving a user or scroll transition. `hover` expansion is disallowed by IAB NAP guidance and emits a LEAN policy warning visible to buyers.'), PinnedDefault]
-    transition_mode: Annotated[Literal[TransitionsItemTransitionMode.SCROLL_LINKED], Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.'), PinnedDefault]
+    transition_mode: Annotated[Literal[ItemTransitionMode.SCROLL_LINKED], Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.'), PinnedDefault]
     scroll_end_percent: Annotated[FloatMin0Max100, Field(description='End of the bounded scroll interval for a `scroll_progress` transition. MUST be greater than `scroll_start_percent`.')]
     scroll_reference: Annotated[ScrollReference, Field(description='Reference frame for scroll percentages. Progress is `scroll_offset / max(scroll_extent - viewport_extent, 1) * 100`, measured on either the page document or the nearest seller-declared containing scroller.')]
     scroll_start_percent: Annotated[FloatMin0Max100, Field(description='Start of the bounded scroll interval for a `scroll_progress` transition.')]
 
 
-TransitionsItemUserActionTransitionMode = TransitionsItemTimerTransitionMode
+UserActionTransitionMode = TimerTransitionMode
 
 
-class TransitionsItemUserAction(TransitionsItem):
+class UserAction(TransitionsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -319,14 +319,14 @@ class TransitionsItemUserAction(TransitionsItem):
         ForbiddenGroups((('delay_ms',), ('media_event',), ('scroll_reference',), ('scroll_threshold_percent',), ('scroll_start_percent',), ('scroll_end_percent',), ('direction',))),
     )
     trigger: Annotated[Literal[Trigger.USER_ACTION], Field(description='Cause of the transition. `timer` counts from state entry; `in_view_timer` counts viewable time in the current state (industry auto-collapse is N seconds in view). `media_event` fires on `video_main` playback milestones. The outcome is expressed separately by `to_state_id`.'), PinnedDefault]
-    transition_mode: Annotated[TransitionsItemUserActionTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
+    transition_mode: Annotated[UserActionTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
     input: Annotated[Input, Field(description='Input driving a user or scroll transition. `hover` expansion is disallowed by IAB NAP guidance and emits a LEAN policy warning visible to buyers.')]
 
 
-TransitionsItemMediaEventTransitionMode = TransitionsItemTimerTransitionMode
+MediaEventTransitionMode = TimerTransitionMode
 
 
-class TransitionsItemMediaEvent(TransitionsItem):
+class MediaEventTrigger(TransitionsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -335,11 +335,11 @@ class TransitionsItemMediaEvent(TransitionsItem):
         ForbiddenGroups((('input',), ('delay_ms',), ('scroll_reference',), ('scroll_threshold_percent',), ('scroll_start_percent',), ('scroll_end_percent',), ('direction',))),
     )
     trigger: Annotated[Literal[Trigger.MEDIA_EVENT], Field(description='Cause of the transition. `timer` counts from state entry; `in_view_timer` counts viewable time in the current state (industry auto-collapse is N seconds in view). `media_event` fires on `video_main` playback milestones. The outcome is expressed separately by `to_state_id`.'), PinnedDefault]
-    transition_mode: Annotated[TransitionsItemMediaEventTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
+    transition_mode: Annotated[MediaEventTransitionMode, Field(description='`scroll_linked` continuously interpolates the seller-owned layout between the two declared endpoint states; it is valid only with trigger `scroll_progress` and does not permit buyer scripting.')]
     media_event: Annotated[MediaEvent, Field(description='Playback milestone of `video_main` driving a `media_event` transition (endframes, collapse-on-complete).')]
 
 
-TransitionsItem._branch_models = (TransitionsItemTimer, TransitionsItemInViewTimer, TransitionsItemScrollThresholdScroll, TransitionsItemScrollProgressScrollScrollLinked, TransitionsItemUserAction, TransitionsItemMediaEvent,)
+TransitionsItem._branch_models = (Timer, InViewTimer, ScrollThresholdScroll, ScrollProgressScrollScrollLinked, UserAction, MediaEventTrigger,)
 TransitionsItem.model_rebuild(force=True)
 
 
@@ -389,7 +389,7 @@ class CanonicalFormatSellerRenderedStatefulDisplay(CanonicalFormatBase):
     since_version: Annotated[CanonicalFormatBaseMigrationTargetVersion | None, Field(description="AdCP MAJOR.MINOR version that introduced this canonical (e.g., '3.1', '3.2'). Lets adopters reason about minimum protocol version requirements when consuming a format declaration. Patch precision is intentionally rejected — canonicals are introduced at minor-version boundaries."), OmittedNotNull] = '3.2'
     composition_model: Annotated[CompositionModel | None, Field(description='Whether the surface composes deterministically (buyer can predict per-slot rendering — sponsored_placement, image, video) or algorithmically (surface chooses combinations or phrasing — responsive_creative, agent_placement).', json_schema_extra={'default': 'deterministic'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(CompositionModel).validate_python('deterministic'))
     supply_mode: Annotated[SupplyMode | None, Field(description='Which end of the template contract the buyer feeds. `components`: buyer supplies component slots; seller renders states (no `state_canvases`/`layered_source` assets allowed). `rendered_canvases`: buyer supplies exactly one `state_canvases` image per declared state × breakpoint pair. `layered_source`: buyer ships design source (+ optional `font_files`); seller production derives states (`production_window_business_days` applies) — transitional for sellers without executable templates.', json_schema_extra={'default': 'components'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(SupplyMode).validate_python('components'))
-    slots: Annotated[list[SlotsItem] | None, Field(description='Default manifest slots; which are consumed depends on `supply_mode`. `state_canvases` images MUST carry `state_id` and `breakpoint_id`, and `state_click_urls` entries MUST carry `state_id` (semantic validators resolve the bindings). Component images SHOULD carry `focal_point` for deterministic seller cropping. `landing_page_url` is the default destination (see `clickthrough`). `font_files` MUST contain only buyer-licensed fonts; publisher-proprietary fonts never travel in manifests. Only image, video, text, url, zip, and pixel_tracker slot asset types are accepted — executable types (javascript, html, css, webhook) are rejected even via `slots` overrides.', json_schema_extra={'default': [{'asset_group_id': 'state_canvases', 'asset_type': 'image', 'required': False, 'min': 1}, {'asset_group_id': 'logo', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'imagery', 'asset_type': 'image', 'required': False, 'min': 0}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'messaging', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'legal_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'video_main', 'asset_type': 'video', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'state_click_urls', 'asset_type': 'url', 'required': False, 'min': 0}, {'asset_group_id': 'layered_source', 'asset_type': 'zip', 'required': False}, {'asset_group_id': 'font_files', 'asset_type': 'zip', 'required': False}]}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(list[SlotsItem]).validate_python([{'asset_group_id': 'state_canvases', 'asset_type': 'image', 'required': False, 'min': 1}, {'asset_group_id': 'logo', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'imagery', 'asset_type': 'image', 'required': False, 'min': 0}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'messaging', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'legal_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'video_main', 'asset_type': 'video', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'state_click_urls', 'asset_type': 'url', 'required': False, 'min': 0}, {'asset_group_id': 'layered_source', 'asset_type': 'zip', 'required': False}, {'asset_group_id': 'font_files', 'asset_type': 'zip', 'required': False}]))
+    slots: Annotated[list[Item] | None, Field(description='Default manifest slots; which are consumed depends on `supply_mode`. `state_canvases` images MUST carry `state_id` and `breakpoint_id`, and `state_click_urls` entries MUST carry `state_id` (semantic validators resolve the bindings). Component images SHOULD carry `focal_point` for deterministic seller cropping. `landing_page_url` is the default destination (see `clickthrough`). `font_files` MUST contain only buyer-licensed fonts; publisher-proprietary fonts never travel in manifests. Only image, video, text, url, zip, and pixel_tracker slot asset types are accepted — executable types (javascript, html, css, webhook) are rejected even via `slots` overrides.', json_schema_extra={'default': [{'asset_group_id': 'state_canvases', 'asset_type': 'image', 'required': False, 'min': 1}, {'asset_group_id': 'logo', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'imagery', 'asset_type': 'image', 'required': False, 'min': 0}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'messaging', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'legal_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'video_main', 'asset_type': 'video', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'state_click_urls', 'asset_type': 'url', 'required': False, 'min': 0}, {'asset_group_id': 'layered_source', 'asset_type': 'zip', 'required': False}, {'asset_group_id': 'font_files', 'asset_type': 'zip', 'required': False}]}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(list[Item]).validate_python([{'asset_group_id': 'state_canvases', 'asset_type': 'image', 'required': False, 'min': 1}, {'asset_group_id': 'logo', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'imagery', 'asset_type': 'image', 'required': False, 'min': 0}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'messaging', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'legal_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'video_main', 'asset_type': 'video', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'state_click_urls', 'asset_type': 'url', 'required': False, 'min': 0}, {'asset_group_id': 'layered_source', 'asset_type': 'zip', 'required': False}, {'asset_group_id': 'font_files', 'asset_type': 'zip', 'required': False}]))
     states: Annotated[list[StatesItem], Field(description='Finite visual states known at buy time; state and breakpoint IDs form the canvas-key matrix. Runtime causes live in `transitions[]`. A single-state unit (topscroll, interscroller, skin) declares one state, no transitions, and typically a `reveal` mechanic.', min_length=1)]
     initial_state_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='State rendered when the unit first becomes visible. MUST resolve to `states[].state_id`; for a single-state unit it MUST equal the sole state.')]
     reveal: Annotated[Reveal | None, Field(description='How the unit enters view, distinct from state changes. `clip_window`: canvas fixed and progressively exposed through a scrolling window (interscroller, topscroll). `scroll_parallax`: canvas moves at a different rate than content. Reveal is presentation of one canvas, not a transition; do not fabricate a second state to express it.', json_schema_extra={'default': 'none'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(Reveal).validate_python('none'))
@@ -413,7 +413,7 @@ Breakpoint = BreakpointsItem
 State = StatesItem
 
 
-TransitionMode9 = TransitionsItemTransitionMode
+TransitionMode9 = ItemTransitionMode
 
 
 __all__ = ["CanonicalFormatSellerRenderedStatefulDisplay"]

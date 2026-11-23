@@ -14,7 +14,7 @@ from ..core.ext import ExtensionObject
 from ..enums.advertiser_industry import AdvertiserIndustry
 
 
-class SubjectsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -40,7 +40,7 @@ class AcceptanceContext(AdCPBaseModel):
         UniqueItems('advertiser_jurisdictions'),
         UniqueItems('delivery_jurisdictions'),
     )
-    subjects: Annotated[list[SubjectsItem] | None, Field(min_length=1), OmittedNotNull] = None
+    subjects: Annotated[list[Item] | None, Field(min_length=1), OmittedNotNull] = None
     advertiser_roles: Annotated[list[AccountAuthorizationAllowedTasksItem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     advertiser_industry: Annotated[AdvertiserIndustry | None, OmittedNotNull] = None
     advertiser_jurisdictions: Annotated[list[CountryCode] | None, Field(description='Jurisdictions in which the advertiser is established or legally organized. This is distinct from where an ad will be delivered.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
@@ -48,7 +48,7 @@ class AcceptanceContext(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Subject = SubjectsItem
+Subject = Item
 
 
 __all__ = ["AcceptanceContext"]
