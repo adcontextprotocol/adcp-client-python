@@ -306,3 +306,49 @@ reads like to me, since an ISO datetime and a URI string are schema-valid exactl
 member is — then **17 close and 5 survive**, the 5 being the plugin file. No fixture is edited
 either way: the owner's rule says the plain value is correct, so editing one to pass the enum
 would hide the defect being fixed.
+
+---
+
+## `Tone` IS NOT THE CROSS-DOCUMENT DEDUP HOLE — MEASURED, AND IT IS THE MIRROR OF IT
+
+**The decided keys of the two `Tone` nodes are NOT equal, so §4's content dedup would not
+collapse them even with the per-`Module` hole closed.** The field NAMES match; the field
+TYPES do not:
+
+| | `voice` | `attributes` / `dos` / `donts` |
+|---|---|---|
+| `brand.json#/definitions/brand/properties/tone/oneOf/1` | `$ref localized_scalar` | `$ref localized_string_list` |
+| `brand/get-brand-identity-response.json#/oneOf/0/properties/tone` | `"type": "string"` | `array` of `string` |
+
+One is the **localized** tone — `localized_scalar` is "either a legacy plain string or
+localized values", and the lists are "selected as a whole" — and the other is the **plain**
+one. They do not admit the same instances: the localized spelling accepts a per-locale map
+where the plain one accepts only a string. Two classes is the correct emission, and merging
+them would widen one and narrow the other. The key also differs on
+`additionalProperties`: absent in `brand.json`, `true` in the response.
+
+**And the two findings are mirror images, which is why conflating them sends a lane after a
+merge the key forbids:**
+
+| | the names | the decided keys | what it is |
+|---|---|---|---|
+| `ObjScopeAsk` / `ProductRefinementRequestsItemRequest` | **different** | **EQUAL** (verified) | the dedup hole — one type emitted twice, and one class should disappear |
+| `Tone` / `Tone` | **same** | **DIFFER** (verified) | a word two subjects want — §1 forces a pick |
+
+`media-buy/get-products-request.json#/properties/refine/items/oneOf/0` and
+`media-buy/product-refinement.json#/items/oneOf/0` both state `{ask, scope}` and their keys
+are equal, so that pair IS the hole `mod.collapsed`'s per-`Module` scope leaves open. `Tone`
+has the opposite shape and is not an instance of it.
+
+**SO `Tone` STAYS IN BUCKET (ii) AS 1 OF THE 2, and the measurement improves the decision
+rather than removing it.** Its real finding is upstream's: the bundle states brand tone twice,
+once localized and once plain, which is the same family as the duplicate census's *"one
+webhook-subscription concept, two contracts"*. The natural answer is that the subject keeps
+`Tone` and the other takes a distinguishing word the document already supplies — `localized`
+is in both `$ref` names — rather than either class being deleted.
+
+`Media` is unchanged and is a real two-subject conflict, as measured: 4 fields at
+`core/creative-item.json#/oneOf/0`, **0 fields and a dispatching base with 2 branches** at
+`core/assets/card-asset.json#/properties/media`.
+
+**The two owed a decision are therefore still `Tone` and `Media`** — 2 of 34, not 1.
