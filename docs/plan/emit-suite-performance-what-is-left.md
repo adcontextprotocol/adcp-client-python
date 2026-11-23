@@ -20,7 +20,31 @@ gate met twice** — and it is NOT applied, because the suite's own runner is
 `make emit-suite`'s `xargs` shard and there is no flag to carry it. That is the first item
 below.
 
-## 1. Does `make emit-suite`'s `xargs` harness beat or lose to `loadgroup`? UNMEASURED
+## 1. `make emit-suite` against `loadgroup`: MEASURED 2026-11-23 -- loadgroup wins by 18 %
+
+**This item is closed and the answer corrected this work's own headline.**  Full detail in
+`test-results/ranking/harness-vs-loadgroup.md`; matched pair, same commit, back to back,
+both halves under the same plugin.
+
+    make emit-suite (xargs -P 6)   1,579 s    9,471 collected
+    make gate       (loadgroup)      206 s    2,641 collected
+    INCUMBENT, sequential          1,785 s   12,112
+    one xdist run, loadgroup       1,465 s   12,112
+
+Node-id sets IDENTICAL over all 12,112, **0 outcomes changed**, both 11,553 passed /
+301 failed / 257 skipped / 1 xfailed.
+
+**The 62 % / 38 % figure was against `--dist loadfile`, which is NOT the incumbent** --
+nothing in this repository ran the suite that way.  Against the harness that actually runs,
+loadgroup saves **18 %**, and the harness buys a per-subject bound, a per-subject report, a
+named KILLED subject and `EMIT_REPORT`'s "no shard ran it" reconciliation.  **Do not replace
+it for 18 %**: the gap is mostly ONE unsplittable subject
+(`::test_this_pair_has_no_undeclared_approximation`, 1,286 s of the harness's 1,579 s), so
+splitting that subject inside the existing harness is cheaper than swapping the harness for
+a flag.  The harness is also lighter per process -- 2.83 GiB largest child against 3.53 GiB
+worst worker.
+
+## 1b. The original framing of this item, kept because it was wrong in a useful way
 
 `make emit-suite` runs **one single-process pytest per subject file**, `xargs -P 6`, each
 under its own `timeout -k 10`, reconciled by `EMIT_REPORT`. It was never measured against

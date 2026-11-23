@@ -134,7 +134,24 @@ def pytest_configure(config: pytest.Config) -> None:
     dest = os.environ.get(_ENV)
     if not dest:
         return
-    worker = getattr(config, "workerinput", {}).get("workerid", "controller")
+    # **A NON-XDIST RUN IS NAMED BY ITS PID, because a sharded harness is MANY of them.**
+    # `make emit-suite` runs one single-process pytest per subject file -- about 94 of them
+    # under `xargs -P 6` -- and every one has no `workerinput`, so all 94 would have
+    # written `controller.jsonl` and clobbered each other.  With the pid in the name the
+    # same plugin instruments the xargs harness and an xdist run identically, which is what
+    # makes the two comparable at all.
+    worker = getattr(config, "workerinput", {}).get("workerid")
+    if worker is None:
+        # **AND THE xdist CONTROLLER IS NOT A SOLO RUN, which naming it one broke.**  The
+        # controller has no ``workerinput`` either, so the first version of this called it
+        # ``solo-<pid>`` -- and the reduction's de-duplication keys on the name
+        # ``controller``, so it stopped recognising it and counted every phase TWICE (the
+        # worker's copy and the controller's received copy).  Measured on the run that
+        # caught it: utilisation 117 % of twelve workers, which is impossible and is the
+        # only reason it was noticed.  ``numprocesses`` is what tells them apart: the
+        # controller has it set and a solo run does not.
+        parallel = getattr(config.option, "numprocesses", None)
+        worker = "controller" if parallel else f"solo-{os.getpid()}"
     _RECORDER = _Recorder(Path(dest), worker)
     _RECORDER.write(e="configure", t=time.time(), pid=os.getpid())
 

@@ -252,8 +252,15 @@ def reduce(where: Path, jobs: int, groups: list[str] | None = None) -> int:
     # as 505 s of busy, which is impossible on one worker and was the whole of this bug.
     # The worker's copy is the measurement (its ``cpu`` is the CPU that actually ran);
     # the controller's is dropped wherever a worker wrote any phase at all.
-    if any(r["worker"] != "controller" for r in phases):
-        phases = [r for r in phases if r["worker"] != "controller"]
+    # **IDENTIFY THE CONTROLLER BY THE WORKERS' OWN PREFIX, not by its name.**  Matching
+    # the literal ``"controller"`` broke the moment the plugin learned to name a
+    # non-xdist process ``solo-<pid>`` -- the xdist controller has no ``workerinput``
+    # either, so it was renamed too, the filter stopped recognising it, and every phase
+    # was counted TWICE.  The giveaway was utilisation of 117 % of twelve workers.  A
+    # ``gw``-prefixed name is xdist's own and cannot be anything else, so where any
+    # exists the processes that are NOT one are controllers whatever they are called.
+    if any(str(r["worker"]).startswith("gw") for r in phases):
+        phases = [r for r in phases if str(r["worker"]).startswith("gw")]
 
     # ---- per worker -------------------------------------------------------------
     per_worker: dict[str, list[tuple[float, float]]] = collections.defaultdict(list)
