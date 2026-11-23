@@ -636,6 +636,7 @@ from adcp.types.creative import ListCreativesRequest as ListCreativesRequest
 from adcp.types.creative import ListCreativesRequestSort as ListCreativesSort
 from adcp.types.creative import ListCreativesResponse as LegacyListCreativesResponse
 from adcp.types.creative import ListCreativesResponse as ListCreativesResponse
+from adcp.types.creative import ListCreativesResponseCreativesItem as Creative
 from adcp.types.creative import ListCreativesResponseCreativesItem as Creatives
 from adcp.types.creative import ListCreativesResponseCreativesItem as Creatives1
 from adcp.types.creative import ListCreativesResponseCreativesItem as ListCreativesCanonicalCreative
@@ -656,7 +657,7 @@ from adcp.types.creative import PreviewCreativeBatchResponse as PreviewCreativeR
 from adcp.types.creative import PreviewCreativeBatchResponseResultsItemResponse as Response
 from adcp.types.creative import PreviewCreativeRequest as LegacyPreviewCreativeRequest
 from adcp.types.creative import PreviewCreativeRequest as PreviewCreativeRequest
-from adcp.types.creative import PreviewCreativeRequest as Request
+from adcp.types.creative import PreviewCreativeRequestRequestsItem as Request
 from adcp.types.creative import PreviewCreativeResponse as LegacyPreviewCreativeResponse
 from adcp.types.creative import PreviewCreativeSingleResponse as LegacyPreviewCreativeResponse1
 from adcp.types.creative import PreviewCreativeSingleResponse as LegacyPreviewCreativeSingleResponse
@@ -1038,7 +1039,6 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponse as GetAdcpCapabiliti
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
 from adcp.types.protocol import GetAdCPCapabilitiesResponseBrand as Brand
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as CapabilitiesCreative
-from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as Creative
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreativePreviewRoutesItem as CapabilitiesPreviewRoute
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuy as CapabilitiesMediaBuy
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyAcceptancePolicyDiscovery as AcceptancePolicyDiscovery

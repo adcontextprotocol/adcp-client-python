@@ -1171,6 +1171,58 @@ ASSERTED: dict[str, dict[str, object]] = {
         "why": "brand.json#/definitions/brand is the subject; upstream publishes it from "
         "its own brand_discovery domain, which this tree compiles under brand",
     },
+    # **THE THREE DISJOINT COLLAPSES, where one object of ours answered for two subjects of
+    # theirs** (``survey/collapse.py``, re-measured 2026-11-23: 5 rows reported, 3 real).
+    # Each row below re-points the word whose FIELD SET our previous target does not have;
+    # the other word of each pair was already bound correctly and is untouched. The match is
+    # the field set and the node, not the spelling.
+    #
+    # The other TWO of the five are NOT defects and get no row: upstream's
+    # ``SyncAccountsCreditLimit`` and ``Setup`` carry ``adcp_version`` and
+    # ``adcp_major_version`` on top of ``{amount, currency}`` and ``{expires_at, message,
+    # url}``, and ``account/sync-accounts-response.json`` states that pair only at its ROOT,
+    # through ``core/version-envelope.json`` -- the credit-limit node itself states exactly
+    # the two properties ``core/account.json#/properties/credit_limit`` does. One subject at
+    # two positions, which is the N:1 design, and upstream flattening the envelope onto a
+    # nested class is not a statement about the subject.
+    "Creative": {
+        "ours": "adcp.types._schemas.creative.list_creatives_response.CreativesItem",
+        "why": "creative/list-creatives-response.json#/properties/creatives/items -- the "
+        "creative OBJECT, 28 fields against upstream's 27 at "
+        "adcp.types.canonical_creative.Creative, jaccard 0.96. The one field ours has that "
+        "theirs does not is `format_id`, which core/creative-asset.json STATES with "
+        "deprecated: true, and CLAUDE.md's rule is that deprecated is metadata and not "
+        "absence. The word was bound to "
+        "protocol.get_adcp_capabilities_response.Creative -- the CAPABILITIES creative, 17 "
+        "fields, 6% shared with the subject upstream's flat word means -- by a word-unique "
+        "key. `CapabilitiesCreative` keeps that target and is correct",
+        # Restricted: adcp.types.capabilities.Creative legitimately means the capabilities
+        # creative, and this row is about the FLAT word only.
+        "at": ("adcp.types",),
+    },
+    "Request": {
+        "ours": "adcp.types._schemas.creative.preview_creative_request.Item",
+        "why": "creative/preview-creative-request.json#/properties/requests/items -- the "
+        "per-request ELEMENT, and the field set is IDENTICAL to upstream's 9 at "
+        "adcp.types.domains.creative.preview_creative_request.Request (jaccard 1.00). It "
+        "was bound to that document's ROOT (PreviewCreativeRequest, 18 fields) by a "
+        "document+root-prefix key, which is the right document and the wrong node: the root "
+        "is the request envelope and this word is one entry of its `requests` array. "
+        "`LegacyPreviewCreativeRequest` keeps the root and is correct",
+        "at": ("adcp.types",),
+    },
+    "Features": {
+        "ours": "adcp.types._schemas.protocol.get_adcp_capabilities_response."
+        "GetAdCPCapabilitiesResponseMediaBuyFeatures",
+        "why": "protocol/get-adcp-capabilities-response.json"
+        "#/properties/media_buy/properties/features -- the MEDIA BUY feature set, field set "
+        "IDENTICAL to upstream's 10 at their Features1 (jaccard 1.00). It was bound to "
+        "#/properties/signals/properties/features (SignalsFeatures, ONE field, 0% shared) "
+        "by a document+identity key -- the same document, the wrong one of its two "
+        "`features` positions. `SignalsFeatures` keeps the signals node and is correct, so "
+        "the two words now answer the two subjects they name",
+        "at": ("adcp.types.capabilities",),
+    },
     # **THE ONE ROW OF 10,765 WHOSE VERDICT MOVED ACROSS THE RE-EMISSION, and it moved
     # because its old justification was the CIRCULAR one this table replaces.**  It was
     # ``BOUND-WITHOUT-A-KEY``: no key of the join reached the word, and the verdict was kept

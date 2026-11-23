@@ -49,6 +49,12 @@ import sys
 #: threshold is reported with every row so a reader can move it rather than trust it.
 NESTED = 0.75
 
+#: Where the bands and every disjoint row are written, per ``CLAUDE.md``'s instrument
+#: rule: "each writes its artifacts under ``test-results/``". This module printed its bands
+#: and kept NOTHING, so its five disjoint rows were a number in a transcript and a later
+#: request to "read its artifact" named a file that never existed.
+OUT = pathlib.Path("test-results/collapse")
+
 _DUMP = """
 import json, importlib
 mod = importlib.import_module({module!r})
@@ -70,14 +76,33 @@ print(json.dumps(out))
 
 
 def theirs(wheel: pathlib.Path, module: str) -> dict[str, dict]:
-    """Upstream's words for ``module``, read in THEIR interpreter.
+    """Upstream's words for ``module``, read in an interpreter that sees UPSTREAM's ``adcp``.
 
     A subprocess and not an import: both packages are named ``adcp``, so one process cannot
-    hold the two.  The wheel's own ``bin/python`` is the interpreter that can see it.
+    hold the two.
+
+    **TWO WAYS TO POINT AT UPSTREAM, AND THE SOURCE TREE IS THE REPRODUCIBLE ONE.**  Given a
+    directory holding an ``adcp/`` package, this runs OUR interpreter with ``PYTHONPATH`` set
+    to it: ``PYTHONPATH`` precedes ``site-packages`` on ``sys.path``, so ``adcp`` resolves
+    upstream while ``pydantic`` resolves from our venv. That is what
+    ``docs/adapter-surface-pipeline.md``'s phase 1 already does -- ``git archive 4ed0bce87
+    src/adcp`` and ``PYTHONPATH="$SCRATCH/src"`` -- so upstream 9.6.1 comes out of this
+    repository's own history and needs no wheel, no network and nothing in ``/tmp``. A real
+    upstream venv (a site-packages with ``bin/python`` beside it) is tried first and still
+    works.
+
+    **THE ``/tmp/upwheel`` FALLBACK IS GONE AND IT IS WHY THIS WAS REWRITTEN.**  It was a
+    hardcoded path outside the worktree, and measured on 2026-11-23 the venv there was twelve
+    days old with a ``pydantic`` that no longer resolved: upstream's
+    ``adcp/types/_ergonomic.py`` raised ``ImportError: cannot import name 'BeforeValidator'
+    from 'pydantic' (unknown location)``, every ``getattr`` on their lazy facade failed, and
+    the dump came back EMPTY with returncode 0. This instrument then printed "0 of upstream's
+    0 class words resolve here" and "0 disjoint collapse(s)" -- a clean bill of health over a
+    population of nothing, about five rows that were all still there. ``CLAUDE.md`` names
+    both halves of that already: an instrument whose inputs live in ``/tmp`` cannot answer
+    about the tree it is asked about, and a count over an empty population passes every
+    assertion.
     """
-    python = wheel.parent.parent.parent / "bin" / "python"
-    if not python.exists():  # a site-packages path given directly
-        python = pathlib.Path("/tmp/upwheel/bin/python")
     # **PYTHONPATH MUST NOT REACH THEIR INTERPRETER.**  The caller runs with
     # ``PYTHONPATH=.:src`` so that OUR tree is importable, and a subprocess inherits it --
     # so upstream's own python imported OUR ``adcp`` from ``src`` and this module compared
@@ -85,6 +110,19 @@ def theirs(wheel: pathlib.Path, module: str) -> dict[str, dict]:
     # collapses.  Both packages are named ``adcp``; which one an interpreter sees is
     # decided by the environment, so the environment is stated here rather than inherited.
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}
+    beside = wheel.parent.parent.parent / "bin" / "python"
+    if beside.exists():
+        python = beside
+    elif (wheel / "adcp").is_dir():
+        python = pathlib.Path(sys.executable)
+        env["PYTHONPATH"] = str(wheel)
+    else:
+        raise SystemExit(
+            f"REFUSED: {wheel} is neither a site-packages with a bin/python beside it nor a "
+            "directory holding an adcp/ package. Upstream 9.6.1 is in this repository's "
+            "history: `git archive 4ed0bce87 src/adcp | tar -x -C <dir>` and pass <dir>/src "
+            "(docs/adapter-surface-pipeline.md, phase 1)."
+        )
     done = subprocess.run(
         [str(python), "-c", _DUMP.format(module=module)],
         capture_output=True,
@@ -93,7 +131,21 @@ def theirs(wheel: pathlib.Path, module: str) -> dict[str, dict]:
     )
     if done.returncode != 0:
         raise SystemExit(f"could not read upstream's {module}:\n{done.stderr[-600:]}")
-    return json.loads(done.stdout)
+    words = json.loads(done.stdout)
+    if not words:
+        # **AN EMPTY UPSTREAM POPULATION IS A REFUSAL AND NOT A RESULT.**  Every band is a
+        # count over this dict, so an empty one makes all three zero and the instrument
+        # reports no defects because it read no words -- indistinguishable, in the output,
+        # from a surface with no defects.  The dump exits 0 in that case because the failure
+        # is per-``getattr`` inside a lazy facade, which is why the return code cannot carry
+        # it and this clause has to.
+        raise SystemExit(
+            f"REFUSED: upstream's {module} yielded NO class words, so every band would be 0 "
+            "over a population of nothing rather than a clean reading.\n"
+            f"interpreter: {python}\nPYTHONPATH: {env.get('PYTHONPATH', '(unset)')}\n"
+            f"the dump's own stderr:\n{done.stderr[-800:]}"
+        )
+    return words
 
 
 def bands(
@@ -140,6 +192,7 @@ def bands(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--wheel", required=True, help="upstream's installed site-packages")
+    parser.add_argument("--out", type=pathlib.Path, default=OUT)
     parser.add_argument(
         "--module",
         action="append",
@@ -149,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
     ns = parser.parse_args(argv)
     sys.path.insert(0, "src")
 
+    report: dict[str, object] = {}
     total_defects = 0
     for module in ns.module or ["adcp.types"]:
         their_words = theirs(pathlib.Path(ns.wheel), module)
@@ -168,8 +222,34 @@ def main(argv: list[str] | None = None) -> int:
             for word in words:
                 target = their_words[word]["target"]
                 print(f"        {word:46s} {len(sets[word]):3d} fields   {target}")
+        report[module] = {
+            "their class words read": len(their_words),
+            "of those, our surface binds": bound,
+            "identical field sets -- one subject, several positions": len(design),
+            f"nested (>= {NESTED:.0%} shared) -- ours carries the fuller statement": len(nested),
+            "DISJOINT -- two subjects answered by one object": len(defects),
+            "disjoint": [
+                {
+                    "overlap": round(overlap, 4),
+                    "ours": getattr(cls, "__name__", str(cls)),
+                    "our_field_count": len(getattr(cls, "model_fields", {}) or {}),
+                    "their_words": [
+                        {
+                            "word": word,
+                            "target": their_words[word]["target"],
+                            "fields": sorted(sets[word]),
+                        }
+                        for word in words
+                    ],
+                }
+                for words, cls, sets, overlap in sorted(defects, key=lambda r: r[3])
+            ],
+        }
     read = len(ns.module or ["adcp.types"])
     print(f"\n{total_defects} disjoint collapse(s) over {read} module(s)")
+    ns.out.mkdir(parents=True, exist_ok=True)
+    (ns.out / "collapse.json").write_text(json.dumps(report, indent=1) + "\n")
+    print(f"written: {ns.out / 'collapse.json'}")
     return 1 if total_defects else 0
 
 
