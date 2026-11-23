@@ -118,7 +118,38 @@ from pydantic_core import (
     core_schema,
 )
 
+#: ``typing_extensions`` and not ``typing``: ``dataclass_transform`` is 3.11+ in the stdlib
+#: and this package supports 3.10 (``requires-python = ">=3.10"``).  It is pydantic's own
+#: import for the same decorator and a declared dependency of this project
+#: (``typing-extensions>=4.14.1``), so it costs nothing new.
+from typing_extensions import dataclass_transform
+
 from adcp.types._runtime import Presence, PresenceGroups, RuleBound, refuse, supplied
+
+#: **PYDANTIC'S OWN ``dataclass_transform`` FIELD SPECIFIERS, re-declared because
+#: :class:`_Dispatching` has to carry the SAME SPEC and not merely a spec**
+#: (``adcp-client-python-nuai``).  They are imported under ``TYPE_CHECKING`` and bound to
+#: ``object()`` at runtime, which is pydantic's own pattern at
+#: ``_internal/_model_construction.py:39-47`` and for its reason: the arguments of
+#: ``dataclass_transform`` are read by a type CHECKER and never evaluated, so binding the
+#: real objects at runtime would buy an import cycle for nothing.
+#:
+#: ``NoInitField`` is in the tuple for a measured reason and dropping it would reintroduce a
+#: closed defect.  ``BaseModel`` declares ``__pydantic_extra__`` as ``NoInitField(init=False)``;
+#: a spec that does not name that specifier leaves a checker reading the declaration as a
+#: plain default, which puts the dunder BACK into the synthesised ``__init__`` as a required
+#: keyword-only argument -- ``adcp-client-python-82m.53``, measured as 5 public exports a
+#: consumer could not construct, and the subject of
+#: :meth:`AdCPBaseModel.__pydantic_init_subclass__`.  It has no public path, so the private
+#: one is named here rather than approximated.
+if TYPE_CHECKING:
+    from pydantic._internal._model_construction import NoInitField as _NoInitField
+    from pydantic.fields import Field as _PydanticModelField
+    from pydantic.fields import PrivateAttr as _PydanticModelPrivateAttr
+else:
+    _PydanticModelField = object()
+    _PydanticModelPrivateAttr = object()
+    _NoInitField = object()
 
 #: **UPSTREAM'S OWN BASES, which ours DERIVE FROM** (`adcp-client-python-1zmw`).
 #:
@@ -2144,8 +2175,50 @@ class SchemaBound(RuleBound):
         return cls.model_validate(payload)
 
 
+@dataclass_transform(
+    kw_only_default=True,
+    field_specifiers=(_PydanticModelField, _PydanticModelPrivateAttr, _NoInitField),
+)
 class _Dispatching(ModelMetaclass):
     """``Base(**data)`` is a CALL ON THE CLASS, so the dispatch for it lives here.
+
+    **THE DECORATOR IS WHAT GIVES EVERY EMITTED CLASS A CONSTRUCTOR A TYPE CHECKER CAN SEE,
+    AND WITHOUT IT NONE OF THEM HAD ONE** (``adcp-client-python-nuai``).  Pydantic hands
+    checkers a synthesised ``__init__`` by decorating ``ModelMetaclass`` with
+    ``dataclass_transform``; **PEP 681's spec does not travel to a SUBCLASS of a decorated
+    metaclass**, and this class is one.  So every class under :class:`AdCPBaseModel` lost
+    the synthesis, inherited :class:`SchemaBound`'s instead -- which declares only
+    ``ClassVar``s, so the transform that DOES reach it synthesises a constructor with no
+    parameters at all -- and every keyword at every construction site read as unexpected.
+
+    **Measured, and the figures are the whole argument for a one-line decorator.**
+    ``tests/type_checks`` carried **105** ``[call-arg]`` errors of 181, over 28 distinct
+    classes, and ``reveal_type`` answered ``def ()`` for every one of the 28.  Isolated from
+    this tree in four lines:
+
+    ========================================================  ======================
+    probe                                                     mypy's constructor
+    ========================================================  ======================
+    ``class M(BaseModel, metaclass=ModelMetaclass)``           ``def (*, a: int)``
+    ``class M(BaseModel, metaclass=Sub(ModelMetaclass))``      ``def (**data: Any)``
+    ``class M(SchemaBound)`` -- no custom metaclass            ``def (*, a: int)``
+    ``class Derived(AdCPBaseModel)``                           ``def ()``
+    ========================================================  ======================
+
+    **IT IS A TYPING-ONLY ANNOTATION AND THE RUNTIME IS UNCHANGED, asserted rather than
+    argued**: ``dataclass_transform`` stores its arguments in ``__dataclass_transform__``
+    and nothing reads them at runtime.  Measured over the whole public surface before and
+    after -- 3,471 models, every ``model_fields`` key set, every ``is_required()``, every
+    alias, every ``extra``, and the three union dispatches -- **nothing moved**
+    (``test-results/type-checks/runtime_snapshot.py``).
+
+    **What it does NOT fix, which is a different question with a different owner**: the
+    dispatch below returns a BRANCH where a checker sees the BASE's constructor, and no
+    annotation here can say so.  ``Format(format_kind='image', params={})`` is an
+    ``ImageFormatDeclaration`` at runtime and a ``ProductFormatDeclaration`` to mypy, so a
+    fixture that reads a branch's field off the result is still red -- as ``[attr-defined]``,
+    which is the honest error for it.  ``docs/plan/call-arg-105.md`` carries that for the
+    owner.
 
     :meth:`BranchDispatchMixin.__new__` carried this and could not reach every call, and
     the gap is MEASURED rather than reasoned about.  That method read
