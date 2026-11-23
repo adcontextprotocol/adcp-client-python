@@ -46,18 +46,35 @@ from __future__ import annotations
 import importlib
 import pathlib
 
+import fresh
 import pytest
+from compiled import compiled
 from nodeset import claimed
 
 from adcp.types._base import SchemaRef
-from codegen import bundle, emit, patch
+from codegen import emit
 from codegen.lower import names as lower_names
 
-#: **The bundle a RUN reads**: the published one with the build's patch sets applied, which
-#: is ``./check``'s derivation and ``tests_emit/fresh.py``'s.  Reading the published one
-#: here would grade the rule against titles no run compiled -- the override table supplies
-#: some of them, and a title is the one thing this rule is entirely a function of.
-BUNDLE = patch.for_build(pathlib.Path("schemas/cache/3.2"))
+#: **The bundle a RUN reads, TAKEN FROM ``tests_emit/fresh.py`` and no longer spelled here.**
+#:
+#: It is the published bundle with the build's patch sets applied, which is ``./check``'s
+#: derivation: reading the published one would grade the rule against titles no run
+#: compiled -- the override table supplies some of them, and a title is the one thing this
+#: rule is entirely a function of.
+#:
+#: **WHAT MOVED AND WHY** (``adcp-client-python-lzzj.11``).  This line used to read
+#: ``patch.for_build(pathlib.Path("schemas/cache/3.2"))`` -- a module naming a bundle path
+#: of its own, RELATIVELY spelled, which is the defect that row swept out of 36 files.
+#: ``tests_emit/fresh.py`` states the rule: "a module naming a bundle path of its own is a
+#: second bundle in a run whose tree came from the first", and
+#: ``tests_emit/compiled.py``'s ``_bundle_name`` carries what two spellings of one bundle
+#: cost -- at trunk ``3f757728`` the relative and absolute spellings of this very bundle
+#: computed two different keys and each paid its own 842 MB entry.
+#:
+#: Measured before the change so it is a substitution and not a hope: both spellings
+#: resolve to ``/srv/ws/.adcp-cache/patched-bundle/4f67d5a3...`` and both give the same
+#: 1,059-document portable population, element for element.
+BUNDLE = fresh.BUNDLE
 
 #: The committed record of upstream's own flat surface, 9.6.1 -- the release the drop-in
 #: replaces.  Named with its version for the reason the alias layer's table is: a second
@@ -84,7 +101,23 @@ def minted() -> dict[str, tuple[str, str]]:
     set, and for the same reason: a second derivation is how two readings of one rule come
     to disagree.
     """
-    out = emit.emit(BUNDLE, sorted(bundle.portable(BUNDLE)))
+    # **``compiled`` AND NOT ``emit.emit``, because this clause perturbs nothing.**
+    #
+    # Measured 2026-11-23 (``survey/emit_calls.py`` over one full run): this was the ONE
+    # full-population emit of thirteen that could take the shared compile.  It cost
+    # **87.7 s of wall** on its worker, against a cache whose measured hit rate over the
+    # same run is 293 asks and 4 misses -- 98.6 % at 0.58 s an ask.  The other twelve
+    # install a spy, a tracer, a stub or a swapped ``keywords.TABLE`` and then walk in
+    # order to OBSERVE the walk, so a hit would have no walk to observe; this one reads
+    # ``out.recased`` and ``out.emitted`` off a finished result and cannot tell the
+    # difference.  ``tests_emit/test_no_cached_compile_under_a_perturbation.py`` is the
+    # clause that draws that line, and this file sits on the permitted side of it.
+    #
+    # **AND IT ADDS NO RETENTION.**  ``compiled`` is ``functools.cache``d per process with
+    # nothing evicting, so routing a caller INTO it normally costs one more retained
+    # ``Emitted``; here the key is ``(fresh.BUNDLE, fresh.population())``, which every
+    # worker already holds -- so the entry is shared and the process's peak is unmoved.
+    out = compiled(BUNDLE, fresh.population())
     at = {emit.module_path(document): document for document in out.emitted}
     return {
         word: (symbol, at[module])

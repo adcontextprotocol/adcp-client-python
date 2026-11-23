@@ -26,6 +26,7 @@ assertions below are on the dispatch and not on the emitted set.
 
 from __future__ import annotations
 
+import functools
 import json
 import shutil
 import tempfile
@@ -488,7 +489,50 @@ def _fixture(document: dict) -> Path:
 
 
 def _reaching(population: list[str]) -> tuple[Any, set[str]]:
+    """:func:`_reaching_once` over a hashable population, ONCE PER PROCESS.
+
+    **THE SAME TWO-LAYER SHAPE ``tests_emit/compiled.py`` USES, deliberately, so a reader
+    sees one pattern and not two**: a public function that takes the population as the
+    caller spells it, and a ``functools.cache``d inner keyed on a tuple.
+
+    **Measured, 2026-11-23**: this file calls ``_reaching(sorted(bundle.portable(BUNDLE)))``
+    at two tests and ``_borne(...)`` at two more, each with an IDENTICAL population and
+    neither memoised, so the second of each pair re-ran a full traced walk over work the
+    same process had already done.  ``survey/emit_calls.py`` over one suite run priced the
+    two repeats at **137.1 s and 85.0 s of wall** -- 222.1 s of 2,919 s, the largest
+    saving available at the test layer.
+
+    **AND IT IS NOT THE CACHE ``_reaching_once`` REFUSES, which is the whole argument.**
+    ``adcp-client-python-10l.58`` forbids this function reading ``compiled``: a compile
+    cache returns a RESULT and not a run, so the trace records nothing and the derived set
+    comes back EMPTY.  What is held here is the result OF A REAL TRACED WALK -- the walk
+    ran, the tracer saw it, and the memo holds what the tracer produced.  A hit therefore
+    returns a non-empty set derived by this process's own walk, which is the opposite of
+    the defect that row describes.  The tracer's output is a function of (population,
+    compiler) exactly as ``compiled``'s is, and ``functools.cache`` does not cross a
+    process, so nothing is shared between workers either.
+
+    **THE RETURNED VALUE IS SHARED. READ IT; DO NOT MUTATE IT** -- ``compiled``'s own
+    words, and they apply for the same reason: both callers now receive the same
+    :class:`emit.Emitted` and the same ``set``, so a mutating caller would corrupt the
+    other's reading.  Checked over both call sites before this landed: line 328 hands the
+    set to ``claimed`` and reads ``out.approximations``, line 716 discards the set and
+    reads ``out.approximations`` and ``out.refusals``.  Both are reads.
+    """
+    return _reaching_once(tuple(population))
+
+
+@functools.cache
+def _reaching_once(population: tuple[str, ...]) -> tuple[Any, set[str]]:
     """Emit, and record which roots reached :func:`union.overlapping`, BY DOCUMENT.
+
+    **THE PERTURBATION AND THE WALK STAY IN ONE FUNCTION, and that is load-bearing for a
+    GATE and not a style choice.**  ``tests_emit/test_no_cached_compile_under_a_perturbation.py``
+    scopes an ``Assign`` perturbation to ``_function_holding`` -- the function that
+    contains it -- and then requires every ``emit.emit`` in that scope to sit inside a
+    ``store.perturbed()`` line range.  Splitting the assignment from the call across two
+    functions would take the call out of the perturbing scope and the guard would stop
+    grading it silently, which is a loss of coverage dressed as a refactor.
 
     Recorded AT THE CALL, so the set is what the walk produced rather than what a reader
     believes it produces.
@@ -561,7 +605,7 @@ def _reaching(population: list[str]) -> tuple[Any, set[str]]:
         # alias for ``codegen.lower.union``.  The ``emit.`` patch is spelled with a name
         # the guard knows, so adding it is what made the omission visible.
         with store.perturbed():
-            return emit.emit(BUNDLE, population), seen
+            return emit.emit(BUNDLE, list(population)), seen
     finally:
         lower_union.overlapping = real  # type: ignore[assignment]
         emit.lower_document = real_document  # type: ignore[assignment]
@@ -1548,6 +1592,20 @@ class Borne(NamedTuple):
 
 
 def _borne(population: list[str]) -> list[Borne]:
+    """:func:`_borne_once` over a hashable population, ONCE PER PROCESS.
+
+    :func:`_reaching`'s reasoning applies unchanged and is not restated: the two callers
+    at lines 1616 and 1709 pass an identical population, the second repeat was measured at
+    **85.0 s of wall**, and what is memoised is the output of a real traced walk rather
+    than a compile.  The returned list is SHARED -- read it; do not mutate it.  Checked
+    over both callers: each iterates it and reads ``one.at``, ``one.branches`` and
+    ``one.conjuncts``.
+    """
+    return _borne_once(tuple(population))
+
+
+@functools.cache
+def _borne_once(population: tuple[str, ...]) -> list[Borne]:
     """Every union the WALK built whose combinator is borne by a conjunct, recorded at
     the parse.
 
@@ -1586,7 +1644,7 @@ def _borne(population: list[str]) -> list[Borne]:
 
     schema_parse.parse = traced  # type: ignore[assignment]
     try:
-        emit.emit(BUNDLE, population)
+        emit.emit(BUNDLE, list(population))
     finally:
         schema_parse.parse = real  # type: ignore[assignment]
     return sorted(seen.values())

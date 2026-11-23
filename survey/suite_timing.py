@@ -122,8 +122,24 @@ def _quiet() -> list[str]:
     ]
 
 
-def _run(label: str, pytest_args: list[str], jobs: int, timeout: str, count_emits: bool) -> Path:
+def _run(
+    label: str,
+    pytest_args: list[str],
+    jobs: int,
+    timeout: str,
+    count_emits: bool,
+    dist: str,
+) -> Path:
     """Run pytest under the recorder and return the artifact directory.
+
+    **``--dist`` IS A NAMED PARAMETER AND NOT A PASSTHROUGH, because a passthrough
+    silently does the opposite of what it says.**  ``pytest_args`` is spliced in BEFORE
+    this function's own flags and pytest's argparse takes the LAST occurrence, so
+    ``--pytest-arg --dist --pytest-arg loadgroup`` was overridden by the ``--dist``
+    below it -- and a matched pair invoked that way would have been two identical
+    ``loadfile`` runs reported as a comparison.  Caught on 2026-11-23 before the second
+    half started, by reading the argv this function BUILDS rather than the one the caller
+    wrote.
 
     ``-p survey._suite_timing_plugin`` rather than a ``conftest`` entry, because a
     worker is handed the controller's argv and that is what reaches all thirteen
@@ -150,7 +166,7 @@ def _run(label: str, pytest_args: list[str], jobs: int, timeout: str, count_emit
         "-n",
         str(jobs),
         "--dist",
-        "loadfile",
+        dist,
         "-p",
         "survey._suite_timing_plugin",
         *(("-p", "survey._emit_counting_plugin") if count_emits else ()),
@@ -484,6 +500,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-n", "--jobs", type=int, default=12)
     parser.add_argument("--timeout", default="600")
     parser.add_argument(
+        "--dist",
+        default="loadfile",
+        choices=("loadfile", "load", "loadgroup", "loadscope", "no"),
+        help="xdist distribution mode; named here because a passthrough would be overridden",
+    )
+    parser.add_argument(
         "--group",
         action="append",
         default=[],
@@ -504,7 +526,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("one of --run or --reduce")
     label = args.label or "run"
     where = _run(
-        label, list(args.run) + list(args.pytest_arg), args.jobs, args.timeout, args.count_emits
+        label,
+        list(args.run) + list(args.pytest_arg),
+        args.jobs,
+        args.timeout,
+        args.count_emits,
+        args.dist,
     )
     out = reduce(where, args.jobs, args.groups)
     if args.count_emits:
