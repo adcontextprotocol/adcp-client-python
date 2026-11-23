@@ -52,7 +52,10 @@ where the answer is.
 from __future__ import annotations
 
 import collections
+import csv
 import importlib
+import json
+import pathlib
 import pkgutil
 import sys
 from typing import Any
@@ -150,8 +153,56 @@ def _property_siblings(
     return sorted(out)
 
 
+def _upstream_words_at(module: str) -> dict[str, list[str]]:
+    """``our dotted class -> upstream's words for it AT THIS MODULE'S SURFACE``.
+
+    **THE INPUT CONDITION 2 WAS MISSING, measured 2026-11-23 over its own thirteen groups.**
+    The clause asked whether THIS module names the sibling. These modules are generated to
+    serve UPSTREAM's spellings, so the question only means something where upstream has a
+    spelling to serve: of the 36 siblings the clause called unreachable, **29 are named by
+    upstream only at an ``adcp.types.domains.*`` path** -- our per-document mirror of
+    ``_schemas``, which ``CLAUDE.md`` names a supported import and which answers for the
+    class directly with no row in ``_adapter`` or ``aliases`` involved -- **5 are named by
+    upstream nowhere at all**, and 2 on a flat surface. At the asking module's OWN surface
+    the count is **0 of 36**: upstream's ``adcp.types.capabilities`` publishes a word for
+    NONE of that module's 23 siblings.
+
+    So the old condition asked a generated module to mint a word upstream never gave it, and
+    §4 forbids minting a public name no document states. It is one wrong condition and not
+    thirteen exceptions, which is why ``KNOWN_MISBINDINGS`` stays empty.
+
+    **AND REACHABILITY IS NOT THE REPAIR EITHER, which the same measurement settles.** All 36
+    siblings ARE reachable on the flat ``adcp.types`` surface under some word, so a condition
+    on reachability would fire on none of them -- but it would also not have fired on
+    ``adcp-client-python-6ry8``, the defect this file was written for: the media-buy features
+    class was reachable all along at
+    ``adcp.types.GetAdCPCapabilitiesResponseMediaBuyFeatures``. ``6ry8``'s harm was that two
+    words pointed at the WRONG class of ours, which is a field-set question --
+    ``survey/collapse.py``'s -- and that is where it was fixed, by an ``ASSERTED`` row binding
+    ``Features`` to the media-buy node whose ten fields it matches exactly. The module's own
+    ``__adcp_refused__`` records the same fact from the other side: ``capabilities`` refused
+    upstream's ``Features1``.
+
+    Read off the adapter table, which is the join this question is about: keyed ``name``
+    (upstream's) to ``target`` (ours), so a node of ours is named by upstream at a surface
+    exactly when a ``BOUND`` row for that surface targets the class there.
+    """
+    found: dict[str, list[str]] = collections.defaultdict(list)
+    path = pathlib.Path(__file__).resolve().parents[1] / "survey" / "adapter-surface-9.6.1.tsv"
+    if not path.exists():  # pragma: no cover - the table is committed
+        return found
+    with path.open() as handle:
+        lines = [line for line in handle if not line.startswith("#")]
+    for row in csv.DictReader(lines, delimiter="\t"):
+        if row["verdict"] != "BOUND" or row["module"] != module:
+            continue
+        for dotted in json.loads((row["target"] or "[]").replace("'", '"')):
+            found[dotted].append(row["name"])
+    return found
+
+
 def _findings() -> dict[tuple[str, tuple[str, ...]], str]:
-    """Every (module, words) whose collapse leaves a sibling subject unreachable."""
+    """Every (module, words) whose collapse drops an upstream word for a sibling subject."""
     emitted = _emitted_by_pointer()
     findings: dict[tuple[str, tuple[str, ...]], str] = {}
     for module in _adapter_modules():
@@ -168,10 +219,15 @@ def _findings() -> dict[tuple[str, tuple[str, ...]], str]:
             ref = getattr(held, "__adcp_schema__", None)
             if ref is None:
                 continue
+            upstream = _upstream_words_at(module.__name__)
             unreachable = [
-                f"{value.__name__} at {pointer}"
+                f"{value.__name__} at {pointer} (upstream publishes "
+                f"{', '.join(upstream[f'{value.__module__}.{value.__name__}'])} for it here)"
                 for pointer, value in _property_siblings(emitted, ref.document, ref.pointer)
+                # The sibling is owed a word only where UPSTREAM publishes one at this
+                # module's own surface and this module dropped it (:func:`_upstream_words_at`).
                 if id(value) not in named
+                and upstream.get(f"{value.__module__}.{value.__name__}")
             ]
             if unreachable:
                 findings[(module.__name__, tuple(sorted(group)))] = (
@@ -190,6 +246,19 @@ def test_two_words_for_two_subjects_do_not_resolve_to_one_class() -> None:
     (``survey/adapter_surface.py``), never in this file and never by adding a row below --
     :data:`KNOWN_MISBINDINGS` may only shrink.
     """
+    # **THE CONDITION READS A TABLE, SO A TABLE THAT DOES NOT LOAD WOULD MAKE THIS GREEN**
+    # -- ``tests_emit/nodeset.py``'s rule, and it applies the moment a clause narrows on an
+    # input rather than on the tree alone. ``_upstream_words_at`` returning nothing is
+    # indistinguishable, in the assertion below, from a surface with no dropped words.
+    serving = {
+        module.__name__: _upstream_words_at(module.__name__) for module in _adapter_modules()
+    }
+    assert any(serving.values()), (
+        "no module's surface has a single BOUND row in survey/adapter-surface-9.6.1.tsv, so "
+        "the sibling condition below holds vacuously -- the TABLE is what broke, not the "
+        "surface. Re-run the three phases per docs/adapter-surface-pipeline.md."
+    )
+
     findings = _findings()
     unknown = {key: why for key, why in findings.items() if key not in KNOWN_MISBINDINGS}
     assert not unknown, "\n".join(
