@@ -7259,18 +7259,64 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
 #: remove and never a timeout to raise**, so what is added here is a bound where there was
 #: none; no existing bound is loosened.
 #:
-#: **GENEROUS ON PURPOSE, because a tight bound is a flake.**  This test's own measured
-#: cost is 1,012.3 s GREEN -- two full-bundle emissions running concurrently -- so the
-#: child bound has to clear that on a six-way contended box.  It is not a performance
-#: assertion and must never become one: :func:`once_each_and_overlapping` is what claims
-#: the compiles overlapped, and it reads intervals rather than thresholds.  What this must
-#: redden for is a child that will never finish.
-_CHILD_SECONDS = 1800
+#: **A BOUND LARGER THAN THE SUITE'S TIMEOUT IS NOT A BOUND, and that is what this was.**
+#:
+#: It read 1800, and :data:`_COLLECT_SECONDS` read 2100, against ``pyproject.toml``'s
+#: ``--timeout=600``.  So neither could ever fire: ``pytest-timeout`` reached 600 s first,
+#: every time, and ``--timeout-method=thread`` ends a worker with ``os._exit(1)``
+#: (``pytest_timeout.py:542``).  The comment here used to call the figure "generous on
+#: purpose, because a tight bound is a flake".  It was not generous; it was unreachable,
+#: and what stood in for it was a dead worker.
+#:
+#: **MEASURED, 2026-11-23, over the matched loadfile/loadgroup pair.**  The same test
+#: killed a worker in BOTH halves -- named by subtraction, because a process ended with
+#: ``os._exit`` writes no ``sessionfinish`` line (13 configured, 12 finished), and
+#: confirmed by its being the only test of 12,103 with no ``teardown`` phase.  With
+#: ``--max-worker-restart=0`` the run then ends, and what it costs depends on the
+#: scheduler:
+#:
+#: ==========  ================  ==========================
+#: half        the worker held   node ids the run LOST
+#: ==========  ================  ==========================
+#: loadfile    1 file            27
+#: loadgroup   12 files          **2,683** across 32 files
+#: ==========  ================  ==========================
+#:
+#: A hundredfold blast radius from one defect, which is why this is a BLOCKER for the
+#: scheduler change (``adcp-client-python-qte8``, ``adcp-client-python-r77y``) and not a
+#: parallel item: packing more files onto a worker multiplies the cost of every worker that
+#: dies.
+#:
+#: **AND IT LEAKED THE CHILDREN, because `os._exit` runs no `finally`.**  The bound is
+#: enforced by ``subprocess.run(timeout=...)`` IN THIS PROCESS, so a parent that is
+#: ``os._exit``ed never kills its children: measured, two ``python -m codegen`` compiles at
+#: **1.6 GB RSS each, 11 minutes of CPU each, `ppid 1`, `STAT R`** -- still compiling for a
+#: parent that was gone, with no bound of their own because the only bound died with the
+#: parent.  Making this figure REACHABLE is therefore the leak repair as well: the bound
+#: fires, ``subprocess.run`` kills the child, and the ``finally`` runs.
+#:
+#: **SO THE FIGURE IS NOW INSIDE THE BUDGET AND THE TEST FAILS BY ITS OWN NAME.**  It is
+#: not a performance assertion and must never become one -- :func:`once_each_and_overlapping`
+#: is what claims the compiles overlapped and it reads intervals rather than thresholds.
+#: What this reddens for is unchanged: a child that will not finish in time for the budget
+#: it runs under.
+#:
+#: **WHAT IT DOES NOT FIX, said plainly.**  This test's own measured cost is **1,012.3 s
+#: GREEN** -- two full-bundle emissions, concurrently -- against a 600 s budget, so it
+#: cannot PASS here however the bound is spelled.  Its outcome is unchanged by this
+#: change: it was already reported ``failed`` in both halves of the pair, with an EMPTY
+#: longrepr because a crashed worker leaves no traceback.  It now fails with the sentence
+#: :func:`_bounded` already writes.  ``docs/plan/xdist-wedge.md`` §6 names the two ways to
+#: make it green -- a cheaper compile, or a per-test budget -- and says the second is the
+#: owner's decision and not a repair.  Neither is taken here.
+_CHILD_SECONDS = 420
 
-#: The pool's own wait, bounded for the second unbounded wait above: a child that is killed
-#: at :data:`_CHILD_SECONDS` still has to be collected, so this clears it rather than
-#: racing it.
-_COLLECT_SECONDS = _CHILD_SECONDS + 300
+#: The pool's own wait: a child killed at :data:`_CHILD_SECONDS` still has to be collected,
+#: so this CLEARS that bound rather than racing it -- and both now sit inside the 600 s a
+#: test is given, which is the whole point of the change above.  Worst case is one join
+#: expiring at this figure and raising immediately, so the test's wall cost is bounded by
+#: this number and not by twice it.
+_COLLECT_SECONDS = 480
 
 
 def _bounded(
