@@ -210,6 +210,21 @@ RENAMED_COUNTERPARTS: dict[str, tuple[str, str, str]] = {
         "core.provenance.Role and si_sponsored_context.Role are all DISJOINT from it, so this "
         "row is found by member set and never by the word",
     ),
+    "AgentProtocol": (
+        "adcp.types._schemas.protocol.get_adcp_capabilities_response",
+        "ProtocolTransportType",
+        "member sets IDENTICAL, 2 of 2: a2a, mcp -- the AdCP transports "
+        "protocol/get-adcp-capabilities-response.json enumerates. THE THINNEST ROW IN THIS "
+        "TABLE at two members, so it is weighed on the UNIQUENESS of the match rather than on "
+        "cardinality: over every emitted core enum, exactly one states this set. Not the SDK's "
+        "own `Protocol`, which this facade keeps flat by the owner's ruling of 2026-11-18",
+    ),
+    "MemberAgentTypeInput": (
+        "adcp.types._schemas.enums.brand_agent_type",
+        "BrandAgentType",
+        "member sets IDENTICAL, 8 of 8: brand, buying, creative, governance, measurement, "
+        "rights, sales, signals -- the agent types enums/brand-agent-type.json enumerates",
+    ),
     "VerifiedRole": (
         "adcp.types._schemas.enums.adcp_protocol",
         "AdCPProtocol",
@@ -853,7 +868,9 @@ def literal_owners(table: Table) -> str:
     out.append("")
     out.append("#: **THE WORDS A PUBLISHER ROUTES BECAUSE NO CONSULT OF THE CHAIN REACHES THEM.**")
     out.append("#: `_restored.py` derived the flat spelling of `registry`, `_wire`, `base`,")
-    out.append("#: `error_narrowing`, `media_buy_status_helpers` and five more at runtime; with that")
+    out.append(
+        "#: `error_narrowing`, `media_buy_status_helpers` and five more at runtime; with that"
+    )
     out.append("#: layer deleted the chain has no consult for their words, so the row above is the")
     out.append("#: only route and `__getattr__` reads it BEFORE the chain. They are named here")
     out.append("#: because that makes `_searched` disagree with the row by DESIGN, and a check")

@@ -112,24 +112,40 @@ def _strip(node: Any, drop: tuple[str, ...]) -> Any:
     return node
 
 
-def _core_keys() -> dict[Any, list[str]]:
-    """``decided key -> the core nodes that state it``, over every emitted class's node."""
+def _core_indexes() -> tuple[dict[Any, list[str]], dict[frozenset[str], list[str]]]:
+    """``(decided key -> core nodes, enum MEMBER SET -> core nodes)``, over one walk.
+
+    **TWO INDEXES BECAUSE THE RULE IS PER KIND**, which is this instrument's own output
+    turned into its join: *"enums join by member SET, models join by decided KEY."*  The
+    decided key keeps enum ORDER in, deliberately -- ``catalogue.value_list``'s own
+    measurement is that ``["closed","open"]`` and ``["open","closed"]`` are two vocabularies
+    the bundle means to keep apart -- and across TWO SCHEMA SOURCES an order difference is not
+    a subject difference.  Measured on the first run of this instrument: the YAML lists
+    ``discovery_method`` as ``[direct, authoritative_location, ads_txt_managerdomain,
+    adagents_authoritative]`` and the bundle as the same four with the last two swapped, so a
+    key-only join answered (b) for a subject both schemas agree about -- and it did that for
+    FOUR of the five words this tree had already retargeted on member-set equality.
+    """
     from codegen import catalogue, patch
 
     bundle_dir = patch.for_build(PUBLISHED)
     admitted = catalogue.Admitted(bundle_dir)
-    out: dict[Any, list[str]] = {}
+    keys: dict[Any, list[str]] = {}
+    members: dict[frozenset[str], list[str]] = {}
     for document in sorted(admitted.documents):
         root = admitted.document(document)
         #: ``Admitted.stating`` walks the document's RESOLVED tree -- a ``$ref`` is the thing
         #: it names -- which is the population the decided key is defined over.
         for pointer, node in admitted.stating(document, root):
+            at = f"{document}#{pointer or ''}"
+            if isinstance(node, dict) and isinstance(node.get("enum"), list) and node["enum"]:
+                members.setdefault(frozenset(str(v) for v in node["enum"]), []).append(at)
             try:
                 key = admitted.of(document, node)
             except RecursionError:
                 continue
-            out.setdefault(key, []).append(f"{document}#{pointer or ''}")
-    return out
+            keys.setdefault(key, []).append(at)
+    return keys, members
 
 
 def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
@@ -140,7 +156,7 @@ def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
 
     spec = yaml_lib.safe_load(YAML.read_text(encoding="utf-8"))
     projection = json.loads(PROJECTION.read_text(encoding="utf-8"))
-    core = _core_keys()
+    core, core_members = _core_indexes()
     admitted = OpenApiAdmitted(_strip(spec, drop))
 
     out: list[dict[str, Any]] = []
@@ -152,6 +168,7 @@ def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
                     "word": row["word"],
                     "was": row["verdict"],
                     "now": "c",
+                    "reason": "no-yaml-node-located",
                     "why": "no YAML node is known for this class, so there is nothing to key",
                 }
             )
@@ -164,6 +181,7 @@ def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
                     "word": row["word"],
                     "was": row["verdict"],
                     "now": "c",
+                    "reason": "yaml-pointer-names-no-node",
                     "why": f"the YAML pointer {pointer} names no node",
                 }
             )
@@ -176,22 +194,39 @@ def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
                     "word": row["word"],
                     "was": row["verdict"],
                     "now": "c",
+                    "reason": "keying-recursed",
                     "why": "keying the YAML node recursed past the limit",
                 }
             )
             continue
-        matched = core.get(key, [])
+        #: **THE TEST IS CHOSEN BY THE NODE'S KIND**, which is the rule this instrument's own
+        #: first run established. An enum node joins on its member SET; everything else joins
+        #: on the decided key.
+        is_enum = isinstance(node, dict) and isinstance(node.get("enum"), list) and node["enum"]
+        if is_enum:
+            members = frozenset(str(v) for v in node["enum"])
+            matched = core_members.get(members, [])
+            by = f"member SET, {len(members)} members, order not read"
+            keyed = core.get(key, [])
+        else:
+            matched = core.get(key, [])
+            by = "decided KEY"
+            keyed = matched
         out.append(
             {
                 "word": row["word"],
                 "was": row["verdict"],
                 "now": "a" if matched else "b",
+                "kind": "enum" if is_enum else "model",
+                "joined_by": by,
                 "why": (
-                    f"its decided key EQUALS the key of {len(matched)} core node(s): "
-                    f"{matched[0]}"
+                    f"its {by} EQUALS that of {len(matched)} core node(s): {matched[0]}"
                     if matched
-                    else "no core node states a node with this decided key"
+                    else f"no core node agrees with it on its {by}"
                 ),
+                #: What the KEY-ONLY join would have said, kept per row so the two
+                #: partitions are diffed as transitions rather than recomputed.
+                "key_only": "a" if keyed else "b",
                 "yaml_node": pointer,
                 "core_nodes": matched[:4],
                 "core_node_count": len(matched),
@@ -220,6 +255,32 @@ def _main() -> int:
         print(f"\n{label}: {len(found)} classes keyed")
         for verdict in ("a", "b", "c"):
             print(f"  ({verdict}) {counted[verdict]:4d}")
+
+    found = both["dialect-stripped"]
+    print("\nKIND-AWARE against KEY-ONLY, as transitions -- the same rows, two tests:")
+    #: A row with no ``key_only`` was never keyed at all -- a reach failure -- so the kind
+    #: switch cannot apply to it and it is counted apart rather than shown as a transition.
+    unkeyed = sum(1 for r in found if "key_only" not in r)
+    moved_join = collections.Counter(
+        (r["key_only"], r["now"]) for r in found if "key_only" in r and r["key_only"] != r["now"]
+    )
+    for (was, now), count in sorted(moved_join.items()):
+        print(f"  key-only ({was}) -> kind-aware ({now})   {count}")
+    print(f"  never keyed at all, so the kind switch cannot reach them   {unkeyed}")
+    same = sum(1 for r in found if r.get("key_only") == r["now"])
+    print(f"  unchanged by the kind switch   {same}")
+    gained = [r for r in found if r.get("key_only") == "b" and r["now"] == "a"]
+    if gained:
+        print(f"\n  the {len(gained)} rows the kind-aware rule moves INTO (a):")
+        for r in gained:
+            where = r["core_nodes"][0] if r["core_nodes"] else ""
+            print(f"      {r['word']:30} {r['joined_by']}  -> {where}")
+
+    print("\nTHE (c) BUCKET SPLIT BY REASON -- reach versus disagreement:")
+    reasons = collections.Counter(r.get("reason", "keys-differ") for r in found if r["now"] == "c")
+    for reason, count in reasons.most_common():
+        label = "A GAP IN THE JOIN'S REACH" if reason != "keys-differ" else "a real disagreement"
+        print(f"  {count:4d}  {reason:28} {label}")
 
     print("\nTRANSITIONS against survey/registry_projection.py's verdicts, dialect-stripped:")
     moved = collections.Counter(
