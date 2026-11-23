@@ -1,24 +1,42 @@
 # What this performance work left unmeasured
 
-Closing note for whoever picks this up. Everything below is a PROPOSAL with its evidence
-named, not work in progress. What was applied is in the git history; what was measured is
-under `test-results/`, and the instruments that produced it are in `python -m survey`:
-`suite_timing`, `suite_frames`, `suite_memory`, `emit_calls`.
+**CLOSING STATE as of 2026-11-23, and these are the FINAL numbers.** A reader should not
+have to diff commits to find where this ended up. Everything under "what is left" is a
+PROPOSAL with its evidence named, not work in progress. Measurements are under
+`test-results/`; the four instruments this work added are in `python -m survey` —
+`suite_timing`, `suite_frames`, `suite_memory`, `emit_calls` — plus two recorder plugins
+(`_suite_timing_plugin`, `_emit_counting_plugin`). `why_depth` and the other 40-odd
+instruments predate this work.
 
-## WHAT LANDED, in one table, so the rest reads against it
+## WHAT LANDED, final figures
 
 | change | measured |
 |---|---|
-| `make gate` gets `EMIT_DIST` (`-n 12 --dist loadgroup`) | 2,641 pair tests, **206 s**, sets identical, 0 outcomes changed |
-| `_CHILD_SECONDS` 1800 → 420, `_COLLECT_SECONDS` 2100 → 480 | 13 configured / 13 `sessionfinished`, `node down` 0, 12,112 of 12,112 RUN |
+| `make gate` gets `EMIT_DIST` (`-n 12 --dist loadgroup`) | 2,641 pair tests, one process → **206 s**, sets identical, 0 outcomes changed |
+| **`EMIT_JOBS` 6 → 8** | **1,579 s → 1,381 s**, identical 9,471 node ids and identical 301/8,912/257/1 |
+| `_CHILD_SECONDS` 1800 → 420, `_COLLECT_SECONDS` 2100 → 480 | the bound was larger than the 600 s timeout, so it was never a bound; 13/13 `sessionfinished`, `node down` 0, 12,112 of 12,112 RUN |
 | `_reaching` / `_borne` memoised | full-population emits 8 → 5 over the two files |
 | `test_the_published_spelling_is_emitted.py` → `compiled()` | 87.7 s emit → a 0.14 s cache hit |
-| `_compiled` → `lru_cache(maxsize=3)` | free by replay; ceiling 160 MiB of 4.35 GiB |
+| `_compiled` → `lru_cache(maxsize=3)` | free by replay over 293 asks; ceiling 160 MiB of 4.35 GiB |
+| the scheduler is **per-suite** | `PYTEST_DIST` keeps `loadfile` for `tests/`; `EMIT_DIST` is `loadgroup`. Unifying them reintroduces **156 errors** |
 
-`--dist loadgroup` over the whole of `tests_emit/` is **1,324 s against 2,124 s, 62 %,
-gate met twice** — and it is NOT applied, because the suite's own runner is
-`make emit-suite`'s `xargs` shard and there is no flag to carry it. That is the first item
-below.
+**THE SUITE IS 1,381 s.** Earlier figures in this document's history — 2,273 s, 2,124 s,
+1,579 s — are superseded.
+
+**AND `loadgroup` IS 18 % OVER THE INCUMBENT, NOT 38 %.** The 62 % / 38 % figure was
+measured against `--dist loadfile`, which **nothing in this repository ever used**. Against
+the harness that actually runs — `make emit-suite` *plus* `make gate`, 1,785 s — one xdist
+`loadgroup` run is 1,465 s: **18 %**, with node-id sets identical and 0 outcomes changed.
+The harness keeps a per-subject bound, a per-subject report, a named KILLED subject and
+`EMIT_REPORT` reconciliation, and is lighter per process. **It was not replaced and should
+not be for 18 %.**
+
+**ONE FIGURE HERE IS AGAINST A TREE THAT IS ABOUT TO MOVE.**
+`tests_emit/test_the_tracker_titles_match_their_notes.py` is to be deleted on the owner's
+ruling that beads hygiene belongs to the skills — **it had NOT landed when 1,381 s was
+measured**, and as of this writing the file is still present and is still the only `bd`
+caller in `tests_emit`. Expect roughly another −105 s of subject-seconds (~13 s of makespan
+at eight jobs) when it does. **Take the confirming run after that merge.**
 
 ## 1. `make emit-suite` against `loadgroup`: MEASURED 2026-11-23 -- loadgroup wins by 18 %
 
@@ -64,7 +82,7 @@ Measure `make emit-suite` with `suite_timing`'s discipline — `neighbours.txt`,
 RSS, node-id diff — before proposing to replace it. Replacing it on the xdist pair's
 evidence would trade four properties for a number that has not been compared to it.
 
-## 2. The waiting half: CLOSED 2026-11-23 -- it is not a defect
+## 2. The waiting half: CLOSED -- NOT A DEFECT, and nothing to repair
 
 All four remaining files (the fifth, the tracker clause, is being deleted) grade a property
 that only exists OUTSIDE the grading interpreter, so the subprocess IS the thing under test
