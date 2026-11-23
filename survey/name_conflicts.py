@@ -67,11 +67,46 @@ OUT = pathlib.Path("test-results/name-conflicts")
 FLAT = ("adcp.types", "adcp")
 
 
+#: **VERDICTS THAT MEAN THE WORD IS NOT A TYPE OBLIGATION**, so a word carrying only these is
+#: not OWED however loudly the table names it.
+#:
+#: Step 2 asks "which aliases do we NEED to emit", and an alias is a word standing in front of
+#: a CLASS.  A word upstream binds to a function, a constant or a module is not a type anybody
+#: can alias, and a word that does not resolve in upstream's own tree is not published at all.
+#: Counting them as owed overstates the obligation, which the other lane proved the hard way by
+#: watching two supposedly-owed words refuse to bind.
+#:
+#: **MEASURED over the 9.6.1 join: 20 of 3,771 names carry ONLY these verdicts** --
+#: ``NOT-A-TYPE`` at 15 rows and ``UNRESOLVABLE-UPSTREAM`` at 5 -- and they are mostly module
+#: names (``buyer``, ``creative``, ``protocol``, ``signals``), dunder-ish exports (``DOMAINS``,
+#: ``PRIMARY_CANONICAL_MODELS``) and two functions (``make_versioned_base``,
+#: ``schema_model_for_version``).
+#:
+#: ``UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE`` is named here and **matches 0 rows of this table**.
+#: It is the other lane's spelling for the same subject; listed so that a regeneration which
+#: starts emitting it is covered on arrival rather than silently re-admitting those words.
+NOT_AN_OBLIGATION = frozenset(
+    {"NOT-A-TYPE", "UNRESOLVABLE-UPSTREAM", "UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE"}
+)
+
+
 def upstream_words() -> frozenset[str]:
-    """Every word upstream published, from the table's ``name`` column."""
+    """Every word upstream published AS A TYPE, from the table's own verdict column.
+
+    **A NAME IS JUDGED OVER ALL ITS ROWS AND NOT ONE OF THEM**: the table is keyed per module,
+    so one word can be ``BOUND`` in one module and ``NOT-A-TYPE`` in another -- 488 of the
+    3,771 names carry mixed verdicts.  A word is owed if ANY row gives it a type verdict,
+    because upstream publishing a type under it anywhere is what creates the obligation.  Over
+    this table the ANY and ALL readings agree on every excluded word, since all 20 carry
+    nothing but :data:`NOT_AN_OBLIGATION` verdicts -- so the choice is stated rather than
+    load-bearing, and it will matter the first time a mixed name appears.
+    """
     with TABLE.open() as handle:
         lines = [line for line in handle if not line.startswith("#")]
-    return frozenset(row["name"] for row in csv.DictReader(lines, delimiter="\t"))
+    verdicts: dict[str, set[str]] = {}
+    for row in csv.DictReader(lines, delimiter="\t"):
+        verdicts.setdefault(row["name"], set()).add(row["verdict"])
+    return frozenset(name for name, held in verdicts.items() if held - NOT_AN_OBLIGATION)
 
 
 def emitted() -> dict[int, dict[str, object]]:
