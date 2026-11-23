@@ -1,8 +1,13 @@
 # 76 % of a worker's peak in one expression: `codegen/catalogue.py:1068`
 
-**Proposal only.** This is compiler code on the emission path, so a change here needs the
-emission gate — 1,059 documents, 0 refused, committed tree equals a fresh run — and, as
-§4 below shows, rather more than that. Nothing is applied.
+**APPLIED, and the repair is a THIRD one that neither A nor B below names** — the branches
+became a MULTISET whose `repr` is the old rendering, so the bytes do not move and the
+retention goes. Landed at `af56a59de`, trunk `0a8d34747`. **The memory half was merged
+unmeasured and is measured here**: a matched pair, same file, same box, same invocation as
+the measurement above — peak **1.333 → 0.832 GiB**, and `catalogue.py:1068` does not appear
+in the post-change reading at all. "WHAT LANDED" at the end of this file is the reading;
+sections A, B and "WHAT I WOULD DO" are kept as the proposal they were, and both are
+superseded.
 
 ## THE MEASUREMENT
 
@@ -117,7 +122,7 @@ serialised to do it.
   visible change to committed artifacts, which needs the owner's decision and a plan for
   the store, not just a green gate.
 
-## WHAT I WOULD DO, IF IT WERE MINE TO DO
+## WHAT I WOULD DO, IF IT WERE MINE TO DO — SUPERSEDED BY "WHAT LANDED" BELOW
 
 **Measure the repeat ratio first** (one instrument run, no code change), because it decides
 whether A is worth anything. Then land **A** if the ratio is high — it is cheap, byte-safe
@@ -130,3 +135,87 @@ and touches no compiler code; this is worth memory, which stopped being the bind
 constraint when the global-OOM reading was withdrawn. It is on this list because 76 % of
 peak in one expression is a fact about the compiler that outlives the test suite — which is
 why it goes to the owner rather than into this lane's own backlog.
+
+---
+
+## WHAT LANDED: C, A MULTISET — AND THE MEMORY READING THE MERGE DID NOT HAVE
+
+The value at the `UNORDERED` arm is a `frozenset` of `(branch key, count)` whose
+`__repr__` is the old rendering (`catalogue.Branches`). So:
+
+* **§3a's order rule is held BY CONSTRUCTION** rather than by a sort. A set of counted
+  branches cannot distinguish an order it does not store. The COUNT is why it is a multiset
+  and not a set: `anyOf: [X, X]` and `anyOf: [X]` must stay two keys.
+* **The sort is gone with the text that bought it.** `sorted()` needed a total order over
+  heterogeneous members, which is the only reason `repr` was ever there; equality, not
+  comparison, is what an order-insensitive key actually needs. **Neither a digest nor a
+  structural comparator was required** — and no order anywhere comes from `hash()`: set
+  EQUALITY is salt-free, set ITERATION ORDER is not, and its one reader is `__repr__`,
+  which sorts the rendered text before returning. `PYTHONHASHSEED` cannot reach the key.
+* **A's gate, not B's.** The bytes do not move, so nothing committed is renamed: this is
+  repair B's structural win at repair A's gate, which is the possibility neither section
+  considered.
+
+### THE MEMORY, as a matched pair in one worktree
+
+`python -m survey suite_memory --run tests_emit/test_a_patch_set_reaches_the_tree.py`,
+both halves, same box, same invocation as THE MEASUREMENT above. Both runs end
+`1 failed, 1 passed` — `test_every_patch_set_of_the_build_accounts_for_part_of_the_difference`
+is red on trunk too and is in the 303-node failing set on both sides.
+
+|                                    | trunk `d7057d688` | multiset |
+|---|---|---|
+| peak, as `memray` measured it      | **1.333 GiB** | **0.832 GiB** |
+| THE SUBJECT, `catalogue.py:1068`   | **1.018 GiB, 68,452 allocs** | **does not appear** |
+| its successor sites                | — | `:1152` 0.0019 GiB / 41,100 + `:951` 0.0093 GiB / 103,637 |
+| the subject, total                 | 1.018 GiB | **0.011 GiB** — a 99 % fall at the site |
+| all of `catalogue.py`              | 1.155 GiB over 2,583,539 allocs | 0.102 GiB over 1,840,829 |
+| live allocations at the peak       | 3,732,304 | 6,854,742 |
+
+The trunk half **REPRODUCES** the reading at the head of this file to the digit — 1.33 GiB
+peak, 1.018 GiB and 68,452 allocations at line 1068 — which is what makes the pair a
+comparison rather than two measurements.
+
+**AND THE PEAK DID NOT FALL BY THE SITE'S FULL GIGABYTE, WHICH IS A FACT ABOUT THE PEAK AND
+NOT A PARTIAL REPAIR.** 1.018 GiB left one site and the peak fell 0.501 GiB, because a peak
+is a MOMENT: with the gigabyte gone the high-water mark is reached at a different point in
+the run, where other owners are live. `emit.py:3645` reads 0.063 GiB before and 0.186 GiB
+after and **did not grow** — the two numbers are taken at two different instants. So no
+per-owner figure is comparable across these two runs EXCEPT at the subject, where the line
+is absent from a 16,243-frame reading.
+
+**THE ALLOCATION COUNT AT THE PEAK NEARLY DOUBLES, AND THAT IS THE TRADE.** A retained DAG
+of small tuples and frozensets replaces a few very large strings — 38 % fewer bytes in 84 %
+more live allocations. Under `--trace-python-allocators`, whose cost is per allocation, the
+traced pytest wall rose 674 → 907 s. **A traced wall is not a run's wall**, and untraced the
+same work is faster: the identity pass and the three structural collections fall 29.7 → 9.6 s
+(`python -m survey decided_key`), and `./check`'s compile 3.58 → 2.05 s.
+
+**WHY THE RENDERING STILL BEING THE SAME BYTES DOES NOT KEEP THE MEMORY.** It is the same
+text, built at the same places, for the one reader that needs it — and it is now TRANSIENT.
+`python -m survey decided_key` still prices the rendered root keys at 343,043,642 bytes over
+1,059 documents; what changed is that those bytes are garbage the moment `sha256` has them,
+instead of being retained inside every enclosing key and re-quoted at each level above.
+
+### THE ACCURACY GATES, which were the merge's reason and are the stricter half
+
+* `python -m survey decided_key --against trunk branches`: **0 of 1,059** document
+  identities moved (`Resolved.key`), **0 of 1,059** root keys moved (`Admitted.key`), all
+  three layers' partition digests unmoved — 170 / 2,098 / 891 groups;
+* `./check`: `emitted 1059 / refused 0; accounted 1059`, 822 facts in 242 documents;
+* `test_the_committed_tree_is_what_a_fresh_run_emits`: green;
+* `python -m survey duplicates`: 2,395 class objects, 2,385 distinct types, 7
+  cross-document groups, 8 decision-table rows — unchanged;
+* `patches/8735/judgment.json`: **353 of 353** row key digests unchanged (`judgment.digest`'s
+  own docstring says 109 and is stale by 244);
+* `make emit-suite` both ways: failing-node SETS **identical**, 303 nodes each, 0 in either
+  direction; collected 9,471 → 9,474 and passed 8,910 → 8,913, which is the three new tests
+  and nothing else;
+* `make gate` (`test_this_pair_meets_the_contract`): **2,641 passed**.
+
+**The brief's trunk figure of "301 failed / 11,553 passed over 12,112 collected" is a
+DIFFERENT invocation** and not this one: `make emit-suite` excludes
+`test_the_grade_is_green.py::test_this_pair_meets_the_contract`, which `make gate` owns and
+which is 2,641 pairs on its own. Re-measured here, trunk under `make emit-suite` is
+303 / 8,910 / 9,471. The verdict above is a SET comparison between two runs of one
+invocation, so the stale count does not reach it — but the next lane should not chase 12,112.
