@@ -113,11 +113,40 @@ def reduce(where: Path) -> int:
 
     emits = by_layer.get("codegen.emit.emit", [])
     bypassing = [r for r in emits if r["depth"] == 0]
+    # **DEPTH 1 IS A MISS; DEPTH 2 IS §1's CENSUS RECURSION AND IS NOT.**  An ``emit`` two
+    # wrapped frames deep ran under ``store.held`` under an outer ``emit`` -- the
+    # domain-collision repetition -- and counting it as a cache miss turned 4 misses into
+    # 39 and a 98.6 % hit rate into 86.7 %.
+    misses = [r for r in emits if r["depth"] == 1]
+    nested = [r for r in emits if r["depth"] >= 2]
+    asks = by_layer.get("compiled.compiled", [])
+    big = [r for r in emits if (r["documents"] or 0) >= 500]
+    print(f"\n   FULL-POPULATION EMITS (>= 500 documents): {len(big)}")
     print(
-        f"\n   FULL-POPULATION EMITS (>= 500 documents): "
-        f"{sum(1 for r in emits if (r['documents'] or 0) >= 500)}"
+        f"      {sum(1 for r in big if r['depth'] == 0)} of them at depth 0, i.e. round"
+        f" tests_emit/compiled.py entirely, over"
+        f" {len({r['nodeid'] for r in big if r['depth'] == 0})} tests"
     )
-    print(f"   emits that went round tests_emit/compiled.py entirely: {len(bypassing)}")
+    print(f"      they cost {sum(r['wall'] for r in big):.0f} s wall,"
+          f" {sum(r['cpu'] for r in big):.0f} s cpu")
+    print(f"\n   tests_emit/compiled.py: {len(asks)} asks, {len(misses)} missed"
+          f"  -> {100 * (len(asks) - len(misses)) / max(1, len(asks)):.1f} % hit,"
+          f" {sum(r['wall'] for r in asks) / max(1, len(asks)):.2f} s per ask")
+    print(f"   emits that went round it entirely: {len(bypassing)} at depth 0")
+    print(f"   emits that are §1 census rounds inside an outer emit: {len(nested)} at depth >= 2")
+    wrapped = {r["nodeid"] for r in rows if r.get("call") == "(wrapped)"}
+    if "fresh._build" not in wrapped:
+        print(
+            "   tests_emit/fresh.py: NOT INSTRUMENTED IN THIS CAPTURE -- this run predates"
+            "\n      the fresh._build wrap, so it says nothing about the tree layer."
+            " Silence is not zero."
+        )
+    else:
+        builds = by_layer.get("fresh._build", [])
+        print(
+            f"   tests_emit/fresh.py: {len(builds)} tree build(s) -- "
+            + ("the materialised tree was found on disk" if not builds else "a cold key")
+        )
 
     print("\n   EMITS BY POPULATION SIZE")
     buckets: collections.Counter[str] = collections.Counter()
