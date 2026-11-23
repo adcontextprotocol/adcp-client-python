@@ -928,7 +928,7 @@
    "id": "the-leaf-scoped-rename-of-2026-11-23",
    "kind": "RENAMED",
    "rule": "the published word is the whole chain the OLD speller spelled for a position whose class this document still declares under its LEAF word, and that word is the unique longest word-suffix of the published one",
-   "reason": "THE OWNER'S DX RULING, 2026-11-23: \"YES, D. Short and easy. Good DX. I don't care how many it changes because these are our emitted names.\" codegen.lower.names._suffixed now spells a derived suffix as a SEGMENT OF ITS OWN, so a position's name is its LEAF WORD rather than its whole chain: AcceptancePolicyRequirementAccountSetup is AccountSetup, A2UIBoundValueLiteralBoolean is LiteralBoolean, and the 101-character AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties is PublisherProperties. Measured per CLASS over the committed tree, 2,395 classes: longest 101 -> 61, over 60 characters 15 -> 1, over 40 84 -> 33, over 30 269 -> 164, and 0 leaf words over 40 characters where there were 44. EVERY NAME HERE IS OURS AND NOT UPSTREAM'S, which is why no alias is owed and the kind is RENAMED rather than RENAMED-NOT-YET-BOUND: upstream's own words are carried by the compatibility surface, whose BOUND count is 8,205 against 8,203 before the re-emission, and the subject is reachable at the new word on the flat namespace and at adcp.types.domains.<domain>.<schema>. MEMBERSHIP IS DERIVED, by scripts/public_api_accountability.py's leaf-scoped-rename rung: the published word's own document (or, for a class carrying no __adcp_schema__, its own module) must still declare a class whose words are the unique longest word-suffix of it, or -- where the leaf word collided and SS4's rule prepended ancestors -- the unique nearest word that ENDS with it, which is how CleanRoom became AudienceActivationMethodCleanRoom. The rung establishes the KIND and not the target; see its docstring for the two of seven cases where the word-suffix candidate and the node disagree.",
+   "reason": "THE OWNER'S DX RULING, 2026-11-23: \"YES, D. Short and easy. Good DX. I don't care how many it changes because these are our emitted names.\" codegen.lower.names._suffixed now spells a derived suffix as a SEGMENT OF ITS OWN, so a position's name is its LEAF WORD rather than its whole chain: AcceptancePolicyRequirementAccountSetup is AccountSetup, A2UIBoundValueLiteralBoolean is LiteralBoolean, and the 101-character AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties is PublisherProperties. Measured per CLASS over the committed tree, 2,395 classes: longest 101 -> 61, over 60 characters 15 -> 1, over 40 84 -> 33, over 30 269 -> 164, and 0 leaf words over 40 characters where there were 44. EVERY NAME HERE IS OURS AND NOT UPSTREAM'S, which is why no alias is owed and the kind is RENAMED rather than RENAMED-NOT-YET-BOUND: upstream's own words are carried by the compatibility surface, whose BOUND count is 8,205 against 8,203 before the re-emission, and the subject is reachable at the new word on the flat namespace and at adcp.types.domains.<domain>.<schema>. MEMBERSHIP IS DERIVED, by scripts/public_api_accountability.py's leaf-scoped-rename rung: the published word's own document (or, for a class carrying no __adcp_schema__, its own module) must still declare a class whose words are the unique longest word-suffix of it, or -- where the leaf word collided and SS4's rule prepended ancestors -- the unique nearest word that ENDS with it, which is how CleanRoom became AudienceActivationMethodCleanRoom. The rung establishes the KIND and not the target; see its docstring for the two of seven cases where the word-suffix candidate and the node disagree. THE TWO NAMES RETURNED HERE AFTER A WRONG RE-DECLARATION, and the correction is worth the sentence: `AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds` and `PricingOptionFlatRate` were moved to RENAMED-NOT-YET-BOUND on the reading that upstream publishes them, taken from the presence of their word in the adapter table's `name` column. That test is too loose. Both words' every row carries UNRESOLVABLE-UPSTREAM, whose own clause reads \"none means the name is not a type of theirs and was never measured\" -- upstream's structural dump holds NO declaration under either word, so nothing is owed and this cluster's reason was right about them all along. Measured: 5 of the table's 3,771 distinct words are UNRESOLVABLE-UPSTREAM at every row, and four of the five are exactly the old spellings the seven broken `tests/` modules imported.",
    "stated_in": "CLAUDE.md -> the owner's DX ruling of 2026-11-23; docs/plan/rebuild-plan.md section 4",
    "names": {
     "adcp.types": [
@@ -967,6 +967,7 @@
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties",
+     "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds",
@@ -1157,6 +1158,7 @@
      "PricingOptionCpcv",
      "PricingOptionCpp",
      "PricingOptionCpv",
+     "PricingOptionFlatRate",
      "PricingOptionRevenueShare",
      "PricingOptionVcpm",
      "ProposalRefinementFinalize",
@@ -1267,6 +1269,7 @@
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalIds",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsAuthorizedAgentsItemSignalTags",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties",
+     "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties",
      "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds",
@@ -1434,6 +1437,7 @@
      "PricingOptionCpcv",
      "PricingOptionCpp",
      "PricingOptionCpv",
+     "PricingOptionFlatRate",
      "PricingOptionRevenueShare",
      "PricingOptionVcpm",
      "RegistryEventAgentComplianceChangedAgent",
@@ -1604,25 +1608,6 @@
    "names": {
     "adcp.types": [
      "AccountSetup"
-    ]
-   }
-  },
-  {
-   "id": "renamed-but-upstream-publishes-the-word",
-   "kind": "RENAMED-NOT-YET-BOUND",
-   "rule": "the subject is in the tree under a different word AND upstream publishes the published one, so an alias is owed and nothing binds it",
-   "reason": "MY OWN CLUSTER OVER-CLAIMED FOR EXACTLY TWO NAMES, measured 2026-11-23. `the-leaf-scoped-rename-of-2026-11-23` says \"EVERY NAME HERE IS OURS AND NOT UPSTREAM'S, which is why no alias is owed and the kind is RENAMED rather than RENAMED-NOT-YET-BOUND\". Checked against upstream's published words -- the `name` column of survey/adapter-surface-9.6.1.tsv, which IS the join between what upstream published and what this tree emits -- 314 of the cluster's 316 names are genuinely ours and 2 are not. Both of these are words upstream publishes and NEITHER is BOUND, so each is an open hole and not a settled rename: under the owner's three-step algorithm of 2026-11-23 an alias we must emit wins the word and the EMITTED name yields, so these two are owed a binding. They are moved here rather than left under a kind whose own sentence is false about them.",
-   "stated_in": "the owner's three-step algorithm, 2026-11-23; survey/name_conflicts.py",
-   "names": {
-    "adcp.types": [
-     "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds",
-     "PricingOptionFlatRate"
-    ],
-    "adcp.types.adagents": [
-     "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds"
-    ],
-    "adcp.types.core": [
-     "PricingOptionFlatRate"
     ]
    }
   }
