@@ -159,6 +159,7 @@ rather than re-deriving its answer.
 | `union` | Every ``oneOf`` and every ``anyOf`` of the bundle, against the class we emit at it | `--bundle` `--tsv` | `stdout; no test-results path in the module` |
 | `composites` | Every position that COMPOSES a ``$ref``, grouped by what its own text adds | `--bundle` | `stdout; no test-results path in the module` |
 | `format_shapes` | Every ``format`` the bundle states, grouped by the SHAPE of the node that states it | `--bundle` | `stdout; no test-results path in the module` |
+| `closed_field_lists` | Every CLOSED field-selection list the bundle states, against the properties it selects from | `--bundle` | `test-results/closed-field-lists` |
 | `decided_key` | WHAT A DECIDED KEY DECIDES: the digest BYTES, and the GROUPS -- so an edit can be diffed | `--bundle` | `test-results/decided-key` |
 | `discriminated_without_base` | Which nodes state a dispatch and which of them our tree declares a class for | — | `stdout; no test-results path in the module` |
 | `judgment` | Print THE JUDGMENT PASS over §3a's pending sets, and write the verdict table | — | `stdout; no test-results path in the module` |

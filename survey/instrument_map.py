@@ -60,6 +60,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "union",
             "composites",
             "format_shapes",
+            "closed_field_lists",
             "decided_key",
             "discriminated_without_base",
             "judgment",
