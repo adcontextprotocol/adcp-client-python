@@ -261,9 +261,16 @@ the structural equality modulo annotations that both this lane and the other mea
 independently. Nothing in `patches/` can express that today, which is why the four classes
 stay.
 
-## 9. `Tone` IS DELIBERATE, and the extra-keys premise is backwards
+## 9. `Tone` — MY "DELIBERATE" READING IS OVERRULED; the extra-keys premise is still backwards
 
-**Asked: are the two documents a bundle inconsistency? Answer: no, and nothing is owed.**
+> **RE-TITLED 2026-11-23, because the owner ruled against this section's original headline
+> ("`Tone` IS DELIBERATE, and nothing is owed") and a note that refutes a heading must move the
+> heading.** His ruling: *"Sure that the tone is just a bundle inconsistency ... for us, I
+> believe in patches is the way."* So the record/projection reading below is **not** what
+> decided it. What survives this section is the CORRECTION in its first paragraph — the
+> extra-keys premise is false in both documents — which is independent of the ruling and still
+> holds. §10 carries what happened next, and the direction turns out to be neither the one
+> argued here nor the one the ruling implied.
 
 First the correction. The premise was that "one allows extra keys while the other does not".
 **Neither closes the object.** `brand.json#/definitions/brand/properties/tone`'s object arm
@@ -305,3 +312,57 @@ distinguishes this from drift -- two documents drifting apart diverge in both di
 these do not.
 
 So two subjects, two classes, correct as they stand. Not patched, as asked.
+
+## 10. `Tone` — THE DOCUMENTED DIRECTION IS REMOVAL, AND THE SCHEMA'S OWN CLOSED LIST REFUSES IT
+
+**The direction was handed down rather than read**, and it is a third option neither §9 nor the
+ruling anticipated. `brand.json`'s specification, 3.3.0-beta.0, on `tone`:
+
+> *"It is **not yet returned** by `get_brand_identity`, whose `fields` list is **closed**; read
+> it from `brand.json`."*
+
+So the repair is not a widening of the response's `tone` toward the record (§9's reading) and
+not a narrowing of it either — it is the **REMOVAL** of a property the task does not return.
+That is expressible in principle and would have been the smallest patch yet.
+
+**It did not proceed, because "whose `fields` list is closed" is testable and the test refuses
+it twice.** The gate was explicit: confirm `tone` is absent from the closed list before
+removing the property, and stop if it is present.
+
+**NO INSTRUMENT ANSWERED THE QUESTION, so the deliverable is one** —
+`survey/closed_field_lists.py`, artifact `test-results/closed-field-lists/field-lists.json`.
+It qualifies a closed field list STRUCTURALLY and not by spelling (an array-of-string-`enum`
+property at least two of whose members name a property of the task's response root surface),
+which is what let it find the list after the obvious read came back empty. Over the bundle: **93
+tasks, 8 qualifying lists, 216 candidates failing the overlap test.**
+
+| the gate asked | the answer |
+|---|---|
+| is `tone` absent from `get-brand-identity-response.json`'s `fields` list? | **the document states no `fields` property at any node — count 0** |
+| then where is the closed list? | `get-brand-identity-request.json#/properties/fields`, and a second copy in the response as `#/oneOf/0/properties/available_fields` ("Values match the request fields enum") |
+| is `tone` in it? | **YES, at both** — the same 12 members, and all 12 name a property the response states (`offered_but_absent` is empty) |
+
+The 12: `description`, `industries`, `keller_type`, `logos`, `colors`, `fonts`,
+`visual_guidelines`, **`tone`**, `tagline`, `voice_synthesis`, `assets`, `rights`. And the
+request's own description says what membership means — *"Optional identity sections to include
+in the response. When omitted, all sections the caller is authorized to see are returned."*
+
+**So `tone` is a section a caller may request by name, a section the agent may advertise under
+`available_fields` as withheld pending authorization, and a property the response states.
+Removing it would make the SDK refuse a value the request's enum invites** — the opposite of
+what #9200 asks for.
+
+**THE SECOND FINDING, which is the one to carry upstream.** The documentation and the schema
+disagree about the closed list itself, independently of the tone-shape inconsistency #9200 was
+filed for: *the schema's own closed list admits the field the documentation says the closed list
+excludes.* Three statements, and at most two of them can hold —
+
+1. `brand.json`'s prose: `get_brand_identity` does not return `tone`, and its `fields` list is closed;
+2. `get-brand-identity-request.json`: `tone` is a requestable member of `fields`;
+3. `get-brand-identity-response.json`: `tone` is a stated property, and a member of `available_fields`.
+
+`patches/9200` therefore still carries **no entry**, now for this reason rather than §9's.
+Note that the *third* missing patch kind (`$ref` to a published document, proof obligation
+CONTAINMENT — §8's finding and this subject's earlier one) would not have helped here either: a
+removal entry is a **fourth** kind, and this is its only instance, so building it on one
+unresolved case would be building for a direction upstream has not confirmed.

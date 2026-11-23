@@ -1,5 +1,6 @@
 {
-  "issue": "https://github.com/adcontextprotocol/adcp/issues/ejmg",
+  "issue": null,
+  "issue_state": "no-upstream-ask",
   "against": "adcontextprotocol/adcp schemas bundle 3.2",
   "summary": "Pin the task-level `status` on every branch of a response union that already pins it on another branch. TEN ROOT UNIONS CARRY A PARTIAL STATUS PIN AND EIGHT ARE THIS SET'S SUBJECT, and both figures are right about different predicates. Measured over the 1,020 documents the compiler emits from, with every branch's `status` read through the CONJUNCTION rather than off the raw branch node: ten documents pin `status` with a const on some branches of their root union and leave others open. Two of the ten are not response envelopes -- core/async-response-data.json and compliance/task-completion-data.json carry no core/protocol-envelope.json in their top-level allOf, `status` is required on only 2 of their 21 open branches, and core/async-response-data.json#/anyOf/26's own description says it is \"not the full top-level get_media_buy_delivery task response envelope\". They mix pins because a branch spanning several statuses leaves the field open, which is a different subject and is not patched here. The remaining EIGHT carry the envelope, which states \"The `status` field is REQUIRED on every task response envelope\", and `status` is required on every one of their 19 open branches. Those 19 are this set's population. A reading off the RAW branch node answers ten as well and names a different ten: it adds media-buy/refine-proposals-response.json and media-buy/request-proposals-response.json, whose open-looking branches are bare $refs to core/compact-task-submitted.json -- which pins `submitted` -- so through the conjunction they are fully pinned and are not mixed at all. That reading is the wrong one and the conjunction is why. A developer building CreateMediaBuySuccess must therefore name one of nine members with nothing in the document saying which one success means, while CreateMediaBuyResponseSubmitted needs no argument at all. THE VALUE PER BRANCH IS A READING AND NEVER A CHOICE: each entry's `why_this_value` quotes the branch's own title and description, the enums/task-status.json member description it matches, and the sibling unions where the bundle already pins that value at the same position -- five precedents for `completed` on a success branch and four for `failed` on an error branch. ASSERTING ON EVERY ENTRY, so the evidence is direction and not identity (docs/plan/rebuild-plan.md section 8): each `narrows` value is an instance the published document ADMITS at the branch and the patched document REFUSES, carrying `status: \"working\"` -- which no terminal branch of these unions means. All 18 were screened through codegen.patch.additions before this set was written: 18 narrow, 0 widen. The widening check earns its keep here rather than being a formality, because narrowing one branch of a `oneOf` CAN widen the document -- it can take an instance from two matches to one -- and these are `oneOf` branches. NINETEEN OPEN BRANCHES, SIXTEEN PINNED, THREE HELD BACK FOR TWO DIFFERENT REASONS. `deferred` holds the one whose VALUE is an upstream question: media-buy/build-creative-response.json#/oneOf/3 (BuildCreativeEstimate). `blocked` holds two whose value is settled and whose SPELLING this mechanism cannot express: media-buy/create-media-buy-response.json#/oneOf/0 (CreateMediaBuySuccess) and media-buy/sync-catalogs-response.json#/oneOf/1 (SyncCatalogsError) are the only two of the 18 sites whose published node already states `allOf`, and a one-member `anyOf` is refused by codegen/lower/union.py by name. Each entry carries the probe and the two one-line fixes. The pin at creative/get-creative-features-terminal-success.json goes on the REFERENCED document and not at the referring branch, because that branch is a bare `$ref` and draft-07 ignores every sibling of one. NOTHING HERE DEFAULTS A BRANCH THE DOCUMENT LEAVES OPEN. The patch makes the document state one value; the compiler's PinnedDefault marker then fires on its own, with no compiler change. A class that picked one of nine values the document admits would be the invented default this project refuses (adcp-client-python-0z0u).",
   "extractions": [],
@@ -20,7 +21,7 @@
       ],
       "names": "GetCreativeFeaturesSuccess: the terminal success document creative/get-creative-features-response.json#/oneOf/0 references; the pin belongs here because draft-07 ignores every sibling of a bare `$ref`",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "results": []
@@ -50,7 +51,7 @@
       ],
       "names": "GetCreativeFeaturesError: the terminal error branch of the get_creative_features response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -80,7 +81,7 @@
       ],
       "names": "PreviewCreativeSingleResponse: the single-preview success branch",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "response_type": "single",
@@ -121,7 +122,7 @@
       ],
       "names": "PreviewCreativeBatchResponse: the batch-preview success branch",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "response_type": "batch",
@@ -158,7 +159,7 @@
       ],
       "names": "PreviewCreativeVariantResponse: the variant-preview success branch",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "response_type": "variant",
@@ -197,7 +198,7 @@
       ],
       "names": "SyncCreativesSuccess: the success branch of the sync_creatives response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "creatives": []
@@ -222,7 +223,7 @@
       ],
       "names": "SyncCreativesError: the terminal error branch of the sync_creatives response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -252,7 +253,7 @@
       ],
       "names": "BuildCreativeSuccess: the single-capability success branch",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "creative_manifest": {
@@ -280,7 +281,7 @@
       ],
       "names": "BuildCreativeMultiSuccess: the multi-capability success branch",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "creative_manifests": [
@@ -310,7 +311,7 @@
       ],
       "names": "BuildCreativeVariantSuccess: the multiplicity success branch",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "creatives": [
@@ -344,7 +345,7 @@
       ],
       "names": "BuildCreativeError: the terminal error branch of the build_creative response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -374,7 +375,7 @@
       ],
       "names": "CreateMediaBuyError: the terminal failure branch of the create_media_buy response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -404,7 +405,7 @@
       ],
       "names": "SyncAudiencesSuccess: the success branch of the sync_audiences response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "audiences": []
@@ -429,7 +430,7 @@
       ],
       "names": "SyncAudiencesError: the terminal error branch of the sync_audiences response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -459,7 +460,7 @@
       ],
       "names": "UpdateMediaBuySuccess: the success branch of the update_media_buy response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "media_buy_id": "mb",
@@ -485,7 +486,7 @@
       ],
       "names": "UpdateMediaBuyError: the terminal error branch of the update_media_buy response",
       "defect": "The document's top-level allOf $refs core/protocol-envelope.json, which states \"The `status` field is REQUIRED on every task response envelope\" -- so every branch of this union requires `status`. The union then pins `status` with a const on SOME branches and leaves the rest to the nine-member enums/task-status.json. A developer building this branch must name one of nine members and the document says which one at none of them. The Submitted branch's own status description makes the inconsistency explicit: it calls the field what \"Discriminates this async envelope from the synchronous success shape\", then pins it on the async side only. Measured over the 1,020 documents the compiler emits from: 8 documents carry the envelope and mix a pinned branch with an open one, across 19 open branches.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -506,7 +507,7 @@
       "value": "GetCreativeFeaturesSuccess",
       "names": "the terminal success branch of the get_creative_features response",
       "defect": "The branch states NO `title`, and it is the only branch of this union that does not: its siblings are titled GetCreativeFeaturesError and GetCreativeFeaturesSubmitted. Section 4 ranks pascal_case(title) first when naming the class at a branch, so with no title there is nothing to rank and a lower candidate wins -- and once adcp-client-python-ejmg pinned `status` on this branch, the pinned const became that candidate and the public class moved from GetCreativeFeaturesResponseSuccess to GetCreativeFeaturesResponseCompleted. Eight failures of the SDK suite follow from that one missing keyword: the public-API snapshot, the refusal table, the name-routing table and the symbol map all carry the pre-rename spelling, and two compatibility rows (GetCreativeFeaturesResponse1, GetCreativeFeaturesSuccessResponse) lost their target. A branch whose name is decided by whichever keyword happens to rank is a branch whose public spelling moves on any unrelated patch.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "why_not_an_extraction": "Nothing is repeated and nothing wants a document path: the bundle already has a pointer for this node. The keyword is the whole of what is missing.",
       "why_this_value": "THE SIBLING PATTERN THIS FOLLOWS IS THE UNION'S OWN, and the bundle states the word twice already. Every other branch of this union is titled GetCreativeFeatures<Outcome> -- GetCreativeFeaturesError at /oneOf/1 and GetCreativeFeaturesSubmitted at /oneOf/2 -- and the document this branch `$ref`s, creative/get-creative-features-terminal-success.json, titles ITSELF 'GetCreativeFeaturesSuccess' and describes itself as the 'Terminal success response'. So the word is transcribed from the subject's own document and from the two siblings' shape, not minted. media-buy/create-media-buy-response.json is the same union form with every branch titled (CreateMediaBuySuccess, CreateMediaBuyError), which is why pinning `status` there renames nothing -- titled branches are the bundle's norm and this node is the exception."
     },
@@ -526,7 +527,7 @@
       ],
       "names": "GetAccountFinancialsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -555,7 +556,7 @@
       ],
       "names": "SyncAccountsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -584,7 +585,7 @@
       ],
       "names": "SyncGovernanceError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -613,7 +614,7 @@
       ],
       "names": "AcquireRightsRejected: the branch its own title names a rejected outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "rights_id": "x",
@@ -640,7 +641,7 @@
       ],
       "names": "AcquireRightsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -669,7 +670,7 @@
       ],
       "names": "CreativeRejected: the branch its own title names a rejected outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "approval_status": "rejected",
@@ -695,7 +696,7 @@
       ],
       "names": "CreativeApprovalError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -724,7 +725,7 @@
       ],
       "names": "GetBrandIdentityError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -753,7 +754,7 @@
       ],
       "names": "GetRightsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -782,7 +783,7 @@
       ],
       "names": "SearchBrandsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -811,7 +812,7 @@
       ],
       "names": "UpdateRightsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -840,7 +841,7 @@
       ],
       "names": "VerifyBrandClaimError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -869,7 +870,7 @@
       ],
       "names": "VerifyBrandClaimsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -898,7 +899,7 @@
       ],
       "names": "ControllerError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "success": false,
@@ -923,7 +924,7 @@
       ],
       "names": "UpdateContentStandardsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "success": false,
@@ -953,7 +954,7 @@
       ],
       "names": "LogEventError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -982,7 +983,7 @@
       ],
       "names": "ProvidePerformanceFeedbackError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -1011,7 +1012,7 @@
       ],
       "names": "SyncCatalogsError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -1040,7 +1041,7 @@
       ],
       "names": "SyncEventSourcesError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -1069,7 +1070,7 @@
       ],
       "names": "ActivateSignalError: the branch its own title names a failed outcome",
       "defect": "The branch's title names an error, a failure or a rejection, and the branch states no `status`. core/protocol-envelope.json requires `status` on every task response envelope, so the field is required here and open to all nine members of enums/task-status.json -- which means a developer building this branch names one of nine with nothing in the document saying which, and a server may put any of them on the wire. Measured over the records: 31 branches of the bundle carry such a title, 11 pin a value and 20 state nothing.",
-      "ask": "adcontextprotocol/adcp#ejmg",
+      "ask": "UNFILED: adcp-client-python-ejmg (local bead) -- no upstream ask filed",
       "narrows": {
         "status": "working",
         "errors": [
@@ -1115,5 +1116,6 @@
       "why_not_an_extraction": "An extraction gives a repeated structure a document path, and nothing here is repeated: each entry pins one value at one branch of one union. The bundle already has a path and a pointer for every one of these nodes, so the keyword is the whole of what is missing.",
       "why_blocked": "MEASURED, and it is a gap in the patch MECHANISM rather than a question about the value. An addition adds one keyword a node does not state, and at this branch every keyword that could carry the pin is unavailable: `properties` is taken (overwriting it would replace every other property of the branch), `allOf` is taken (this is one of only two of the 18 sites where it is -- the other is the sibling entry below), and a one-member `anyOf` or `oneOf` is refused by the compiler BY NAME -- `codegen/lower/union.py`: \"1 branch: a union of one is the branch itself, not a union\". Probed: with the `anyOf` spelling this document refuses entirely and emits no class at all, which is worse than the inconsistency. `if` without `then` is inert in draft-07 and an addition cannot write both. TWO FIXES, each one line and each outside this patch set: let `codegen.patch.additions` APPEND a conjunct to an existing `allOf` instead of only adding an absent keyword, or let `codegen.lower.union` lower a one-member union as the branch itself, which is what its own refusal sentence already says a one-member union is. Writing the pin at `/oneOf/0/allOf/0` instead -- beside the existing `if`/`then`, where draft-07 applies it unconditionally -- is correct and was rejected: a reader of the patched document would meet `status: {const: ...}` inside a conditional group about `confirmed_at` and read it as conditional, which is harder to follow than the inconsistency this set exists to remove. Upstream has to be able to take this manifest as a diff."
     }
-  ]
+  ],
+  "issue_note": "NULL AND NOT A URL, DELIBERATELY. This patch has no upstream ask, and the field previously read https://github.com/adcontextprotocol/adcp/issues/ejmg, which 404s. Worse than a dead link: tests_emit/test_decision_set.CITATION is `adcontextprotocol/adcp(?:#|/(?:issues|pull)/)(\\d+)` and requires DIGITS, so a non-numeric placeholder matches nothing and survey/upstream_issues.py -- the one instrument that resolves an ask against the tracker -- never saw it. A real number is checked and its state read live; a placeholder looked like a citation to a reader and was nothing to the checker. The per-entry `ask` carries UNFILED for the same reason: codegen.patch._judged requires a non-empty ask, so it cannot be blank, and UNFILED cannot be mistaken for a citation. THE FIELD IS `issue_state` AND IT TAKES ONE OF THREE VALUES, because a URL alone cannot say which state a patch is in -- patches/8525 and patches/9200 both carry a real adcontextprotocol/adcp link and mean different things by it. `filed`: a real upstream number exists and this patch ACTS on the defect it names. `filed-and-this-patch-waits-on-the-answer`: the ask is filed and unanswered, and the manifest deliberately carries no entry until upstream rules. `no-upstream-ask`: a local-only repair with nothing to cite, whose `issue` is therefore null."
 }
