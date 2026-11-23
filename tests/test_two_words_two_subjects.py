@@ -71,15 +71,24 @@ POSITION_SEGMENTS = frozenset(
 #: only SHRINK: a finding not named here fails
 #: :func:`test_two_words_for_two_subjects_do_not_resolve_to_one_class`, and a row that stops
 #: reproducing fails :func:`test_every_known_misbinding_still_reproduces` rather than
-#: sitting here as folklore.  The fix for this one is ``survey/adapter_surface.py``'s, which
-#: another lane owns, so the row is the hand-off and not an exemption.
-KNOWN_MISBINDINGS: dict[tuple[str, tuple[str, ...]], str] = {
-    ("adcp.types.capabilities", ("Features", "SignalsFeatures")): (
-        "adcp-client-python-6ry8: upstream's two are distinct and their `Features` is the "
-        "MEDIA_BUY one, so the word must resolve to "
-        "`#/properties/media_buy/properties/features`"
-    ),
-}
+#: sitting here as folklore.
+#:
+#: **EMPTY, AND THE RATCHET IS WHAT EMPTIED IT, on 2026-11-23.**  Its one row was
+#: ``adcp-client-python-6ry8`` -- ``("adcp.types.capabilities", ("Features",
+#: "SignalsFeatures"))``, handed off to ``survey/adapter_surface.py`` because the fix was
+#: that lane's.  It is fixed: an ``ASSERTED`` row now binds ``Features`` at
+#: ``adcp.types.capabilities`` to
+#: ``GetAdCPCapabilitiesResponseMediaBuyFeatures`` at
+#: ``protocol/get-adcp-capabilities-response.json#/properties/media_buy/properties/
+#: features``, whose field set is IDENTICAL to upstream's ten (jaccard 1.00), while
+#: ``SignalsFeatures`` keeps ``#/properties/signals/properties/features``. So the two words
+#: answer the two subjects the document states, and ``survey/collapse.py`` reports 0 disjoint
+#: collapses for that module where it reported 1.
+#:
+#: :func:`test_every_known_misbinding_still_reproduces` is what required the deletion rather
+#: than allowing the row to sit here describing a closed defect -- which is the whole point
+#: of a ratchet that may only shrink, and it is the first time this one has been exercised.
+KNOWN_MISBINDINGS: dict[tuple[str, tuple[str, ...]], str] = {}
 
 
 def _adapter_modules() -> list[Any]:
