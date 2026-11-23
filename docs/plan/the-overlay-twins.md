@@ -95,3 +95,42 @@ declares, and the rest adopt under their own derived names. Making it prefer the
 pointer changes which position declares at every adopting position in the bundle, not only
 these six. So the gate is the two-way name diff and the `BOUND` and published-name counts,
 not the six.
+
+## Where the screen goes, measured — and where it does NOT
+
+An attempt placed the screen at `codegen/lower/union.py:2297` and it never fired. The
+predicate was right and the location was wrong, which a stack trace settles:
+
+```
+pointer in mod.stated   False   /oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf/3
+pointer in mod.stated   True    /oneOf/1/properties/authorized_agents/items/oneOf/3
+```
+
+So `mod.stated` separates the twins exactly as needed. But the branches that reach
+`declare_object` for this document come from
+
+    codegen/lower/union.py:2437   in lower_union
+    codegen/lower/union.py:3354   in _arms
+
+and **not** from the call at 2297, which is a different branch shape. A screen at 2297 is
+dead code for these six: the registry it reads stayed empty at both calls (`registry=0`),
+which is how the mis-placement showed itself rather than by changing the output.
+
+**Three facts for whoever writes it:**
+
+1. The predicate is `mod.stated and pointer not in mod.stated`, the same reading
+   `dispatches` uses at `union.py:3163`, including its empty-means-not-asked guard.
+2. **Declaration order is favourable and does not need changing**: measured, all six stated
+   branches are declared (0–5) before all six overlay ones (6–11), so an unstated position
+   always has its twin available by the time it is reached. This is why the repair needs no
+   change to §4's dedup order and has no whole-bundle cost.
+3. The registry must be SEPARATE from `compiler.Module.collapsed`. Putting branch nodes in
+   that list would let every other position collapse onto a branch class and would move
+   names across the whole bundle — the cost the narrow screen exists to avoid.
+
+A verification note that cost three wrong readings: `emit.emit(...).emitted` is keyed by
+DOCUMENT and its values are the JSON sidecars, not the module source. To count emitted
+classes, write the output with `emit.write` into a temporary tree and read
+`_schemas/<module>.py`, which is what
+`tests_emit/test_emit.py::test_the_committed_tree_is_what_a_fresh_run_emits` does.
+
