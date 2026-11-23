@@ -136,6 +136,12 @@ SENTINEL = "__ALL__"
 #: names a table that is not there, and the package would not import at all.
 WHERE_SENTINEL = "__WHERE__"
 
+#: The one line of :data:`TEMPLATE` the ``if TYPE_CHECKING:`` re-export block replaces
+#: (:func:`literal_stub_imports`).  A third sentinel rather than a second pass over the
+#: table, for :data:`SENTINEL`'s own reason: the template is the file, and what is generated
+#: is the three lists a reader would otherwise have to trust someone kept in step.
+STUB_SENTINEL = "__STUB_IMPORTS__"
+
 #: The LAYERS the facade's chain consults, each with the attributes by which it ADVERTISES
 #: the words it binds.  This is the candidate set :func:`owners` ranges over, and it is read
 #: off each layer's own declaration rather than off its namespace: ``vars(compat)`` also
@@ -805,9 +811,60 @@ def _nameable(*words: str) -> None:
         )
 
 
+def literal_stub_imports(table: Table) -> str:
+    """The ``if TYPE_CHECKING:`` body: one REAL import per published word.
+
+    **THE DOCUMENTED CONTRACT THAT WAS NEVER IMPLEMENTED IN THE GENERATED FACADE.**
+    ``CLAUDE.md``: *"The runtime ``__getattr__``/``__dir__`` live under ``if not
+    TYPE_CHECKING:`` so type checkers see the surface only via the explicit
+    ``TYPE_CHECKING`` re-export block -- a typo'd import is flagged, not silently typed as
+    ``object``."*  Measured 2026-11-23: the facade at ``539b7a3e2`` carries **zero**
+    ``if TYPE_CHECKING:`` or ``if not TYPE_CHECKING:`` statements, has no ``__init__.pyi``
+    beside it, and defines ``__getattr__`` unguarded at module scope -- exactly as trunk
+    does.  Its two occurrences of the word are the facade re-exporting ``TYPE_CHECKING``
+    ITSELF: once as a string in ``__all__`` and once as a row of ``_OWNED`` routing it to
+    ``adcp.types._runtime``.  So ``2e80a5290`` did not delete a guard; it stopped
+    re-exporting a word, and the property has been absent for longer than the ten cycles it
+    was looked for in.
+
+    **WHAT IT COSTS A CONSUMER, which is why it is worth writing rather than deleting from
+    the contract.**  With the surface reachable only through ``__getattr__``, every public
+    name is a VARIABLE to mypy: ``def f(x: adcp.types.ReportingReceipt)`` is
+    ``Variable "adcp.types.ReportingReceipt" is not valid as a type`` even though the object
+    is a class at runtime.  Measured over ``tests/type_checks/``: 107 ``valid-type`` errors
+    and 49 ``attr-defined`` consequences of them, IDENTICAL at ``539b7a3e2`` and at trunk --
+    present in both because the block is absent in both.  That is the DX half of the
+    leaf-scoped rename undone: short names a consumer cannot annotate with.
+
+    An ``as`` alias on every line and never a bare import, because ``--strict`` turns
+    ``no_implicit_reexport`` on: a name imported without ``as`` is private to this module and
+    a consumer importing it is an error, which would trade one defect for another.
+
+    The source name is :attr:`Table.spelled`'s where the owning module binds the word under
+    another spelling, and the module itself where the word NAMES a module
+    (:attr:`Table.names_a_module`) -- the same two readings ``__getattr__`` makes at runtime,
+    so the checker and the runtime resolve a word to one object by construction.
+    """
+    lines: list[str] = []
+    for owner, found in table.owned.items():
+        for word in found:
+            source = table.spelled.get(word, word)
+            lines.append(f"    from {owner} import {source} as {word}")
+    for word, named in table.names_a_module.items():
+        parent, _, leaf = named.rpartition(".")
+        lines.append(f"    from {parent} import {leaf} as {word}")
+    # Sorted so the block is a function of the table and not of dict order, which is what
+    # lets a re-emission check say the committed facade IS this generator's output.
+    return "\n".join(sorted(set(lines)))
+
+
 def module(names: Iterable[str], table: Table) -> str:
-    """The text of ``adcp/types/__init__.py``: :data:`TEMPLATE` with both written in."""
-    for sentinel, what in ((SENTINEL, "list"), (WHERE_SENTINEL, "table")):
+    """The text of ``adcp/types/__init__.py``: :data:`TEMPLATE` with all three written in."""
+    for sentinel, what in (
+        (SENTINEL, "list"),
+        (WHERE_SENTINEL, "table"),
+        (STUB_SENTINEL, "type-checking re-export block"),
+    ):
         if TEMPLATE.count(sentinel) != 1:
             raise ValueError(
                 f"the facade template names {sentinel} {TEMPLATE.count(sentinel)} times and "
@@ -815,7 +872,11 @@ def module(names: Iterable[str], table: Table) -> str:
                 "emit a surface the lookup below cannot read, which is what this generator is "
                 "for"
             )
-    return TEMPLATE.replace(SENTINEL, literal(names)).replace(WHERE_SENTINEL, literal_owners(table))
+    return (
+        TEMPLATE.replace(SENTINEL, literal(names))
+        .replace(WHERE_SENTINEL, literal_owners(table))
+        .replace(STUB_SENTINEL, literal_stub_imports(table))
+    )
 
 
 #: ``adcp/types/__init__.py``, verbatim but for :data:`SENTINEL`.  The facade's prose and its
@@ -1073,6 +1134,13 @@ reference could stand for all of them.
 #: written out rather than computed on access because a ``__getattr__`` branch is invisible
 #: to every reader that does not run the module, which is the whole of why this list exists
 #: in text.
+#
+# **THE ONE TOP-LEVEL IMPORT THIS FACADE MAKES, and it is a constant rather than a module.**
+# Everything else is imported lazily inside the lookup, which is what makes
+# ``import adcp.types`` cheap; ``TYPE_CHECKING`` is ``False`` at runtime and costs the
+# ``typing`` import that ``adcp`` has already paid for by the time this module is reached.
+from typing import TYPE_CHECKING
+
 __ALL__
 
 
@@ -1094,58 +1162,77 @@ __WHERE__
 #: can be told from noise, against the 4.4 s and 130 MiB they take off the first access.
 _WHERE: dict[str, str] = {word: module for module, words in _OWNED.items() for word in words}
 
+# **THE TYPE CHECKER SEES THE SURFACE HERE AND NOWHERE ELSE** (`CLAUDE.md`'s import
+# architecture: "the runtime `__getattr__`/`__dir__` live under `if not TYPE_CHECKING:` so
+# type checkers see the surface only via the explicit `TYPE_CHECKING` re-export block -- a
+# typo'd import is flagged, not silently typed as `object`").  One real import per published
+# word, written by `codegen.facade.literal_stub_imports` from the same `_OWNED`/`_SPELLED`
+# tables `__getattr__` routes through, so the checker and the runtime resolve a word to one
+# object by construction rather than by two lists staying in step.
+#
+# Without it every name of this surface is a VARIABLE to mypy and
+# `def f(x: adcp.types.ReportingReceipt)` is "Variable ... is not valid as a type" -- 107
+# such errors over `tests/type_checks/`, with 49 `attr-defined` consequences.
+if TYPE_CHECKING:
+__STUB_IMPORTS__
 
-def __getattr__(name: str) -> object:
-    """A word of the flat surface, routed to the one module that owns it.
+# **AND THE RUNTIME LOOKUP IS HIDDEN FROM THE CHECKER, which is the second half.**  A
+# module-level `__getattr__` is a catch-all mypy will answer ANY name with, so a typo'd
+# import types as `object` and passes; under this guard the block above is the only surface
+# a checker sees and an unknown name is an error.  The private helpers below stay at module
+# scope deliberately -- they are this module's own code and checking them is wanted.
+if not TYPE_CHECKING:
+    def __getattr__(name: str) -> object:
+        """A word of the flat surface, routed to the one module that owns it.
 
-    **THE TABLE FIRST AND THE CHAIN BEHIND IT**, which is the whole of the 2026-11-19 cold
-    path ruling: :data:`_OWNED` says which module owns ``name``, so this function imports
-    that module and takes that attribute -- one module and not 1,327.  :func:`_searched` is
-    the nine-consult chain it used to be and is still the authority: the table is generated
-    FROM it, a word with no row goes to it, and a row that cannot be honoured on this tree
-    goes to it too.
+        **THE TABLE FIRST AND THE CHAIN BEHIND IT**, which is the whole of the 2026-11-19 cold
+        path ruling: :data:`_OWNED` says which module owns ``name``, so this function imports
+        that module and takes that attribute -- one module and not 1,327.  :func:`_searched` is
+        the nine-consult chain it used to be and is still the authority: the table is generated
+        FROM it, a word with no row goes to it, and a row that cannot be honoured on this tree
+        goes to it too.
 
-    Three things cannot be reached through a row and are not meant to be.  A ``_NOT_ROUTED``
-    submodule and a dunder are refused above the table, for the reason they always were.  A
-    word whose owning module is genuinely undecidable is refused by the GENERATOR, which
-    reports it rather than guessing -- and then resolves here exactly as it did before.
-    """
-    if name in _NOT_ROUTED or name.startswith("__"):
-        # Not routed through the alias module.  A dunder probe (``__path__`` during a
-        # partial import, ``__wrapped__``, ``__bases__``) must stay an ``AttributeError``
-        # and must not import a thousand names to answer one -- and ``compat`` itself must
-        # stay one so that the import system goes on to import the SUBMODULE.
-        #
-        # **AND ``__all__`` IS NO LONGER THE EXCEPTION TO THIS LINE**, which is the ruling
-        # of 2026-11-19 arriving here: it is a literal above, so the attribute is BOUND and
-        # this function is never asked for it.  What stood here was a branch that rebuilt
-        # the union of six layers per access -- 4.88 s cold, 0.065 s warm -- and what the
-        # ruling turns on is that no static analyser can evaluate a branch at all.  The
-        # union is ``codegen/facade.py``'s now, read once per build.
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    import importlib
+        Three things cannot be reached through a row and are not meant to be.  A ``_NOT_ROUTED``
+        submodule and a dunder are refused above the table, for the reason they always were.  A
+        word whose owning module is genuinely undecidable is refused by the GENERATOR, which
+        reports it rather than guessing -- and then resolves here exactly as it did before.
+        """
+        if name in _NOT_ROUTED or name.startswith("__"):
+            # Not routed through the alias module.  A dunder probe (``__path__`` during a
+            # partial import, ``__wrapped__``, ``__bases__``) must stay an ``AttributeError``
+            # and must not import a thousand names to answer one -- and ``compat`` itself must
+            # stay one so that the import system goes on to import the SUBMODULE.
+            #
+            # **AND ``__all__`` IS NO LONGER THE EXCEPTION TO THIS LINE**, which is the ruling
+            # of 2026-11-19 arriving here: it is a literal above, so the attribute is BOUND and
+            # this function is never asked for it.  What stood here was a branch that rebuilt
+            # the union of six layers per access -- 4.88 s cold, 0.065 s warm -- and what the
+            # ruling turns on is that no static analyser can evaluate a branch at all.  The
+            # union is ``codegen/facade.py``'s now, read once per build.
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        import importlib
 
-    owner = _WHERE.get(name)
-    if owner is not None:
-        try:
-            return getattr(importlib.import_module(owner), _SPELLED.get(name, name))
-        except (ImportError, AttributeError):
-            # **A ROW THAT CANNOT BE HONOURED FALLS THROUGH AND DOES NOT RAISE.**  The table
-            # is written against the tree beside it, and a tree whose compiler has not been
-            # re-run -- or a module edited by hand -- can have a row whose module or
-            # attribute is gone.  The chain is what decides whether the word resolves at
-            # all, so the degradation that is correct is "the slow route", never "a word
-            # that used to resolve now raises".  A stale row is graded as staleness by the
-            # re-emission check (``tests/test_one_name_one_module.py``), which is where a
-            # reader can act on it.
-            pass
-    owner = _NAMES_A_MODULE.get(name)
-    if owner is not None:
-        try:
-            return importlib.import_module(owner)
-        except ImportError:
-            pass
-    return _searched(name)
+        owner = _WHERE.get(name)
+        if owner is not None:
+            try:
+                return getattr(importlib.import_module(owner), _SPELLED.get(name, name))
+            except (ImportError, AttributeError):
+                # **A ROW THAT CANNOT BE HONOURED FALLS THROUGH AND DOES NOT RAISE.**  The table
+                # is written against the tree beside it, and a tree whose compiler has not been
+                # re-run -- or a module edited by hand -- can have a row whose module or
+                # attribute is gone.  The chain is what decides whether the word resolves at
+                # all, so the degradation that is correct is "the slow route", never "a word
+                # that used to resolve now raises".  A stale row is graded as staleness by the
+                # re-emission check (``tests/test_one_name_one_module.py``), which is where a
+                # reader can act on it.
+                pass
+        owner = _NAMES_A_MODULE.get(name)
+        if owner is not None:
+            try:
+                return importlib.import_module(owner)
+            except ImportError:
+                pass
+        return _searched(name)
 
 
 def _searched(name: str) -> object:
@@ -1824,22 +1911,25 @@ def _adapter_module():
         return shim
 
 
-def __dir__() -> list[str]:
-    """This package's own names plus every word :data:`__all__` advertises.
 
-    **READ OFF ``__all__`` AND NOT RE-DERIVED, WHICH IS THE OTHER HALF OF THE 2026-11-19
-    RULING.**  This function used to union the same six layers the ``__all__`` branch of
-    :func:`__getattr__` did, from the same modules, in the same shape -- so with one of the
-    two written out and the other still computing, the only thing keeping them equal would
-    have been that the two expressions happened to stay the same.  A namespace that
-    advertises one set to ``dir()`` and another to ``__all__`` is the defect one level up
-    from the one that ruling fixes, and it would be silent.  One statement, two readers.
 
-    ``set(globals())`` is the half ``__all__`` does not carry and must not: these are this
-    module's OWN names -- the lazy facade's helpers and its dunders -- and they are what
-    ``dir()`` owes a reader of this module while ``__all__`` is the compatibility surface's
-    export set.  Tab completion wants both; ``from adcp.types import *`` wants only the
-    second.
-    """
-    return sorted(set(globals()) | set(__all__))
+if not TYPE_CHECKING:
+    def __dir__() -> list[str]:
+        """This package's own names plus every word :data:`__all__` advertises.
+
+        **READ OFF ``__all__`` AND NOT RE-DERIVED, WHICH IS THE OTHER HALF OF THE 2026-11-19
+        RULING.**  This function used to union the same six layers the ``__all__`` branch of
+        :func:`__getattr__` did, from the same modules, in the same shape -- so with one of the
+        two written out and the other still computing, the only thing keeping them equal would
+        have been that the two expressions happened to stay the same.  A namespace that
+        advertises one set to ``dir()`` and another to ``__all__`` is the defect one level up
+        from the one that ruling fixes, and it would be silent.  One statement, two readers.
+
+        ``set(globals())`` is the half ``__all__`` does not carry and must not: these are this
+        module's OWN names -- the lazy facade's helpers and its dunders -- and they are what
+        ``dir()`` owes a reader of this module while ``__all__`` is the compatibility surface's
+        export set.  Tab completion wants both; ``from adcp.types import *`` wants only the
+        second.
+        """
+        return sorted(set(globals()) | set(__all__))
 '''
