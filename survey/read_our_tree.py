@@ -32,6 +32,7 @@ imports.
 from __future__ import annotations
 
 import ast
+import functools
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -153,6 +154,30 @@ def resolved(tree: Path = TREE) -> dict[tuple[str, str], tuple[str, str] | None]
     return out
 
 
+@functools.cache
+def _by_module(tree: Path = TREE) -> dict[str, frozenset[str]]:
+    """``module -> the names it binds``, read ONCE per tree.
+
+    **:func:`names_of` WAS O(TREE) PER CALL AND THAT MADE A CORRECT SCREEN UNRUNNABLE.**  It
+    filters :func:`bindings`, which is uncached and parses every file under ``tree`` -- about
+    1,100 of them for 33,334 bindings.  That is affordable while the caller asks about the
+    twenty hand-written modules of the surface and nothing else, which is all
+    ``emit_legacy_names`` asked about while its screen exempted ``_schemas``.  Closing that
+    exemption made the same screen ask about every one of the 1,090 ``_schemas`` modules, so
+    the renderer paid 1,090 whole-tree parses and was killed at its own 900-second budget --
+    a guard that cannot finish is a guard that is not run.
+
+    The tree does not change during a run, so the index is built once and every ask is a dict
+    lookup.  Keyed on the path because the parameter exists and a caller may point at a
+    temporary tree; :func:`bindings` is left alone, because it returns a list a caller may
+    own.
+    """
+    out: dict[str, set[str]] = {}
+    for b in bindings(tree):
+        out.setdefault(b.module, set()).add(b.name)
+    return {module: frozenset(names) for module, names in out.items()}
+
+
 def names_of(module: str, tree: Path = TREE) -> set[str]:
     """Every name ``module`` binds -- the question the already-served check asks.
 
@@ -161,4 +186,4 @@ def names_of(module: str, tree: Path = TREE) -> set[str]:
     of 1,817 words redundant, and the stubbing that repaired it is unnecessary once the
     question is asked here.
     """
-    return {b.name for b in bindings(tree) if b.module == module}
+    return set(_by_module(tree).get(module, frozenset()))
