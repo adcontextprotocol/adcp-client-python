@@ -59,6 +59,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import copy
 import json
 import pathlib
 from collections.abc import Mapping
@@ -135,14 +136,14 @@ def _query() -> Any:
     return found
 
 
-def _definitions(
+def _record(
     cache: dict[str, Mapping[str, Any]], q: Any, bundle_dir: pathlib.Path, document: str
 ) -> Mapping[str, Any]:
-    """The document root's ``definitions``, read once per document and cached.
+    """The document's RECORD ROOT, read once per document and cached.
 
     Read through ``bundle.record`` -- the SAME reading :func:`query.nodes` walks -- so the
-    root this resolves references against and the nodes being graded cannot come from two
-    different views of the document.
+    root that resolves references, the node a class is rooted at, and the nodes being graded
+    cannot come from three different views of one document.
     """
     if document not in cache:
         from codegen import bundle, patch
@@ -150,11 +151,16 @@ def _definitions(
         root = patch.for_build(bundle_dir)
         try:
             record = bundle.record(root, document, set(q.documents(bundle_dir)))
-        except Exception:  # noqa: BLE001 - a document that will not record has no definitions
+        except Exception:  # noqa: BLE001 - a document that will not record answers nothing
             record = {}
-        held = record.get("definitions") if isinstance(record, dict) else None
-        cache[document] = held if isinstance(held, dict) else {}
+        cache[document] = record if isinstance(record, dict) else {}
     return cache[document]
+
+
+def _definitions(record: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The root's ``definitions``, or an empty mapping."""
+    held = record.get("definitions")
+    return held if isinstance(held, dict) else {}
 
 
 def subjects(node: dict[str, Any]) -> str | None:
@@ -183,9 +189,15 @@ def _validator(node: dict[str, Any], definitions: Mapping[str, Any]) -> Any:
     The node's OWN ``definitions`` win where it states any, because then the reference was
     always local to it.
     """
-    return jsonschema.Draft7Validator(
-        {"definitions": dict(definitions), **node}, format_checker=_FORMATS
-    )
+    #: **MERGED PER KEY, NOT SHADOWED, and the shadowing form raised.**
+    #: ``reporting/dataset-share-destination.json``'s inner node carries its OWN
+    #: ``definitions`` holding one entry (``ReportingCloud``) while its ``$ref``s still name
+    #: ``#/definitions/Shared2`` from the root.  Spreading the node over the root's
+    #: definitions replaced the whole mapping with that one entry, so every other reference
+    #: became ``PointerToNowhere``.  The node's own entries win per key; the root's survive
+    #: alongside them.
+    merged = {**dict(definitions), **(node.get("definitions") or {})}
+    return jsonschema.Draft7Validator({**node, "definitions": merged}, format_checker=_FORMATS)
 
 
 def refused_witness(node: dict[str, Any], definitions: Mapping[str, Any] = {}) -> Any:
@@ -242,6 +254,161 @@ class _NoWitness:
 
 
 _NO_WITNESS = _NoWitness()
+
+
+def _scalar(node: Mapping[str, Any], definitions: Mapping[str, Any]) -> Any:
+    """A value for a LEAF node: its own closed set where it has one, else a typed default."""
+    control = admitted_control(dict(node), definitions)
+    if not isinstance(control, _NoWitness):
+        return control
+    word = node.get("type")
+    word = word[0] if isinstance(word, list) and word else word
+    return {
+        "string": "a",
+        "integer": 1,
+        "number": 1,
+        "boolean": True,
+        "array": [],
+        "object": {},
+        "null": None,
+    }.get(str(word), "a")
+
+
+def _built(node: Mapping[str, Any], definitions: Mapping[str, Any], depth: int = 0) -> Any:
+    """A MINIMAL instance of ``node``: its required closure and nothing else.
+
+    **Deterministic, bounded, and not a generator.**  ``hypothesis_jsonschema`` is what
+    ``codegen/harness.py`` draws with, and ``_Draws``' own header records what that costs at
+    this scale -- 1,606 s of wall clock over 52 pairs, with single draws cut off at 600 s and
+    900 s on multi-megabyte conjunctions.  A census over 5,296 nodes cannot pay that, and it
+    does not have to: what a substitution test needs is ONE accepted instance, not a
+    distribution over them, and a document's ``required`` closure spells one directly.
+
+    Only ``required`` keys are filled.  An optional property left out is what makes the
+    instance minimal, and the substitution adds back exactly the one key under test.
+    """
+    if depth > 6 or not isinstance(node, Mapping):
+        return {}
+    for keyword in ("enum", "const"):
+        if keyword in node:
+            return _scalar(node, definitions)
+    #: An ``allOf`` is a conjunction, so every branch's required keys belong to the one
+    #: instance; a ``oneOf``/``anyOf`` is a choice and the FIRST branch that yields an
+    #: accepted instance is taken, which is the same "first that works" rule
+    #: :func:`admitted_control` uses for a format.
+    if isinstance(node.get("allOf"), list):
+        merged: dict[str, Any] = {}
+        for branch in node["allOf"]:
+            built = _built(branch, definitions, depth + 1)
+            if isinstance(built, dict):
+                merged.update(built)
+        own = _object(node, definitions, depth)
+        if isinstance(own, dict):
+            merged.update(own)
+        return merged
+    for keyword in ("oneOf", "anyOf"):
+        branches = node.get(keyword)
+        if isinstance(branches, list) and branches:
+            for branch in branches:
+                if not isinstance(branch, Mapping):
+                    continue
+                built = _built(
+                    {**{k: v for k, v in node.items() if k != keyword}, **branch},
+                    definitions,
+                    depth + 1,
+                )
+                if _validator(dict(node), definitions).is_valid(built):
+                    return built
+            return _built(dict(branches[0]), definitions, depth + 1)
+    word = node.get("type")
+    word = word[0] if isinstance(word, list) and word else word
+    if word == "array" or "items" in node:
+        items = node.get("items")
+        least = node.get("minItems") or 0
+        if not isinstance(items, Mapping) or not least:
+            return []
+        return [_built(items, definitions, depth + 1)] * int(least)
+    if word == "object" or "properties" in node or "required" in node:
+        return _object(node, definitions, depth)
+    return _scalar(node, definitions)
+
+
+def _object(node: Mapping[str, Any], definitions: Mapping[str, Any], depth: int) -> Any:
+    """The object's REQUIRED keys, each filled from its own subschema."""
+    properties = node.get("properties")
+    properties = properties if isinstance(properties, dict) else {}
+    out: dict[str, Any] = {}
+    for key in node.get("required") or ():
+        sub = properties.get(key)
+        out[key] = _built(sub, definitions, depth + 1) if isinstance(sub, Mapping) else "a"
+    return out
+
+
+def valid_instance(node: Mapping[str, Any], definitions: Mapping[str, Any]) -> tuple[Any, str]:
+    """An instance the NODE ADMITS, with the route that produced it.
+
+    **The document's own ``examples`` first**, through ``codegen.harness.stated_instances``,
+    which screens every member against the node's own validator and is the bundle's own
+    keyword for "here is a valid instance of this schema". Then the required closure. Either
+    way the result is CONFIRMED admitted before it is returned, so a route that silently
+    produced a refused instance cannot be mistaken for one that worked.
+    """
+    from codegen.harness import stated_instances
+
+    merged = {**dict(definitions), **(node.get("definitions") or {})}
+    try:
+        stated = stated_instances({**node, "definitions": merged})
+    except Exception:  # noqa: BLE001 - a node whose validator will not build states none
+        stated = []
+    if stated:
+        return stated[0], "stated-examples"
+    try:
+        built = _built(node, definitions)
+        if _validator(dict(node), definitions).is_valid(built):
+            return built, "required-closure"
+    except Exception:  # noqa: BLE001 - an unresolvable reference answers nothing
+        return _NO_WITNESS, "validator-raised"
+    return _NO_WITNESS, "no-instance-derivable"
+
+
+def substituted(instance: Any, suffix: str, witness: Any) -> Any:
+    """``instance`` with ``witness`` placed at ``suffix``, or :data:`_NO_WITNESS`.
+
+    The instance is copied, never mutated: one instance is reused for the control and the
+    witness at a node, and a substitution that edited it in place would make the second
+    reading depend on the first.
+    """
+    segments = [s for s in suffix.split("/") if s]
+    out = copy.deepcopy(instance)
+    held = out
+    index = 0
+    while index < len(segments):
+        segment = segments[index]
+        last = index >= len(segments) - 1 or (
+            segment == "properties" and index + 2 >= len(segments)
+        )
+        if segment == "properties" and index + 1 < len(segments):
+            key = segments[index + 1]
+            if not isinstance(held, dict):
+                return _NO_WITNESS
+            if last:
+                held[key] = witness
+                return out
+            held.setdefault(key, {})
+            held, index = held[key], index + 2
+            continue
+        if segment == "items":
+            if not isinstance(held, list):
+                return _NO_WITNESS
+            if not held:
+                held.append({})
+            if last:
+                held[0] = witness
+                return out
+            held, index = held[0], index + 1
+            continue
+        return _NO_WITNESS
+    return _NO_WITNESS
 
 
 def payload_for(suffix: str, witness: Any, crossed: list[str] | None = None) -> Any:
@@ -308,7 +475,7 @@ def rows(bundle_dir: pathlib.Path | None = None, kinds: tuple[str, ...] = ()) ->
         cls = found[0]
         row["cls"] = cls.__name__
         row["segments_up"] = up
-        defs = _definitions(roots, q, bundle_dir or q.BUNDLE, document)
+        defs = _definitions(_record(roots, q, bundle_dir or q.BUNDLE, document))
         witness = refused_witness(node, defs)
         if isinstance(witness, _NoWitness):
             row["verdict"] = "no-witness-derivable"
@@ -332,21 +499,79 @@ def rows(bundle_dir: pathlib.Path | None = None, kinds: tuple[str, ...] = ()) ->
         if crossed:
             #: The node is a BRANCH or a rule TRIGGER; what the document admits here is its
             #: parent's conjunction and not this node's own keywords.  See :data:`_CONDITIONAL`.
+            #:
+            #: **STILL NOT GRADED, AND THIS IS A THIRD POPULATION AND NOT PART OF THE
+            #: ``control-refused`` ONE.**  A full instance plausibly makes some of these
+            #: answerable, because the instance decides which branch applies -- but deciding
+            #: THAT is a different question from supplying required siblings, and folding the
+            #: two together would report one population's progress as another's.  So the
+            #: instance is derived and RECORDED here, and no verdict is read from it: the
+            #: figure says how many of this population a later change could reach.
             row["verdict"] = "branch-not-gradable-in-isolation"
             row["crossed"] = sorted(set(crossed))
+            whole = _record(roots, q, bundle_dir or q.BUNDLE, document)
+            above = "/".join(pointer.split("/")[: len(pointer.split("/")) - up]) or "#"
+            try:
+                from codegen import bundle as _b
+
+                anchor = _b.node_at(whole, above.lstrip("#"))
+            except Exception:  # noqa: BLE001 - a pointer the record cannot walk answers nothing
+                anchor = None
+            if isinstance(anchor, Mapping):
+                _, route = valid_instance(anchor, defs)
+                row["instance_route"] = route
             out.append(row)
             continue
         row["payload"] = payload
+        row["route"] = "minimal"
         #: **THE CONTROL FIRST.**  A class that refuses the value its own node ADMITS is
         #: refusing the payload's SHAPE -- missing required siblings, most often -- and its
-        #: answer about the refused witness carries no information. Such a node is reported
-        #: as unanswerable here rather than counted as a narrow class.
+        #: answer about the refused witness carries no information.
         on_control = q.validation(cls, node, payload=held)
         row["control_model_validate"] = on_control.get("model_validate")
         if on_control.get("model_validate") != "accepted":
-            row["verdict"] = "control-refused-cannot-answer"
-            out.append(row)
-            continue
+            #: **THE INSTANCE ROUTE, which is what closes this bucket rather than relabelling
+            #: it.**  The minimal payload carries only the key under test, so a class with
+            #: required siblings refuses it for the siblings.  A FULL instance of the class's
+            #: own node supplies them, and the witness is then substituted into it at the one
+            #: position -- so the only difference between the control reading and the witness
+            #: reading is the value this census is about.
+            #:
+            #: **THE CONTROL IS KEPT AND GETS STRONGER, not dropped.**  The instance must be
+            #: accepted by the class BEFORE any substitution means anything: an instance the
+            #: class refuses would make every verdict below a statement about the instance.
+            whole = _record(roots, q, bundle_dir or q.BUNDLE, document)
+            above = "/".join(pointer.split("/")[: len(pointer.split("/")) - up]) or "#"
+            try:
+                from codegen import bundle as _b
+
+                anchor = _b.node_at(whole, above.lstrip("#"))
+            except Exception:  # noqa: BLE001 - a pointer the record cannot walk answers nothing
+                anchor = None
+            if not isinstance(anchor, Mapping):
+                row["verdict"] = "control-refused-no-anchor-node"
+                out.append(row)
+                continue
+            instance, route = valid_instance(anchor, defs)
+            row["instance_route"] = route
+            if isinstance(instance, _NoWitness):
+                row["verdict"] = "control-refused-no-instance-derivable"
+                out.append(row)
+                continue
+            with_control = substituted(instance, suffix, control)
+            with_witness = substituted(instance, suffix, witness)
+            if isinstance(with_control, _NoWitness) or isinstance(with_witness, _NoWitness):
+                row["verdict"] = "control-refused-substitution-impossible"
+                out.append(row)
+                continue
+            again = q.validation(cls, node, payload=with_control)
+            row["instance_control_model_validate"] = again.get("model_validate")
+            if again.get("model_validate") != "accepted":
+                row["verdict"] = "control-refused-instance-also-refused"
+                out.append(row)
+                continue
+            row["route"], row["payload"] = f"instance:{route}", with_witness
+            payload = with_witness
         asked = q.validation(cls, node, payload=payload)
         row.update(asked)
         model, strict = asked.get("model_validate"), asked.get("strict_validate")
@@ -374,6 +599,25 @@ def census(bundle_dir: pathlib.Path | None = None, kinds: tuple[str, ...] = ()) 
         ),
         "   of those, by document": dict(
             sorted(collections.Counter(str(r["document"]) for r in moved).items())
+        ),
+        #: **THE INSTANCE ROUTE, REPORTED SEPARATELY FOR EACH POPULATION IT TOUCHES**, so a
+        #: reader can tell a bucket that was CLOSED from one that was RELABELLED.  The
+        #: ``control-refused-*`` rows are the second population; the branch rows are the
+        #: third and are not graded at all.
+        "instance route, where a node needed one": dict(
+            sorted(
+                collections.Counter(
+                    str(r.get("instance_route"))
+                    for r in found
+                    if r.get("instance_route") is not None
+                ).items()
+            )
+        ),
+        "THIRD POPULATION -- branch rows with an instance a later change could use": sum(
+            1
+            for r in found
+            if r["verdict"] == "branch-not-gradable-in-isolation"
+            and r.get("instance_route") in ("stated-examples", "required-closure")
         ),
         "rows": found,
     }
