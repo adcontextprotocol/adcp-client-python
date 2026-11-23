@@ -111,6 +111,49 @@ def test_the_word_is_still_vendored(word: str) -> None:
 
 
 @pytest.mark.parametrize("word", _rows())
+def test_an_enum_targets_member_sets_are_equal_and_order_is_not_read(word: str) -> None:
+    """Where the target is an ENUM, **the member SETS are equal and order is not part of the
+    subject.**
+
+    **THIS IS THE CLAUSE THAT STOPS A LATER MEASUREMENT FROM READING AS A REFUTATION.**
+    ``survey/openapi_decided_key.py`` joins the two schema sources on the DECIDED KEY, and the
+    decided key keeps enum ORDER in -- deliberately, because ``catalogue.value_list``'s own
+    measurement is that ``["closed","open"]`` and ``["open","closed"]`` are two vocabularies
+    the bundle means to keep apart. Across two schema SOURCES an order difference is not a
+    subject difference, and a key-only run therefore answered (b) for four of the five words
+    this table retargets -- measured: the spec lists ``discovery_method`` as
+    ``[direct, authoritative_location, ads_txt_managerdomain, adagents_authoritative]`` and the
+    bundle as the same four with the last two swapped.
+
+    So this clause asserts the test that IS the subject -- set equality, order unread -- in
+    those words, so that a future (b) from the key-based instrument cannot be mistaken for
+    evidence against a row. The rule it enforces is the one that instrument's own output
+    established: **enums join by member SET, models join by decided KEY.**
+    """
+    where, leaf, _why = _table()[word]
+    target = getattr(importlib.import_module(where), leaf, None)
+    if not (isinstance(target, type) and issubclass(target, enum.Enum)):
+        pytest.skip(f"{where}.{leaf} is not an enum; a model row is graded by decided key")
+    vendored = getattr(importlib.import_module(VENDORED), word)
+    ours = {str(member.value) for member in vendored}
+    theirs = {str(member.value) for member in target}
+    assert ours == theirs, (
+        f"{word}: the member SETS are not equal, so the retarget moves the accepted set.\n"
+        f"  only {VENDORED}.{word}: {sorted(ours - theirs)}\n"
+        f"  only {where}.{leaf}: {sorted(theirs - ours)}"
+    )
+    #: Order is NOT asserted, and the absence is the point: if these two ever had to agree on
+    #: order, four of this table's rows would be false while the subject was identical.
+    ordered_ours = [str(m.value) for m in vendored]
+    ordered_theirs = [str(m.value) for m in target]
+    if ordered_ours != ordered_theirs:
+        print(
+            f"\n{word}: member sets equal, ORDER differs and that is admitted -- "
+            f"{VENDORED} {ordered_ours} against {where}.{leaf} {ordered_theirs}"
+        )
+
+
+@pytest.mark.parametrize("word", _rows())
 def test_the_claimed_member_sets_are_still_identical(word: str) -> None:
     """A row claiming "member sets IDENTICAL, N of N" is checked against both classes.
 

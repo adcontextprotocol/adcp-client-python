@@ -4948,6 +4948,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AAODirectoryAgentPublishersInverseLookupResponsePublisherEntryDiscoveryMethod",
         "AAODirectoryAgentPublishersInverseLookupResponsePublisherEntryStatus",
         "AaoDirectoryAgentPublishersInverseLookupResponse",
+        "AdagentsDiscoveryMethod",
         "DiscoveryMethod",
         "PublisherEntry",
     ),
@@ -7684,6 +7685,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReferenceRendererProvenance",
     ),
     "adcp.types._schemas.core.registry_event": (
+        "AdagentsAuthorizationType",
         "AgentComplianceChangedAgent",
         "AgentDiscoveredAgent",
         "AgentProfilePayload",
@@ -8866,6 +8868,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.adcp_protocol": (
         "AdCPProtocol",
         "AdcpProtocol",
+        "VerifiedRole",
     ),
     "adcp.types._schemas.enums.adjustment_kind": ("PriceAdjustmentKind",),
     "adcp.types._schemas.enums.advertiser_industry": ("AdvertiserIndustry",),
@@ -11158,9 +11161,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types.registry": (
         "ActivityRevision",
-        "AdagentsAuthorizationType",
         "AdagentsAuthorizedAgent",
-        "AdagentsDiscoveryMethod",
         "AdagentsJson",
         "AdagentsPublisherProperty",
         "AdagentsValidationIssue",
@@ -11294,7 +11295,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VerdictSource",
         "VerificationBadge",
         "VerifiedByAao",
-        "VerifiedRole",
         "VerifiedSpecialism",
     ),
     "adcp.types.variants": ("SchemaVariant",),
@@ -11456,6 +11456,8 @@ _SPELLED: dict[str, str] = {
     "AdCPAgentsAuthorizationCommunityFormatRegistryPropertyFeaturesItem": "PropertyFeaturesItem",
     "AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItem": "RevokedPublisherDomainsItem",  # noqa: E501
     "AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItemReason": "Reason",
+    "AdagentsAuthorizationType": "AuthorizationType",
+    "AdagentsDiscoveryMethod": "DiscoveryMethod",
     "AdcpAgentsAuthorization": "AdCPAgentsAuthorization",
     "AdcpAgentsAuthorization1": "AuthoritativeLocation",
     "AdcpAgentsAuthorization2": "AuthoritativeLocation",
@@ -13899,6 +13901,7 @@ _SPELLED: dict[str, str] = {
     "Vendors": "VendorsValue",
     "VerificationTokenGradingProfile": "GradingProfile",
     "VerificationTokenMode": "VerificationMode",
+    "VerifiedRole": "AdCPProtocol",
     "VerifyAgent1": "AssetVariantImage",
     "VerifyBrandClaimErrorResponse": "VerifyBrandClaimError",
     "VerifyBrandClaimPayload": "Payload",
@@ -15053,6 +15056,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.aao.agent_publishers import AAODirectoryAgentPublishersInverseLookupResponse as AAODirectoryAgentPublishersInverseLookupResponse
     from adcp.types._schemas.aao.agent_publishers import AAODirectoryAgentPublishersInverseLookupResponse as AaoDirectoryAgentPublishersInverseLookupResponse
     from adcp.types._schemas.aao.agent_publishers import DiscoveryMethod as AAODirectoryAgentPublishersInverseLookupResponsePublisherEntryDiscoveryMethod
+    from adcp.types._schemas.aao.agent_publishers import DiscoveryMethod as AdagentsDiscoveryMethod
     from adcp.types._schemas.aao.agent_publishers import DiscoveryMethod as DiscoveryMethod
     from adcp.types._schemas.aao.agent_publishers import PublisherEntry as AAODirectoryAgentPublishersInverseLookupResponsePublisherEntry
     from adcp.types._schemas.aao.agent_publishers import PublisherEntry as PublisherEntry
@@ -17751,6 +17755,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.registry_event import AuthorizationPayload as RegistryEventAuthorizationPayload
     from adcp.types._schemas.core.registry_event import AuthorizationRevokedAuthorization as AuthorizationRevokedAuthorization
     from adcp.types._schemas.core.registry_event import AuthorizationRevokedAuthorization as RegistryEvent19
+    from adcp.types._schemas.core.registry_event import AuthorizationType as AdagentsAuthorizationType
     from adcp.types._schemas.core.registry_event import AuthorizationType as AuthorizationType
     from adcp.types._schemas.core.registry_event import AuthorizationType as RegistryEventAuthorizationPayloadAuthorizationType
     from adcp.types._schemas.core.registry_event import ChangedFields as ChangedFields
@@ -18895,6 +18900,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.activation_method import CreativeActivationMethod as CreativeActivationMethod
     from adcp.types._schemas.enums.adcp_protocol import AdCPProtocol as AdCPProtocol
     from adcp.types._schemas.enums.adcp_protocol import AdCPProtocol as AdcpProtocol
+    from adcp.types._schemas.enums.adcp_protocol import AdCPProtocol as VerifiedRole
     from adcp.types._schemas.enums.adjustment_kind import PriceAdjustmentKind as PriceAdjustmentKind
     from adcp.types._schemas.enums.advertiser_industry import AdvertiserIndustry as AdvertiserIndustry
     from adcp.types._schemas.enums.age_determination_basis import AgeDeterminationBasis as AgeDeterminationBasis
@@ -20878,9 +20884,7 @@ if TYPE_CHECKING:
     from adcp.types.projections import project_geo_postal_areas as project_geo_postal_areas
     from adcp.types.projections import to_account_response as to_account_response
     from adcp.types.registry import ActivityRevision as ActivityRevision
-    from adcp.types.registry import AdagentsAuthorizationType as AdagentsAuthorizationType
     from adcp.types.registry import AdagentsAuthorizedAgent as AdagentsAuthorizedAgent
-    from adcp.types.registry import AdagentsDiscoveryMethod as AdagentsDiscoveryMethod
     from adcp.types.registry import AdagentsJson as AdagentsJson
     from adcp.types.registry import AdagentsPublisherProperty as AdagentsPublisherProperty
     from adcp.types.registry import AdagentsValidationIssue as AdagentsValidationIssue
@@ -21014,7 +21018,6 @@ if TYPE_CHECKING:
     from adcp.types.registry import VerdictSource as VerdictSource
     from adcp.types.registry import VerificationBadge as VerificationBadge
     from adcp.types.registry import VerifiedByAao as VerifiedByAao
-    from adcp.types.registry import VerifiedRole as VerifiedRole
     from adcp.types.registry import VerifiedSpecialism as VerifiedSpecialism
     from adcp.types.variants import SchemaVariant as SchemaVariant
     from adcp.validation.schema_loader import get_named_validator as get_named_validator
@@ -21350,6 +21353,10 @@ _RENAMED_COUNTERPARTS = {
         'member sets IDENTICAL, 6 of 6: inline_properties, property_ids, property_tags, publisher_properties, signal_ids, signal_tags -- the authorization kinds core/registry-event.json enumerates and adagents.json states at #/oneOf/1/properties/authorized_agents/items'),
     'AdagentsDiscoveryMethod': ('adcp.types._schemas.aao.agent_publishers', 'DiscoveryMethod',
         'member sets IDENTICAL, 4 of 4: adagents_authoritative, ads_txt_managerdomain, authoritative_location, direct -- how a publisher relationship was discovered, enumerated by aao/agent-publishers.json'),
+    'AgentProtocol': ('adcp.types._schemas.protocol.get_adcp_capabilities_response', 'ProtocolTransportType',
+        "member sets IDENTICAL, 2 of 2: a2a, mcp -- the AdCP transports protocol/get-adcp-capabilities-response.json enumerates. THE THINNEST ROW IN THIS TABLE at two members, so it is weighed on the UNIQUENESS of the match rather than on cardinality: over every emitted core enum, exactly one states this set. Not the SDK's own `Protocol`, which this facade keeps flat by the owner's ruling of 2026-11-18"),
+    'MemberAgentTypeInput': ('adcp.types._schemas.enums.brand_agent_type', 'BrandAgentType',
+        'member sets IDENTICAL, 8 of 8: brand, buying, creative, governance, measurement, rights, sales, signals -- the agent types enums/brand-agent-type.json enumerates'),
     'PolicyEnforcement': ('adcp.types._schemas.enums.policy_enforcement', 'PolicyEnforcementLevel',
         'member sets IDENTICAL, 3 of 3: may, must, should -- the enforcement levels enums/policy-enforcement.json enumerates'),
     'Role': ('adcp.types._schemas.enums.adcp_protocol', 'AdCPProtocol',

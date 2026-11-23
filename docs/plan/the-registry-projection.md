@@ -411,3 +411,80 @@ gives: a key match is stronger than a field-name overlap and it is still structu
 `adcp.__all__` 745 names / 0 raise · `adcp.types.__all__` 4,589 names / 0 raise · adapter
 `BOUND` **8,205**, unchanged, over 10,752 rows — no emitted name moved and no verdict
 transitioned.
+
+---
+
+# THE KIND-AWARE JOIN, THE (c) SPLIT, AND TWO MORE ROWS
+
+The rule this instrument's own first run established — **enums join by member SET, models join
+by decided KEY** — is now the join rather than a sentence in this file.
+
+**KIND-AWARE AGAINST KEY-ONLY, as transitions over the same 155 rows:**
+
+| | |
+|---|---|
+| key-only (b) → kind-aware **(a)** | **1** — `AdagentsDiscoveryMethod`, by member set, 4 members, order unread |
+| unchanged by the kind switch | 117 |
+| never keyed at all, so the switch cannot reach them | 37 |
+
+So **(a) moves 4 → 5**, and the kind switch recovers exactly one of the four words the
+key-only join demoted. **The other three were never a kind failure**: `Role`, `VerifiedRole`
+and `PolicyEnforcement` fall to (c) because no YAML node is located for them, which no change
+to the test can fix.
+
+**THE (c) BUCKET IS 100 % REACH AND 0 % DISAGREEMENT**, which is the separation worth having:
+
+| reason | rows | what it is |
+|---|---|---|
+| `no-yaml-node-located` | **35** | a gap in the join's REACH |
+| `yaml-pointer-names-no-node` | **2** | a gap in the join's REACH |
+| keys genuinely differ | **0** | — |
+
+Not one (c) row is a statement about either tree. A row that gets keyed always lands (a) or
+(b); (c) is only ever "the join could not reach it". Two different remainders in one bucket is
+the shape that produced the 11-that-was-14, and they are separated now.
+
+**AND THE (b) ROWS ARE NOT A DEFECT LIST.** `docs/plan/rebuild-plan.md` §2's index was read
+first, as instructed. It carries no row for this, and the decision the (b) enums rest on —
+**enum order is IN the decided key** — is stated in `catalogue.value_list`'s own docstring and
+nowhere in the index. By CLAUDE.md's rule the missing thing is therefore a **DECLARATION** and
+not a defect: an index row saying that the decided key is an intra-bundle admission key whose
+order member is deliberate, so a cross-source comparison must join enums on the set.
+`docs/plan/rebuild-plan.md` is not in this lane's write scope, so it is named and not written.
+
+## TWO MORE ROWS, ON THE EVIDENCE THE FIVE USED
+
+Over the five (a) rows, each has **exactly one** core enum with the same member set — checked
+against every emitted core enum, not against a word:
+
+| word | target | members |
+|---|---|---|
+| `AgentProtocol` | `protocol.get_adcp_capabilities_response.ProtocolTransportType` | 2: `a2a`, `mcp` |
+| `MemberAgentTypeInput` | `enums.brand_agent_type.BrandAgentType` | 8: brand, buying, creative, governance, measurement, rights, sales, signals |
+
+`AgentProtocol` is **the thinnest row in the table** at two members and is weighed on the
+UNIQUENESS of the match rather than on cardinality; it is not the SDK's own `Protocol`, which
+the facade keeps flat by the owner's ruling of 2026-11-18. `ComplianceStatus` needed no row:
+it already resolves to `core.registry_event.ComplianceStatus`, because the core class carries
+the SAME word and `_decided`'s original screen reaches it.
+
+**`AuthorizedAgent`, `FeedPage`, `AdagentsAuthorizedAgent` and `AdagentsPublisherProperty`
+stay HELD** — all four rest on a proper SUBSET rather than an equality.
+
+## THE GATE CLAUSE THAT WOULD HAVE CAUGHT THE DEMOTION
+
+`test_an_enum_targets_member_sets_are_equal_and_order_is_not_read` asserts, for every row whose
+target is an enum, that the member **SETS** are equal **and does not assert order** — and says
+so in those words, so a later (b) from the key-based instrument cannot be read as refuting a
+row. Where the orders differ it prints both, admitted rather than hidden. Verified to redden:
+pointing `AgentProtocol` at `AdCPProtocol` fails two clauses by name.
+
+`tests/test_the_renamed_counterparts_resolve.py` is **29 passed** over 7 rows.
+
+## GATES
+
+`test_the_renamed_counterparts_resolve` 29 passed · `test_public_words_resolve` 5 passed ·
+`test_instrument_map_is_current` 65 passed · `./check` `emitted 1059 / refused 0; accounted
+1059`, 822 facts in 242 documents · `adcp.__all__` 745 / **0 raise** · `adcp.types.__all__`
+4,589 / **0 raise** · adapter `BOUND` **8,205** over 10,752 rows, **no verdict transitioned**
+— the retargets move no emitted name, so the join is unmoved.
