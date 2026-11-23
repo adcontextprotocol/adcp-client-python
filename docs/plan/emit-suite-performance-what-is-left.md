@@ -1,0 +1,132 @@
+# What this performance work left unmeasured
+
+Closing note for whoever picks this up. Everything below is a PROPOSAL with its evidence
+named, not work in progress. What was applied is in the git history; what was measured is
+under `test-results/`, and the instruments that produced it are in `python -m survey`:
+`suite_timing`, `suite_frames`, `suite_memory`, `emit_calls`.
+
+## WHAT LANDED, in one table, so the rest reads against it
+
+| change | measured |
+|---|---|
+| `make gate` gets `EMIT_DIST` (`-n 12 --dist loadgroup`) | 2,641 pair tests, **206 s**, sets identical, 0 outcomes changed |
+| `_CHILD_SECONDS` 1800 → 420, `_COLLECT_SECONDS` 2100 → 480 | 13 configured / 13 `sessionfinished`, `node down` 0, 12,112 of 12,112 RUN |
+| `_reaching` / `_borne` memoised | full-population emits 8 → 5 over the two files |
+| `test_the_published_spelling_is_emitted.py` → `compiled()` | 87.7 s emit → a 0.14 s cache hit |
+| `_compiled` → `lru_cache(maxsize=3)` | free by replay; ceiling 160 MiB of 4.35 GiB |
+
+`--dist loadgroup` over the whole of `tests_emit/` is **1,324 s against 2,124 s, 62 %,
+gate met twice** — and it is NOT applied, because the suite's own runner is
+`make emit-suite`'s `xargs` shard and there is no flag to carry it. That is the first item
+below.
+
+## 1. Does `make emit-suite`'s `xargs` harness beat or lose to `loadgroup`? UNMEASURED
+
+`make emit-suite` runs **one single-process pytest per subject file**, `xargs -P 6`, each
+under its own `timeout -k 10`, reconciled by `EMIT_REPORT`. It was never measured against
+the xdist pair, and the comparison is not obvious in either direction:
+
+* **it may already be close.** `EMIT_SUBJECTS` names
+  `tests_emit/test_the_grade_is_green.py::test_this_pair_has_no_undeclared_approximation`
+  as its OWN subject, so the harness already splits the pole that `--dist loadfile` could
+  not. The Makefile's own figures — `test_emit.py` 19 min, the approximation half 17 min,
+  against 2,344 s of CPU for the other 92 files — put its makespan near 1,140 s, which is
+  the same order as loadgroup's 1,324 s on a contended box.
+* **and it buys four things a flag does not**: a per-subject bound, a per-subject report, a
+  named KILLED subject, and `EMIT_REPORT`'s "no shard ran it" reconciliation.
+
+**So the question is whether loadgroup is worth losing those for, and nobody knows.**
+Measure `make emit-suite` with `suite_timing`'s discipline — `neighbours.txt`, wall, peak
+RSS, node-id diff — before proposing to replace it. Replacing it on the xdist pair's
+evidence would trade four properties for a number that has not been compared to it.
+
+## 2. The waiting half: 1,836 s of subprocess, five files, named
+
+`busy_total` 11,680 s against `cpu_total` 5,810 s. Half of all busy time is not CPU — and
+the RATIO separates a real wait from a descheduled worker, because descheduling can only
+inflate wall by the contention factor (~2.0× in that run):
+
+    620.7 s wait   131.2x   test_the_wheel_is_the_artifact.py   wheel build + clean install
+    489.0 s wait    31.7x   test_type_checker.py                mypy
+    375.3 s wait   911.7x   test_the_tracker_titles_match...py  `bd show`
+    200.8 s wait   134.6x   test_readme_executes.py             a subprocess per README fence
+    150.1 s wait 5,558.2x   test_the_bundle_a_module_reads.py   a subprocess
+
+Every other file in the top fifteen sits at 1.3–2.2×, which is the box.
+
+**The `bd show` one is a decision rather than a repair.** 375 s of wall for **0.245
+CPU-seconds** — the test shells the tracker, and its own comment prices it: *"One `bd show`
+is 0.42 s and 239 open rows one at a time is ~96 s."* It is already batched, so 375 s means
+either the batching is not holding or the row count grew. The options — cache
+`bd show --json` per run, collapse to one call, or move the check out of the suite — are
+choices about whether the suite may depend on a CLI and a database, and that is the owner's
+call, not a profiling one.
+
+These hold no core, so under `loadgroup` they overlap other work; they are second order.
+Except `test_the_wheel_is_the_artifact.py`, which is one whole `xdist_group` unit and
+becomes the next constraint once the pole falls.
+
+## 3. The next pole, already named
+
+Under `loadgroup` the longest unit is **`test_the_census_settles_or_reddens.py`, 622 s over
+3 tests**. It is **not** a lever: its two full-population emits are §1's domain-collision
+repetition and `SETTLES_IN = 2` is asserted, so they ARE the measurement. Anyone optimising
+it must change the census, not the test.
+
+## 4. The ~3 GiB per worker: attributed to the WALK, and handed on
+
+Settled enough to stop guessing:
+
+    one cold in-process compile      ~1,350 MiB of working set
+    one retained `Emitted`              ~80 MiB
+    collection                         ~530 MiB, uniform across workers
+    peak worst worker                 4.35 GiB
+
+So it is the compiler walking, not the results retained — which is why peak RSS correlates
+with neither the retained-population count (r = −0.51) nor the number of files a worker
+runs (r = +0.08), but with WHICH files it runs.
+
+`codegen/catalogue.py:1068` holds **1.018 GiB of a 1.33 GiB peak** and is with
+`claude/the-structural-key-without-a-repr`; the diagnosis and both candidate repairs, with
+their different gates, are in `docs/plan/catalogue-1068.md`. **Note the gate on repair B**:
+it moves `key()`'s bytes, which `harness.corpus_key` hashes, which NAMES THE COMMITTED
+CORPUS FILES.
+
+**What is still not attributed** is the rest of the 4.35 GiB. The instrument cannot answer
+it yet: `VmRSS` is sampled every 250 events, so per-file attribution produced "3.38 GiB over
+1 sample" — a rise spanning many files. The fix is a reading at every FILE BOUNDARY, about
+108 extra lines per worker. It was deliberately not applied mid-pair so both halves carried
+identical instrumentation.
+
+## 5. Two defects found in passing, filed, not fixed
+
+* **`tests/` depends on file-level co-location and nothing declares it.** 156 tests error
+  the moment it is withdrawn, over twelve files under `tests/conformance/reporting/` using
+  module- and loop-scoped async fixtures. `--dist loadfile` was doing a grouping job no mark
+  expresses. The repair is a `pytestmark = pytest.mark.xdist_group(...)` per file, which
+  would make the requirement explicit and survive a scheduler change.
+* **The determinism test cannot pass in the suite's budget.** Its measured green cost is
+  **1,012.3 s** for two full-bundle emissions against `--timeout=600`. It now fails by its
+  own name instead of killing its worker, which is what `adcp-client-python-qte8` closed.
+  `docs/plan/xdist-wedge.md` §6 names the two routes — a cheaper compile, or a per-test
+  budget — and says the second is the owner's decision. Neither is taken.
+  **And a worker SIGKILLed (OOM) still leaks its children**, because the bound is enforced
+  in the parent; the timeout path is closed and the catastrophic one is not.
+
+## 6. One figure nobody should quote yet
+
+The SDK baseline. Two runs under the same scheduler disagree by 22 errors, and the totals
+say they are not the same tree: 18,856 against 18,828 collected. A worker count cannot
+change what is collected. Measured at the Makefile default (`-n 12`), and at `-n 8` to rule
+the partition out, `tests/` is **18,828 collected / 18,828 run / 26 failed / 0 errors**,
+with four known-flaky node ids named in the row. Until the other run's commit and
+environment are named, neither figure is the baseline.
+
+---
+
+**And the method, since it is the part that generalises.** Eleven of this work's
+conclusions were corrections to a previously published number, nine of them its own.
+`docs/plan/measurements-that-returned-the-wrong-answer.md` collects them, because every one
+was a tool that returned *a plausible number that was not the number asked for* — never a
+tool that failed. A failure that returns nothing is noticed in the same minute. A failure
+that returns something gets published.
