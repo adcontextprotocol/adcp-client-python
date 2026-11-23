@@ -64,7 +64,15 @@ Measure `make emit-suite` with `suite_timing`'s discipline — `neighbours.txt`,
 RSS, node-id diff — before proposing to replace it. Replacing it on the xdist pair's
 evidence would trade four properties for a number that has not been compared to it.
 
-## 2. The waiting half: 1,836 s of subprocess, five files, named
+## 2. The waiting half: CLOSED 2026-11-23 -- it is not a defect
+
+All four remaining files (the fifth, the tracker clause, is being deleted) grade a property
+that only exists OUTSIDE the grading interpreter, so the subprocess IS the thing under test
+and the wait is the measurement.  Verdicts with their figures in
+`docs/plan/the-waiting-half-is-not-a-defect.md`.  `busy_total` against `cpu_total` was
+~19 % load-bearing child processes and the rest a loaded box.
+
+## 2b. The original framing, kept because it read as a defect and was not one
 
 `busy_total` 11,680 s against `cpu_total` 5,810 s. Half of all busy time is not CPU — and
 the RATIO separates a real wait from a descheduled worker, because descheduling can only
