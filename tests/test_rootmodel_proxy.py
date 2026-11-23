@@ -18,8 +18,8 @@ import pytest
 # file sits at this path on disk and ruff's isort grades it third-party. Kept
 # in its own block for that reason, as `test_account_v3_wire.py` does.
 from adcp.types.domains.core.pricing_option import (
+    FlatRate,
     PricingOptionCpm,
-    PricingOptionFlatRate,
 )
 
 from adcp.types import (
@@ -58,7 +58,7 @@ def product_with_pricing() -> Product:
             timezone="UTC",
         ),
         pricing_options=[
-            PricingOptionFlatRate(
+            FlatRate(
                 pricing_option_id="flat_1",
                 pricing_model="flat_rate",
                 fixed_price=100.0,
@@ -97,7 +97,7 @@ def test_pricing_option_is_the_branch_itself(product_with_pricing: Product):
     """A union root publishes its branches, so an element has no wrapper to unwrap."""
     po = product_with_pricing.pricing_options[0]
 
-    assert type(po) is PricingOptionFlatRate
+    assert type(po) is FlatRate
     assert not hasattr(po, "root")
 
 

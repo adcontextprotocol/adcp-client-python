@@ -2,7 +2,7 @@
 
 from adcp.types import AdcpProtocol, CatalogType, PropertyType
 from adcp.types.domains.core.registry_event import (
-    RegistryEventAgentVerificationEarnedAgentPayload,
+    AgentVerificationEarnedAgentPayload,
 )
 from adcp.types.domains.formats.canonical.sponsored_placement import (
     CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven,
@@ -17,10 +17,10 @@ def test_registry_badge_role_uses_canonical_protocol_enum() -> None:
     # it IS the enum, and the one class for it is `AdCPProtocol`. The claim is
     # therefore asked of the only instance location the entry has in this
     # document: the `role` property of the badge-earned payload.
-    field = RegistryEventAgentVerificationEarnedAgentPayload.model_fields["role"]
+    field = AgentVerificationEarnedAgentPayload.model_fields["role"]
     assert field.annotation is AdcpProtocol
 
-    payload = RegistryEventAgentVerificationEarnedAgentPayload.model_validate(
+    payload = AgentVerificationEarnedAgentPayload.model_validate(
         {
             "agent_url": "https://agent.example.com",
             "role": "measurement",
