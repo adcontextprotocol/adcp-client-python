@@ -65,6 +65,7 @@ typecheck-all: typecheck test-type-checks test-type-checks-pyright check-type-ig
 # to stop. A fixed path is a footgun whenever two suites exist.
 gate: ## THE emission gate: a schema-valid payload is accepted, an invalid one refused, the dump valid
 	$(PYTEST) tests_emit/test_the_grade_is_green.py::test_this_pair_meets_the_contract \
+		$(EMIT_DIST) \
 		--junitxml=test-results/gate/junit.xml \
 		--json-report-file=test-results/gate/report.json
 
@@ -218,6 +219,43 @@ emit-suite: ## THE emission suite: one bounded pytest process per file, with eve
 # `PYTEST_WORKERS=0` runs serially; any other value is passed to `-n` unchanged.
 PYTEST_WORKERS ?= 12
 PYTEST_DIST := $(if $(filter 0,$(PYTEST_WORKERS)),,-n $(PYTEST_WORKERS) --dist loadfile)
+
+# **THE SCHEDULER IS PER SUITE, AND UNIFYING THESE TWO VALUES REINTRODUCES 156 ERRORS.**
+#
+# `PYTEST_DIST` above is `tests/` and keeps `loadfile`.  `EMIT_DIST` below is `tests_emit/`
+# and takes `loadgroup`.  They differ because the two suites were MEASURED separately and
+# gave opposite answers -- a matched pair each, same commit, back to back, both halves
+# instrumented, node-id sets diffed over the full set.
+#
+# `tests_emit/` (`test-results/ranking/matched-pair-2.md`):
+#
+#     loadfile 2,124 s   loadgroup 1,324 s    62 %, 800 s saved
+#     12,112 collected and 12,112 RUN on both halves, node-id sets IDENTICAL,
+#     0 outcomes changed, peak RSS 4.35 -> 4.09 GiB, 0 worker deaths
+#
+# `tests/` (`test-results/ranking/sdk-pair.md`) -- the OPPOSITE:
+#
+#     loadfile 634 s     loadgroup 628 s      99.0 %, six seconds on ten minutes
+#     0 errors           156 ERRORS           +11 % CPU, +468 s
+#
+# **WHY THEY DIFFER, and it is a fact about `tests/` rather than about the scheduler.**
+# `--dist loadgroup` keeps the tests of one `xdist_group` on one worker and distributes
+# everything else per TEST, exactly as `--dist load` does.  `tests/` carries **zero**
+# `xdist_group` marks, so under `loadgroup` every test spreads and the file-level
+# co-location that 156 tests silently depend on is withdrawn -- all 156 are pytest-asyncio
+# fixture-setup errors over 12 files under `tests/conformance/reporting/`, which use module-
+# and loop-scoped async fixtures.  `loadfile` was doing a grouping job that no mark
+# declares, which is `adcp-client-python`'s own row on that suite.
+#
+# `tests_emit/` is the mirror image: it carries THREE marks -- `the_wheel`, `witness` and
+# `graded_reports` -- written for a scheduler the suite did not use and therefore inert.
+# **They become LOAD-BEARING the moment `EMIT_DIST` is used**, and a future reader removing
+# one would silently repartition the suite rather than see a failure.
+#
+# So a reader who "tidies" these into one variable gets a green wall clock on `tests/` and
+# 156 errors.  The figures above are why there are two.
+EMIT_WORKERS ?= 12
+EMIT_DIST := $(if $(filter 0,$(EMIT_WORKERS)),,-n $(EMIT_WORKERS) --dist loadgroup)
 
 test: ## Run SDK test suite with coverage
 	$(PYTEST) tests/ -v $(PYTEST_DIST) --cov=src/adcp --cov-report=term-missing \
