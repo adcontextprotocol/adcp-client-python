@@ -27,16 +27,16 @@ from adcp import (
 from adcp.types import _generated
 
 AuthorizedAgentsPropertyIds = (
-    _generated.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds
+    _generated.PropertyIds
 )
 AuthorizedAgentsPropertyTags = (
-    _generated.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags
+    _generated.PropertyTags
 )
 AuthorizedAgentsInlineProperties = (
-    _generated.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties
+    _generated.InlineProperties
 )
 AuthorizedAgentsPublisherProperties = (
-    _generated.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties
+    _generated.PublisherProperties
 )
 
 from adcp.types._generated import (

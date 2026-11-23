@@ -24,10 +24,10 @@ import pytest
 from adcp.types.domains.core.async_response_data import AdcpAsyncResponseData
 from adcp.types.domains.media_buy.refine_proposals_request import RefineProposalsRequest
 from adcp.types.domains.media_buy.refine_proposals_response import (
-    RefineProposalsResponseCompleted,
+    Completed,
 )
 from adcp.types.domains.media_buy.request_proposals_response import (
-    PurchaseContinuationLegacyCreate,
+    LegacyCreate,
 )
 from pydantic import TypeAdapter, ValidationError
 
@@ -93,14 +93,14 @@ _LEGACY_CONTINUATION = {
 @pytest.mark.parametrize(
     ("model", "payload", "field"),
     [
-        pytest.param(PurchaseContinuationLegacyCreate, _LEGACY_CONTINUATION, "losses", id="losses"),
+        pytest.param(LegacyCreate, _LEGACY_CONTINUATION, "losses", id="losses"),
         pytest.param(
             RefineProposalsRequest,
             {"idempotency_key": "idem_0123456789abcdef", "refinements": []},
             "refinements",
             id="refinements",
         ),
-        pytest.param(RefineProposalsResponseCompleted, {"results": []}, "results", id="results"),
+        pytest.param(Completed, {"results": []}, "results", id="results"),
     ],
 )
 def test_a_dict_on_a_constrained_array_is_a_validation_error(
@@ -115,10 +115,10 @@ def test_a_dict_on_a_constrained_array_is_a_validation_error(
 
 
 def test_legacy_continuation_still_accepts_its_losses() -> None:
-    parsed = PurchaseContinuationLegacyCreate.model_validate(_LEGACY_CONTINUATION)
+    parsed = LegacyCreate.model_validate(_LEGACY_CONTINUATION)
     assert [loss.value for loss in parsed.losses] == _LEGACY_CONTINUATION["losses"]
     with pytest.raises(ValidationError):  # min_length=2 still applies to the list
-        PurchaseContinuationLegacyCreate.model_validate(
+        LegacyCreate.model_validate(
             {**_LEGACY_CONTINUATION, "losses": ["feed_version_not_atomic"]}
         )
 

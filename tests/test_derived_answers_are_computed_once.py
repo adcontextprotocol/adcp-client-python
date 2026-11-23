@@ -6,6 +6,7 @@ one instrumented run of ``tests/`` (`adcp-client-python-jv26`; cProfile, memray 
 ``/srv/ws/adcp-client-python-testperf/runs/combined``):
 
 * ``adcp.types._restored._surface`` -- **112,118 calls, one per ATTRIBUTE ACCESS**, 181.24 s
+  (WITHDRAWN: that module was deleted at ``ea2a58cf1``; see section A)
   cumulative profiled / 53.0 s real, and **20.42 GB allocated**, 9.3 % of the run. Every
   flat-name access re-walked all twelve restored modules and re-``getattr``-ed every symbol
   of all 23 domain paths: ~3,243 ``getattr`` and ~1,522 ``dict.pop`` PER ACCESS.
@@ -50,10 +51,6 @@ from typing import Any
 
 import pytest
 
-import adcp.types as types
-
-_restored = importlib.import_module("adcp.types._restored")
-
 
 class _Counter:
     """A counting stand-in for one function, installed over the name its caller reads.
@@ -88,165 +85,26 @@ def _drop_what_it_holds(owner: Any, handle: str) -> None:
 
 
 # ---------------------------------------------------------------------------------------
-# A -- adcp.types._restored._surface, one derivation per PROCESS and not per access
+# A -- WITHDRAWN: adcp.types._restored is DELETED, so its subject cannot recur
 # ---------------------------------------------------------------------------------------
-
-#: The accesses the count is measured over: words the flat surface answers from a RESTORED
-#: module, plus words nothing binds at all.
-#:
-#: Derived rather than listed, and both halves reach :func:`adcp.types._restored._surface`
-#: through the one path a consumer writes.  A word ``_restored`` offers is answered either
-#: from ``STATED`` -- consulted before the alias table -- or at the restored consult after
-#: it, because ``_surface`` subtracts exactly the words an earlier layer binds; and a word
-#: NOTHING binds walks every layer, raises ``AttributeError``, and is the shape most of the
-#: 112,118 measured accesses had.
-_OFFERED_WORDS = sorted(_restored.__all__)[:40]
-_ABSENT_WORDS = [f"NoDocumentStatesThisWord{index}" for index in range(10)]
-_ACCESSES = (*_OFFERED_WORDS, *_ABSENT_WORDS)
-
-
-def _ask(name: str) -> None:
-    """One access through ``_restored``'s OWN entry, which is what ``_surface`` serves.
-
-    **IT WAS ``getattr(types, name)`` AND THAT ROUTE NO LONGER REACHES THIS WORK FOR 40 OF
-    THE 50 WORDS.** The facade used to answer every flat name by walking its layers, so a
-    consumer's access and this derivation were the same event; since ``adcp.types`` reads a
-    generated word -> module table, a word the table binds is answered with one
-    ``import_module`` and never consults ``_restored``. Measured here: with the hold dropped
-    between all 50 accesses the facade route derived the surface **10** times -- once per
-    word nothing binds, which is the only shape that still falls through to the chain.
-
-    That is the facade's saving and not a loss of coverage, but it makes the facade the
-    wrong instrument for THIS count: a measurement of ``_surface`` taken through a caller
-    that has stopped calling it reads ``0`` and passes. So the asks are driven through
-    :func:`adcp.types._restored.__getattr__`, the function the hold exists for, and
-    :func:`test_the_facade_does_not_consult_restored_for_a_word_its_table_binds` is where
-    the facade's own behaviour is pinned instead of assumed.
-    """
-    try:
-        _restored.__getattr__(name)
-    except AttributeError:
-        pass
-
-
-@pytest.fixture
-def surface_derivations(monkeypatch: pytest.MonkeyPatch) -> _Counter:
-    """A counter over the derivation, with the hold dropped before and after.
-
-    Dropped AFTER as well, because a hold formed while the counter was installed would
-    keep this test's wrapper reachable from module state for the rest of the session.
-    """
-    counter = _Counter(_restored._derive_surface)
-    monkeypatch.setattr(_restored, "_derive_surface", counter)
-    _drop_what_it_holds(_restored, "_forget_surface")
-    yield counter
-    _drop_what_it_holds(_restored, "_forget_surface")
-
-
-def test_every_attribute_access_shares_one_surface_derivation(
-    surface_derivations: _Counter,
-) -> None:
-    """50 accesses, ONE derivation. Measured before this: one derivation per access."""
-    for name in _ACCESSES:
-        _ask(name)
-
-    assert len(_ACCESSES) == 50, "the population this count is read against"
-    assert surface_derivations.calls == 1, (
-        f"{len(_ACCESSES)} flat-name accesses derived the surface "
-        f"{surface_derivations.calls} times; the hold in adcp.types._restored exists so "
-        "that it is derived once per process"
-    )
-
-
-def test_dropping_the_hold_puts_the_derivation_back_on_every_access(
-    surface_derivations: _Counter,
-) -> None:
-    """THE MUTATION CHECK for the test above.
-
-    With the hold dropped before each access the counter observes one derivation per
-    access, which is what the 112,118 measured derivations were. So the ``== 1`` next door
-    is this instrument reporting work it can see, and a future refactor that removes the
-    hold reddens there rather than passing on a counter wired to nothing.
-
-    **AT LEAST ONE PER ACCESS AND NOT EXACTLY ONE**, because the count is of the whole
-    process and this file is not its only caller: measured outside pytest the ratio is
-    exactly 50 derivations for these 50 accesses, and under pytest it is 51 -- one more
-    flat-name access arriving from the harness while the counter is installed. The claim
-    being made is that the work scales with the units of demand, which a fixed ratio would
-    overstate.
-    """
-    for name in _ACCESSES:
-        _drop_what_it_holds(_restored, "_forget_surface")
-        _ask(name)
-
-    assert surface_derivations.calls >= len(_ACCESSES), (
-        f"{len(_ACCESSES)} accesses with the hold dropped between them derived the surface "
-        f"{surface_derivations.calls} times; the counter does not observe the derivation, "
-        "so the work-count assertion beside it cannot fail and is not a measurement"
-    )
-
-
-def test_the_facade_does_not_consult_restored_for_a_word_its_table_binds(
-    surface_derivations: _Counter,
-) -> None:
-    """The facade's own half of :func:`_ask`'s change, measured and not assumed.
-
-    ``adcp.types.__getattr__`` reads a generated word -> module table, so a word the table
-    binds costs one ``import_module`` and one ``getattr`` -- it does not walk the layers and
-    therefore never derives the restored surface. **With the hold dropped before every
-    access**, so that a consult could not be hidden by a hold formed earlier.
-
-    This is the assertion that would have caught the interaction the other way round: were
-    the facade to start consulting ``_restored`` per access again, this goes red rather than
-    the saving quietly coming back as 40 derivations nobody counts.
-    """
-    bound_by_the_table = [word for word in _OFFERED_WORDS if hasattr(types, word)]
-    assert len(bound_by_the_table) == len(_OFFERED_WORDS), (
-        "a word adcp.types._restored offers is not bound on the flat surface, so this "
-        "check is measuring absence rather than the table"
-    )
-
-    for word in bound_by_the_table:
-        _drop_what_it_holds(_restored, "_forget_surface")
-        getattr(types, word)
-
-    assert surface_derivations.calls == 0, (
-        f"{len(bound_by_the_table)} flat-name accesses the generated table binds derived "
-        f"the restored surface {surface_derivations.calls} times; a word the table answers "
-        "must not reach the layer walk at all"
-    )
-
-
-def test_the_held_surface_is_what_a_fresh_derivation_says() -> None:
-    """The answer, not the count -- and the check the profile asked for before any cache.
-
-    ``costs.md`` §6.5 recorded that the capture proves ``_surface`` is CALLED 112,118
-    times and not that memoizing it is safe. This is that gap closed: the held answer and
-    a derivation taken now agree, word for word and object for object.
-    """
-    held = _restored._surface()
-    fresh = _restored._derive_surface()
-
-    assert sorted(held) == sorted(fresh)
-    assert all(
-        held[word] is fresh[word] for word in fresh
-    ), "a held word resolves to a different object than a fresh derivation gives it"
-    assert sorted(held) == sorted(_restored.__all__)
-
-
-def test_no_caller_can_edit_the_held_surface() -> None:
-    """The hold is SHARED, so the thing shared is read-only.
-
-    Every caller used to get a dict of its own and could do what it liked with it. One
-    derivation held for the process means one dict reachable from every caller, and a
-    mapping nothing can write is what keeps that a saving rather than a new way for one
-    caller to change another's surface.
-    """
-    held = _restored._surface()
-
-    with pytest.raises(TypeError):
-        held["NoCallerMayBindThis"] = object()  # type: ignore[index]
-
+#
+# **CLOSED, WITH THE COMMIT NAMED** -- the fourth of `CLAUDE.md`'s four answers for a name
+# that existed before. Section A graded `adcp.types._restored._surface`, which re-derived
+# the flat surface on EVERY attribute access: 112,118 calls, 181.24 s cumulative profiled,
+# 20.42 GB allocated, 9.3 % of a `tests/` run. `ea2a58cf1` deleted `_restored.py` and
+# `compat.py` -- "the last two un-deleted producers" -- when the alias layer became
+# generated from the adapter table alone, so there is no module to re-derive anything and
+# no behaviour left for a count to grade.
+#
+# The clauses are REMOVED rather than skipped. A skip reads as "this subject is unchecked"
+# when the truth is "this subject is gone", and `importlib.import_module("adcp.types._restored")`
+# at module scope made the whole file an ERROR at collection -- which interrupted `pytest
+# tests/` entirely and is why six stale import pins went unseen for a day.
+#
+# Sections B and C below grade subjects that DO survive, measured: both
+# `adcp.reporting.ledger.delivery_models._hints` and
+# `adcp.validation.schema_loader._sdk_pinned_bundle_key` are still present and still the two
+# largest allocators the profile named.
 
 # ---------------------------------------------------------------------------------------
 # E -- delivery_models._hints, one resolution per CLASS and not per record

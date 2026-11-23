@@ -12,11 +12,14 @@ import pytest
 
 # The flat `SyncAccountsAccount` is declared DOCUMENT-NO-WORD-NO-IDENTITY.
 # The subject is the item of `accounts` on the response's success branch,
-# which `account/sync-accounts-response.json` states and this emission names
-# `AccountsItem` -- the module path already carries the document, so a nested
-# name does not repeat it.
+# which `account/sync-accounts-response.json` states at
+# `#/oneOf/0/properties/accounts/items` and this emission names `Item` -- the
+# module path already carries the document AND the leaf-scoped rule of
+# 2026-11-23 makes a position's name its leaf word, so neither the document nor
+# the property is repeated. It was `AccountsItem`; nobody published that word,
+# so the import moves rather than an alias being owed.
 from adcp.types.domains.account.sync_accounts_response import (
-    AccountsItem as SyncAccountsAccount,
+    Item as SyncAccountsAccount,
 )
 from jsonschema import FormatChecker
 from jsonschema.validators import validator_for
