@@ -228,6 +228,7 @@ from adcp.types.brand import VerifyBrandClaimResponseSignedResponse as VerifyBra
 from adcp.types.brand import VerifyBrandClaimResponseSignedResponsePayload as VerifyBrandClaimPayload
 from adcp.types.brand import VerifyBrandClaimResponseSignedSuccessPayload as VerifyBrandClaimSignedSuccessPayload
 from adcp.types.brand import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequestBulk
+from adcp.types.brand import VerifyBrandClaimsResponseBulk as VerifyBrandClaimsResponse
 from adcp.types.brand import VerifyBrandClaimsResponseBulk as VerifyBrandClaimsResponseBulk
 from adcp.types.brand import VerifyBrandClaimsResponseBulkSignedResponse as VerifyBrandClaimsSignedResponse
 from adcp.types.brand import VerifyBrandClaimsResponseBulkSignedResponsePayload as VerifyBrandClaimsPayload
@@ -2174,6 +2175,7 @@ __all__ = [
     "VerifyBrandClaimsPayload",
     "VerifyBrandClaimsRequest",
     "VerifyBrandClaimsRequestBulk",
+    "VerifyBrandClaimsResponse",
     "VerifyBrandClaimsResponseBulk",
     "VerifyBrandClaimsSignedResponse",
     "VerifyBrandClaimsSignedSuccessPayload",
@@ -2224,7 +2226,6 @@ __adcp_refused__ = {
     "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "VendorPricingOptionUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "VerifyBrandClaimsResponse": "NO-DOCUMENT-NO-SUBJECT: arm 'VerifyBrandClaimsErrorResponse' of their union is BOUND-WITHOUT-A-KEY",
     "ViewThreshold": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.pricing_options.cpv_option.ViewThreshold, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "is_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream's own tree carried it at adcp.types.canonical_creative.is_canonical_format_kind, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is NO-DOCUMENT-NO-SUBJECT; the rule it asked for lives at adcp.types._base._refuse_at",
     "require_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream's own tree carried it at adcp.types.canonical_creative.require_canonical_format_kind, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is NO-DOCUMENT-NO-SUBJECT; the rule it asked for lives at adcp.types._base._refuse_at",

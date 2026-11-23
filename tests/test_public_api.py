@@ -80,11 +80,24 @@ ASSET_UNION_ARMS = (
     ("css", "AssetVariantCss", "CSSAsset"),
     ("daast", "AssetVariantDaast", "DAASTAsset"),
     ("markdown", "AssetVariantMarkdown", "MarkdownAsset"),
-    ("brief", "AssetVariantBrief", "BriefAsset"),
+    # **FOUR OF THE TWENTY-ONE MOVED IN THE LEAF-SCOPED RENAME, AND SEVENTEEN DID NOT.**
+    # The owner's DX ruling of 2026-11-23 made a position's name its LEAF WORD
+    # (``codegen.lower.names._suffixed``), so these four branches are now ``Brief``,
+    # ``PublishedPost``, ``Card`` and ``PixelTracker``. The other seventeen kept
+    # ``AssetVariant<Kind>`` because their leaf word COLLIDED -- ``Image``, ``Video``,
+    # ``Text`` and the rest are claimed elsewhere in ``core/`` -- and §4's collision rule
+    # spent a segment to restore exactly the name they already had.
+    #
+    # DERIVED PER ARM BY NODE and never by substitution: each old word was looked up in a
+    # dump of the previous tree for its ``(document, pointer)``, and the new word is what
+    # the current tree declares at that same pointer. A ``AssetVariant`` -> leaf sweep would
+    # have rewritten all twenty-one and broken seventeen of them, which is the mistake
+    # ``MEMORY``'s "arm is two words, not one rename" records from the other direction.
+    ("brief", "Brief", "BriefAsset"),
     ("catalog", "AssetVariantCatalog", "CatalogAsset"),
-    ("published_post", "AssetVariantPublishedPost", "PublishedPostAsset"),
-    ("card", "AssetVariantCard", "CardAsset"),
-    ("pixel_tracker", "AssetVariantPixelTracker", "PixelTrackerAsset"),
+    ("published_post", "PublishedPost", "PublishedPostAsset"),
+    ("card", "Card", "CardAsset"),
+    ("pixel_tracker", "PixelTracker", "PixelTrackerAsset"),
     ("vast_tracker", "AssetVariantVastTracker", "VASTTrackerAsset"),
     ("daast_tracker", "AssetVariantDaastTracker", "DAASTTrackerAsset"),
 )

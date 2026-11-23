@@ -499,6 +499,183 @@ def old_definitions() -> dict[str, tuple[str, str]]:
 _LOWERED_BASES = ("StrEnum", "Enum", "ScalarStr", "ScalarInt", "ScalarFloat", "RootModel")
 
 
+#: One WORD of a derived symbol, which is ``codegen.lower.names._WORD`` exactly.  Quoted
+#: rather than imported because this script runs against the INSTALLED package and may not
+#: have the compiler on its path; the regex is three alternatives and a divergence in it
+#: would show up as a classification that disagrees with the emission.
+_SYMBOL_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+")
+
+
+def _words(symbol: str) -> tuple[str, ...]:
+    """A derived symbol back into the words ``class_name`` spelled it from."""
+    return tuple(_SYMBOL_WORD.findall(symbol))
+
+
+def _live_classes_by_document() -> dict[str, set[str]]:
+    """``document -> every word the live ``_schemas`` tree declares a class under for it``.
+
+    Keyed on the document because that is the fact a published name and a live class can
+    still share after a rename: ``__adcp_schema__`` is the class's identity and the snapshot
+    records which document the word was published from.
+    """
+    import pkgutil
+
+    import pydantic
+
+    import adcp.types._schemas as schemas
+
+    out: dict[str, set[str]] = {}
+    for found in pkgutil.walk_packages(schemas.__path__, schemas.__name__ + "."):
+        try:
+            module = importlib.import_module(found.name)
+        except Exception:  # noqa: BLE001 - an unimportable module declares nothing here
+            continue
+        for word, obj in vars(module).items():
+            if not (isinstance(obj, type) and issubclass(obj, pydantic.BaseModel)):
+                continue
+            ref = getattr(obj, "__adcp_schema__", None)
+            if ref is not None and obj.__module__ == found.name:
+                out.setdefault(ref.document, set()).add(word)
+    return out
+
+
+def _live_classes_by_module() -> dict[str, set[str]]:
+    """``module -> every class word it binds``, ref or no ref.
+
+    **THE CLASSES :func:`_live_classes_by_document` CANNOT SEE, and they were 8 of the 20
+    names the document-keyed reading left unclassified.**  That index is keyed on
+    ``__adcp_schema__.document``, so a class carrying no schema reference -- an ``Annotated``
+    alias, a constrained scalar, an anonymous enum the compiler lowers -- has no document to
+    be filed under and is invisible to it.  Four such words settle immediately against their
+    own module: ``FieldsItemString`` -> ``String``, ``RefinementAppliedItemRequestStatus``
+    -> ``RequestStatus``, ``TasksItemCreateMediaBuyModesItem`` ->
+    ``CreateMediaBuyModesItem``, ``TransitionsItemTimerTransitionMode`` ->
+    ``TimerTransitionMode``.
+
+    The MODULE is the right scope for them and is no weaker than the document: a
+    ``_schemas`` module is written from one document (``document_of`` is that mapping), so
+    "same module" and "same document" coincide there, and the snapshot records the module
+    the word was published from.
+    """
+    import pkgutil
+
+    import adcp.types._schemas as schemas
+
+    out: dict[str, set[str]] = {}
+    for found in pkgutil.walk_packages(schemas.__path__, schemas.__name__ + "."):
+        try:
+            module = importlib.import_module(found.name)
+        except Exception:  # noqa: BLE001 - an unimportable module declares nothing here
+            continue
+        # **ANY CLASS AND NOT ONLY A ``BaseModel``, which is the second half of what the
+        # document-keyed index misses.**  The four words this scope exists for are an
+        # anonymous ENUM each -- ``FieldsItemString`` is
+        # ``media-buy/get-products-request.json#/properties/fields/items/anyOf/1``, a
+        # ``{type: string, enum: [...]}`` branch, which the compiler lowers to a ``StrEnum``
+        # -- so a ``BaseModel`` filter answers "this module declares no such thing" about a
+        # class sitting right there.  A module's naming vocabulary is every class it defines.
+        out[found.name] = {
+            word
+            for word, obj in vars(module).items()
+            if isinstance(obj, type) and obj.__module__ == found.name
+        }
+    return out
+
+
+def _unique_relative(candidates: set[str], name: str) -> str | None:
+    """The one word of ``candidates`` the speller relates to ``name``, or ``None``.
+
+    Both directions of §4's two axes, each requiring uniqueness -- see
+    :func:`leaf_scoped_rename` for why the longest wins stripping context off the front and
+    the shortest wins adding it on.
+    """
+    published = _words(name)
+    shorter = [
+        word
+        for word in candidates
+        if word != name
+        and _words(word)
+        and len(_words(word)) <= len(published)
+        and published[-len(_words(word)) :] == _words(word)
+    ]
+    if shorter:
+        longest = max(len(_words(word)) for word in shorter)
+        best = [word for word in shorter if len(_words(word)) == longest]
+        return best[0] if len(best) == 1 else None
+    longer = [
+        word
+        for word in candidates
+        if word != name
+        and len(_words(word)) >= len(published)
+        and _words(word)[-len(published) :] == published
+    ]
+    if not longer:
+        return None
+    shortest = min(len(_words(word)) for word in longer)
+    nearest = [word for word in longer if len(_words(word)) == shortest]
+    return nearest[0] if len(nearest) == 1 else None
+
+
+def leaf_scoped_rename(document: str | None, name: str, module: str | None = None) -> str | None:
+    """The live word a LEAF-SCOPED rename of ``name`` would have produced, or ``None``.
+
+    **THE RUNG THE OPTION D RE-EMISSION NEEDED, and 628 names were UNCLASSIFIED without
+    it** (the owner's DX ruling of 2026-11-23, ``codegen.lower.names._suffixed``).  Spelling
+    a suffix as a segment of its own makes a position's name its LEAF WORD, and the word the
+    snapshot recorded is what the OLD speller spelled for the same position -- the whole
+    chain, concatenated.  So the new word is a WORD-SUFFIX of the published one:
+    ``AcceptancePolicyRequirementAccountSetup`` became ``AccountSetup`` and
+    ``A2UIBoundValueLiteralBoolean`` became ``LiteralBoolean``.
+
+    Three narrowings make it evidence rather than a resemblance, and each one is why a
+    plainer version of this rung would be wrong:
+
+    * the candidate must be a class the live tree declares **for the same document**, read
+      off its own ``__adcp_schema__`` -- not a word that merely looks similar;
+    * the match is on WORDS and never on characters, so ``...Image`` cannot match
+      ``...ResponsiveImage``'s tail mid-word;
+    * where several of the document's classes are word-suffixes the **longest** wins, and it
+      must be UNIQUE -- the longest shares the most words with the published name and is
+      therefore the most specific claim available.  Measured over the 628: 568 have exactly
+      one suffix match and 40 have two, and the longest is unique for all 608 that match at
+      all.  The remaining 14 match nothing and stay unclassified, which is the discipline
+      :func:`propose` states -- "a declaration written to silence a name nobody understood
+      reads as a decision later".
+
+    **IT ESTABLISHES THE KIND AND NOT THE TARGET, and the difference is measured.**  What
+    the rung needs is "the document still declares the subject under a word this speller
+    relates to the published one", which is what ``RENAMED`` asserts.  The particular word
+    returned is the best candidate and is NOT a proven mapping: checked against the
+    independent reading -- the class at the same ``(document, pointer)`` in a dump of the
+    previous tree, or the same structural signature inside the same module -- 5 of 7 agree
+    and **2 disagree**: ``ColorRefSurface`` is `KindSurface` at
+    ``brand.json#/definitions/color_ref/oneOf/2`` and this returns ``Surface``;
+    ``TransitionsItemMediaEvent`` is ``MediaEventTrigger`` and this returns ``MediaEvent``.
+    Both disagreements are a shorter sibling that is also a word-suffix.
+
+    That is tolerable precisely because the frozen file carries NAME LISTS and no targets
+    (:func:`declared_names` reads ``cluster["names"]`` and nothing else), so no wrong mapping
+    can be recorded by it.  A caller that needs the actual target must ask the node, which is
+    ``survey/repin_applied_decisions.py``'s reading and not this one.
+
+    Returns ``None`` where the document and module are unknown, declare nothing, or offer no
+    unique match.  It decides nothing about whether an ALIAS is owed; that is the kind's
+    business and :data:`PROPOSED_KIND`'s.
+    """
+    live = _live_classes_by_document().get(document) if document else None
+    if live:
+        answer = _unique_relative(live, name)
+        if answer is not None:
+            return answer
+    # The module, for a class that carries no ``__adcp_schema__`` and so has no document to
+    # be indexed under (:func:`_live_classes_by_module`).
+    if module:
+        by_module = _live_classes_by_module().get(module)
+        if by_module:
+            return _unique_relative(by_module, name)
+    return None
+
+
 def evidence(namespace: str, name: str, stored: str) -> dict[str, Any]:
     """Everything measurable about one recorded name that no longer resolves.
 
@@ -580,6 +757,21 @@ def evidence(namespace: str, name: str, stored: str) -> dict[str, Any]:
             and old_definition[0] == "class"
             and any(base in old_definition[1] for base in _LOWERED_BASES)
         ),
+        # The live word a LEAF-SCOPED rename of this one produced, where the document names
+        # exactly one candidate (:func:`leaf_scoped_rename`).  A FACT and not a judgement,
+        # like every other key here: it says which class of the published word's own
+        # document the new speller would have named it, and the rung decides what that means.
+        # The recorded module is spelled with ``adcp.types.domains.`` -- the PUBLIC mirror --
+        # and the live index is keyed on the module the classes are actually defined in, so
+        # the prefix is substituted back the way :func:`where_it_resolves` substitutes it
+        # forward.  One mirror, read in both directions, rather than a second index.
+        "leaf_scoped_rename": leaf_scoped_rename(
+            document,
+            name,
+            recorded_module.replace(GENERATED_PREFIX, "adcp.types._schemas.", 1)
+            if recorded_module
+            else None,
+        ),
     }
 
 
@@ -627,6 +819,13 @@ LADDER: tuple[tuple[str, str, Any], ...] = (
         "the recorded definition was an anonymous enum or constrained scalar the "
         "compiler now lowers to an annotation",
         lambda e: e["recorded_definition_lowered"],
+    ),
+    (
+        "leaf-scoped-rename",
+        "the published word is the whole chain the OLD speller spelled for a position "
+        "whose class this document still declares under its LEAF word, and that word is "
+        "the unique longest word-suffix of the published one",
+        lambda e: bool(e["leaf_scoped_rename"]),
     ),
     (
         "renamed",
@@ -704,6 +903,13 @@ PROPOSED_KIND: dict[str, str] = {
     "enum-or-scalar-lowered": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "lowered-not-a-subject": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "composed-annotation": "NO-DOCUMENT-NO-SUBJECT",
+    # **RENAMED AND NOT ``RENAMED-NOT-YET-BOUND``, WHICH IS THE WHOLE DIFFERENCE.**  That
+    # kind's own words are "nothing binds the published one, and THAT IS AN OPEN HOLE" --
+    # right where the published word is UPSTREAM'S and an alias is owed.  These are OURS:
+    # the owner's ruling of 2026-11-23 is "I don't care how many it changes because these
+    # are our emitted names", so no alias is owed for the old spelling and the subject is
+    # reachable under the new one, which is what ``RENAMED`` says.
+    "leaf-scoped-rename": "RENAMED",
     "renamed": "RENAMED-NOT-YET-BOUND",
     "retired-document": "RETIRED-DOCUMENT",
     "never-a-documents": "NO-DOCUMENT-NO-SUBJECT",
