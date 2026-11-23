@@ -208,7 +208,7 @@ def _run(label: str, pytest_args: list[str], jobs: int, timeout: str, count_emit
     return where
 
 
-def reduce(where: Path, jobs: int) -> int:
+def reduce(where: Path, jobs: int, groups: list[str] | None = None) -> int:
     """Write the three tables and print the reading.  Reads events; runs nothing."""
     rows = _events(where)
     phases = [r for r in rows if r.get("e") == "phase"]
@@ -334,6 +334,29 @@ def reduce(where: Path, jobs: int) -> int:
     split = [r["duration"] for r in phases if r["nodeid"].split("::", 1)[0] == worst]
     if_split = _lpt(units + split, jobs)
 
+    # **THE ``loadgroup`` PREDICTION, over the SAME measured units.**  ``--dist loadgroup``
+    # keeps the tests of one ``xdist_group`` on one worker and distributes everything else
+    # per TEST, as ``--dist load`` does.  So the schedule it would produce is an LPT over a
+    # different partition of the very same durations -- one unit per named group, one unit
+    # per ungrouped test -- and that is computable from this run without running it.
+    #
+    # The group files are NAMED BY THE CALLER and not detected here: a mark lives in a
+    # source file and this module reads events, so guessing them would be the ad-hoc scan
+    # CLAUDE.md forbids.  ``grep -n 'xdist_group(' tests_emit/*.py`` is the reading.
+    grouped: dict[str, float] = collections.defaultdict(float)
+    loose: list[float] = []
+    for row in phases:
+        path = row["nodeid"].split("::", 1)[0]
+        if path in set(groups or ()):
+            grouped[path] += row["duration"]
+        else:
+            loose.append(row["duration"])
+    per_test = collections.defaultdict(float)
+    for row in phases:
+        if row["nodeid"].split("::", 1)[0] not in set(groups or ()):
+            per_test[row["nodeid"]] += row["duration"]
+    if_loadgroup = _lpt(list(grouped.values()) + list(per_test.values()), jobs)
+
     report = {
         "events_dir": str(where / "events"),
         "workers": len(per_worker),
@@ -349,6 +372,8 @@ def reduce(where: Path, jobs: int) -> int:
         "longest_file": worst,
         "lpt_makespan_s": as_is,
         "lpt_makespan_if_longest_split_s": if_split,
+        "lpt_makespan_if_loadgroup_s": if_loadgroup,
+        "loadgroup_whole_units": sorted(groups or ()),
         "utilisation": sum(r["duration"] for r in phases)
         / max(1e-9, (session_last - session_first) * len(per_worker)),
     }
@@ -394,8 +419,14 @@ def reduce(where: Path, jobs: int) -> int:
         if stop - start >= 20 or count <= 2:
             print(f"      {start:7.0f} .. {stop:7.0f} s   {count} busy")
 
-    print(f"\n   LPT makespan with the files as they are      {as_is:8.0f} s")
-    print(f"   LPT makespan with {Path(worst).name} split      {if_split:8.0f} s")
+    print("\n   LPT makespan over the SAME measured durations, under three partitions")
+    print(f"      per FILE   (--dist loadfile, what ran)        {as_is:8.0f} s")
+    print(f"      {Path(worst).name} split off          {if_split:8.0f} s")
+    if groups:
+        print(f"      per TEST but {len(set(groups))} xdist_group file(s) whole"
+              f"        {if_loadgroup:8.0f} s   (--dist loadgroup)")
+        for path in sorted(set(groups)):
+            print(f"         whole: {path}  {grouped.get(path, 0.0):.0f} s")
     print(f"   measured wall                                {report['wall_session_s']:8.0f} s")
     return 0
 
@@ -407,6 +438,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--label", default=None, help="artifact directory name")
     parser.add_argument("-n", "--jobs", type=int, default=12)
     parser.add_argument("--timeout", default="600")
+    parser.add_argument(
+        "--group",
+        action="append",
+        default=[],
+        dest="groups",
+        help="a file whose tests carry an xdist_group mark, so loadgroup keeps it whole",
+    )
     parser.add_argument("--pytest-arg", action="append", default=[], help="passed through")
     parser.add_argument(
         "--count-emits",
@@ -416,14 +454,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.reduce:
-        return reduce(args.reduce, args.jobs)
+        return reduce(args.reduce, args.jobs, args.groups)
     if args.run is None:
         parser.error("one of --run or --reduce")
     label = args.label or "run"
     where = _run(
         label, list(args.run) + list(args.pytest_arg), args.jobs, args.timeout, args.count_emits
     )
-    out = reduce(where, args.jobs)
+    out = reduce(where, args.jobs, args.groups)
     if args.count_emits:
         from survey import emit_calls
 
