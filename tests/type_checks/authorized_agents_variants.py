@@ -39,14 +39,27 @@ from adcp.types import (
 
 AGENT_URL = AnyUrl("https://agent.example.com")
 
-# --- Bare ``AuthorizedAgents`` is the ``property_ids`` variant ---
-
-bare = AuthorizedAgents(
-    authorization_type="property_ids",
-    authorized_for="Premium display inventory",
-    property_ids=[PropertyId("homepage"), PropertyId("sports")],
-    url=AGENT_URL,
+# --- Handing a PAYLOAD to the union parent returns the branch it satisfies ---
+#
+# ``AuthorizedAgents`` is ``AuthorizedAgentsItem``, the PARENT of a six-branch discriminated
+# union, and it declares no fields of its own -- every one of them is on a branch. The owner,
+# 2026-11-23: "this is correct behavior and the parent should not be constructible. The way to
+# do it, you just do the model validate. Pass the payload, it returns you the right branch and
+# you're done."
+#
+# So this reads ``model_validate`` and not a keyword call, and the ``isinstance`` is the
+# contract rather than a formality: the parent's four obligations are that a payload reaches
+# the right branch, that ``isinstance`` holds against the BRANCH and against the PARENT, and
+# that the branch is constructible alone -- which the six blocks below do.
+bare = AuthorizedAgents.model_validate(
+    {
+        "authorization_type": "property_ids",
+        "authorized_for": "Premium display inventory",
+        "property_ids": ["homepage", "sports"],
+        "url": "https://agent.example.com",
+    }
 )
+assert isinstance(bare, AuthorizedAgentsByPropertyId)
 assert_type(bare.authorization_type, Literal["property_ids"])
 assert_type(bare.property_ids, list[PropertyId])
 
