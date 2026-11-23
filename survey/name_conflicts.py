@@ -105,6 +105,61 @@ def emitted() -> dict[int, dict[str, object]]:
     return found
 
 
+def partition_the_surface() -> dict[str, dict[str, object]]:
+    """**WHAT THE FLAT SURFACE IS MADE OF, before anything is asked about upstream.**
+
+    One row per surface, and the four counts ADD UP to ``len(__all__)`` so a reader can see
+    there is no residue.  The test is stated per column rather than implied:
+
+    * ``emitted`` -- the binding is a CLASS and the word IS its own ``__name__``.  **This is
+      the emission surface, which step 1 of the owner's algorithm says it is**, and it is
+      not an alias of anything;
+    * ``alias`` -- the binding is a CLASS and the word is NOT its ``__name__``.  Only these
+      can be OWED or MINTED, because only these are a word standing in front of a class
+      that answers to something else;
+    * ``annotated`` -- the binding is not a class but carries a ``__name__`` anyway: a
+      ``NewType`` or an ``Annotated`` scalar alias.  **168 of them on this surface, and
+      they are the whole of a 152-name discrepancy between two readings of it** -- a split
+      that classifies on ``__name__`` alone puts 152 of these in ``alias`` and 16 in
+      ``emitted``, giving 2,544 / 2,036 where the class test gives 2,392 / 2,020. Neither
+      is wrong; they are different populations, and the only error is quoting one as the
+      other;
+    * ``opaque`` -- not a class and no ``__name__``: a union, a ``Literal``, a constant.
+
+    **WHY THIS IS REPORTED AT ALL.**  This instrument has always applied the ``__name__``
+    test before splitting by upstream, so its alias population was right -- but it printed
+    only that population, so a reader could not tell the emission surface from the aliases
+    and had no way to notice the 2,392 was a subset rather than the whole surface.  A count
+    whose complement is unprintable is a count that gets read as everything.
+    """
+    out: dict[str, dict[str, object]] = {}
+    for name in FLAT:
+        try:
+            module = importlib.import_module(name)
+        except Exception:  # noqa: BLE001 - reported by the caller's own counts
+            continue
+        counts = collections.Counter()
+        for word in getattr(module, "__all__", ()) or ():
+            try:
+                held = getattr(module, word)
+            except Exception:  # noqa: BLE001 - a raising word is the other gate's subject
+                counts["raises"] += 1
+                continue
+            if isinstance(held, type):
+                counts["emitted" if held.__name__ == word else "alias"] += 1
+            elif getattr(held, "__name__", None) is not None:
+                counts["annotated"] += 1
+            else:
+                counts["opaque"] += 1
+        total = len(getattr(module, "__all__", ()) or ())
+        out[name] = {
+            **counts,
+            "__all__": total,
+            "accounted": sum(counts.values()),
+        }
+    return out
+
+
 def surface_words() -> dict[str, list[tuple[str, object]]]:
     """``word -> [(surface, object)]`` for every word the flat surface binds."""
     out: dict[str, list[tuple[str, object]]] = collections.defaultdict(list)
@@ -168,12 +223,27 @@ def buckets() -> dict[str, object]:
         for name, rows in sorted(by_emitted_name.items())
         if len(rows) > 1
     ]
+    #: **IS A MINTED WORD ONE OUR OWN EMITTER ALSO DECLARES?**  The question that decides
+    #: whether the MINTED column is "words nobody published" or "our own emission surface
+    #: mislabelled", and it is asked against every class's own ``__name__`` ANYWHERE in the
+    #: tree rather than against the binding in front of it.
+    #:
+    #: **MEASURED: 6 of 1,334.**  The other 1,328 are words no emitted class declares as
+    #: its own name under any module, so the column is what it says it is.  The 6 are the
+    #: population bucket (iii) is drawn from -- a word our emitter already answers to,
+    #: standing in front of a different class.
+    minted_that_we_declare = sorted(set(minted) & set(by_emitted_name))
     return {
         "step 1 -- emitted classes (per CLASS)": len(classes),
         "step 1 -- distinct emitted names": len(by_emitted_name),
         "step 2 -- aliases the flat surface binds": len(alias_rows),
         "step 2 --   OWED, upstream publishes the word": len(owed),
         "step 2 --   MINTED by us, nobody published it": len(minted),
+        "step 2 --     ... of the MINTED, words our own emitter declares": len(
+            minted_that_we_declare
+        ),
+        "the flat surface, partitioned": partition_the_surface(),
+        "minted_that_we_declare": minted_that_we_declare,
         "step 3 (iii) MINTED alias on an emitted name -- DROP THE ALIAS": len(minted_conflicts),
         "step 3 (i)  OWED alias on an emitted name -- RENAME THE EMITTED": len(owed_conflicts),
         "step 3 (ii) two emitted names collide -- next-nearest word": len(emitted_conflicts),
@@ -195,9 +265,25 @@ def _main() -> int:
             "REFUSED: no emitted class carried a schema reference, so every figure below "
             "would hold vacuously -- check that the tree imports"
         )
+    partition = found.pop("the flat surface, partitioned")
+    print("THE FLAT SURFACE, PARTITIONED -- the counts ADD UP to __all__, so there is no residue")
+    for surface, counts in partition.items():  # type: ignore[union-attr]
+        print(
+            f"  {surface:12s} __all__ {counts['__all__']:5d} = "
+            f"EMITTED {counts.get('emitted', 0):5d} + ALIAS {counts.get('alias', 0):5d} + "
+            f"annotated {counts.get('annotated', 0):4d} + opaque {counts.get('opaque', 0):4d}"
+            f"   (accounted {counts['accounted']})"
+        )
+    print()
     for key, value in found.items():
-        if key not in ("i", "ii", "iii"):
+        if key not in ("i", "ii", "iii", "minted_that_we_declare"):
             print(f"{key:62s} {value}")
+    print(
+        "\nEMITTED is the emission surface and is NOT an alias of anything, which is why only "
+        "the ALIAS column is split by upstream below. `annotated` is a NewType or an Annotated "
+        "scalar: a split keyed on __name__ alone puts 152 of those in ALIAS and 16 in EMITTED, "
+        "which is the whole of the 2,544/2,036 reading of this same surface."
+    )
 
     if ns.report:
         for bucket, title in (

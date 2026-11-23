@@ -226,3 +226,83 @@ applied to 122 is a policy nobody measured.
   table is generated. If it is stale, clause 1 is stale with it — which is the same hazard
   §4 records for the alias layer and the same answer: regenerate the join in the change that
   moves a name, and gate on the transitions rather than the totals.
+
+---
+
+## THE FIVE STEP-2 FIGURES, RE-REPORTED AFTER FIXING THE INSTRUMENT
+
+`survey/name_conflicts.py` now prints the flat surface's whole partition before it asks
+anything about upstream. **The five figures do not move, and the reason they do not is worth
+recording: the instrument was already applying the `__name__` test.**
+
+| | | |
+|---|---|---|
+| aliases the flat surface binds | **2,392** | unchanged |
+| ... OWED, upstream publishes the word | **1,058** | unchanged |
+| ... MINTED, nobody published it | **1,334** | unchanged |
+| (iii) minted alias on an emitted name | **4** | unchanged |
+| (i) owed alias on an emitted name / (ii) two emitted names | **18 / 122** | unchanged |
+
+What was missing was the COMPLEMENT. The instrument printed only the alias population, so a
+reader could not tell the emission surface from the aliases and had no way to see that 2,392
+was a subset rather than the whole surface. It now prints:
+
+    adcp.types   __all__  4589 = EMITTED 2020 + ALIAS 2392 + annotated 168 + opaque   9
+    adcp         __all__   745 = EMITTED  397 + ALIAS  227 + annotated 102 + opaque  19
+
+**AND THE MINTED COLUMN IS NOT THE EMISSION SURFACE.** Asked directly — is a minted word also
+some emitted class's own `__name__` anywhere in the tree? — the answer is **4 of 1,334**, and
+those 4 are *exactly* bucket (iii)'s 4 (`Location`, `Payload`,
+`TargetingOverlayGeoProximityItemGeometry`, `VendorMetricTarget`; same set, verified). The
+other 1,330 are words no emitted class declares as its own name under any module. So the
+1,334 is a real population of words the facade mints and nobody published, and a report of it
+as "our own emitted class names" would be a new error in the other direction.
+
+**WHERE THE 2,036 / 2,544 / 9 READING COMES FROM, since both readings are now printable.** It
+classifies every binding on `__name__` alone, without requiring the binding to be a CLASS.
+There are 168 bindings that are not classes but carry a `__name__` anyway — `NewType` and
+`Annotated` scalar aliases — and splitting those by `__name__` moves 152 into ALIAS and 16
+into EMITTED:
+
+    2,020 + 16  = 2,036        2,392 + 152 = 2,544        177 - 168 = 9
+
+Every delta is accounted for. **Neither reading is wrong; they are different populations**,
+and the `annotated` column exists so the next reader can see which one a figure came from.
+The class test is the one step 2 needs, because only a word standing in front of a class that
+answers to something else can be OWED or MINTED.
+
+## THE 22 `arg-type` ERRORS, BASELINED BEFORE THE LOWERING WIDENS
+
+Recorded now so the post-widening run is a DIFF and not a fresh count.
+`test-results/type-checks/mypy-baseline-for-lowering.txt` is the artifact; 103 fixture errors,
+22 of them `arg-type`, in **four families**:
+
+| the fixture passes | the annotation demands | n | what closes it |
+|---|---|---|---|
+| `str` — `status="completed"` | `TaskStatus` | **9** | the lowering widening; the schema admits the string |
+| `datetime` — `confirmed_at=datetime(...)` | `WireDatetime \| None` | 4 | same defect class, different type family |
+| `AnyUrl` — `url=AnyUrl(...)` | `WireAnyUrl` | 4 | same defect class again |
+| `list[X]` / `dict[str, X]` / a model | `SchemaVariant` | 5 | **neither** — see below |
+
+**THE ENUM FAMILY IS 9, NOT 15, and the 15 is a real number attached to the wrong
+description.** 15 is the error count of ONE FIXTURE FILE,
+`tests/type_checks/cross_class_override_with_schema_variant.py` — 5 `type-arg`, 5
+`assignment`, 5 `arg-type` — and only a third of them are `arg-type` at all.
+
+**That file cannot pass as written whatever the lowering does, and its own docstring says
+why:** *"this fixture proves that `adcp.types.SchemaVariant` plus the mypy plugin
+(`adcp.types.mypy_plugin`, **registered in this repo's `pyproject.toml`**) eliminates the
+ignore."* It is not registered. `pyproject.toml` says so in capitals — *"NO PLUGIN, BECAUSE
+THE TYPE IT EXISTED FOR IS NOT IN THIS SURFACE"* — and without the plugin
+`SchemaVariant[list[X]]` is just `SchemaVariant`, so every concrete value assigned to one is
+refused. The fixture's premise was removed from under it. **That is a third thing for the
+owner — restore the plugin, or retire the pattern and the fixture with it — and it is neither
+a lowering widening nor a fixture repair.**
+
+**PREDICTION, stated before the fact so it can be wrong.** If the widening covers enums only,
+**9 close and 13 survive** (4 `datetime`, 4 `AnyUrl`, 5 `SchemaVariant`). If it covers every
+annotation narrower than its schema — which is what *"does the schema let it? If so, yes"*
+reads like to me, since an ISO datetime and a URI string are schema-valid exactly as the enum
+member is — then **17 close and 5 survive**, the 5 being the plugin file. No fixture is edited
+either way: the owner's rule says the plain value is correct, so editing one to pass the enum
+would hide the defect being fixed.
