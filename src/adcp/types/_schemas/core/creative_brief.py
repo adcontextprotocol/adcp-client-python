@@ -44,7 +44,7 @@ class Messaging(AdCPBaseModel):
     key_messages: Annotated[list[str] | None, Field(description='Key messages to communicate in priority order'), OmittedNotNull] = None
 
 
-class RequiredDisclosuresItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -66,7 +66,7 @@ class Compliance(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-brief.json', pointer='#/properties/compliance')
-    required_disclosures: Annotated[list[RequiredDisclosuresItem] | None, Field(description='Disclosures that must appear in creatives for this campaign. Each disclosure specifies the text, where it should appear, and which jurisdictions require it.', min_length=1), OmittedNotNull] = None
+    required_disclosures: Annotated[list[Item] | None, Field(description='Disclosures that must appear in creatives for this campaign. Each disclosure specifies the text, where it should appear, and which jurisdictions require it.', min_length=1), OmittedNotNull] = None
     prohibited_claims: Annotated[list[str] | None, Field(description='Claims that must not appear in creatives for this campaign. Creative agents should ensure generated content avoids these claims.', min_length=1), OmittedNotNull] = None
 
 
@@ -88,7 +88,7 @@ class CreativeBrief(AdCPBaseModel):
     compliance: Annotated[Compliance | None, Field(description='Regulatory and legal compliance requirements for this campaign. Campaign-specific, regional, and product-based — distinct from brand-level disclaimers in brand.json.'), OmittedNotNull] = None
 
 
-RequiredDisclosure = RequiredDisclosuresItem
+RequiredDisclosure = Item
 
 
 __all__ = ["Compliance", "CreativeBrief", "Messaging", "Objective"]

@@ -15,7 +15,7 @@ from ._vocabularies import _VALUES_POSTAL_CODE_CUSTOM
 from .postal_country_system import CaPostalCodeSystem, GBPostalCodeSystem, USPostalCodeSystem
 
 
-class PostalAreaSupportValueItem(StrEnum):
+class Item(StrEnum):
     POSTAL_CODE = _VALUES_POSTAL_CODE_CUSTOM[0]
     postal_code = MemberAlias('POSTAL_CODE')
     CUSTOM = _VALUES_POSTAL_CODE_CUSTOM[1]
@@ -30,7 +30,7 @@ class PostalAreaSupport(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area-support.json', pointer='#')
-    __pydantic_extra__: dict[StrCountryCode | CountryFusedPostalCodeSystem, Annotated[NonEmptyList[PostalAreaSupportValueItem], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())]] = Field(init=False)
+    __pydantic_extra__: dict[StrCountryCode | CountryFusedPostalCodeSystem, Annotated[NonEmptyList[Item], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())]] = Field(init=False)
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('US'),
         UniqueItems('GB'),
@@ -68,7 +68,7 @@ class PostalAreaSupport(AdCPBaseModel):
     at_plz: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
 
 
-PostalAreaSupportAdditionalPropertyEnum = PostalAreaSupportValueItem
+PostalAreaSupportAdditionalPropertyEnum = Item
 
 
 __all__ = ["PostalAreaSupport"]

@@ -84,7 +84,7 @@ class Budget(AdCPBaseModel):
     utilization_pct: Annotated[StrictFloat | None, Field(description='Committed as a percentage of authorized.'), OmittedNotNull] = None
 
 
-class ChannelAllocationValue(AdCPBaseModel):
+class Value(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -178,7 +178,7 @@ class Summary(AdCPBaseModel):
     drift_metrics: Annotated[DriftMetrics | None, Field(description='Aggregate governance metrics for detecting oversight drift. A declining escalation rate may indicate well-calibrated governance or eroding human oversight -- surfacing the trend lets the organization make that judgment.'), OmittedNotNull] = None
 
 
-class EntriesItemType(StrEnum):
+class ItemType(StrEnum):
     """
     Entry type.
     """
@@ -324,7 +324,7 @@ class EntriesItem(AdCPBaseModel):
         Approximation(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/reviewed_by', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
     id: Annotated[str, Field(description='Entry identifier.')]
-    type: Annotated[EntriesItemType, Field(description='Entry type.')]
+    type: Annotated[ItemType, Field(description='Entry type.')]
     timestamp: Annotated[WireDatetime, Field(description='ISO 8601 timestamp.')]
     plan_id: Annotated[str | None, Field(description='Plan this entry belongs to. Present when querying multiple plans or a portfolio.'), OmittedNotNull] = None
     caller: Annotated[HostedUrl | None, Field(description='URL of the agent that made the request. Resolved from the credentials used on the governance callback.'), OmittedNotNull] = None
@@ -378,7 +378,7 @@ class GovernedActionsItemStatus(StrEnum):
     completed = MemberAlias('COMPLETED')
 
 
-GovernedActionsItemDeliveryReconciliationStatus = DeliveryReconciliationStatus
+ItemDeliveryReconciliationStatus = DeliveryReconciliationStatus
 
 
 class GovernedActionsItemDeliveryPeriodState(StrEnum):
@@ -409,7 +409,7 @@ class GovernedActionsItem(AdCPBaseModel):
     buyer_observed_spend: Annotated[NonNegativeFloat | None, OmittedNotNull] = None
     delivery_reporting_period: Annotated[ObjStartEnd | None, Field(description='Current seller statement period summarized for this governed action.'), OmittedNotNull] = None
     conservative_exposure: Annotated[NonNegativeFloat | None, Field(description='Greater of seller-reported and buyer-observed spend while evidence is unresolved.'), OmittedNotNull] = None
-    delivery_reconciliation_status: Annotated[GovernedActionsItemDeliveryReconciliationStatus | None, OmittedNotNull] = None
+    delivery_reconciliation_status: Annotated[ItemDeliveryReconciliationStatus | None, OmittedNotNull] = None
     delivery_period_state: Annotated[GovernedActionsItemDeliveryPeriodState | None, Field(description='Whether the current governance reporting period remains actionable. Closure is not final billing.'), OmittedNotNull] = None
     check_count: Annotated[StrictInt, Field(description='Number of governance checks performed for this action.'), SchemaIntegral]
     seller_reference: Annotated[str | None, Field(description="The seller's identifier for the resource (e.g., media_buy_id, rights_grant_id). Present when reported via report_plan_outcome."), OmittedNotNull] = None
@@ -430,7 +430,7 @@ class PlansItem(AdCPBaseModel):
     plan_version: Annotated[StrictInt, Field(description='Current plan version.'), SchemaIntegral]
     status: Annotated[PlansItemStatus, Field(description='Plan lifecycle status.')]
     budget: Annotated[Budget, Field(description='Budget state.')]
-    channel_allocation: Annotated[dict[str, ChannelAllocationValue] | None, Field(description='Current channel mix. Keyed by channel ID.'), OmittedNotNull] = None
+    channel_allocation: Annotated[dict[str, Value] | None, Field(description='Current channel mix. Keyed by channel ID.'), OmittedNotNull] = None
     summary: Annotated[Summary, Field(description='Aggregate validation and outcome statistics.')]
     entries: Annotated[list[EntriesItem] | None, Field(description='Ordered audit trail. Only present when include_entries is true.'), OmittedNotNull] = None
     governed_actions: Annotated[list[GovernedActionsItem], Field(description="Per-action breakdown joined by the governance agent's stable opaque action binding. governance_context is the original intent context exposed for correlation; lifecycle tokens may differ because each approval is freshly signed.")]
@@ -455,7 +455,7 @@ class GetPlanAuditLogsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRespon
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-ChannelAllocation = ChannelAllocationValue
+ChannelAllocation = Value
 
 
 Entry = EntriesItem

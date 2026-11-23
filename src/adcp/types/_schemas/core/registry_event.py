@@ -176,7 +176,7 @@ class PropertyPayload(AdCPBaseModel):
     changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
 
 
-class RegistryEventPropertyCreatedPropertyPayload(PropertyPayload):
+class PropertyCreatedPropertyPayload(PropertyPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -189,17 +189,17 @@ class RegistryEventPropertyCreatedPropertyPayload(PropertyPayload):
     property_rid: WireUuid
 
 
-class RegistryEventPropertyCreatedProperty(RegistryEvent):
+class PropertyCreatedProperty(RegistryEvent):
     """
     property.created - a new property_rid was assigned.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/0')
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_CREATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyCreatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyCreatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPropertyUpdatedPropertyPayload(PropertyPayload):
+class PropertyUpdatedPropertyPayload(PropertyPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -210,17 +210,17 @@ class RegistryEventPropertyUpdatedPropertyPayload(PropertyPayload):
     property_rid: WireUuid
 
 
-class RegistryEventPropertyUpdatedProperty(RegistryEvent):
+class PropertyUpdatedProperty(RegistryEvent):
     """
     property.updated - classification, identifiers, or metadata changed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/1')
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_UPDATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyUpdatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyUpdatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPropertyMergedPropertyPayload(AdCPBaseModel):
+class PropertyMergedPropertyPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -237,7 +237,7 @@ class RegistryEventPropertyMergedPropertyPayload(AdCPBaseModel):
     evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.'), OmittedNotNull] = None
 
 
-class RegistryEventPropertyMergedProperty(RegistryEvent):
+class PropertyMergedProperty(RegistryEvent):
     """
     property.merged - one property_rid became an alias of another.
     """
@@ -248,10 +248,10 @@ class RegistryEventPropertyMergedProperty(RegistryEvent):
     )
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_MERGED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyMergedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyMergedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPropertyStalePropertyPayload(AdCPBaseModel):
+class PropertyStalePropertyPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -267,7 +267,7 @@ class RegistryEventPropertyStalePropertyPayload(AdCPBaseModel):
     reason: Annotated[str | None, OmittedNotNull] = None
 
 
-class RegistryEventPropertyStaleProperty(RegistryEvent):
+class PropertyStaleProperty(RegistryEvent):
     """
     property.stale - a property has aged out of active resolution.
     """
@@ -277,10 +277,10 @@ class RegistryEventPropertyStaleProperty(RegistryEvent):
     )
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_STALE], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyStalePropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyStalePropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPropertyReactivatedPropertyPayload(PropertyPayload):
+class PropertyReactivatedPropertyPayload(PropertyPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -292,14 +292,14 @@ class RegistryEventPropertyReactivatedPropertyPayload(PropertyPayload):
     property_rid: WireUuid
 
 
-class RegistryEventPropertyReactivatedProperty(RegistryEvent):
+class PropertyReactivatedProperty(RegistryEvent):
     """
     property.reactivated - a stale property was resolved again.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/4')
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_REACTIVATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyReactivatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyReactivatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class Status(StrEnum):
@@ -341,7 +341,7 @@ class CollectionPayload(AdCPBaseModel):
     changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
 
 
-class RegistryEventCollectionCreatedCollectionPayload(CollectionPayload):
+class CollectionCreatedCollectionPayload(CollectionPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -355,17 +355,17 @@ class RegistryEventCollectionCreatedCollectionPayload(CollectionPayload):
     publisher_domain: DomainName
 
 
-class RegistryEventCollectionCreatedCollection(RegistryEvent):
+class CollectionCreatedCollection(RegistryEvent):
     """
     collection.created - a new collection_rid was assigned.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/5')
     event_type: Annotated[Literal[RegistryEventEventType.COLLECTION_CREATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventCollectionCreatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[CollectionCreatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventCollectionUpdatedCollectionPayload(CollectionPayload):
+class CollectionUpdatedCollectionPayload(CollectionPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -376,17 +376,17 @@ class RegistryEventCollectionUpdatedCollectionPayload(CollectionPayload):
     collection_rid: WireUuid
 
 
-class RegistryEventCollectionUpdatedCollection(RegistryEvent):
+class CollectionUpdatedCollection(RegistryEvent):
     """
     collection.updated - collection metadata or distribution identifiers changed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/6')
     event_type: Annotated[Literal[RegistryEventEventType.COLLECTION_UPDATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventCollectionUpdatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[CollectionUpdatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventCollectionMergedCollectionPayload(AdCPBaseModel):
+class CollectionMergedCollectionPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -403,7 +403,7 @@ class RegistryEventCollectionMergedCollectionPayload(AdCPBaseModel):
     evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.'), OmittedNotNull] = None
 
 
-class RegistryEventCollectionMergedCollection(RegistryEvent):
+class CollectionMergedCollection(RegistryEvent):
     """
     collection.merged - one collection_rid became an alias of another.
     """
@@ -414,10 +414,10 @@ class RegistryEventCollectionMergedCollection(RegistryEvent):
     )
     event_type: Annotated[Literal[RegistryEventEventType.COLLECTION_MERGED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventCollectionMergedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[CollectionMergedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventCollectionRemovedCollectionPayload(CollectionPayload):
+class CollectionRemovedCollectionPayload(CollectionPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -430,14 +430,14 @@ class RegistryEventCollectionRemovedCollectionPayload(CollectionPayload):
     publisher_domain: DomainName
 
 
-class RegistryEventCollectionRemovedCollection(RegistryEvent):
+class CollectionRemovedCollection(RegistryEvent):
     """
     collection.removed - a collection is no longer visible in the publisher's authoritative catalog.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/8')
     event_type: Annotated[Literal[RegistryEventEventType.COLLECTION_REMOVED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventCollectionRemovedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[CollectionRemovedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class AgentProfilePayloadType(StrEnum):
@@ -489,7 +489,7 @@ class AgentProfilePayload(AdCPBaseModel):
     updated_at: Annotated[WireDatetime | None, OmittedNotNull] = None
 
 
-class RegistryEventAgentDiscoveredAgentPayload(AgentProfilePayload):
+class AgentDiscoveredAgentPayload(AgentProfilePayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -500,17 +500,17 @@ class RegistryEventAgentDiscoveredAgentPayload(AgentProfilePayload):
     agent_url: HostedUrl
 
 
-class RegistryEventAgentDiscoveredAgent(RegistryEvent):
+class AgentDiscoveredAgent(RegistryEvent):
     """
     agent.discovered - a new agent appeared in crawled registry data.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/9')
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_DISCOVERED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentDiscoveredAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentDiscoveredAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAgentRemovedAgentPayload(AdCPBaseModel):
+class AgentRemovedAgentPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -526,7 +526,7 @@ class RegistryEventAgentRemovedAgentPayload(AdCPBaseModel):
     removed_from_publishers: Annotated[list[DomainName] | None, Field(min_length=1), OmittedNotNull] = None
 
 
-class RegistryEventAgentRemovedAgent(RegistryEvent):
+class AgentRemovedAgent(RegistryEvent):
     """
     agent.removed - an agent no longer appears in any crawled adagents.json authorization graph.
     """
@@ -537,10 +537,10 @@ class RegistryEventAgentRemovedAgent(RegistryEvent):
     )
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_REMOVED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentRemovedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentRemovedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAgentProfileUpdatedAgentPayload(AgentProfilePayload):
+class AgentProfileUpdatedAgentPayload(AgentProfilePayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -552,14 +552,14 @@ class RegistryEventAgentProfileUpdatedAgentPayload(AgentProfilePayload):
     agent_url: HostedUrl
 
 
-class RegistryEventAgentProfileUpdatedAgent(RegistryEvent):
+class AgentProfileUpdatedAgent(RegistryEvent):
     """
     agent.profile_updated - an agent inventory profile changed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/11')
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_PROFILE_UPDATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentProfileUpdatedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentProfileUpdatedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class ComplianceStatus(StrEnum):
@@ -573,7 +573,7 @@ class ComplianceStatus(StrEnum):
     unknown = MemberAlias('UNKNOWN')
 
 
-class TracksValue(StrEnum):
+class Value(StrEnum):
     PASS = 'pass'
     pass_ = MemberAlias('PASS')
     FAIL = 'fail'
@@ -609,7 +609,7 @@ class StoryboardStatus(StrEnum):
     unknown = MemberAlias('UNKNOWN')
 
 
-class StoryboardsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -633,13 +633,13 @@ class CompliancePayload(AdCPBaseModel):
     previous_status: ComplianceStatus
     current_status: ComplianceStatus
     headline: Annotated[str | None, OmittedWhenNone] = None
-    tracks: Annotated[dict[str, TracksValue], Field(description='Map of compliance track id to track status.')]
+    tracks: Annotated[dict[str, Value], Field(description='Map of compliance track id to track status.')]
     storyboards_passing: NonNegativeInt
     storyboards_total: NonNegativeInt
-    storyboards: Annotated[list[StoryboardsItem] | None, OmittedNotNull] = None
+    storyboards: Annotated[list[Item] | None, OmittedNotNull] = None
 
 
-class RegistryEventAgentComplianceChangedAgent(RegistryEvent):
+class AgentComplianceChangedAgent(RegistryEvent):
     """
     agent.compliance_changed - an agent verification or compliance heartbeat changed status.
     """
@@ -659,7 +659,7 @@ class GradingProfile(StrEnum):
     spec = MemberAlias('SPEC')
 
 
-class RegistryEventAgentVerificationEarnedAgentPayload(AdCPBaseModel):
+class AgentVerificationEarnedAgentPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -678,7 +678,7 @@ class RegistryEventAgentVerificationEarnedAgentPayload(AdCPBaseModel):
     grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile that produced the badge. Historical events emitted before profile selection may omit this field and are Legacy.'), OmittedNotNull] = None
 
 
-class RegistryEventAgentVerificationEarnedAgent(RegistryEvent):
+class AgentVerificationEarnedAgent(RegistryEvent):
     """
     agent.verification_earned - an agent earned an AAO Verified badge.
     """
@@ -689,10 +689,10 @@ class RegistryEventAgentVerificationEarnedAgent(RegistryEvent):
     )
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_VERIFICATION_EARNED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentVerificationEarnedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentVerificationEarnedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAgentVerificationLostAgentPayload(AdCPBaseModel):
+class AgentVerificationLostAgentPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -711,7 +711,7 @@ class RegistryEventAgentVerificationLostAgentPayload(AdCPBaseModel):
     grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile in force when the badge was lost. Historical events emitted before profile selection may omit this field and are Legacy.'), OmittedNotNull] = None
 
 
-class RegistryEventAgentVerificationLostAgent(RegistryEvent):
+class AgentVerificationLostAgent(RegistryEvent):
     """
     agent.verification_lost - an agent lost an AAO Verified badge.
     """
@@ -722,7 +722,7 @@ class RegistryEventAgentVerificationLostAgent(RegistryEvent):
     )
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_VERIFICATION_LOST], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentVerificationLostAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentVerificationLostAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class PublisherAdagentsPayload(AdCPBaseModel):
@@ -756,7 +756,7 @@ class PublisherAdagentsPayload(AdCPBaseModel):
     source: Annotated[str | None, OmittedNotNull] = None
 
 
-class RegistryEventPublisherAdagentsDiscoveredPublisher(RegistryEvent):
+class PublisherAdagentsDiscoveredPublisher(RegistryEvent):
     """
     publisher.adagents_discovered - the crawler found a publisher adagents.json file and projected it into the registry.
     """
@@ -766,7 +766,7 @@ class RegistryEventPublisherAdagentsDiscoveredPublisher(RegistryEvent):
     payload: Annotated[PublisherAdagentsPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPublisherAdagentsChangedPublisher(RegistryEvent):
+class PublisherAdagentsChangedPublisher(RegistryEvent):
     """
     publisher.adagents_changed - the registry crawler detected a semantic change anywhere in a publisher adagents.json document, including formats-only or placements-only revisions. Transport metadata such as $schema and last_updated does not trigger this event by itself.
     """
@@ -853,7 +853,7 @@ class AuthorizationPayload(AdCPBaseModel):
     override_reason: Annotated[str | None, OmittedWhenNone] = None
 
 
-class RegistryEventAuthorizationGrantedAuthorization(RegistryEvent):
+class AuthorizationGrantedAuthorization(RegistryEvent):
     """
     authorization.granted - an agent became authorized for a publisher or scoped inventory slice.
     """
@@ -863,7 +863,7 @@ class RegistryEventAuthorizationGrantedAuthorization(RegistryEvent):
     payload: Annotated[AuthorizationPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAuthorizationRevokedAuthorization(RegistryEvent):
+class AuthorizationRevokedAuthorization(RegistryEvent):
     """
     authorization.revoked - an agent authorization is no longer visible in the effective registry set.
     """
@@ -873,7 +873,7 @@ class RegistryEventAuthorizationRevokedAuthorization(RegistryEvent):
     payload: Annotated[AuthorizationPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAuthorizationModifiedAuthorization(RegistryEvent):
+class AuthorizationModifiedAuthorization(RegistryEvent):
     """
     authorization.modified - an authorization row remained visible, but externally visible metadata changed.
     """
@@ -883,35 +883,35 @@ class RegistryEventAuthorizationModifiedAuthorization(RegistryEvent):
     payload: Annotated[AuthorizationPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-RegistryEvent._branch_models = (RegistryEventPropertyCreatedProperty, RegistryEventPropertyUpdatedProperty, RegistryEventPropertyMergedProperty, RegistryEventPropertyStaleProperty, RegistryEventPropertyReactivatedProperty, RegistryEventCollectionCreatedCollection, RegistryEventCollectionUpdatedCollection, RegistryEventCollectionMergedCollection, RegistryEventCollectionRemovedCollection, RegistryEventAgentDiscoveredAgent, RegistryEventAgentRemovedAgent, RegistryEventAgentProfileUpdatedAgent, RegistryEventAgentComplianceChangedAgent, RegistryEventAgentVerificationEarnedAgent, RegistryEventAgentVerificationLostAgent, RegistryEventPublisherAdagentsDiscoveredPublisher, RegistryEventPublisherAdagentsChangedPublisher, RegistryEventAuthorizationGrantedAuthorization, RegistryEventAuthorizationRevokedAuthorization, RegistryEventAuthorizationModifiedAuthorization,)
+RegistryEvent._branch_models = (PropertyCreatedProperty, PropertyUpdatedProperty, PropertyMergedProperty, PropertyStaleProperty, PropertyReactivatedProperty, CollectionCreatedCollection, CollectionUpdatedCollection, CollectionMergedCollection, CollectionRemovedCollection, AgentDiscoveredAgent, AgentRemovedAgent, AgentProfileUpdatedAgent, AgentComplianceChangedAgent, AgentVerificationEarnedAgent, AgentVerificationLostAgent, PublisherAdagentsDiscoveredPublisher, PublisherAdagentsChangedPublisher, AuthorizationGrantedAuthorization, AuthorizationRevokedAuthorization, AuthorizationModifiedAuthorization,)
 RegistryEvent.model_rebuild(force=True)
 
 
 EventType = RegistryEventEventType
 
 
-Payload1 = RegistryEventPropertyStalePropertyPayload
+Payload1 = PropertyStalePropertyPayload
 
 
-Payload2 = RegistryEventPropertyReactivatedPropertyPayload
+Payload2 = PropertyReactivatedPropertyPayload
 
 
-Payload5 = RegistryEventAgentRemovedAgentPayload
+Payload5 = AgentRemovedAgentPayload
 
 
-Payload6 = RegistryEventAgentProfileUpdatedAgentPayload
+Payload6 = AgentProfileUpdatedAgentPayload
 
 
-Payload8 = RegistryEventAgentVerificationEarnedAgentPayload
+Payload8 = AgentVerificationEarnedAgentPayload
 
 
-Payload9 = RegistryEventAgentVerificationLostAgentPayload
+Payload9 = AgentVerificationLostAgentPayload
 
 
-Storyboard = StoryboardsItem
+Storyboard = Item
 
 
-Tracks = TracksValue
+Tracks = Value
 
 
 __all__ = ["AgentProfilePayload", "AuthorizationPayload", "ChangedFields", "Classification", "CollectionIdentifier", "CollectionPayload", "CompliancePayload", "ComplianceStatus", "Countries", "PropertyPayload", "PropertySource", "PublisherAdagentsPayload", "RegistryEvent", "StoryboardStatus", "StringArray"]

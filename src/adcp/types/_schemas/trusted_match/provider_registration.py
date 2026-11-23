@@ -76,7 +76,7 @@ class TMPProviderRegistration(BranchDispatchMixin, AdCPBaseModel):
     status: Annotated[Status | None, Field(description='Provider lifecycle status. Active providers receive requests. Inactive providers are skipped entirely. Draining providers stop receiving new requests but in-flight requests complete normally.', json_schema_extra={'default': 'active'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(Status).validate_python('active'))
 
 
-class TMPProviderRegistrationContextMatch(TMPProviderRegistration):
+class ContextMatch(TMPProviderRegistration):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -84,7 +84,7 @@ class TMPProviderRegistrationContextMatch(TMPProviderRegistration):
     context_match: Annotated[Literal[True], Field(description='Provider handles Context Match requests (POST /context).'), PinnedDefault]
 
 
-class TMPProviderRegistrationIdentityMatch(TMPProviderRegistration):
+class IdentityMatch(TMPProviderRegistration):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -92,17 +92,17 @@ class TMPProviderRegistrationIdentityMatch(TMPProviderRegistration):
     identity_match: Annotated[Literal[True], Field(description='Provider handles Identity Match requests (POST /identity).'), PinnedDefault]
 
 
-TMPProviderRegistration._branch_models = (TMPProviderRegistrationContextMatch, TMPProviderRegistrationIdentityMatch,)
+TMPProviderRegistration._branch_models = (ContextMatch, IdentityMatch,)
 TMPProviderRegistration.model_rebuild(force=True)
 
 
 TmpProviderRegistration = TMPProviderRegistration
 
 
-TmpProviderRegistration1 = TMPProviderRegistrationContextMatch
+TmpProviderRegistration1 = ContextMatch
 
 
-TmpProviderRegistration2 = TMPProviderRegistrationIdentityMatch
+TmpProviderRegistration2 = IdentityMatch
 
 
 __all__ = ["TMPProviderRegistration"]

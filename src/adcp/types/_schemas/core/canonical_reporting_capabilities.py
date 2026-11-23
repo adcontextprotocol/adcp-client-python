@@ -20,7 +20,7 @@ from .spot_reporting_capability import SpotReportingCapability
 from .vendor_metric_id import VendorMetricID
 
 
-class VendorMetricsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -50,7 +50,7 @@ class CanonicalReportingCapabilities(AdCPBaseModel):
     supports_webhooks: StrictBool
     reporting_delivery_offering_ids: Annotated[list[ReportingDeliveryOfferingID] | None, Field(description='Product-scoped subset of get_adcp_capabilities.media_buy.reporting_delivery.offerings[].offering_id that packages using this product can satisfy. This binds seller-wide managed-delivery offerings to product/package eligibility. An empty array explicitly declares no managed offering; absence means product-level applicability is unknown and MUST NOT be inferred from the seller-wide list. Account, seat, credential, or provider constraints may narrow support further during sync_accounts validation.', json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
     available_metrics: Annotated[list[AvailableMetric], Field(json_schema_extra={'uniqueItems': True})]
-    vendor_metrics: Annotated[list[VendorMetricsItem] | None, OmittedNotNull] = None
+    vendor_metrics: Annotated[list[Item] | None, OmittedNotNull] = None
     supports_creative_breakdown: Annotated[StrictBool | None, OmittedNotNull] = None
     supports_format_breakdown: Annotated[StrictBool | None, OmittedNotNull] = None
     supports_keyword_breakdown: Annotated[StrictBool | None, OmittedNotNull] = None
@@ -72,7 +72,7 @@ class CanonicalReportingCapabilities(AdCPBaseModel):
     measurement_windows: Annotated[list[MeasurementWindow] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
 
 
-VendorMetric = VendorMetricsItem
+VendorMetric = Item
 
 
 __all__ = ["CanonicalReportingCapabilities"]

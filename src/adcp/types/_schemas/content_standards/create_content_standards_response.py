@@ -34,7 +34,7 @@ class CreateContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, P
     )
 
 
-class CreateContentStandardsResponseStandardsId(CreateContentStandardsResponse):
+class StandardsId(CreateContentStandardsResponse):
     """
     Success response - returns the created standards identifier
     """
@@ -61,11 +61,11 @@ class CreateContentStandardsResponseErrors(CreateContentStandardsResponse):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-CreateContentStandardsResponse._branch_models = (CreateContentStandardsResponseStandardsId, CreateContentStandardsResponseErrors,)
+CreateContentStandardsResponse._branch_models = (StandardsId, CreateContentStandardsResponseErrors,)
 CreateContentStandardsResponse.model_rebuild(force=True)
 
 
-CreateContentStandardsResponse1 = CreateContentStandardsResponseStandardsId
+CreateContentStandardsResponse1 = StandardsId
 
 
 CreateContentStandardsResponse2 = CreateContentStandardsResponseErrors

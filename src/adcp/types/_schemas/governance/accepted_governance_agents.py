@@ -12,7 +12,7 @@ from adcp.types.constraints import AcceptedGovernanceAgentsAnyOfItemAgentUrl, An
 from ..core.verification_token_claims import VerificationMode
 
 
-class AnyOfItem(BranchDispatchMixin, AdCPBaseModel):
+class Item(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/accepted-governance-agents.json', pointer='#/properties/any_of/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -22,7 +22,7 @@ class AnyOfItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AnyOfItemAgentUrl(AnyOfItem):
+class AgentUrl(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -31,7 +31,7 @@ class AnyOfItemAgentUrl(AnyOfItem):
     agent_url: Annotated[AcceptedGovernanceAgentsAnyOfItemAgentUrl, Field(description='Exact canonical agent endpoint without userinfo, query, or fragment. Redirect targets, DNS aliases, and URLs asserted by the candidate do not satisfy this matcher.')]
 
 
-class AnyOfItemVerification(AnyOfItem):
+class Verification(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -47,8 +47,8 @@ class AnyOfItemVerification(AnyOfItem):
     max_age_seconds: Annotated[NonNegativeInt, Field(description='Maximum age of the registry evidence at binding time. Zero requires a fresh result. Evidence is pinned to the accepted binding; later registry drift does not silently revoke an existing binding.')]
 
 
-AnyOfItem._branch_models = (AnyOfItemAgentUrl, AnyOfItemVerification,)
-AnyOfItem.model_rebuild(force=True)
+Item._branch_models = (AgentUrl, Verification,)
+Item.model_rebuild(force=True)
 
 
 class AcceptedGovernanceAgents(AdCPBaseModel):
@@ -59,13 +59,13 @@ class AcceptedGovernanceAgents(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/accepted-governance-agents.json', pointer='#')
-    any_of: Annotated[list[AnyOfItem], Field(min_length=1)]
+    any_of: Annotated[list[Item], Field(min_length=1)]
 
 
-AnyOf1 = AnyOfItemAgentUrl
+AnyOf1 = AgentUrl
 
 
-AnyOf2 = AnyOfItemVerification
+AnyOf2 = Verification
 
 
 __all__ = ["AcceptedGovernanceAgents"]

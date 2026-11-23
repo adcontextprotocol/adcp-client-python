@@ -38,7 +38,7 @@ class LatencyPercentiles(AdCPBaseModel):
     p95: NonNegativeInt
 
 
-class AdjustmentMagnitudeItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -94,8 +94,11 @@ class ReportingReliabilityStatistics(AdCPBaseModel):
     official_revisions_adjusted: Annotated[NonNegativeInt, Field(description='Distinct official revisions receiving at least one adjustment. Divide by official_revisions_published for the adjustment rate.')]
     publication_latency_seconds: Annotated[LatencyPercentiles, Field(description='Observed seconds from period.end to publication of the required revision.')]
     adjustment_latency_seconds: Annotated[LatencyPercentiles | None, Field(description='Observed seconds from official finalized_at to the first adjustment, required when official_revisions_adjusted is nonzero.'), OmittedNotNull] = None
-    adjustment_magnitude: Annotated[list[AdjustmentMagnitudeItem] | None, Field(description='Optional absolute adjustment-magnitude percentiles for comparable control totals such as spend.', json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
+    adjustment_magnitude: Annotated[list[Item] | None, Field(description='Optional absolute adjustment-magnitude percentiles for comparable control totals such as spend.', json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
     evidence: Evidence
+
+
+AdjustmentMagnitudeItem = Item
 
 
 __all__ = ["LatencyPercentiles", "ReportingReliabilityMeasurementPeriod", "ReportingReliabilityStatistics"]

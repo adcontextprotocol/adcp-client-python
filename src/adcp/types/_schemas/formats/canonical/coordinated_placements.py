@@ -66,7 +66,7 @@ class ComponentsItem(BranchDispatchMixin, AdCPBaseModel):
     params: Annotated[dict[str, Any] | None, OmittedNotNull] = None
 
 
-class ComponentsItemFormatOptionRef(ComponentsItem):
+class FormatOptionRef(ComponentsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -77,7 +77,7 @@ class ComponentsItemFormatOptionRef(ComponentsItem):
     format_option_ref: Annotated[FormatOptionReference, Field(description='Reference to a sibling `format_options[]` entry on the same product. It MUST NOT resolve to `custom` or `coordinated_placements`.')]
 
 
-class ComponentsItemFormatKindParams(ComponentsItem):
+class FormatKindParams(ComponentsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -95,7 +95,7 @@ class ComponentsItemFormatKindParams(ComponentsItem):
     params: dict[str, Any]
 
 
-class ComponentsItemFormatKindParamsImage(ComponentsItemFormatKindParams):
+class Image(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -104,7 +104,7 @@ class ComponentsItemFormatKindParamsImage(ComponentsItemFormatKindParams):
     params: CanonicalFormatImage
 
 
-class ComponentsItemFormatKindParamsHtml5(ComponentsItemFormatKindParams):
+class Html5(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -113,7 +113,7 @@ class ComponentsItemFormatKindParamsHtml5(ComponentsItemFormatKindParams):
     params: CanonicalFormatHTML5Banner
 
 
-class ComponentsItemFormatKindParamsDisplayTag(ComponentsItemFormatKindParams):
+class DisplayTag(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -122,7 +122,7 @@ class ComponentsItemFormatKindParamsDisplayTag(ComponentsItemFormatKindParams):
     params: CanonicalFormatDisplayTag
 
 
-class ComponentsItemFormatKindParamsImageCarousel(ComponentsItemFormatKindParams):
+class ImageCarousel(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -131,7 +131,7 @@ class ComponentsItemFormatKindParamsImageCarousel(ComponentsItemFormatKindParams
     params: CanonicalFormatImageCarousel
 
 
-class ComponentsItemFormatKindParamsVideoHosted(ComponentsItemFormatKindParams):
+class VideoHosted(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -140,7 +140,7 @@ class ComponentsItemFormatKindParamsVideoHosted(ComponentsItemFormatKindParams):
     params: CanonicalFormatHostedVideo
 
 
-class ComponentsItemFormatKindParamsVideoVast(ComponentsItemFormatKindParams):
+class VideoVast(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -149,7 +149,7 @@ class ComponentsItemFormatKindParamsVideoVast(ComponentsItemFormatKindParams):
     params: CanonicalFormatVASTVideo
 
 
-class ComponentsItemFormatKindParamsAudioHosted(ComponentsItemFormatKindParams):
+class AudioHosted(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -158,7 +158,7 @@ class ComponentsItemFormatKindParamsAudioHosted(ComponentsItemFormatKindParams):
     params: CanonicalFormatHostedAudio
 
 
-class ComponentsItemFormatKindParamsAudioDaast(ComponentsItemFormatKindParams):
+class AudioDaast(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -167,7 +167,7 @@ class ComponentsItemFormatKindParamsAudioDaast(ComponentsItemFormatKindParams):
     params: CanonicalFormatDAASTAudio
 
 
-class ComponentsItemFormatKindParamsSponsoredPlacement(ComponentsItemFormatKindParams):
+class SponsoredPlacement(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -176,7 +176,7 @@ class ComponentsItemFormatKindParamsSponsoredPlacement(ComponentsItemFormatKindP
     params: CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven
 
 
-class ComponentsItemFormatKindParamsNativeInFeed(ComponentsItemFormatKindParams):
+class NativeInFeed(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -185,7 +185,7 @@ class ComponentsItemFormatKindParamsNativeInFeed(ComponentsItemFormatKindParams)
     params: CanonicalFormatNativeInFeed
 
 
-class ComponentsItemFormatKindParamsResponsiveCreative(ComponentsItemFormatKindParams):
+class ResponsiveCreative(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -194,7 +194,7 @@ class ComponentsItemFormatKindParamsResponsiveCreative(ComponentsItemFormatKindP
     params: CanonicalFormatResponsiveCreative
 
 
-class ComponentsItemFormatKindParamsAgentPlacement(ComponentsItemFormatKindParams):
+class AgentPlacement(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -203,7 +203,7 @@ class ComponentsItemFormatKindParamsAgentPlacement(ComponentsItemFormatKindParam
     params: CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement
 
 
-class ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay(ComponentsItemFormatKindParams):
+class SellerRenderedStatefulDisplay(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -212,11 +212,11 @@ class ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay(ComponentsItem
     params: CanonicalFormatSellerRenderedStatefulDisplay
 
 
-ComponentsItemFormatKindParams._branch_models = (ComponentsItemFormatKindParamsImage, ComponentsItemFormatKindParamsHtml5, ComponentsItemFormatKindParamsDisplayTag, ComponentsItemFormatKindParamsImageCarousel, ComponentsItemFormatKindParamsVideoHosted, ComponentsItemFormatKindParamsVideoVast, ComponentsItemFormatKindParamsAudioHosted, ComponentsItemFormatKindParamsAudioDaast, ComponentsItemFormatKindParamsSponsoredPlacement, ComponentsItemFormatKindParamsNativeInFeed, ComponentsItemFormatKindParamsResponsiveCreative, ComponentsItemFormatKindParamsAgentPlacement, ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay,)
-ComponentsItemFormatKindParams.model_rebuild(force=True)
+FormatKindParams._branch_models = (Image, Html5, DisplayTag, ImageCarousel, VideoHosted, VideoVast, AudioHosted, AudioDaast, SponsoredPlacement, NativeInFeed, ResponsiveCreative, AgentPlacement, SellerRenderedStatefulDisplay,)
+FormatKindParams.model_rebuild(force=True)
 
 
-ComponentsItem._branch_models = (ComponentsItemFormatOptionRef, ComponentsItemFormatKindParams,)
+ComponentsItem._branch_models = (FormatOptionRef, FormatKindParams,)
 ComponentsItem.model_rebuild(force=True)
 
 
@@ -297,46 +297,46 @@ class CanonicalFormatCoordinatedPlacements(CanonicalFormatBase):
     shared_slots: Annotated[list[SharedSlotsItem] | None, Field(description='Manifest slots supplied once and consumed by one or more coordinated components.'), OmittedNotNull] = None
 
 
-Components = ComponentsItemFormatOptionRef
+Components = FormatOptionRef
 
 
-Components1 = ComponentsItemFormatKindParamsImage
+Components1 = Image
 
 
-Components10 = ComponentsItemFormatKindParamsNativeInFeed
+Components10 = NativeInFeed
 
 
-Components11 = ComponentsItemFormatKindParamsResponsiveCreative
+Components11 = ResponsiveCreative
 
 
-Components12 = ComponentsItemFormatKindParamsAgentPlacement
+Components12 = AgentPlacement
 
 
-Components13 = ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay
+Components13 = SellerRenderedStatefulDisplay
 
 
-Components2 = ComponentsItemFormatKindParamsHtml5
+Components2 = Html5
 
 
-Components3 = ComponentsItemFormatKindParamsDisplayTag
+Components3 = DisplayTag
 
 
-Components4 = ComponentsItemFormatKindParamsImageCarousel
+Components4 = ImageCarousel
 
 
-Components5 = ComponentsItemFormatKindParamsVideoHosted
+Components5 = VideoHosted
 
 
-Components6 = ComponentsItemFormatKindParamsVideoVast
+Components6 = VideoVast
 
 
-Components7 = ComponentsItemFormatKindParamsAudioHosted
+Components7 = AudioHosted
 
 
-Components8 = ComponentsItemFormatKindParamsAudioDaast
+Components8 = AudioDaast
 
 
-Components9 = ComponentsItemFormatKindParamsSponsoredPlacement
+Components9 = SponsoredPlacement
 
 
 SharedSlot = SharedSlotsItem

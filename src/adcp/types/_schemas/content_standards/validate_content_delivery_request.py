@@ -16,7 +16,7 @@ from .artifact import Artifact
 from .get_media_buy_artifacts_response import ObjBrandIdSkuId
 
 
-class RecordsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/validate-content-delivery-request.json', pointer='#/properties/records/items')
     record_id: Annotated[str, Field(description='Unique identifier for this delivery record')]
     media_buy_id: Annotated[str | None, Field(description='Media buy this record belongs to (when batching across multiple buys)'), OmittedNotNull] = None
@@ -33,14 +33,14 @@ class ValidateContentDeliveryRequest(AdCPVersionEnvelope, AdcpRequest):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/validate-content-delivery-request.json', pointer='#')
     standards_id: Annotated[str, Field(description='Standards configuration to validate against')]
-    records: Annotated[list[RecordsItem], Field(description='Delivery records to validate (max 10,000)', max_length=10000, min_length=1)]
+    records: Annotated[list[Item], Field(description='Delivery records to validate (max 10,000)', max_length=10000, min_length=1)]
     feature_ids: Annotated[list[str] | None, Field(description='Specific features to evaluate (defaults to all)', min_length=1), OmittedNotNull] = None
     include_passed: Annotated[StrictBool | None, Field(description='Include passed records in results'), OmittedNotNull] = True
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-Record = RecordsItem
+Record = Item
 
 
 __all__ = ["ValidateContentDeliveryRequest"]

@@ -24,7 +24,7 @@ class Location(AdCPBaseModel):
     context: MacroValueContext
 
 
-class MacroDeclarationsItem(MacroDeclaration):
+class Item(MacroDeclaration):
     """
     The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.
     """
@@ -46,7 +46,7 @@ class URLAsset(AdCPBaseModel):
     asset_type: Annotated[Literal['url'], Field(description='Discriminator identifying this as a URL asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
     url: Annotated[MacroBearingURL, Field(description='URL reference carrying plain, AdCP, IAB, or declared vendor macro syntax. Buyers preserve token delimiters; the authoritative declaration determines the processing operation and encoding.')]
     url_type: Annotated[URLAssetType | None, Field(description='Mechanism a receiver uses to invoke this URL: `clickthrough` for a user destination, `ad_request` for a third-party display creative request, `tracker_pixel` for an event HTTP request, or `tracker_script` for a script include. SHOULD be present on every URL asset.'), OmittedNotNull] = None
-    macro_declarations: Annotated[list[MacroDeclarationsItem] | None, Field(description='One declaration per token occurrence in `url`; declaration_id values MUST be unique and every location MUST identify an existing occurrence. Absence retains legacy opaque transport behavior.', min_length=1), OmittedNotNull] = None
+    macro_declarations: Annotated[list[Item] | None, Field(description='One declaration per token occurrence in `url`; declaration_id values MUST be unique and every location MUST identify an existing occurrence. Absence retains legacy opaque transport behavior.', min_length=1), OmittedNotNull] = None
     description: Annotated[str | None, Field(description='Description of what this URL points to'), OmittedNotNull] = None
     state_id: Annotated[str | None, Field(description='Binding used only when this URL populates a `seller_rendered_stateful_display` `state_click_urls` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it); at most one entry per state. Omit for ordinary URL slots.'), OmittedNotNull] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance'), OmittedNotNull] = None

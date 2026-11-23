@@ -24,7 +24,7 @@ class FrequencyCapIntervalConstraints(BranchDispatchMixin, AdCPBaseModel):
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ('unit',)
     _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
-    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('FrequencyCapIntervalConstraintsAllowedIntervals', Presence(require=(('allowed_intervals',),), forbid=(('minimum_interval',), ('maximum_interval',)))), ('FrequencyCapIntervalConstraintsMaximumIntervalMinimumInterval', Presence(require=(('minimum_interval', 'maximum_interval'),), forbid=(('allowed_intervals',),))),)
+    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('AllowedIntervals', Presence(require=(('allowed_intervals',),), forbid=(('minimum_interval',), ('maximum_interval',)))), ('MaximumIntervalMinimumInterval', Presence(require=(('minimum_interval', 'maximum_interval'),), forbid=(('allowed_intervals',),))),)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
@@ -41,7 +41,7 @@ class FrequencyCapIntervalConstraints(BranchDispatchMixin, AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-class FrequencyCapIntervalConstraintsAllowedIntervals(FrequencyCapIntervalConstraints):
+class AllowedIntervals(FrequencyCapIntervalConstraints):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -52,7 +52,7 @@ class FrequencyCapIntervalConstraintsAllowedIntervals(FrequencyCapIntervalConstr
     allowed_intervals: Annotated[list[IntMin1], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-class FrequencyCapIntervalConstraintsMaximumIntervalMinimumInterval(FrequencyCapIntervalConstraints):
+class MaximumIntervalMinimumInterval(FrequencyCapIntervalConstraints):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -64,7 +64,7 @@ class FrequencyCapIntervalConstraintsMaximumIntervalMinimumInterval(FrequencyCap
     minimum_interval: IntMin1
 
 
-FrequencyCapIntervalConstraints._branch_models = (FrequencyCapIntervalConstraintsAllowedIntervals, FrequencyCapIntervalConstraintsMaximumIntervalMinimumInterval,)
+FrequencyCapIntervalConstraints._branch_models = (AllowedIntervals, MaximumIntervalMinimumInterval,)
 FrequencyCapIntervalConstraints.model_rebuild(force=True)
 
 

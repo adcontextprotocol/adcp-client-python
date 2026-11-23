@@ -20,7 +20,7 @@ from adcp.types.constraints import (
 
 from ..core.country_code import CountryCode
 from ..core.ext import ExtensionObject
-from .acceptance_policy_rule import AcceptancePolicyRule, AppliesToItem
+from .acceptance_policy_rule import AcceptancePolicyRule, Item
 
 
 class PolicyRefsItem(AdCPBaseModel):
@@ -59,7 +59,7 @@ class Scope(AdCPBaseModel):
         UniqueItems('jurisdiction_groups'),
     )
     subject_categories: Annotated[list[AccountAuthorizationAllowedTasksItem], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
-    applies_to: Annotated[list[AppliesToItem], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    applies_to: Annotated[list[Item], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     jurisdictions: Annotated[list[CountryCode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     jurisdiction_groups: Annotated[list[AcceptancePolicyProfileRegionAliases] | None, Field(description="Named groups declared in this profile's region_aliases.", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     all_jurisdictions: Annotated[Literal[True] | None, Field(description='Explicitly states that the scope is not limited by delivery jurisdiction.'), OmittedNotNull, UnpublishedDefault] = None

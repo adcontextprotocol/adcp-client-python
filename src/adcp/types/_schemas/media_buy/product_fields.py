@@ -10,7 +10,7 @@ from adcp.types._base import AdCPRootModel, MemberAlias, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 
 
-class ProductResponseFieldsItem(StrEnum):
+class Item(StrEnum):
     PRODUCT_ID = 'product_id'
     product_id = MemberAlias('PRODUCT_ID')
     NAME = 'name'
@@ -90,14 +90,14 @@ class ProductResponseFieldsItem(StrEnum):
 
 class ProductResponseFields(AdCPRootModel):
     """Canonical product fields a buyer requests from list_products. Required product_id and name fields are always returned. list_applications also overrides projection whenever a property or collection list is in the effective targeting because it is the decision receipt for seller-specific list matching. targeting_resolution and expires_at override projection whenever the seller returns modifications, as does collection_targeting_allowed whenever returned overlay_support declares collection_list. Legacy named-format fields remain available only through get_products."""
-    root: Annotated[list[ProductResponseFieldsItem], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    root: Annotated[list[Item], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-fields.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('root'),
     )
 
 
-ProductResponseField = ProductResponseFieldsItem
+ProductResponseField = Item
 
 
-__all__ = ["ProductResponseFields", "ProductResponseFieldsItem"]
+__all__ = ["Item", "ProductResponseFields"]

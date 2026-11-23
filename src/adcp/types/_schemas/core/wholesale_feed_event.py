@@ -106,7 +106,7 @@ class AppliesTo(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AppliesToPublic(AppliesTo):
+class Public(AppliesTo):
     """
     Public layer — invalidate the public-layer cache for the entity; all account overlays referencing that public version are also stale.
     """
@@ -129,11 +129,11 @@ class AppliesToAccount(AppliesTo):
     account_ids: Annotated[list[str] | None, Field(description="Optional. When present, names the accounts whose overlays are affected. When omitted, subscribers infer that their own principal's overlay is affected (they received the event because the per-subscriber scope filter routed it to them).", min_length=1), OmittedNotNull] = None
 
 
-AppliesTo._branch_models = (AppliesToPublic, AppliesToAccount,)
+AppliesTo._branch_models = (Public, AppliesToAccount,)
 AppliesTo.model_rebuild(force=True)
 
 
-class WholesaleFeedEventProductCreatedProductPayload(AdCPBaseModel):
+class ProductCreatedProductPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -151,17 +151,17 @@ class WholesaleFeedEventProductCreatedProductPayload(AdCPBaseModel):
     applies_to: Annotated[AppliesTo, Field(description="REQUIRED. Sellers MUST declare the cache layer explicitly on every *.created event. When introducing an entity that exists only in an account overlay (e.g., a custom product for a single account), the seller MUST emit { scope: 'account', account_ids: [...] } to prevent the entity from leaking into every consumer's public-layer cache. For public-layer additions, declare { scope: 'public' } explicitly rather than relying on a default — schema-required declaration prevents the quiet-failure path where a forgotten applies_to leaks an account-only entity to all consumers.")]
 
 
-class WholesaleFeedEventProductCreatedProduct(WholesaleFeedEvent):
+class ProductCreatedProduct(WholesaleFeedEvent):
     """
     product.created — a new product was added to the agent's wholesale product feed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/0')
     event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_CREATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventProductCreatedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[ProductCreatedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class WholesaleFeedEventProductUpdatedProductPayload(AdCPBaseModel):
+class ProductUpdatedProductPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -180,17 +180,17 @@ class WholesaleFeedEventProductUpdatedProductPayload(AdCPBaseModel):
     applies_to: AppliesTo
 
 
-class WholesaleFeedEventProductUpdatedProduct(WholesaleFeedEvent):
+class ProductUpdatedProduct(WholesaleFeedEvent):
     """
     product.updated — product metadata changed (name, description, formats, properties, targeting capabilities, measurement terms). Use changed_fields for fine-grained re-render, but be prepared to handle a full replacement.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/1')
     event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_UPDATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventProductUpdatedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[ProductUpdatedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class WholesaleFeedEventProductPricedProductPayload(AdCPBaseModel):
+class ProductPricedProductPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -214,7 +214,7 @@ class WholesaleFeedEventProductPricedProductPayload(AdCPBaseModel):
     applies_to: AppliesTo
 
 
-class WholesaleFeedEventProductPricedProduct(WholesaleFeedEvent):
+class ProductPricedProduct(WholesaleFeedEvent):
     """
     product.priced — the pricing-option set changed (new option or retirement/replacement of an option). A binding price, floor, currency, model, or priced applicability change MUST use a new pricing_option_id; the event never reinterprets an issued option ID at new terms. Existing media buys are unaffected; composition replaces its cached option set.
     """
@@ -224,7 +224,7 @@ class WholesaleFeedEventProductPricedProduct(WholesaleFeedEvent):
     )
     event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_PRICED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventProductPricedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[ProductPricedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class RemovalReason(StrEnum):
@@ -243,7 +243,7 @@ class RemovalReason(StrEnum):
     policy_takedown = MemberAlias('POLICY_TAKEDOWN')
 
 
-class WholesaleFeedEventProductRemovedProductPayload(AdCPBaseModel):
+class ProductRemovedProductPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -256,14 +256,14 @@ class WholesaleFeedEventProductRemovedProductPayload(AdCPBaseModel):
     applies_to: AppliesTo
 
 
-class WholesaleFeedEventProductRemovedProduct(WholesaleFeedEvent):
+class ProductRemovedProduct(WholesaleFeedEvent):
     """
     product.removed — product no longer available. In-flight buys honor existing cancellation policy regardless of removal_reason; storefront UX differs by reason.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/3')
     event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_REMOVED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventProductRemovedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[ProductRemovedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class Signal(SignalListing):
@@ -291,7 +291,7 @@ class Signal(SignalListing):
     pricing_options: Annotated[list[VendorPricingOption] | None, Field(min_length=1), OmittedNotNull] = None
 
 
-class WholesaleFeedEventSignalCreatedSignalPayload(AdCPBaseModel):
+class SignalCreatedSignalPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -305,17 +305,17 @@ class WholesaleFeedEventSignalCreatedSignalPayload(AdCPBaseModel):
     signal: Annotated[Signal, Field(description='Full post-change signal object.')]
 
 
-class WholesaleFeedEventSignalCreatedSignal(WholesaleFeedEvent):
+class SignalCreatedSignal(WholesaleFeedEvent):
     """
     signal.created — a new signal was added to the agent's wholesale signals feed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/4')
     event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_CREATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventSignalCreatedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[SignalCreatedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class WholesaleFeedEventSignalUpdatedSignalPayload(AdCPBaseModel):
+class SignalUpdatedSignalPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -330,17 +330,17 @@ class WholesaleFeedEventSignalUpdatedSignalPayload(AdCPBaseModel):
     signal: Annotated[Signal, Field(description='Full post-change signal object. Consumers replace the prior signal mirror entry with this object.')]
 
 
-class WholesaleFeedEventSignalUpdatedSignal(WholesaleFeedEvent):
+class SignalUpdatedSignal(WholesaleFeedEvent):
     """
     signal.updated — signal metadata changed (description, coverage, deployments).
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/5')
     event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_UPDATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventSignalUpdatedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[SignalUpdatedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class WholesaleFeedEventSignalPricedSignalPayload(AdCPBaseModel):
+class SignalPricedSignalPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -360,7 +360,7 @@ class WholesaleFeedEventSignalPricedSignalPayload(AdCPBaseModel):
     applies_to: AppliesTo
 
 
-class WholesaleFeedEventSignalPricedSignal(WholesaleFeedEvent):
+class SignalPricedSignal(WholesaleFeedEvent):
     """
     signal.priced — signal pricing options changed.
     """
@@ -370,10 +370,10 @@ class WholesaleFeedEventSignalPricedSignal(WholesaleFeedEvent):
     )
     event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_PRICED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventSignalPricedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[SignalPricedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class WholesaleFeedEventSignalRemovedSignalPayload(AdCPBaseModel):
+class SignalRemovedSignalPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -387,14 +387,14 @@ class WholesaleFeedEventSignalRemovedSignalPayload(AdCPBaseModel):
     applies_to: AppliesTo
 
 
-class WholesaleFeedEventSignalRemovedSignal(WholesaleFeedEvent):
+class SignalRemovedSignal(WholesaleFeedEvent):
     """
     signal.removed — signal no longer available.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/7')
     event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_REMOVED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventSignalRemovedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[SignalRemovedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class Recommendation(StrEnum):
@@ -415,7 +415,7 @@ class AffectedEntityType(StrEnum):
     signal = MemberAlias('SIGNAL')
 
 
-class WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload(AdCPBaseModel):
+class WholesaleFeedBulkChangeFeedPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -430,21 +430,21 @@ class WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload(AdCPBaseModel):
     affected_entity_type: Annotated[AffectedEntityType, Field(description='Which wholesale feed this bulk operation touched. A bulk operation that changes both products and signals MUST emit one webhook per feed so each envelope carries the correct post-change wholesale_feed_version.')]
 
 
-class WholesaleFeedEventWholesaleFeedBulkChangeFeed(WholesaleFeedEvent):
+class WholesaleFeedBulkChangeFeed(WholesaleFeedEvent):
     """
     wholesale_feed.bulk_change — fast-forward event emitted when a single operation affects many entities in one feed. Consumers SHOULD repair products through list_products and signals through get_signals.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/8')
     event_type: Annotated[Literal[WholesaleFeedEventType.WHOLESALE_FEED_BULK_CHANGE], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.FEED], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
-    payload: Annotated[WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[WholesaleFeedBulkChangeFeedPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-WholesaleFeedEvent._branch_models = (WholesaleFeedEventProductCreatedProduct, WholesaleFeedEventProductUpdatedProduct, WholesaleFeedEventProductPricedProduct, WholesaleFeedEventProductRemovedProduct, WholesaleFeedEventSignalCreatedSignal, WholesaleFeedEventSignalUpdatedSignal, WholesaleFeedEventSignalPricedSignal, WholesaleFeedEventSignalRemovedSignal, WholesaleFeedEventWholesaleFeedBulkChangeFeed,)
+WholesaleFeedEvent._branch_models = (ProductCreatedProduct, ProductUpdatedProduct, ProductPricedProduct, ProductRemovedProduct, SignalCreatedSignal, SignalUpdatedSignal, SignalPricedSignal, SignalRemovedSignal, WholesaleFeedBulkChangeFeed,)
 WholesaleFeedEvent.model_rebuild(force=True)
 
 
-AppliesTo1 = AppliesToPublic
+AppliesTo1 = Public
 
 
 AppliesTo2 = AppliesToAccount
@@ -453,28 +453,28 @@ AppliesTo2 = AppliesToAccount
 EventType = WholesaleFeedEventType
 
 
-Payload = WholesaleFeedEventProductPricedProductPayload
+Payload = ProductPricedProductPayload
 
 
-Payload17 = WholesaleFeedEventProductCreatedProductPayload
+Payload17 = ProductCreatedProductPayload
 
 
-Payload18 = WholesaleFeedEventProductUpdatedProductPayload
+Payload18 = ProductUpdatedProductPayload
 
 
-Payload20 = WholesaleFeedEventProductRemovedProductPayload
+Payload20 = ProductRemovedProductPayload
 
 
-Payload21 = WholesaleFeedEventSignalCreatedSignalPayload
+Payload21 = SignalCreatedSignalPayload
 
 
-Payload22 = WholesaleFeedEventSignalUpdatedSignalPayload
+Payload22 = SignalUpdatedSignalPayload
 
 
-Payload23 = WholesaleFeedEventSignalPricedSignalPayload
+Payload23 = SignalPricedSignalPayload
 
 
-Payload24 = WholesaleFeedEventSignalRemovedSignalPayload
+Payload24 = SignalRemovedSignalPayload
 
 
 __all__ = ["AppliesTo", "RemovalReason", "Signal", "WholesaleFeedEvent"]

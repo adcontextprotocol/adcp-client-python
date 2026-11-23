@@ -26,7 +26,7 @@ class AudienceSelector(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AudienceSelectorSignalBinary(AudienceSelector):
+class SignalBinary(AudienceSelector):
     """
     Signal-based selector for binary signals — user either matches or doesn't. The governance agent can resolve published signal definitions for structural validation.
     """
@@ -44,7 +44,7 @@ class AudienceSelectorSignalBinary(AudienceSelector):
     value: Annotated[StrictBool, Field(description='Whether to include (true) or exclude (false) users matching this signal')]
 
 
-class AudienceSelectorSignalCategorical(AudienceSelector):
+class SignalCategorical(AudienceSelector):
     """
     Signal-based selector for categorical signals — target users with specific values.
     """
@@ -62,7 +62,7 @@ class AudienceSelectorSignalCategorical(AudienceSelector):
     values: Annotated[list[str], Field(description='Values to target. Users with any of these values will be included.', min_length=1)]
 
 
-class AudienceSelectorSignalNumeric(AudienceSelector):
+class SignalNumeric(AudienceSelector):
     """
     Signal-based selector for numeric signals — target users within a value range.
     """
@@ -81,7 +81,7 @@ class AudienceSelectorSignalNumeric(AudienceSelector):
     max_value: Annotated[StrictFloat | None, Field(description='Maximum value (inclusive). Omit for no maximum. Must be >= min_value when both are provided.'), OmittedNotNull] = None
 
 
-class AudienceSelectorDescription(AudienceSelector):
+class Description(AudienceSelector):
     """
     Description-based selector — natural language audience description. Used when the caller doesn't have a specific signal reference (e.g., buyer setting plan-level goals, or seller using proprietary segments without public catalog entries).
     """
@@ -94,20 +94,20 @@ class AudienceSelectorDescription(AudienceSelector):
     category: Annotated[str | None, Field(description="Optional grouping hint for the governance agent (e.g., 'demographic', 'behavioral', 'contextual', 'financial')"), OmittedNotNull] = None
 
 
-AudienceSelector._branch_models = (AudienceSelectorSignalBinary, AudienceSelectorSignalCategorical, AudienceSelectorSignalNumeric, AudienceSelectorDescription,)
+AudienceSelector._branch_models = (SignalBinary, SignalCategorical, SignalNumeric, Description,)
 AudienceSelector.model_rebuild(force=True)
 
 
-AudienceSelector1 = AudienceSelectorSignalBinary
+AudienceSelector1 = SignalBinary
 
 
-AudienceSelector2 = AudienceSelectorSignalCategorical
+AudienceSelector2 = SignalCategorical
 
 
-AudienceSelector3 = AudienceSelectorSignalNumeric
+AudienceSelector3 = SignalNumeric
 
 
-AudienceSelector4 = AudienceSelectorDescription
+AudienceSelector4 = Description
 
 
 __all__ = ["AudienceSelector"]

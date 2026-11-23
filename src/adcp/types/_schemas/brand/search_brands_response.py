@@ -67,7 +67,7 @@ class RelationshipTrust(StrEnum):
     unverifiable = MemberAlias('UNVERIFIABLE')
 
 
-class LogosItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -116,7 +116,7 @@ class SearchBrandResult(AdCPBaseModel):
     description: Annotated[str | None, Field(description='Brand description'), OmittedNotNull] = None
     industries: Annotated[list[AdvertiserIndustry] | None, Field(description='Brand industries, following the advertiser-industry taxonomy', min_length=1), OmittedNotNull] = None
     keller_type: Annotated[KellerType | None, Field(description='Brand architecture type: master (primary brand of house), sub_brand (carries parent name), endorsed (independent identity backed by parent), independent (operates separately)'), OmittedNotNull] = None
-    logos: Annotated[list[LogosItem] | None, Field(description='Standard-resolution logos for display during discovery. High-res variants are gated behind get_brand_identity with account authorization.'), OmittedNotNull] = None
+    logos: Annotated[list[Item] | None, Field(description='Standard-resolution logos for display during discovery. High-res variants are gated behind get_brand_identity with account authorization.'), OmittedNotNull] = None
     rights: Annotated[Rights | None, Field(description='Rights availability summary. Signals whether this brand has licensable rights and in which markets. For detailed pricing and rights records, use get_rights.'), OmittedNotNull] = None
 
 
@@ -152,7 +152,7 @@ SearchBrandsResponse._branch_models = (SearchBrandsSuccess, SearchBrandsError,)
 SearchBrandsResponse.model_rebuild(force=True)
 
 
-Logo = LogosItem
+Logo = Item
 
 
 __all__ = ["SearchBrandResult", "SearchBrandsResponse"]

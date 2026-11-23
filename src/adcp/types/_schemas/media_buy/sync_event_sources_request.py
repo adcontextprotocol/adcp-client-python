@@ -20,7 +20,7 @@ from ..enums.action_source import ActionSource
 from ..enums.event_type import EventType
 
 
-class EventSourcesItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -47,13 +47,13 @@ class SyncEventSourcesRequest(AdCPVersionEnvelope, AdcpRequest):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-event-sources-request.json', pointer='#')
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. `event_source_id` gives resource-level dedup per source, but the sync envelope emits audit events and can trigger downstream pixel provisioning — this key prevents those side effects from firing twice on retry. Also serves as a request ID on discovery-only calls (when `event_sources` is omitted). MUST be unique per (seller, request) pair. Use a fresh UUID v4 for each request.')]
     account: Annotated[AccountReference, Field(description='Account to configure event sources for.')]
-    event_sources: Annotated[list[EventSourcesItem] | None, Field(description='Event sources to sync (create or update). When omitted, the call is discovery-only and returns all existing event sources on the account without modification.', min_length=1), OmittedNotNull] = None
+    event_sources: Annotated[list[Item] | None, Field(description='Event sources to sync (create or update). When omitted, the call is discovery-only and returns all existing event sources on the account without modification.', min_length=1), OmittedNotNull] = None
     delete_missing: Annotated[StrictBool | None, Field(description='When true, event sources not included in this sync will be removed'), OmittedNotNull] = False
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
 
 
-EventSource = EventSourcesItem
+EventSource = Item
 
 
 __all__ = ["SyncEventSourcesRequest"]

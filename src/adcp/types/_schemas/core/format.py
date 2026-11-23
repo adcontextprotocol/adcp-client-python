@@ -83,7 +83,7 @@ class RendersItem(BranchDispatchMixin, AdCPBaseModel):
     dimensions: Annotated[Dimensions | None, Field(description='Dimensions for this rendered piece. Defaults to pixels when unit is absent.'), OmittedNotNull] = None
 
 
-class RendersItemDimensions(RendersItem):
+class Branch0(RendersItem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/renders/items/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('parameters_from_format_id',),)),
@@ -91,7 +91,7 @@ class RendersItemDimensions(RendersItem):
     dimensions: Annotated[Dimensions, Field(description='Dimensions for this rendered piece. Defaults to pixels when unit is absent.')]
 
 
-class RendersItemParametersFromFormatId(RendersItem):
+class ParametersFromFormatId(RendersItem):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/renders/items/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('dimensions',),)),
@@ -99,7 +99,7 @@ class RendersItemParametersFromFormatId(RendersItem):
     parameters_from_format_id: Annotated[Literal[True], Field(description='When true, parameters for this render (dimensions and/or duration) are specified in the format_id. Used for template formats that accept parameters. Mutually exclusive with specifying dimensions object explicitly.'), PinnedDefault]
 
 
-RendersItem._branch_models = (RendersItemDimensions, RendersItemParametersFromFormatId,)
+RendersItem._branch_models = (Branch0, ParametersFromFormatId,)
 RendersItem.model_rebuild(force=True)
 
 
@@ -113,7 +113,7 @@ class LegacyFormatAssetsItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AssetsItemIndividual(LegacyFormatAssetsItem):
+class Individual(LegacyFormatAssetsItem):
     """
     Individual asset slot
     """
@@ -138,7 +138,7 @@ class BaseIndividualAsset(AdCPBaseModel):
     asset_type: Any
 
 
-class IndividualImageAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualImageAsset(Individual, BaseIndividualAsset):
     """
     Image asset
     """
@@ -148,7 +148,7 @@ class IndividualImageAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[ImageAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualVideoAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualVideoAsset(Individual, BaseIndividualAsset):
     """
     Video asset
     """
@@ -158,7 +158,7 @@ class IndividualVideoAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[VideoAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualAudioAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualAudioAsset(Individual, BaseIndividualAsset):
     """
     Audio asset
     """
@@ -168,7 +168,7 @@ class IndividualAudioAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[AudioAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualTextAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualTextAsset(Individual, BaseIndividualAsset):
     """
     Text asset
     """
@@ -178,7 +178,7 @@ class IndividualTextAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[TextAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualMarkdownAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualMarkdownAsset(Individual, BaseIndividualAsset):
     """
     Markdown asset
     """
@@ -188,7 +188,7 @@ class IndividualMarkdownAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[MarkdownAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualHtmlAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualHtmlAsset(Individual, BaseIndividualAsset):
     """
     HTML asset
     """
@@ -198,7 +198,7 @@ class IndividualHtmlAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[HTMLAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualCssAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualCssAsset(Individual, BaseIndividualAsset):
     """
     CSS asset
     """
@@ -208,7 +208,7 @@ class IndividualCssAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[CSSAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualJavaScriptAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualJavaScriptAsset(Individual, BaseIndividualAsset):
     """
     JavaScript asset
     """
@@ -218,7 +218,7 @@ class IndividualJavaScriptAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[JavaScriptAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualZipAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualZipAsset(Individual, BaseIndividualAsset):
     """
     Zip-bundled asset (HTML5 banner bundles, etc.)
     """
@@ -227,7 +227,7 @@ class IndividualZipAsset(AssetsItemIndividual, BaseIndividualAsset):
     asset_type: Annotated[Literal['zip'], PinnedDefault]
 
 
-class IndividualVastAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualVastAsset(Individual, BaseIndividualAsset):
     """
     VAST asset
     """
@@ -237,7 +237,7 @@ class IndividualVastAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[VASTAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualDaastAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualDaastAsset(Individual, BaseIndividualAsset):
     """
     DAAST asset
     """
@@ -247,7 +247,7 @@ class IndividualDaastAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[DAASTAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualUrlAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualUrlAsset(Individual, BaseIndividualAsset):
     """
     URL asset
     """
@@ -257,7 +257,7 @@ class IndividualUrlAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[URLAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualWebhookAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualWebhookAsset(Individual, BaseIndividualAsset):
     """
     Webhook asset
     """
@@ -267,7 +267,7 @@ class IndividualWebhookAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[WebhookAssetRequirements | None, OmittedNotNull] = None
 
 
-class IndividualBriefAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualBriefAsset(Individual, BaseIndividualAsset):
     """
     Brief asset
     """
@@ -276,7 +276,7 @@ class IndividualBriefAsset(AssetsItemIndividual, BaseIndividualAsset):
     asset_type: Annotated[Literal['brief'], PinnedDefault]
 
 
-class IndividualCatalogAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualCatalogAsset(Individual, BaseIndividualAsset):
     """
     Catalog asset
     """
@@ -286,7 +286,7 @@ class IndividualCatalogAsset(AssetsItemIndividual, BaseIndividualAsset):
     requirements: Annotated[CatalogRequirements | None, OmittedNotNull] = None
 
 
-class IndividualDisplayTagAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualDisplayTagAsset(Individual, BaseIndividualAsset):
     """
     Third-party display tag asset
     """
@@ -295,7 +295,7 @@ class IndividualDisplayTagAsset(AssetsItemIndividual, BaseIndividualAsset):
     asset_type: Annotated[Literal['display_tag'], PinnedDefault]
 
 
-class IndividualPublishedPostAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualPublishedPostAsset(Individual, BaseIndividualAsset):
     """
     Published post asset
     """
@@ -304,7 +304,7 @@ class IndividualPublishedPostAsset(AssetsItemIndividual, BaseIndividualAsset):
     asset_type: Annotated[Literal['published_post'], PinnedDefault]
 
 
-class IndividualCardAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualCardAsset(Individual, BaseIndividualAsset):
     """
     Card asset
     """
@@ -313,7 +313,7 @@ class IndividualCardAsset(AssetsItemIndividual, BaseIndividualAsset):
     asset_type: Annotated[Literal['card'], PinnedDefault]
 
 
-class IndividualPixelTrackerAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualPixelTrackerAsset(Individual, BaseIndividualAsset):
     """
     Pixel tracker asset
     """
@@ -322,7 +322,7 @@ class IndividualPixelTrackerAsset(AssetsItemIndividual, BaseIndividualAsset):
     asset_type: Annotated[Literal['pixel_tracker'], PinnedDefault]
 
 
-class IndividualVastTrackerAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualVastTrackerAsset(Individual, BaseIndividualAsset):
     """
     VAST tracker asset
     """
@@ -331,7 +331,7 @@ class IndividualVastTrackerAsset(AssetsItemIndividual, BaseIndividualAsset):
     asset_type: Annotated[Literal['vast_tracker'], PinnedDefault]
 
 
-class IndividualDaastTrackerAsset(AssetsItemIndividual, BaseIndividualAsset):
+class IndividualDaastTrackerAsset(Individual, BaseIndividualAsset):
     """
     DAAST tracker asset
     """
@@ -340,8 +340,8 @@ class IndividualDaastTrackerAsset(AssetsItemIndividual, BaseIndividualAsset):
     asset_type: Annotated[Literal['daast_tracker'], PinnedDefault]
 
 
-AssetsItemIndividual._branch_models = (IndividualImageAsset, IndividualVideoAsset, IndividualAudioAsset, IndividualTextAsset, IndividualMarkdownAsset, IndividualHtmlAsset, IndividualCssAsset, IndividualJavaScriptAsset, IndividualZipAsset, IndividualVastAsset, IndividualDaastAsset, IndividualUrlAsset, IndividualWebhookAsset, IndividualBriefAsset, IndividualCatalogAsset, IndividualDisplayTagAsset, IndividualPublishedPostAsset, IndividualCardAsset, IndividualPixelTrackerAsset, IndividualVastTrackerAsset, IndividualDaastTrackerAsset,)
-AssetsItemIndividual.model_rebuild(force=True)
+Individual._branch_models = (IndividualImageAsset, IndividualVideoAsset, IndividualAudioAsset, IndividualTextAsset, IndividualMarkdownAsset, IndividualHtmlAsset, IndividualCssAsset, IndividualJavaScriptAsset, IndividualZipAsset, IndividualVastAsset, IndividualDaastAsset, IndividualUrlAsset, IndividualWebhookAsset, IndividualBriefAsset, IndividualCatalogAsset, IndividualDisplayTagAsset, IndividualPublishedPostAsset, IndividualCardAsset, IndividualPixelTrackerAsset, IndividualVastTrackerAsset, IndividualDaastTrackerAsset,)
+Individual.model_rebuild(force=True)
 
 
 class SelectionMode(StrEnum):
@@ -573,7 +573,7 @@ class RepeatableGroupAsset(LegacyFormatAssetsItem):
     assets: Annotated[list[RepeatableGroupAssetAssetsItem], Field(description='Assets within each repetition of this group')]
 
 
-LegacyFormatAssetsItem._branch_models = (AssetsItemIndividual, RepeatableGroupAsset,)
+LegacyFormatAssetsItem._branch_models = (Individual, RepeatableGroupAsset,)
 LegacyFormatAssetsItem.model_rebuild(force=True)
 
 
@@ -799,10 +799,10 @@ Assets94 = RepeatableGroupAsset
 DisclosureCapability = DisclosureCapabilitiesItem
 
 
-Renders = RendersItemDimensions
+Renders = Branch0
 
 
-Renders1 = RendersItemParametersFromFormatId
+Renders1 = ParametersFromFormatId
 
 
 UnknownFormatAsset = BaseIndividualAsset

@@ -102,7 +102,7 @@ class AudienceActivationMethodsItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AudienceActivationMethodsItemSyncAudiences(AudienceActivationMethodsItem):
+class SyncAudiences(AudienceActivationMethodsItem):
     """
     Filter by AdCP audience sync path.
     """
@@ -113,7 +113,7 @@ class AudienceActivationMethodsItemSyncAudiences(AudienceActivationMethodsItem):
     pattern: Annotated[Literal['sync_audiences'], PinnedDefault]
 
 
-class AudienceActivationMethodsItemTmpIdentityMatch(AudienceActivationMethodsItem):
+class TmpIdentityMatch(AudienceActivationMethodsItem):
     """
     Filter by TMP identity-match path, optionally pinned to a specific buyer agent.
     """
@@ -125,7 +125,7 @@ class AudienceActivationMethodsItemTmpIdentityMatch(AudienceActivationMethodsIte
     buyer_agent: Annotated[ObjAgentUrl | None, Field(description='Require this buyer agent on tmp_identity_match entries. Buyers typically filter on their own agent_url.'), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItemFileTransfer(AudienceActivationMethodsItem):
+class ItemFileTransfer(AudienceActivationMethodsItem):
     """
     Filter by bucket-addressed file exchange, optionally pinning transport, directions, or vendor.
     """
@@ -142,7 +142,7 @@ class AudienceActivationMethodsItemFileTransfer(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItemDatasetQuery(AudienceActivationMethodsItem):
+class ItemDatasetQuery(AudienceActivationMethodsItem):
     """
     Filter by vendor-mediated dataset query path.
     """
@@ -154,7 +154,7 @@ class AudienceActivationMethodsItemDatasetQuery(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItemCleanRoom(AudienceActivationMethodsItem):
+class ItemCleanRoom(AudienceActivationMethodsItem):
     """
     Filter by clean-room path.
     """
@@ -166,7 +166,7 @@ class AudienceActivationMethodsItemCleanRoom(AudienceActivationMethodsItem):
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-class AudienceActivationMethodsItemPlatformDistribution(AudienceActivationMethodsItem):
+class ItemPlatformDistribution(AudienceActivationMethodsItem):
     """
     Filter by platform distribution path.
     """
@@ -178,7 +178,7 @@ class AudienceActivationMethodsItemPlatformDistribution(AudienceActivationMethod
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
 
 
-AudienceActivationMethodsItem._branch_models = (AudienceActivationMethodsItemSyncAudiences, AudienceActivationMethodsItemTmpIdentityMatch, AudienceActivationMethodsItemFileTransfer, AudienceActivationMethodsItemDatasetQuery, AudienceActivationMethodsItemCleanRoom, AudienceActivationMethodsItemPlatformDistribution,)
+AudienceActivationMethodsItem._branch_models = (SyncAudiences, TmpIdentityMatch, ItemFileTransfer, ItemDatasetQuery, ItemCleanRoom, ItemPlatformDistribution,)
 AudienceActivationMethodsItem.model_rebuild(force=True)
 
 
@@ -224,7 +224,7 @@ class SignalTargetingItem(BranchDispatchMixin, AdCPBaseModel):
     targeting_mode: Annotated[TargetingMode | None, Field(description="Desired use of this signal on the product. 'include' requires the product option to allow use in an any group. 'exclude' requires the product option to allow use in a none group.", json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(TargetingMode).validate_python('include'))
 
 
-class SignalTargetingItemBinary(SignalTargetingItem, SignalTargetingBinary):
+class ItemBinary(SignalTargetingItem, SignalTargetingBinary):
     """
     Binary signal targeting - user either matches or doesn't
     """
@@ -234,7 +234,7 @@ class SignalTargetingItemBinary(SignalTargetingItem, SignalTargetingBinary):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-class SignalTargetingItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
+class ItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
     """
     Categorical signal targeting - target users with specific values
     """
@@ -244,7 +244,7 @@ class SignalTargetingItemCategorical(SignalTargetingItem, SignalTargetingCategor
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-class SignalTargetingItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
+class ItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
     """
     Numeric signal targeting - target users within a value range. If min_value is provided, it must be <= max_value. Values should be within the signal's defined range (see signal definition).
     """
@@ -254,7 +254,7 @@ class SignalTargetingItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-SignalTargetingItem._branch_models = (SignalTargetingItemBinary, SignalTargetingItemCategorical, SignalTargetingItemNumeric,)
+SignalTargetingItem._branch_models = (ItemBinary, ItemCategorical, ItemNumeric,)
 SignalTargetingItem.model_rebuild(force=True)
 
 
@@ -407,22 +407,22 @@ class ProductFilters(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, Field(description='Vendor-namespaced extension parameters for seller-specific filter criteria not covered by standard fields. Keys MUST be namespaced under a vendor or platform key (e.g., ext.gam, ext.platform_x). Sellers MUST treat all values as untrusted buyer input; do not interpolate into LLM prompts, SQL queries, or system commands without sanitization. Persistent use of an extension key across multiple buyers is a signal to propose standardization.'), OmittedNotNull] = None
 
 
-AudienceActivationMethods = AudienceActivationMethodsItemSyncAudiences
+AudienceActivationMethods = SyncAudiences
 
 
-AudienceActivationMethods1 = AudienceActivationMethodsItemTmpIdentityMatch
+AudienceActivationMethods1 = TmpIdentityMatch
 
 
-AudienceActivationMethods2 = AudienceActivationMethodsItemFileTransfer
+AudienceActivationMethods2 = ItemFileTransfer
 
 
-AudienceActivationMethods3 = AudienceActivationMethodsItemDatasetQuery
+AudienceActivationMethods3 = ItemDatasetQuery
 
 
-AudienceActivationMethods4 = AudienceActivationMethodsItemCleanRoom
+AudienceActivationMethods4 = ItemCleanRoom
 
 
-AudienceActivationMethods5 = AudienceActivationMethodsItemPlatformDistribution
+AudienceActivationMethods5 = ItemPlatformDistribution
 
 
 Keyword = KeywordsItem

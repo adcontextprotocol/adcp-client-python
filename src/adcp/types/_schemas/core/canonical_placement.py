@@ -17,7 +17,7 @@ from ..enums.video_placement_type import VideoPlacementType
 from .canonical_format_option import CanonicalFormatOption
 from .domain_name import DomainName
 from .placement import Kind, Mode
-from .placement_definition import IdentifiersItem
+from .placement_definition import Item
 from .seller_agent_ref import SellerAgentReference
 
 
@@ -82,11 +82,11 @@ class CanonicalProductPlacement(BranchDispatchMixin, AdCPBaseModel):
     audio_distribution_types: Annotated[list[AudioDistributionType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     sponsored_placement_types: Annotated[list[SponsoredPlacementType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     social_placement_surfaces: Annotated[list[SocialPlacementSurface] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    identifiers: Annotated[list[IdentifiersItem] | None, Field(description='Optional external inventory identifiers for this placement. Externally governed values should be authority-prefixed; seller-local values are scoped by the surrounding publisher namespace. For publisher_ref placements, the effective set is the union of publisher and product declarations, de-duplicated by exact (type, value).', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    identifiers: Annotated[list[Item] | None, Field(description='Optional external inventory identifiers for this placement. Externally governed values should be authority-prefixed; seller-local values are scoped by the surrounding publisher namespace. For publisher_ref placements, the effective set is the union of publisher and product declarations, de-duplicated by exact (type, value).', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     dooh_placement_attributes: Annotated[CanonicalDoohPlacementAttributes | None, OmittedNotNull] = None
 
 
-class CanonicalProductPlacementPublisherRef(CanonicalProductPlacement):
+class PublisherRef(CanonicalProductPlacement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -98,7 +98,7 @@ class CanonicalProductPlacementPublisherRef(CanonicalProductPlacement):
     publisher_domain: Annotated[DomainName, Field(description='For publisher_ref, the adagents.json publisher namespace. For seller_inline, optional inventory-publisher attribution only.')]
 
 
-class CanonicalProductPlacementSellerInline(CanonicalProductPlacement):
+class SellerInline(CanonicalProductPlacement):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -107,14 +107,14 @@ class CanonicalProductPlacementSellerInline(CanonicalProductPlacement):
     name: StrMinLen1
 
 
-CanonicalProductPlacement._branch_models = (CanonicalProductPlacementPublisherRef, CanonicalProductPlacementSellerInline,)
+CanonicalProductPlacement._branch_models = (PublisherRef, SellerInline,)
 CanonicalProductPlacement.model_rebuild(force=True)
 
 
-CanonicalProductPlacement1 = CanonicalProductPlacementPublisherRef
+CanonicalProductPlacement1 = PublisherRef
 
 
-CanonicalProductPlacement2 = CanonicalProductPlacementSellerInline
+CanonicalProductPlacement2 = SellerInline
 
 
 __all__ = ["CanonicalDoohPlacementAttributes", "CanonicalDoohScreenResolution", "CanonicalProductPlacement"]

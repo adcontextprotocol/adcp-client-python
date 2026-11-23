@@ -19,13 +19,11 @@ every name here.
 from __future__ import annotations
 
 from .._schemas.trusted_match.available_package import AvailablePackage as AvailablePackage
-from .._schemas.trusted_match.context_match_request import ArtifactRefsItem as ContextMatchRequestArtifactRefsItem
-from .._schemas.trusted_match.context_match_request import (
-    ArtifactRefsItemType as ContextMatchRequestArtifactRefsItemType,
-)
 from .._schemas.trusted_match.context_match_request import ContextMatchRequest as ContextMatchRequest
 from .._schemas.trusted_match.context_match_request import ContextSignals as ContextMatchRequestContextSignals
 from .._schemas.trusted_match.context_match_request import Geo as ContextMatchRequestGeo
+from .._schemas.trusted_match.context_match_request import Item as ContextMatchRequestArtifactRefsItem
+from .._schemas.trusted_match.context_match_request import ItemType as ContextMatchRequestArtifactRefsItemType
 from .._schemas.trusted_match.context_match_request import Metro as ContextMatchRequestGeoMetro
 from .._schemas.trusted_match.context_match_request import Sentiment as ContextMatchRequestContextSignalsSentiment
 from .._schemas.trusted_match.context_match_response import (
@@ -39,7 +37,7 @@ from .._schemas.trusted_match.context_match_response import (
 )
 from .._schemas.trusted_match.context_match_response import Signals as ContextMatchResponseRouterPublisherSignals
 from .._schemas.trusted_match.context_match_response import (
-    SignalsByProviderValue as ContextMatchResponseRouterPublisherSignalsByProviderValue,
+    Value as ContextMatchResponseRouterPublisherSignalsByProviderValue,
 )
 from .._schemas.trusted_match.error import Code as TMPErrorCode
 from .._schemas.trusted_match.error import TMPError as TMPError
@@ -57,7 +55,7 @@ from .._schemas.trusted_match.identity_match_response import (
     IdentityMatchResponseRouterPublisher as IdentityMatchResponseRouterPublisher,
 )
 from .._schemas.trusted_match.identity_match_response import (
-    TmpxProvidersValue as IdentityMatchResponseRouterPublisherTmpxProvidersValue,
+    Value as IdentityMatchResponseRouterPublisherTmpxProvidersValue,
 )
 from .._schemas.trusted_match.offer import Offer as Offer
 from .._schemas.trusted_match.offer_price import Model as OfferPriceModel
@@ -74,14 +72,10 @@ from .._schemas.trusted_match.provider_context_match_response import (
 from .._schemas.trusted_match.provider_identity_match_response import (
     IdentityMatchResponseProviderRouter as IdentityMatchResponseProviderRouter,
 )
+from .._schemas.trusted_match.provider_registration import ContextMatch as ContextMatch
+from .._schemas.trusted_match.provider_registration import IdentityMatch as IdentityMatch
 from .._schemas.trusted_match.provider_registration import Status as TMPProviderRegistrationStatus
 from .._schemas.trusted_match.provider_registration import TMPProviderRegistration as TMPProviderRegistration
-from .._schemas.trusted_match.provider_registration import (
-    TMPProviderRegistrationContextMatch as TMPProviderRegistrationContextMatch,
-)
-from .._schemas.trusted_match.provider_registration import (
-    TMPProviderRegistrationIdentityMatch as TMPProviderRegistrationIdentityMatch,
-)
 from .._schemas.trusted_match.publisher_targeting_kv_config import (
     PublisherTargetingKVMapping as PublisherTargetingKVMapping,
 )
@@ -92,6 +86,7 @@ from .._schemas.trusted_match.tmpx_chunk import TMPXChunk as TMPXChunk
 
 __all__ = [
     'AvailablePackage',
+    'ContextMatch',
     'ContextMatchRequest',
     'ContextMatchRequestArtifactRefsItem',
     'ContextMatchRequestArtifactRefsItemType',
@@ -107,6 +102,7 @@ __all__ = [
     'ContextMatchResponseRouterPublisherSignalsByProviderValue',
     'ContextMatchResponseRouterPublisherTargetingKvs',
     'ContextMatchResponseRouterPublisherTargetingKvsItem',
+    'IdentityMatch',
     'IdentityMatchRequest',
     'IdentityMatchRequestConsent',
     'IdentityMatchRequestIdentitiesItem',
@@ -124,8 +120,6 @@ __all__ = [
     'TMPError',
     'TMPErrorCode',
     'TMPProviderRegistration',
-    'TMPProviderRegistrationContextMatch',
-    'TMPProviderRegistrationIdentityMatch',
     'TMPProviderRegistrationStatus',
     'TMPXChunk',
     'TargetingKvMappingValue',

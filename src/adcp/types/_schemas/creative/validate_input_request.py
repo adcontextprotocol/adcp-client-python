@@ -14,7 +14,7 @@ from ..core.brand_ref import BrandReference
 from ..core.creative_manifest import CreativeManifest
 
 
-class TargetsItem(BranchDispatchMixin, AdCPBaseModel):
+class Item(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/validate-input-request.json', pointer='#/properties/targets/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ('kind', 'id')
@@ -28,19 +28,19 @@ class TargetsItem(BranchDispatchMixin, AdCPBaseModel):
     )
 
 
-class CanonicalFormatTarget(TargetsItem):
+class CanonicalFormatTarget(Item):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/validate-input-request.json', pointer='#/properties/targets/items/oneOf/0')
     kind: Annotated[Literal['canonical'], PinnedDefault]
     id: Annotated[str, Field(description="Canonical format name from `canonical-format-kind.json` (e.g., `image`, `video_hosted`, `audio_daast`). Validators check the manifest against the canonical's parameter schema.")]
 
 
-class ProductTarget(TargetsItem):
+class ProductTarget(Item):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/validate-input-request.json', pointer='#/properties/targets/items/oneOf/1')
     kind: Annotated[Literal['product'], PinnedDefault]
     id: Annotated[str, Field(description="Product ID. Validators check the manifest against the product's inline `ProductFormatDeclaration` narrowing of the canonical (parameter constraints, slot requirements, platform extensions).")]
 
 
-class ThirdPartyFormatTarget(TargetsItem):
+class ThirdPartyFormatTarget(Item):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/validate-input-request.json', pointer='#/properties/targets/items/oneOf/2')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='creative/validate-input-request.json', pointer='#/properties/targets/items/oneOf/2/properties/id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
@@ -50,14 +50,14 @@ class ThirdPartyFormatTarget(TargetsItem):
     id: Annotated[HostedUrl, Field(description='URI-form format identifier referencing a third-party format definition (e.g., `https://creativevendor.example/formats/image_300x250@sha256:...`). Validators fetch the definition (digest-pinned, cached) and validate the manifest against it.')]
 
 
-class CreativeCapabilityTarget(TargetsItem):
+class CreativeCapabilityTarget(Item):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/validate-input-request.json', pointer='#/properties/targets/items/oneOf/3')
     kind: Annotated[Literal['capability'], PinnedDefault]
     id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description='Agent-local capability_id from get_adcp_capabilities creative.supported_formats. The selected entry MUST include validate in operations; unknown IDs or entries without validate are rejected with FORMAT_NOT_SUPPORTED.')]
 
 
-TargetsItem._branch_models = (CanonicalFormatTarget, ProductTarget, ThirdPartyFormatTarget, CreativeCapabilityTarget,)
-TargetsItem.model_rebuild(force=True)
+Item._branch_models = (CanonicalFormatTarget, ProductTarget, ThirdPartyFormatTarget, CreativeCapabilityTarget,)
+Item.model_rebuild(force=True)
 
 
 class ValidateInputRequest(AdCPBaseModel, AdcpRequest):
@@ -77,7 +77,7 @@ class ValidateInputRequest(AdCPBaseModel, AdcpRequest):
     account: Annotated[AccountReference | None, Field(description='Optional account scope for seller-specific product validation. Required by sellers that route product declarations by buyer account.'), OmittedNotNull] = None
     brand: Annotated[BrandReference | None, Field(description='Optional brand scope when account is omitted or the seller keys sandbox validation by brand identity.'), OmittedNotNull] = None
     manifest: Annotated[CreativeManifest, Field(description='Creative manifest to validate.')]
-    targets: Annotated[list[TargetsItem] | None, Field(description="Discriminated list of validation targets. Each entry mirrors the `target` shape on `validate-input-result.json` so the request/response wire shapes match exactly. Multi-target requests enable universal-creative scenarios where one manifest targets multiple sellers' format declarations in a single round-trip; the response carries one result per target in the same order.", max_length=50, min_length=1), OmittedNotNull] = None
+    targets: Annotated[list[Item] | None, Field(description="Discriminated list of validation targets. Each entry mirrors the `target` shape on `validate-input-result.json` so the request/response wire shapes match exactly. Multi-target requests enable universal-creative scenarios where one manifest targets multiple sellers' format declarations in a single round-trip; the response carries one result per target in the same order.", max_length=50, min_length=1), OmittedNotNull] = None
 
 
 Targets1 = CanonicalFormatTarget

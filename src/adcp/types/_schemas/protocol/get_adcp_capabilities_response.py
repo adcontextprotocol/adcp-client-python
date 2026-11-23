@@ -161,7 +161,7 @@ class SupportedSectionsItem(StrEnum):
     declarations = MemberAlias('DECLARATIONS')
 
 
-class ReportingDestinationOfferingsItemPattern(StrEnum):
+class ItemPattern(StrEnum):
     FILE_TRANSFER = 'file_transfer'
     file_transfer = MemberAlias('FILE_TRANSFER')
     WAREHOUSE_MATERIALIZATION = 'warehouse_materialization'
@@ -180,7 +180,7 @@ class ReportingDestinationOfferingsItem(AdCPBaseModel):
         UniqueItems('formats'),
         UniqueItems('access_modes'),
     )
-    pattern: ReportingDestinationOfferingsItemPattern
+    pattern: ItemPattern
     transports: Annotated[list[AgentReportingDestinationFileTransferDestinationTransport], Field(description='Provider transports the seller can deliver through for this pattern.', json_schema_extra={'uniqueItems': True}, min_length=1)]
     formats: Annotated[list[FileFormat] | None, Field(description='Physical file formats the seller can produce. Only meaningful for file_transfer.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
     access_modes: Annotated[list[AgentReportingDestinationFileTransferDestinationTransport] | None, Field(description='Dataset-share access families the seller can provision. Only meaningful for dataset_share.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
@@ -297,14 +297,14 @@ class TasksItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class TasksItemCreateMediaBuyModesItem(StrEnum):
+class CreateMediaBuyModesItem(StrEnum):
     SIGNED_CONTEXT = 'signed_context'
     signed_context = MemberAlias('SIGNED_CONTEXT')
     ONLINE_EXECUTION_CHECK = 'online_execution_check'
     online_execution_check = MemberAlias('ONLINE_EXECUTION_CHECK')
 
 
-class TasksItemCreateMediaBuy(TasksItem):
+class CreateMediaBuy(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -313,13 +313,13 @@ class TasksItemCreateMediaBuy(TasksItem):
         UniqueItems('modes'),
     )
     task: Annotated[Literal['create_media_buy'], PinnedDefault]
-    modes: Annotated[Annotated[list[TasksItemCreateMediaBuyModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    modes: Annotated[Annotated[list[CreateMediaBuyModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-TasksItemUpdateMediaBuyModesItem = TasksItemCreateMediaBuyModesItem
+UpdateMediaBuyModesItem = CreateMediaBuyModesItem
 
 
-class TasksItemUpdateMediaBuy(TasksItem):
+class UpdateMediaBuy(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -328,13 +328,13 @@ class TasksItemUpdateMediaBuy(TasksItem):
         UniqueItems('modes'),
     )
     task: Annotated[Literal['update_media_buy'], PinnedDefault]
-    modes: Annotated[Annotated[list[TasksItemUpdateMediaBuyModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    modes: Annotated[Annotated[list[UpdateMediaBuyModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-TasksItemBuyProductsModesItem = TasksItemCreateMediaBuyModesItem
+BuyProductsModesItem = CreateMediaBuyModesItem
 
 
-class TasksItemBuyProducts(TasksItem):
+class BuyProducts(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -343,13 +343,13 @@ class TasksItemBuyProducts(TasksItem):
         UniqueItems('modes'),
     )
     task: Annotated[Literal['buy_products'], PinnedDefault]
-    modes: Annotated[Annotated[list[TasksItemBuyProductsModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    modes: Annotated[Annotated[list[BuyProductsModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-TasksItemAcceptProposalModesItem = TasksItemCreateMediaBuyModesItem
+AcceptProposalModesItem = CreateMediaBuyModesItem
 
 
-class TasksItemAcceptProposal(TasksItem):
+class AcceptProposal(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -358,13 +358,13 @@ class TasksItemAcceptProposal(TasksItem):
         UniqueItems('modes'),
     )
     task: Annotated[Literal['accept_proposal'], PinnedDefault]
-    modes: Annotated[Annotated[list[TasksItemAcceptProposalModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    modes: Annotated[Annotated[list[AcceptProposalModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-TasksItemControlMediaBuyModesItem = TasksItemCreateMediaBuyModesItem
+ControlMediaBuyModesItem = CreateMediaBuyModesItem
 
 
-class TasksItemControlMediaBuy(TasksItem):
+class ControlMediaBuy(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -373,10 +373,10 @@ class TasksItemControlMediaBuy(TasksItem):
         UniqueItems('modes'),
     )
     task: Annotated[Literal['control_media_buy'], PinnedDefault]
-    modes: Annotated[Annotated[list[TasksItemControlMediaBuyModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    modes: Annotated[Annotated[list[ControlMediaBuyModesItem], AfterValidator(AtLeastOne(values=('signed_context',), pinned=()))], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-class TasksItemBuildCreative(TasksItem):
+class BuildCreative(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -388,7 +388,7 @@ class TasksItemBuildCreative(TasksItem):
     modes: Annotated[list[Literal['signed_context']], Field(json_schema_extra={'uniqueItems': True}, max_length=1, min_length=1)]
 
 
-class TasksItemActivateSignal(TasksItem):
+class ActivateSignal(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -400,7 +400,7 @@ class TasksItemActivateSignal(TasksItem):
     modes: Annotated[list[Literal['signed_context']], Field(json_schema_extra={'uniqueItems': True}, max_length=1, min_length=1)]
 
 
-class TasksItemAcquireRights(TasksItem):
+class AcquireRights(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -412,7 +412,7 @@ class TasksItemAcquireRights(TasksItem):
     modes: Annotated[list[Literal['signed_context']], Field(json_schema_extra={'uniqueItems': True}, max_length=1, min_length=1)]
 
 
-class TasksItemUpdateRights(TasksItem):
+class UpdateRights(TasksItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -424,7 +424,7 @@ class TasksItemUpdateRights(TasksItem):
     modes: Annotated[list[Literal['signed_context']], Field(json_schema_extra={'uniqueItems': True}, max_length=1, min_length=1)]
 
 
-TasksItem._branch_models = (TasksItemCreateMediaBuy, TasksItemUpdateMediaBuy, TasksItemBuyProducts, TasksItemAcceptProposal, TasksItemControlMediaBuy, TasksItemBuildCreative, TasksItemActivateSignal, TasksItemAcquireRights, TasksItemUpdateRights,)
+TasksItem._branch_models = (CreateMediaBuy, UpdateMediaBuy, BuyProducts, AcceptProposal, ControlMediaBuy, BuildCreative, ActivateSignal, AcquireRights, UpdateRights,)
 TasksItem.model_rebuild(force=True)
 
 
@@ -1941,7 +1941,7 @@ MediaBuy = GetAdCPCapabilitiesResponseMediaBuy
 Metric = MetricsItem
 
 
-Mode = TasksItemCreateMediaBuyModesItem
+Mode = CreateMediaBuyModesItem
 
 
 Notifications = CapabilityChangeNotificationsSupported
@@ -1995,31 +1995,31 @@ SupportedSection = SupportedSectionsItem
 SupportedTarget = SupportedTargetsItem
 
 
-Tasks1 = TasksItemCreateMediaBuy
+Tasks1 = CreateMediaBuy
 
 
-Tasks2 = TasksItemUpdateMediaBuy
+Tasks2 = UpdateMediaBuy
 
 
-Tasks3 = TasksItemBuyProducts
+Tasks3 = BuyProducts
 
 
-Tasks4 = TasksItemAcceptProposal
+Tasks4 = AcceptProposal
 
 
-Tasks5 = TasksItemControlMediaBuy
+Tasks5 = ControlMediaBuy
 
 
-Tasks6 = TasksItemBuildCreative
+Tasks6 = BuildCreative
 
 
-Tasks7 = TasksItemActivateSignal
+Tasks7 = ActivateSignal
 
 
-Tasks8 = TasksItemAcquireRights
+Tasks8 = AcquireRights
 
 
-Tasks9 = TasksItemUpdateRights
+Tasks9 = UpdateRights
 
 
 Transport1 = TransportsItem

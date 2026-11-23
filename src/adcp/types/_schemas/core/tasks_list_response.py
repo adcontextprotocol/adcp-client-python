@@ -72,7 +72,7 @@ class Domain(StrEnum):
     creative = MemberAlias('CREATIVE')
 
 
-class TasksItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -96,7 +96,7 @@ class TasksListResponse(AdCPVersionEnvelope, ProtocolEnvelope):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/tasks-list-response.json', pointer='#')
     query_summary: Annotated[QuerySummary, Field(description='Summary of the query that was executed')]
-    tasks: Annotated[list[TasksItem], Field(description='Array of tasks matching the query criteria')]
+    tasks: Annotated[list[Item], Field(description='Array of tasks matching the query criteria')]
     pagination: PaginationResponse
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
@@ -105,7 +105,7 @@ class TasksListResponse(AdCPVersionEnvelope, ProtocolEnvelope):
 DomainBreakdown = ObjMediaBuySignalsCreative
 
 
-Task = TasksItem
+Task = Item
 
 
 __all__ = ["TasksListResponse"]

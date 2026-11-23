@@ -39,7 +39,7 @@ class ControlMediaBuyResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
         return "oneOf"
 
 
-class WarningsItem(Warning):
+class Item(Warning):
     """
     A non-blocking observation returned with a successful operation. The operation succeeded exactly as its success arm states. Warnings are immediate receipts, not durable lifecycle state; a continuing condition MUST also appear on its authoritative read surface as an indicator, defect, delivery issue, approval state, or other applicable resource state.
     """
@@ -67,7 +67,7 @@ class ControlApplied(ControlMediaBuyResponse):
     implementation_date: Annotated[WireDatetime | None, OmittedWhenNone] = None
     affected_package_ids: Annotated[list[StrMinLen1] | None, Field(json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
     available_actions: Annotated[list[CanonicalMediaBuyAction] | None, Field(json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations about this completed control. The control was still applied exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1), OmittedNotNull] = None
+    warnings: Annotated[list[Item] | None, Field(description='Non-blocking observations about this completed control. The control was still applied exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1), OmittedNotNull] = None
     context: Annotated[ContextObject | None, OmittedNotNull] = None
     ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
     replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None

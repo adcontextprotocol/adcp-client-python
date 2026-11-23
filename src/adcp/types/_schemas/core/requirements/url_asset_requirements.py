@@ -28,7 +28,7 @@ class Role(StrEnum):
     third_party_tracker = MemberAlias('THIRD_PARTY_TRACKER')
 
 
-class ProtocolsItem(StrEnum):
+class Item(StrEnum):
     HTTPS = 'https'
     https = MemberAlias('HTTPS')
     HTTP = 'http'
@@ -44,7 +44,7 @@ class URLAssetRequirements(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/url-asset-requirements.json', pointer='#')
     role: Annotated[Role | None, Field(description="Purpose this URL slot serves in the format — distinct from `url_type` on the manifest-side asset (which declares the receiver's invocation mechanism). A slot can be `click_tracker` (purpose) and accept a `tracker_pixel` (mechanism) URL, or `clickthrough` (purpose) and accept a `clickthrough` (mechanism) URL. Complements `asset_role` (human-readable label) by providing a machine-readable enum and serves as the receiver's fallback signal when a manifest URL asset omits `url_type`."), OmittedNotNull] = None
-    protocols: Annotated[list[ProtocolsItem] | None, Field(description='Allowed URL protocols. HTTPS is recommended for all ad URLs.'), OmittedNotNull] = None
+    protocols: Annotated[list[Item] | None, Field(description='Allowed URL protocols. HTTPS is recommended for all ad URLs.'), OmittedNotNull] = None
     allowed_domains: Annotated[list[StrFormatHostname] | None, Field(description='List of allowed domains for the URL'), OmittedNotNull] = None
     max_length: Annotated[IntMin1 | None, Field(description='Maximum URL length in characters'), OmittedNotNull] = None
     macro_support: Annotated[StrictBool | None, Field(description="Coarse slot gate for macro-bearing URLs. `false` is a hard prohibition on macro tokens. `true` permits tokens but does not prove any dialect semantic, resolver, context, or encoding capability; exact support comes from the selected format option's macro_resolution_capabilities."), OmittedNotNull] = None

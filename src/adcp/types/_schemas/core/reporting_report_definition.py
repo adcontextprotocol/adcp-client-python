@@ -118,7 +118,7 @@ class FinalityPoliciesItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class FinalityPoliciesItemSourceFinal(FinalityPoliciesItem):
+class SourceFinal(FinalityPoliciesItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -128,7 +128,7 @@ class FinalityPoliciesItemSourceFinal(FinalityPoliciesItem):
     source_signal: StrMinLen1MaxLen512
 
 
-class FinalityPoliciesItemContractualCutoff(FinalityPoliciesItem):
+class ContractualCutoff(FinalityPoliciesItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -138,7 +138,7 @@ class FinalityPoliciesItemContractualCutoff(FinalityPoliciesItem):
     duration_after_period_end: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
 
 
-class FinalityPoliciesItemStabilized(FinalityPoliciesItem):
+class Stabilized(FinalityPoliciesItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -149,7 +149,7 @@ class FinalityPoliciesItemStabilized(FinalityPoliciesItem):
     unchanged_for: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
 
 
-FinalityPoliciesItem._branch_models = (FinalityPoliciesItemSourceFinal, FinalityPoliciesItemContractualCutoff, FinalityPoliciesItemStabilized,)
+FinalityPoliciesItem._branch_models = (SourceFinal, ContractualCutoff, Stabilized,)
 FinalityPoliciesItem.model_rebuild(force=True)
 
 
@@ -180,13 +180,13 @@ class ReportingReportDefinition(AdCPBaseModel):
     finality_policies: Annotated[list[FinalityPoliciesItem], Field(min_length=1)]
 
 
-FinalityPolicies = FinalityPoliciesItemSourceFinal
+FinalityPolicies = SourceFinal
 
 
-FinalityPolicies1 = FinalityPoliciesItemContractualCutoff
+FinalityPolicies1 = ContractualCutoff
 
 
-FinalityPolicies2 = FinalityPoliciesItemStabilized
+FinalityPolicies2 = Stabilized
 
 
 Metric = MetricsItem
