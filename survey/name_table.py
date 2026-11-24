@@ -246,6 +246,171 @@ def _cross_tree(theirs):
 #: every row is -- the path has to exist in the dump, or ``ASSERTED`` names a class that
 #: does not.
 ASSERTED: dict[str, dict[str, str]] = {
+    "BrandRef": {
+        "ours": "adcp.types._schemas.core.brand_ref.BrandReference",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names a model, and the target "
+            "resolves. "
+        ),
+    },
+    "C2paWatermarkAction": {
+        "ours": "adcp.types._schemas.enums.c2pa_watermark_action.C2PAWatermarkAction",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names an enum, and the target "
+            "resolves. "
+        ),
+    },
+    "Ext": {
+        "ours": "adcp.types._schemas.core.ext.ExtensionObject",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names an Annotated dict alias, and "
+            "the target resolves. "
+        ),
+    },
+    "LocaleTag": {
+        "ours": "adcp.types._schemas.core.locale_tag.LanguageTag",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names an Annotated str alias, and the "
+            "target resolves. "
+        ),
+    },
+    "MacroDialect": {
+        "ours": "adcp.types._schemas.enums.macro_dialect.MacroDialectFamily",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names an enum, and the target "
+            "resolves. "
+        ),
+    },
+    "MacroResolutionCapability": {
+        "ours": "adcp.types._schemas.core.macro_resolution_capability.MacroProcessingCapability",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names a model, and the target "
+            "resolves. "
+        ),
+    },
+    "MacroResolver": {
+        "ours": "adcp.types._schemas.enums.macro_resolver.MacroProcessingActor",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names an enum, and the target "
+            "resolves. "
+        ),
+    },
+    "PlatformExtensionRef": {
+        "ours": "adcp.types._schemas.core.platform_extension_ref.PlatformExtensionReference",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names a model, and the target "
+            "resolves. "
+        ),
+    },
+    "ProviderIdentityMatchResponse": {
+        "ours": "adcp.types._schemas.trusted_match.provider_identity_match_response.IdentityMatchResponseProviderRouter",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names a model, and the target "
+            "resolves. "
+        ),
+    },
+    "StaleResponse": {
+        "ours": "adcp.types._schemas.error_details.stale_response.StaleResponseDetails",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names a model, and the target "
+            "resolves. "
+        ),
+    },
+    "Token": {
+        "ours": "adcp.types._schemas.core.push_notification_config.Token",
+        "why": (
+            "the owner's ruling of 2026-11-24, on the eleven words the deleted `compat.py` served: "
+            "*\"Yes, this is the one. That way if we emit the equivalent, the downstream code keeps "
+            "working. Ideally we'd like the downstream code to migrate, in this case to "
+            "adcp.types.core.BrandReference.\"* No derivation reaches these: "
+            "`survey/alias-surface-9.6.1.tsv` carries the target and its WRITER was `compat.py`, "
+            "deleted at `ea2a58cf1` and never repointed, so the row survived only in a table whose "
+            "output is gone. Seven of the eleven have adapter rows ONLY at a closed domain namespace "
+            "(`domains.brand_discovery`, `domains.core`) and four have no adapter row at all, which "
+            "is why the join cannot find them either. This word names an Annotated str alias, and the "
+            "target resolves. "
+        ),
+    },
     "Format": {
         "ours": "adcp.types._schemas.core.product_format_declaration.ProductFormatDeclaration",
         "why": (

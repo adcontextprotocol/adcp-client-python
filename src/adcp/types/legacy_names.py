@@ -916,6 +916,7 @@ from adcp.types._schemas.core.bidding_policy_capability import ScopeCapability a
 from adcp.types._schemas.core.brand_id import BrandId as BrandId
 from adcp.types._schemas.core.brand_key import BrandKey as BrandKey
 from adcp.types._schemas.core.brand_ref import BrandKitOverride as BrandKitOverride
+from adcp.types._schemas.core.brand_ref import BrandReference as BrandRef  #  BrandRef: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.brand_ref import BrandReference as BrandReference
 from adcp.types._schemas.core.brand_ref import DataSubjectContestation as DataSubjectContestation
 from adcp.types._schemas.core.brand_response_authorization_result import BrandResponseAuthorizationResult as BrandResponseAuthorizationResult  # noqa: E501 -- upstream published this spelling
@@ -1125,6 +1126,7 @@ from adcp.types._schemas.core.event_source_health import Detail as Detail
 from adcp.types._schemas.core.event_source_health import EventSourceHealth as EventSourceHealth
 from adcp.types._schemas.core.event_surface import EventSurface as EventSurface
 from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureId as ExperimentalFeatureId  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.ext import ExtensionObject as Ext  #  Ext: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.ext import ExtensionObject as ExtensionObject
 from adcp.types._schemas.core.feature_requirement import FeatureRequirement as FeatureRequirement
 from adcp.types._schemas.core.feature_requirement import IfNotCovered as IfNotCovered
@@ -1279,10 +1281,12 @@ from adcp.types._schemas.core.job_item import Salary as Salary
 from adcp.types._schemas.core.keyword_delivery_metrics import KeywordDeliveryMetrics as KeywordDeliveryMetrics  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.limited_series import LimitedSeries as LimitedSeries
 from adcp.types._schemas.core.locale_tag import LanguageTag as LanguageTag
+from adcp.types._schemas.core.locale_tag import LanguageTag as LocaleTag  #  LocaleTag: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.localized_creative_asset import LocalizedCreativeAsset as LocalizedCreativeAsset  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.macro_bearing_url import MacroBearingUrl as MacroBearingUrl
 from adcp.types._schemas.core.macro_encoding import MacroEncoding as MacroEncoding
 from adcp.types._schemas.core.macro_resolution_capability import MacroProcessingCapability as MacroProcessingCapability  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.macro_resolution_capability import MacroProcessingCapability as MacroResolutionCapability  # noqa: E501 -- upstream published this spelling  MacroResolutionCapability: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.macro_resolution_capability import MappingStatus as MappingStatus
 from adcp.types._schemas.core.macro_resolution_result import MacroResolutionResult as MacroResolutionResult  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.macro_translation_target import MacroTranslationTarget as MacroTranslationTarget  # noqa: E501 -- upstream published this spelling
@@ -1382,6 +1386,7 @@ from adcp.types._schemas.core.placement_ref import PlacementReference as Placeme
 from adcp.types._schemas.core.placement_selection import PlacementSelection1 as PlacementSelection1
 from adcp.types._schemas.core.placement_selection import PlacementSelection2 as PlacementSelection2
 from adcp.types._schemas.core.planned_delivery import PlannedDelivery as PlannedDelivery
+from adcp.types._schemas.core.platform_extension_ref import PlatformExtensionReference as PlatformExtensionRef  # noqa: E501 -- upstream published this spelling  PlatformExtensionRef: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.platform_extension_ref import PlatformExtensionReference as PlatformExtensionReference  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.positive_postal_area_support import PositivePostalAreaSupport as PositivePostalAreaSupport  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.postal_area import CountrySystemValues as System2
@@ -1504,6 +1509,7 @@ from adcp.types._schemas.core.publisher_property_selector import PublisherProper
 from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelector3 as PublisherPropertiesByTagInternal  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelector3 as PublisherPropertySelector3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.push_notification_config import PushNotificationConfig as PushNotificationConfig  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.push_notification_config import Token as Token  #  Token: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.real_estate_item import ListingType as ListingType
 from adcp.types._schemas.core.real_estate_item import RealEstateItem as RealEstateItem
 from adcp.types._schemas.core.reference_asset import ReferenceAsset as ReferenceAsset
@@ -2199,6 +2205,7 @@ from adcp.types._schemas.enums.billing_party import BillingParty as BillingParty
 from adcp.types._schemas.enums.binary_verdict import BinaryVerdict as BinaryVerdict
 from adcp.types._schemas.enums.brand_agent_type import BrandAgentType as BrandAgentType
 from adcp.types._schemas.enums.browser_family import BrowserFamily as BrowserFamily
+from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2paWatermarkAction  # noqa: E501 -- upstream published this spelling  C2paWatermarkAction: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.enums.c2pa_watermark_action import C2PaWatermarkAction as C2PaWatermarkAction  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.canceled_by import CanceledBy as CanceledBy
 from adcp.types._schemas.enums.canonical_media_buy_action import CanonicalMediaBuyActionName as CanonicalMediaBuyActionName  # noqa: E501 -- upstream published this spelling
@@ -2278,11 +2285,13 @@ from adcp.types._schemas.enums.landing_page_requirement import LandingPageRequir
 from adcp.types._schemas.enums.legacy_postal_system import CountryFusedPostalCodeSystem as CountryFusedPostalCodeSystem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.lift_dimension import LiftDimension as LiftDimension
 from adcp.types._schemas.enums.logo_slot import LogoSlot as LogoSlot
+from adcp.types._schemas.enums.macro_dialect import MacroDialectFamily as MacroDialect  #  MacroDialect: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.enums.macro_dialect import MacroDialectFamily as MacroDialectFamily
 from adcp.types._schemas.enums.macro_mapping_status import MacroMappingStatus as MacroMappingStatus
 from adcp.types._schemas.enums.macro_processing_operation import MacroProcessingOperation as MacroProcessingOperation  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.macro_resolution_reason import MacroResolutionReason as MacroResolutionReason  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.macro_resolver import MacroProcessingActor as MacroProcessingActor
+from adcp.types._schemas.enums.macro_resolver import MacroProcessingActor as MacroResolver  #  MacroResolver: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.enums.macro_value_context import MacroValueContext as MacroValueContext
 from adcp.types._schemas.enums.makegood_remedy import MakegoodRemedy as MakegoodRemedy
 from adcp.types._schemas.enums.markdown_flavor import MarkdownFlavor as MarkdownFlavor
@@ -2391,6 +2400,7 @@ from adcp.types._schemas.error_details.policy_violation import PolicyViolationDe
 from adcp.types._schemas.error_details.rate_limited import RateLimitedDetails as RateLimitedDetails
 from adcp.types._schemas.error_details.requote_required import RequoteRequiredDetails as RequoteRequiredDetails  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.error_details.stale_response import OriginalError as OriginalError
+from adcp.types._schemas.error_details.stale_response import StaleResponseDetails as StaleResponse  #  StaleResponse: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.error_details.stale_response import StaleResponseDetails as StaleResponseDetails  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.error_details.stale_response import Upstream as Upstream
 from adcp.types._schemas.error_details.unsupported_refinement_dimension import UnsupportedRefinementDimensionDetails as UnsupportedRefinementDimensionDetails  # noqa: E501 -- upstream published this spelling
@@ -3223,6 +3233,7 @@ from adcp.types._schemas.trusted_match.offer_price import Model as Model
 from adcp.types._schemas.trusted_match.offer_price import OfferPrice as OfferPrice
 from adcp.types._schemas.trusted_match.provider_context_match_response import ContextMatchResponseProviderRouter as ContextMatchResponseProviderRouter  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as IdentityMatchResponseProviderRouter  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as ProviderIdentityMatchResponse  # noqa: E501 -- upstream published this spelling  ProviderIdentityMatchResponse: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration as TmpProviderRegistration  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration1 as TmpProviderRegistration1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration2 as TmpProviderRegistration2  # noqa: E501 -- upstream published this spelling
@@ -3894,6 +3905,7 @@ __all__ = [
     "BrandJson",
     "BrandKey",
     "BrandKitOverride",
+    "BrandRef",
     "BrandReference",
     "BrandRegistryItem",
     "BrandRegistrySource",
@@ -3946,6 +3958,7 @@ __all__ = [
     "BySpotItem",
     "C2PaWatermarkAction",
     "C2pa",
+    "C2paWatermarkAction",
     "Calendar",
     "CalibrateContentErrorResponse",
     "CalibrateContentRequest",
@@ -4445,6 +4458,7 @@ __all__ = [
     "ExperienceLevel",
     "ExperimentalFeature",
     "ExperimentalFeatureId",
+    "Ext",
     "ExtensionObject",
     "ExtensionsSupportedItem",
     "Facet",
@@ -4811,6 +4825,7 @@ __all__ = [
     "ListTransformersRequestCreativeAgent",
     "ListTransformersResponseCreativeAgent",
     "ListingType",
+    "LocaleTag",
     "Localization",
     "LocalizationUnavailable",
     "LocalizedCreativeAsset",
@@ -4847,15 +4862,18 @@ __all__ = [
     "MacroDeclaration7",
     "MacroDeclaration8",
     "MacroDeclaration9",
+    "MacroDialect",
     "MacroDialectFamily",
     "MacroEncoding",
     "MacroMappingStatus",
     "MacroProcessingActor",
     "MacroProcessingCapability",
     "MacroProcessingOperation",
+    "MacroResolutionCapability",
     "MacroResolutionFailedDetails",
     "MacroResolutionReason",
     "MacroResolutionResult",
+    "MacroResolver",
     "MacroTranslationTarget",
     "MacroValueContext",
     "MakegoodRemedy",
@@ -5105,6 +5123,7 @@ __all__ = [
     "Platform",
     "PlatformDeployment",
     "PlatformDestination",
+    "PlatformExtensionRef",
     "PlatformExtensionReference",
     "Point",
     "Policy",
@@ -5282,6 +5301,7 @@ __all__ = [
     "ProvidePerformanceFeedbackResponse1",
     "ProvidePerformanceFeedbackResponse2",
     "ProvidePerformanceFeedbackSuccessResponse",
+    "ProviderIdentityMatchResponse",
     "Proximity",
     "PublicPackageRequest",
     "PublicPackageUpdate",
@@ -5677,6 +5697,7 @@ __all__ = [
     "SponsoredPlacementType",
     "Spot",
     "SpotReportingCapability",
+    "StaleResponse",
     "StaleResponseDetails",
     "StandardEnum",
     "StartTiming",
@@ -5837,6 +5858,7 @@ __all__ = [
     "TmpResponseType",
     "TmpxChunk",
     "TmpxProviders",
+    "Token",
     "Tone",
     "TotalBudgetCap",
     "TrackDetail",
