@@ -1,4 +1,33 @@
-# Splitting the approximation subject: NOT NEXT WORK. A bound to RE-MEASURE, not to trust.
+# Splitting the approximation subject: IMPLEMENTED AND MEASURED. Pole -49 %, run -2 %.
+
+**MEASURED 2026-11-24 at `9b4d9b85a` as a simultaneous pair (`test-results/pair/`).**  The
+split lands and does what it was designed to do; the RUN barely moves, and the reason is the
+next pole:
+
+    pole (the approximation subject)   1,712 s -> 874 s    -838 s, -49 %
+    whole run (wall, within the pair)  1,712 s -> 1,678 s   -34 s,  -2.0 %
+    CPU user+sys                       9,031 s -> 9,018 s   noise
+    duplicated session fixture                   +10 s      not the ~35 s/shard estimated
+    total/passed/failed/skipped/xfailed  9,468 / 8,912 / 298 / 257 / 1  IDENTICAL
+
+**`test_emit.py` at 1,436 s was 84 % of the subject being split**, so the run went from
+pole-limited at 1,712 s to pole-limited at 1,436 s.  Splitting further means splitting
+`test_emit.py`, whose 2,708 tests are heterogeneous rather than one parametrisation -- the
+shard plugin would work on it unchanged, but the axis question is a different one.
+
+**THE 1,128 s PREDICTION CAME IN HIGH BY 550 s (49 %).**  The job-count caveat below is part
+of it; the larger part is that its LPT used `test_emit.py` at 988 s from a less contended
+run against 1,436 s here.  **A makespan prediction is only as good as its SECOND-largest
+weight once the largest is split**, and that is the lesson to carry rather than the number.
+
+**AND THE -2.0 % IS A FLOOR.**  A simultaneous pair is the right instrument for a CPU-cost
+fix and the wrong one for a scheduling fix: the fix pays off by filling idle capacity and the
+pair's own second half consumes exactly that.  A lone run on a quiet box would show more;
+it cannot show more than the 1,436 s `test_emit.py` pole.
+
+---
+
+# (original head, kept) NOT NEXT WORK. A bound to RE-MEASURE, not to trust.
 
 **READ THIS HEAD BEFORE THE TABLES BELOW, because the state changed after they were
 written.**
