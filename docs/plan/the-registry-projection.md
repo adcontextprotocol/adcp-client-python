@@ -1,6 +1,22 @@
-# `adcp.types.registry` is 155 classes, 25 duplicates, and 11 contested public words
+# `adcp.types.registry` is 155 classes, and the standing-course figure is 8
 
-**Measurement only. Nothing in `src/` is touched.** `python -m survey registry_projection`
+> **RE-TITLED 2026-11-24, TWICE REFUTED BY THIS DOCUMENT'S OWN BODY.** This read "155
+> classes, 25 duplicates, and 11 contested public words". Both figures moved under later
+> sections of this same file and neither moved the heading, which is the failure
+> `CLAUDE.md` §"A BEAD'S TITLE IS WHAT GETS READ" names: nobody reads to the end of a
+> document before quoting its first line. **The 25 became 20 and then 12** when the join
+> switched from field names to member sets and then to the per-kind rule; **the 11 became
+> 14 and then 8** — the public words that still resolve into `adcp.types.registry` while a
+> core document states the subject. The 8 are 4 HELD with the owner and 4 CLOSED, with no
+> MAP IT, no ONE-TO-MANY and no EMITTER DEFECT outstanding.
+>
+> **AND "MEASUREMENT ONLY" IS NO LONGER TRUE EITHER.** It was true for the first two
+> sections. §"THE RENAMED-COUNTERPART TABLE" shipped `codegen/facade.py`'s
+> `_RENAMED_COUNTERPARTS` and the regenerated `src/adcp/types/__init__.py`, and seven
+> vendored words now resolve into the emitted tree. Each section below says what it
+> measured and what it changed; this heading no longer speaks for all of them.
+
+`python -m survey registry_projection`
 writes `test-results/registry-projection/projection.json`, one row per class with all three
 joins and the verdict derived from them.
 
