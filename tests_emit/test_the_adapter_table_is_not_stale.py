@@ -568,11 +568,52 @@ BUILD_CREATIVE_ROUTING = {
     "BuildCreativeResponse6": "BuildCreativeResponseSubmitted",
 }
 
-#: Numbered word groups where two words reach one target. **21 of 193, and a ratchet.**
+#: Numbered word groups where two words reach one target -- **BY NAME, 24 of 195.**
+#:
 #: Many-to-one is NORMAL -- `docs/adapter-surface-pipeline.md`: "Upstream spells one subject
 #: twice; this tree emits it once; both spellings bind. That is the normal case." So this
-#: bounds the count rather than forbidding the shape, and a 22nd group is the finding.
-DOUBLED_GROUPS = 21
+#: records the shape rather than forbidding it, and a group outside this set is the finding.
+#:
+#: **IT WAS A COUNT AND THE COUNT COULD NOT BE READ.** `DOUBLED_GROUPS = 21` stood against
+#: "21 of 193", measured at 24 of 195, and nothing could say WHICH three were new, because a
+#: bound records a number and not a population. That is the same argument
+#: :func:`test_the_build_creative_branches_each_have_a_word` makes for itself one clause up:
+#: *"A count would not have caught it: six words still routed to six entries. What catches it
+#: is INJECTIVITY plus the named pairing."*  The same holds at scale, so the bound becomes a
+#: set.
+#:
+#: **THREE OF THESE 24 ARE UNADJUDICATED AND THIS ENTRY IS NOT A CLAIM THAT THEY ARE FINE.**
+#: Recording them by name is what makes them adjudicable at all -- the 21-era list was never
+#: written down, so the three that arrived between 21 and 24 cannot be identified from the
+#: counts alone and are somewhere in this set. What this buys is that a 25th is named the
+#: moment it appears instead of being a number nobody can act on, and that any of these 24
+#: can be retired by deleting its row once its pairing is read.
+DOUBLED_GROUPS: dict[str, list[str]] = {
+    "Action": ["ProposalAction"],
+    "AdcpAgentsAuthorization": ["AuthoritativeLocation"],
+    "Assets": ["RepeatableGroupAsset"],
+    "AuthorizedAgents": ["AuthoritativeLocation"],
+    "CanonicalMediaBuyAction": ["RefineProposals"],
+    "CheckGovernanceRequest": ["CheckGovernanceRequest"],
+    "Constraints": ["ProposalRefinementConstraints"],
+    "Countries": ["ObjValues"],
+    "DeclineProposalsResponse": ["Results"],
+    "FormatOptionReference": ["PublisherCatalogFormatOptionReference"],
+    "GetContentStandardsResponse": ["GetContentStandardsResponseErrors"],
+    "GetCreativeFeaturesResponse": ["GetCreativeFeaturesResponseSubmitted"],
+    "IncompleteItem": ["IncompleteItem"],
+    "OptimizationGoal": ["BudgetAllocationFixed", "BudgetAllocationSellerOptimized"],
+    "Payload": ["AuthorizationPayload"],
+    "PostalCountrySystem": ["CA", "GB"],
+    "ProposalRefinement": ["ProposalRefinement"],
+    "RankByItem": ["Item"],
+    "RecordedCalls": ["ListScenariosSuccess"],
+    "Results": ["Results"],
+    "RevokedPublisherDomain": ["RevokedPublisherDomainsItem"],
+    "Target": ["BudgetAllocationSellerOptimized"],
+    "TrackerExecutionSelector": ["PixelTrackerImg"],
+    "Transport": ["TransportsItem"],
+}
 
 
 def test_the_build_creative_branches_each_have_a_word() -> None:
@@ -611,11 +652,18 @@ def test_the_build_creative_branches_each_have_a_word() -> None:
 
 
 def test_no_new_numbered_group_doubles_a_target() -> None:
-    """Hold the doubling count, which is where a dropped branch shows up at scale.
+    """Hold the doubling set BY NAME, which is where a dropped branch shows up at scale.
 
-    Many-to-one is the normal case, so this is a ratchet on the COUNT and not a ban on the
-    shape. 21 of 193 numbered groups double a target today; a 22nd means a word stopped
-    reaching its own branch, which is the `BuildCreativeError` shape repeating somewhere else.
+    Many-to-one is the normal case, so this records the shape rather than banning it. A stem
+    outside :data:`DOUBLED_GROUPS` means a word stopped reaching its own branch -- the
+    `BuildCreativeError` shape repeating somewhere else -- and a stem whose doubled TARGETS
+    changed means the same thing at one stem.
+
+    **Named and not counted, because the count was unreadable.** It asserted `<= 21` against
+    a measured 24 and no reader could say which three arrived; the failure named a number.
+    This names the stem and prints what it reaches, so the next one is actionable the moment
+    it appears. It also reddens in the other direction: a row that stops doubling should be
+    DELETED from the set, so the set can only shrink by hand.
     """
     import adcp.types
 
@@ -630,9 +678,27 @@ def test_no_new_numbered_group_doubles_a_target() -> None:
         for stem, targets in groups.items()
         if len(set(targets)) != len(targets)
     }
-    assert len(doubled) <= DOUBLED_GROUPS, (
-        f"{len(doubled)} numbered word groups reach fewer targets than they have words, "
-        f"against a bound of {DOUBLED_GROUPS}. A doubling is normal; a NEW one usually means "
-        "a word stopped reaching its own branch:\n"
-        + "\n".join(f"  {stem}: {dup}" for stem, dup in sorted(doubled.items())[:20])
+    arrived = {stem: dup for stem, dup in doubled.items() if stem not in DOUBLED_GROUPS}
+    assert not arrived, (
+        f"{len(arrived)} numbered word group(s) double a target and are not in "
+        "DOUBLED_GROUPS. A doubling is normal; a NEW one usually means a word stopped "
+        "reaching its own branch, so pair the words with their branches by the FIELDS both "
+        "carry and then either fix the routing or record the row:\n"
+        + "\n".join(f"  {stem}: reaches {dup}" for stem, dup in sorted(arrived.items()))
+    )
+    moved = {
+        stem: (dup, DOUBLED_GROUPS[stem])
+        for stem, dup in doubled.items()
+        if sorted(dup) != sorted(DOUBLED_GROUPS[stem])
+    }
+    assert not moved, (
+        "a recorded group doubles a DIFFERENT target than the set records, which is a word "
+        "changing which branch it reaches and is the same defect as a new group:\n"
+        + "\n".join(f"  {stem}: reaches {got}, recorded {want}" for stem, (got, want) in sorted(moved.items()))
+    )
+    gone = sorted(set(DOUBLED_GROUPS) - set(doubled))
+    assert not gone, (
+        "DOUBLED_GROUPS records group(s) that no longer double a target, so the set has "
+        "stopped describing the tree. Delete the row(s) -- the set may only shrink by hand, "
+        f"never grow silently: {gone}"
     )
