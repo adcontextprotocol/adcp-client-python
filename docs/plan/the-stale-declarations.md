@@ -140,3 +140,72 @@ declarations are still six commits behind because **step 2 has not been done**, 
 out of room to do either honestly. After the re-join: `adcp.__all__` **745 / 0 raise**,
 `adcp.types.__all__` **4,589 / 0 raise** — unchanged, which is the baseline both steps must be
 measured against.
+
+---
+
+# THE 153, PER NAME: 138 MAP IT, 15 UNTITLED, AND **0 DEMONSTRATED EMITTER DEFECTS**
+
+**§2 read first, and it answers the 88 by itself.** `codegen/bundle.portable` excludes
+`PROJECTIONS = ("bundled", "mcp")` and `REGISTRY = ("index.json", "manifest.json",
+"manifest.schema.json")`. That is the standing course stated in code — *"not from the OpenAPI
+or MCP projections"* — so the 88 rows whose module has no portable document are **CLOSED by a
+decision already taken**, and `manifest_schema` (15) and `manifest` (1) are literally the
+`REGISTRY` tuple. The deliverable for them was the DECLARATION, which is this paragraph.
+
+**The 153, grouped by CAUSE before counting** (`test-results/the-153/sweep.txt`,
+`by-cause.json`):
+
+| cause | rows | one named instance |
+|---|---|---|
+| **MAP IT** — our tree declares this very word | **112** | `CanonicalFormatBase` → `_schemas.formats.canonical._base` (upstream module `formats.canonical`) |
+| **MAP IT** — the flat surface resolves it under another class | **26** | `GetProductsInputRequiredResponse` (module `core.async_response_refs.media_buy.get_products_async_response_input_required`) |
+| no class of ours answers to the word | **15** | `CanonicalCompositionModel` (module `formats.canonical`) |
+
+**So 138 of the 153 are MAP IT: the subject IS emitted.** The row's verdict was never about a
+missing subject — it was the `document` column naming an UPSTREAM MODULE we do not compile a
+document for, which the gate's mapping reads as "a document states the subject and we do not
+compile it". For 138 rows the subject is right there under our own name.
+
+## AND THE 15 ARE NOT DEMONSTRATED DEFECTS EITHER
+
+Asked of the bundle: does any portable document TITLE the subject? **0 of 15 do.**
+
+```
+AcceptedAttestationIssuers  Assets30  AssignmentOperations  CanonicalCompositionModel ×3
+FormatAssetUnion  GroupFormatAssetUnion  Items  PerItemBindings  RefinementApplied
+RequiredPixelRatio  SignalCondition  Targets  Variants
+```
+
+`Assets30`, `Items`, `Targets`, `Variants` are `datamodel-code-generator`'s positional names —
+the kind the declarations file already carries as `POSITIONAL-INDEX-NOT-A-NAME` (315 of them).
+`FormatAssetUnion` and `GroupFormatAssetUnion` are upstream's own union aliases.
+
+**THE LIMIT OF THIS TEST, STATED RATHER THAN HIDDEN.** "Titled by a portable document" is ONE
+test, and a subject can be stated by an UNTITLED inner node — reading 6's own clause. So the
+15 are **CLOSED on the title test** and no stronger: none is a demonstrated emitter defect,
+and proving the negative would need a per-node reading rather than a per-title one.
+
+## THE NUMBER, NAMED
+
+| | |
+|---|---|
+| the gate's figure | **241** emitter defects |
+| CLOSED by `bundle.PROJECTIONS`/`REGISTRY` | **88** |
+| **MAP IT** — the subject is emitted | **138** |
+| CLOSED on the title test, no document titles the subject | **15** |
+| **demonstrated EMITTER DEFECTS** | **0** |
+
+**So "241 subjects a document states and the emission no longer produces" is not what the
+number is.** It is a verdict whose name is read one level too strongly: the column records a
+MODULE we do not compile, and 138 of the 153 have the subject under our own name. The gate's
+`ACCOUNTED` mapping — `DOCUMENT-WE-DO-NOT-COMPILE → EMITTER_DEFECT` — is what over-claims, and
+changing that mapping is a decision about the gate rather than a repair of the emission.
+
+## STOPPING AFTER STEP 1, DELIBERATELY
+
+Steps 2 to 4 are NOT done. The per-name pass above is the largest of the four and the brief
+allows stopping; doing the declarations retirement, the `_restored` removal and
+`test_no_new_numbered_group_doubles_a_target` thinly after it would spend the same budget
+worse. **Baseline for steps 2 and 3, unchanged by this pass:** `adcp.__all__` **745 / 0
+raise**, `adcp.types.__all__` **4,589 / 0 raise**. Nothing was re-derived, so the adapter table
+is untouched at `BOUND` 8,205 and the 4 + 11 are red exactly as before.
