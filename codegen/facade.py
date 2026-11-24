@@ -30,8 +30,6 @@ layer                                  words  whose output
 ``_surface._flat.__all__``             3,942  ``codegen/emit.py``'s cross-domain union
 ``compat.__all__``                       988  ``survey/alias_surface.py``
 ``_adapter.__all__``                     446  ``survey/adapter_surface.py``
-``_restored.__all__``                    176  hand-written, DERIVED at import from the
-                                              twelve restored modules' own declarations
 ``_advertised_layers()``                 148  ``aliases.py`` plus ``adcp/core.py``'s own
                                               words, each screened by ``getattr`` here
 ``compat.__adcp_flat_only__``             79  ``survey/alias_surface.py``
@@ -53,10 +51,11 @@ derivation changing.  The check that stands over the facade instead is **re-emis
 ``words()`` is the derivation, the literal is its answer, and
 ``sorted(set(adcp.types.__all__)) == codegen.facade.words()`` is the one line that says
 they agree.  The layer-shaped halves of it are already graded --
-``tests_emit/test_the_restored_flat_surface.py`` asserts the restored layer's words are a
-SUBSET of ``adcp.types.__all__``, ``tests_emit/test_the_surface_exports_something.py``
-asserts every advertised word RESOLVES, and four files under ``tests/`` assert named words
-are advertised -- so a short literal and an over-long one both redden somewhere today.
+``tests_emit/test_the_surface_exports_something.py`` asserts every advertised word RESOLVES,
+and four files under ``tests/`` assert named words are advertised -- so a short literal and
+an over-long one both redden somewhere today.  (``test_the_restored_flat_surface.py`` used to
+grade the restored layer and is deleted with it: its module, its stated authority column and
+its subject are all gone.)
 A single whole-set compare is owed and belongs under ``tests/``.
 
 **THE SCOPE GATE IS ``--package``, for ``emit.write``'s reason exactly.**  The facade is ONE
@@ -244,7 +243,13 @@ RENAMED_COUNTERPARTS: dict[str, tuple[str, str, str]] = {
 LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (f"{PACKAGE}.compat", ("__all__", "__adcp_flat_only__")),
     (f"{PACKAGE}._adapter", ("__all__",)),
-    (f"{PACKAGE}._restored", ("__all__", "STATED")),
+    # ``_restored`` IS NOT A ROW HERE ANY MORE, and its absence is the point.
+    # ``src/adcp/types/_restored.py`` was deleted at ``ea2a58cf1`` ("the last two un-deleted
+    # producers"), so this row named a module that cannot be imported.  The chain caught the
+    # ``ImportError`` and moved on, which is why nothing raised and why it survived: the only
+    # symptom was a consult of a module that does not exist.  The word the layer existed to
+    # serve, ``adcp.types.MEDIA_BUY_LEGACY_STATUS_VALUES``, still resolves from another
+    # layer -- measured, a ``frozenset``, before and after this removal.
     (f"{PACKAGE}._surface._flat", ("__all__",)),
     (f"{PACKAGE}.legacy_names", ("__all__",)),
     (f"{PACKAGE}.aliases", ("__all__",)),

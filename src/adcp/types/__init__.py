@@ -8897,7 +8897,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.available_metric": ("AvailableMetric",),
     "adcp.types._schemas.enums.billing_party": ("BillingParty",),
     "adcp.types._schemas.enums.binary_verdict": ("BinaryVerdict",),
-    "adcp.types._schemas.enums.brand_agent_type": ("BrandAgentType",),
+    "adcp.types._schemas.enums.brand_agent_type": (
+        "BrandAgentType",
+        "MemberAgentTypeInput",
+    ),
     "adcp.types._schemas.enums.browser_family": ("BrowserFamily",),
     "adcp.types._schemas.enums.c2pa_watermark_action": (
         "C2PAWatermarkAction",
@@ -10592,6 +10595,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ActivateSignal",
         "Adcp",
         "AgeRestriction",
+        "AgentProtocol",
         "AudienceTargeting",
         "Brand",
         "BudgetCapping",
@@ -11185,7 +11189,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AgentHealth",
         "AgentLifecycleStage",
         "AgentMember",
-        "AgentProtocol",
         "AgentSource",
         "AgentStandardOperations",
         "AgentStats",
@@ -11245,7 +11248,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MemberAgentPatch",
         "MemberAgentResponse",
         "MemberAgentType",
-        "MemberAgentTypeInput",
         "MemberAgentVisibility",
         "MemberAgentVisibilityWarning",
         "Mode",
@@ -11483,6 +11485,7 @@ _SPELLED: dict[str, str] = {
     "AgentDestination": "DestinationAgent",
     "AgentNotificationConfigStateAuthentication": "Authentication",
     "AgentPermissionDeniedDetailsReason": "Reason",
+    "AgentProtocol": "ProtocolTransportType",
     "AgentReportingDestination1": "FileTransferDestination",
     "AgentReportingDestination2": "WarehouseMaterializationDestination",
     "AgentReportingDestination3": "DatasetShareRecipient",
@@ -12813,6 +12816,7 @@ _SPELLED: dict[str, str] = {
     "MediaBuyDeliveryWebhookResultReportingPeriod": "ObjStartEndTimezone",
     "MediaBuyPackage": "PackagesItem",
     "MediaBuysItemIndicatorsItemType": "MediaBuysItemIndicatorTypesEvaluatedItem",
+    "MemberAgentTypeInput": "BrandAgentType",
     "Method": "HTTPMethod",
     "Metric": "MetricsItem",
     "MetroRequirement1": "MetroRequirementSystems",
@@ -18925,6 +18929,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.billing_party import BillingParty as BillingParty
     from adcp.types._schemas.enums.binary_verdict import BinaryVerdict as BinaryVerdict
     from adcp.types._schemas.enums.brand_agent_type import BrandAgentType as BrandAgentType
+    from adcp.types._schemas.enums.brand_agent_type import BrandAgentType as MemberAgentTypeInput
     from adcp.types._schemas.enums.browser_family import BrowserFamily as BrowserFamily
     from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2PAWatermarkAction
     from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2PaWatermarkAction
@@ -20515,6 +20520,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import PropertyFeaturesItem as GetAdCPCapabilitiesResponseGovernancePropertyFeaturesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import PropertyFeaturesItemRange as CreativeFeaturesItemRange
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import PropertyFeaturesItemType as CreativeFeaturesItemType
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import ProtocolTransportType as AgentProtocol
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ProtocolTransportType as GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointPreferred
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ProtocolTransportType as Type6
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RegistrationTask as CapabilityChangeNotificationsSupportedRegistrationTask
@@ -20903,7 +20909,6 @@ if TYPE_CHECKING:
     from adcp.types.registry import AgentHealth as AgentHealth
     from adcp.types.registry import AgentLifecycleStage as AgentLifecycleStage
     from adcp.types.registry import AgentMember as AgentMember
-    from adcp.types.registry import AgentProtocol as AgentProtocol
     from adcp.types.registry import AgentSource as AgentSource
     from adcp.types.registry import AgentStandardOperations as AgentStandardOperations
     from adcp.types.registry import AgentStats as AgentStats
@@ -20968,7 +20973,6 @@ if TYPE_CHECKING:
     from adcp.types.registry import MemberAgentPatch as MemberAgentPatch
     from adcp.types.registry import MemberAgentResponse as MemberAgentResponse
     from adcp.types.registry import MemberAgentType as MemberAgentType
-    from adcp.types.registry import MemberAgentTypeInput as MemberAgentTypeInput
     from adcp.types.registry import MemberAgentVisibility as MemberAgentVisibility
     from adcp.types.registry import MemberAgentVisibilityWarning as MemberAgentVisibilityWarning
     from adcp.types.registry import Mode as Mode
