@@ -165,3 +165,161 @@ marker**, after which the header scan alone would answer and the declared table 
 * `mypy --strict tests/type_checks/` → **95 errors in 15 files**, unchanged
 * `mypy src/adcp/` → **436 → 432 in 41 files**
 * run through `scripts/worktree_env.sh` with no `PYTHONPATH` or `MYPYPATH` set; the interpreter is recorded in the artifact beside the counts, because `[tool.mypy]` has no `mypy_path` and a careless run measures the main checkout
+
+## Clearing the 111 at the mirror: 432 → 316, and the checker sees MORE, not less
+
+**The mechanism is a `.pyi` stub surface beside the mirror, and both options the brief
+offered are refused by the mirror's own construction.**
+
+| offered | why it does not fit |
+|---|---|
+| a static `domains/**/__init__.py` surface | `PathFinder` would find real `.py` files **first** and execute the private module a second time under the mirror name. The mirror's own header states the consequence: *"minting a second class for every node of the document … and an `isinstance` that is false against the class the runtime validates into"*. The finder sits at the head of `sys.meta_path` precisely to prevent this; a static surface reintroduces it. |
+| one cited `# type: ignore` per site | 111 of them is an allowlist, and it declares nothing a reader can check. |
+
+And a third option, tested and **rejected**: a single `[[tool.mypy.overrides]]` with
+`ignore_missing_imports` for `module = "adcp.types.domains.*"`. It is one list-free
+declaration and it takes 432 → **329**, but `reveal_type` shows what it costs:
+
+```
+through the mirror path   Revealed type is "Any"
+through the _schemas path Revealed type is "def (*, account_id: str, name: str, ...) -> Account"
+```
+
+That is **silencing**: it removes type checking from 103 import sites rather than declaring
+anything. Reverted.
+
+### Why a `.pyi` fits where the others do not — measured, both halves
+
+* **The checker gets REAL types.** With the stub in place `reveal_type` through the mirror
+  path is byte-identical to the `_schemas` path. A declaration, not `Any`.
+* **The runtime does not move.** `.pyi` is not an importable suffix, so the stub is invisible
+  to the import system: **97 of 97** mirror modules still satisfy
+  `importlib.import_module(mirror) is importlib.import_module(private)`.
+* **It cannot disagree.** The stub body is `from adcp.types._schemas.<rest> import *` plus the
+  names `__all__` omits. If the counterpart stops existing, **that line fails and mypy says
+  so** — loudly, not silently.
+
+110 files: 97 module stubs and 13 package stubs, over the modules the shipped package
+actually imports (all 97 confirmed to have a `_schemas` counterpart).
+
+### The transitions
+
+```
+by origin                   before      after
+  A DECISION ALREADY TAKEN     112  ->      1     <- the 111 cleared
+  GENERATED                    204  ->    204
+  HAND-WRITTEN                 120  ->    111
+
+by cause
+  decision:the-domains-...     111  ->      0
+  no-implicit-reexport         162  ->    162
+  hand-written:attr-defined     58  ->     61
+  total                        432  ->    316
+```
+
+The one `A DECISION ALREADY TAKEN` left is `decision:the-python-3.10-floor`.
+
+### What a checker can now see that it could not before
+
+This is the part that is not a count. mypy previously stopped at *"cannot find module"* and
+never looked at the names. With the module resolved it reports real ones:
+
+* **`tests/type_checks/domain_variants.py:22-24` imports three names that RAISE at runtime.**
+  `from adcp.types.domains.core import DomainBreakdown` →
+  `ImportError: cannot import name 'DomainBreakdown' from 'adcp.types._schemas.core'`.
+  `adcp.types._schemas.core` binds **zero** public names. This is why
+  `mypy --strict tests/type_checks/` went **95 → 96**: two `import-not-found` became three
+  `attr-defined`, and all three are TRUE. `tests/type_checks/**` is another lane's, so it is
+  reported and not touched.
+* A further 25 `attr-defined` surfaced and were **FALSE** — the first stub set was star-only,
+  and `import *` honours `__all__`, which the `_schemas` modules define *omitting* names
+  consumers import (`AccountReference1`, `AdcpVersionEnvelope`, `McpWebhookPayload`,
+  `RequestSigning`, `Assets`). All five exist at runtime. Fixed by naming them explicitly.
+
+### The gate, and it reddens in both directions
+
+`tests_emit/test_the_domain_surface.py` gains two clauses:
+
+* `test_every_name_a_stub_advertises_is_a_name_the_runtime_binds` — **too wide** (a stub names
+  something the runtime does not bind: type-checks an import that raises) and **too narrow**
+  (the runtime binds a public name no stub advertises: a consumer is told it does not exist).
+  Verified: adding `NoSuchName` → fails; deleting `AccountReference1` → fails; restored → passes.
+* `test_a_stub_never_shadows_the_mirror_at_runtime` — the stub directories must not let
+  `PathFinder` win over the mirror's finder. 97 of 97 identical.
+
+The gate is what makes the 110 files self-policing rather than an allowlist: a document that
+gains a public name reddens here instead of silently going unchecked.
+
+### Four more instances of the one pattern, all in this pass
+
+The brief's warning paid for itself four times. Each is *a control that is not quite the thing
+under test*:
+
+1. **The gate's own predicate.** `__module__ == private` asks where a name was *declared*, not
+   whether the module *binds* it, so legitimately re-exported `__all__` entries read as "too
+   wide" and the clause reddened on correct stubs. Split into `present` (binds — decides
+   whether an import raises) and `surface` (declares + `__all__` — decides what a stub owes).
+2. **Module objects.** A module has no `__module__`, so the declared-here predicate defaulted
+   it to "declared" and the generator wrote submodule names into package stubs — and `present`
+   held them only once something had imported them, so the same package answered differently
+   depending on what ran first. Excluded from both sets.
+3. **A conditional star line.** Emitting `from <private> import *` only when `__all__` was
+   non-empty dropped every re-exported name from the modules defining none, taking the count
+   from 316 back up to **409** (`ContextObject`, `Error`, `PropertyIdentifierTypes`). The star
+   line is unconditional; the explicit names are what it misses.
+4. **The parser read prose.** `advertised` split stub lines on `" as "` — and the header
+   contains the phrase *"reported as missing"*, so the clause reported a stub advertising a
+   name called `missing.` at every one of the 110 files. The input to a parser has to be the
+   declarations, not the file. (Earlier in the same clause, taking the *first* segment of
+   `" as "` named `"from"` as the offender — correct red, wrong symbol.)
+
+### The index row
+
+The mirror had **no row in `rebuild-plan.md` §2** — confirmed by grep over the index table.
+One row added, citing the two gate clauses by name, because a decision nobody can find is a
+decision that gets rediscovered as a bug, and this one had already been rediscovered as 111
+of them.
+
+### Gates
+
+* `mypy --no-incremental src/adcp/` → **432 in 42 files → 316 in 32 files** (561 checked; the stubs add 110 files to the checked set)
+* `mypy --strict tests/type_checks/` → **95 → 96**, and the +1 is three true errors replacing two `import-not-found`
+* `tests_emit/test_the_domain_surface.py` → 3 failed / 4 passed; the 3 are **pre-existing**, verified by removing every change of this pass and re-running at trunk (same 3)
+* `./check` → `1059 / 0 / 1059`, `822 facts in 242 documents` — unchanged
+* `tests/test_instrument_map_is_current.py` → 66 passed, 139 rows, map untouched
+* `adcp.__all__` **745 / 0 raise**, `adcp.types.__all__` **4,589 / 0 raise** — unchanged
+
+### The surface gates are red on trunk, over a wider population than one file
+
+**Re-measured on BOTH TREES over six files, because the one-file comparison above left no
+artifact** — which is this document's own rule from two sections up. Artifacts:
+`test-results/surface-gates-two-trees/{trunk,mine,verdict}.txt`.
+
+| | failed | passed |
+|---|---|---|
+| **trunk** `0ba27a848`, every change of this pass stripped (0 `.pyi` under `domains/`) | **19** | 113 |
+| **mine** `80b76ae93`, 110 `.pyi` applied | **19** | 115 |
+
+```
+failures only on mine  : 0
+failures only on trunk : 0
+identical on both      : 19
+```
+
+**So none of the 19 is mine, and my change fixes none of them** — expected, since they are
+the restored-flat-surface and adapter-staleness subjects, not the mirror. The pass count
+moves 113 → 115, which is exactly the two clauses this pass added: the whole delta is
+accounted for and nothing is hidden inside it.
+
+The six: `test_the_domain_surface`, `test_the_compat_mirror`, `test_the_flat_alias_surface`,
+`test_the_restored_flat_surface`, `test_the_surface_exports_something`,
+`test_the_adapter_table_is_not_stale`.
+
+**AND TWO FIGURES THAT LOOKED LIKE ONE.** "91 of 91" is the MIRROR's measurement about
+MODULES — *"all 91 have an exact counterpart under `adcp.types._schemas`"*, quoted from
+`domains/__init__.py` and still accurate. It is **not** a pass count for
+`test_the_domain_surface.py`, which has 7 clauses and of which 3 fail at trunk. The two were
+read as one, and a standing "2 failed / 93 passed" for this population was wrong in both the
+count and the file set. The failure COUNT of 19 reproduces exactly against an independent run
+in the main checkout; that run's 135 passes against this tree's 113 is a 22-pass difference in
+tree state, not in the failures, which is the half that decides attribution.

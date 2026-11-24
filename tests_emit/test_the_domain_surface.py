@@ -137,7 +137,9 @@ changed its spelling.
 from __future__ import annotations
 
 import importlib
+import pathlib
 from collections.abc import Mapping
+from types import ModuleType
 
 import fresh
 import pytest
@@ -528,7 +530,9 @@ def test_every_class_the_tree_declares_is_reachable_at_one_domain_path(
         # ``tests_emit/test_no_positional_name_is_public.py`` is where the other direction
         # is asserted -- that the withheld set is non-empty and that none of it is public.
         # Measured over this bundle: 6 classes, over 6 modules of 4 domains.
-        for symbol in set(declared.values()) - set(bound) - held.positional.get(module, frozenset()):
+        for symbol in (
+            set(declared.values()) - set(bound) - held.positional.get(module, frozenset())
+        ):
             obj = getattr(private, symbol, None)
             if isinstance(obj, type):
                 classes[(obj.__module__, obj.__qualname__)] = f"{module}.{symbol}"
@@ -557,3 +561,170 @@ def test_every_class_the_tree_declares_is_reachable_at_one_domain_path(
         "the rule": names.THE_INNER_EXPORT,
         "classes two domain paths reach": two_of_them,
     }
+
+
+# --------------------------------------------------------------------------- #
+# THE MIRROR'S TYPE STUBS: what a CHECKER is told, against what `sys.modules` binds
+# --------------------------------------------------------------------------- #
+#: Where the stubs sit, beside the mirror they describe.
+_STUBS = fresh.REPO / "src" / "adcp" / "types" / "domains"
+
+#: The mirror's dotted prefix and the private tree it substitutes to -- the SAME one
+#: prefix swap `adcp/types/domains/__init__.py` performs, not a second spelling of it.
+_MIRROR_PREFIX = "adcp.types.domains."
+_PRIVATE_PREFIX = "adcp.types._schemas."
+
+
+def _stub_modules() -> list[str]:
+    """Every dotted mirror name a ``.pyi`` under the mirror claims to describe.
+
+    **PACKAGE STUBS ARE INCLUDED, and leaving them out would have missed a true finding.**
+    The mirror binds packages exactly as it binds modules -- ``adcp.types.domains.core`` IS
+    ``adcp.types._schemas.core`` -- so an ``__init__.pyi`` is a claim about the runtime of
+    the same kind, and ``adcp.types._schemas.core`` binds **zero** public names. A gate
+    that skipped them would have let a package stub advertise anything.
+    """
+    out: list[str] = []
+    for path in sorted(_STUBS.rglob("*.pyi")):
+        parts = path.relative_to(_STUBS).with_suffix("").parts
+        if parts[-1] == "__init__":
+            parts = parts[:-1]
+            if not parts:
+                continue  # the mirror package itself is real Python, not a stub
+        out.append(_MIRROR_PREFIX + ".".join(parts))
+    return out
+
+
+def test_every_name_a_stub_advertises_is_a_name_the_runtime_binds() -> None:
+    """**A STUB THAT DISAGREES WITH ``sys.modules`` IS WORSE THAN THE ERRORS IT CLEARS.**
+
+    The mirror resolves ``adcp.types.domains.<rest>`` by binding the ALREADY-BUILT module
+    ``adcp.types._schemas.<rest>`` into ``sys.modules`` under a second name, with a finder
+    at the head of ``sys.meta_path``.  A checker cannot see that, so 111 of the shipped
+    package's 432 type errors were ``import-not-found`` on a module that imports fine --
+    and the repair is a stub surface the checker CAN read.  The hazard is that such a
+    surface type-checks names the runtime does not have, which is a worse failure than the
+    errors: the import would pass review and raise in production.
+
+    **BOTH DIRECTIONS ARE ASSERTED, and the narrow one is not hypothetical -- it was
+    MEASURED.**  The first stub set was one ``from <private> import *`` per module, and
+    ``import *`` honours ``__all__`` where a module defines one.  The ``_schemas`` modules
+    define an ``__all__`` that OMITS public names consumers import, so the star-only stub
+    reported 25 errors for names that all exist at runtime:
+    ``AccountReference1``, ``AdcpVersionEnvelope``, ``McpWebhookPayload``,
+    ``RequestSigning`` and ``Assets``.  Every one was FALSE.  So:
+
+    * nothing a stub advertises may be absent from the runtime module (too wide), and
+    * nothing the runtime module binds publicly may be absent from the stub (too narrow).
+
+    The second is what this clause adds over a count, and it is what makes the stub set
+    self-policing rather than a 110-file allowlist: a document that gains a public name
+    reddens here instead of silently going unchecked.
+    """
+    stubs = _stub_modules()
+    claimed("the mirror's stub modules", stubs)
+    too_wide: dict[str, list[str]] = {}
+    too_narrow: dict[str, list[str]] = {}
+    for dotted in stubs:
+        rest = dotted[len(_MIRROR_PREFIX) :]
+        private = _PRIVATE_PREFIX + rest
+        held = importlib.import_module(private)
+        #: **TWO SETS, BECAUSE THE TWO DIRECTIONS ASK DIFFERENT QUESTIONS, and conflating
+        #: them made this clause's first version fail on its own predicate.**  It used
+        #: ``__module__ == private`` for both, which asks where a name was DECLARED -- so a
+        #: name the module legitimately RE-EXPORTS (``GetBrandIdentityResponseFontRole``,
+        #: ``ContextObject``) counted as "advertised but not bound" and the clause reddened
+        #: on stubs that were correct.
+        #:
+        #: ``present`` is what the runtime actually binds, which is the only thing deciding
+        #: whether an import RAISES -- the too-wide direction.
+        #: ``surface`` is what the module offers as its own: its ``__all__`` plus the names
+        #: it declares.  That is what a stub OWES -- the too-narrow direction -- and it
+        #: deliberately excludes the imports every generated module carries at top level
+        #: (``Any``, ``BaseModel``), which belong to nobody's surface.
+        #: **MODULE OBJECTS ARE EXCLUDED FROM BOTH SETS, because a submodule is not part of
+        #: a package's NAME surface and counting it made both directions order-dependent.**
+        #: `vars(adcp.types._schemas.account)` holds `sync_governance_request` only once
+        #: something has imported it, so the same package answered differently depending on
+        #: what ran first -- and a module has no `__module__`, so the declared-here
+        #: predicate below defaulted it to "declared" and the generator wrote it into the
+        #: package stub. A submodule is reached by importing it, and its OWN stub covers it.
+        present = {
+            name
+            for name, value in vars(held).items()
+            if not name.startswith("_") and not isinstance(value, ModuleType)
+        }
+        surface = set(getattr(held, "__all__", ()) or ()) | {
+            name
+            for name, value in vars(held).items()
+            if not name.startswith("_")
+            and not isinstance(value, ModuleType)
+            and getattr(value, "__module__", private) == private
+        }
+        #: A package's stub is its ``__init__.pyi``; a module's is ``<name>.pyi``.
+        where = _STUBS / pathlib.Path(*rest.split("."))
+        stub = where / "__init__.pyi" if where.is_dir() else where.with_suffix(".pyi")
+        text = stub.read_text()
+        #: The star line covers `__all__`; the explicit lines cover the rest.  Read off
+        #: the stub's own text rather than by importing it, because a `.pyi` is not
+        #: importable and asking the import system would answer about the runtime module.
+        advertised = set(getattr(held, "__all__", ()) or ()) if "import *" in text else set()
+        #: The LAST segment of ``... as X``, not the first.  Taking the first worked for the
+        #: parenthesised form the generator writes (``X as X`` on its own line) and named
+        #: ``"from"`` for a single-line ``from M import N as N`` -- so the clause reddened
+        #: correctly and told the reader the wrong symbol, which is most of the value of a
+        #: gate gone.  Verified by breaking it in both directions.
+        #: **COMMENT LINES ARE SKIPPED, and not skipping them broke this clause on its own
+        #: header.**  The stubs carry a prose header that contains the phrase "reported as
+        #: missing", and `" as "` matched it -- so the clause reported a stub advertising a
+        #: name called `missing.` at every one of the 110 files.  The input to a parser has
+        #: to be the declarations, not the file.
+        advertised |= {
+            word.strip().split(" as ")[-1].strip().rstrip(",")
+            for word in text.replace("(", "\n").replace(")", "\n").splitlines()
+            if " as " in word and not word.lstrip().startswith("#")
+        }
+        if extra := sorted(advertised - present):
+            too_wide[dotted] = extra
+        if missing := sorted(surface - advertised):
+            too_narrow[dotted] = missing
+    assert not too_wide, (
+        "a stub advertises a name the runtime module does not bind -- this type-checks an "
+        f"import that raises: {too_wide}"
+    )
+    assert not too_narrow, (
+        "the runtime module binds a public name no stub advertises -- a consumer importing "
+        f"it is told it does not exist: {too_narrow}"
+    )
+
+
+def test_a_stub_never_shadows_the_mirror_at_runtime() -> None:
+    """The stub directories must not make ``PathFinder`` win over the mirror's finder.
+
+    Adding ``src/adcp/types/domains/core/`` as a real directory is what makes the stubs
+    resolvable, and a directory under a package is exactly what ``PathFinder`` treats as a
+    namespace package.  The mirror's own header states the consequence it was ordered to
+    avoid -- a ``PathFinder`` consulted first "executes it a SECOND time under the mirror
+    name, minting a second class for every node of the document ... and an ``isinstance``
+    that is false against the class the runtime validates into".
+
+    The finder sits at the HEAD of ``sys.meta_path``, so it answers first and the
+    directories stay inert.  **That is asserted and not assumed**, because the stub set is
+    the only thing that ever put directories there.
+    """
+    stubs = _stub_modules()
+    claimed("the mirror's stub modules", stubs)
+    not_identical: dict[str, str] = {}
+    for dotted in stubs:
+        rest = dotted[len(_MIRROR_PREFIX) :]
+        mirror = importlib.import_module(dotted)
+        private = importlib.import_module(_PRIVATE_PREFIX + rest)
+        if mirror is not private:
+            not_identical[dotted] = (
+                f"mirror is {mirror!r} at {getattr(mirror, '__file__', '?')}, "
+                f"private is {private!r}"
+            )
+    assert not not_identical, (
+        "a mirror name no longer IS its private module -- a stub directory has let "
+        f"PathFinder mint a second module: {not_identical}"
+    )
