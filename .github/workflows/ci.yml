@@ -110,7 +110,7 @@ jobs:
       # preserve coverage results. Fast PR compatibility checks cancel early.
       fail-fast: ${{ needs.changes.outputs.full_matrix != 'true' }}
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@v6
@@ -464,7 +464,7 @@ jobs:
     runs-on: ubuntu-latest
     # Actual wheel builds/installations plus isolated worker processes are a
     # separate bounded job; do not consume the existing conformance headroom.
-    # Seven real installations plus process/crash and Python 3.10 distribution
+    # Seven real installations plus process/crash and Python 3.11 distribution
     # cells approach twenty minutes locally; allow runner variance and retain
     # five minutes outside the suite for setup and cleanup.
     timeout-minutes: 35
@@ -499,7 +499,7 @@ jobs:
       - uses: actions/setup-python@v6
         id: materializer-python310
         with:
-          python-version: "3.10"
+          python-version: "3.11"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -565,7 +565,7 @@ jobs:
       - uses: actions/setup-python@v6
         id: receipt-python310
         with:
-          python-version: "3.10"
+          python-version: "3.11"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -801,7 +801,7 @@ jobs:
   pg-reporting-feed-installed:
     needs: changes
     if: needs.changes.outputs.run_postgres == 'true'
-    name: Installed frozen feed (Python 3.10 VCS and sdist)
+    name: Installed frozen feed (Python 3.11 VCS and sdist)
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
@@ -827,7 +827,7 @@ jobs:
       - uses: actions/setup-python@v6
         id: feed-python310
         with:
-          python-version: "3.10"
+          python-version: "3.11"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -944,7 +944,7 @@ jobs:
   pg-reporting-production-installed:
     needs: changes
     if: needs.changes.outputs.run_postgres == 'true'
-    name: Installed production reporting (${{ matrix.cell }}, Python 3.10)
+    name: Installed production reporting (${{ matrix.cell }}, Python 3.11)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -968,7 +968,7 @@ jobs:
       - uses: actions/setup-python@v6
         id: production-python310
         with:
-          python-version: "3.10"
+          python-version: "3.11"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -1036,7 +1036,7 @@ jobs:
       - uses: actions/setup-python@v6
         id: production-python310
         with:
-          python-version: "3.10"
+          python-version: "3.11"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -1527,10 +1527,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Set up Python 3.10
+      - name: Set up Python 3.11
         uses: actions/setup-python@v6
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Set up Node 22.12.0
         uses: actions/setup-node@v6
