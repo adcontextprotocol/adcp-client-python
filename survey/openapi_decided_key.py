@@ -161,31 +161,48 @@ def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
 
     out: list[dict[str, Any]] = []
     for row in projection["rows"]:
-        pointer = row.get("yaml_node") or ""
-        if not pointer:
+        #: **EVERY CANDIDATE IS KEYED, WHICH IS WHAT CLOSES THE REACH GAP.**  A shape several
+        #: nodes of the spec share did not single one out, and 32 of the 37 unreached rows
+        #: were refused for exactly that -- a node existing several times is not a node
+        #: missing.  Each candidate is keyed and the row is (a) if ANY of them agrees with a
+        #: core node; ``candidates_agreed`` records whether they answered alike, so an
+        #: ambiguity that MATTERS is visible rather than averaged away.
+        pointers = (
+            [row["yaml_node"]] if row.get("yaml_node") else list(row.get("yaml_candidates") or [])
+        )
+        if not pointers:
             out.append(
                 {
                     "word": row["word"],
                     "was": row["verdict"],
                     "now": "c",
-                    "reason": "no-yaml-node-located",
-                    "why": "no YAML node is known for this class, so there is nothing to key",
+                    "reason": "no-node-of-the-spec-has-this-shape",
+                    "why": (
+                        "no node of the spec has this class's shape at all -- the generator's "
+                        "post-processing moved it, so there is nothing to key"
+                    ),
                 }
             )
             continue
-        try:
-            node = bundle_mod.node_at(_strip(spec, drop), pointer)
-        except Exception:  # noqa: BLE001 -- a pointer naming no node keys nothing
+        stripped = _strip(spec, drop)
+        nodes: list[tuple[str, Any]] = []
+        for candidate in pointers:
+            try:
+                nodes.append((candidate, bundle_mod.node_at(stripped, candidate)))
+            except Exception:  # noqa: BLE001 -- a pointer naming no node keys nothing
+                continue
+        if not nodes:
             out.append(
                 {
                     "word": row["word"],
                     "was": row["verdict"],
                     "now": "c",
                     "reason": "yaml-pointer-names-no-node",
-                    "why": f"the YAML pointer {pointer} names no node",
+                    "why": f"none of {len(pointers)} candidate pointer(s) names a node",
                 }
             )
             continue
+        pointer, node = nodes[0]
         try:
             key = admitted.of(SPEC, node)
         except RecursionError:
@@ -202,16 +219,39 @@ def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
         #: **THE TEST IS CHOSEN BY THE NODE'S KIND**, which is the rule this instrument's own
         #: first run established. An enum node joins on its member SET; everything else joins
         #: on the decided key.
-        is_enum = isinstance(node, dict) and isinstance(node.get("enum"), list) and node["enum"]
-        if is_enum:
-            members = frozenset(str(v) for v in node["enum"])
-            matched = core_members.get(members, [])
-            by = f"member SET, {len(members)} members, order not read"
-            keyed = core.get(key, [])
-        else:
-            matched = core.get(key, [])
-            by = "decided KEY"
-            keyed = matched
+        answers: list[tuple[str, list[str], str]] = []
+        for candidate, held in nodes:
+            is_enum = isinstance(held, dict) and isinstance(held.get("enum"), list) and held["enum"]
+            if is_enum:
+                members = frozenset(str(v) for v in held["enum"])
+                answers.append(
+                    (
+                        candidate,
+                        core_members.get(members, []),
+                        f"member SET, {len(members)} members, order not read",
+                    )
+                )
+                continue
+            try:
+                one = admitted.of(SPEC, held)
+            except RecursionError:
+                continue
+            answers.append((candidate, core.get(one, []), "decided KEY"))
+        if not answers:
+            out.append(
+                {
+                    "word": row["word"],
+                    "was": row["verdict"],
+                    "now": "c",
+                    "reason": "keying-recursed",
+                    "why": "every candidate recursed past the limit",
+                }
+            )
+            continue
+        hit = next((a for a in answers if a[1]), answers[0])
+        pointer, matched, by = hit
+        is_enum = "member SET" in by
+        keyed = core.get(key, [])
         out.append(
             {
                 "word": row["word"],
@@ -227,6 +267,8 @@ def rows(drop: tuple[str, ...]) -> list[dict[str, Any]]:
                 #: What the KEY-ONLY join would have said, kept per row so the two
                 #: partitions are diffed as transitions rather than recomputed.
                 "key_only": "a" if keyed else "b",
+                "candidates": len(pointers),
+                "candidates_agreed": len({bool(a[1]) for a in answers}) == 1,
                 "yaml_node": pointer,
                 "core_nodes": matched[:4],
                 "core_node_count": len(matched),

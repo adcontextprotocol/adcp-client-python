@@ -178,7 +178,14 @@ def _yaml_nodes() -> dict[str, dict[str, Any]]:
                     "reached_from_an_endpoint": under_a_path,
                 }
             for key, value in node.items():
-                walk(value, f"{pointer}/{key}", under_a_path or pointer == "/paths")
+                #: **ESCAPED PER RFC 6901, AND NOT ESCAPING IT COST TWO ROWS.**  An OpenAPI
+                #: path key IS a path -- ``/api/registry/feed`` -- so joining it raw produced
+                #: a pointer no walker can re-read, and ``bundle.node_at`` (which UNescapes)
+                #: answered "names no node" for a node that is there.  CLAUDE.md records the
+                #: same mistake in the other direction: "the walker split on ``/`` correctly
+                #: and never UNESCAPED, so it could not spell a key the document holds".
+                token = str(key).replace("~", "~0").replace("/", "~1")
+                walk(value, f"{pointer}/{token}", under_a_path or pointer == "/paths")
         elif isinstance(node, list):
             for index, value in enumerate(node):
                 walk(value, f"{pointer}/{index}", under_a_path)
@@ -316,6 +323,11 @@ def rows() -> list[dict[str, Any]]:
                 else "the components.schemas entry of the same name"
             )
         elif candidates:
+            #: **AMBIGUITY IS CARRIED, NOT REFUSED.**  32 of the 37 rows the key join could
+            #: not reach were refused here for having SEVERAL nodes of the spec with this
+            #: shape -- and a node existing several times is not a node missing.  The
+            #: candidates travel in ``yaml_candidates`` so a later join can key EACH of them;
+            #: this column still says the shape did not single one out.
             yaml_name = ""
             how = f"AMBIGUOUS: {len(candidates)} nodes share its shape"
         else:
@@ -367,6 +379,8 @@ def rows() -> list[dict[str, Any]]:
             "fields": sorted(keys),
             "field_count": len(keys),
             "yaml_node": yaml_name,
+            "yaml_candidates": candidates[:12],
+            "yaml_candidate_count": len(candidates),
             "yaml_matched_by": how,
             "yaml_property_count": len(yaml_properties),
             #: **NOT MEASURED AGAINST THE SHAPE-MATCHED NODE, because that is circular**: a
