@@ -71,3 +71,72 @@ vanished name."*
 `tests/test_the_renamed_counterparts_resolve.py` 29 passed ·
 `tests/test_public_words_resolve.py` 5 passed · the 4 + 11 red before and after, unchanged,
 because nothing was repaired. `test-results/stale-declarations/before.txt` is the run.
+
+---
+
+# PHASE 3 FINISHED: 8,205 SURVIVES, AND THE 241 IS TWO POPULATIONS
+
+Phase 3 run alone, **reusing phases 1 and 2's dumps** rather than re-running them
+(`up.sig.json` 57 MB, `our.json` 18.8 MB, both under
+`test-results/stale-declarations/rejoin/`).
+
+## BOUND SURVIVES AN HONEST RE-JOIN, AND THE TRANSITIONS SAY MORE THAN THE TOTAL
+
+| table | rows | BOUND |
+|---|---|---|
+| committed | 10,752 | 8,205 |
+| the partial phase 3 set aside | 10,748 | 8,205 |
+| **honestly re-joined** | **10,748** | **8,205** |
+
+**committed → rejoined: 4 rows GONE, 0 arrived, 0 verdict transitions.** All four are
+`UNRESOLVABLE-UPSTREAM` (5 → 1):
+`adagents.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds`,
+`domains.account.sync_accounts_response.AccountsItem`,
+`domains.core.pricing_option.PricingOptionFlatRate`,
+`domains.core.registry_event.RegistryEventAgentVerificationEarnedAgentPayload`.
+
+**One row changed a non-verdict column**: `adcp.types.Format`'s `pairs` 16 → 15 — the
+`BOUND-WITHOUT-A-KEY` row set aside from the partial run, moving exactly as predicted.
+
+**partial → rejoined: 0 gone, 0 arrived, 0 transitions, 0 columns changed.** The partial
+table WAS the finished phase-3 output; nothing was lost by restoring the committed one.
+
+**So 8,205 holds, and it now means what it says.** The total was never the risk — the risk
+was a row leaving while another arrived, and there are **no verdict transitions at all**.
+
+## THE 241 IS REAL, DID NOT COLLAPSE, AND IS NOT ONE NUMBER
+
+`DOCUMENT-WE-DO-NOT-COMPILE` = **241 before and 241 after** the honest re-join. **It was not
+the stale table talking.** The gate maps that verdict to
+`EMITTER_DEFECT` — *"a document states the subject and we do not compile it"* — and that
+mapping is right for part of the population and wrong for the rest. Split by whether the
+row's module maps to any of the 1,059 portable documents:
+
+| | rows | the answer |
+|---|---|---|
+| the module **maps** to a portable document | **153** | candidate **EMITTER DEFECT** — a document is there and the subject is not emitted; owed a per-name reading |
+| the module has **no** portable document | **88** | **CLOSED** — nothing states the subject, so nothing is failed to be compiled |
+
+The 88 are `brand_discovery` **69**, `manifest_schema` **15**, `error_details` 2, `manifest` 1,
+`trusted_match` 1 — and **0 of 1,059 portable documents match `brand-discovery` or
+`manifest-schema`**. Reading those as an emission failure is the verdict name taken literally:
+the column records a MODULE we do not compile, and the gate reads it as a SUBJECT we failed to
+emit. For 88 rows there is no subject.
+
+**So the named verdict is: 153 candidate EMITTER DEFECT, 88 CLOSED.** Not 241, and not single
+digits. The 153 is the largest thing outstanding on the standing course and is owed a per-name
+reading — which is the next pass, not this one, because a count of candidates is not a count of
+defects and this thread has already paid for that twice.
+
+## WHAT IS STILL RED, AND WHY I STOPPED HERE
+
+The 4 clauses are still red after the re-join, and three of them legitimately so: the
+declarations are still six commits behind because **step 2 has not been done**, and
+`test_every_non_bound_verdict_is_accounted` still reads 241 against a bound of 1 because the
+241 is real. `test_no_new_numbered_group_doubles_a_target` is unexamined.
+
+**Steps 2 and 3 are NOT done.** Retiring the 116 declarations and dropping `_restored` from
+`LAYERS` each need the `__all__` raise count measured before and after, separately, and I ran
+out of room to do either honestly. After the re-join: `adcp.__all__` **745 / 0 raise**,
+`adcp.types.__all__` **4,589 / 0 raise** — unchanged, which is the baseline both steps must be
+measured against.
