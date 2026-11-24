@@ -230,6 +230,39 @@ RENAMED_COUNTERPARTS: dict[str, tuple[str, str, str]] = {
         "member sets IDENTICAL, 7 of 7, the same seven as Role above -- enums/adcp-protocol.json "
         "states the subject once and the vendored spec spells it twice",
     ),
+    # **THE TWO MODEL ROWS, AND THEIR EVIDENCE IS NOT A MEMBER SET.**  The seven rows above
+    # are enums whose members are equal on both sides, so the retarget moves no accepted
+    # value.  These two are models where the sides DISAGREE, and the reason to move them is
+    # that the vendored side is WRONG about the document.  The owner, 2026-11-24: *"it is
+    # logical that the YAML OpenAPI description actually operates exactly the same objects
+    # that AdCP itself, therefore the classes should support equivalent payloads therefore
+    # have to be equivalent."*  They are not equivalent, and in both cases the YAML is the
+    # side that departs -- so the word moves to the class the JSON Schema states and the
+    # change in behaviour is the schema being enforced rather than a narrowing chosen here.
+    "AuthorizedAgent": (
+        "adcp.types._schemas.adagents",
+        "AuthorizedAgentBaseFields",
+        "MODEL, and the YAML makes a REQUIRED property optional: both classes accept "
+        "{url, authorized_for}, and only the vendored one also accepts {url} alone, which "
+        "adagents.json refuses because it states authorized_for as required. The core class "
+        "also carries signing_keys, encryption_keys and last_updated, which the vendored "
+        "2-property projection drops, and it is the parent of six branches "
+        "(InlineProperties, PropertyIds, PropertyTags, PublisherProperties, SignalIds, "
+        "SignalTags) where the YAML flattens all six into one 18-property object admitting "
+        "combinations no branch admits. So the retarget is strictly more faithful: wider on "
+        "properties, stricter on requiredness, and dispatching where the YAML flattens",
+    ),
+    "FeedPage": (
+        "adcp.types._schemas.core.registry_feed_response",
+        "RegistryFeedResponse",
+        "MODEL, and the YAML OMITS a required property: core/registry-feed-response.json "
+        "states required ['events', 'cursor', 'has_more', 'freshness'] and the vendored class "
+        "has no freshness field at all, so it accepts a payload the document refuses -- "
+        "measured, it accepts {cursor, events, has_more} with freshness absent. freshness "
+        "itself requires generated_at, latest_event_created_at, lag_seconds and "
+        "retention_days. The vendored class is WIDER THAN ITS DOCUMENT, which is the defect, "
+        "and the retarget is what makes the word answer with the document's own shape",
+    ),
 }
 
 #: The LAYERS the facade's chain consults, each with the attributes by which it ADVERTISES
