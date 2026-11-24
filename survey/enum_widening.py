@@ -445,6 +445,174 @@ def payload_for(suffix: str, witness: Any, crossed: list[str] | None = None) -> 
     return built
 
 
+#: **THE CAUSE TABLE FOR A NARROWING, keyed on pydantic's OWN error ``type``.**  Read from
+#: ``ValidationError.errors()`` rather than from the message text, because a message is prose
+#: and an error ``type`` is pydantic's own vocabulary.  Each row names the DECISION INDEX row
+#: (``docs/plan/rebuild-plan.md`` §2) that already covers it, where one does.
+#:
+#: **THIS TABLE IS WHY THE PASS MEASURES AND DOES NOT REPAIR.**  ``CLAUDE.md`` records 1,239
+#: decisions-already-taken reported as defects in one run -- 1,021 the ``None``-is-absence
+#: rule and 218 ``AdCPUrl``'s accepted cap, the cap asserted TWICE to be something the owner
+#: never agreed to while §2 said so in bold capitals.  A narrowing a decision covers is not a
+#: defect; what is owed there is a ``NARROWED`` DECLARATION.
+_CAUSES: tuple[tuple[str, str, str], ...] = (
+    ("extra_forbidden", "decision:extra-follows-the-schema", "`extra` follows the schema"),
+    ("missing", "requiredness", "the conjunction, or the instance's own gap"),
+    ("url_parsing", "decision:the-two-url-types", "the two URL types and the cap"),
+    ("url_syntax_violation", "decision:the-two-url-types", "the two URL types and the cap"),
+    ("url_too_long", "decision:the-two-url-types", "`AdCPUrl`'s 2,083-character cap"),
+    ("url_scheme", "decision:the-two-url-types", "`https`-only for an AdCP address"),
+    ("string_too_long", "decision:the-two-url-types", "`AdCPUrl`'s 2,083-character cap"),
+    ("none_required", "decision:none-is-absence", "a Python `None` is ABSENCE"),
+    ("non_none", "decision:none-is-absence", "a Python `None` is ABSENCE"),
+)
+
+
+def _declares_narrowing(cls: type, pointer: str) -> list[str]:
+    """Which keywords the class DECLARES a ``NARROWED`` approximation for at ``pointer``.
+
+    A declared narrowing is the decision index's own answer -- *"A narrowing taken on purpose
+    is DECLARED as `NARROWED`"* -- so a row carrying one is not a defect and not a gap.
+    """
+    held = getattr(cls, "__adcp_approximations__", None) or {}
+    out: list[str] = []
+    for where, facts in held.items() if isinstance(held, Mapping) else ():
+        if str(where) not in (pointer, pointer.lstrip("#")):
+            continue
+        for fact in facts if isinstance(facts, (list, tuple)) else [facts]:
+            kind = getattr(fact, "kind", None) or (
+                fact.get("kind") if isinstance(fact, Mapping) else None
+            )
+            keyword = getattr(fact, "keyword", None) or (
+                fact.get("keyword") if isinstance(fact, Mapping) else None
+            )
+            if str(kind) == "NARROWED":
+                out.append(str(keyword))
+    return out
+
+
+def attributed(
+    cls: type,
+    document: str,
+    anchor: str,
+    instance: Any,
+    refused: Any,
+    anchor_node: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Why the CLASS refuses an instance the ANCHOR NODE admits -- partitioned by cause.
+
+    **``refused`` IS THE PAYLOAD THE ROW WAS MADE BY, AND GRADING ``instance`` INSTEAD WAS
+    THE FOURTH SILENT ERROR.**  The row exists because the class refused the instance WITH
+    THE CONTROL SUBSTITUTED at the node under test; the bare instance is a different payload
+    and the class usually accepts it.  The first version asked about the bare one, so
+    ``model_validate`` did not raise, the error list came back EMPTY for 737 of 751 rows, and
+    every one of them fell through to ``candidate-defect`` -- 588 rows of "the class refuses
+    a value its document admits" supported by no error at all.
+    Both are now reported: ``bare_instance`` says whether the instance alone is accepted,
+    which is what separates "the substitution is refused" from "the instance is refused".
+
+    **THE FOURTH CONTROL IS THE CONJUNCTION, AND IT IS ASKED FIRST.**
+    ``docs/reading-a-document.md``: a property's requiredness is its own node's AND every
+    ancestor's that applies to the same instance, and ``CLAUDE.md`` records that rule costing
+    twice.  :func:`valid_instance` confirms an instance against the ANCHOR NODE ALONE, so an
+    instance that satisfies the anchor and not an ancestor is one the class is RIGHT to
+    refuse -- and the row is then this instrument's, not the tree's.
+
+    ``adcp.types._base._refuse_at`` is the oracle rather than a second reading by hand: it
+    resolves the conjunction through ``applied_schema`` and gives the same answer
+    ``strict_validate`` gives, which is the whole point of asking it instead of walking
+    ancestors here.
+
+    Only where the conjunction ACCEPTS the instance does the class's refusal need a cause of
+    its own, and then it is read off pydantic's error ``type`` through :data:`_CAUSES`.
+    """
+    out: dict[str, Any] = {}
+    try:
+        from adcp.types._base import SchemaRef, _refuse_at
+
+        _refuse_at(
+            SchemaRef(document=document, pointer=anchor),
+            refused,
+            "enum_widening control",
+            module=cls.__module__,
+        )
+        out["conjunction"] = "admits"
+    except Exception as why:  # noqa: BLE001 - a refusal IS the answer here
+        out["conjunction"] = "refuses"
+        out["conjunction_detail"] = f"{type(why).__name__}: {why}"[:300]
+        out["cause"] = "the-conjunction-not-the-anchor"
+        return out
+
+    try:
+        cls.model_validate(instance)  # type: ignore[attr-defined]
+        out["bare_instance"] = "accepted"
+    except Exception:  # noqa: BLE001 - whether the instance ALONE passes is the split
+        out["bare_instance"] = "refused"
+
+    errors: list[Mapping[str, Any]] = []
+    try:
+        cls.model_validate(refused)  # type: ignore[attr-defined]
+        out["cause"] = "not-reproducible-on-re-ask"
+        return out
+    except Exception as why:  # noqa: BLE001 - the errors ARE the measurement
+        held = getattr(why, "errors", None)
+        if callable(held):
+            try:
+                errors = list(held())
+            except Exception:  # noqa: BLE001 - an error object that will not enumerate
+                errors = []
+        if not errors:
+            out["cause"] = "class-refused-unenumerable"
+            out["detail"] = f"{type(why).__name__}: {why}"[:300]
+            return out
+    out["errors"] = [
+        {"type": str(e.get("type")), "loc": [str(p) for p in (e.get("loc") or ())]}
+        for e in errors[:6]
+    ]
+    kinds = {str(e.get("type")) for e in errors}
+    declared = _declares_narrowing(cls, anchor)
+    if declared:
+        out["cause"], out["declared_narrowed"] = "declared-NARROWED", declared
+        return out
+    for marker, cause, gloss in _CAUSES:
+        if marker in kinds:
+            out["cause"], out["cause_gloss"] = cause, gloss
+            return out
+    #: **THE FIFTH CAUSE, and it is this instrument's too.**  ``_FORMATS`` is
+    #: ``Draft7Validator.FORMAT_CHECKER`` and deliberately NOT the global registry, so a
+    #: ``format`` draft-07 does not define is a pure ANNOTATION to it -- the document
+    #: "admits" any string at such a node only because the check was never made.
+    #: ``trusted-match/context-match-request.json#/properties/property_rid`` states
+    #: ``format: uuid``, which is outside the 13 decidable formats, so the required-closure
+    #: filler put ``"a"`` there and the CLASS -- which honours the format -- refused it
+    #: correctly.  A row like this is the filler's gap, never the tree's.
+    vacuous = _vacuous_format(anchor_node, out.get("errors") or ())
+    if vacuous:
+        out["cause"] = "instrument:a-format-the-draft-cannot-decide"
+        out["cause_gloss"] = "the document admits the filled value only vacuously"
+        out["vacuous_formats"] = vacuous
+        return out
+    out["cause"] = "candidate-defect"
+    out["cause_gloss"] = "the class refuses a value its document admits, undeclared"
+    return out
+
+
+def _vacuous_format(anchor: Mapping[str, Any], errors: Any) -> list[str]:
+    """The ``(property, format)`` pairs an error names whose ``format`` the draft cannot decide."""
+    properties = anchor.get("properties")
+    properties = properties if isinstance(properties, dict) else {}
+    out: list[str] = []
+    for error in errors:
+        loc = error.get("loc") if isinstance(error, Mapping) else None
+        if not loc:
+            continue
+        sub = properties.get(str(loc[0]))
+        held = sub.get("format") if isinstance(sub, Mapping) else None
+        if isinstance(held, str) and held not in _DECIDABLE:
+            out.append(f"{loc[0]}: {held}")
+    return sorted(set(out))
+
+
 def rows(bundle_dir: pathlib.Path | None = None, kinds: tuple[str, ...] = ()) -> list[dict]:
     """Every closed-set node, with the verdict of both authorities over a refused witness."""
     q = _query()
@@ -568,6 +736,7 @@ def rows(bundle_dir: pathlib.Path | None = None, kinds: tuple[str, ...] = ()) ->
             row["instance_control_model_validate"] = again.get("model_validate")
             if again.get("model_validate") != "accepted":
                 row["verdict"] = "control-refused-instance-also-refused"
+                row.update(attributed(cls, document, above, instance, with_control, anchor))
                 out.append(row)
                 continue
             row["route"], row["payload"] = f"instance:{route}", with_witness
@@ -611,6 +780,24 @@ def census(bundle_dir: pathlib.Path | None = None, kinds: tuple[str, ...] = ()) 
                     for r in found
                     if r.get("instance_route") is not None
                 ).items()
+            )
+        ),
+        #: **THE NARROWING PARTITION, which is the opposite direction from the rest of this
+        #: module.**  Everything above asks whether the class ACCEPTS what the node refuses;
+        #: these rows are an instance the DOCUMENT admits that the CLASS refuses.  Reported
+        #: per CAUSE because a repair aimed at a population that is mostly
+        #: decisions-already-taken is the expensive mistake §2's index exists to prevent.
+        "NARROWINGS -- instance admitted by the node, refused by the class": sum(
+            1 for r in found if r["verdict"] == "control-refused-instance-also-refused"
+        ),
+        "   by cause": dict(
+            sorted(
+                collections.Counter(
+                    str(r.get("cause"))
+                    for r in found
+                    if r["verdict"] == "control-refused-instance-also-refused"
+                ).items(),
+                key=lambda kv: -kv[1],
             )
         ),
         "THIRD POPULATION -- branch rows with an instance a later change could use": sum(

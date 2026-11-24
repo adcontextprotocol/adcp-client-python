@@ -16,6 +16,7 @@ figures being re-measured had no artifact at all.
 | **8 wire wrappers** (`WireAnyUrl`, `WireDatetime`) | **DOES NOT REPRODUCE** | 610 `format` nodes graded, 0 widened |
 | the `control-refused` bucket, 5,296 | **1,328 CLOSED**, 3,968 named | the three remainders below, each a different reason |
 | the branch population, 8,033 | **INSTRUMENT-CANNOT-ANSWER**, still | 4,597 of them have an instance a later change could use |
+| the 751 narrowings — the opposite direction | **0 defects**, all 751 the instrument's | 747 the conjunction, 4 a format the draft cannot decide |
 
 The figures in §"The measurement" below are the FIRST pass (656 gradable) and are kept as
 written, because the transitions table is read against them.
@@ -206,3 +207,71 @@ mapping with its one entry. `reporting/dataset-share-destination.json`'s inner n
 every other reference became `PointerToNowhere`. It raised rather than returning a wrong
 number, which is the only reason it was cheap. The merge is now per key, with the node's own
 entries winning and the root's surviving alongside them.
+
+## The 751 narrowings: ALL of them the instrument's, and ZERO defects
+
+**The opposite direction from everything above.** The widening census asks whether the class
+accepts what the node refuses — 0 over 1,984 gradable nodes. This asks whether the class
+REFUSES what the node admits, and 751 rows said it does.
+
+**The verdict table is byte-identical to `a950e4c2c`'s.** No row changed bucket; the partition
+is purely additive. Saying so is the point — a pass that relabels and reports movement is the
+thing the transitions rule exists to catch.
+
+| cause | n | one named instance |
+|---|---|---|
+| `the-conjunction-not-the-anchor` — **the instrument's row** | **747** | `account/get-account-financials-request.json#/properties/period/properties/start` → `GetAccountFinancialsRequest`: *"`period`: `'end'` is a required property"* |
+| `instrument:a-format-the-draft-cannot-decide` — **also the instrument's** | **4** | `trusted-match/context-match-request.json#/properties/$schema` → `ContextMatchRequest`, refused on `property_rid: uuid` |
+| a decision already taken (`None`-is-absence, the URL cap, `extra`) | **0** | — |
+| the ergonomic shape `strict_validate` carries | **0** | — |
+| **the class genuinely refuses what its document admits** | **0** | — |
+
+**So nothing here is a defect, and nothing here is a decision-already-taken either.** The
+brief expected `None`-is-absence and the URL cap to account for a large share, as they did for
+1,239 rows in the run `CLAUDE.md` records. They account for none of these, because the
+conjunction screen fires first and absorbs 747 of 751 before any decision row is reached.
+
+### The fourth control is the conjunction, and it is what makes the number collapse
+
+`valid_instance` confirms an instance against the ANCHOR NODE ALONE. `docs/reading-a-document.md`'s
+rule is that requiredness is a CONJUNCTION — the node's own AND every ancestor's that applies to
+the same instance — so an instance satisfying the anchor and not an ancestor is one the class is
+**right** to refuse. Asked through `adcp.types._base._refuse_at`, which resolves the conjunction
+through `applied_schema` and gives the same answer `strict_validate` gives:
+
+```
+the 747, by the conjunction's own error keyword:   required 1164 (dominant), dependencies 10,
+                                                   enum 7, not 8
+                                                   over 209 classes and 143 documents
+```
+
+The named instance is the mechanism exactly: `period` is OPTIONAL at the root, so the required
+closure omitted it; `substituted` then created `period: {}` to place the control, and `period`'s
+OWN `required` wants both `start` and `end`. The class refuses correctly and the row is mine.
+
+### A fourth silent error, and it is the same shape as the first three
+
+The first partition read **`candidate-defect`: 588** — 588 rows of "the class refuses a value its
+document admits". **Every one was false, and the tell was in the artifact**: only 14 of the 588
+carried any error at all, so 574 were classified by a cause table that had matched nothing.
+
+`attributed` was asking `model_validate` about the **bare instance**, while the row had been made
+by refusing the instance **with the control substituted** at the node under test. Two different
+payloads: the class accepts the first and refuses the second, so nothing raised, the error list
+came back empty, and the fall-through bucket collected them. Grading the payload the row was
+actually made by moves 588 → 4.
+
+**The pattern across all four errors is one pattern:** a control that is not quite the thing
+under test. A refusal attributed to the witness that belonged to missing siblings; a branch
+graded as unconditional; a `definitions` merge that shadowed; and a cause read off a payload the
+row was not made by. Each produced a confident number no gate would have caught, and each was
+caught by asking what the artifact's own supporting evidence said — *an error list of 14 cannot
+support 588 rows.*
+
+### What a fifth cause would look like, and why the residual bucket is kept
+
+`candidate-defect` now holds **0** and is deliberately still in the table. It is the bucket a
+real defect would land in, and a census whose residual bucket is removed once it empties cannot
+report the next one. The two instrument causes are equally kept: if a later change closes the
+conjunction gap by building instances against the conjunction rather than the anchor, the 747 is
+the number that must move, and it can only be seen to move if it is named now.
