@@ -122,6 +122,26 @@ the two python workers killed LAST as the OOM killer worked down.
 `anon-rss` is an *independent* measurement of a worker's resident size, 3.83 and 3.60 GiB,
 against a `whole()` priced at ~660 MB. That is what prompted recording `VmHWM`.
 
+## 5b. FIXED 2026-11-24: `make` could not honour a worktree's own interpreter
+
+The four wrong figures from a foreign `adcp` all had one cause in common and it was two
+lines of Makefile: `PYTHON`/`PYTEST` tested `-f .venv/bin/...`, and `.venv` is a SYMLINK to
+the shared environment whose editable `.pth` names one lane.  So `make` in any other
+worktree spawned children that imported the sibling checkout, and
+`test_a_child_process_imports_this_worktrees_adcp` **was red in every lane but the main
+checkout for the whole programme** -- it was among the failures in both halves of this
+lane's last matched pair and went unnoticed.
+
+Both now prefer `scripts/worktree_env.sh --path`, a new mode that prints the private
+environment if it exists and **creates nothing**, so the question costs ~58 ms and cannot
+have a side effect.  Where there is no private environment the old behaviour is kept
+exactly, because conjuring one would hide the defect the clause reports.  `MYPY` inherits
+the fix, which matters because mypy was one of the four.
+
+Measured: that clause **green in `/srv/ws/wt-prof` through plain `make`**, with no manual
+override and no `ADCP_FOREIGN_ADCP_OK` -- the guard's own text says that flag makes a run a
+note rather than a measurement.  The emit suite's failure count moves **301 -> 298**.
+
 ## 6. `journalctl -k` returned 0 because the account cannot read it
 
 **The reviewer's correction, and it is the same class.** `journalctl -k --since "2 days

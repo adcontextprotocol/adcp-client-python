@@ -1,4 +1,51 @@
-# Splitting the approximation subject: IMPLEMENTED AND MEASURED. Pole -49 %, run -2 %.
+# Splitting the approximation subject: ENABLED ON THE DEFAULT. Pole -49 %.
+
+**ENABLED 2026-11-24.**  `EMIT_FIRST` now carries `…approximation@1/2` and `@2/2`, so
+`make emit-suite` takes the saving rather than merely having the capability.  Re-proved on
+the COMMITTED default, not on a pair's second half
+(`test-results/shard-proof-default/`): whole 2,641 ids, shards 1,321 + 1,320, union equal
+as sets AND byte-identical when sorted, 0 duplicates across shards, and
+`ADCP_EMIT_SHARD=3/2` raising `need 1 <= k <= n` rather than defaulting.
+
+**Why it is enabled even though the pair measured only -2.0 % on the whole run.**  That
+-2.0 % is a floor from the instrument, not the fix: both halves ran at once, so the idle
+capacity the fix exploits was consumed by the other half.  What the fix does to its target
+is not in doubt -- **1,712 s -> 874 s, -838 s, -49 %, for +10 s of duplicated fixture** --
+and the subject was 100 % of the BEFORE half's wall.  **The lone-run figure is still owed**
+and is bounded by `test_emit.py` at 1,436 s.
+
+## THE NEXT POLE, MEASURED (`test-results/next-pole/test_emit-split.txt`)
+
+`test_emit.py`, 2,729 tests, 1,359 s of summed phases against a 1,436 s subject wall:
+
+    420.8 s  31.0 %  FAILED   test_the_output_is_a_function_of_its_inputs_and_of_nothing_else
+    146.1 s          passed   test_every_root_reaches_one_arm_and_the_populations_partition…
+    118.1 s          passed   test_every_named_document_is_either_emitted_or_refused_by_name
+     83.5 s  FAILED   test_only_the_model_validate_path_observes_a_rule
+    top 3  50.4 %     top 5  61.8 %     top 10  73.9 %     the rest  26.1 %
+
+**The lever is NOT one test, and the brief's premise for it is superseded by this lane's own
+earlier fix.**  That test is documented at 1,012.3 s; it is **420.8 s** now and it FAILS,
+because `_CHILD_SECONDS` was brought inside the suite timeout, so it can never cost more
+than its bound.  A test that fails at a bound is a cost ceiling, not a cost.
+
+**So sharding `test_emit.py` works but has a floor.**  Round-robin over 2,729 tests cannot
+split the 420.8 s test, so a 2-way shard lands near **890 s** (420.8 + half of the other
+938 s) and a 3-way near 734 s -- against 1,436 s.  Worth doing, and it will not reach the
+1,118 s work floor.
+
+**AND THE ONLY LEVER ON THE 420.8 s ITSELF, named and not taken.**  It needs TWO
+full-bundle compiles at two hash seeds and cannot fit 600 s.  `tests_emit/fresh.py` already
+materialises one tree per digest key in a child process; if that child were spawned with a
+PINNED `PYTHONHASHSEED`, the test would need ONE new child instead of two and the property
+is preserved -- two trees, two seeds, both from children running the same compiler.  Cost:
+a change to `fresh.py` and to the test, both outside this lane's write scope, and a
+reviewer must confirm that a stored tree is still "a fresh run" for the property's purpose.
+It weakens no assertion and raises no timeout.
+
+---
+
+# (superseded head) IMPLEMENTED AND MEASURED. Pole -49 %, run -2 %.
 
 **MEASURED 2026-11-24 at `9b4d9b85a` as a simultaneous pair (`test-results/pair/`).**  The
 split lands and does what it was designed to do; the RUN barely moves, and the reason is the
