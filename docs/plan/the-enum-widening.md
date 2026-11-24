@@ -275,3 +275,110 @@ real defect would land in, and a census whose residual bucket is removed once it
 report the next one. The two instrument causes are equally kept: if a later change closes the
 conjunction gap by building instances against the conjunction rather than the anchor, the 747 is
 the number that must move, and it can only be seen to move if it is named now.
+
+## The 8,033 branch rows: 272 CLOSED, 7,761 relabelled, and `accepted-set-moved` is still 0
+
+**What changed is that an instance DECIDES WHICH BRANCH APPLIES** — exactly the information
+the isolated read was missing, and the reason treating a combinator segment as unconditional
+manufactured 18 false rows. With an instance in hand the question is well posed: does this
+instance REACH the node, and if it does, is a value the node refuses accepted?
+
+### Transitions against `ae563c510`
+
+```
+verdict                                        ae563c510     now    delta
+branch-not-gradable-in-isolation                    8033       0    -8033
+  branch-no-instance-derivable                         0    3436    +3436
+  instance-satisfies-another-branch                    0    2150    +2150
+  branch-substitution-impossible                       0    1155    +1155
+  trigger-position-not-a-constraint                    0     457     +457
+  branch-control-refused                               0     432     +432
+  rule-region-does-not-apply-to-this-instance          0     104     +104
+  branch-path-not-walkable                             0      27      +27
+refused-by-both                                     1984    2256     +272   <- CLOSED
+accepted-set-moved                                     0       0       +0
+closed-by-strict                                       0       0       +0
+every other verdict                                           unchanged
+TOTAL                                              34891   34891
+```
+
+**272 closed + 7,761 relabelled = 8,033 exactly**, and the 272 are the whole of the
+`refused-by-both` increase, so nothing moved anywhere unaccounted for.
+
+### The 272 that closed
+
+```
+graded via the branch route  272   all refused-by-both
+  enum 112   format 116   const 44     over 113 distinct classes
+instance route: required-closure 267, stated-examples 5
+controls accepted 272 / 272      model refuses 272 / 272      strict refuses 272 / 272
+```
+
+**So with 2,256 nodes now gradable — up from 656 two passes ago — `accepted-set-moved` is
+still 0 and `closed-by-strict` is still 0.** No row landed in the defect bucket, so no §2
+index row was needed to answer for one; there is nothing for `codegen/lower/` and `./check` is
+trunk's at 1059 / 0 / 1059 and 822 facts in 242 documents.
+
+### The fifth error of the family, and the control that caught 2,150 rows
+
+The brief predicted the shape and it was the largest single outcome: **the instance may
+satisfy branch A while the anchor being substituted at belongs to branch B**, in which case
+the class's refusal is about branch SELECTION and not about the value. `branch_applies` walks
+the schema and the instance TOGETHER from the anchor, and at each selecting combinator puts
+the branch the suffix names to the document's own validator against the value at that depth.
+
+```
+account/get-account-financials-request.json
+  #/properties/account/oneOf/1/properties/brand/properties/data_subject_contestation/url
+  GetAccountFinancialsRequest -- the instance satisfies oneOf [0], not 1
+```
+
+**2,150 rows.** Every one of them would have been graded against a payload the class refuses
+for a reason the census is not about. Had the control been skipped, those are 2,150 rows of
+`refused-by-both` that mean nothing — or worse, any of them that happened to be accepted
+would have read as a widening.
+
+`allOf` is excluded from the check by construction: it is a conjunction, every conjunct
+applies, and there is no selection to get wrong.
+
+### A trigger is a named verdict, not a filter
+
+**457 rows.** An `if` subschema constrains nothing — it selects — so a node inside one is
+never graded however good the instance is:
+
+```
+aao/agent-publishers.json#/definitions/PublisherEntry/allOf/0/if/properties/discovery_method
+account/list-account-changes-response.json#/properties/source_coverage/items/allOf/0/if/properties/kind
+```
+
+Reported as `trigger-position-not-a-constraint` rather than screened out, so the count stays
+visible. **104 more** are `rule-region-does-not-apply-to-this-instance`: the path enters a
+`then` whose `if` does not match this instance (or an `else` whose `if` does), so the region
+constrains nothing in it — a different reason from the trigger, and named separately.
+
+### What stays unanswerable, and why each
+
+| verdict | n | why |
+|---|---|---|
+| `branch-no-instance-derivable` | 3,436 | neither route produced an instance the anchor admits |
+| `instance-satisfies-another-branch` | 2,150 | the instance does not reach this node |
+| `branch-substitution-impossible` | 1,155 | the suffix cannot be walked into the instance |
+| `trigger-position-not-a-constraint` | 457 | an `if` selects; it constrains nothing |
+| `branch-control-refused` | 432 | the class refuses the instance carrying an ADMITTED value |
+| `rule-region-does-not-apply-to-this-instance` | 104 | the `if` beside this `then`/`else` does not fire |
+| `branch-path-not-walkable` | 27 | a segment with no instance counterpart (`not`, `patternProperties`) |
+
+`branch-no-instance-derivable` at 3,436 is the largest and is the same subject as the
+`control-refused-no-instance-derivable` 1,872 above it: the required-closure builder cannot
+satisfy every anchor. Closing it needs a generator, and `codegen/harness.py`'s `_Draws` costs
+1,606 s over 52 pairs on its own header's numbers — so it stays named, not attempted.
+**`codegen/harness.py` is unmodified in this pass**, so nothing the whole-bundle grade draws
+has changed.
+
+### And a census key that outlived its subject
+
+`"THIRD POPULATION -- branch rows with an instance a later change could use"` read **0** the
+moment the grading landed, because no row carries the old verdict any more. A key that
+survives its own subject reports a vacuous zero — the shape of error this module has now paid
+for five times — so it was replaced by a breakdown that distinguishes `GRADED:` rows from
+relabelled ones in the artifact itself.

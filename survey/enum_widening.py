@@ -407,8 +407,134 @@ def substituted(instance: Any, suffix: str, witness: Any) -> Any:
                 return out
             held, index = held[0], index + 1
             continue
+        #: **A COMBINATOR SEGMENT CONTRIBUTES NO NESTING TO AN INSTANCE**, so it is stepped
+        #: over rather than refused.  Whether the branch it names is the one this instance
+        #: REACHES is a different question and :func:`branch_applies` answers it before any
+        #: substitution happens -- the two must stay apart, because stepping over a segment
+        #: silently is exactly how a node under `oneOf/3` got graded against an instance
+        #: that satisfies `oneOf/0`.
+        if segment.isdigit() and index >= 1 and segments[index - 1] in _CONDITIONAL:
+            index += 1
+            continue
+        if segment in _CONDITIONAL:
+            index += 1
+            if index < len(segments) and segments[index].isdigit():
+                index += 1
+            continue
         return _NO_WITNESS
     return _NO_WITNESS
+
+
+#: Keywords that SELECT rather than constrain.  An ``if`` subschema says nothing about what
+#: any instance may hold -- it decides whether ``then`` applies -- so a node inside one is a
+#: TRIGGER POSITION and is never graded however good the instance is.  This is the mistake
+#: that manufactured 18 false rows: ``core/targeting-verified-age-basis-constraint.json#/if``
+#: states ``verification_required: {"const": true}``, and the document refuses NO value there.
+_SELECTS = ("if",)
+
+
+def branch_applies(
+    anchor: Mapping[str, Any], instance: Any, suffix: str, definitions: Mapping[str, Any]
+) -> tuple[str, str]:
+    """``(outcome, detail)`` -- whether ``instance`` reaches the node ``suffix`` names.
+
+    **THE FIFTH ERROR OF THE FAMILY IS EXACTLY WHAT THIS EXISTS TO CATCH.**  Every earlier
+    error in this module was *a control that is not quite the thing under test*, and a full
+    instance opens a new way to make it: the instance may satisfy ``oneOf/0`` while the node
+    being substituted at lives under ``oneOf/3``.  The class would then refuse the payload --
+    correctly, and for a reason that has nothing to do with the VALUE.  Reading a verdict off
+    that is grading branch SELECTION and calling it a widening.
+
+    So the schema and the instance are walked TOGETHER from the anchor, and at each selecting
+    combinator the branch the suffix names is put to the document's own validator against the
+    value at that depth.  Outcomes:
+
+    ``applies``
+        every combinator on the path admits this instance at this branch; the node is
+        reachable and a substitution there is about the value.
+    ``trigger``
+        the path enters an ``if``.  A trigger constrains nothing (:data:`_SELECTS`).
+    ``other-branch``
+        a ``oneOf``/``anyOf`` on the path admits the instance at a DIFFERENT branch, so this
+        node is not reached by it.
+    ``rule-inert``
+        the path enters ``then`` (or ``else``) whose ``if`` does not match (or does), so the
+        region does not apply to this instance and constrains nothing in it.
+    ``not-walkable``
+        a segment with no instance counterpart (``not``, ``patternProperties``, …).
+    """
+    segments = [s for s in suffix.split("/") if s]
+    schema: Any = anchor
+    value: Any = instance
+    index = 0
+    while index < len(segments):
+        segment = segments[index]
+        if segment in _SELECTS:
+            return "trigger", f"the path enters `{segment}`, which selects and does not constrain"
+        if segment in ("then", "else"):
+            rule = schema.get("if") if isinstance(schema, Mapping) else None
+            if not isinstance(rule, Mapping):
+                return "not-walkable", f"`{segment}` with no `if` beside it"
+            try:
+                matched = _validator(dict(rule), definitions).is_valid(value)
+            except Exception:  # noqa: BLE001 - an unresolvable reference answers nothing
+                return "not-walkable", "the `if` would not validate"
+            wanted = segment == "then"
+            if matched is not wanted:
+                return (
+                    "rule-inert",
+                    f"`if` {'does not match' if wanted else 'matches'}, so `{segment}` "
+                    "does not apply to this instance",
+                )
+            schema, index = schema[segment], index + 1
+            continue
+        if segment in ("oneOf", "anyOf", "allOf") and index + 1 < len(segments):
+            which = segments[index + 1]
+            branches = schema.get(segment) if isinstance(schema, Mapping) else None
+            if not isinstance(branches, list) or not which.isdigit():
+                return "not-walkable", f"`{segment}` is not a list of branches here"
+            at = int(which)
+            if at >= len(branches):
+                return "not-walkable", f"`{segment}/{at}` is past the end"
+            #: **`allOf` IS A CONJUNCTION AND EVERY CONJUNCT APPLIES**, so there is no
+            #: selection to check and no way for the instance to be "in another conjunct".
+            #: Only `oneOf`/`anyOf` select.
+            if segment != "allOf":
+                try:
+                    if not _validator(dict(branches[at]), definitions).is_valid(value):
+                        reached = [
+                            n
+                            for n, alt in enumerate(branches)
+                            if isinstance(alt, Mapping)
+                            and _validator(dict(alt), definitions).is_valid(value)
+                        ]
+                        return (
+                            "other-branch",
+                            f"the instance satisfies {segment} {reached or 'no branch'}, not {at}",
+                        )
+                except Exception:  # noqa: BLE001 - a branch that will not validate
+                    return "not-walkable", f"`{segment}/{at}` would not validate"
+            schema, index = branches[at], index + 2
+            continue
+        if segment == "properties" and index + 1 < len(segments):
+            key = segments[index + 1]
+            holder = schema.get("properties") if isinstance(schema, Mapping) else None
+            if not isinstance(holder, Mapping) or key not in holder:
+                return "not-walkable", f"`properties/{key}` is not stated here"
+            schema = holder[key]
+            value = value.get(key) if isinstance(value, Mapping) else None
+            index += 2
+            continue
+        if segment == "items":
+            held = schema.get("items") if isinstance(schema, Mapping) else None
+            if not isinstance(held, Mapping):
+                return "not-walkable", "`items` is not a single subschema here"
+            schema = held
+            value = value[0] if isinstance(value, list) and value else None
+            index += 1
+            continue
+        return "not-walkable", f"`{segment}` has no instance counterpart"
+    return "applies", "every combinator on the path admits this instance at this branch"
 
 
 def payload_for(suffix: str, witness: Any, crossed: list[str] | None = None) -> Any:
@@ -665,29 +791,74 @@ def rows(bundle_dir: pathlib.Path | None = None, kinds: tuple[str, ...] = ()) ->
             out.append(row)
             continue
         if crossed:
-            #: The node is a BRANCH or a rule TRIGGER; what the document admits here is its
-            #: parent's conjunction and not this node's own keywords.  See :data:`_CONDITIONAL`.
-            #:
-            #: **STILL NOT GRADED, AND THIS IS A THIRD POPULATION AND NOT PART OF THE
-            #: ``control-refused`` ONE.**  A full instance plausibly makes some of these
-            #: answerable, because the instance decides which branch applies -- but deciding
-            #: THAT is a different question from supplying required siblings, and folding the
-            #: two together would report one population's progress as another's.  So the
-            #: instance is derived and RECORDED here, and no verdict is read from it: the
-            #: figure says how many of this population a later change could reach.
-            row["verdict"] = "branch-not-gradable-in-isolation"
-            row["crossed"] = sorted(set(crossed))
+            #: **THE BRANCH POPULATION, NOW GRADED -- and what makes it gradable is the
+            #: INSTANCE, which decides which branch applies.**  The isolated read could not
+            #: ask that, and treating a combinator segment as unconditional manufactured 18
+            #: false rows.  With an instance in hand the question is well posed: does this
+            #: instance REACH the node, and if it does, is a value the node refuses accepted?
             whole = _record(roots, q, bundle_dir or q.BUNDLE, document)
             above = "/".join(pointer.split("/")[: len(pointer.split("/")) - up]) or "#"
+            row["crossed"] = sorted(set(crossed))
             try:
                 from codegen import bundle as _b
 
                 anchor = _b.node_at(whole, above.lstrip("#"))
             except Exception:  # noqa: BLE001 - a pointer the record cannot walk answers nothing
                 anchor = None
-            if isinstance(anchor, Mapping):
-                _, route = valid_instance(anchor, defs)
-                row["instance_route"] = route
+            if not isinstance(anchor, Mapping):
+                row["verdict"] = "branch-no-anchor-node"
+                out.append(row)
+                continue
+            instance, route = valid_instance(anchor, defs)
+            row["instance_route"] = route
+            if isinstance(instance, _NoWitness):
+                row["verdict"] = "branch-no-instance-derivable"
+                out.append(row)
+                continue
+            #: **THE BRANCH-SELECTION CONTROL, ASKED BEFORE ANY VERDICT.**  The fifth error
+            #: of this module's family would be grading a node under `oneOf/3` against an
+            #: instance that satisfies `oneOf/0`: the class refuses, correctly, for a reason
+            #: that is not about the value.  :func:`branch_applies` is that control, and a
+            #: TRIGGER is reported as its own verdict rather than filtered out, so the count
+            #: stays visible.
+            outcome, detail = branch_applies(anchor, instance, suffix, defs)
+            row["branch_outcome"], row["branch_detail"] = outcome, detail
+            if outcome != "applies":
+                row["verdict"] = {
+                    "trigger": "trigger-position-not-a-constraint",
+                    "other-branch": "instance-satisfies-another-branch",
+                    "rule-inert": "rule-region-does-not-apply-to-this-instance",
+                    "not-walkable": "branch-path-not-walkable",
+                }[outcome]
+                out.append(row)
+                continue
+            with_control = substituted(instance, suffix, control)
+            with_witness = substituted(instance, suffix, witness)
+            if isinstance(with_control, _NoWitness) or isinstance(with_witness, _NoWitness):
+                row["verdict"] = "branch-substitution-impossible"
+                out.append(row)
+                continue
+            #: The control is KEPT and is what makes the verdict attributable, exactly as in
+            #: the non-branch path: the instance carrying an ADMITTED value at this node must
+            #: be accepted before the refused one says anything.
+            again = q.validation(cls, node, payload=with_control)
+            row["instance_control_model_validate"] = again.get("model_validate")
+            if again.get("model_validate") != "accepted":
+                row["verdict"] = "branch-control-refused"
+                row.update(attributed(cls, document, above, instance, with_control, anchor))
+                row["verdict"] = "branch-control-refused"
+                out.append(row)
+                continue
+            row["route"], row["payload"] = f"branch-instance:{route}", with_witness
+            asked = q.validation(cls, node, payload=with_witness)
+            row.update(asked)
+            model, strict = asked.get("model_validate"), asked.get("strict_validate")
+            if model != "accepted":
+                row["verdict"] = "refused-by-both" if strict != "accepted" else "strict-only-admits"
+            elif strict == "accepted":
+                row["verdict"] = "accepted-set-moved"
+            else:
+                row["verdict"] = "closed-by-strict"
             out.append(row)
             continue
         row["payload"] = payload
@@ -800,11 +971,25 @@ def census(bundle_dir: pathlib.Path | None = None, kinds: tuple[str, ...] = ()) 
                 key=lambda kv: -kv[1],
             )
         ),
-        "THIRD POPULATION -- branch rows with an instance a later change could use": sum(
-            1
-            for r in found
-            if r["verdict"] == "branch-not-gradable-in-isolation"
-            and r.get("instance_route") in ("stated-examples", "required-closure")
+        #: **THE BRANCH POPULATION, now GRADED rather than counted.**  This key replaced
+        #: "branch rows with an instance a later change could use", which read 0 the moment
+        #: the grading landed because no row carries the old verdict any more -- a census key
+        #: that survives its own subject reports a vacuous zero, which is the shape of error
+        #: this module has paid for five times.
+        #:
+        #: ``GRADED`` is the only half that closed; every other row RELABELLED, and the two
+        #: look identical in a total and opposite in consequence.
+        "BRANCH POPULATION -- graded, by what the instance decided": dict(
+            sorted(
+                collections.Counter(
+                    ("GRADED: " + str(r["verdict"]))
+                    if str(r.get("route", "")).startswith("branch-instance")
+                    else str(r["verdict"])
+                    for r in found
+                    if "crossed" in r
+                ).items(),
+                key=lambda kv: -kv[1],
+            )
         ),
         "rows": found,
     }
