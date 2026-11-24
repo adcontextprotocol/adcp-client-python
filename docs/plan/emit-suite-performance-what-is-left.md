@@ -20,8 +20,25 @@ instruments predate this work.
 | `_compiled` → `lru_cache(maxsize=3)` | free by replay over 293 asks; ceiling 160 MiB of 4.35 GiB |
 | the scheduler is **per-suite** | `PYTEST_DIST` keeps `loadfile` for `tests/`; `EMIT_DIST` is `loadgroup`. Unifying them reintroduces **156 errors** |
 
-**THE SUITE IS 1,381 s.** Earlier figures in this document's history — 2,273 s, 2,124 s,
-1,579 s — are superseded.
+**THE SUITE IS 1,712 s AT `9b4d9b85a`**, measured under a loaded box (mean load1 48.1) and a
+PRIVATE worktree environment. Every earlier figure here — 2,273 / 2,124 / 1,579 / 1,381 s —
+is superseded for **two** reasons and not one:
+
+* **the tree moved**: the tracker clause is gone, 110 `.pyi` stubs and the adapter re-join
+  landed;
+* **and every earlier figure was taken with the shared `.venv`, where a child process
+  imports the SIBLING checkout's `adcp`.**
+  `test_a_child_process_imports_this_worktrees_adcp` was among the failures in BOTH halves
+  of the last pair and this lane never noticed. `make`'s `PYTEST := .venv/bin/pytest`
+  cannot honour the per-worktree environment the guard demands, which is why that clause
+  "has been red in every lane but the main checkout for the whole of it". Under
+  `scripts/worktree_env.sh` with `PYTEST=<env>/bin/python -m pytest` the failure count moves
+  **301 → 298**.
+
+**So a figure taken in this worktree without that override is not a figure about this
+worktree.** A two-way shard of the approximation subject is now implemented and measured —
+pole −49 %, run −2.0 %, outcomes identical — in
+`docs/plan/splitting-the-approximation-subject.md`.
 
 **AND `loadgroup` IS 18 % OVER THE INCUMBENT, NOT 38 %.** The 62 % / 38 % figure was
 measured against `--dist loadfile`, which **nothing in this repository ever used**. Against
