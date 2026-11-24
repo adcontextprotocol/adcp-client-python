@@ -308,10 +308,13 @@ DERIVED_FROM = ("survey/adapter-surface-9.6.1.tsv",)
 #: 2026-11-07 and the symbol map on 2026-10-06, against a surface rewritten on 2026-11-20. So
 #: both are read by clauses that redden only when somebody runs the SDK suite.
 DERIVED: tuple[tuple[str, tuple[str, ...]], ...] = (
-    (
-        "tests/fixtures/public_api_declarations.json",
-        ("survey/adapter-surface-9.6.1.tsv", "src/adcp/types/_generated.py"),
-    ),
+    # `tests/fixtures/public_api_declarations.json` WAS A ROW HERE AND THE FILE IS GONE.
+    # 1,309 declarations explained why a name published by the pre-rebuild tree is absent
+    # today. The owner retired the whole subject on 2026-11-24: *"I regenerated because we
+    # fixed the rules for classes naming and emission. Why do we need to check anything old
+    # at all? The only thing that matters is mapping the old main's classes to the new types.
+    # That's it. No legacy, nothing else is required."*  The mapping he names IS
+    # `survey/adapter-surface-9.6.1.tsv` and the alias modules written from it, which stay.
     (
         "tests/fixtures/public_api_snapshot.json",
         ("src/adcp/types/_generated.py", "src/adcp/types/_adapter.py"),
@@ -324,14 +327,17 @@ DERIVED: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 #: How far behind each artefact may fall, counted in commits that touched its inputs.
-#: **A RATCHET THAT MAY ONLY FALL.** Two are non-zero because neither artefact is this lane's
-#: to repair: the snapshot may NOT be regenerated -- the owner, 2026-11-19, ruled it a CHECK
-#: and never an input, so refreshing it to match the tree destroys the only thing that detects
-#: a vanished name -- and `src/adcp/migrate/` belongs to another lane. A bound of 0 there
-#: would be a red naming work nobody here may do, and a gate like that gets ignored.
+#: **A RATCHET THAT MAY ONLY FALL.**
+#:
+#: **THE SNAPSHOT'S BOUND IS 0 NOW, AND THAT REVERSES AN EARLIER READING OF IT.** It stood at
+#: 40 on the ground that the snapshot "may NOT be regenerated -- the owner, 2026-11-19, ruled
+#: it a CHECK and never an input, so refreshing it to match the tree destroys the only thing
+#: that detects a vanished name". The owner retired that concern on 2026-11-24: *"Why do we
+#: need to check anything old at all? The only thing that matters is mapping the old main's
+#: classes to the new types."*  A vanished name is answered by the adapter table, so the
+#: snapshot is free to record today's surface and a bound above 0 would only let it rot.
 BEHIND: dict[str, int] = {
-    "tests/fixtures/public_api_declarations.json": 0,
-    "tests/fixtures/public_api_snapshot.json": 40,
+    "tests/fixtures/public_api_snapshot.json": 0,
     "src/adcp/migrate/v3_to_v4.py": 120,
     # **FOUND BY ASKING THE CLAUSE'S OWN QUESTION OF A WIDER SET.** `compat.py` is generated
     # from `survey/alias-surface-9.6.1.tsv` by `survey/alias_surface.py` and the re-join did
@@ -343,52 +349,12 @@ BEHIND: dict[str, int] = {
     "src/adcp/types/compat.py": 7,
 }
 
-#: The file that excuses a published name for not resolving. Read by
-#: `tests/test_public_api_accountability.py` through `scripts/public_api_accountability.py`.
-DECLARATIONS = ROOT / "tests" / "fixtures" / "public_api_declarations.json"
-
-
-def test_the_declarations_are_not_older_than_the_table_they_derive_from() -> None:
-    """A re-join must re-check the declarations in the same change.
-
-    **THE FOUR CLAUSES ABOVE WATCH THE TABLE AND NOTHING WATCHED WHAT IS DERIVED FROM IT.**
-    Measured 2026-11-22: sanitise's re-join at `385eddae3` greened
-    :func:`test_the_table_is_not_older_than_the_emission` and broke two clauses in
-    `tests/test_public_api_accountability.py` -- three names began resolving again and the
-    declarations excusing them became stale. My gate reported the table fresh while the thing
-    derived from it was wrong, which is the same shape one level down.
-
-    **IT IS NOT A DUPLICATE OF `test_a_declaration_is_removed_once_its_name_resolves_again`.**
-    That clause asks whether a declaration's name resolves TODAY, and it is the right
-    question; it just has to be RUN. This one asks whether anybody looked since the input
-    moved, which is answerable from git without resolving 8,118 names, so it fires in the
-    change that caused the drift rather than whenever someone next runs the slow suite.
-
-    Weaker by one commit for the same reason the clause above is: neither artifact records
-    the commit it was derived at, so the comparison uses the commit that last touched each.
-    """
-    written = subprocess.run(
-        ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--", str(DECLARATIONS)],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.strip()
-    if not written:
-        pytest.skip("the declarations are not committed yet, so git has no record")
-    since = subprocess.run(
-        ["git", "-C", str(ROOT), "rev-list", f"{written}..HEAD", "--", *DERIVED_FROM],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.split()
-    assert not since, (
-        f"the declarations were last written at {written[:9]} and {len(since)} commit(s) have "
-        "re-joined the table they derive from since. A re-join can make a declared name "
-        "resolve again, and a declaration kept past its name reads as a live decision. Run "
-        "tests/test_public_api_accountability.py and delete what no longer has a subject:\n"
-        + "\n".join(f"  {c[:9]}" for c in since[:20])
-    )
-
+#: `DECLARATIONS` AND ITS CLAUSE ARE GONE. The constant pointed at
+#: `tests/fixtures/public_api_declarations.json` and the clause asserted that a re-join
+#: re-checked it in the same change. The owner retired the subject on 2026-11-24 -- *"No
+#: legacy, nothing else is required"* -- so there is no derived artefact here to age against
+#: the table, and a clause guarding a deleted file is the shape this suite has just retired
+#: twice (`_restored`, and the 11 clauses that graded it).
 
 def _last_write(path: str) -> str:
     return subprocess.run(
