@@ -37,8 +37,18 @@ import logging
 from collections.abc import Sequence
 
 from adcp.types import GetProductsField, GetProductsResponse, Product
-from adcp.types.domains.media_buy.get_products_request import Fields as _RequestOnlyField
-from adcp.types.domains.media_buy.product_fields import ProductResponseField
+
+# `adcp.types.domains.*` is the v9.6 layout served as a COMPATIBILITY MIRROR: the built
+# module is bound into `sys.modules` under a second name (`adcp/types/domains/__init__.py`,
+# gated by `tests_emit/test_the_domain_surface.py`). A checker cannot see a `sys.modules`
+# mirror, so the import resolves at runtime and not statically. The decision is the mirror's;
+# the ignore records it rather than changing where this module imports from.
+from adcp.types.domains.media_buy.get_products_request import (  # type: ignore[import-not-found]
+    Fields as _RequestOnlyField,
+)
+from adcp.types.domains.media_buy.product_fields import (  # type: ignore[import-not-found]
+    ProductResponseField,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +63,7 @@ _FieldSelection = GetProductsField | ProductResponseField | _RequestOnlyField
 # Module-level constants derived from the live model so they stay in sync
 # with schema regenerations.
 # ---------------------------------------------------------------------------
+
 
 #: All schema-required Product fields.  The projection must keep these
 #: regardless of what the buyer requested — they cannot be None and the
@@ -134,10 +145,7 @@ def _project_product_fields(
     """
     requested = frozenset(f.value for f in fields)
     keep_declared = (
-        _REQUIRED_PRODUCT_FIELDS
-        | _RULE_BOUND_PRODUCT_FIELDS
-        | requested
-        | _NON_ENUM_PRODUCT_FIELDS
+        _REQUIRED_PRODUCT_FIELDS | _RULE_BOUND_PRODUCT_FIELDS | requested | _NON_ENUM_PRODUCT_FIELDS
     )
 
     if response.products is None:

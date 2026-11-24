@@ -387,7 +387,12 @@ async def maybe_apply_property_list_filter(
             # the annotation is what states the shape.
             from pydantic import TypeAdapter
 
-            from adcp.types.domains.core.ext import ExtensionObject
+            # The `adcp.types.domains.*` compatibility mirror binds the built module into
+            # `sys.modules` under a second name, which a checker cannot see; see
+            # `adcp/types/domains/__init__.py` and its gate.
+            from adcp.types.domains.core.ext import (  # type: ignore[import-not-found]
+                ExtensionObject,
+            )
 
             update["ext"] = TypeAdapter(ExtensionObject).validate_python(update["ext"])
     else:
@@ -423,7 +428,10 @@ async def maybe_apply_property_list_filter(
                 return rejected
             from pydantic import TypeAdapter
 
-            from adcp.types.domains.media_buy.request_proposals_response import (
+            # The `adcp.types.domains.*` compatibility mirror binds the built module into
+            # `sys.modules` under a second name, which a checker cannot see; see
+            # `adcp/types/domains/__init__.py` and its gate.
+            from adcp.types.domains.media_buy.request_proposals_response import (  # type: ignore[import-not-found]
                 RequestProposalsResponse,
             )
 
