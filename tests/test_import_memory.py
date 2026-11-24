@@ -35,7 +35,14 @@ pytest.importorskip("resource", reason="peak RSS needs a POSIX platform")
 IMPORT_RSS_BUDGET_MIB = 320
 
 ENTRY_MODULES = [
-    "adcp.types.compat",
+    # **``adcp.types.compat`` WAS THE FIRST ENTRY AND THE MODULE IS GONE.**  It was deleted
+    # at ``ea2a58cf1`` -- "compat.py and _restored.py, the last two un-deleted producers" --
+    # so the probe's ``import adcp.types.compat`` exited non-zero and this row measured a
+    # ``ModuleNotFoundError`` rather than a peak RSS.  ``adcp.types`` is what realises the
+    # surface in this emission and is the row that answers the question the file was written
+    # for: it binds 4,589 words and its ``__getattr__`` builds the pydantic graph on first
+    # access, which is exactly the import-time cost #1694 was about.
+    "adcp.types",
     "adcp.client",
     "adcp.server",
     "adcp.server.test_controller",
