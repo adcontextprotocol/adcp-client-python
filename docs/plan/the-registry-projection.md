@@ -488,3 +488,61 @@ pointing `AgentProtocol` at `AdCPProtocol` fails two clauses by name.
 1059`, 822 facts in 242 documents · `adcp.__all__` 745 / **0 raise** · `adcp.types.__all__`
 4,589 / **0 raise** · adapter `BOUND` **8,205** over 10,752 rows, **no verdict transitioned**
 — the retargets move no emitted name, so the join is unmoved.
+
+---
+
+# THE STANDING-COURSE FIGURE: 14 → 8, AND THE REACH GAP CLOSED 37 → 3
+
+## THE FIGURE, AND EVERY REMAINING WORD WITH ITS FOUR-WAY ANSWER
+
+**Public words that still resolve into `adcp.types.registry` while a core document states the
+subject: 8.** It was 14. `adcp.types.registry` classes holding the flat word fell 134 → 127.
+
+| word | answer | the evidence, or the document |
+|---|---|---|
+| `AuthorizedAgent` | **MAP IT, HELD with the owner** | the target is a dispatching base with 0 fields of its own; `strict_validate`: `'authorization_type' is a required property` |
+| `FeedPage` | **MAP IT, HELD** | `strict_validate`: `'freshness' is a required property`, itself requiring `generated_at` and `latest_event_created_at` |
+| `AdagentsAuthorizedAgent` | **MAP IT, HELD** | 18 fields, equal to NO branch (15/15/15/15/7/7), a proper subset of their union (20) |
+| `AdagentsPublisherProperty` | **MAP IT, HELD** | its 5 fields equal the UNION of a 3-arm `oneOf`'s branches — a flattened union; `{"selection_type":"all"}` is accepted by the vendored class and refused by the core one |
+| `AdagentsValidationIssue` | **CLOSED** | `creative/audit-observation.json#` is the only candidate and requires six fields; a creative audit is not an adagents validation |
+| `VerifiedSpecialism` | **CLOSED** | `enums/specialism.json` states the 32-member superset; **0** core enums state the 22 |
+| `SpecialismStatus` | **CLOSED** | `core/registry-event.json`'s `StoryboardStatus` is the only superset (extra: `not_selected`, `partial`, `skipped`); **0** core enums state the 4 |
+| `Status4` | **CLOSED** | the same `StoryboardStatus` (extra: `not_selected`, `skipped`, `unknown`); **0** core enums state the 4 |
+
+**Four HELD and four CLOSED. No MAP IT is outstanding, no ONE-TO-MANY and no EMITTER DEFECT.**
+All four HELD rest on a proper SUBSET rather than an equality, which is why they are the
+owner's and not this lane's. `SpecialismStatus` and `Status4` are two *different* registry
+vocabularies — `unknown` against `partial` — and neither is stated by any core document.
+
+## THE REACH GAP, CLOSED: (c) 37 → 3
+
+The 37 were never a statement about either tree. Measured by cause and fixed per cause:
+
+| cause | rows | the fix |
+|---|---|---|
+| several nodes of the spec share the class's shape | **32** | every candidate is now KEYED and the row is (a) if any agrees; **0 of the 32 had candidates that disagreed** |
+| the pointer could not be re-walked | **2** | RFC 6901 escaping — an OpenAPI path key IS a path (`/api/registry/feed`), so a raw join produced a pointer `node_at` refused |
+| no node of the spec has the shape at all | **3** | stays (c), and the reason is now stated: the generator's post-processing moved the class |
+
+**The 37, row by row and not by arithmetic on totals: 7 → (a), 27 → (b), 3 → (c).** The whole
+module moves (a) 5 → 12, (b) 113 → 140, (c) 37 → 3.
+
+**And the closure creates NO new retarget candidate, which is the part worth stating.** The
+seven that became (a) are `DelegationType`, `KellerType`, `PolicyCategory`,
+`PolicyEnforcement`, `Role`, `VerificationMode`, `VerifiedRole` — and **every one already
+resolves to its core class**: three through `_RENAMED_COUNTERPARTS` and four through
+`_decided`'s original same-word screen, because the core classes carry the same word. So the
+reach gap was hiding no duplicate; it was hiding seven repairs that had already happened.
+
+**The 27 that became (b) are not a defect list**, by the row `docs/plan/rebuild-plan.md` §2 now
+carries: a (b) under the key means "no core node has this exact key" and never "no core
+document states the subject". Nothing is retargeted on it.
+
+## GATES
+
+`test_the_renamed_counterparts_resolve` 29 · `test_public_words_resolve` 5 ·
+`test_instrument_map_is_current` 65 — **99 together** · `./check` `emitted 1059 / refused 0;
+accounted 1059`, 822 facts in 242 documents · `adcp.__all__` 745 / **0 raise** ·
+`adcp.types.__all__` 4,589 / **0 raise** · adapter `BOUND` **8,205** over 10,752 rows, **no
+verdict transitioned** — this pass changed two instruments and no emitted name, so the surface
+and the join are both unmoved.
