@@ -209,3 +209,67 @@ allows stopping; doing the declarations retirement, the `_restored` removal and
 worse. **Baseline for steps 2 and 3, unchanged by this pass:** `adcp.__all__` **745 / 0
 raise**, `adcp.types.__all__` **4,589 / 0 raise**. Nothing was re-derived, so the adapter table
 is untouched at `BOUND` 8,205 and the 4 + 11 are red exactly as before.
+
+---
+
+# STEP 2 IS 1,309 AND NOT 116 — STOPPING THERE, WITH THE FILE UNTOUCHED
+
+**Measured before editing anything** (`test-results/steps234/phantoms.{txt,json}`): the
+declarations file's phantom population — a declared name the snapshot's own `resolves` map for
+that namespace does not record — is **1,309**, which is *exactly* `counts.declared_here`.
+**Every declaration in the file is phantom.** 116 is one kind's count (`SAME-WORD-NEW-PATH`),
+not the population.
+
+The clause's own test, read before measuring: `cluster["names"]` is a dict of
+`namespace → [names]`, and each name must appear in `snapshot[namespace]["resolves"]`. So the
+first reading of this file ("the cluster holds 2 names") was counting dict KEYS.
+
+**And the shape says the premise differs from the brief's.** The snapshot's `adcp.types`
+records **4,589** resolves — today's surface, the same 4,589 `__all__` advertises — while the
+declarations describe the tree at `5eebb5386 (2026-11-07)`, which the file's own
+`the_tree_the_snapshot_recorded` says was `replaced_by 639134c75`. Only **14 of 1,309**
+phantom names resolve live. So this is not 116 rows of residue from one commit; it is a
+specification and a record of decisions that have come apart wholesale, and which of the two
+moved is the question to settle first.
+
+**Retiring 1,309 declarations name by name on that premise would BE the blanket refresh the
+gate forbids**, dressed as per-name work: the gate's words are that refreshing *"destroys the
+only thing that can detect a vanished name"*, and deleting every declaration because the
+snapshot no longer records it does exactly that in the other direction. **So the file is
+untouched.** What is needed first is the answer to one question — was the snapshot regenerated
+after `639134c75`, or did 1,309 names genuinely vanish — and that is a reading of the
+snapshot's own provenance, not an edit.
+
+**Steps 3 and the `ACCOUNTED` split are therefore not done either**, and the reason is the
+box rather than the budget for step 3: both need a regeneration (the facade for step 3, a
+phase-3 re-derivation for the split, because a verdict SPLIT has to be emitted by the JOIN —
+the table carries one verdict string per row and no mapping of the gate's can separate three
+populations out of it). Load average was 79 with the perf lane mid-pair-measurement, and the
+brief says to say so and wait rather than run one.
+
+# STEP 4: `test_no_new_numbered_group_doubles_a_target` IS A DRIFTED RATCHET
+
+**What it asserts.** Over `adcp.types._SPELLED`, it groups every numbered word
+(`^(stem)(\d+)$`) by stem and counts the groups that reach FEWER targets than they have words.
+Its own words: *"Many-to-one is the normal case, so this is a ratchet on the COUNT and not a
+ban on the shape. 21 of 193 numbered groups double a target today; a 22nd means a word stopped
+reaching its own branch."*
+
+**Measured now: 24 doubling, of 195 groups, against a bound of 21.** It reads the live
+`_SPELLED`, so it is not staleness — it never was. Named instances:
+
+```
+Action:                  Action11, Action9                             -> ProposalAction
+AdcpAgentsAuthorization: AdcpAgentsAuthorization1, …2                  -> AuthoritativeLocation
+Assets:                  Assets29, Assets94                            -> RepeatableGroupAsset
+AuthorizedAgents:        AuthorizedAgents2, AuthorizedAgents3          -> AuthoritativeLocation
+CanonicalMediaBuyAction: CanonicalMediaBuyAction2, …3                  -> RefineProposals
+```
+
+**The four-way answer is MAP IT ONE TO MANY, and the clause is owed a re-pin rather than a
+repair.** Two numbered words reaching one class is upstream spelling one subject twice — the
+answer CLAUDE.md names second, and the adapter table already models it in its `pairs` column.
+What the clause cannot do is tell a legitimate many-to-one from a word that lost its branch,
+which is why it is a count with a bound; the bound is 3 behind the tree and **which 3 are new
+cannot be read off the current state** — it needs the 21-era list, which is the ratchet's
+missing half.
