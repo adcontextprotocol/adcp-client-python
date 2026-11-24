@@ -1,9 +1,39 @@
 .PHONY: help check-uv bootstrap format lint lint-all typecheck typecheck-all test test-type-checks check-type-ignore-contract regenerate-schemas pre-push ci-local clean install-dev check-schema-drift gate emit-suite tree-imports
 
-# Detect Python and use venv if available
-PYTHON := $(shell if [ -f .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
+# **THIS WORKTREE'S OWN INTERPRETER IF IT HAS ONE, AND THAT IS A CORRECTNESS FIX.**
+#
+# Nine worktrees share one `.venv` by symlink and its editable `.pth` names ONE of them, so
+# `.venv/bin/python` in any other lane makes a CHILD PROCESS import the sibling checkout's
+# `adcp`.  `pyproject.toml`'s `pythonpath` fixes the in-process half only; a child spawned
+# with `-I` ignores `PYTHONPATH` entirely and resolves through that `.pth` alone.
+#
+# Measured cost of the old line, which was `-f .venv/bin/pytest`:
+# `tests_emit/test_a_child_imports_this_worktree.py::test_a_child_process_imports_this_worktrees_adcp`
+# has been RED in every lane but the main checkout for the whole programme -- it was among
+# the failures in both halves of this lane's last matched pair and went unnoticed -- and
+# `docs/plan/measurements-that-returned-the-wrong-answer.md` records FOUR wrong figures from
+# it (pytest, a plain interpreter, `survey/collapse.py`'s upstream dump, and mypy).  Under
+# this worktree's own environment the emit suite's failure count moves **301 -> 298**.
+#
+# `scripts/worktree_env.sh --path` prints the environment IF it exists and creates nothing,
+# so this costs ~58 ms per `make` invocation and cannot have a side effect -- a `$(shell)`
+# that created an environment would run a uv sync during `make help`.  Where there is no
+# private environment the old shared-`.venv` behaviour is kept EXACTLY, so a lane that has
+# not run the script keeps both the shared interpreter and the red guard clause that says
+# so.  Conjuring one here would hide the defect the clause exists to report.
+#
+# `python -m pytest` and not `bin/pytest`: the private environment carries no console
+# script, and a module invocation needs no shebang -- the same reason `MYPY` below is
+# already spelled as a module.  `MYPY := $(PYTHON) -m mypy` therefore inherits this fix,
+# which matters because mypy is one of the three spawn shapes the guard names.
+#
+# `PIP` is deliberately NOT moved: the private environment borrows the shared
+# site-packages read-only, so installing into it is not a thing a caller should be able to
+# do by accident.
+WORKTREE_ENV := $(shell scripts/worktree_env.sh --path 2>/dev/null)
+PYTHON := $(if $(WORKTREE_ENV),$(WORKTREE_ENV)/bin/python,$(shell if [ -f .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi))
 PIP := $(shell if [ -f .venv/bin/pip ]; then echo .venv/bin/pip; else echo pip3; fi)
-PYTEST := $(shell if [ -f .venv/bin/pytest ]; then echo .venv/bin/pytest; else echo pytest; fi)
+PYTEST := $(if $(WORKTREE_ENV),$(WORKTREE_ENV)/bin/python -m pytest,$(shell if [ -f .venv/bin/pytest ]; then echo .venv/bin/pytest; else echo pytest; fi))
 BLACK := $(shell if [ -f .venv/bin/black ]; then echo .venv/bin/black; else echo black; fi)
 RUFF := $(shell if [ -f .venv/bin/ruff ]; then echo .venv/bin/ruff; else echo ruff; fi)
 # INVOKED AS A MODULE, BECAUSE A CONSOLE SCRIPT CARRIES A SHEBANG AND A SHEBANG GOES STALE.
@@ -109,8 +139,19 @@ EMIT_OUT := test-results/emit/suite
 # them and the last one started decides the wall clock. Measured: `test_emit.py` is 19 min
 # and the approximation half 17 min, against 2,344 s of CPU for the other 92 files together.
 # It is a scheduling order and not an exemption -- every subject still runs.
+# **THE APPROXIMATION CLAUSE IS TWO SHARDS, because one subject held the whole wall.**
+# Measured as a simultaneous pair (`test-results/pair/RESULT.md`): the subject alone was
+# 1,712 s of a 1,712 s run, and two shards are 848 s and 874 s -- the pole falls **-838 s,
+# -49 %** for **+10 s** of duplicated session fixture, with outcomes identical
+# (9,468 / 8,912 / 298 / 257 / 1 either way).  `@k/n` is read by the recipe below and
+# handed to `survey/_emit_shard_plugin.py`; the union of the shards is the unsharded set,
+# proved by collection before any timing and re-proved on this default.
+#
+# TWO, and not more, because `test_emit.py` at 1,436 s is the pole the moment this one is
+# halved: a third shard would buy nothing the next subject does not already cost.
 EMIT_FIRST := tests_emit/test_emit.py \
-	tests_emit/test_the_grade_is_green.py::test_this_pair_has_no_undeclared_approximation
+	tests_emit/test_the_grade_is_green.py::test_this_pair_has_no_undeclared_approximation@1/2 \
+	tests_emit/test_the_grade_is_green.py::test_this_pair_has_no_undeclared_approximation@2/2
 EMIT_SUBJECTS := $(EMIT_FIRST) \
 	$(filter-out tests_emit/test_emit.py tests_emit/test_the_grade_is_green.py,$(wildcard tests_emit/test_*.py))
 # BOTH BOUNDS ARE SET BY ONE TEST, measured rather than chosen.
