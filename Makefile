@@ -226,10 +226,30 @@ emit-suite: ## THE emission suite: one bounded pytest process per file, with eve
 	@# killed leaves no report, and a STALE report under that name would be read as this
 	@# run's and called green -- the one failure the reconciliation may not have.
 	@rm -f $(EMIT_OUT)/*.status $(EMIT_OUT)/*.json $(EMIT_OUT)/*.xml $(EMIT_OUT)/*.log
+	@# **A SUBJECT MAY CARRY `@k/n` AND IS THEN ONE SHARD OF ITSELF.**  `xargs` shards per
+	@# SUBJECT and cannot divide one, so a subject bigger than the rest of the run holds the
+	@# wall once the harness has idle capacity.  The suffix is stripped before pytest sees
+	@# the node id and handed to `survey/_emit_shard_plugin.py`, which DESELECTS all but
+	@# every n-th collected item.  It changes the ASSIGNMENT of cases to processes and not
+	@# what a case grades: the union of the n shards is the unsharded set with each item in
+	@# exactly one shard, proved by collection before any timing was taken.
+	@#
+	@# The plugin is loaded for EVERY subject and is inert without `ADCP_EMIT_SHARD`, so a
+	@# sharded and an unsharded run differ in their SUBJECT LIST and in nothing else -- which
+	@# is what makes a before/after pair comparable.
+	@#
+	@# `name` carries the shard, or two shards of one subject would overwrite each other's
+	@# `.status`, `.json` and `.log` and the run would report half of itself.  The `.status`
+	@# records the subject AS WRITTEN, including the suffix, because `EMIT_REPORT`'s "no shard
+	@# ran it" check matches these strings against `EMIT_SUBJECTS`.
 	@printf '%s\n' $(EMIT_SUBJECTS) | xargs -P $(EMIT_JOBS) -I{} sh -c 'subject="{}"; \
-		name=$$(printf %s "$$subject" | sed -e "s|^tests_emit/||" -e "s|\.py$$||" -e "s|::|--|g"); \
+		node="$$subject"; shard=""; \
+		case "$$subject" in *@*) node="$${subject%@*}"; shard="$${subject##*@}";; esac; \
+		name=$$(printf %s "$$subject" | sed -e "s|^tests_emit/||" -e "s|\.py$$||" -e "s|::|--|g" -e "s|@|--shard|" -e "s|/|-of-|"); \
 		started=$$(date +%s); \
-		timeout -k 10 $(EMIT_FILE_TIMEOUT) $(PYTEST) "$$subject" -q -p no:cacheprovider \
+		ADCP_EMIT_SHARD="$$shard" \
+		timeout -k 10 $(EMIT_FILE_TIMEOUT) $(PYTEST) "$$node" -q -p no:cacheprovider \
+			-p survey._emit_shard_plugin \
 			--timeout=$(EMIT_TEST_TIMEOUT) --timeout-method=thread \
 			--junitxml=$(EMIT_OUT)/$$name.xml --json-report-file=$(EMIT_OUT)/$$name.json \
 			> $(EMIT_OUT)/$$name.log 2>&1; \
