@@ -138,7 +138,7 @@ def test_workflow_keeps_canonical_coverage_full_main_matrix_and_named_pr_checks(
         (native.ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader
     )
     job = workflow["jobs"]["test"]
-    assert job["strategy"]["matrix"]["python-version"] == ["3.10", "3.11", "3.12", "3.13"]
+    assert job["strategy"]["matrix"]["python-version"] == ["3.11", "3.12", "3.13"]
     steps = {step.get("name"): step for step in job["steps"]}
     canonical = steps["Run canonical suite with coverage"]
     assert canonical["if"] == (
