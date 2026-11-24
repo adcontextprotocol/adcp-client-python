@@ -273,3 +273,70 @@ What the clause cannot do is tell a legitimate many-to-one from a word that lost
 which is why it is a count with a bound; the bound is 3 behind the tree and **which 3 are new
 cannot be read off the current state** — it needs the 21-era list, which is the ratchet's
 missing half.
+
+---
+
+# WHICH HALF MOVED: **BOTH, SEPARATELY** — AND THE DECLARATIONS ARE NOW THE ONLY RECORD
+
+**Outcome 3, and the evidence is git and the snapshot's own history — not the declarations
+file** (`test-results/which-half-moved/{history,snapshot-history,gate}.txt`).
+
+## THE SNAPSHOT MOVED TWICE, AND THE SECOND MOVE IS THE ANSWER
+
+Recorded names in `tests/fixtures/public_api_snapshot.json`, read out of git at each commit
+that wrote it:
+
+| commit | total | `adcp.types` | gone | arrived | subject |
+|---|---|---|---|---|---|
+| `4dfcbff11` | 8,794 | 4,568 | — | — | **regenerate** the snapshot "the rebuild invalidated" |
+| `253e870c9` | 8,946 | 4,645 | 20 | 97 | the two closed words owe a CHANGELOG entry |
+| `593007b6c` | 8,965 | 4,662 | 0 | 17 | the 18 are legitimate rows and come back |
+| `9b68d1438` | 8,965 | 4,662 | 0 | 0 | re-derive the citation rows |
+| `28b752f7e` | 8,967 | 4,664 | 0 | 2 | generate the codemod's maps |
+| **`edb3a8b37`** | 8,884 | **4,588** | **324** | **248** | **"confirm the leaf-scoped rename INTO the snapshot"** |
+| `4bec94f99` | 8,884 | 4,588 | 0 | 0 | three of the five disjoint collapses |
+| `ad46d8d62` | 8,886 | 4,589 | 0 | 1 | no ordinal names |
+
+**`edb3a8b37` is the move.** 324 names left `adcp.types`'s record in one commit and 248
+arrived — the leaf-scoped rename of 2026-11-23 written into the specification. The
+declarations' largest cluster is `the-leaf-scoped-rename-of-2026-11-23` with **316 names at
+`adcp.types`**, which is 316 of those 324.
+
+**And the declarations moved too, repeatedly and per name** — `9b66df5f1` "the 184 expired
+declarations", `2d6bd9345` "six declarations name a word the emission now resolves, so they
+come off", `05f2b4fe3` "delete three declarations whose names resolve again". The per-name
+discipline has been applied all along; the last write is `0fb4696ab`.
+
+So both halves moved, and the names attribute to the two moves: the `_generated.*`
+declarations (≈590 rows) describe what `639134c75` removed, and the
+`the-leaf-scoped-rename-of-2026-11-23` rows describe what `edb3a8b37` absorbed.
+
+**Corroborated against the tree, not the file**: the declared spelling
+`A2UIBoundValueLiteralStringPath` is absent from today's `__all__`, which carries
+`A2UIBoundValuePath` — the rename, in the live surface, with neither artifact consulted.
+
+## WHICH REVERSES THE RETIREMENT PLAN
+
+`edb3a8b37` did to the snapshot exactly what the gate forbids: *"never refresh a snapshot to
+match the tree, which destroys the only thing that can detect a vanished name."* The 324 are
+gone from the specification. **The declarations are now the only surviving record that those
+names were ever published** — so retiring them would delete the evidence twice over, and
+"the snapshot does not record it" is not a reason to drop a declaration when the snapshot is
+the thing that moved.
+
+**So the answer to "is retiring correct per name" is NO, for the 316 at least.** The
+accountability clause as written — *a declaration must name a name the snapshot records* —
+inverts once the snapshot has absorbed a rename: it then demands the deletion of precisely
+the rows that record what the absorption hid. **That clause is the defect, not the
+declarations**, and changing it is a decision about the gate, like the `ACCOUNTED` mapping.
+
+## WHAT IS NOT DONE, AND WHY
+
+Nothing was edited. `public_api_declarations.json` is untouched, as the brief required, and
+the reading did **not** settle it in the direction that would license retirement — it settled
+it the other way. Dropping `_restored` and re-pinning step 4's ratchet both need a
+regeneration and are unaffected by this reading; they remain open.
+
+**Readings:** `adcp.__all__` **745 / 0 raise**, `adcp.types.__all__` **4,589 / 0 raise** — one
+reading, because no step that could move them was taken. `./check` `emitted 1059 / refused 0;
+accounted 1059`, 822 facts in 242 documents. The 4 + 11 red exactly as before.
