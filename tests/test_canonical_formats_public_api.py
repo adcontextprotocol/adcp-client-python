@@ -49,7 +49,16 @@ _EXPECTED_EXPORTS = (
     # Registry types
     "V1V2CanonicalFormatMappingRegistry",
     "V1CanonicalMapping",
-    "V1PatternFormatIdGlob",
+    # `FormatIdGlob` and NOT `V1PatternFormatIdGlob`, which this list carried until the
+    # leaf-scoped naming landed.  Both spell the same node --
+    # `registries/v1-canonical-mapping.json#/properties/mappings/items/properties/v1_pattern/oneOf/0`
+    # -- and §4 derives the short word for it now, which is what this file's own first
+    # commit asked for ("name the canonical types the way §4 derives them").  The subject is
+    # emitted and reachable under three words: `FormatIdGlob`, and `V1CanonicalGlobPattern`
+    # and `V1Pattern` through the alias layer.  So this is CLAUDE.md's MAP IT and never a
+    # question about keeping the old spelling.  Its sibling below kept its word because
+    # `V1PatternStructural` already was the leaf-scoped form.
+    "FormatIdGlob",
     "V1PatternStructural",
     "V1V2CanonicalFormatMappingRegistryMappingsItem",
     "V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural",
