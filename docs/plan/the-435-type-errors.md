@@ -323,3 +323,110 @@ read as one, and a standing "2 failed / 93 passed" for this population was wrong
 count and the file set. The failure COUNT of 19 reproduces exactly against an independent run
 in the main checkout; that run's 135 passes against this tree's 113 is a 22-pass difference in
 tree state, not in the failures, which is the half that decides attribution.
+
+## Re-partitioned at 316: the mirror cause is gone entirely, and the repair is 1 error wide
+
+**Transitions against the 432 partition** (`test-results/type-errors/transitions.txt`, both
+logs re-partitioned by the same instrument so the two readings cannot differ):
+
+```
+errors 432 -> 316        files 41 -> 32
+
+BY ORIGIN
+  A DECISION ALREADY TAKEN   108 ->   1   -107
+  GENERATED                  204 -> 204    +0
+  HAND-WRITTEN               120 -> 111     -9
+
+BY CAUSE
+  decision:the-domains-compatibility-mirror  107 ->   0   -107   REMOVED ENTIRELY
+  hand-written:redundant-cast                  3 ->   0     -3   REMOVED ENTIRELY
+  hand-written:valid-type                      6 ->   1     -5   shrank
+  hand-written:no-any-return                   7 ->   5     -2   shrank
+  hand-written:unreachable                     3 ->   1     -2   shrank
+  hand-written:attr-defined                   58 ->  61     +3   GREW
+  no-implicit-reexport                       162 -> 162     +0
+  every other cause                                       unchanged
+```
+
+**Two causes the stubs removed entirely**, and only one of them is the mirror. The 3
+`redundant-cast` went with it: once `client.py`'s imports resolved, mypy could see that casts
+it previously could not judge were redundant — so it stopped guessing, not stopped looking.
+Four causes merely shrank, and they shrank for the same reason: a resolved module turns "I
+cannot tell" into a definite answer, and some of those answers are "fine".
+
+**And one cause GREW**, which is the half a count hides: `hand-written:attr-defined` 58 → 61.
+The stubs resolved the modules, so mypy went on to check the NAMES and found three more real
+ones. The shipped-package drop of 116 is therefore 107 declared + 3 removed + 9 net shrink
++ 3 newly visible — not 116 silenced.
+
+`src/adcp/client.py` went from **86 errors to 1**, all 86 the mirror decision. It needed no
+edit, which is what the brief asked me to check before touching it.
+
+## The repair: ZERO applied, and why that is the honest answer
+
+The brief named `hand-written:attr-defined` (58) and `type-arg` (16) as mine to repair. **101
+of the 111 hand-written errors are in files outside this pass's write scope**
+(`test-results/type-errors/handwritten-by-file.txt`):
+
+```
+inside scope : 10    reporting/adjustment_evidence.py 5, decisioning/_get_products_helpers.py 3,
+                     decisioning/refine.py 1, client.py 1
+outside it   : 101   types/_base.py 19, principal.py 19, reporting_inspection.py 12,
+                     canonical_formats/projection.py 11, canonical_formats/pixel_tracker.py 10,
+                     server/principal.py 7, types/projections.py 6, + 11 files with 1-3 each
+```
+
+Of the 10 in scope, 8 were already judged to stay (5 `ReportingControlTotal`, 3
+`_FieldSelection`). **The 9th is the same judgement a third time**: `client.py:2605`
+`"ProductFormatDeclaration" has no attribute "format_kind"` — measured,
+`ProductFormatDeclaration.model_fields` holds 15 names and `format_kind` is not among them,
+because `core/product-format-declaration.json#` is a 16-arm `oneOf` and the class is a UNION
+PARENT; the branches (`ImageFormatDeclaration`, …) carry `format_kind` and `params`. Runtime
+correct, mypy correct, narrowing is a decision with the owner. Stays.
+
+### The 10th is not repairable at the call site, and chasing it found the cause of its family
+
+`decisioning/refine.py:250` reads `GetProductsResponse(status="completed", …)` →
+*incompatible type `"str"`; expected `"TaskStatus"`*. The obvious mechanical fix is the enum
+member, and I made it. **It changed nothing: 316 → 316**, and the error moved to the new line
+unchanged. `reveal_type` says why:
+
+```
+reveal_type(TaskStatus)            def (*_args, **_kwds) -> ...enums.task_status.TaskStatus
+reveal_type(TaskStatus.COMPLETED)  str
+```
+
+**No value can satisfy that annotation, because mypy does not think any `TaskStatus` member is
+a `TaskStatus`.** So the change was reverted rather than committed with a confident message —
+an inert edit is the same family of failure as a silenced code.
+
+**THE CAUSE, and it is a stale premise in the emitter.** The generated enums open with
+`from enum import StrEnum` (468 of them), which is 3.11-only. `codegen/render.py:131` sets
+`TARGET = PythonVersion.PY_311` and justifies it in its own comment:
+
+> *"D2's `StrEnum` is 3.11, so `pyproject` raised `requires-python` and this would otherwise
+> have stated a floor the project no longer has."*
+
+**That premise is false at trunk.** `pyproject.toml:13` reads `requires-python = ">=3.10"`,
+and the classifiers still list 3.10. So:
+
+* `[tool.mypy] python_version = "3.10"` is **correct** — it matches `requires-python` — and it
+  is what surfaces the problem. Raising it to 3.11 would make 316 fall and would be pure
+  silencing, hiding a real incompatibility in shipped generated code. **`pyproject.toml` was
+  therefore not touched.**
+* `src/adcp/types/_str_enum.py` already exists for exactly this, docstring *"Python-version-
+  compatible StrEnum export for generated schema enums"*, guarded on
+  `sys.version_info >= (3, 11)`. **Zero generated modules import it; 468 import `enum`
+  directly.** It was written for this population and nothing uses it.
+
+So the named emitter site is **`codegen/render.py:131`** (`TARGET`) together with whatever
+writes the enum import, and the repair is for the emitter to emit
+`from adcp.types._str_enum import StrEnum`. Out of scope here, and it is one change that would
+make generated enums enums to the checker at every consumer at once.
+
+### Gates
+
+* `mypy --no-incremental src/adcp/` → **316 in 32 files**, before and after: no repair applied
+* `mypy --strict tests/type_checks/` → **96 in 15 files**; the brief's 95 is one pass stale — the +1 is last pass's three true errors replacing two `import-not-found`, and 96 is trunk `a95e1acdb`'s own figure (this tree is clean against it)
+* `./check` → `1059 / 0 / 1059`, `822 facts in 242 documents` — unchanged
+* `tests/test_instrument_map_is_current.py` → 66 passed, 139 rows
