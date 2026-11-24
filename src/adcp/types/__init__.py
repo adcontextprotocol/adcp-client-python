@@ -6110,7 +6110,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Dataset",
         "PlatformSegment",
     ),
-    "adcp.types._schemas.core.authorized_agent_base": ("AuthorizedAgentBaseFields",),
+    "adcp.types._schemas.core.authorized_agent_base": (
+        "AuthorizedAgent",
+        "AuthorizedAgentBaseFields",
+    ),
     "adcp.types._schemas.core.bidding_policy": (
         "BiddingPolicy",
         "BiddingPolicyCostPer",
@@ -6137,6 +6140,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.brand_key": ("BrandKey",),
     "adcp.types._schemas.core.brand_ref": (
         "BrandKitOverride",
+        "BrandRef",
         "BrandReference",
         "BrandReferenceBrandKitOverride",
         "BrandReferenceBrandKitOverrideColors",
@@ -6697,7 +6701,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ExperimentalFeatureID",
         "ExperimentalFeatureId",
     ),
-    "adcp.types._schemas.core.ext": ("ExtensionObject",),
+    "adcp.types._schemas.core.ext": (
+        "Ext",
+        "ExtensionObject",
+    ),
     "adcp.types._schemas.core.feature_requirement": (
         "FeatureRequirement",
         "FeatureRequirementIfNotCovered",
@@ -7023,7 +7030,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "KeywordTargetsAddItem",
     ),
     "adcp.types._schemas.core.limited_series": ("LimitedSeries",),
-    "adcp.types._schemas.core.locale_tag": ("LanguageTag",),
+    "adcp.types._schemas.core.locale_tag": (
+        "LanguageTag",
+        "LocaleTag",
+    ),
     "adcp.types._schemas.core.localized_creative_asset": ("LocalizedCreativeAsset",),
     "adcp.types._schemas.core.macro_bearing_url": (
         "MacroBearingURL",
@@ -7043,6 +7053,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MacroProcessingCapability",
         "MacroProcessingCapabilityMappingStatus",
         "MacroProcessingCapabilityOperation",
+        "MacroResolutionCapability",
         "MappingStatus",
     ),
     "adcp.types._schemas.core.macro_resolution_result": (
@@ -7298,7 +7309,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PlannedDelivery",
         "PlannedDeliveryGeo",
     ),
-    "adcp.types._schemas.core.platform_extension_ref": ("PlatformExtensionReference",),
+    "adcp.types._schemas.core.platform_extension_ref": (
+        "PlatformExtensionRef",
+        "PlatformExtensionReference",
+    ),
     "adcp.types._schemas.core.positive_postal_area_support": ("PositivePostalAreaSupport",),
     "adcp.types._schemas.core.postal_area": (
         "CountrySystemValues",
@@ -7666,6 +7680,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PushNotificationConfig",
         "PushNotificationConfigAuthentication",
         "ReportingWebhookAuthentication",
+        "Token",
     ),
     "adcp.types._schemas.core.real_estate_item": (
         "ListingType",
@@ -7796,6 +7811,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VerificationTokenGradingProfile",
     ),
     "adcp.types._schemas.core.registry_feed_response": (
+        "FeedPage",
         "Freshness",
         "RegistryFeedResponse",
         "RegistryFeedResponseFreshness",
@@ -8905,6 +8921,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.c2pa_watermark_action": (
         "C2PAWatermarkAction",
         "C2PaWatermarkAction",
+        "C2paWatermarkAction",
     ),
     "adcp.types._schemas.enums.canceled_by": ("CanceledBy",),
     "adcp.types._schemas.enums.canonical_media_buy_action": ("CanonicalMediaBuyActionName",),
@@ -9038,11 +9055,17 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.enums.lift_dimension": ("LiftDimension",),
     "adcp.types._schemas.enums.logo_slot": ("LogoSlot",),
-    "adcp.types._schemas.enums.macro_dialect": ("MacroDialectFamily",),
+    "adcp.types._schemas.enums.macro_dialect": (
+        "MacroDialect",
+        "MacroDialectFamily",
+    ),
     "adcp.types._schemas.enums.macro_mapping_status": ("MacroMappingStatus",),
     "adcp.types._schemas.enums.macro_processing_operation": ("MacroProcessingOperation",),
     "adcp.types._schemas.enums.macro_resolution_reason": ("MacroResolutionReason",),
-    "adcp.types._schemas.enums.macro_resolver": ("MacroProcessingActor",),
+    "adcp.types._schemas.enums.macro_resolver": (
+        "MacroProcessingActor",
+        "MacroResolver",
+    ),
     "adcp.types._schemas.enums.macro_value_context": ("MacroValueContext",),
     "adcp.types._schemas.enums.makegood_remedy": ("MakegoodRemedy",),
     "adcp.types._schemas.enums.markdown_flavor": ("MarkdownFlavor",),
@@ -9250,6 +9273,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.error_details.requote_required": ("RequoteRequiredDetails",),
     "adcp.types._schemas.error_details.stale_response": (
         "OriginalError",
+        "StaleResponse",
         "StaleResponseDetails",
         "StaleResponseDetailsOriginalError",
         "StaleResponseDetailsUpstream",
@@ -11089,6 +11113,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.trusted_match.provider_identity_match_response": (
         "IdentityMatchResponseProviderRouter",
+        "ProviderIdentityMatchResponse",
     ),
     "adcp.types._schemas.trusted_match.provider_registration": (
         "ContextMatch",
@@ -11197,7 +11222,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AgentVerification",
         "Applied",
         "AuthType",
-        "AuthorizedAgent",
         "AuthorizedAgent2",
         "AuthorizedByItem",
         "BrandActivity",
@@ -11236,7 +11260,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "FederatedAgentWithDetails",
         "FederatedPublisher",
         "FeedEvent",
-        "FeedPage",
         "Files",
         "FindCompanyResult",
         "FormatSummary",
@@ -11642,6 +11665,7 @@ _SPELLED: dict[str, str] = {
     "AudioTranscriptFormat": "VideoTranscriptFormat",
     "AuthorizationResultStatus": "Status",
     "AuthorizationResultViolation": "Violation",
+    "AuthorizedAgent": "AuthorizedAgentBaseFields",
     "AuthorizedAgents": "AuthorizedAgentsItem",
     "AuthorizedAgents1": "ImageFormatDeclaration",
     "AuthorizedAgents10": "HostedAudioFormatDeclaration",
@@ -11784,6 +11808,7 @@ _SPELLED: dict[str, str] = {
     "BrandDiscoveryVisualGuidelines": "VisualGuidelines",
     "BrandDiscoveryVisualGuidelinesTypeScale": "TypeScale",
     "BrandIdentity": "Brand",
+    "BrandRef": "BrandReference",
     "BrandReferenceBrandKitOverride": "BrandKitOverride",
     "BrandReferenceBrandKitOverrideColors": "Colors",
     "BrandReferenceDataSubjectContestation": "DataSubjectContestation",
@@ -11833,6 +11858,7 @@ _SPELLED: dict[str, str] = {
     "ByPackageItem": "MediaBuyDeliveriesItemByPackageItem",
     "ByPackageItem1": "WindowsItemByPackageItem",
     "C2PaWatermarkAction": "C2PAWatermarkAction",
+    "C2paWatermarkAction": "C2PAWatermarkAction",
     "CPPPricingOptionParameters": "Parameters",
     "CPVPricingOptionParameters": "Parameters",
     "CalibrateContentErrorResponse": "ObjErrorsContextExt",
@@ -12276,12 +12302,14 @@ _SPELLED: dict[str, str] = {
     "ExpandPaginationItem": "Item",
     "ExperimentalFeature": "ExperimentalFeatureID",
     "ExplicitPackagesWithFixedAllocationPackagesItem": "Item",
+    "Ext": "ExtensionObject",
     "Extensions": "ExtensionsValue",
     "Facet": "FacetsItem",
     "FeatureAgent": "ObjAgentUrlFeatureId",
     "FeatureRequirementIfNotCovered": "IfNotCovered",
     "Features": "SignalsFeatures",
     "Fee": "Money",
+    "FeedPage": "RegistryFeedResponse",
     "Field1": "BrandIdentityField",
     "FieldModel": "FieldsItem",
     "FieldTruncation": "Truncation",
@@ -12748,6 +12776,7 @@ _SPELLED: dict[str, str] = {
     "ListTransformersRequestCreativeAgentExpandPaginationItem": "Item",
     "ListTransformersResponse": "ListTransformersResponseCreativeAgent",
     "LocaleFallback": "LocaleFallbacksItem",
+    "LocaleTag": "LanguageTag",
     "Location": "ObjLatLng",
     "Location1": "AssetVariantImage",
     "Location13": "Location",
@@ -12781,10 +12810,13 @@ _SPELLED: dict[str, str] = {
     "MacroDeclarationLocation": "Location",
     "MacroDeclarationLocationField": "LocationField",
     "MacroDeclarationUnavailableBehavior": "UnavailableBehavior",
+    "MacroDialect": "MacroDialectFamily",
     "MacroEncodingKind": "Kind",
     "MacroProcessingCapabilityMappingStatus": "MappingStatus",
     "MacroProcessingCapabilityOperation": "Operation",
+    "MacroResolutionCapability": "MacroProcessingCapability",
     "MacroResolutionResultStatus": "Status",
+    "MacroResolver": "MacroProcessingActor",
     "Mapping": "MappingsItem",
     "MarkdownFormatAsset": "IndividualMarkdownAsset",
     "MarkdownFormatGroupAsset": "GroupMarkdownAsset",
@@ -12967,6 +12999,7 @@ _SPELLED: dict[str, str] = {
     "PlannedDeliveryGeo": "Geo",
     "PlatformDeployment": "DeploymentPlatform",
     "PlatformDestination": "DestinationPlatform",
+    "PlatformExtensionRef": "PlatformExtensionReference",
     "Point": "Item",
     "PolicyCategoryDefinitionFacetsItem": "FacetsItem",
     "PolicyCategoryDefinitionRegulatoryFrameworksItem": "RegulatoryFrameworksItem",
@@ -13148,6 +13181,7 @@ _SPELLED: dict[str, str] = {
     "ProvidePerformanceFeedbackResponse2": "ProvidePerformanceFeedbackError",
     "ProvidePerformanceFeedbackSuccessApplicationStatus": "ApplicationStatus",
     "ProvidePerformanceFeedbackSuccessResponse": "ProvidePerformanceFeedbackSuccess",
+    "ProviderIdentityMatchResponse": "IdentityMatchResponseProviderRouter",
     "ProvisionRecipientProvider": "ObjDomain",
     "ProvisionRecipientRecipient": "Recipient",
     "PublicPackageRequest": "PackageRequest",
@@ -13564,6 +13598,7 @@ _SPELLED: dict[str, str] = {
     "SourceCoverageItem": "Item",
     "Specialism": "AdCPSpecialism",
     "Specification": "SpecificationsItem",
+    "StaleResponse": "StaleResponseDetails",
     "StaleResponseDetailsOriginalError": "OriginalError",
     "StaleResponseDetailsUpstream": "Upstream",
     "StandardEnum": "Item",
@@ -16494,6 +16529,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.audience_source import Dataset as Dataset
     from adcp.types._schemas.core.audience_source import PlatformSegment as AudienceSource2
     from adcp.types._schemas.core.audience_source import PlatformSegment as PlatformSegment
+    from adcp.types._schemas.core.authorized_agent_base import AuthorizedAgentBaseFields as AuthorizedAgent
     from adcp.types._schemas.core.authorized_agent_base import AuthorizedAgentBaseFields as AuthorizedAgentBaseFields
     from adcp.types._schemas.core.bidding_policy import BiddingPolicy as BiddingPolicy
     from adcp.types._schemas.core.bidding_policy import CostPer as BiddingPolicyCostPer
@@ -16517,6 +16553,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.brand_key import BrandKey as BrandKey
     from adcp.types._schemas.core.brand_ref import BrandKitOverride as BrandKitOverride
     from adcp.types._schemas.core.brand_ref import BrandKitOverride as BrandReferenceBrandKitOverride
+    from adcp.types._schemas.core.brand_ref import BrandReference as BrandRef
     from adcp.types._schemas.core.brand_ref import BrandReference as BrandReference
     from adcp.types._schemas.core.brand_ref import Colors as BrandReferenceBrandKitOverrideColors
     from adcp.types._schemas.core.brand_ref import DataSubjectContestation as BrandReferenceDataSubjectContestation
@@ -16925,6 +16962,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeature
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeatureID
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureId as ExperimentalFeatureId
+    from adcp.types._schemas.core.ext import ExtensionObject as Ext
     from adcp.types._schemas.core.ext import ExtensionObject as ExtensionObject
     from adcp.types._schemas.core.feature_requirement import FeatureRequirement as FeatureRequirement
     from adcp.types._schemas.core.feature_requirement import IfNotCovered as FeatureRequirementIfNotCovered
@@ -17194,6 +17232,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.keyword_target import KeywordTarget as KeywordTargetsAddItem
     from adcp.types._schemas.core.limited_series import LimitedSeries as LimitedSeries
     from adcp.types._schemas.core.locale_tag import LanguageTag as LanguageTag
+    from adcp.types._schemas.core.locale_tag import LanguageTag as LocaleTag
     from adcp.types._schemas.core.localized_creative_asset import LocalizedCreativeAsset as LocalizedCreativeAsset
     from adcp.types._schemas.core.macro_bearing_url import MacroBearingURL as MacroBearingURL
     from adcp.types._schemas.core.macro_bearing_url import MacroBearingUrl as MacroBearingUrl
@@ -17204,6 +17243,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.macro_encoding import Kind as MacroEncodingKind
     from adcp.types._schemas.core.macro_encoding import MacroEncoding as MacroEncoding
     from adcp.types._schemas.core.macro_resolution_capability import MacroProcessingCapability as MacroProcessingCapability
+    from adcp.types._schemas.core.macro_resolution_capability import MacroProcessingCapability as MacroResolutionCapability
     from adcp.types._schemas.core.macro_resolution_capability import MappingStatus as MacroProcessingCapabilityMappingStatus
     from adcp.types._schemas.core.macro_resolution_capability import MappingStatus as MappingStatus
     from adcp.types._schemas.core.macro_resolution_capability import Operation as MacroProcessingCapabilityOperation
@@ -17392,6 +17432,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.placement_selection import SelectedPlacements as SelectedPlacements
     from adcp.types._schemas.core.planned_delivery import Geo as PlannedDeliveryGeo
     from adcp.types._schemas.core.planned_delivery import PlannedDelivery as PlannedDelivery
+    from adcp.types._schemas.core.platform_extension_ref import PlatformExtensionReference as PlatformExtensionRef
     from adcp.types._schemas.core.platform_extension_ref import PlatformExtensionReference as PlatformExtensionReference
     from adcp.types._schemas.core.positive_postal_area_support import PositivePostalAreaSupport as PositivePostalAreaSupport
     from adcp.types._schemas.core.postal_area import CountrySystemValues as CountrySystemValues
@@ -17711,6 +17752,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.push_notification_config import Authentication as PushNotificationConfigAuthentication
     from adcp.types._schemas.core.push_notification_config import Authentication as ReportingWebhookAuthentication
     from adcp.types._schemas.core.push_notification_config import PushNotificationConfig as PushNotificationConfig
+    from adcp.types._schemas.core.push_notification_config import Token as Token
     from adcp.types._schemas.core.real_estate_item import Area as RealEstateItemArea
     from adcp.types._schemas.core.real_estate_item import ListingType as ListingType
     from adcp.types._schemas.core.real_estate_item import ListingType as RealEstateItemListingType
@@ -17833,6 +17875,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.registry_event import Value as Tracks
     from adcp.types._schemas.core.registry_feed_response import Freshness as Freshness
     from adcp.types._schemas.core.registry_feed_response import Freshness as RegistryFeedResponseFreshness
+    from adcp.types._schemas.core.registry_feed_response import RegistryFeedResponse as FeedPage
     from adcp.types._schemas.core.registry_feed_response import RegistryFeedResponse as RegistryFeedResponse
     from adcp.types._schemas.core.reporting_adjustment import ObjStartEnd as AccountingPeriod
     from adcp.types._schemas.core.reporting_adjustment import ObjStartEnd as DeliveryReportingPeriod
@@ -18933,6 +18976,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.browser_family import BrowserFamily as BrowserFamily
     from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2PAWatermarkAction
     from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2PaWatermarkAction
+    from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2paWatermarkAction
     from adcp.types._schemas.enums.canceled_by import CanceledBy as CanceledBy
     from adcp.types._schemas.enums.canonical_media_buy_action import CanonicalMediaBuyActionName as CanonicalMediaBuyActionName
     from adcp.types._schemas.enums.canonical_media_buy_action_mode import CanonicalMediaBuyActionMode as CanonicalMediaBuyActionMode
@@ -19033,11 +19077,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.legacy_postal_system import CountryFusedPostalCodeSystem as LegacyPostalCodeSystem
     from adcp.types._schemas.enums.lift_dimension import LiftDimension as LiftDimension
     from adcp.types._schemas.enums.logo_slot import LogoSlot as LogoSlot
+    from adcp.types._schemas.enums.macro_dialect import MacroDialectFamily as MacroDialect
     from adcp.types._schemas.enums.macro_dialect import MacroDialectFamily as MacroDialectFamily
     from adcp.types._schemas.enums.macro_mapping_status import MacroMappingStatus as MacroMappingStatus
     from adcp.types._schemas.enums.macro_processing_operation import MacroProcessingOperation as MacroProcessingOperation
     from adcp.types._schemas.enums.macro_resolution_reason import MacroResolutionReason as MacroResolutionReason
     from adcp.types._schemas.enums.macro_resolver import MacroProcessingActor as MacroProcessingActor
+    from adcp.types._schemas.enums.macro_resolver import MacroProcessingActor as MacroResolver
     from adcp.types._schemas.enums.macro_value_context import MacroValueContext as MacroValueContext
     from adcp.types._schemas.enums.makegood_remedy import MakegoodRemedy as MakegoodRemedy
     from adcp.types._schemas.enums.markdown_flavor import MarkdownFlavor as MarkdownFlavor
@@ -19187,6 +19233,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.error_details.requote_required import RequoteRequiredDetails as RequoteRequiredDetails
     from adcp.types._schemas.error_details.stale_response import OriginalError as OriginalError
     from adcp.types._schemas.error_details.stale_response import OriginalError as StaleResponseDetailsOriginalError
+    from adcp.types._schemas.error_details.stale_response import StaleResponseDetails as StaleResponse
     from adcp.types._schemas.error_details.stale_response import StaleResponseDetails as StaleResponseDetails
     from adcp.types._schemas.error_details.stale_response import Upstream as StaleResponseDetailsUpstream
     from adcp.types._schemas.error_details.stale_response import Upstream as Upstream
@@ -20836,6 +20883,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.trusted_match.provider_context_match_response import ContextMatchResponseProviderRouterTargetingKvs as ContextMatchResponseProviderRouterTargetingKvs
     from adcp.types._schemas.trusted_match.provider_context_match_response import Signals as ContextMatchResponseProviderRouterSignals
     from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as IdentityMatchResponseProviderRouter
+    from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as ProviderIdentityMatchResponse
     from adcp.types._schemas.trusted_match.provider_registration import ContextMatch as ContextMatch
     from adcp.types._schemas.trusted_match.provider_registration import ContextMatch as TmpProviderRegistration1
     from adcp.types._schemas.trusted_match.provider_registration import IdentityMatch as IdentityMatch
@@ -20917,7 +20965,6 @@ if TYPE_CHECKING:
     from adcp.types.registry import AgentVerification as AgentVerification
     from adcp.types.registry import Applied as Applied
     from adcp.types.registry import AuthType as AuthType
-    from adcp.types.registry import AuthorizedAgent as AuthorizedAgent
     from adcp.types.registry import AuthorizedAgent2 as AuthorizedAgent2
     from adcp.types.registry import AuthorizedByItem as AuthorizedByItem
     from adcp.types.registry import BrandActivity as BrandActivity
@@ -20961,7 +21008,6 @@ if TYPE_CHECKING:
     from adcp.types.registry import FederatedAgentWithDetails as FederatedAgentWithDetails
     from adcp.types.registry import FederatedPublisher as FederatedPublisher
     from adcp.types.registry import FeedEvent as FeedEvent
-    from adcp.types.registry import FeedPage as FeedPage
     from adcp.types.registry import Files as Files
     from adcp.types.registry import FindCompanyResult as FindCompanyResult
     from adcp.types.registry import FormatSummary as FormatSummary
@@ -21149,7 +21195,6 @@ def _searched(name: str) -> object:
     The ``_NOT_ROUTED`` and dunder screen is not repeated here: :func:`__getattr__` runs it
     before the table, and the generator's candidate set excludes the same four words.
     """
-    compat = _alias_module()
     adapter = _adapter_module()
     # **AND UPSTREAM'S OWN STATEMENT IS ASKED BEFORE THE TABLE, WHICH IS THE ONE PLACE THE
     # ORDER BELOW IS NOT PRECEDENCE** (`adcp-client-python-y34k`).  Where upstream's own
@@ -21178,17 +21223,12 @@ def _searched(name: str) -> object:
     restored = _restored_module()
     if name in restored.STATED:
         return _decided(name, getattr(restored, name))
-    try:
-        found = getattr(compat, name)
-    except AttributeError:
-        pass
-    else:
-        return _decided(name, found)
-    where = compat.__adcp_flat_only__.get(name)
-    if where is not None:
-        import importlib
-
-        return _decided(name, getattr(importlib.import_module(where), name))
+    # **THE ``compat`` CONSULT AND ITS FLAT-ONLY TABLE WERE HERE AND THE MODULE IS GONE.**
+    # Two reads -- ``getattr(compat, name)`` and ``compat.__adcp_flat_only__`` -- against a
+    # module deleted at ``ea2a58cf1``, both answered by an empty shim, so every word they
+    # could have decided fell through to the layers below and the pair cost one import and
+    # two misses per lookup.  The eleven words only this layer served now bind in
+    # ``legacy_names.py``.
     # **AND THE FLAT SURFACE OWES WHAT UPSTREAM'S OWN MACHINERY IMPORTS FROM IT, which the
     # alias table could not see**: `survey/alias_surface.py` ranges over upstream's public
     # type surface, and 171 of the pairs upstream's kept code writes at module scope are
@@ -21631,46 +21671,19 @@ def _sdk_words() -> dict[str, object]:
     }
 
 
-def _alias_module():
-    """``adcp.types.compat``, reached WITHOUT a ``getattr`` on this package.
-
-    ``from adcp.types import compat`` would not do: the import system answers a fromlist
-    entry by asking ``hasattr`` on the parent first, which re-enters
-    :func:`__getattr__` and recurses until the stack ends.  ``import_module`` returns the
-    entry in ``sys.modules`` and never consults this package's attributes.
-
-    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
-    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
-    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
-    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
-    advertised 4,270 words and not one of them resolved, because the chain's first consult
-    is unconditional.  A layer that is not there is a layer with no word to offer, so the
-    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
-    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
-    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
-"""
-    import importlib
-    import types as _types
-
-    try:
-        return importlib.import_module("adcp.types.compat")
-    except ModuleNotFoundError as absent:
-        if absent.name != "adcp.types.compat":
-            raise
-        shim = _types.ModuleType("adcp.types.compat")
-        shim.__all__ = []
-        # The flat-only table is the second thing ``_searched`` asks this layer for, so
-        # the shim answers it too -- ``_restored``'s shim needed ``STATED`` and
-        # ``MODULES`` for the same reason. An empty shim must be empty in every term
-        # the chain reads, or the miss becomes an ``AttributeError`` about the shim.
-        shim.__adcp_flat_only__ = {}
-        return shim
-
+#: ``_alias_module`` WAS HERE AND IS DELETED WITH THE LAYER. It imported
+#: ``adcp.types.compat`` through ``import_module`` and, when the module was absent, returned
+#: an empty ``ModuleType`` with an empty ``__all__`` and an empty ``__adcp_flat_only__``.
+#: That shim is why a layer deleted on 8 November went on being consulted for sixteen days
+#: with nothing raising: its own docstring recorded that an UNGUARDED consult of the missing
+#: module "took EVERY lookup with it -- ``__all__`` advertised 4,270 words and not one of
+#: them resolved", so the shim was the right fix at the time and the wrong thing to keep once
+#: the words moved. The eleven it alone served are bound in ``legacy_names.py``.
 
 #: The submodules :func:`__getattr__` must NOT answer, so the import system goes on to
 #: import them.  All three are compatibility layers of this package and each is reached by
 #: ``import_module`` below rather than by an attribute.
-_NOT_ROUTED = ("compat", "_adapter", "_restored", "legacy_names")
+_NOT_ROUTED = ("_adapter", "_restored", "legacy_names")
 
 
 def _alias_path_module():

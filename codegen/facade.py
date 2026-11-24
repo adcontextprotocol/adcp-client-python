@@ -274,7 +274,13 @@ RENAMED_COUNTERPARTS: dict[str, tuple[str, str, str]] = {
 #: chain -- the table is a router and not an advertisement, so leaving a word out of it
 #: costs the first access and changes no answer.
 LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    (f"{PACKAGE}.compat", ("__all__", "__adcp_flat_only__")),
+    # ``compat`` IS NOT A ROW HERE, and the whole consult is gone with it: the row, the
+    # ``_NOT_ROUTED`` entry, ``_alias_module`` and its shim, and the two reads in
+    # ``_searched``.  ``src/adcp/types/compat.py`` was deleted at ``ea2a58cf1`` -- "compat.py
+    # and _restored.py, the last two un-deleted producers" -- and the eleven words it alone
+    # served are bound in ``legacy_names.py`` by ``survey/name_table.ASSERTED``, so nothing
+    # reaches for it any more.  Removing ONLY this row is INERT and was measured so: the shim
+    # and the ``_NOT_ROUTED`` entry kept the facade consulting the module.
     (f"{PACKAGE}._adapter", ("__all__",)),
     # ``_restored`` IS NOT A ROW HERE ANY MORE, and its absence is the point.
     # ``src/adcp/types/_restored.py`` was deleted at ``ea2a58cf1`` ("the last two un-deleted
@@ -1426,7 +1432,6 @@ def _searched(name: str) -> object:
     The ``_NOT_ROUTED`` and dunder screen is not repeated here: :func:`__getattr__` runs it
     before the table, and the generator's candidate set excludes the same four words.
     """
-    compat = _alias_module()
     adapter = _adapter_module()
     # **AND UPSTREAM'S OWN STATEMENT IS ASKED BEFORE THE TABLE, WHICH IS THE ONE PLACE THE
     # ORDER BELOW IS NOT PRECEDENCE** (`adcp-client-python-y34k`).  Where upstream's own
@@ -1455,17 +1460,12 @@ def _searched(name: str) -> object:
     restored = _restored_module()
     if name in restored.STATED:
         return _decided(name, getattr(restored, name))
-    try:
-        found = getattr(compat, name)
-    except AttributeError:
-        pass
-    else:
-        return _decided(name, found)
-    where = compat.__adcp_flat_only__.get(name)
-    if where is not None:
-        import importlib
-
-        return _decided(name, getattr(importlib.import_module(where), name))
+    # **THE ``compat`` CONSULT AND ITS FLAT-ONLY TABLE WERE HERE AND THE MODULE IS GONE.**
+    # Two reads -- ``getattr(compat, name)`` and ``compat.__adcp_flat_only__`` -- against a
+    # module deleted at ``ea2a58cf1``, both answered by an empty shim, so every word they
+    # could have decided fell through to the layers below and the pair cost one import and
+    # two misses per lookup.  The eleven words only this layer served now bind in
+    # ``legacy_names.py``.
     # **AND THE FLAT SURFACE OWES WHAT UPSTREAM'S OWN MACHINERY IMPORTS FROM IT, which the
     # alias table could not see**: `survey/alias_surface.py` ranges over upstream's public
     # type surface, and 171 of the pairs upstream's kept code writes at module scope are
@@ -1889,46 +1889,19 @@ def _sdk_words() -> dict[str, object]:
     }
 
 
-def _alias_module():
-    """``adcp.types.compat``, reached WITHOUT a ``getattr`` on this package.
-
-    ``from adcp.types import compat`` would not do: the import system answers a fromlist
-    entry by asking ``hasattr`` on the parent first, which re-enters
-    :func:`__getattr__` and recurses until the stack ends.  ``import_module`` returns the
-    entry in ``sys.modules`` and never consults this package's attributes.
-
-    **AND ITS ABSENCE IS NOT AN ERROR ON THIS PACKAGE**, which is :func:`_adapter_module`'s
-    clause extended to this layer (the owner's directive of 2026-11-22, "finish the
-    delete").  Measured that day: with ``compat.py`` and ``_restored.py`` deleted, this
-    consult raised ``ModuleNotFoundError`` and took EVERY lookup with it -- ``__all__``
-    advertised 4,270 words and not one of them resolved, because the chain's first consult
-    is unconditional.  A layer that is not there is a layer with no word to offer, so the
-    degradation that is correct is "one fewer consult", never "``adcp.types`` raises".  The
-    guard is narrowed to this module's own name for :func:`_adapter_module`'s reason: a
-    missing name INSIDE the layer must still raise, or a stale layer answers as an empty one.
-"""
-    import importlib
-    import types as _types
-
-    try:
-        return importlib.import_module("adcp.types.compat")
-    except ModuleNotFoundError as absent:
-        if absent.name != "adcp.types.compat":
-            raise
-        shim = _types.ModuleType("adcp.types.compat")
-        shim.__all__ = []
-        # The flat-only table is the second thing ``_searched`` asks this layer for, so
-        # the shim answers it too -- ``_restored``'s shim needed ``STATED`` and
-        # ``MODULES`` for the same reason. An empty shim must be empty in every term
-        # the chain reads, or the miss becomes an ``AttributeError`` about the shim.
-        shim.__adcp_flat_only__ = {}
-        return shim
-
+#: ``_alias_module`` WAS HERE AND IS DELETED WITH THE LAYER. It imported
+#: ``adcp.types.compat`` through ``import_module`` and, when the module was absent, returned
+#: an empty ``ModuleType`` with an empty ``__all__`` and an empty ``__adcp_flat_only__``.
+#: That shim is why a layer deleted on 8 November went on being consulted for sixteen days
+#: with nothing raising: its own docstring recorded that an UNGUARDED consult of the missing
+#: module "took EVERY lookup with it -- ``__all__`` advertised 4,270 words and not one of
+#: them resolved", so the shim was the right fix at the time and the wrong thing to keep once
+#: the words moved. The eleven it alone served are bound in ``legacy_names.py``.
 
 #: The submodules :func:`__getattr__` must NOT answer, so the import system goes on to
 #: import them.  All three are compatibility layers of this package and each is reached by
 #: ``import_module`` below rather than by an attribute.
-_NOT_ROUTED = ("compat", "_adapter", "_restored", "legacy_names")
+_NOT_ROUTED = ("_adapter", "_restored", "legacy_names")
 
 
 def _alias_path_module():
