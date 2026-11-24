@@ -288,3 +288,38 @@ of them.
 * `./check` → `1059 / 0 / 1059`, `822 facts in 242 documents` — unchanged
 * `tests/test_instrument_map_is_current.py` → 66 passed, 139 rows, map untouched
 * `adcp.__all__` **745 / 0 raise**, `adcp.types.__all__` **4,589 / 0 raise** — unchanged
+
+### The surface gates are red on trunk, over a wider population than one file
+
+**Re-measured on BOTH TREES over six files, because the one-file comparison above left no
+artifact** — which is this document's own rule from two sections up. Artifacts:
+`test-results/surface-gates-two-trees/{trunk,mine,verdict}.txt`.
+
+| | failed | passed |
+|---|---|---|
+| **trunk** `0ba27a848`, every change of this pass stripped (0 `.pyi` under `domains/`) | **19** | 113 |
+| **mine** `80b76ae93`, 110 `.pyi` applied | **19** | 115 |
+
+```
+failures only on mine  : 0
+failures only on trunk : 0
+identical on both      : 19
+```
+
+**So none of the 19 is mine, and my change fixes none of them** — expected, since they are
+the restored-flat-surface and adapter-staleness subjects, not the mirror. The pass count
+moves 113 → 115, which is exactly the two clauses this pass added: the whole delta is
+accounted for and nothing is hidden inside it.
+
+The six: `test_the_domain_surface`, `test_the_compat_mirror`, `test_the_flat_alias_surface`,
+`test_the_restored_flat_surface`, `test_the_surface_exports_something`,
+`test_the_adapter_table_is_not_stale`.
+
+**AND TWO FIGURES THAT LOOKED LIKE ONE.** "91 of 91" is the MIRROR's measurement about
+MODULES — *"all 91 have an exact counterpart under `adcp.types._schemas`"*, quoted from
+`domains/__init__.py` and still accurate. It is **not** a pass count for
+`test_the_domain_surface.py`, which has 7 clauses and of which 3 fail at trunk. The two were
+read as one, and a standing "2 failed / 93 passed" for this population was wrong in both the
+count and the file set. The failure COUNT of 19 reproduces exactly against an independent run
+in the main checkout; that run's 135 passes against this tree's 113 is a 22-pass difference in
+tree state, not in the failures, which is the half that decides attribution.
