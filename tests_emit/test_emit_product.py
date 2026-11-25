@@ -32,6 +32,8 @@ from __future__ import annotations
 import importlib
 import json
 import shutil
+
+from tests_emit import required_bundle
 import sys
 from pathlib import Path
 from typing import Any
@@ -702,6 +704,15 @@ def _probe(
     (at / "core").mkdir(parents=True)
     # BYTE FOR BYTE: the inherited bound the control asserts on is the bundle's text.
     shutil.copyfile(BUNDLE / ENVELOPE, at / ENVELOPE)
+    # **THE CLOSURE THE COMPILER READS UNCONDITIONALLY**, which this probe used not to carry
+    # and was refused for -- `BuildFailure` on a missing `manifest.json`, then
+    # `OverrideRefused` on `core/format.json`, then that document's own `$ref`s.  The owner
+    # ruled on 2026-11-25 that the fixtures carry it rather than the refusals narrowing, so
+    # `tests_emit/required_bundle.py` computes it (87 documents at the time of writing) and
+    # copies it.  The registry names the two probe documents, which satisfies the partition
+    # without asserting anything about either.
+    required_bundle.copy_required(at, BUNDLE)
+    required_bundle.write_registry(at, "core/probe-marker.json", "core/probe-composing.json")
     if shared:
         (at / "core/probe-target.json").write_text(json.dumps(TARGET, indent=2))
     (at / "core/probe-marker.json").write_text(
