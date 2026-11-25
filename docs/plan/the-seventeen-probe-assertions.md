@@ -112,3 +112,62 @@ way about half the time in the session before this one.
 The three `generated-text assertion` rows share a document (`core/probe-composing.json`) and
 are likely one cause; the two `('keyword', 'other')` rows share a shape. Neither grouping is
 established — stating it is a hypothesis for the next pass, not a finding.
+
+# The 20 remaining refusals: 9 cleared, 11 blocked on a file outside the write scope
+
+**The denominator again.** `test-results/emit/suite/` listed **22** `BuildFailure`s, not 20 —
+it credits `test_emit.py` with 5. Two of those (`test_a_partial_run_prunes_nothing`,
+`test_write_removes_a_file_the_run_no_longer_intends`) are **already green on trunk**: they go
+through `_prunable`, which was wired in the first seven. The artifact predates that commit, so
+the brief's 20 was right and the artifact's 22 is stale. Measured per node, not from the file.
+
+| file | refusals before | after | what the builder needed beyond the one call |
+|---|---|---|---|
+| `test_ref_branch_union.py` | 3 | **0** | nothing — `_fixture` takes `prepare(at, BUNDLE)` |
+| `test_emit.py` | 3 | **0** | **three separate inline builders**, not one helper: a walrus `(BUNDLE_FIXTURE := …)` unpacked to a plain assignment so `prepare` can run before the write, a bare `into = mkdtemp()`, and `tmp_path` in the cycle test — where `prepare` must precede the cycle so the refusal under test is the cycle's and not the registry's |
+| `test_union_disjointness.py` | 2 | **0** | nothing |
+| `test_nested_union_sibling.py` | 1 | **0** | nothing |
+| `test_cells.py` | 9 | **9** | **BLOCKED** |
+| `test_decision_set.py` | 2 | **2** | **BLOCKED** |
+
+**No `rglob` in any of the six**, so the `manifest.json` trap did not apply; `portable` was
+already the selector everywhere. No `_document` stub in the six either. No whole-tree equality
+needed scoping: `test_emit.py:6773`'s `rglob` is the freshness tree compare, over the real
+emitted tree against the committed one, which the closure does not touch.
+
+## The 11 that are blocked, and why it is a finding and not a licence
+
+`test_cells.py`'s 9 and `test_decision_set.py`'s 2 do not build their own bundles. Both reach
+`tests_emit/cells.py:538 compile_probe`, which creates its own `TemporaryDirectory` —
+`test_cells.py::test_allof_intersects` → `_prove` → `compile_probe`, and
+`test_decision_set.py::test_no_narrowing_the_run_takes_is_unadmitted` → `_taken` →
+`cells.grade` → `compile_probe`. The refusal is raised at `tests_emit/cells.py:553`.
+
+**`tests_emit/cells.py` is not in this pass's write scope**, and because the temp directory is
+created inside `compile_probe` there is no seam to inject `prepare` through from either test
+file. One call in `compile_probe` clears all 11; nothing in the six files I may edit does.
+
+## What the cleared refusals exposed: 4 assertions, all NEWLY REACHED
+
+Partitioned against `test-results/emit/suite/` as the new before-state, comparing on the
+assertion and not on a message carrying a line number:
+
+| node | what it now says |
+|---|---|
+| `test_union_disjointness::test_a_root_whose_branches_overlap_declares_underdetermined_and_emits` | `assert 'WIDENED' == 'UNDERDETERMINED'` — the kind declared for an overlapping `oneOf` |
+| `test_nested_union_sibling::test_a_constraining_sibling_of_a_nested_union_still_refuses` | the refusal's DETAIL text: expects `'no slot for a fact of its own'`, gets `'this step lowers no such keyword (a later D2 row does)'` |
+| `test_ref_branch_union::test_a_ref_branch_root_with_no_derivable_dispatch_names_its_branches_by_index` | refused on `title`: *"two nodes in this document derive the class name 'AnimalKind'"* |
+| `test_emit::test_a_branch_with_no_derivable_identity_takes_its_index_and_the_document_emits` | generated-text assertion over `x.json` |
+
+All four are **newly reached** — every one was a `BuildFailure` in the before-state, so the
+assertion had never executed. **None is diagnosed to a cause**, and two of them ask a question
+only `codegen/` could answer (which `kind` an overlapping `oneOf` declares; what wording a
+deferred keyword's refusal carries), so they are left rather than adjusted to match whatever
+the compiler currently emits — adjusting an expectation to the observed output is how a real
+behaviour change gets written down as a stale test.
+
+The other 3 failures in those files (`test_the_nested_union_base_of_postal_area_imports_and_dispatches`,
+`test_the_derivation_decides_the_roots_that_reach_it_and_the_refusal_takes_the_rest`,
+`test_the_manifests_dispatch_source_has_no_union_to_dispatch_in_this_bundle`,
+`test_the_population_the_widening_is_about_is_derived_off_the_bundle`) were already failing in
+the before-state as `other`, not as refusals, and are outside this task's population.
