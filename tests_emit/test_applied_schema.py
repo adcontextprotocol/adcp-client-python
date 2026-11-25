@@ -520,7 +520,28 @@ def test_every_class_at_a_constrained_node_refuses_a_non_object_its_own_node_adm
         "graded classes at a node their own document constrains to an object",
         {f"{g.ref.document}{g.ref.pointer}" for g in constrained},
     )
-    assert len(at) == len(constrained), "one pointer reached twice"
+    #: **A SHARED CONJUNCT IS ONE NODE AND MANY CLASSES, so a pointer reached twice is the
+    #: design and not a duplicate.**  This read ``len(at) == len(constrained)`` -- a
+    #: bijection between pointers and graded classes -- and it is false at exactly 4 of the
+    #: 327 pointers, every one an ``allOf/0`` that each branch of a union conjoins:
+    #: ``core/package-format-snapshot.json#/allOf/0`` is carried by 16 branch classes,
+    #: ``core/postal-area.json#/anyOf/0/allOf/0`` by 10, and
+    #: ``core/package-signal-targeting.json#/allOf/0`` and
+    #: ``core/product-filters.json#/properties/signal_targeting/items/allOf/0`` by 3 each --
+    #: 355 graded entries over 327 distinct pointers.  Measured: 0 of the 4 groups repeat a
+    #: MODEL, so no class is graded twice anywhere.
+    #:
+    #: ``docs/plan/rebuild-plan.md`` §2's *"One class per SUBJECT, not per position"* is the
+    #: row that settles it, and the union contract is the mechanism: the branches subclass
+    #: the parent and each conjoins the shared base, so the base's pointer is every branch's.
+    #:
+    #: **THE DUPLICATE CHECK IS KEPT AND NOT DROPPED**, which is what stops this being a
+    #: weakening: the pair ``(pointer, class)`` must still be unique, so a class graded twice
+    #: at one node -- the thing the line was reaching for -- still reddens it, while a second
+    #: class at a shared conjunct does not.  The obligation below is unchanged and still
+    #: ranges over all 355 entries, so no graded class leaves the population.
+    once = {(f"{g.ref.document}{g.ref.pointer}", id(g.model)) for g in constrained}
+    assert len(once) == len(constrained), "one CLASS graded twice at one pointer"
 
     # THE OBLIGATION, over every one of them, with nothing excluded.
     for g in constrained:
