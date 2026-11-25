@@ -122,3 +122,23 @@ def copy_required(at: Path, bundle: Path) -> tuple[str, ...]:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(bundle / document, target)
     return tuple(copied)
+
+
+#: Two documents of the closure, used as the registry's two slots where a probe has no two
+#: documents of its own to name. Both are in ``core/format.json``'s closure, so
+#: :func:`copy_required` has already written them, and naming them asserts nothing about the
+#: probe's own subject -- which is the point: the registry is a fixture obligation, not a
+#: thing under test.
+_SLOTS = ("core/format.json", "core/format-id.json")
+
+
+def prepare(at: Path, bundle: Path) -> tuple[str, ...]:
+    """Make ``at`` a bundle this compiler will read, and return what was copied.
+
+    One call, because every synthetic probe needs the same two things and a probe with a
+    SINGLE document of its own cannot name two in the registry. The slots name two documents
+    of the copied closure instead.
+    """
+    copied = copy_required(at, bundle)
+    write_registry(at, *_SLOTS)
+    return copied
