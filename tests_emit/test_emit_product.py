@@ -47,7 +47,18 @@ from compiled import compiled
 from conftest import refusal_from
 
 from adcp.types import _base, constraints
-from codegen import bundle, catalogue, compiler, emit, intersect, ir, keywords, refusal, render, store
+from codegen import (
+    bundle,
+    catalogue,
+    compiler,
+    emit,
+    intersect,
+    ir,
+    keywords,
+    refusal,
+    render,
+    store,
+)
 from codegen import constraints as constraints_module
 from codegen.harness import Pair, check_pair, violated_keywords
 from codegen.lower import composition, names
@@ -217,9 +228,9 @@ def test_a_required_only_conjunct_has_no_population_so_the_arm_is_not_built() ->
     for d in bundle.portable(BUNDLE):
         for i, c in enumerate(bundle.read(BUNDLE, d).get("allOf") or []):
             conjuncts.add(f"{d}#/allOf/{i}")
-            if isinstance(c, dict) and set(
-                intersect.declaring(c, keywords.Position.CONJ)
-            ) == {"required"}:
+            if isinstance(c, dict) and set(intersect.declaring(c, keywords.Position.CONJ)) == {
+                "required"
+            }:
                 found.append(f"{d}#/allOf/{i}")
     # The set this ranges over is named NON-EMPTY first: "no conjunct states only
     # ``required``" is free over a walk that reached no conjunct at all, which is the
@@ -291,7 +302,10 @@ def test_the_rows_delta_is_reported_with_its_denominator() -> None:
             return Refusal("allOf", pointer, refusal.DEFERRED_TO_A_LATER_ROW, kind=Kind.DEFERRED)
         return composing_at_a_root(node, mod, *rest, **kw)
 
-    with mock.patch.object(composition, "lower_composition", without_the_root_arm), store.perturbed():
+    with (
+        mock.patch.object(composition, "lower_composition", without_the_root_arm),
+        store.perturbed(),
+    ):
         # ``emit.emit`` and NOT ``compiled``: this is a PERTURBATION, and
         # ``tests/compiled.py``'s key is a digest of ``codegen/``'s source, which a
         # runtime patch does not move -- so the cache would hand back the UNPERTURBED
@@ -529,6 +543,7 @@ def test_the_rows_delta_is_reported_with_its_denominator() -> None:
     assert set(pop) <= set(with_row.emitted) | set(with_row.refusals)
     for document, row in with_row.refusals.items():
         assert row["keyword"] and row["pointer"] and row["detail"], document
+
     # **The ATTRIBUTION now moves for ALL 301, and the 19 it did not move for on trunk
     # were exactly this bead's keywords.**  Without the row a composing document is
     # claimed by nothing, and ``lower_document`` refuses it at the ROOT on the keyword
@@ -836,12 +851,13 @@ def _emit_probe(
     emit.write(out, tree)
     install_run_aliases(out, monkeypatch)
     monkeypatch.setattr(
-        # **TWO PARAMETERS, because `_base._document` takes `(document, root=None)`.**  A
-        # one-parameter stand-in raised `TypeError: takes 1 positional argument but 2 were
-        # given` as soon as a caller passed the root -- which the probe's own documents did
-        # not do and the required closure's do.  `root` is accepted and ignored: the probe
-        # tree holds one copy of each document, so there is no second root to resolve
-        # against.
+        #: **``_document`` TAKES A SECOND PARAMETER AND THIS STUB TOOK ONE**, which raised
+        #: ``TypeError: <lambda>() takes 1 positional argument but 2 were given`` rather than
+        #: asserting anything.  ``adcp.types._base._refuse_at`` calls
+        #: ``_document(ref.document, _record_root(module))`` -- the ``root`` argument is
+        #: WHICH TREE, added so a class emitted from one bundle cannot validate against
+        #: whatever record happens to be installed.  The stub is a test double for a
+        #: one-tree read, so it ignores ``root`` and says so rather than dropping it.
         _base,
         "_document",
         lambda document, root=None: json.loads((tree / document).read_text()),
@@ -871,7 +887,7 @@ def test_a_ref_conjunct_becomes_a_base_in_the_documents_own_conjunct_order(
         monkeypatch,
         name="s4base",
         own={"label": {"type": "string", "minLength": 2}},
-        )
+    )
     assert [b.__name__ for b in cls.__bases__] == ["ProbeMarker", "AdCPVersionEnvelope"]
     assert "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope):" in text
     # AdCPBaseModel arrives THROUGH the bases and is not named a second time.
@@ -965,6 +981,7 @@ def test_a_restatement_contradicting_the_base_still_refuses_rather_than_merging(
     (``media-buy/get-media-buys-response.json``'s ``indicators``).
     """
     base = {"type": "integer", "minimum": 3, "description": "the base's floor"}
+
     # The keyword is ``disagreeing``'s: the FIRST the two do not agree about, in
     # sorted order.  So a restatement disagreeing about both the type and the bound
     # is reported on ``minimum`` -- a tiebreak, not a judgement about which mattered.
@@ -981,25 +998,27 @@ def test_a_restatement_contradicting_the_base_still_refuses_rather_than_merging(
     # VERDICT through the same one lookup, because an unrowed keyword's obstruction really
     # is the document's.
     def refusing(restated: dict[str, Any]) -> Refusal:
-        return refusal_from(_lower(
-            {
-                "type": "object",
-                "allOf": [{"$ref": REF.format("core/probe-base.json")}],
-                "properties": {"n": restated},
-            },
-            {
-                (REF.format("core/probe-base.json"), "/allOf/0"): compiler.Target(
-                    ".base",
-                    "ProbeBase",
-                    compiler.Shape({"n": base}, frozenset()),
-                    # The target is a CLASS, which is what makes this a restatement to
-                    # merge rather than §5's CONJ answer of the node's own TYPE.
-                    # ``Target.kind`` has no default, so every hand-built target states
-                    # which of §4's three root outcomes it is.
-                    kind=compiler.TargetKind.CLASS,
-                )
-            },
-        ))
+        return refusal_from(
+            _lower(
+                {
+                    "type": "object",
+                    "allOf": [{"$ref": REF.format("core/probe-base.json")}],
+                    "properties": {"n": restated},
+                },
+                {
+                    (REF.format("core/probe-base.json"), "/allOf/0"): compiler.Target(
+                        ".base",
+                        "ProbeBase",
+                        compiler.Shape({"n": base}, frozenset()),
+                        # The target is a CLASS, which is what makes this a restatement to
+                        # merge rather than §5's CONJ answer of the node's own TYPE.
+                        # ``Target.kind`` has no default, so every hand-built target states
+                        # which of §4's three root outcomes it is.
+                        kind=compiler.TargetKind.CLASS,
+                    )
+                },
+            )
+        )
 
     for restated in (
         {"type": "integer", "minimum": 1},  # a LOOSER bound
@@ -1009,9 +1028,7 @@ def test_a_restatement_contradicting_the_base_still_refuses_rather_than_merging(
         assert caught.keyword == "minimum", (restated, caught.keyword)
         assert "neither matches nor narrows" in caught.detail, caught.detail
         assert caught.kind is Kind.DEFERRED, (restated, caught.kind)
-        assert caught.kind is compiler.kind_for(
-            "minimum", keywords.Position.PROP
-        ), caught.kind
+        assert caught.kind is compiler.kind_for("minimum", keywords.Position.PROP), caught.kind
         # The row that decides the rung is NAMED, so a reader of the refusal reaches the
         # sentence that says what the field would take rather than inferring a schedule.
         assert "section 5(b)" in caught.detail, caught.detail
@@ -1146,9 +1163,9 @@ def test_a_documents_own_declaration_carries_the_description_at_its_own_pointer(
     rendered = cls.model_json_schema()["properties"]
     assert rendered["ctx"]["description"] == "THE DOCUMENT SAYS THIS", rendered["ctx"]
     assert "description" not in rendered["echo"], rendered["echo"]
-    assert [
-        arm["description"] for arm in rendered["echo"]["anyOf"] if "description" in arm
-    ] == ["THE TARGET SAYS THIS"], rendered["echo"]
+    assert [arm["description"] for arm in rendered["echo"]["anyOf"] if "description" in arm] == [
+        "THE TARGET SAYS THIS"
+    ], rendered["echo"]
 
     # And the DOCUMENT says the same two things at the same two pointers, which is
     # what makes the two readings above an agreement rather than a coincidence.
@@ -1156,9 +1173,7 @@ def test_a_documents_own_declaration_carries_the_description_at_its_own_pointer(
     assert schema["properties"]["echo"]["description"] == "THE TARGET SAYS THIS"
 
 
-def test_the_wrong_text_at_that_pointer_shows_on_both_sides(
-    tmp_path, monkeypatch
-) -> None:
+def test_the_wrong_text_at_that_pointer_shows_on_both_sides(tmp_path, monkeypatch) -> None:
     """The rule BROKEN ON PURPOSE, because a description rule whose breach cannot be
     read off the two sides is not a rule.
 
@@ -1255,7 +1270,11 @@ def test_the_inherited_bound_is_live_on_the_model_validate_path(tmp_path, monkey
     )
     ok = cls.model_validate({"kind": "ab", "label": "xy", "adcp_major_version": 5})
     assert ok.adcp_major_version == 5
-    for bad, expected in ((0, "greater_than_equal"), (100, "less_than_equal"), ("nope", "int_parsing")):
+    for bad, expected in (
+        (0, "greater_than_equal"),
+        (100, "less_than_equal"),
+        ("nope", "int_parsing"),
+    ):
         with pytest.raises(pydantic.ValidationError) as caught:
             cls.model_validate({"kind": "ab", "label": "xy", "adcp_major_version": bad})
         assert caught.value.errors()[0]["type"] == expected, bad
@@ -1304,7 +1323,10 @@ def test_a_narrowing_restatement_is_declared_by_the_subclass(tmp_path, monkeypat
     assert f"kind: Annotated[{named}" in text, (named, text)
     live = cls.model_fields["kind"].metadata
     bounds = {
-        attr: getattr(m, attr) for m in live for attr in ("min_length", "max_length") if hasattr(m, attr)
+        attr: getattr(m, attr)
+        for m in live
+        for attr in ("min_length", "max_length")
+        if hasattr(m, attr)
     }
     assert bounds == {"min_length": 2, "max_length": 8}, live
     assert len(live) == 2, live  # and nothing else was invented alongside them
@@ -1346,9 +1368,7 @@ def test_the_accepts_and_liveness_checks_are_green_with_a_denominator(
 # --------------------------------------------------------------------------- #
 # what refuses, by name, pointer and keyword
 # --------------------------------------------------------------------------- #
-def _lower(
-    doc: dict, targets: dict | None = None
-) -> str | ir.Decided | Refusal:
+def _lower(doc: dict, targets: dict | None = None) -> str | ir.Decided | Refusal:
     """One hand-written composing declaration, lowered as the walk lowers it.
 
     §14 step 5 makes a handler take its node, so the declaration goes through
@@ -1455,7 +1475,10 @@ def test_the_rule_is_symmetric_so_the_order_the_declarations_are_read_in_cannot_
             },
             "oneOf",
         ),
-        ({"type": "object", "properties": {"a": {}}, "additionalProperties": False}, "additionalProperties"),
+        (
+            {"type": "object", "properties": {"a": {}}, "additionalProperties": False},
+            "additionalProperties",
+        ),
     ],
 )
 def test_a_conjunct_this_row_does_not_lower_refuses_by_its_own_keyword(
@@ -1627,9 +1650,9 @@ def test_a_keyword_at_the_root_beside_the_conjunct_list_refuses() -> None:
         bound = names.assign(mod)
         assert not isinstance(bound, Refusal), bound
         assert bound.symbols[""] == "Probe", (keyword, bound.symbols)
-        assert [
-            one for one in render.blocks(mod.declarations) if "_adcp_rules" in one.text
-        ], keyword
+        assert [one for one in render.blocks(mod.declarations) if "_adcp_rules" in one.text], (
+            keyword
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -1715,12 +1738,13 @@ def _emit_union_probe(tmp_path: Path, monkeypatch, name: str):
     tree = tmp_path / "pkg" / name
     emit.write(out, tree)
     monkeypatch.setattr(
-        # **TWO PARAMETERS, because `_base._document` takes `(document, root=None)`.**  A
-        # one-parameter stand-in raised `TypeError: takes 1 positional argument but 2 were
-        # given` as soon as a caller passed the root -- which the probe's own documents did
-        # not do and the required closure's do.  `root` is accepted and ignored: the probe
-        # tree holds one copy of each document, so there is no second root to resolve
-        # against.
+        #: **``_document`` TAKES A SECOND PARAMETER AND THIS STUB TOOK ONE**, which raised
+        #: ``TypeError: <lambda>() takes 1 positional argument but 2 were given`` rather than
+        #: asserting anything.  ``adcp.types._base._refuse_at`` calls
+        #: ``_document(ref.document, _record_root(module))`` -- the ``root`` argument is
+        #: WHICH TREE, added so a class emitted from one bundle cannot validate against
+        #: whatever record happens to be installed.  The stub is a test double for a
+        #: one-tree read, so it ignores ``root`` and says so rather than dropping it.
         _base,
         "_document",
         lambda document, root=None: json.loads((tree / document).read_text()),
@@ -1805,13 +1829,14 @@ def test_breaking_the_shared_reader_reddens_the_product_row_and_the_union_row(
     # The control reads the BASE each row binds, so the red below is a base that stopped
     # being bound and not a probe that never bound one.
     whole = emit.emit(product_at, documents(product_at))
-    assert "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope):" in (
-        whole.files["core/probe_composing.py"]
+    assert (
+        "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope):"
+        in (whole.files["core/probe_composing.py"])
     ), whole.files["core/probe_composing.py"]
     arm = emit.emit(union_at, documents(union_at))
-    assert "class ComposingArm(ProbeUnion, ProbeMarker):" in (
+    assert "class ComposingArm(ProbeUnion, ProbeMarker):" in (arm.files["core/probe_union.py"]), (
         arm.files["core/probe_union.py"]
-    ), arm.files["core/probe_union.py"]
+    )
 
     # The break: ``$ref`` stops being a DECLARATION, so a bare-``$ref`` conjunct reads
     # as carrying nothing.  Patched in the TABLE rather than in a set beside it, which
@@ -1829,13 +1854,13 @@ def test_breaking_the_shared_reader_reddens_the_product_row_and_the_union_row(
 
     # ONE break, BOTH rows: the conjunct's class is no longer a base of either.
     assert product.refusals == {}, product.refusals  # it emits, wrongly, which is the point
-    assert "ProbeMarker" not in product.files["core/probe_composing.py"], (
-        product.files["core/probe_composing.py"]
-    )
+    assert "ProbeMarker" not in product.files["core/probe_composing.py"], product.files[
+        "core/probe_composing.py"
+    ]
     assert union.refusals == {}, union.refusals
-    assert "ProbeMarker" not in union.files["core/probe_union.py"], (
-        union.files["core/probe_union.py"]
-    )
+    assert "ProbeMarker" not in union.files["core/probe_union.py"], union.files[
+        "core/probe_union.py"
+    ]
 
 
 #: The a2ui shape exactly: a mapping whose VALUE is a schema of its own carrying a
