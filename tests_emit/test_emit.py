@@ -98,6 +98,8 @@ from adcp.types._base import (
 )
 from adcp.types._runtime import Dependencies, Rule, RuleBound, UniqueItems, bound_rules
 from codegen import bundle, catalogue, compiler, emit, harness, intersect, ir, keywords, render
+
+from tests_emit import required_bundle
 from codegen import constraints as constraints_module
 from codegen import mirror as compat_mirror
 from codegen import refusal as refusal_module
@@ -6993,6 +6995,11 @@ def test_a_document_whose_path_is_also_a_directorys_is_that_packages_root() -> N
 #: be asked to do that without editing the bundle.
 def _prunable(bundle_dir: Path, name: str, extra: dict[str, Any] | None = None) -> None:
     bundle_dir.mkdir(parents=True, exist_ok=True)
+    # The compiler reads a task registry and every `Override` document unconditionally, so a
+    # synthetic bundle carries them -- the owner's ruling of 2026-11-25, "the fixtures carry
+    # the closure". `prepare` is idempotent, so calling it per document is safe: it copies
+    # the same closure and rewrites the same one-tool registry over two of its documents.
+    required_bundle.prepare(bundle_dir, BUNDLE)
     (bundle_dir / f"{name}.json").write_text(
         json.dumps(
             {
@@ -7051,7 +7058,24 @@ def test_write_removes_a_file_the_run_no_longer_intends(tmp_path) -> None:
     emit.write(first, tree, package)
 
     def kinds(root: Path) -> list[str]:
-        return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
+        """The tree's files, RESTRICTED to the two this run names and the root package.
+
+        **A WHOLE-TREE EQUALITY STOPPED BEING THE RIGHT QUESTION when the fixture gained the
+        required closure.**  The bundle now carries the 87 documents the compiler reads
+        unconditionally (the owner's ruling of 2026-11-25), and `emit.write` writes a package
+        `__init__.py` for every directory of the bundle -- so the tree holds
+        `formats/__init__.py` and the rest, none of which this clause is about.
+
+        The mutation sensitivity the docstring above describes is UNCHANGED: it is
+        `goes.json` and `goes.py` surviving the second write that this must catch, and both
+        are inside the filter.  What is dropped is only the claim that nothing else exists.
+        """
+        mine = {"__init__.py", "goes.json", "goes.py", "stays.json", "stays.py"}
+        return sorted(
+            str(p.relative_to(root))
+            for p in root.rglob("*")
+            if p.is_file() and str(p.relative_to(root)) in mine
+        )
 
     assert kinds(tree) == ["__init__.py", "goes.json", "goes.py", "stays.json", "stays.py"]
 
@@ -7091,7 +7115,18 @@ def test_a_partial_run_prunes_nothing(tmp_path) -> None:
     assert sorted(partial.emitted) == ["stays.json"], sorted(partial.emitted)
     emit.write(partial, tree)
 
-    survived = sorted(str(p.relative_to(tree)) for p in tree.rglob("*") if p.is_file())
+    # RESTRICTED to the two documents this clause is about, for the reason
+    # `test_write_removes_a_file_the_run_no_longer_intends`' own `kinds` gives: the fixture
+    # now carries the required closure, so `emit.write` also writes a package `__init__.py`
+    # per bundle directory and the tree holds `formats/__init__.py` and the rest. What this
+    # must catch is `goes.json` and `goes.py` being PRUNED by a run that does not name them,
+    # and both are inside the filter.
+    mine = {"__init__.py", "goes.json", "goes.py", "stays.json", "stays.py"}
+    survived = sorted(
+        str(p.relative_to(tree))
+        for p in tree.rglob("*")
+        if p.is_file() and str(p.relative_to(tree)) in mine
+    )
     assert survived == ["__init__.py", "goes.json", "goes.py", "stays.json", "stays.py"]
 
 
