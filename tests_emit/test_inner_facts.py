@@ -104,17 +104,36 @@ def test_a_default_is_dropped_where_the_property_is_required_and_kept_where_it_i
     assert not jsonschema.Draft7Validator(demanded).is_valid({})
     assert jsonschema.Draft7Validator(optional).is_valid({})
 
+    #: **THE RENDERED SPELLINGS WERE PINNED AS ``bool`` AND ARE TWO DECISIONS OLD.**  This
+    #: clause could not run at all until the fixture closure landed -- ``suite.prev`` shows
+    #: it as a ``BuildFailure`` -- so these two strings were never graded and went stale
+    #: unobserved.  Neither is a defect; each is §2's index answering:
+    #:
+    #: * ``bool`` -> ``StrictBool``.  ``codegen/ir.py:145``'s carrier table, whose own row
+    #:   reads "``boolean`` -> ``StrictBool``.  Exact on its own" -- the carrier exists so
+    #:   the class admits exactly the JSON types the keyword names, where lax ``bool``
+    #:   coercion also took ``0``, ``1``, ``1.0`` and ``"1"``.
+    #: * the optional field gains ``Annotated[..., OmittedNotNull]``, which is the marker
+    #:   §2's *"A Python ``None`` is ABSENCE; a JSON ``null`` is a value"* row is carried by.
+    #:
+    #: **THE PROBE IS THE ``= True``, NOT THE TYPE WORD**, which is what keeps this from
+    #: being a weakening: the required rendering must carry NO default (the document refuses
+    #: the empty object, so the default has no instance to apply to) and the optional one
+    #: must carry ``= True``.  Both are asserted below as whole lines, so a default that
+    #: reappeared on the required field or vanished from the optional one still reddens
+    #: this clause -- and ``out.drops`` grades the same distinction from the other side.
     out = emit.emit(_write(tmp_path / "a", {"core/probe.json": demanded}), ["core/probe.json"])
     assert out.refusals == {}, out.refusals
     assert out.drops == {"core/probe.json": {"/properties/active": True}}, out.drops
-    assert "    active: bool\n" in out.files["core/probe.py"], out.files["core/probe.py"]
+    assert "    active: StrictBool\n" in out.files["core/probe.py"], out.files["core/probe.py"]
 
     out = emit.emit(_write(tmp_path / "b", {"core/probe.json": optional}), ["core/probe.json"])
     assert out.refusals == {}, out.refusals
     assert out.drops == {}, out.drops
-    assert "    active: bool | None = True\n" in out.files["core/probe.py"], out.files[
-        "core/probe.py"
-    ]
+    assert (
+        "    active: Annotated[StrictBool | None, OmittedNotNull] = True\n"
+        in out.files["core/probe.py"]
+    ), out.files["core/probe.py"]
 
 
 def _stated_default(document: str, root: Any, sub: Any) -> Any:
