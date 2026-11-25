@@ -836,7 +836,15 @@ def _emit_probe(
     emit.write(out, tree)
     install_run_aliases(out, monkeypatch)
     monkeypatch.setattr(
-        _base, "_document", lambda document: json.loads((tree / document).read_text())
+        # **TWO PARAMETERS, because `_base._document` takes `(document, root=None)`.**  A
+        # one-parameter stand-in raised `TypeError: takes 1 positional argument but 2 were
+        # given` as soon as a caller passed the root -- which the probe's own documents did
+        # not do and the required closure's do.  `root` is accepted and ignored: the probe
+        # tree holds one copy of each document, so there is no second root to resolve
+        # against.
+        _base,
+        "_document",
+        lambda document, root=None: json.loads((tree / document).read_text()),
     )
     monkeypatch.syspath_prepend(str(tmp_path / "pkg"))
     module = importlib.import_module(f"{name}.core.probe_composing")
@@ -1707,7 +1715,15 @@ def _emit_union_probe(tmp_path: Path, monkeypatch, name: str):
     tree = tmp_path / "pkg" / name
     emit.write(out, tree)
     monkeypatch.setattr(
-        _base, "_document", lambda document: json.loads((tree / document).read_text())
+        # **TWO PARAMETERS, because `_base._document` takes `(document, root=None)`.**  A
+        # one-parameter stand-in raised `TypeError: takes 1 positional argument but 2 were
+        # given` as soon as a caller passed the root -- which the probe's own documents did
+        # not do and the required closure's do.  `root` is accepted and ignored: the probe
+        # tree holds one copy of each document, so there is no second root to resolve
+        # against.
+        _base,
+        "_document",
+        lambda document, root=None: json.loads((tree / document).read_text()),
     )
     monkeypatch.syspath_prepend(str(tmp_path / "pkg"))
     module = importlib.import_module(f"{name}.core.probe_union")
