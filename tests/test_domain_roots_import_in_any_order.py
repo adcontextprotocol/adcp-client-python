@@ -1,6 +1,6 @@
 """Every public types package imports first, in a fresh interpreter (#1784).
 
-``from adcp.types.domains.formats.canonical._base import SlotsItem`` used to
+``from adcp.types.domains.formats.canonical._base import Item`` used to
 raise ``ImportError`` when it was the first adcp import in a process: the domain
 roots imported every schema module eagerly, so ``formats/canonical/_base.py``'s
 ``from ...core import <module>`` ran ``core/__init__``, which pulled in every
@@ -28,6 +28,7 @@ from the root rather than listed, and it grades 51 names across those two.
 
 from __future__ import annotations
 
+import importlib
 import subprocess
 import sys
 
@@ -52,30 +53,107 @@ def _fresh_import(statement: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-@pytest.mark.parametrize(
-    "statement",
-    [
-        "from adcp.types.domains.formats.canonical._base import SlotsItem",
-        "import adcp.types.domains.formats.canonical",
-        "import adcp.types; from adcp.types.domains.formats.canonical._base import SlotsItem",
+#: #1784's reported entry points, each paired with the CLASS it reaches, or
+#: ``None`` where the statement imports a package and reaches no class.
+#:
+#: **THE PAIR IS ONE DECLARATION BECAUSE THE TWO HALVES CAN DRIFT APART, AND THE
+#: DRIFT IS SILENT IN THE WRONG DIRECTION.**  This clause's subject is import
+#: ORDER: it runs a statement as the FIRST adcp import of a fresh interpreter and
+#: grades that the process exits 0.  A statement that stopped naming a real class
+#: would be repaired most cheaply by dropping the class -- and then the clause
+#: still passes while no longer grading a class reached through a half-built
+#: module, which is the whole of what #1784 was.  Red is recoverable; vacuously
+#: green is not, so the class is declared beside the statement and
+#: :func:`test_every_entry_point_still_names_a_class` asserts it is still there.
+_ENTRY_POINTS: list[tuple[str, tuple[str, str] | None]] = [
+    (
+        "from adcp.types.domains.formats.canonical._base import Item",
+        ("adcp.types.domains.formats.canonical._base", "Item"),
+    ),
+    ("import adcp.types.domains.formats.canonical", None),
+    (
+        "import adcp.types; from adcp.types.domains.formats.canonical._base import Item",
+        ("adcp.types.domains.formats.canonical._base", "Item"),
+    ),
+    (
         "from adcp.types.domains.core import error; error.Error",
+        ("adcp.types.domains.core.error", "Error"),
+    ),
+    (
         "from adcp.types.domains.creative.list_creative_formats_response import "
         "ListCreativeFormatsResponseCreativeAgent",
-    ],
-)
+        (
+            "adcp.types.domains.creative.list_creative_formats_response",
+            "ListCreativeFormatsResponseCreativeAgent",
+        ),
+    ),
+]
+
+
+@pytest.mark.parametrize("statement", [statement for statement, _ in _ENTRY_POINTS])
 def test_the_reported_entry_points_import_first(statement: str) -> None:
     """#1784's own entry points, at the names the documents give them.
 
     ``formats/canonical/_base.json`` states ``slots`` and the compiler names its
-    item ``SlotsItem`` (rebuild-plan §4 Names: ``<Property>Item`` for an array
-    element), declared in the module the document compiles to. The reported
-    import was spelled ``from adcp.types.domains.formats import Slot`` -- a
-    class read off a PACKAGE root, which is the previous generator's eager-root
-    surface and not something a mirror of module paths ever answered.
+    item ``Item`` for the ``slots/items`` node, declared in the module the
+    document compiles to.  It was spelled ``SlotsItem`` before the leaf-scoped
+    naming; ``tests/test_lazy_types.py``'s ``PRE_LEAF_SCOPED`` row is where that
+    mapping is recorded and gated on the STAMP -- the class here is the one
+    carrying ``formats/canonical/_base.json#/properties/slots/items``, and the
+    old spelling is reachable neither at this module nor on the flat surface.
+
+    The originally reported import was spelled ``from adcp.types.domains.formats
+    import Slot`` -- a class read off a PACKAGE root, which is the previous
+    generator's eager-root surface and not something a mirror of module paths
+    ever answered.  ``Slot`` IS a live flat spelling of the same object today
+    (``adcp.types.Slot``); what it never was is an attribute of the package.
     """
     result = _fresh_import(statement)
     assert result.returncode == 0, result.stderr[-2000:]
     assert result.stdout.strip() == "imported"
+
+
+@pytest.mark.parametrize("statement,reaches", _ENTRY_POINTS)
+def test_every_entry_point_still_names_a_class(
+    statement: str, reaches: tuple[str, str] | None
+) -> None:
+    """The class each entry point names exists, and the statement still spells it.
+
+    **THIS IS THE ANTI-VACUITY HALF, and it grades the test above rather than the
+    tree.**  The clause above asserts a subprocess exits 0, so it cannot tell a
+    statement that reaches a class from one that has been reduced to a bare
+    module import after a rename -- both exit 0, and only one of them grades
+    #1784.  Two things are therefore asserted here, in the parent process where a
+    failure is a readable ``AttributeError`` and not 2 kB of child stderr:
+
+    1. the declared ``(module, leaf)`` resolves to a class, so a word that moves
+       again reddens HERE, naming the entry point and the leaf it lost;
+    2. the statement's own text still contains that leaf, so the pair cannot be
+       half-updated -- a statement edited to a different word while the
+       declaration keeps the old one would otherwise leave this clause grading
+       something the subprocess never imports.
+    """
+    if reaches is None:
+        assert statement.startswith("import "), (
+            f"{statement!r} declares no class, so it must be the package-import form; a "
+            "`from X import Y` entry point with no declared class is ungraded by this clause"
+        )
+        return
+    where, leaf = reaches
+    assert leaf in statement, (
+        f"_ENTRY_POINTS declares {where}.{leaf} and the statement does not spell {leaf!r}: "
+        f"{statement!r}. The two halves have drifted, so this clause and the subprocess are "
+        "grading different names."
+    )
+    module = importlib.import_module(where)
+    held = getattr(module, leaf, None)
+    assert isinstance(held, type), (
+        f"_ENTRY_POINTS names {where}.{leaf} and it is {held!r}. The entry point above would "
+        "go RED as an ImportError, and the cheap repair -- dropping the class from the "
+        "statement -- would make it pass without grading a class at all. Re-point the pair at "
+        "the class the node carries now: `tests/test_lazy_types.py`'s PRE_LEAF_SCOPED records "
+        "the mapping for the words that have already moved."
+    )
 
 
 @pytest.mark.parametrize("domain", domains.mirrored())

@@ -60,18 +60,31 @@ names does not rename uniformly. Measured — `core/pricing_option.py` emits all
 So a counterpart is a per-node lookup every time. Eight of ten short is not a rule that the
 ninth and tenth are short.
 
-## The repair, and the one piece that is out of this lane's write scope
+## The repair
 
 Three callers, each moved to the live word with the node named in the comment:
 
 * `tests/test_legacy_asset_helpers.py` — `from adcp.types.core import Individual`;
 * `tests/test_type_coercion.py` — `from adcp.types.domains.media_buy.create_media_buy_request
   import Item`;
-* `tests/test_domain_roots_import_in_any_order.py` — **NOT DONE: outside this lane's write
-  scope.** Two of its `test_the_reported_entry_points_import_first` parametrisations spell
-  `from adcp.types.domains.formats.canonical._base import SlotsItem`; the edit is `import Item`
-  in both statements, plus the module docstring and the test docstring which name the old word.
-  The import-order defect #1784 grades is unaffected — same module, same first-import.
+* `tests/test_domain_roots_import_in_any_order.py` — two of
+  `test_the_reported_entry_points_import_first`'s parametrisations, plus the module and test
+  docstrings. The counterpart was re-confirmed by this document's own rule before the edit:
+  `Item` is stamped `formats/canonical/_base.json#/properties/slots/items`, it is in that
+  module's `__all__`, `SlotsItem` is bound neither at the module nor on the flat surface, and
+  both flat spellings (`Slot`, `CanonicalFormatBaseSlotsItem`) reach the same object.
+  `PRE_LEAF_SCOPED`'s row agrees in every field.
+
+**AND THAT CLAUSE'S SUBJECT IS IMPORT ORDER, WHICH MAKES ITS CHEAP REPAIR THE DANGEROUS ONE.**
+It runs a statement as the FIRST adcp import of a fresh interpreter and grades that the child
+exits 0, so it cannot tell a statement that reaches a class from one reduced to a bare module
+import after a rename — both exit 0 and only one of them grades #1784. Red is recoverable;
+vacuously green is not. So the statements are now `_ENTRY_POINTS`, pairing each with the
+`(module, leaf)` it reaches, and `test_every_entry_point_still_names_a_class` asserts in the
+parent process that the leaf resolves to a class and that the statement still spells it — the
+second half being what stops the pair from being half-updated. A word that moves again reddens
+there, naming the entry point and the leaf it lost, instead of being absorbed by deleting the
+class from the statement.
 
 **AND THE MAPPING IS RECORDED WHERE IT OUTLIVES THOSE EDITS.** A test rewritten to the new
 word leaves no statement of what the old word meant, which is how a mapping becomes a thing
@@ -93,10 +106,19 @@ was green across all 2,641 pairs at the first measurement, and `accepted-set-mov
 2,256 gradable nodes, so what moved is a WORD and not a type. A repair that changed the
 emission to satisfy one of these imports would be the wrong direction.
 
-## What this does not cover
+## What this does not cover, MEASURED and not arithmetic
 
-The 2026-11-24 count of fifteen other SDK failures is itself stale and is not re-measured here.
-Known then: two are the public-API accountability clause, which waits on a ruling about whether
-a declaration must name a word the snapshot records; three are the v3-to-v4 codemod's symbol
-map, generated from the adapter join. No full `tests/` run was taken in this pass — a fresh
-`make emit-suite` was running in another lane — so every figure above is a targeted node id.
+**`pytest tests/` is 2 failed / 16,488 passed / 2,827 skipped / 1 xfailed, in 25 m 38 s at
+2026-11-25** (not 8–9 minutes: the box was at load average 32 with another lane's emit suite
+running, and the artifact is `test-results/slotsitem/suite.txt`). The 2026-11-24 count of
+fifteen other failures is therefore stale by more than this document's own cause, and the
+figure of 6 that was being quoted from `6 − 4` happens to land on the right number for the
+wrong reason — it is now measured.
+
+Both survivors are in `tests/test_backward_compat.py` and neither is this cause, though the
+first is the same FAMILY — a stale expectation about a word, not an emission defect:
+
+| still red | what the clause expects | what is live |
+|---|---|---|
+| `TestStatusTypeBackwardCompat::test_the_bare_word_status_is_declined_and_says_so` | the `Status` decline's second candidate is `media_buy.get_products_response.RefinementAppliedItemRequestStatus` | `media_buy.get_products_response.RequestStatus` — the decline still has exactly three candidates and one of them shortened, so this is a re-pin |
+| `TestBrandIdentity::test_brand_identity_is_one_object_at_its_one_domain_path` | `adcp.types.buyer` publishes no `BrandIdentity`, because the class's declaring position is not in that domain | `hasattr(adcp.types.buyer, "BrandIdentity")` is True. §1's one-path rule and the live surface disagree, so this one is a reading and not a re-pin |
