@@ -330,9 +330,7 @@ def container_roots() -> list[str]:
     point: a row cannot claim a document its step does not count.
     """
     return [
-        d
-        for d in bundle.portable(BUNDLE)
-        if populations.is_container_root(bundle.read(BUNDLE, d))
+        d for d in bundle.portable(BUNDLE) if populations.is_container_root(bundle.read(BUNDLE, d))
     ]
 
 
@@ -344,8 +342,6 @@ def object_rules() -> list[str]:
         for d in bundle.portable(BUNDLE)
         if populations.states_an_object_rule(bundle.read(BUNDLE, d))
     ]
-
-
 
 
 # --------------------------------------------------------------------------- #
@@ -1028,11 +1024,13 @@ def test_the_compiler_carries_what_the_document_says_and_a_text_emitter_dropped(
     model = pagination().model
     schema = schema_at(SchemaRef(PAGINATION, "#"))
 
-    assert model.model_fields["max_results"].default == schema["properties"]["max_results"]["default"]
+    assert (
+        model.model_fields["max_results"].default == schema["properties"]["max_results"]["default"]
+    )
     assert model.model_fields["max_results"].default == 50
-    assert {
-        name: field.description for name, field in model.model_fields.items()
-    } == {name: node["description"] for name, node in schema["properties"].items()}
+    assert {name: field.description for name, field in model.model_fields.items()} == {
+        name: node["description"] for name, node in schema["properties"].items()
+    }
     #: **The FIELD's own schema and not an ``anyOf`` over it and ``null``**, which is
     #: :data:`adcp.types._base.OmittedNotNull`'s visible half: the document declares
     #: ``max_results`` outside ``required`` with ``{"type": "integer", "minimum": …}`` and
@@ -1555,9 +1553,10 @@ def test_a_refused_payload_is_derived_for_every_pair_an_instance_was_drawn_for()
         # validator admits a value of every JSON type.
         node = schema_at(g.ref)
         validator = jsonschema.Draft7Validator(node)
-        assert all(
-            validator.is_valid(value) for value in (42, "x", None, True, {}, [])
-        ), (g.ref, node)
+        assert all(validator.is_valid(value) for value in (42, "x", None, True, {}, [])), (
+            g.ref,
+            node,
+        )
         causes["refuses_nothing"].add(name)
     partitions(set(NO_PAYLOAD_PAIRS), **causes)
     assert causes["refuses_nothing"] == {
@@ -1595,8 +1594,6 @@ def _grades_a_cause(cause: str, where: str = "") -> None:
     assert cause.startswith("accepts: "), (where, cause)
     assert "Unsatisfiable" in cause or "RecursionError" in cause, (where, cause)
     assert ": format " in cause, (where, cause)
-
-
 
 
 def _declaring_class(model: type, name: str) -> type | None:
@@ -2017,9 +2014,7 @@ def test_every_declared_fact_holds_a_value_at_its_innermost_graded_carrier() -> 
     for site, name in sorted(innermost.items()):
         cell = reports[name].widening
         if cell.detail:
-            unproved.append(
-                {"fact": site, "innermost carrier": name, "did not grade": cell.detail}
-            )
+            unproved.append({"fact": site, "innermost carrier": name, "did not grade": cell.detail})
             continue
         for entry in list(cell.unproved) + list(cell.narrowings):
             if entry.startswith(f"{site[1]}/{site[2]}: "):
@@ -2203,9 +2198,7 @@ def test_a_format_selects_a_type_where_the_schema_half_asserts_it() -> None:
             if (
                 choose is not None
                 and fmt in scalars.URL_FORMATS
-                and not scalars.selects_a_url_type(
-                    fmt, {k: node[k] for k in ir.FACTS if k in node}
-                )
+                and not scalars.selects_a_url_type(fmt, {k: node[k] for k in ir.FACTS if k in node})
             ):
                 choose = None
             if choose is None:
@@ -2318,8 +2311,8 @@ def test_a_format_selects_a_type_where_the_schema_half_asserts_it() -> None:
 def _model_schema(model: Any) -> dict:
     """One model's own JSON schema, whichever kind of model it is.
 
-``isinstance(model, type)`` alone is not the predicate, because D2's enumeration
-    row emits a CLASS that is not a pydantic model and has no ``model_json_schema``.
+    ``isinstance(model, type)`` alone is not the predicate, because D2's enumeration
+        row emits a CLASS that is not a pydantic model and has no ``model_json_schema``.
     """
     if isinstance(model, type) and hasattr(model, "model_json_schema"):
         return model.model_json_schema()
@@ -2630,7 +2623,9 @@ def test_a_root_scalar_alias_is_compiled_with_the_same_engine_as_a_class() -> No
     draw's ORDER.  It is left reading draw [0] until ``rwng`` is answered, and the
     row carries this measurement so the choice is not re-made by accident.
     """
-    aliases = claimed("aliases the tree carries", [g.ref for g in graded() if not isinstance(g.model, type)])
+    aliases = claimed(
+        "aliases the tree carries", [g.ref for g in graded() if not isinstance(g.model, type)]
+    )
     with_pattern: set[SchemaRef] = set()
     for g in graded():
         if isinstance(g.model, type):
@@ -2734,8 +2729,6 @@ def _matching(pattern: str, examples: int = 2) -> list[str]:
 
     body()
     return out
-
-
 
 
 #: **The format-beside-pattern census over the bundle, and the undrawable population
@@ -2874,10 +2867,6 @@ def test_the_non_pass_pairs_are_named_and_attributed() -> None:
             assert repr(UNDRAWABLE_PATTERN) in why and "Unsatisfiable" in why, named
 
 
-
-
-
-
 def _combinator_parents(ref: SchemaRef) -> list[SchemaRef]:
     """Every COMBINATOR node above ``ref`` in its own document, nearest first.
 
@@ -2923,7 +2912,12 @@ def test_extra_follows_the_schema_and_a_silent_document_takes_the_base_default()
     """
     assert AdCPBaseModel.model_config["extra"] == "ignore"
 
-    grouped: dict[str, set[str]] = {"forbid": set(), "allow": set(), "silent": set(), "typed": set()}
+    grouped: dict[str, set[str]] = {
+        "forbid": set(),
+        "allow": set(),
+        "silent": set(),
+        "typed": set(),
+    }
     classes: set[str] = set()
     for row in graded():
         if not (isinstance(row.model, type) and issubclass(row.model, AdCPBaseModel)):
@@ -3468,11 +3462,7 @@ def test_a_cross_document_reference_is_an_import_and_not_a_copy() -> None:
             assert carried <= ANNOTATION_KWARGS, (document, key, ast.unparse(got))
             graded_properties.add((document, key))
         local = {
-            k
-            for _, node in bundle.nodes(doc)
-            if "$ref" not in node
-            for k in node
-            if k in ir.FACTS
+            k for _, node in bundle.nodes(doc) if "$ref" not in node for k in node if k in ir.FACTS
         }
         used = {
             kw.arg
@@ -3526,9 +3516,7 @@ def union_root_node(document: str) -> Any:
         doc,
         pointer="",
         position=keywords.Position.ROOT,
-        source=schema_parse.Source(
-            document=document, applied_at=bundle.constrained_to_object(doc)
-        ),
+        source=schema_parse.Source(document=document, applied_at=bundle.constrained_to_object(doc)),
     )
     assert isinstance(node, nodes.Union), (document, type(node).__name__)
     return node
@@ -3631,12 +3619,10 @@ def test_a_union_root_is_a_base_or_an_alias_and_the_document_decides_which() -> 
     for document in roots:
         node = union_root_node(document)
         scalar = lower_union.states_a_scalar_instance(node)
-        classed = [
-            i for i in range(len(node.branches)) if lower_union.declares_a_class(node, i)
-        ]
-        (mixed if scalar and classed else scalar_instance if scalar else with_a_class_branch).append(
-            document
-        )
+        classed = [i for i in range(len(node.branches)) if lower_union.declares_a_class(node, i)]
+        (
+            mixed if scalar and classed else scalar_instance if scalar else with_a_class_branch
+        ).append(document)
 
     # Clause 1, and the partition it belongs to: the three shapes are total and
     # disjoint over the union roots, ``mixed`` is the part asserted EMPTY, and the
@@ -3766,7 +3752,8 @@ def test_a_union_root_emits_a_base_plus_one_subclass_per_branch() -> None:
         conjuncts = [
             c
             for c in (doc.get("allOf") or [])
-            if isinstance(c, dict) and set(intersect.declaring(c, keywords.Position.CONJ)) == {"$ref"}
+            if isinstance(c, dict)
+            and set(intersect.declaring(c, keywords.Position.CONJ)) == {"$ref"}
         ]
         assert bases[0] == "BranchDispatchMixin", (document, bases)
         assert len(bases) == 1 + (len(conjuncts) or 1), (document, bases, len(conjuncts))
@@ -3951,9 +3938,12 @@ def _answers_per_branch(document: str, at: Mapping[str, str]) -> dict[str, list[
         target = bundle.document_for(head, set(tree_population()))
         raw = bundle.read(BUNDLE, target)
         into = lower_union.keyword(raw)
-        assert sorted(named) == sorted(
-            f"{branch_at}/{into}/{j}" for j in range(len(raw[into]))
-        ), (document, branch_at, target, sorted(named))
+        assert sorted(named) == sorted(f"{branch_at}/{into}/{j}" for j in range(len(raw[into]))), (
+            document,
+            branch_at,
+            target,
+            sorted(named),
+        )
     return answers
 
 
@@ -4317,7 +4307,10 @@ def test_a_payload_no_branch_admits_is_refused_in_the_documents_own_vocabulary()
     what grades ``_ROOT_REQUIRED``.
     """
     assert emitted_union_bases()
-    assert {lower_union.keyword(bundle.read(BUNDLE, d)) for d in emitted_union_bases()} == {"anyOf", "oneOf"}
+    assert {lower_union.keyword(bundle.read(BUNDLE, d)) for d in emitted_union_bases()} == {
+        "anyOf",
+        "oneOf",
+    }
     for document in emitted_union_bases():
         base = getattr(importlib.import_module(_module_of(document)), _symbol(document))
         with pytest.raises(ValidationError) as caught:
@@ -4376,7 +4369,9 @@ def test_a_payload_no_branch_admits_is_refused_in_the_documents_own_vocabulary()
     assert type(AnyOfBase.model_validate({"root_key": "p", "tag": "arm"})) is Arm
 
 
-def test_the_serializer_is_set_on_the_schema_the_wrapper_holds_and_not_on_a_definitions_node() -> None:
+def test_the_serializer_is_set_on_the_schema_the_wrapper_holds_and_not_on_a_definitions_node() -> (
+    None
+):
     """§4's last sentence, which the emitted population does not reach.
 
     §4 says the ``serialization`` key goes on the schema the wrapper HOLDS because "most
@@ -4401,7 +4396,10 @@ def test_the_serializer_is_set_on_the_schema_the_wrapper_holds_and_not_on_a_defi
 
     class Handler:
         def __call__(self, source: Any) -> Any:
-            return json.loads(json.dumps(wrapped_in_definitions, default=str)) or wrapped_in_definitions
+            return (
+                json.loads(json.dumps(wrapped_in_definitions, default=str))
+                or wrapped_in_definitions
+            )
 
         def generate_schema(self, obj: Any) -> Any:
             return core_schema.any_schema()
@@ -4483,7 +4481,13 @@ def test_a_branch_with_no_derivable_identity_takes_its_index_and_the_document_em
             {"type": "object", "properties": {"b": {"type": "string"}}, "required": ["b"]},
         ],
     }
-    (BUNDLE_FIXTURE := Path(tempfile.mkdtemp())) / "x.json"
+    BUNDLE_FIXTURE = Path(tempfile.mkdtemp())
+    # The compiler reads a task registry and every `Override` document unconditionally,
+    # so a synthetic bundle carries them -- the owner's ruling of 2026-11-25, "the
+    # fixtures carry the closure". `prepare` computes that set rather than listing it
+    # (`core/format.json` alone reaches 87 documents), writes a one-tool `manifest.json`
+    # naming two of the copied documents, and is idempotent.
+    required_bundle.prepare(BUNDLE_FIXTURE, BUNDLE)
     (BUNDLE_FIXTURE / "x.json").write_text(json.dumps(nameless))
     out = emit.emit(BUNDLE_FIXTURE, ["x.json"])
     assert out.refusals == {}, out.refusals
@@ -4496,8 +4500,9 @@ def test_a_branch_with_no_derivable_identity_takes_its_index_and_the_document_em
     # The row's acceptance criterion through the whole emitter: a branch APPENDED to the
     # combinator adds a class and moves no existing name.
     grown = json.loads(json.dumps(nameless))
-    grown["oneOf"].append({"type": "object", "properties": {"c": {"type": "string"}},
-                           "required": ["c"]})
+    grown["oneOf"].append(
+        {"type": "object", "properties": {"c": {"type": "string"}}, "required": ["c"]}
+    )
     (BUNDLE_FIXTURE / "x.json").write_text(json.dumps(grown))
     added = emit.emit(BUNDLE_FIXTURE, ["x.json"])
     assert added.refusals == {}, added.refusals
@@ -4565,7 +4570,9 @@ def test_every_union_root_emits_and_one_that_does_not_is_refused_by_name_and_poi
         assert row["keyword"] and row["pointer"], document
 
 
-def test_an_object_node_with_properties_and_no_type_refuses_because_it_admits_a_non_object() -> None:
+def test_an_object_node_with_properties_and_no_type_refuses_because_it_admits_a_non_object() -> (
+    None
+):
     """The narrowing step 5's branches were the first population to reach.
 
     JSON Schema applies ``properties`` only to objects and asserts nothing about anything
@@ -4591,6 +4598,12 @@ def test_an_object_node_with_properties_and_no_type_refuses_because_it_admits_a_
         assert jsonschema.Draft7Validator(node).is_valid(admitted), admitted
 
     into = Path(tempfile.mkdtemp())
+    # The compiler reads a task registry and every `Override` document unconditionally,
+    # so a synthetic bundle carries them -- the owner's ruling of 2026-11-25, "the
+    # fixtures carry the closure". `prepare` computes that set rather than listing it
+    # (`core/format.json` alone reaches 87 documents), writes a one-tool `manifest.json`
+    # naming two of the copied documents, and is idempotent.
+    required_bundle.prepare(into, BUNDLE)
     (into / "x.json").write_text(json.dumps({"title": "X", **node}))
     out = emit.emit(into, ["x.json"])
     assert out.refusals["x.json"]["keyword"] == "type", out.refusals
@@ -4831,9 +4844,7 @@ def _constructed(doc: dict, *, binds: dict[str, Any] | None = None) -> tuple[Any
         else:
             raise AssertionError(f"the fixture binds no target for {uri}")
 
-    mod, _ = emit.lower_document(
-        "constructed.json", doc, sites, reserved=render.RESERVED
-    )
+    mod, _ = emit.lower_document("constructed.json", doc, sites, reserved=render.RESERVED)
     bound = names.assign(mod)
     assert not isinstance(bound, Refusal), bound
     text = render.module(bound, emit.exported(mod, bound))
@@ -4969,19 +4980,20 @@ def test_every_root_reaches_one_arm_and_the_populations_partition_the_bundle() -
         built = emit.lower_document(document, bundle.read(BUNDLE, document))
         assert not isinstance(built, Refusal), (document, built)
         module, _ = built
-        assert any(
-            isinstance(d, ir.RootModelDecl) for d in module.declarations
-        ), (document, [type(d).__name__ for d in module.declarations])
+        assert any(isinstance(d, ir.RootModelDecl) for d in module.declarations), (
+            document,
+            [type(d).__name__ for d in module.declarations],
+        )
     for document in sorted(uncounted - emitted_here):
         where = out.refusals[document]
         assert where["pointer"] == "/", (document, where)
         # The keyword is one the DOCUMENT states, or ``type`` where the root states no
         # kind keyword at all -- which is the arm reading the document rather than
         # reporting that nothing claimed it.
-        assert where["keyword"] == "type" or where["keyword"] in bundle.read(
-            BUNDLE, document
-        ), (document, where)
-
+        assert where["keyword"] == "type" or where["keyword"] in bundle.read(BUNDLE, document), (
+            document,
+            where,
+        )
 
 
 def test_an_arrays_bound_is_the_lists_and_not_its_elements() -> None:
@@ -5134,9 +5146,7 @@ def test_unique_items_is_a_rule_on_the_holder_because_no_constraint_renders_it()
     )
     assert on_a_value.approximations == [], on_a_value.approximations
     bound_on_a_value = _assigned(on_a_value)
-    on_the_value = render.module(
-        bound_on_a_value, emit.exported(on_a_value, bound_on_a_value)
-    )
+    on_the_value = render.module(bound_on_a_value, emit.exported(on_a_value, bound_on_a_value))
     # The RULE, on the mapping's VALUE type and not on the field holding the mapping --
     # a rule written there would be about the dict and not about each array in it.
     assert "dict[str, Annotated[list[str]," in on_the_value, on_the_value
@@ -5176,11 +5186,7 @@ def test_unique_items_is_a_rule_on_the_holder_because_no_constraint_renders_it()
     assert declaring == {}, declaring
     enforcing = claimed(
         "documents whose module binds a Distinct to an array no class holds",
-        {
-            d
-            for d in out.emitted
-            if "Distinct(" in out.files[f"{emit.module_file(d, PACKAGES)}.py"]
-        },
+        {d for d in out.emitted if "Distinct(" in out.files[f"{emit.module_file(d, PACKAGES)}.py"]},
         inside=set(out.emitted),
     )
     # **TWO MORE at ``adcp-client-python-10l.21``'s third instalment**, both documents
@@ -5293,9 +5299,10 @@ def test_a_root_array_is_a_root_model_carrying_its_bound_and_its_uniqueItems_rul
             # no rendered fact where the document states none, so the loop cannot pass by
             # writing the keyword onto every root array.
             assert "uniqueItems" not in rendered, (document, rendered)
-            assert not any(
-                isinstance(rule, UniqueItems) for rule in bound_rules(model)
-            ), (document, bound_rules(model))
+            assert not any(isinstance(rule, UniqueItems) for rule in bound_rules(model)), (
+                document,
+                bound_rules(model),
+            )
             continue
         # The fact, rendered as §8 of the semantics document has a faithful model state it.
         assert rendered.get("uniqueItems") is True, (document, rendered)
@@ -5385,9 +5392,9 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
             if node.get("type") == "object" and "properties" not in node:
                 where = f"{at}{pointer}" or "/"
                 mappings.add((f"{row.ref.document}#", where))
-                if {"propertyNames", "patternProperties"} & set(node) and not f"{at}{pointer}".startswith(
-                    inlined
-                ):
+                if {"propertyNames", "patternProperties"} & set(
+                    node
+                ) and not f"{at}{pointer}".startswith(inlined):
                     constrained.append((f"{row.ref.document}#", where))
     constrained = sorted(set(constrained))
     # The mapping population is asserted NON-EMPTY rather than counted -- the claim is
@@ -5603,9 +5610,7 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
         "constructed.json",
         doc,
         {
-            (uri, pointer): compiler.Target(
-                ".tag", "Tag", kind=compiler.TargetKind.ANNOTATION
-            )
+            (uri, pointer): compiler.Target(".tag", "Tag", kind=compiler.TargetKind.ANNOTATION)
             for pointer, uri, _ in bundle.references(doc)
         },
     )
@@ -5666,7 +5671,7 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
         },
     }
     model, text = _constructed(patterned)
-    rendered = f'dict[{constraints_module.symbol("string", {"pattern": "^x_"})}, int]'
+    rendered = f"dict[{constraints_module.symbol('string', {'pattern': '^x_'})}, int]"
     assert rendered in text, (rendered, text)
     model.model_validate({"m": {"x_a": 1}})
     with pytest.raises(ValidationError):
@@ -5728,53 +5733,62 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
         if ap is not None:
             assert declared["additionalProperties"] == ap, declared
     # Two statements about one key type is one too many for a dict[K, V].
-    caught = refusal_from(emit.lower_document(
-        "pp1.json",
-        {
-            "title": "PP1",
-            "type": "object",
-            "properties": {
-                "m": {
-                    "type": "object",
-                    "patternProperties": {"^x_": {"type": "integer"}},
-                    "propertyNames": {"minLength": 2},
-                    "additionalProperties": False,
-                }
+    caught = refusal_from(
+        emit.lower_document(
+            "pp1.json",
+            {
+                "title": "PP1",
+                "type": "object",
+                "properties": {
+                    "m": {
+                        "type": "object",
+                        "patternProperties": {"^x_": {"type": "integer"}},
+                        "propertyNames": {"minLength": 2},
+                        "additionalProperties": False,
+                    }
+                },
             },
-        },
-    ))
+        )
+    )
     assert caught.keyword == "propertyNames", caught.keyword
     # An ``anyOf`` key is a UNION of key types, which is a row of its own and still
     # refuses -- named here so the key rule's residue is asserted and not assumed.
-    _refused = refusal_from(emit.lower_document(
-        "ko.json",
-        {
-            "title": "KO",
-            "type": "object",
-            "properties": {
-                "m": {
-                    "type": "object",
-                    "propertyNames": {
-                        "anyOf": [{"pattern": "^a"}, {"$ref": "https://x/core/tag.json"}]
-                    },
-                }
+    _refused = refusal_from(
+        emit.lower_document(
+            "ko.json",
+            {
+                "title": "KO",
+                "type": "object",
+                "properties": {
+                    "m": {
+                        "type": "object",
+                        "propertyNames": {
+                            "anyOf": [{"pattern": "^a"}, {"$ref": "https://x/core/tag.json"}]
+                        },
+                    }
+                },
             },
-        },
-    ))
+        )
+    )
     # Two patterns are two key types with two value types, which is not a dict[K, V].
-    caught = refusal_from(emit.lower_document(
-        "pp2.json",
-        {
-            "title": "PP2",
-            "type": "object",
-            "properties": {
-                "m": {
-                    "type": "object",
-                    "patternProperties": {"^x_": {"type": "integer"}, "^y_": {"type": "string"}},
-                }
+    caught = refusal_from(
+        emit.lower_document(
+            "pp2.json",
+            {
+                "title": "PP2",
+                "type": "object",
+                "properties": {
+                    "m": {
+                        "type": "object",
+                        "patternProperties": {
+                            "^x_": {"type": "integer"},
+                            "^y_": {"type": "string"},
+                        },
+                    }
+                },
             },
-        },
-    ))
+        )
+    )
     assert caught.keyword == "patternProperties", caught.keyword
 
     # **A closed key set is the mapping's KEY TYPE, and the refusal that stood here is
@@ -5790,9 +5804,7 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
         {
             "title": "E",
             "type": "object",
-            "properties": {
-                "m": {"type": "object", "propertyNames": {"enum": ["mon", "tue"]}}
-            },
+            "properties": {"m": {"type": "object", "propertyNames": {"enum": ["mon", "tue"]}}},
         },
     )
     assert not isinstance(built, Refusal), built
@@ -5858,8 +5870,7 @@ def test_a_key_schema_at_a_rule_position_states_nothing_and_does_not_refuse() ->
         f"{document}#{pointer}"
         for document in sorted(bundle.portable(BUNDLE))
         for pointer, node in bundle.nodes(bundle.read(BUNDLE, document))
-        if "propertyNames" in node
-        and set(pointer.strip("/").split("/")) & set(bundle.CONDITIONAL)
+        if "propertyNames" in node and set(pointer.strip("/").split("/")) & set(bundle.CONDITIONAL)
     }
     claimed("key schemas at a rule position", at_a_rule)
     out = compiled(BUNDLE, sorted(bundle.portable(BUNDLE)))
@@ -5868,8 +5879,10 @@ def test_a_key_schema_at_a_rule_position_states_nothing_and_does_not_refuse() ->
         "core/catalog-item-availability-update-result.json#/allOf/0/then",
         "media-buy/sync-catalogs-response.json#/oneOf/1/allOf/0/then",
     ], sorted(at_a_rule)
-    for name in ("core/catalog-item-availability-state.json",
-                 "core/catalog-item-availability-update-result.json"):
+    for name in (
+        "core/catalog-item-availability-state.json",
+        "core/catalog-item-availability-update-result.json",
+    ):
         assert name in out.emitted, (name, out.refusals.get(name))
         # The keyword reaches the output in no spelling: it is not a key type, not a
         # rule, and not a ``json_schema_extra`` fact.
@@ -5936,8 +5949,13 @@ def test_a_key_schema_at_a_rule_position_states_nothing_and_does_not_refuse() ->
         {
             "title": "T",
             "type": "object",
-            "properties": {"m": {"type": "object", "propertyNames": key,
-                                 "additionalProperties": {"type": "string"}}},
+            "properties": {
+                "m": {
+                    "type": "object",
+                    "propertyNames": key,
+                    "additionalProperties": {"type": "string"},
+                }
+            },
         },
     )
     assert not isinstance(built, Refusal), built
@@ -5990,7 +6008,9 @@ def test_a_typed_additional_properties_is_a_typed_pydantic_extra() -> None:
     # Non-empty, and inside the bundle: how many documents carry a typed
     # ``additionalProperties`` is a property of the bundle version, and what this
     # clause needs is a population for the emitted list below to be drawn from.
-    claimed("documents carrying a typed additionalProperties", typed, inside=bundle.portable(BUNDLE))
+    claimed(
+        "documents carrying a typed additionalProperties", typed, inside=bundle.portable(BUNDLE)
+    )
     mentions = [
         d
         for d in bundle.portable(BUNDLE)
@@ -6333,15 +6353,21 @@ def test_a_multi_type_property_applies_each_keyword_to_its_own_branch() -> None:
     # below.  ``harness._type_list`` is the lift and ``keywords.BRANCH`` is what says which
     # arm a key belongs to.
     normalize = harness._normalize  # the normalization under test
-    assert normalize(
-        {"anyOf": [{"type": "string", "minLength": 2}, {"type": "integer"}]}, {}
-    ) == {"type": ["string", "integer"], "minLength": 2}
+    assert normalize({"anyOf": [{"type": "string", "minLength": 2}, {"type": "integer"}]}, {}) == {
+        "type": ["string", "integer"],
+        "minLength": 2,
+    }
     # The model's own shape for the bundle's one such node: pydantic has no spelling of
     # ``dict[str, Any]`` that omits ``additionalProperties: true``, so the ``object`` arm
     # carries a key the document is silent about -- and the lift reads the branch the way
     # ``_silent_about_extras`` reads the node, which is why the arm counts as BARE here.
     assert normalize(
-        {"anyOf": [{"additionalProperties": True, "type": "object"}, {"minLength": 1, "type": "string"}]},
+        {
+            "anyOf": [
+                {"additionalProperties": True, "type": "object"},
+                {"minLength": 1, "type": "string"},
+            ]
+        },
         {},
     ) == {"type": ["object", "string"], "minLength": 1}
     # And the shapes that are NOT a type list are still left alone, each for its own
@@ -6450,17 +6476,17 @@ def test_a_multi_type_property_applies_each_keyword_to_its_own_branch() -> None:
     ), mod.declarations
 
     # A keyword no arm can carry constrains nothing, so it refuses by name.
-    caught = refusal_from(emit.lower_document(
-        "m.json",
-        {
-            "title": "M",
-            "type": "object",
-            "properties": {"v": {"type": ["boolean", "null"], "minLength": 1}},
-        },
-    ))
+    caught = refusal_from(
+        emit.lower_document(
+            "m.json",
+            {
+                "title": "M",
+                "type": "object",
+                "properties": {"v": {"type": ["boolean", "null"], "minLength": 1}},
+            },
+        )
+    )
     assert caught.keyword in ("minLength", "type"), caught.keyword
-
-
 
 
 #: The documents this test asserted as REFUSED in an earlier revision and that now
@@ -6642,12 +6668,10 @@ def test_one_documents_module_is_the_same_text_alone_as_with_the_whole_bundle() 
         "/oneOf/2/properties/dimensions": "PreviewRenderBothDimensions",
         "/oneOf/2/properties/embedding": "PreviewRenderBothEmbedding",
     }, whole.declared[document]
-    imported = [
-        line for line in whole.files[rel].splitlines() if line.startswith("from ..")
-    ]
-    assert imported == [
-        "from ..core.preview_renderer_metadata import PreviewRendererMetadata"
-    ], imported
+    imported = [line for line in whole.files[rel].splitlines() if line.startswith("from ..")]
+    assert imported == ["from ..core.preview_renderer_metadata import PreviewRendererMetadata"], (
+        imported
+    )
 
     alone = compiled(BUNDLE, [document])
     assert alone.files[rel] == whole.files[rel]
@@ -6895,9 +6919,7 @@ def test_a_document_whose_path_is_also_a_directorys_is_that_packages_root() -> N
         for node in relative:
             spelled = "." * node.level + (node.module or "")
             target = next(
-                d
-                for d in out.emitted
-                if emit.relative_module(document, d, roots) == spelled
+                d for d in out.emitted if emit.relative_module(document, d, roots) == spelled
             )
             assert emit.relative_module(document, target, roots) == spelled
             # Two dots at least, because the package root is never at the tree's top
@@ -6939,9 +6961,7 @@ def test_a_document_whose_path_is_also_a_directorys_is_that_packages_root() -> N
     for document in sorted(emitting):
         stem = emit.module_path(document)
         inward = {
-            d
-            for d in out.emitted
-            if d != document and emit.module_path(d).startswith(f"{stem}/")
+            d for d in out.emitted if d != document and emit.module_path(d).startswith(f"{stem}/")
         }
         # (a) THE CYCLE: the root's ``__init__`` reaches no module under its own package.
         # Read off the RESOLVED target rather than off ``level == 1``, because
@@ -7785,6 +7805,11 @@ def test_a_reference_cycle_refuses_rather_than_recurring(tmp_path) -> None:
     before it is written.
     """
     ref = "https://example.org/whatever/{}.json"
+    # The compiler reads a task registry and every `Override` document unconditionally, so a
+    # synthetic bundle carries them -- the owner's ruling of 2026-11-25, "the fixtures carry
+    # the closure". Called before the cycle is written, so the refusal this test is about is
+    # the CYCLE's and not the registry's.
+    required_bundle.prepare(tmp_path, BUNDLE)
     for name, other in (("a", "b"), ("b", "a")):
         (tmp_path / f"{name}.json").write_text(
             json.dumps(
@@ -7832,8 +7857,11 @@ def test_a_reference_cycle_refuses_rather_than_recurring(tmp_path) -> None:
 #: written here and not drawn, because a rule is about key PRESENCE and no
 #: generator draws from the document's complement.
 RULE_VIOLATIONS = (
-    ("core/format-id.json", {"agent_url": "https://a.example/", "id": "x", "width": 1},
-     "dependencies"),
+    (
+        "core/format-id.json",
+        {"agent_url": "https://a.example/", "id": "x", "width": 1},
+        "dependencies",
+    ),
     ("core/budget-range.json", {"currency": "USD"}, "anyOf"),
     ("core/webhook-challenge-response.json", {"challenge": "A" * 40, "token": "A" * 40}, "not"),
 )
@@ -7888,8 +7916,11 @@ def test_only_the_model_validate_path_observes_a_rule() -> None:
     which is what lets the two be separated at all.
     """
     carriers = sorted({document for document, _payload, _keyword in RULE_VIOLATIONS})
-    before = [check_pair(pair_of(g)) for g in graded()
-              if g.ref.document in carriers and g.ref.pointer == "#"]
+    before = [
+        check_pair(pair_of(g))
+        for g in graded()
+        if g.ref.document in carriers and g.ref.pointer == "#"
+    ]
     claimed("documents carrying a rule violation fixture", carriers)
     assert len(before) == len(carriers), (len(before), carriers)
     assert all(r.outcome == "pass" for r in before), [(r.name, r.outcome) for r in before]
@@ -7906,8 +7937,11 @@ def test_only_the_model_validate_path_observes_a_rule() -> None:
             assert caught.value.errors()[0]["type"] == keyword, document
             accepted += 1
         assert accepted == len(RULE_VIOLATIONS), (accepted, len(RULE_VIOLATIONS))
-        after = [check_pair(pair_of(g)) for g in graded()
-                 if g.ref.document in carriers and g.ref.pointer == "#"]
+        after = [
+            check_pair(pair_of(g))
+            for g in graded()
+            if g.ref.document in carriers and g.ref.pointer == "#"
+        ]
         assert [r.outcome for r in after] == [r.outcome for r in before]
     finally:
         runtime.refuse = original
@@ -8052,23 +8086,17 @@ def test_each_rule_kind_refuses_on_two_plain_arguments() -> None:
         # first forbids ``b`` -- which a root-level ``ForbiddenGroups`` over the union of
         # the ``not``s would refuse, and which the document admits.
         (
-            PresenceGroups(
-                (Presence(("a",), (("b",),)), Presence(("b",), (("a",),))), "oneOf"
-            ),
+            PresenceGroups((Presence(("a",), (("b",),)), Presence(("b",), (("a",),))), "oneOf"),
             {"b"},
             None,
         ),
         (
-            PresenceGroups(
-                (Presence(("a",), (("b",),)), Presence(("b",), (("a",),))), "oneOf"
-            ),
+            PresenceGroups((Presence(("a",), (("b",),)), Presence(("b",), (("a",),))), "oneOf"),
             {"a", "b"},
             "oneOf",  # 0 clauses hold: each forbids the other's name
         ),
         (
-            PresenceGroups(
-                (Presence(("a",), (("b",),)), Presence(("b",), (("a",),))), "oneOf"
-            ),
+            PresenceGroups((Presence(("a",), (("b",),)), Presence(("b",), (("a",),))), "oneOf"),
             set(),
             "oneOf",
         ),
@@ -8588,9 +8616,7 @@ def test_the_uniqueItems_step_grades_an_emitted_class_and_its_rule_holds_it() ->
         g
         for g in graded()
         if isinstance(g.model, type)
-        and any(
-            type(r).__name__ == "UniqueItems" for r in g.model.__dict__.get("_adcp_rules", ())
-        )
+        and any(type(r).__name__ == "UniqueItems" for r in g.model.__dict__.get("_adcp_rules", ()))
     ]
     # 87 at 64131600f, declared by the classes themselves; >= so the test states a
     # floor rather than a count over the emitted population, which moves every merge.
@@ -8599,7 +8625,11 @@ def test_the_uniqueItems_step_grades_an_emitted_class_and_its_rule_holds_it() ->
     # Direction 3: the rule, on the constructor, on a class the tree ships.
     from adcp.types._schemas.core.property import Property as PropertyModel
 
-    ok = {"property_type": "website", "name": "n", "identifiers": [{"type": "domain", "value": "a"}]}
+    ok = {
+        "property_type": "website",
+        "name": "n",
+        "identifiers": [{"type": "domain", "value": "a"}],
+    }
     assert PropertyModel.model_validate({**ok, "tags": ["a", "b"]}).tags == ["a", "b"]
     with pytest.raises(ValidationError) as caught:
         PropertyModel.model_validate({**ok, "tags": ["a", "a"]})
@@ -8910,9 +8940,7 @@ def test_a_format_beside_a_const_rides_on_the_annotation() -> None:
 
     out = compiled(BUNDLE, sorted(bundle.portable(BUNDLE)))
     on_format = {
-        document: r["pointer"]
-        for document, r in out.refusals.items()
-        if r["keyword"] == "format"
+        document: r["pointer"] for document, r in out.refusals.items() if r["keyword"] == "format"
     }
     assert on_format == {}, on_format
 
@@ -9071,9 +9099,7 @@ def test_identical_content_is_one_class_and_different_content_is_never_one() -> 
         order = {pointer: i for i, (pointer, _, _) in enumerate(walked)}
         at = {pointer: node for pointer, node, _ in walked}
         parsed = {
-            pointer: schema_parse.parse(
-                node, pointer=pointer, position=position, source=source
-            )
+            pointer: schema_parse.parse(node, pointer=pointer, position=position, source=source)
             for pointer, node, position in walked
         }
         # The groups the memo's own equality induces, which is §4's: two nodes are equal
@@ -9461,43 +9487,43 @@ VERDICTS = frozenset(
         "content-standards/list-content-standards-response.json",
         "content-standards/get-content-standards-response.json",
         "content-standards/content-standards.json",
-        'brand.json',
-        'core/canonical-proposal.json',
-        'media-buy/get-media-buys-response.json',
-        'core/package-signal-targeting-group.json',
-        'core/package-signal-targeting-groups.json',
-        'core/package-signal-targeting.json',
-        'core/product-filters.json',
-        'core/product-signal-targeting-option.json',
-        'core/signal-pricing-option.json',
-        'core/targeting-input.json',
-        'core/targeting.json',
-        'core/vendor-pricing-option.json',
+        "brand.json",
+        "core/canonical-proposal.json",
+        "media-buy/get-media-buys-response.json",
+        "core/package-signal-targeting-group.json",
+        "core/package-signal-targeting-groups.json",
+        "core/package-signal-targeting.json",
+        "core/product-filters.json",
+        "core/product-signal-targeting-option.json",
+        "core/signal-pricing-option.json",
+        "core/targeting-input.json",
+        "core/targeting.json",
+        "core/vendor-pricing-option.json",
         # ``creative/get-creative-features-response.json``'s LINE IS DELETED AT
         # ``adcp-client-python-10l.41`` and the document EMITS: its ``/oneOf/0`` is a bare
         # ``$ref`` with no title of its own, so §4's fourth rung names it
         # ``GetCreativeFeaturesResponseBranch0`` beside the two arms that state titles.
-        'media-buy/accept-proposal-response.json',
-        'media-buy/buy-products-response.json',
-        'media-buy/commercial-terms.json',
-        'media-buy/control-media-buy-request.json',
-        'media-buy/get-products-targeting-resolution.json',
-        'media-buy/legacy-purchase-continuation-input.json',
-        'media-buy/media-buy-commitment-response.json',
-        'media-buy/package-control.json',
-        'media-buy/package-request.json',
-        'media-buy/package-update.json',
-        'media-buy/product-purchase-input.json',
-        'media-buy/product-purchase.json',
-        'media-buy/refine-proposals-request.json',
-        'media-buy/refine-proposals-response.json',
-        'media-buy/request-proposals-response.json',
-        'property/create-property-list-response.json',
-        'property/get-property-list-response.json',
-        'property/list-property-lists-response.json',
-        'property/property-list.json',
-        'property/update-property-list-response.json',
-        'trusted-match/provider-registration.json',
+        "media-buy/accept-proposal-response.json",
+        "media-buy/buy-products-response.json",
+        "media-buy/commercial-terms.json",
+        "media-buy/control-media-buy-request.json",
+        "media-buy/get-products-targeting-resolution.json",
+        "media-buy/legacy-purchase-continuation-input.json",
+        "media-buy/media-buy-commitment-response.json",
+        "media-buy/package-control.json",
+        "media-buy/package-request.json",
+        "media-buy/package-update.json",
+        "media-buy/product-purchase-input.json",
+        "media-buy/product-purchase.json",
+        "media-buy/refine-proposals-request.json",
+        "media-buy/refine-proposals-response.json",
+        "media-buy/request-proposals-response.json",
+        "property/create-property-list-response.json",
+        "property/get-property-list-response.json",
+        "property/list-property-lists-response.json",
+        "property/property-list.json",
+        "property/update-property-list-response.json",
+        "trusted-match/provider-registration.json",
         # **ONE joined at ``adcp-client-python-10l.34`` and LEFT at
         # ``adcp-client-python-10l.50``, and the verdict with it.**  §8's composition rule
         # reached a union at any position, so
@@ -9668,8 +9694,7 @@ def test_a_refusal_that_is_a_verdict_is_counted_apart_from_one_that_is_pending()
         for other in named[i + 1 :]:
             assert one & other == set(), sorted(one & other)
     assert (
-        refusal_module.RESOLVED_KINDS
-        == refusal_module.FINAL_KINDS | refusal_module.PENDING_KINDS
+        refusal_module.RESOLVED_KINDS == refusal_module.FINAL_KINDS | refusal_module.PENDING_KINDS
     )
 
     assert out.refusals, "no refusals: every assertion below would pass vacuously"
@@ -10427,7 +10452,9 @@ def test_the_const_row_has_exactly_one_lowering() -> None:
     # branch's own non-object type. The row stays, asserted above by resolving the name
     # in ``BRANCH_CLAIMS``; what is asserted here instead is the emitted shape, which is
     # the same claim read off the artifact rather than off a refusal.
-    module = emit.lower_document("core/start-timing.json", bundle.read(BUNDLE, "core/start-timing.json"))[0]
+    module = emit.lower_document(
+        "core/start-timing.json", bundle.read(BUNDLE, "core/start-timing.json")
+    )[0]
     assert "Literal['asap']" in "\n".join(
         one.text for one in render.blocks(_assigned(module).declarations)
     ), module.declarations
@@ -10732,8 +10759,7 @@ def test_every_conjunct_contributes_every_part_of_itself() -> None:
                 reported = {
                     k
                     for k in conjunct
-                    if (c := keywords.cell(k, keywords.Position.CONJ)) is not None
-                    and c.reported
+                    if (c := keywords.cell(k, keywords.Position.CONJ)) is not None and c.reported
                 }
                 for name in sorted(reported):
                     foreign_names += 1
@@ -10741,7 +10767,10 @@ def test_every_conjunct_contributes_every_part_of_itself() -> None:
                         line.startswith(f"{where}: {name}:")
                         for line in out.carries_nothing.get(document, [])
                     ), (document, where, name, out.carries_nothing.get(document))
-                    assert names.field_name(name, render.RESERVED) not in cls.model_fields, (document, where)
+                    assert names.field_name(name, render.RESERVED) not in cls.model_fields, (
+                        document,
+                        where,
+                    )
                     assert name not in keys, (document, where, name)
                 if keys == {"$ref"}:
                     # Clause 1.
@@ -10791,9 +10820,7 @@ def test_every_conjunct_contributes_every_part_of_itself() -> None:
             sources = [
                 src
                 for one in rule_nodes
-                for src in rules_lowering.lower_declaration(
-                    one, keywords.Position.CONJ
-                ).rules
+                for src in rules_lowering.lower_declaration(one, keywords.Position.CONJ).rules
             ]
             # ``cls.__dict__`` and not ``getattr``: ``_adcp_rules`` is a ``ClassVar``, so
             # a subclass that declares none reads its BASE's tuple and the clause would
@@ -10854,4 +10881,3 @@ def test_every_conjunct_contributes_every_part_of_itself() -> None:
             "any clause above"
         ),
     )
-

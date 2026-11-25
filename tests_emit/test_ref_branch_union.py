@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 import fresh
+import required_bundle
 import pytest
 from compiled import compiled
 from nodeset import claimed, partitions
@@ -102,6 +103,15 @@ _ROOT = {
 def _fixture(root: dict, targets: dict[str, dict]) -> Path:
     """A bundle directory holding ``root.json`` and its targets."""
     at = Path(tempfile.mkdtemp())
+    #: **THE FIXTURE CARRIES THE CLOSURE** (the owner, 2026-11-25).  ``codegen/bundle.py``
+    #: and ``codegen/overrides.py`` each read part of the bundle UNCONDITIONALLY -- the task
+    #: registry and the override documents -- so a synthetic bundle without them is a
+    #: ``BuildFailure`` and not an empty answer.  ``required_bundle.prepare`` computes that
+    #: set rather than listing it (``core/format.json`` alone reaches 87 documents) and
+    #: writes a one-tool ``manifest.json``; it is idempotent, so calling it per fixture is
+    #: safe.  The two registry slots name documents of the copied closure, which is what
+    #: lets a probe with a SINGLE document of its own satisfy a registry needing two.
+    required_bundle.prepare(at, BUNDLE)
     (at / "root.json").write_text(json.dumps(root))
     for name, doc in targets.items():
         (at / name).write_text(json.dumps(doc))
@@ -184,7 +194,9 @@ def test_a_ref_branch_is_a_class_with_two_bases_and_the_dispatch_is_derived() ->
         with pytest.raises(ValidationError) as caught:
             base.model_validate({"kind": "dog", "lives": 9})
         kinds = {(e["type"], e["loc"]) for e in caught.value.errors()}
-        assert kinds == {("missing", ("dog", "breed")), ("extra_forbidden", ("dog", "lives"))}, kinds
+        assert kinds == {("missing", ("dog", "breed")), ("extra_forbidden", ("dog", "lives"))}, (
+            kinds
+        )
 
         # And a key naming NO branch is the combinator, because the error pydantic raises
         # there is about the key rather than about a branch.
@@ -234,13 +246,19 @@ def test_a_ref_branch_root_with_no_derivable_dispatch_names_its_branches_by_inde
     declaration itself is graded, on a root whose branches CAN be named.
     """
     unpinned = {
-        name: {**doc, "properties": {k: v for k, v in doc["properties"].items() if k != "kind"},
-               "required": [r for r in doc["required"] if r != "kind"]}
+        name: {
+            **doc,
+            "properties": {k: v for k, v in doc["properties"].items() if k != "kind"},
+            "required": [r for r in doc["required"] if r != "kind"],
+        }
         for name, doc in _PINNED.items()
     }
     one_sided = {"cat.json": _PINNED["cat.json"], "dog.json": unpinned["dog.json"]}
     repeated = {
-        name: {**doc, "properties": {**doc["properties"], "kind": {"type": "string", "const": "pet"}}}
+        name: {
+            **doc,
+            "properties": {**doc["properties"], "kind": {"type": "string", "const": "pet"}},
+        }
         for name, doc in _PINNED.items()
     }
     #: The one ``$ref``-branch shape that reaches the INDEX: the first target's derived
@@ -256,9 +274,11 @@ def test_a_ref_branch_root_with_no_derivable_dispatch_names_its_branches_by_inde
     # branch has a pin (that one takes candidate 2, which spells the same chain here), and the
     # third from a COLLISION -- candidate 2 derives one name for both, so neither is
     # identified and both fall.
-    for targets, want in ((unpinned, ["AnimalCat", "AnimalDog"]),
-                          (one_sided, ["AnimalCat", "AnimalDog"]),
-                          (repeated, ["AnimalCat", "AnimalDog"])):
+    for targets, want in (
+        (unpinned, ["AnimalCat", "AnimalDog"]),
+        (one_sided, ["AnimalCat", "AnimalDog"]),
+        (repeated, ["AnimalCat", "AnimalDog"]),
+    ):
         at = _fixture(_ROOT, targets)
         try:
             out = emit.emit(at, ["root.json"])
@@ -451,7 +471,9 @@ def test_the_bundles_ref_branch_roots_are_claimed_by_name_and_wait_on_their_targ
     # dead gate ``a-frozen-set-can-be-the-only-thing-stopping-a-loop-from-running``
     # measured, so the fact is asserted instead of iterated: a root that stops emitting
     # lands here by NAME, which is what the skipped loop could not do.
-    refusing = sorted(document for document in roots - before_the_branches if document not in out.emitted)
+    refusing = sorted(
+        document for document in roots - before_the_branches if document not in out.emitted
+    )
     assert refusing == [], (
         "a ref-branch union root that emits today stopped emitting, so this clause's own "
         "sentence and the pinned population above are both out of date about it; re-measure "
@@ -487,9 +509,7 @@ def test_the_dispatch_mixin_is_named_only_where_no_base_already_carries_it() -> 
     assert composition.dispatching_bases(plain, mod) == plain
     # A base this module declares whose own bases carry it -- the union base, and then a
     # class descending from that base, which is the transitive hop.
-    mod.declarations.append(
-        compiler.ir.ClassDecl(name="", ref=None, fields=(), bases=plain)
-    )
+    mod.declarations.append(compiler.ir.ClassDecl(name="", ref=None, fields=(), bases=plain))
     base = compiler.ir.TypeRef("", local=True)
     assert [b.path for b in composition.dispatching_bases((base,), mod)] == [""], (
         "a union base already carries the mixin"
