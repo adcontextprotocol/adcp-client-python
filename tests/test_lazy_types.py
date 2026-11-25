@@ -292,6 +292,97 @@ COLLIDING: dict[tuple[str, str], str] = {
 }
 
 
+#: **PRE-LEAF-SCOPED WORDS, EACH MAPPED TO THE NODE'S CLASS TODAY -- BY NAME, so the mapping
+#: outlives the test edits that applied it.**
+#:
+#: `docs/plan/the-pre-leaf-scoped-imports.md` names these as CLAUDE.md's **MAP IT**: the
+#: subject IS emitted, a WORD moved, and restoring the old spelling is not one of the four
+#: answers.  What was missing is the thing CLAUDE.md says is always missing -- *"nothing fails
+#: when a `target` stops resolving"* -- so each row is graded below against the LIVE objects.
+#:
+#: Keyed by the old spelling.  The value is ``(module, leaf, pointer, flat spellings)``:
+#:
+#: * ``module``/``leaf`` -- where the node's class is TODAY.  The leaf-scoped naming drops the
+#:   property prefix, so all three are ``Item``-family words at a module path;
+#: * ``pointer`` -- the node the OLD word was derived from, which is what makes the row
+#:   checkable by hand and is the reading the plan document asks for per name;
+#: * ``flat`` -- every ``adcp.types`` word that reaches the same object, possibly none.  A
+#:   consumer who had the old spelling needs one of these or the module path.
+PRE_LEAF_SCOPED: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+    "SlotsItem": (
+        "adcp.types.domains.formats.canonical._base",
+        "Item",
+        "formats/canonical/_base.json#/properties/slots/items",
+        ("CanonicalFormatBaseSlotsItem", "Slot"),
+    ),
+    "AssetsItemIndividual": (
+        "adcp.types.domains.core.format",
+        "Individual",
+        "core/format.json#/properties/assets/items/oneOf/0",
+        ("Individual",),
+    ),
+    "PackagesItem": (
+        "adcp.types.domains.media_buy.create_media_buy_request",
+        "Item",
+        "media-buy/create-media-buy-request.json#/anyOf/0/properties/packages/items",
+        ("ExplicitPackagesWithFixedAllocationPackagesItem",),
+    ),
+}
+
+
+@pytest.mark.parametrize("old", sorted(PRE_LEAF_SCOPED))
+def test_a_pre_leaf_scoped_word_maps_to_the_class_at_its_own_node(old: str) -> None:
+    """The row's target resolves, sits at the pointer the row names, and the old word is gone.
+
+    Three clauses, because three different things rot:
+
+    1. **the target resolves and is a class** -- a row whose module or leaf has moved again
+       would otherwise be discovered by the next caller, as an ``ImportError``, which is
+       exactly how these three arrived;
+    2. **it is at the pointer the row claims** -- the part that stops a counterpart being
+       picked by spelling similarity.  `docs/plan/the-pre-leaf-scoped-imports.md` filed
+       ``PackagesItem`` as one-to-many onto ``ExplicitPackagesWithFixedAllocation`` and
+       ``ExplicitPackagesWithSellerOptimizedAllocation``; those are the REQUEST's branches at
+       ``#/anyOf/0`` and ``#/anyOf/1``, and the packages item is one class at one node.  A
+       stamp is the only thing that tells the two apart;
+    3. **the old spelling is NOT reachable** -- neither at the module nor flat.  CLAUDE.md:
+       *"a public word that changes meaning while staying importable is the worst available
+       outcome."*  If the word comes back, this row is a decision nobody took.
+
+    The flat spellings are asserted to reach the SAME object where the row names any, and the
+    tuple may be empty: a node several documents declare has no flat answer, and
+    :data:`DOMAIN_ONLY` above is where that case is recorded.
+    """
+    import importlib
+
+    import adcp.types
+
+    where, leaf, pointer, flat = PRE_LEAF_SCOPED[old]
+    module = importlib.import_module(where)
+    target = getattr(module, leaf, None)
+    assert isinstance(target, type), (
+        f"PRE_LEAF_SCOPED[{old!r}] names {where}.{leaf}, which is {target!r}. The mapping has "
+        "stopped resolving, so the next caller of the old word gets an ImportError again."
+    )
+    stamp = target.__adcp_schema__
+    assert f"{stamp.document}{stamp.pointer}" == pointer, (
+        f"PRE_LEAF_SCOPED[{old!r}] claims {pointer} and {where}.{leaf} is stamped "
+        f"{stamp.document}{stamp.pointer}. The counterpart is at a DIFFERENT node, which is a "
+        "name-similarity match and not a mapping."
+    )
+    assert not hasattr(module, old), (
+        f"{where} binds {old!r} again. The leaf-scoped word is {leaf}; a tree that answers to "
+        "both has two spellings for one node and no statement of which is meant."
+    )
+    assert not hasattr(adcp.types, old), f"adcp.types binds the pre-leaf-scoped word {old!r}"
+    for word in flat:
+        assert getattr(adcp.types, word, None) is target, (
+            f"PRE_LEAF_SCOPED[{old!r}] names adcp.types.{word} as a flat spelling of "
+            f"{where}.{leaf} and it reaches something else, so a consumer following the row "
+            "lands on another class."
+        )
+
+
 def test_partial_module_names_all_resolve_via_adcp_types() -> None:
     """Each partial module's ``__all__`` resolves flat, and a colliding word may DIFFER.
 

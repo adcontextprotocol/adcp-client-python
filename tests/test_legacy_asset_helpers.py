@@ -79,18 +79,25 @@ def test_display_tag_key_is_inferred_as_display_tag():
 
 def test_key_inference_covers_every_asset_type_the_schema_declares():
     from adcp.types._legacy_assets import discriminator_values
-    from adcp.types.core import AssetsItemIndividual
+    from adcp.types.core import Individual
 
     # The format slot union derives its own vocabulary from the same pin; the
     # creative-asset vocabulary key inference uses must not lag behind it.
     #
     # `_KNOWN_BASE_INDIVIDUAL_ASSET_TYPES` was the previous generator's list of
     # that vocabulary. This emission makes `core/format.json`'s individual-slot
-    # `oneOf` a base (`AssetsItemIndividual`) plus one branch per asset type, so
-    # the vocabulary IS the branches' `asset_type` consts -- read with the same
-    # derivation the helpers themselves read, which is what keeps the two sides
-    # from drifting apart rather than a second list.
-    declared = discriminator_values(AssetsItemIndividual)
+    # `oneOf` a base plus one branch per asset type, so the vocabulary IS the
+    # branches' `asset_type` consts -- read with the same derivation the helpers
+    # themselves read, which is what keeps the two sides from drifting apart
+    # rather than a second list.
+    #
+    # That base is `Individual`, at `core/format.json`
+    # `#/properties/assets/items/oneOf/0`. It was spelled `AssetsItemIndividual`
+    # before the leaf-scoped naming, and `tests/test_lazy_types.py`'s
+    # PRE_LEAF_SCOPED row is where that mapping is recorded and gated -- the word
+    # is reachable here AND flat as `adcp.types.Individual`, so the import path
+    # this test always used is still the right one.
+    declared = discriminator_values(Individual)
     assert "display_tag" in declared
     for asset_type in declared:
         assert infer_asset_type(asset_type, {"content": "x"}) == asset_type
