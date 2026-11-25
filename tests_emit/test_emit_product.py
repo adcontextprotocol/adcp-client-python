@@ -822,7 +822,14 @@ def _emit_probe(
     (``Emitted.beside``), so that is what is installed, for this test only.
     """
     at = _probe(tmp_path, own=own, name=name, shared=shared)
-    documents = sorted(str(p.relative_to(at)) for p in at.rglob("*.json"))
+    # **``bundle.portable`` AND NOT A RAW ``rglob``, which is the compiler's own answer to
+    # "which documents does this bundle hold".**  The raw glob swept in ``manifest.json`` --
+    # the task registry the probe now writes -- and the census refused it for declaring no
+    # ``title`` to derive a name from, which is correct: a registry is not a schema document.
+    # ``codegen.bundle.portable`` already excludes it along with ``index.json``,
+    # ``manifest.schema.json`` and the ``bundled``/``mcp`` projections, so the probe selects
+    # documents exactly as a real run does rather than approximately.
+    documents = bundle.portable(at)
     out = emit.emit(at, documents)
     assert out.refusals == {}, out.refusals
     tree = tmp_path / "pkg" / name
@@ -1633,6 +1640,10 @@ def test_a_keyword_at_the_root_beside_the_conjunct_list_refuses() -> None:
 def _union_probe(tmp_path: Path, name: str) -> Path:
     at = tmp_path / name
     (at / "core").mkdir(parents=True)
+    # The closure and the registry, for `_probe`'s reason -- the compiler reads both
+    # unconditionally and refuses a bundle without them.
+    required_bundle.copy_required(at, BUNDLE)
+    required_bundle.write_registry(at, "core/probe-marker.json", "core/probe-union.json")
     (at / "core/probe-marker.json").write_text(
         json.dumps(
             {
@@ -1690,7 +1701,7 @@ def _union_probe(tmp_path: Path, name: str) -> Path:
 def _emit_union_probe(tmp_path: Path, monkeypatch, name: str):
     """Emit the union probe, import its tree, and return (base, branch, marker, text)."""
     at = _union_probe(tmp_path, name)
-    documents = sorted(str(p.relative_to(at)) for p in at.rglob("*.json"))
+    documents = bundle.portable(at)
     out = emit.emit(at, documents)
     assert out.refusals == {}, out.refusals
     tree = tmp_path / "pkg" / name
@@ -1769,7 +1780,7 @@ def test_breaking_the_shared_reader_reddens_the_product_row_and_the_union_row(
     """
     product_at = _probe(tmp_path, own={"label": {"type": "string"}}, name="brkprod")
     union_at = _union_probe(tmp_path, "brkunion")
-    documents = lambda at: sorted(str(p.relative_to(at)) for p in at.rglob("*.json"))  # noqa: E731
+    documents = bundle.portable
 
     # The control, so a red below is the break and not the probe.
     assert emit.emit(product_at, documents(product_at)).refusals == {}
