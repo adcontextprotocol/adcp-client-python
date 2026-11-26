@@ -98,18 +98,80 @@ class TestStatusTypeBackwardCompat:
         did not name." The decline is recorded with its candidates, so the answer
         to `from adcp.types import Status` is the candidate list and not a guess.
 
-        What stood here asserted `Status is MediaBuyDeliveryStatus` -- the
-        previous generator's resolution of exactly this collision.
+        **AND IT IS THE DERIVED SURFACE THAT DECLINES, NOT THE COMPATIBILITY ONE --
+        WHICH IS WHAT STOOD HERE WRONG.** This clause used to end
+        `with pytest.raises(ImportError): from adcp.types import Status`, and it
+        also said that `Status is MediaBuyDeliveryStatus` was "the previous
+        generator's resolution of exactly this collision". Both readings are
+        refuted by the adapter table, `survey/adapter-surface-9.6.1.tsv` row 907:
+
+            adcp.types  Status  BOUND  word+identity  enum
+              media_buy.get_media_buy_delivery_response
+              -> adcp.types._schemas.media_buy.media_buy_delivery_webhook_result.Status
+
+        **Upstream 9.6.1 publishes `adcp.types.Status` itself**, meaning the
+        delivery status, and row 621 publishes `MediaBuyDeliveryStatus` for the same
+        target -- so `Status is MediaBuyDeliveryStatus` is upstream's own pair
+        reaching one class of ours, which is §4's "One class per SUBJECT, not per
+        position" working, and the owner's mapping ruling requires the row: *"if we
+        do not need twenty-one classes to represent the same thing and our emission
+        right now is correct, then we just map the old classes to whatever is
+        equivalent today."*
+
+        So the two surfaces are DIFFERENT subjects and both are right. The DERIVED
+        flat surface declines the word, because three documents state a `Status` and
+        picking one would hand a consumer a document they did not name --
+        `_flat.Status` does not exist. The COMPATIBILITY layer binds upstream's
+        `Status` to the subject upstream meant. A clause asserting `ImportError` was
+        grading the compatibility layer against the derived surface's rule.
+
+        **AND THIS WAS HIDDEN BEHIND A STALE SPELLING.** The clause died at the
+        candidate tuple below before it ever reached the import, so fixing the pin
+        is what exposed it -- the one case where a re-pin is not bookkeeping.
+
+        **THE SECOND CANDIDATE'S SPELLING IS NOT THE SUBJECT, which is why this
+        clause pins both.** It read
+        `media_buy.get_products_response.RefinementAppliedItemRequestStatus` and the
+        table now says `media_buy.get_products_response.RequestStatus`: §4's
+        collision rule lengthens a leaf word only where two claimants want it, and
+        nothing else in that module claims `RequestStatus` any more, so the prefix
+        came off. The owner ruled on 2026-11-25 that leaf-scoped spelling is
+        **"correct as emitted"**, so the shortening is the decision working and the
+        pin was the stale side.
+
+        A clause that pins only a spelling goes stale on every correct rename, so
+        the DOCUMENT and the enum's own members are asserted beside it. Those are
+        the subject, and they do not move when §4 re-spells the word.
         """
         import adcp.types._surface._flat as flat
+        from adcp.types.media_buy import RequestStatus
 
         assert flat.__adcp_alias_declined__["Status"] == (
             "governance.sync_plans_response.PlansItemStatus",
-            "media_buy.get_products_response.RefinementAppliedItemRequestStatus",
+            "media_buy.get_products_response.RequestStatus",
             "sponsored_intelligence.si_sponsored_context_receipt.HostReceiptStatus",
         )
-        with pytest.raises(ImportError):
-            from adcp.types import Status  # noqa: F401
+        # The SUBJECT behind the re-spelled candidate, so a later rename reddens the
+        # pin above without this clause losing what the word was ever about.
+        assert RequestStatus.__module__ == (
+            "adcp.types._schemas.media_buy.get_products_response"
+        )
+        assert [member.name for member in RequestStatus] == ["APPLIED", "PARTIAL", "UNABLE"]
+
+        # The DERIVED surface declines it: the word resolves to nothing there.
+        assert not hasattr(flat, "Status")
+        # The COMPATIBILITY layer binds upstream's own `Status`, to the subject
+        # upstream meant -- and to the same class as upstream's second spelling for
+        # it, which is what "one class per subject" means on the consumer side.
+        from adcp.types import MediaBuyDeliveryStatus, Status
+
+        assert Status is MediaBuyDeliveryStatus
+        assert Status.__module__ == (
+            "adcp.types._schemas.media_buy.media_buy_delivery_webhook_result"
+        )
+        # And it is NONE of the three declined candidates -- a fourth class, which is
+        # why the decline above says nothing about this binding either way.
+        assert Status is not RequestStatus
 
     def test_the_delivery_status_enum_accepts_its_delivery_values(self):
         """The subject the old flat word meant, reached at its own domain path."""
@@ -153,6 +215,37 @@ class TestBrandIdentity:
         alias word for it and resolves at the flat compatibility namespace only;
         `adcp.types.buyer` publishes no such name, because the class's declaring
         position is not in that domain.
+
+        **THIS CLAUSE IS CORRECTLY RED AND MUST NOT BE RE-PINNED.** Measured
+        2026-11-26: `adcp.types.buyer.__all__` names `BrandIdentity`, it is the same
+        object as `adcp.types.brand.BrandDiscoveryBrand`, and the three control
+        words `CatalogGroupBinding`, `PlansItemStatus` and `HostReceiptStatus` are
+        absent from that module -- so the domain facade is not falling through to
+        the flat namespace and `buyer` is deliberately publishing the alias word.
+
+        §1 forbids exactly this, in bold capitals: *"**"ONCE" MEANS ONE NAME ON THE
+        WHOLE SURFACE, NOT ONE PER DOMAIN.** An object reachable at two domain paths
+        violates this rule even though both names are legitimate derivations: the
+        two spellings sit in different domains, and a reader comparing them has no
+        way to know they are one object."* And `docs/plan/alias-layer.md` §4 states
+        the carve-out the alias layer gets and its condition -- CONFINEMENT: *"the
+        compat module exports the second spelling, and the domain surface does
+        not."* A domain `__all__` carrying the alias word is the one shape the
+        carve-out excludes.
+
+        **IT IS ONE OF 66, AND THE 66 ARE UNDECLARED.** Over the fourteen domain
+        modules, **66 objects are reachable at more than one domain path across 263
+        bindings** -- `_schemas.core.account` at `core.Account`, `seller.Account`
+        AND `seller.CoreAccount`; `_schemas.brand.acquire_rights_request` at
+        `brand.AcquireRightsRequest` and `buyer.AcquireRightsRequest`. Neither
+        `docs/plan/unimplemented.md` nor §2's decision index carries a row for it,
+        so this is a gap and not a decision: A-3 is the EXPORT half of the one-path
+        rule and A-4 is the 56 names four modules bind to two classes each, and the
+        cross-domain duplication is neither.
+
+        So the repair is in the SURFACE, not here. Re-pinning this to
+        `assert hasattr(buyer, "BrandIdentity")` would convert the only gate that
+        sees the 66 into a record of them.
         """
         from adcp import BrandIdentity as RootBrandIdentity
         from adcp.types import BrandIdentity
