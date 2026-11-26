@@ -2422,14 +2422,30 @@ def grid_of(keyword: str) -> str:
 
 
 #: Which SECTION of the semantics document each grid is, so a cell's address names the
-#: section a reader goes to.  Section 5's seven sub-tables are all section 5; section 6
-#: is the admitted projection and section 7 the refused one (:func:`grid_of`).
-_SECTION: Mapping[str, int] = {**dict.fromkeys(SECTION_5, 5), ADMITTED: 6, REFUSED: 7}
+#: section a reader goes to.  The normative table's seven sub-tables are all one section;
+#: the other two are the admitted projection and the refused one (:func:`grid_of`).
+#:
+#: **THE GUIDE NUMBERS ITS APPENDIX ``A.n``, NOT ``n``**, so these are strings and no longer
+#: integers: the keyword table is ``A.1``, the admitted list ``A.2``, and the refused set
+#: ``A.3``.  Keeping them as integers would have forced the section number to be spelled at
+#: the one call site instead, which is the opposite of what :data:`DOCUMENT` is for.
+_SECTION: Mapping[str, str] = {
+    **dict.fromkeys(SECTION_5, "A.1"),
+    ADMITTED: "A.2",
+    REFUSED: "A.3",
+}
 
 #: The one place the semantics document is named from this package, so a renamed
 #: document moves in one line.  An address is read by a human, which is what makes the
 #: file name part of it.
-DOCUMENT = "docs/plan/rebuild-plan.md"
+#:
+#: **THIS NAMES THE GUIDE, AND THE GUIDE SUPERSEDES THE PLAN.**  Every shipped
+#: ``Approximation`` carries an attribution composed here, so retiring
+#: ``docs/plan/rebuild-plan.md`` while this named it would have left 1,223 attributions in
+#: the emitted tree pointing at a file no longer present -- a live reference in the wheel,
+#: not a documentation link.  The guide's appendix carries the grids this constant
+#: addresses, which is why the retarget is this line and the section map above.
+DOCUMENT = "docs/guide/appendix-keywords.mdx"
 
 
 def address(keyword: str) -> str:
@@ -2452,6 +2468,6 @@ def address(keyword: str) -> str:
     document's section 7 gives the first document to carry a new keyword.
     """
     if keyword not in TABLE:
-        return f"{DOCUMENT} §7 (no row): {keyword}"
+        return f"{DOCUMENT} §A.3 (no row): {keyword}"
     grid = grid_of(keyword)
     return f"{DOCUMENT} §{_SECTION[grid]} {grid}/{keyword}"
