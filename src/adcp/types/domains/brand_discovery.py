@@ -118,6 +118,7 @@ from adcp.types.brand import LocalizedScalar as LocalizedScalar1
 from adcp.types.brand import LocalizedStringList as LocalizedStringList
 from adcp.types.brand import LocalizedStringList as LocalizedStringList1
 from adcp.types.brand import LogoId as LogoId
+from adcp.types.common import UpdateFrequency as UpdateFrequency
 from adcp.types.constraints import BrandDiscoveryColorValue as ColorValue1
 from adcp.types.constraints import BrandDiscoveryColorValue as ColorValue2
 from adcp.types.core import BrandReference as BrandRef
@@ -143,7 +144,6 @@ from adcp.types.enums import PropertyType as PropertyType
 from adcp.types.enums import RightType as RightType
 from adcp.types.enums import RightUse as RightUse
 from adcp.types.enums import TalentRole as TalentRole
-from adcp.types.enums import UpdateFrequency as UpdateFrequency
 from adcp.types.enums import WatermarkMediaType as WatermarkMediaType
 
 __all__ = [

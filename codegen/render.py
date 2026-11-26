@@ -2680,7 +2680,68 @@ was on the publication surface alone, and so is the repair.
 """'''
 
 
-def domain_module(domain: str, held: Mapping[str, Sequence[tuple[str, str]]]) -> str:
+#: The header of a DOMAIN's aggregator, with ``{domain}`` left for the name.  A list of
+#: lines rather than one string because the body below is assembled line by line and a
+#: single block would have to be split again to join it.
+_DOMAIN_HEADER = (
+    '"""The exports of the ``{domain}`` domain, as the compiler aggregates them.',
+    "",
+    "Every name here is the class, root model, enumeration or alias the schema document",
+    "of that name compiles to, re-exported from the private module at the document's own",
+    "path.  The object is the same one the runtime validates into -- ``isinstance``",
+    "against a union branch imported from here is true.",
+    "",
+    "Generated from the compiler's own record of what it exported: every document ROOT,",
+    "every union BRANCH and every type ALIAS the documents of this domain declare.  A",
+    "document added upstream appears here with nothing edited.",
+    "",
+    "**NOT the path a consumer writes.**  This file is the compiler's outright and is",
+    "compared byte for byte, so that the domain's PUBLIC module can compose it in one",
+    "line and serve a hand-written name set beside it where the domain's word is also a",
+    "word upstream kept machinery under.  The public module is the one import path for",
+    "every name here.",
+)
+
+#: The header of the SHARED namespace's aggregator, which is NOT a domain and must not say
+#: it is: its names come from several domains' documents by construction, so the sentence
+#: *"the documents of this domain declare"* is false of every one of them.
+#:
+#: **§3a's narrowest-namespace rule and the owner's ruling of 2026-11-26 are what put a
+#: name here**, so the header states both -- a reader who finds a word at
+#: ``adcp.types.common`` and not at the domain they expected is owed the reason in the file
+#: they are reading, and *"from more than one domain → the shared namespace"* is it.
+_SHARED_HEADER = (
+    '"""The exports of the SHARED namespace: §3a\'s cross-domain catalogue entries.',
+    "",
+    "**NOT a domain.**  Every other aggregator beside this one holds the names of one",
+    "domain's documents; this one holds the names §3a homes in the namespace that contains",
+    "them all -- \"an entry lives in the NARROWEST namespace that contains every position",
+    'referencing it ... from more than one domain -> the shared namespace".  A value set or',
+    "a structure the bundle states in two domains' documents is ONE type, and no single",
+    "domain can be its home without being wrong about the other.",
+    "",
+    "**THE OWNER'S RULING OF 2026-11-26, OPTION A**: the promotion applies, and an entry",
+    "stated at a document ROOT moves like any other.  *\"For the breaking half we have the",
+    "aliasing layer.  The emitted types surface is self-contained so no breaking changes",
+    'are possible there."*  So a word that used to be published from ``adcp.types.<domain>``',
+    "is published here instead, the compatibility layer answers the old spelling, and the",
+    "object is unmoved: the DECLARATION is still in the private module of the document that",
+    "is the entry's home, and the import below names it.",
+    "",
+    "Every name here is the class, root model, enumeration or alias the entry's home",
+    "document compiles to, re-exported from the private module at that document's own path.",
+    "The object is the same one the runtime validates into -- ``isinstance`` against a",
+    "union branch imported from here is true.",
+    "",
+    "**NOT the path a consumer writes.**  This file is the compiler's outright and is",
+    "compared byte for byte; ``adcp.types.common`` is the public path and composes it in",
+    "one line.",
+)
+
+
+def domain_module(
+    domain: str, held: Mapping[str, Sequence[tuple[str, str]]], shared: bool = False
+) -> str:
     """The text of ``adcp/types/<domain>.py``: §1's public surface for one domain.
 
     ``held`` is the private module each exported name is declared in, grouped, with each
@@ -2721,22 +2782,7 @@ def domain_module(domain: str, held: Mapping[str, Sequence[tuple[str, str]]]) ->
     fit the output.
     """
     lines = [
-        f'"""The exports of the ``{domain}`` domain, as the compiler aggregates them.',
-        "",
-        "Every name here is the class, root model, enumeration or alias the schema document",
-        "of that name compiles to, re-exported from the private module at the document's own",
-        "path.  The object is the same one the runtime validates into -- ``isinstance``",
-        "against a union branch imported from here is true.",
-        "",
-        "Generated from the compiler's own record of what it exported: every document ROOT,",
-        "every union BRANCH and every type ALIAS the documents of this domain declare.  A",
-        "document added upstream appears here with nothing edited.",
-        "",
-        "**NOT the path a consumer writes.**  This file is the compiler's outright and is",
-        "compared byte for byte, so that the domain's PUBLIC module can compose it in one",
-        "line and serve a hand-written name set beside it where the domain's word is also a",
-        "word upstream kept machinery under.  The public module is the one import path for",
-        "every name here.",
+        *(_SHARED_HEADER if shared else [line.format(domain=domain) for line in _DOMAIN_HEADER]),
         '"""',
         "",
     ]

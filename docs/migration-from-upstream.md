@@ -30,6 +30,52 @@ follows from that choice.
 
 ---
 
+## `adcp.types.common`: 68 names a domain path no longer carries
+
+**If you import a type from `adcp.types` flat, nothing here applies to you** — the flat
+spelling still resolves and still gives the same object. This section is for code that
+imports from a **domain** path, `from adcp.types.enums import AccountStatus`.
+
+A type the schema bundle states in more than one domain's documents is ONE type, and §3a
+homes it in "the narrowest namespace that contains every position referencing it … from
+more than one domain → the shared namespace". The owner's ruling of 2026-11-26 is that the
+promotion applies and that a type stated at a document root is not an exception, so **68
+names moved off 10 domain surfaces onto `adcp.types.common`**:
+
+| they left | how many |
+|---|---|
+| `adcp.types.core` | 39 |
+| `adcp.types.enums` | 13 |
+| `adcp.types.media_buy` | 4 |
+| `adcp.types.creative`, `adcp.types.formats` | 3 each |
+| `adcp.types.protocol` | 2 |
+| `adcp.types.adagents`, `adcp.types.collection`, `adcp.types.compliance`, `adcp.types.content_standards` | 1 each |
+
+```python
+# BEFORE -- the domain path, which raises now
+from adcp.types.enums import AccountStatus
+# -> ImportError: cannot import name 'AccountStatus' from 'adcp.types.enums'
+
+# AFTER -- the shared namespace
+from adcp.types.common import AccountStatus
+
+# UNCHANGED -- the flat spelling, which the compatibility layer answers
+from adcp.types import AccountStatus
+```
+
+**It raises rather than redirecting, and that is deliberate.** §1 gives a class exactly one
+domain path; a second one left behind at the old domain would be a name that keeps
+importing while meaning "this type belongs to `enums`", which is the claim the move exists
+to retract. The object is unmoved — `adcp.types.common.AccountStatus` is the very class the
+private module built, so `isinstance` holds across every spelling that still resolves, and
+the public-API snapshot records **0 changed resolutions** against 68 moved names.
+
+`python -m survey catalogue_homes` is the instrument: it writes
+`test-results/catalogue-homes/homes.json`, which carries the whole population per layer
+(L0 37, L2 31, L2C 0, L2A 0) and the `from` → `to` pair for every one of the 68 words.
+
+---
+
 ## Validate with `strict_validate`, not `model_validate`
 
 **Every class in this package carries `strict_validate`, and it is the call to make.** It

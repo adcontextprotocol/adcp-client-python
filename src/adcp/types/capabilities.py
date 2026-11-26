@@ -35,10 +35,10 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
+from adcp.types.common import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
+from adcp.types.common import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
 from adcp.types.core import ExperimentalFeatureID as ExperimentalFeature
 from adcp.types.core import PostalAreaSupport as GeoPostalAreas
-from adcp.types.core import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
-from adcp.types.core import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
 from adcp.types.enums import AdCPSpecialism as Specialism
 from adcp.types.enums import CountryFusedPostalCodeSystem as CountryFusedPostalCodeSystem
 from adcp.types.enums import CountryFusedPostalCodeSystem as LegacyPostalCodeSystem

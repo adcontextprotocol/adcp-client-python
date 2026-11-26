@@ -73,9 +73,6 @@ from .._schemas.creative.list_creative_formats_request import (
     ListCreativeFormatsRequestCreativeAgentType as ListCreativeFormatsRequestCreativeAgentType,
 )
 from .._schemas.creative.list_creative_formats_response import (
-    Item as ListCreativeFormatsResponseCreativeAgentCreativeAgentsItem,
-)
-from .._schemas.creative.list_creative_formats_response import (
     ListCreativeFormatsResponseCreativeAgent as ListCreativeFormatsResponseCreativeAgent,
 )
 from .._schemas.creative.list_creatives_request import AssignmentProjection as ListCreativesRequestAssignmentProjection
@@ -84,9 +81,6 @@ from .._schemas.creative.list_creatives_request import ListCreativesRequest as L
 from .._schemas.creative.list_creatives_request import Sort as ListCreativesRequestSort
 from .._schemas.creative.list_creatives_response import (
     AssignedPackagesItem as ListCreativesResponseCreativesItemAssignmentsAssignedPackagesItem,
-)
-from .._schemas.creative.list_creatives_response import (
-    AssignmentIndicatorType as ListCreativesResponseCreativesItemAssignmentsAssignedPackagesItemIndicatorTypesEvaluatedItem,
 )
 from .._schemas.creative.list_creatives_response import Assignments as ListCreativesResponseCreativesItemAssignments
 from .._schemas.creative.list_creatives_response import CreativesItem as ListCreativesResponseCreativesItem
@@ -101,9 +95,6 @@ from .._schemas.creative.list_creatives_response import (
 )
 from .._schemas.creative.list_creatives_response import (
     LocalizationUnavailable as ListCreativesResponseCreativesItemLocalizationUnavailable,
-)
-from .._schemas.creative.list_creatives_response import (
-    ObjType as ListCreativesResponseCreativesItemAssignmentsAssignedPackagesItemIndicatorsItem,
 )
 from .._schemas.creative.list_creatives_response import Purge as ListCreativesResponseCreativesItemPurge
 from .._schemas.creative.list_creatives_response import QuerySummary as ListCreativesResponseQuerySummary
@@ -236,7 +227,6 @@ __all__ = [
     'ListCreativeFormatsRequestCreativeAgent',
     'ListCreativeFormatsRequestCreativeAgentType',
     'ListCreativeFormatsResponseCreativeAgent',
-    'ListCreativeFormatsResponseCreativeAgentCreativeAgentsItem',
     'ListCreativesRequest',
     'ListCreativesRequestAssignmentProjection',
     'ListCreativesRequestFieldsItem',
@@ -245,8 +235,6 @@ __all__ = [
     'ListCreativesResponseCreativesItem',
     'ListCreativesResponseCreativesItemAssignments',
     'ListCreativesResponseCreativesItemAssignmentsAssignedPackagesItem',
-    'ListCreativesResponseCreativesItemAssignmentsAssignedPackagesItemIndicatorTypesEvaluatedItem',
-    'ListCreativesResponseCreativesItemAssignmentsAssignedPackagesItemIndicatorsItem',
     'ListCreativesResponseCreativesItemLocalizationUnavailable',
     'ListCreativesResponseCreativesItemPurge',
     'ListCreativesResponseCreativesItemPurgeKind',

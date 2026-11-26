@@ -122,9 +122,6 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
     Demographics as GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingDemographics,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
-    DiscoveryMode as GetAdCPCapabilitiesResponseSignalsDiscoveryModesItem,
-)
-from .._schemas.protocol.get_adcp_capabilities_response import (
     Endpoint as GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpoint,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import Execution as GetAdCPCapabilitiesResponseMediaBuyExecution
@@ -223,9 +220,6 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     PropertyFeaturesItem as GetAdCPCapabilitiesResponseGovernancePropertyFeaturesItem,
-)
-from .._schemas.protocol.get_adcp_capabilities_response import (
-    ProtocolTransportType as GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointPreferred,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     RegistrationTask as CapabilityChangeNotificationsSupportedRegistrationTask,
@@ -477,11 +471,9 @@ __all__ = [
     'GetAdCPCapabilitiesResponseRequestSigning',
     'GetAdCPCapabilitiesResponseRequestSigningCoversContentDigest',
     'GetAdCPCapabilitiesResponseSignals',
-    'GetAdCPCapabilitiesResponseSignalsDiscoveryModesItem',
     'GetAdCPCapabilitiesResponseSignalsFeatures',
     'GetAdCPCapabilitiesResponseSponsoredIntelligence',
     'GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpoint',
-    'GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointPreferred',
     'GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointTransportsItem',
     'GetAdCPCapabilitiesResponseSupportedProtocolsItem',
     'GetAdCPCapabilitiesResponseWebhookSigning',

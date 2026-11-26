@@ -31,7 +31,6 @@ from .._schemas.compliance.comply_test_controller_request import (
 )
 from .._schemas.compliance.comply_test_controller_request import Operation as ComplyTestControllerRequestParamsOperation
 from .._schemas.compliance.comply_test_controller_request import Params as ComplyTestControllerRequestParams
-from .._schemas.compliance.comply_test_controller_request import PurgeKind as ComplyTestControllerRequestParamsPurgeKind
 from .._schemas.compliance.comply_test_controller_request import ValueItem as ValueItem
 from .._schemas.compliance.comply_test_controller_response import (
     AttestationMode as UpstreamTrafficSuccessRecordedCallsItemAttestationMode,
@@ -83,7 +82,6 @@ __all__ = [
     'ComplyTestControllerRequestParamsArm',
     'ComplyTestControllerRequestParamsMetricsItem',
     'ComplyTestControllerRequestParamsOperation',
-    'ComplyTestControllerRequestParamsPurgeKind',
     'ComplyTestControllerResponse',
     'ControllerError',
     'ControllerErrorError',

@@ -236,12 +236,43 @@ from adcp.types.collection import CreateCollectionListResponse as CreateCollecti
 from adcp.types.collection import DeleteCollectionListRequest as DeleteCollectionListRequest
 from adcp.types.collection import DeleteCollectionListResponse as DeleteCollectionListResponse
 from adcp.types.collection import GetCollectionListRequest as GetCollectionListRequest
-from adcp.types.collection import GetCollectionListRequestPagination as Pagination
 from adcp.types.collection import GetCollectionListResponse as GetCollectionListResponse
 from adcp.types.collection import ListCollectionListsRequest as ListCollectionListsRequest
 from adcp.types.collection import ListCollectionListsResponse as ListCollectionListsResponse
 from adcp.types.collection import UpdateCollectionListRequest as UpdateCollectionListRequest
 from adcp.types.collection import UpdateCollectionListResponse as UpdateCollectionListResponse
+from adcp.types.common import AccountCreditLimit as CoreCreditLimit
+from adcp.types.common import AccountGovernanceAgentsItem as CoreGovernanceAgent
+from adcp.types.common import AccountSetup as CoreSetup
+from adcp.types.common import AuthenticationScheme as AuthenticationScheme
+from adcp.types.common import AuthenticationScheme as Scheme
+from adcp.types.common import BuildCreativeSuccessPreviewPreviewsItemInput as Input
+from adcp.types.common import CanonicalFormatHostedAudioAssetSource as AssetSource
+from adcp.types.common import CanonicalFormatHostedAudioAssetSource as CanonicalAssetSource
+from adcp.types.common import CoBrandingRequirement as CoBranding
+from adcp.types.common import CoBrandingRequirement as CoBrandingRequirement
+from adcp.types.common import DAASTVersion as DaastVersion
+from adcp.types.common import DayOfWeek as DayOfWeek
+from adcp.types.common import ErrorRecovery as Recovery
+from adcp.types.common import GetCollectionListRequestPagination as Pagination
+from adcp.types.common import GetProductsRequestBuyingMode as BuyingMode
+from adcp.types.common import HTTPMethod as HttpMethod
+from adcp.types.common import HTTPMethod as Method
+from adcp.types.common import ListCreativeFormatsResponseCreativeAgentCreativeAgentsItem as CreativeAgent
+from adcp.types.common import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
+from adcp.types.common import PreviewRendererMetadataRenderingOrigin as PreviewRenderingOrigin
+from adcp.types.common import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
+from adcp.types.common import PricingModel as PricingModel
+from adcp.types.common import PushNotificationConfigAuthentication as CreateMediaBuyAuthentication
+from adcp.types.common import PushNotificationConfigAuthentication as PushNotificationAuthentication
+from adcp.types.common import PushNotificationConfigAuthentication as ReportingWebhookAuthentication
+from adcp.types.common import SortDirection as SortDirection
+from adcp.types.common import TasksListRequestSort as ListTasksSort
+from adcp.types.common import TasksListRequestSort as Sort
+from adcp.types.common import TasksListRequestSort as TasksListSort
+from adcp.types.common import TasksListResponseQuerySummary as QuerySummary
+from adcp.types.common import TasksListResponseQuerySummarySortApplied as SortApplied
+from adcp.types.common import UpdateFrequency as UpdateFrequency
 from adcp.types.compliance import ComplyTestControllerRequest as ComplyTestControllerRequest
 from adcp.types.compliance import ComplyTestControllerResponse as ComplyTestControllerResponse
 from adcp.types.compliance import ForcedDirectiveSuccess as ComplyErrorResponse
@@ -306,8 +337,6 @@ from adcp.types.core import AcceptancePolicyProfileIDs as AcceptancePolicyProfil
 from adcp.types.core import Account as Account
 from adcp.types.core import Account as CoreAccount
 from adcp.types.core import AccountAuthorization as AccountAuthorization
-from adcp.types.core import AccountCreditLimit as CoreCreditLimit
-from adcp.types.core import AccountGovernanceAgentsItem as CoreGovernanceAgent
 from adcp.types.core import AccountReference as AccountReference
 from adcp.types.core import AccountReferenceAccountId as AccountIdReference
 from adcp.types.core import AccountReferenceAccountId as AccountReference1
@@ -316,7 +345,6 @@ from adcp.types.core import AccountReferenceBrandOperator as AccountReference2
 from adcp.types.core import AccountReferenceBrandOperator as AccountReferenceByNaturalKey
 from adcp.types.core import AccountReferenceBrandOperator as InlineAccountReference
 from adcp.types.core import AccountReportingBucket as ReportingBucket
-from adcp.types.core import AccountSetup as CoreSetup
 from adcp.types.core import AccountWithAuthorization as AccountWithAuthorization
 from adcp.types.core import AdCPVersionEnvelope as AdcpVersionEnvelope
 from adcp.types.core import AgentDeclarations as AgentDeclarations
@@ -403,7 +431,6 @@ from adcp.types.core import DownstreamConnectionRequirement as DownstreamConnect
 from adcp.types.core import Duration as Duration
 from adcp.types.core import Error as Error
 from adcp.types.core import ErrorIssuesItem as Issue
-from adcp.types.core import ErrorRecovery as Recovery
 from adcp.types.core import ErrorSource as Source
 from adcp.types.core import ExtensionObject as ExtensionObject
 from adcp.types.core import FlatFee as FlatFeeVendorPricingOption
@@ -469,9 +496,6 @@ from adcp.types.core import PlacementPresentationReference as PlacementPresentat
 from adcp.types.core import PlacementReference as PlacementReference
 from adcp.types.core import PostalArea as PostalArea
 from adcp.types.core import PreviewRendererMetadata as PreviewRendererMetadata
-from adcp.types.core import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
-from adcp.types.core import PreviewRendererMetadataRenderingOrigin as PreviewRenderingOrigin
-from adcp.types.core import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
 from adcp.types.core import PricingOption as PricingOption
 from adcp.types.core import PrincipalChangedWebhook as PrincipalChangedWebhook
 from adcp.types.core import PrincipalDeclarationsState as PrincipalDeclarationsState
@@ -514,9 +538,6 @@ from adcp.types.core import PublisherPropertySelectorById as PublisherPropertySe
 from adcp.types.core import PublisherPropertySelectorByTag as PublisherPropertiesByTag
 from adcp.types.core import PublisherPropertySelectorByTag as PublisherPropertySelector3
 from adcp.types.core import PushNotificationConfig as PushNotificationConfig
-from adcp.types.core import PushNotificationConfigAuthentication as CreateMediaBuyAuthentication
-from adcp.types.core import PushNotificationConfigAuthentication as PushNotificationAuthentication
-from adcp.types.core import PushNotificationConfigAuthentication as ReportingWebhookAuthentication
 from adcp.types.core import RealEstateItemAreaUnit as RealEstateUnit
 from adcp.types.core import ReferenceRenderer as ReferenceRenderer
 from adcp.types.core import ReferenceRendererProvenance as ReferenceRendererProvenance
@@ -582,11 +603,6 @@ from adcp.types.core import SignalTargetingExpression as SignalTargetingExpressi
 from adcp.types.core import SignalTargetingRules as SignalTargetingRules
 from adcp.types.core import TargetingOverlay as TargetingOverlay
 from adcp.types.core import TargetingOverlayInput as TargetingOverlayInput
-from adcp.types.core import TasksListRequestSort as ListTasksSort
-from adcp.types.core import TasksListRequestSort as Sort
-from adcp.types.core import TasksListRequestSort as TasksListSort
-from adcp.types.core import TasksListResponseQuerySummary as QuerySummary
-from adcp.types.core import TasksListResponseQuerySummarySortApplied as SortApplied
 from adcp.types.core import TextAsset as TextAsset
 from adcp.types.core import TextAsset as TextContent
 from adcp.types.core import URLAsset as UrlAsset
@@ -631,7 +647,6 @@ from adcp.types.creative import GetCreativeFeaturesResponseSubmitted as GetCreat
 from adcp.types.creative import GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesSuccessResponse
 from adcp.types.creative import Html as HtmlPreviewRender
 from adcp.types.creative import Html as PreviewRender2
-from adcp.types.creative import ListCreativeFormatsResponseCreativeAgentCreativeAgentsItem as CreativeAgent
 from adcp.types.creative import ListCreativesRequest as LegacyListCreativesRequest
 from adcp.types.creative import ListCreativesRequest as ListCreativesRequest
 from adcp.types.creative import ListCreativesRequestSort as ListCreativesSort
@@ -692,16 +707,12 @@ from adcp.types.enums import AdvertiserIndustry as AdvertiserIndustry
 from adcp.types.enums import AssetContentType as AssetContentType
 from adcp.types.enums import AssetContentType as AssetType
 from adcp.types.enums import AudienceSource as AudienceSource
-from adcp.types.enums import AuthenticationScheme as AuthenticationScheme
-from adcp.types.enums import AuthenticationScheme as Scheme
 from adcp.types.enums import AvailableMetric as AvailableMetric
 from adcp.types.enums import CanonicalMediaBuyActionMode as CanonicalMediaBuyActionMode
 from adcp.types.enums import CanonicalMediaBuyActionName as CanonicalMediaBuyActionName
 from adcp.types.enums import CatalogAction as CatalogAction
 from adcp.types.enums import CatalogItemStatus as CatalogItemStatus
 from adcp.types.enums import CatalogType as CatalogType
-from adcp.types.enums import CoBrandingRequirement as CoBranding
-from adcp.types.enums import CoBrandingRequirement as CoBrandingRequirement
 from adcp.types.enums import ConsentBasis as ConsentBasis
 from adcp.types.enums import ContentIDType as ContentIdType
 from adcp.types.enums import CreativeAction as Action
@@ -711,8 +722,6 @@ from adcp.types.enums import CreativeAgentCapability as CreativeAgentCapability
 from adcp.types.enums import CreativeApprovalStatus as CreativeApprovalStatus
 from adcp.types.enums import CreativeStatus as CreativeStatus
 from adcp.types.enums import DAASTTrackingEvent as DaastTrackingEvent
-from adcp.types.enums import DAASTVersion as DaastVersion
-from adcp.types.enums import DayOfWeek as DayOfWeek
 from adcp.types.enums import DeliveryStatus as DeliveryStatus
 from adcp.types.enums import DeliveryType as DeliveryType
 from adcp.types.enums import DemographicSystem as DemographicSystem
@@ -729,8 +738,6 @@ from adcp.types.enums import ForecastRangeUnit as ForecastRangeUnit
 from adcp.types.enums import ForecastableMetric as ForecastableMetric
 from adcp.types.enums import FormatIDParameter as FormatIdParameter
 from adcp.types.enums import FrequencyCapScope as FrequencyCapScope
-from adcp.types.enums import HTTPMethod as HttpMethod
-from adcp.types.enums import HTTPMethod as Method
 from adcp.types.enums import JavaScriptModuleType as JavascriptModuleType
 from adcp.types.enums import JavaScriptModuleType as ModuleType
 from adcp.types.enums import LandingPageRequirement as LandingPage
@@ -748,7 +755,6 @@ from adcp.types.enums import PixelTrackingEvent as PixelTrackerEvent
 from adcp.types.enums import PixelTrackingEvent as PixelTrackingEvent
 from adcp.types.enums import PreviewOutputFormat as OutputFormat
 from adcp.types.enums import PreviewOutputFormat as PreviewOutputFormat
-from adcp.types.enums import PricingModel as PricingModel
 from adcp.types.enums import PrincipalKind as PrincipalKind
 from adcp.types.enums import PropertyIdentifierTypes as PropertyIdentifierTypes
 from adcp.types.enums import PropertyType as PropertyType
@@ -760,13 +766,11 @@ from adcp.types.enums import SignalAvailabilityType as SignalAvailabilityType
 from adcp.types.enums import SignalAvailabilityType as SignalCatalogType
 from adcp.types.enums import SignalAvailabilityType as SignalType
 from adcp.types.enums import SnapshotUnavailableReason as SnapshotUnavailableReason
-from adcp.types.enums import SortDirection as SortDirection
 from adcp.types.enums import TaskStatus as GeneratedTaskStatus
 from adcp.types.enums import TaskStatus as TaskStatus
 from adcp.types.enums import TaskType as TaskType
 from adcp.types.enums import URLAssetType as UrlAssetType
 from adcp.types.enums import URLAssetType as UrlType
-from adcp.types.enums import UpdateFrequency as UpdateFrequency
 from adcp.types.enums import VASTTrackingEvent as TrackingEvent
 from adcp.types.enums import VASTTrackingEvent as VastTrackingEvent
 from adcp.types.enums import VASTVersion as VastVersion
@@ -805,8 +809,6 @@ from adcp.types.formats import CanonicalFormatDAASTAudio as CanonicalFormatDaast
 from adcp.types.formats import CanonicalFormatDisplayTag as CanonicalFormatDisplayTag
 from adcp.types.formats import CanonicalFormatHTML5Banner as CanonicalFormatHtml5Banner
 from adcp.types.formats import CanonicalFormatHostedAudio as CanonicalFormatHostedAudio
-from adcp.types.formats import CanonicalFormatHostedAudioAssetSource as AssetSource
-from adcp.types.formats import CanonicalFormatHostedAudioAssetSource as CanonicalAssetSource
 from adcp.types.formats import CanonicalFormatHostedVideo as CanonicalFormatHostedVideo
 from adcp.types.formats import CanonicalFormatImage as CanonicalFormatImage
 from adcp.types.formats import CanonicalFormatImageCarousel as CanonicalFormatImageCarousel
@@ -850,7 +852,6 @@ from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCr
 from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSuccessResponse
-from adcp.types.media_buy import BuildCreativeSuccessPreviewPreviewsItemInput as Input
 from adcp.types.media_buy import BuildCreativeVariantSuccess as BuildCreativeResponse4
 from adcp.types.media_buy import BuildCreativeVariantSuccess as LegacyBuildCreativeResponse4
 from adcp.types.media_buy import BuildCreativeVariantSuccessCreativesItem as BuildCreativeCreative
@@ -895,7 +896,6 @@ from adcp.types.media_buy import GetProductsRequest as GetProductsRefineRequest
 from adcp.types.media_buy import GetProductsRequest as GetProductsRequest
 from adcp.types.media_buy import GetProductsRequest as GetProductsWholesaleRequest
 from adcp.types.media_buy import GetProductsRequest as LegacyGetProductsRequest
-from adcp.types.media_buy import GetProductsRequestBuyingMode as BuyingMode
 from adcp.types.media_buy import GetProductsRequestFieldsItem as FieldModel
 from adcp.types.media_buy import GetProductsRequestFieldsItem as GetProductsField
 from adcp.types.media_buy import GetProductsRequestRefineItem as Refine
@@ -1006,10 +1006,6 @@ from adcp.types.pricing_options import TimeBasedPricingOptionParametersTimeUnit 
 from adcp.types.pricing_options import VCPMPricingOption as VcpmAuctionPricingOption
 from adcp.types.pricing_options import VCPMPricingOption as VcpmFixedRatePricingOption
 from adcp.types.pricing_options import VCPMPricingOption as VcpmPricingOption
-from adcp.types.projections import AccountResponse as AccountResponse
-from adcp.types.projections import BusinessEntityResponse as BusinessEntityResponse
-from adcp.types.projections import project_geo_postal_areas as project_geo_postal_areas
-from adcp.types.projections import to_account_response as to_account_response
 from adcp.types.property import CreatePropertyListRequest as CreatePropertyListRequest
 from adcp.types.property import CreatePropertyListResponse as CreatePropertyListResponse
 from adcp.types.property import DeletePropertyListRequest as DeletePropertyListRequest
@@ -1145,7 +1141,6 @@ __all__ = [
     "AccountReference2",
     "AccountReferenceById",
     "AccountReferenceByNaturalKey",
-    "AccountResponse",
     "AccountScope",
     "AccountSetupRequiredDetails",
     "AccountWithAuthorization",
@@ -1273,7 +1268,6 @@ __all__ = [
     "BuildCreativeResponse5",
     "BuildCreativeResponse6",
     "BusinessEntity",
-    "BusinessEntityResponse",
     "BuyProductsRequest",
     "BuyProductsResponse",
     "BuyingMode",
@@ -2197,8 +2191,6 @@ __all__ = [
     "WholesaleFeedSignal",
     "WholesaleFeedWebhook",
     "ZipAsset",
-    "project_geo_postal_areas",
-    "to_account_response",
 ]
 
 
@@ -2211,7 +2203,7 @@ __adcp_refused__ = {
     "AssetInstanceType": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: Literal['image', 'video', 'audio', 'text', 'html', 'url', 'css', 'javascript', '",
     "CanonicalCompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "CanonicalFormatKindStr": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "Disclaimer": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Disclaimer, which is DOCUMENT-WE-DO-NOT-COMPILE",
+    "Disclaimer": "DOCUMENT-WE-DO-NOT-COMPILE: upstream's own tree carried it at adcp.types.domains.brand_discovery.Disclaimer, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is DOCUMENT-WE-DO-NOT-COMPILE",
     "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
     "FormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "GeoRegion": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.targeting.GeoRegion, which is DOCUMENT-NO-WORD-NO-IDENTITY",

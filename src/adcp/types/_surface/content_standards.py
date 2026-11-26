@@ -44,7 +44,6 @@ from .._schemas.content_standards.calibrate_content_response import CalibrateCon
 from .._schemas.content_standards.calibrate_content_response import Item as CalibrateContentResponseVerdictFeaturesItem
 from .._schemas.content_standards.calibrate_content_response import ObjErrorsContextExt as ObjErrorsContextExt
 from .._schemas.content_standards.calibrate_content_response import Verdict as Verdict
-from .._schemas.content_standards.content_standards import CalibrationExemplars as ContentStandardsCalibrationExemplars
 from .._schemas.content_standards.content_standards import ContentStandards as ContentStandards
 from .._schemas.content_standards.create_content_standards_request import (
     CalibrationExemplars as CreateContentStandardsRequestCalibrationExemplars,
@@ -162,7 +161,6 @@ __all__ = [
     'CalibrateContentResponse',
     'CalibrateContentResponseVerdictFeaturesItem',
     'ContentStandards',
-    'ContentStandardsCalibrationExemplars',
     'CreateContentStandardsRequest',
     'CreateContentStandardsRequestCalibrationExemplars',
     'CreateContentStandardsRequestScope',

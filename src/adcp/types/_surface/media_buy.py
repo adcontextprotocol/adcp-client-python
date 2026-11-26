@@ -102,9 +102,6 @@ from .._schemas.media_buy.build_creative_response import BuildCreativeSuccessPre
 from .._schemas.media_buy.build_creative_response import (
     BuildCreativeSuccessPreviewPreviewsItem as BuildCreativeSuccessPreviewPreviewsItem,
 )
-from .._schemas.media_buy.build_creative_response import (
-    BuildCreativeSuccessPreviewPreviewsItemInput as BuildCreativeSuccessPreviewPreviewsItemInput,
-)
 from .._schemas.media_buy.build_creative_response import BuildCreativeVariantSuccess as BuildCreativeVariantSuccess
 from .._schemas.media_buy.build_creative_response import (
     CatalogItemRef as BuildCreativeVariantSuccessCreativesItemCatalogItemRef,
@@ -135,7 +132,6 @@ from .._schemas.media_buy.change_term_constraints import BudgetChangeConstraints
 from .._schemas.media_buy.change_term_constraints import EffectiveTimingConstraints as EffectiveTimingConstraints
 from .._schemas.media_buy.change_term_constraints import FlightChangeConstraints as FlightChangeConstraints
 from .._schemas.media_buy.change_term_constraints import MediaBuyChangeTermConstraints as MediaBuyChangeTermConstraints
-from .._schemas.media_buy.change_term_constraints import Money as MediaBuyChangeTermConstraintsMoney
 from .._schemas.media_buy.change_term_constraints import PackageCountConstraints as PackageCountConstraints
 from .._schemas.media_buy.commercial_terms import CancellationTerms as CommercialTermsCancellationTerms
 from .._schemas.media_buy.commercial_terms import CommercialTerms as CommercialTerms
@@ -318,7 +314,6 @@ from .._schemas.media_buy.get_products_async_response_input_required import Reas
 from .._schemas.media_buy.get_products_async_response_submitted import GetProductsSubmitted as GetProductsSubmitted
 from .._schemas.media_buy.get_products_async_response_working import GetProductsWorking as GetProductsWorking
 from .._schemas.media_buy.get_products_rejected import GetProductsRejected as GetProductsRejected
-from .._schemas.media_buy.get_products_request import BuyingMode as GetProductsRequestBuyingMode
 from .._schemas.media_buy.get_products_request import FieldsItem as GetProductsRequestFieldsItem
 from .._schemas.media_buy.get_products_request import GetProductsRequest as GetProductsRequest
 from .._schemas.media_buy.get_products_request import ObjScopeAsk as ObjScopeAsk
@@ -328,7 +323,6 @@ from .._schemas.media_buy.get_products_request import ProductAction as GetProduc
 from .._schemas.media_buy.get_products_request import ProposalAction as GetProductsRequestRefineItemProposalAction
 from .._schemas.media_buy.get_products_request import RefineItem as GetProductsRequestRefineItem
 from .._schemas.media_buy.get_products_request import String as String
-from .._schemas.media_buy.get_products_response import CacheScope as GetProductsResponseCacheScope
 from .._schemas.media_buy.get_products_response import (
     ExcludedByValue as GetProductsResponseFilterDiagnosticsExcludedByValue,
 )
@@ -713,7 +707,6 @@ __all__ = [
     'BuildCreativeSuccess',
     'BuildCreativeSuccessPreview',
     'BuildCreativeSuccessPreviewPreviewsItem',
-    'BuildCreativeSuccessPreviewPreviewsItemInput',
     'BuildCreativeVariantSuccess',
     'BuildCreativeVariantSuccessBudgetStatus',
     'BuildCreativeVariantSuccessCreativesItem',
@@ -842,13 +835,11 @@ __all__ = [
     'GetProductsInputRequiredReason',
     'GetProductsRejected',
     'GetProductsRequest',
-    'GetProductsRequestBuyingMode',
     'GetProductsRequestFieldsItem',
     'GetProductsRequestRefineItem',
     'GetProductsRequestRefineItemProductAction',
     'GetProductsRequestRefineItemProposalAction',
     'GetProductsResponse',
-    'GetProductsResponseCacheScope',
     'GetProductsResponseExtensionsValue',
     'GetProductsResponseFilterDiagnostics',
     'GetProductsResponseFilterDiagnosticsExcludedByValue',
@@ -885,7 +876,6 @@ __all__ = [
     'MediaBuyChangeTerm',
     'MediaBuyChangeTermAllowedStatusesItem',
     'MediaBuyChangeTermConstraints',
-    'MediaBuyChangeTermConstraintsMoney',
     'MediaBuyCommitmentResponse',
     'MediaBuyDeliveryWebhookResult',
     'MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItem',

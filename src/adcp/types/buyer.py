@@ -41,6 +41,7 @@ from adcp.types.brand import GetBrandIdentityRequest as GetBrandIdentityRequest
 from adcp.types.brand import GetRightsRequest as GetRightsRequest
 from adcp.types.brand import RightsPricingOption as RightsPricingOption
 from adcp.types.brand import RightsTerms as RightsTerms
+from adcp.types.common import PricingModel as PricingModel
 from adcp.types.core import BrandReference as BrandReference
 from adcp.types.core import CurrencyCode as PricingCurrency
 from adcp.types.core import PerformanceFeedback as Performance
@@ -52,7 +53,6 @@ from adcp.types.core import ProductProductCardDetailed as ProductCardDetailed
 from adcp.types.core import TargetingOverlay as TargetingOverlay
 from adcp.types.core import TargetingOverlayInput as TargetingOverlayInput
 from adcp.types.enums import FeedbackSource as FeedbackSource
-from adcp.types.enums import PricingModel as PricingModel
 from adcp.types.media_buy import AcceptProposalRequest as AcceptProposalRequest
 from adcp.types.media_buy import AcceptProposalResponse as AcceptProposalResponse
 from adcp.types.media_buy import BuyProductsRequest as BuyProductsRequest

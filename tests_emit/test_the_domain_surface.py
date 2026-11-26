@@ -146,7 +146,7 @@ import pytest
 from compiled import compiled
 from nodeset import claimed
 
-from codegen import emit
+from codegen import catalogue, emit
 from codegen.lower import names
 
 #: **The bundle a RUN reads, re-exported from ``tests/fresh.py``** -- the one seam that
@@ -196,9 +196,23 @@ def surface() -> dict[tuple[str, str], list[tuple[str, str, str]]]:
 
     The four are §3a's catalogue modules, one per namespace its scope rule names, and
     they export nothing because "nothing here is a type" -- a value list is private to
-    the modules that build a type over it.  So the exported pairs did not move and the
-    24th domain, ``common``, has no public module: §1's surface is stated over what is
-    EXPORTED, and ``emit.domain_modules`` reads that rather than being told.
+    the modules that build a type over it.  So the exported pairs did not move.
+
+    **AND THE 24th DOMAIN NOW HAS A PUBLIC MODULE, WHICH IS THE OWNER'S RULING OF
+    2026-11-26 AND NOT A CHANGE TO THE SENTENCE ABOVE.**  That clause read "the 24th
+    domain, ``common``, has no public module: §1's surface is stated over what is EXPORTED,
+    and ``emit.domain_modules`` reads that rather than being told" -- and it was right about
+    the rule and describing a namespace that exported nothing.  Option A promotes every
+    cross-domain catalogue entry there (``docs/plan/rebuild-plan.md`` §2), so ``common``
+    exports **68** names of this bundle and ``domain_modules`` writes its aggregator for
+    exactly the reason the old clause gave: it is stated over what is exported, and now
+    something is.  ``adcp.types.common`` is the public module that composes it.
+
+    **THE DOMAIN OF AN EXPORTED NAME IS THEREFORE NOT ``module_domain`` ALONE**, and that is
+    the one thing a reader of this helper has to carry: a promoted entry's DECLARATION stays
+    in its home document's module, so the private path still says ``adagents`` while the
+    name is published from ``common``.  :attr:`emit.Emitted.promoted` is the run's record of
+    which, and it is asked rather than re-derived.
 
 
     A LIST and not one entry, because a name two declarations want is exactly what the
@@ -216,8 +230,18 @@ def surface() -> dict[tuple[str, str], list[tuple[str, str, str]]]:
     held = compiled(BUNDLE, fresh.population())
     for module, exported in held.surface.items():
         renamed = held.published.get(module, {})
+        # **§3a's SHARED NAMESPACE IS READ OFF THE RUN'S RECORD AND NOT RE-DERIVED**
+        # (:attr:`emit.Emitted.promoted`, the owner's ruling of 2026-11-26).  A cross-domain
+        # catalogue entry is published from ``adcp.types.common`` and its DECLARATION stays
+        # in the module of its home document, so ``module_domain`` answers the domain the
+        # class is declared in and NOT the namespace that publishes it.  Asking
+        # ``module_domain`` alone made this file look for ``DelegationType`` at
+        # ``adcp.types.adagents``, which is where it was declared and no longer where it is
+        # published -- 68 names of this bundle, so the two readings are not interchangeable.
+        shared = held.promoted.get(module, frozenset())
         for name, kind in exported.items():
-            out.setdefault((emit.module_domain(module), renamed.get(name, name)), []).append(
+            domain = catalogue.SHARED if name in shared else emit.module_domain(module)
+            out.setdefault((domain, renamed.get(name, name)), []).append(
                 (module.replace("/", "."), kind, name)
             )
     return out
