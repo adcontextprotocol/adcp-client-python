@@ -6818,7 +6818,16 @@ def test_the_committed_tree_is_what_a_fresh_run_emits(tmp_path) -> None:
     # public ``<namespace>.py`` re-exporting it would carry an empty ``__all__``.  §1's
     # surface is stated over what is EXPORTED, which is the one case where that reading and
     # "every module the run wrote" differ: 1,058 modules on the record, 4 of them exporting
-    # none, 23 domains with a public module and a 24th (``common``) without one.
+    # none.
+    #
+    # **AND THE 24th NAMESPACE NOW HAS AN AGGREGATOR, by the owner's ruling of 2026-11-26
+    # and not by a change to the sentence above.**  That clause ended "23 domains with a
+    # public module and a 24th (``common``) without one", which was right about the rule and
+    # describing a namespace that exported nothing: its only module was §3a's catalogue
+    # module, whose export set is empty.  Option A promotes every cross-domain catalogue
+    # entry to ``adcp.types.common`` (``docs/plan/rebuild-plan.md`` §2), so 68 names of this
+    # bundle are exported FROM it and the aggregator is written for exactly the reason the
+    # old clause gave -- the surface is stated over what is exported, and now something is.
     #
     # **The key is ``_surface/<domain>.py`` and not ``<domain>.py``** (``emit.SURFACE``,
     # 2026-11-09): the aggregator is at a path the compiler owns OUTRIGHT, so that the
@@ -6829,10 +6838,25 @@ def test_the_committed_tree_is_what_a_fresh_run_emits(tmp_path) -> None:
     # module leaves this population, which is the honest cost of its no longer being a file
     # the compiler writes; ``tests_emit/test_the_public_domain_path.py`` is what stands over
     # it instead, and it compares that file's whole text against the derived composition.
+    # **§3a's SHARED NAMESPACE IS ONE MORE AGGREGATOR AND THE RECORD IS WHAT NAMES IT**
+    # (:attr:`emit.Emitted.promoted`, the owner's ruling of 2026-11-26).  ``module_domain``
+    # answers the domain a class is DECLARED in, and a promoted entry is PUBLISHED from
+    # ``common`` while its declaration stays put -- so deriving the set from
+    # ``module_domain`` alone missed ``_surface/common.py`` entirely.  The namespace is read
+    # the one way ``emit.domain_modules`` reads it, per SYMBOL and not per module, because
+    # one module can both keep names of its own domain and have names promoted out of it:
+    # ``core/account.json`` is three promoted symbols and 30 that stay.
+    def namespace_of(module: str, symbol: str) -> str:
+        """``emit.domain_modules``' own one-line reading, asked per symbol."""
+        if symbol in out.promoted.get(module, frozenset()):
+            return catalogue.SHARED
+        return emit.module_domain(module)
+
     domains = {
-        f"{emit.SURFACE}/{emit.module_domain(module)}.py"
+        f"{emit.SURFACE}/{namespace_of(module, symbol)}.py"
         for module, exported in out.surface.items()
         if exported
+        for symbol in exported
     } | {f"{emit.SURFACE}/__init__.py", f"{emit.SURFACE}/{emit.FLAT}.py"}
     # **THE CROSS-DOMAIN CONSOLIDATION IS ONE MORE FILE OF THAT PACKAGE AND IS COMPARED
     # THE SAME WAY** (``emit.FLAT``, ``adcp-client-python-qpo4``, 2026-11-09).  It is the

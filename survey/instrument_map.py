@@ -98,6 +98,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "WHAT COLLIDES WITH WHAT, AND WHICH WORD MOVES?",
         (
+            "catalogue_homes",
             "name_conflicts",
             "conflict_scope",
             "name_length",

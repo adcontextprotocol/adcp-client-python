@@ -14066,11 +14066,13 @@ _SPELLED: dict[str, str] = {
 #: because that makes `_searched` disagree with the row by DESIGN, and a check
 #: grading the two against each other has to know which rows it may not ask about.
 _PUBLISHER_ROUTED: frozenset[str] = frozenset({
+    "AccountResponse",
     "AdCPBaseModel",
     "AdCPRootModel",
     "AdcpRequest",
     "AdcpResponse",
     "AgeRestriction",
+    "BusinessEntityResponse",
     "CONSTRAINT_KEYWORDS",
     "Capabilities",
     "Code",
@@ -14110,7 +14112,9 @@ _PUBLISHER_ROUTED: frozenset[str] = frozenset({
     "is_no_explicit_null",
     "narrow_union_errors",
     "plain_scalar",
+    "project_geo_postal_areas",
     "rfc3339",
+    "to_account_response",
     "unwrap_enum_value",
     "wire_text",
 })
@@ -14310,6 +14314,7 @@ _NAMES_A_MODULE: dict[str, str] = {
     "collection_status": "adcp.types._schemas.enums.collection_status",
     "commercial_terms": "adcp.types._schemas.media_buy.commercial_terms",
     "committed_metric": "adcp.types._schemas.core.committed_metric",
+    "common": "adcp.types.common",
     "compact_task_input_required": "adcp.types._schemas.core.compact_task_input_required",
     "compact_task_submitted": "adcp.types._schemas.core.compact_task_submitted",
     "compact_task_working": "adcp.types._schemas.core.compact_task_working",
@@ -15070,6 +15075,7 @@ if TYPE_CHECKING:
     from adcp.types import brand as brand
     from adcp.types import buyer as buyer
     from adcp.types import capabilities as capabilities
+    from adcp.types import common as common
     from adcp.types import constraints as constraints
     from adcp.types import core as core
     from adcp.types import creative as creative

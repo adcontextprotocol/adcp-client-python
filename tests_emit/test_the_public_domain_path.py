@@ -46,7 +46,7 @@ import fresh
 import pytest
 from nodeset import claimed
 
-from codegen import bundle, emit
+from codegen import bundle, catalogue, emit
 
 from compiled import compiled
 
@@ -75,9 +75,25 @@ def domains() -> list[str]:
     The same derivation ``test_emit.test_the_committed_tree_is_what_a_fresh_run_emits``
     and ``test_the_surface_provenance.py`` use, so no two of the three can disagree about
     which public modules exist.
+
+    **§3a's SHARED NAMESPACE IS AMONG THEM AND IS READ OFF THE RECORD**
+    (:attr:`emit.Emitted.promoted`, the owner's ruling of 2026-11-26).  ``module_domain``
+    answers the domain a class is DECLARED in; a cross-domain catalogue entry is PUBLISHED
+    from ``common`` with its declaration left where it is, so the namespace is asked per
+    SYMBOL exactly as ``emit.domain_modules`` asks it.  ``adcp.types.common`` is therefore a
+    public composition like the other 23 and is compared against the derived text below.
     """
     out = compiled(fresh.BUNDLE, sorted(bundle.portable(fresh.BUNDLE)))
-    return sorted({emit.module_domain(m) for m, exported in out.surface.items() if exported})
+    return sorted(
+        {
+            catalogue.SHARED
+            if symbol in out.promoted.get(module, frozenset())
+            else emit.module_domain(module)
+            for module, exported in out.surface.items()
+            if exported
+            for symbol in exported
+        }
+    )
 
 
 def machinery() -> list[str]:
@@ -110,6 +126,57 @@ def machinery() -> list[str]:
     return sorted(found)
 
 
+#: The derived docstring of a DOMAIN's public composition, with ``{domain}`` left for the
+#: name.  A module constant beside :data:`_SHARED_COMPOSITION` so the two headers sit at one
+#: indent and neither is a nested literal the other has to be read against.
+_DOMAIN_COMPOSITION = (
+    '"""The public path of the ``{domain}`` domain: §1\'s one import path for its classes.',
+    "",
+    "The names are the compiler's, re-exported in one line from the aggregator it owns",
+    "outright and compares byte for byte, ``adcp.types._surface.{domain}``.  This file is the",
+    "COMPOSITION: it declares nothing, lists nothing, and the object reached at a name here",
+    "is the class the private per-document module built.  Why the aggregator is a second",
+    "file rather than this one is in ``adcp.types``' own docstring and in the ruling",
+    "``codegen/emit.py``'s ``SURFACE`` carries.",
+)
+
+
+#: The derived docstring of the SHARED namespace's public composition.
+#:
+#: **§3a's SHARED NAMESPACE IS NOT A DOMAIN AND THE DERIVED TEXT MUST NOT SAY IT IS**
+#: (the owner's ruling of 2026-11-26).  Every other composition is the public path of ONE
+#: domain's documents; this one is the public path of the namespace §3a homes an entry in
+#: when no single domain contains it, so the first sentence of the 23 -- "its classes",
+#: "the ``core`` domain" -- is false of it.  A module constant and not a second function,
+#: for ``restored``'s own reason: ONE derivation, so the composition cannot come to differ
+#: between the namespace that needs other words and the 23 that do not.
+_SHARED_COMPOSITION = (
+    '"""The public path of the SHARED namespace: §1\'s one import path for a cross-domain type.',
+    "",
+    "**NOT a domain, and that is the only way this file differs from its 23 siblings.**",
+    "Each of those is the public path of one domain; this is the public path of the",
+    "namespace §3a homes an entry in when no single domain contains it -- \"an entry lives",
+    "in the NARROWEST namespace that contains every position referencing it ... from more",
+    'than one domain -> the shared namespace".  A value set or a structure the bundle',
+    "states in two domains' documents is ONE type, and publishing it from either domain",
+    "would be wrong about the other.",
+    "",
+    "**THE OWNER'S RULING OF 2026-11-26, OPTION A** (``docs/plan/rebuild-plan.md`` §2):",
+    "the promotion applies, and an entry stated at a document ROOT moves like any other.",
+    "A word this module publishes was published from ``adcp.types.<domain>`` before the",
+    "ruling; the compatibility layer answers the old flat spelling, and the object is",
+    "unmoved -- the DECLARATION is still in the private module of the document that is",
+    "the entry's home.",
+    "",
+    "The names are the compiler's, re-exported in one line from the aggregator it owns",
+    "outright and compares byte for byte, ``adcp.types._surface.common``.  This file is the",
+    "COMPOSITION: it declares nothing, lists nothing, and the object reached at a name here",
+    "is the class the private per-document module built.  Why the aggregator is a second",
+    "file rather than this one is in ``adcp.types``' own docstring and in the ruling",
+    "``codegen/emit.py``'s ``SURFACE`` carries.",
+    )
+
+
 def composition(domain: str, restored: list[str]) -> str:
     """The WHOLE TEXT of ``src/adcp/types/<domain>.py``, derived.
 
@@ -122,16 +189,10 @@ def composition(domain: str, restored: list[str]) -> str:
     come to differ between the domain that needs the extra statements and the 22 that do
     not.
     """
-    lines = [
-        f'"""The public path of the ``{domain}`` domain: §1\'s one import path for its classes.',
-        "",
-        "The names are the compiler's, re-exported in one line from the aggregator it owns",
-        f"outright and compares byte for byte, ``adcp.types._surface.{domain}``.  This file is the",
-        "COMPOSITION: it declares nothing, lists nothing, and the object reached at a name here",
-        "is the class the private per-document module built.  Why the aggregator is a second",
-        "file rather than this one is in ``adcp.types``' own docstring and in the ruling",
-        "``codegen/emit.py``'s ``SURFACE`` carries.",
-    ]
+    if domain == catalogue.SHARED:
+        lines = list(_SHARED_COMPOSITION)
+    else:
+        lines = [line.format(domain=domain) for line in _DOMAIN_COMPOSITION]
     if restored:
         lines += [
             "",

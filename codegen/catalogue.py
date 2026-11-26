@@ -93,15 +93,63 @@ WHERE AN ENTRY LIVES
 it ... referenced from one document → that document's module; from one domain → that
 domain; from more than one domain → the shared namespace", which is ``adcp.types.common``.
 
-:func:`home` computes that, and it reports the case §3a does not settle rather than
-choosing in it.  **13 of the 15 nameable entries are stated at a document ROOT**, and for
-those two decided rules give two homes: §3a's three-way rule says the shared namespace
-(their positions cross domains), and §4's own clause of 2026-10-30 says the opposite --
-"a root keeps the name because D5 fixes its symbol, and an imported symbol is fixed more
-firmly still: it is ANOTHER document's name, which this module has no standing to move".
-Moving such an entry to the shared namespace moves a name ``adcp.types.<domain>`` exports
-today.  :attr:`Entry.rooted` carries the fact and :func:`home` answers by §3a's rule, so a
-caller can read both and the decision is the owner's.
+:func:`home` computes that, and **the case it used to defer is now DECIDED: the owner's
+ruling of 2026-11-26 is OPTION A -- a cross-domain entry is promoted to
+``adcp.types.common``, and an entry stated at a document ROOT is not an exception**
+(``docs/plan/rebuild-plan.md`` §2's decision index).  Verbatim: *"For the breaking half we
+have the aliasing layer.  The emitted types surface is self-contained so no breaking
+changes are possible there."*
+
+**THE MEASUREMENT THAT MADE IT A QUESTION IS KEPT, because it is the record of why one was
+asked.**  **13 of the 15 nameable entries are stated at a document ROOT**, and for those
+two decided rules appeared to give two homes: §3a's three-way rule says the shared
+namespace (their positions cross domains), and §4's own clause of 2026-10-30 appeared to
+say the opposite -- "a root keeps the name because D5 fixes its symbol, and an imported
+symbol is fixed more firmly still: it is ANOTHER document's name, which this module has no
+standing to move".  Moving such an entry to the shared namespace moves a name
+``adcp.types.<domain>`` exports today, and that is what was brought to the owner.
+
+**AND §4's CLAUSE IS NOT AMENDED, BECAUSE THE CONFLICT WAS A READING OF IT AND NOT A
+CONFLICT.**  Read in its own context -- §4's *"A branch colliding with its own document
+ROOT"* -- that sentence is a COLLISION TIE-BREAK: it answers which of two claimants keeps a
+SPELLING inside one module.  It is not a rule about which module an entry lives in.  This
+docstring read it as the latter, and that reading is what the ruling corrects; §4's
+sentence stands untouched.
+
+**WHAT THE PROMOTION MOVES IS THE PUBLIC WORD AND NEVER THE DECLARATION**, which is the
+owner's own reason for it being safe.  Every import inside the emitted tree is written by
+the walk from the home this layer computed (``emit.vocabularies``, ``emit.objects``), so
+moving a name between NAMESPACES cannot break the tree -- the surface is self-contained by
+construction.  The declaration stays in the module of :attr:`Entry.naming`'s document and
+§1's DOMAIN SURFACE is where the move happens (``emit.promoted_symbols``,
+:attr:`emit.Emitted.promoted`); the old spelling is served from the generated adapter
+table, which cannot drift from the emission because one run produces both.
+
+:attr:`Entry.rooted` therefore stays as a FACT and is no longer a flag: nothing branches on
+it here, and :func:`home` answers by §3a's rule at every entry alike.
+
+**THE FULL POPULATION, measured 2026-11-26 by ``python -m survey catalogue_homes`` over
+both bundles** -- because the figure that reached the owner ranged over L0 alone and §2's
+row says so in its own words ("L0 is a FLOOR and not the population"):
+
+=====  =======  ============  ======  =======  ======
+layer  entries  cross-domain  2 dom   3+ dom   ROOTED
+=====  =======  ============  ======  =======  ======
+L0         104            37      31        6      13
+L2         103            31      26        5       5
+L2C          4             0       0        0       0
+L2A          1             0       0        0       0
+=====  =======  ============  ======  =======  ======
+
+**68 declarations move and all 68 carry a public word today**, 18 of them rooted.  L1 and
+L3 are not in the table and neither absence is an omission: a constrained scalar is
+declared in ``adcp.types.constraints``, a module with no document and no per-domain
+counterpart, so there is no namespace to promote it out of (:func:`_home_name` writes the
+document into the NAME instead, which is why :attr:`ScalarEntry.name` is never ``None``);
+and the array layer collects nothing by derivation (:class:`Shapes`), so a cross-domain
+count over it could only ever be 0.  **L2C reads 0 entries on the PUBLISHED bundle and 4 on
+the patched one, and L2A 0 against 1**, so a census over the published bundle alone would
+have reported those two layers as structurally empty for a reason that is the input's.
 """
 
 from __future__ import annotations
@@ -827,10 +875,13 @@ def namespace(documents: Collection[str]) -> str:
 def home(entry: Entry) -> str:
     """The NARROWEST namespace containing every position that states ``entry`` (§3a).
 
-    **It answers by §3a's rule even where :attr:`Entry.rooted` is non-empty**, and the
-    module docstring states why that is reported rather than resolved here: for 13 of the
-    15 entries §3a's rule and §4's root rule give different homes, and choosing between
-    them moves -- or declines to move -- a name the domain surface exports today.
+    **It answers by §3a's rule even where :attr:`Entry.rooted` is non-empty, and that is
+    now the DECISION rather than one of two readings** -- the owner's ruling of 2026-11-26,
+    Option A: a cross-domain entry is promoted to ``adcp.types.common`` and a root is not an
+    exception.  The module docstring carries the measurement that made it a question, and
+    ``emit.promoted_symbols`` is the destination that was missing: before it, this
+    function's third branch was computed and then discarded, because
+    ``adcp.types.common`` did not exist.
     """
     return namespace(entry.documents)
 

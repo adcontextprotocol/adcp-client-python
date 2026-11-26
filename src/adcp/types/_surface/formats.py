@@ -30,8 +30,6 @@ from .._schemas.formats.canonical.agent_placement import (
     OutputModality as CanonicalFormatAgentPlacementAISurfaceSponsoredPlacementOutputModality,
 )
 from .._schemas.formats.canonical.audio_daast import CanonicalFormatDAASTAudio as CanonicalFormatDAASTAudio
-from .._schemas.formats.canonical.audio_hosted import AssetSource as CanonicalFormatHostedAudioAssetSource
-from .._schemas.formats.canonical.audio_hosted import AudioChannels as CanonicalFormatHostedAudioAudioChannelsItem
 from .._schemas.formats.canonical.audio_hosted import AudioCodecsItem as CanonicalFormatHostedAudioAudioCodecsItem
 from .._schemas.formats.canonical.audio_hosted import (
     BuyerAssetAcceptance as CanonicalFormatHostedAudioBuyerAssetAcceptance,
@@ -185,7 +183,6 @@ from .._schemas.formats.canonical.video_hosted import (
 from .._schemas.formats.canonical.video_hosted import CanonicalFormatHostedVideo as CanonicalFormatHostedVideo
 from .._schemas.formats.canonical.video_hosted import Captions as CanonicalFormatHostedVideoCaptions
 from .._schemas.formats.canonical.video_hosted import Orientation as CanonicalFormatHostedVideoOrientation
-from .._schemas.formats.canonical.video_hosted import VideoCodec as CanonicalFormatHostedVideoVideoCodecsItem
 from .._schemas.formats.canonical.video_vast import CanonicalFormatVASTVideo as CanonicalFormatVASTVideo
 from .._schemas.formats.canonical.video_vast import CreativeType as CanonicalFormatVASTVideoCreativeType
 from .._schemas.formats.canonical.video_vast import VpaidVersion as CanonicalFormatVASTVideoVpaidVersion
@@ -216,8 +213,6 @@ __all__ = [
     'CanonicalFormatHTML5BannerMraidVersion',
     'CanonicalFormatHTML5BannerSizesItem',
     'CanonicalFormatHostedAudio',
-    'CanonicalFormatHostedAudioAssetSource',
-    'CanonicalFormatHostedAudioAudioChannelsItem',
     'CanonicalFormatHostedAudioAudioCodecsItem',
     'CanonicalFormatHostedAudioBuyerAssetAcceptance',
     'CanonicalFormatHostedVideo',
@@ -225,7 +220,6 @@ __all__ = [
     'CanonicalFormatHostedVideoBuyerAssetAcceptance',
     'CanonicalFormatHostedVideoCaptions',
     'CanonicalFormatHostedVideoOrientation',
-    'CanonicalFormatHostedVideoVideoCodecsItem',
     'CanonicalFormatImage',
     'CanonicalFormatImageBuyerAssetAcceptance',
     'CanonicalFormatImageCarousel',

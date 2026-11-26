@@ -33,7 +33,6 @@ from .._schemas.adagents import CommunityFormatRegistry as CommunityFormatRegist
 from .._schemas.adagents import Contact as AdCPAgentsAuthorizationCommunityFormatRegistryContact
 from .._schemas.adagents import CoordinatedPlacements as CoordinatedPlacements
 from .._schemas.adagents import Custom as Custom
-from .._schemas.adagents import DelegationType as DelegationType
 from .._schemas.adagents import DisplayTag as DisplayTag
 from .._schemas.adagents import Formats as Formats
 from .._schemas.adagents import FormatsItem as AdCPAgentsAuthorizationCommunityFormatRegistryFormatsItem
@@ -86,7 +85,6 @@ __all__ = [
     'CommunityFormatRegistry',
     'CoordinatedPlacements',
     'Custom',
-    'DelegationType',
     'DisplayTag',
     'Formats',
     'Html5',
