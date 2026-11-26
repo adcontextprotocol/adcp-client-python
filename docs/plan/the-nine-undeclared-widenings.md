@@ -1179,3 +1179,108 @@ on the repaired tree in 5.4 s.
   (`SubmittedSubmitted`) is a genuine doubled word. None is a blocker and none needs a document patch.
 * **No second grade was requested or spent.** The emission command grades unconditionally, so the
   figures above are that run's own output rather than an extra pass.
+
+---
+
+# §30. THE ONE NEW RED CLAUSE IS NEITHER A WIDENING NOR A STALE PIN
+
+**Measured on trunk `8a91e7fd4` by node id. No emission and no grade.**
+
+`tests_emit/test_union_dispatch.py::test_a_union_refusal_names_the_position_it_refuses_at`.
+
+## It is not the failure it was reported as
+
+The handover quoted:
+
+```
+assert not jsonschema.Draft7Validator(node).is_valid(payload)
+with pytest.raises(ValidationError):
+E Failed: DID NOT RAISE ValidationError
+```
+
+**That is not this clause's assertion.** The one that fires is `assert nameless == {}` at
+`test_union_dispatch.py`, and every entry carries the message the clause writes for exactly one
+outcome:
+
+```
+refused and named the WRONG position: fault at ('content',),
+reported [('asset_type',), (), (), ('asset_type',), …]
+```
+
+`DID NOT RAISE` belongs to a different clause — `test_the_submitted_arm_requires_what_its_target_requires`
+is one of the three the handover itself classes as already red.
+
+## The refusal still happens, which is the question that had to be answered first
+
+```
+AssetVariant._BRANCH_DISCRIMINATOR = ''     branches = 25
+payload {"asset_type": "text", "content": 12345}
+  the DOCUMENT admits it?   False
+  the CLASS admits it?      False -- it REFUSES, with 13 errors
+  distinct locs reported:   [(), ('asset_type',), ('height',), ('url',), ('width',)]
+```
+
+**So it is not a widening**, and `widening 184/2` / `undeclared 2573/3` being unchanged is the
+grade being correct rather than blind — nothing widened, so there was nothing for it to see. §2 is
+not engaged and no declaration is owed.
+
+**And it is not a stale pin.** The clause's requirement is reading 3's and is unchanged: *"a union
+that refuses a payload says WHERE"*, because `Error.field` is a wire fact derived from the pydantic
+`loc`. The clause is right, it is catching something real, and relaxing it would be the allowlist
+§8 warns about.
+
+## It is a third thing: the refusal's POSITION regressed, at one base
+
+The fault is at `('content',)`. None of `[(), ('asset_type',), ('height',), ('url',), ('width',)]`
+is `('content',)` or an ancestor of it, so a caller is sent to a field that is not wrong — which
+the clause's own docstring calls *"WORSE than reporting none"*.
+
+**The cause is §29's discriminator guard, and it is confined to one base.** 13 nameless entries,
+all of them `adcp.types._schemas.core.assets.asset_union.AssetVariant` — `AssetVariantText`,
+`AssetVariantHtml`, `AssetVariantCss`, `AssetVariantCatalog`, `AssetVariantJavascript`,
+`AssetVariantWebhook` and seven more. No other base of the tree appears.
+
+With `asset_type` as the key, a payload went straight to `AssetVariantText` and the refusal was
+that one class's, naming `('content',)`. With the key dropped to `''`, dispatch is structural: all
+25 branches are tried and every arm's objection is aggregated, so the reported set is the union of
+21 unrelated complaints. **The guard traded a correct refusal POSITION for a correct refusal, at
+the one union where distribution makes two products share a tag value.**
+
+## The repair is a shape change and it needs an emission
+
+The guard drops the key for the WHOLE union when ANY branch distributes. Narrowing it does not
+help: `AssetVariant`'s products genuinely collide on `asset_type` — two pin `vast`, three
+`display_tag`, two `daast` — so the key cannot map a tag to one class while the products are
+siblings in one flat branch list.
+
+**What keeps both facts is the two-level shape**: the colliding arm stays a class and takes the
+target's branches as ITS OWN children, so `AssetVariant` keeps `asset_type` (each tag reaching
+exactly one class) and the inner base dispatches on `delivery_type`. That also satisfies §29's new
+`other_children` gate, because such an arm DECLARES `_branch_models` and the gate's predicate is
+"declares none itself". It is the shape §4's distribution was chosen over, and choosing it back at
+the colliding arm only is a lowering change in `codegen/lower/union.py`.
+
+**A lowering change cannot be verified by a node id.** It moves the emitted tree, so it needs one
+emission to produce the tree the clause then reads — and the four gates would have to be re-taken
+because the branch list of three unions changes. **Stated and not spent**, per the standing
+instruction.
+
+## Not re-pinned, and what stands
+
+The clause stays red. It is one clause against: `undeclared` 9 → 3, the six cause-A pairs cleared,
+nine latent arms made correct rather than lucky, not-passing 14 → 8, and the public surface at
+745 / 0 and 4,616 / 0.
+
+**Gate 5, taken on the two files this lane owns** — `tests_emit/test_union_dispatch.py` and
+`tests_emit/test_ref_branch_union.py`, 3 m 09 s:
+
+```
+4 failed, 18 passed
+  test_union_dispatch.py::test_the_submitted_arm_requires_what_its_target_requires          already red
+  test_union_dispatch.py::test_a_union_refusal_names_the_position_it_refuses_at             THIS ONE
+  test_ref_branch_union.py::test_a_ref_branch_root_with_no_derivable_dispatch_names_…index  already red
+  test_ref_branch_union.py::test_the_nested_union_base_of_postal_area_imports_and_dispatches already red
+```
+
+Three of the four match the handover's own pre-landing attribution exactly, and the fifth gate
+would indeed have caught the fourth before the commit.
