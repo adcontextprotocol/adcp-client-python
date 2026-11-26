@@ -967,3 +967,129 @@ and then fails as something else."*
 | links 1+2 — alias reaches the base, import missing | `test-results/cause-a/probe34/_schemas/core/async_response_data.py:622` |
 | the wrong-base original | `test-results/cause-a/probe32/_schemas/core/async_response_data.py:626` |
 | links 1 and 2, as they stand working | `test-results/cause-a/{compiler,union}.py.partial` |
+
+---
+
+# §26. GATES 1–3 PASS, THE 17 ROWS LAND, AND GATE 4 FAILS ON A SECOND DISTINCT CAUSE
+
+**The authorised full-bundle emission and grade was spent on trunk `4de5ca258`, once.** Links 1–3
+and the adapter pipeline's three phases all ran.
+
+## Links 1–3, complete
+
+| link | file | what it was |
+|---|---|---|
+| 1 | `compiler.Module.importing` | rebound a symbol already bound to another document. Now aliases: `_<symbol>_<declaring module>`, a function of the symbol and declarer alone, leading underscore because §4 derives no public name starting with one |
+| 2 | `lower.union._declare_products` | discarded `importing`'s return value and spelled the base from `product.symbol` |
+| 3 | `render.module` | passed `imports` positionally to `_import_section`, whose FIRST parameter is two-tuples only — so a three-tuple reached `render.py:2141`'s usage filter as one opaque name the body never spells and the import was dropped. `envelopes_module` already made the split; `module` now does too |
+| 3b | `lower.names.assign` ×2 | `{symbol for _, symbol in mod.imports}` — two readers that unpack two values. Now `{one[-1] for one in mod.imports}`: a three-tuple's occupied local name is its ALIAS, which is the last element of both shapes |
+
+Link 3b was not predicted by anyone and is why link 3 alone still raised: `ValueError: too many
+values to unpack (expected 2)`. Verified at `test-results/cause-a/probe36`:
+
+```
+from ..creative.get_creative_features_response import Completed as _Completed_get_creative_features_response
+class GetCreativeFeaturesResponseCompleted(AdCPAsyncResponseData, _Completed_get_creative_features_response)
+
+GetCreativeFeaturesResponseCompleted   results: list[CreativeFeatureResult]          -> ADMITS {"results": [], …}
+RefineProposalsResponseCompleted       results: list[ResultsItem] | MinLen(min_length=1)  -> refuses, correctly, for ITS document
+alias leaked into __all__: False
+```
+
+## Gates 1–3
+
+| gate | baseline | after | |
+|---|---|---|---|
+| not-passing ≤ 14 | 14 | **8** | **PASS** |
+| zero new narrowings | `admits` 3 fail | `admits` 3 fail, `accepts` 0 fail | **PASS** |
+| six cause-A pairs clear | 6 red | **6 of 6 clear**, 3 classes at each | **PASS** |
+
+`undeclared` 9 → 3, and the 3 are cause B's `get-reporting-status-response` rows, untouched by
+design. All 8 still red were already red. 9+2+3 = 14 and 3+2+3 = 8, so the arithmetic closes.
+
+## The 17 adapter rows, as TRANSITIONS
+
+All three phases ran — phase 1 from `4ed0bce87`, no wheel. **The surface GREW, which is the
+direction the one-line invocation's measured failure goes the other way.**
+
+```
+TRANSITIONS                                                      rows 9,754 -> 9,759
+  DOCUMENT-NO-WORD-NO-IDENTITY -> BOUND                   12
+  BOUND-WITHOUT-A-KEY          -> BOUND                    4
+  <absent>                     -> NO-DOCUMENT-NO-SUBJECT   4
+  <absent>                     -> NOT-A-TYPE               1
+
+TOTALS, which name no row:  BOUND 8,205 -> 8,221   BOUND-WITHOUT-A-KEY 457 -> 453
+                            DOCUMENT-NO-WORD-NO-IDENTITY 693 -> 681   NO-DOCUMENT-NO-SUBJECT 113 -> 117
+```
+
+The 16 words that became `BOUND` are upstream spellings now reaching the distributed products, and
+**all 17 lost words are gone from the table** — 0 mentions each, so no row targets a class that no
+longer exists. `legacy_names.py` regenerated from it: 3,280 distinct targets, 172 taking several of
+their names. **`AssetVariantDisplayTag` no longer raises.** The word gate 4 failed on is fixed.
+
+## §27. GATE 4 FAILS ON SOMETHING NEW, AND IT IS THE FACADE — NAMED, NOT FIXED
+
+```
+adcp.__all__          745 names /  50 raise   — ONE message: ImportError: cannot import name
+                                                 'unwrap_enum_value' from 'adcp.types'
+adcp.types.__all__  4,616 names /  47 raise   — 47 DISTINCT: AttributeError: module 'adcp.types'
+                                                 has no attribute 'AdCPBaseModel'; the generated
+                                                 surface is adcp.types.<domain>
+```
+
+The 47 are MACHINERY names, with no relation to unions: `AdCPBaseModel`, `AdCPRootModel`,
+`AdcpRequest`, `AdcpResponse`, `CONSTRAINT_KEYWORDS`, `unwrap_enum_value`, `Capabilities`, `Code`,
+`AgeRestriction`. The 50 are one name counted once per entry point, because the facade realises
+eagerly on first attribute access.
+
+**`python -m codegen --package src/adcp/types` REPLACED the facade: `src/adcp/types/__init__.py`
+went from 4,149 lines to 240** (`git diff --stat`: 240 insertions, 3,909 deletions), and the
+regenerated routing no longer serves 47 names its own `__all__` advertises.
+
+**The attribution is clean, and it is one command**:
+
+| facade in place | `adcp.__all__` | `adcp.types.__all__` |
+|---|---|---|
+| trunk's (committed) | 745 / **0** | 4,589 / **0** |
+| trunk's, over the NEW tree | 745 / **0** | 4,589 / **17** — and the 17 are exactly the 17 lost words |
+| the GENERATED one, over the new tree | 745 / 50 | 4,616 / **47** |
+
+So **both facades are wrong, differently, and neither failure is cause A's**:
+
+* trunk's `__init__.py` hard-codes a 4,589-name `__all__`, so it is stale by construction the
+  moment any emitted name moves — it advertises the 17 old words whatever the tree holds;
+* the generated one is RIGHT about the 17 (its 4,616 no longer lists them, so the adapter work
+  landed) and drops the routing for 47 machinery names.
+
+**This is a defect in the regeneration path and not in this work.** The 47 are hand-written
+machinery with no union in them, and the command that drops them is the documented whole-bundle
+invocation from `docs/plan/the-regeneration-blockage.md` — the case `--package` exists for. Whether
+it also fires on an unmodified trunk is **UNVERIFIED**: confirming it costs a second whole-bundle
+`--package` run, which the budget forbids and which this document will not guess at. `codegen/facade.py`
+is the writer and is in scope; `scripts/regenerate_facade.py` can rebuild the facade alone, without
+an emission or a grade.
+
+**Named and not fixed, per the standing instruction.** Reverted: `codegen/`, `src/` and `survey/`
+are at `4de5ca258`, and `adcp.__all__` is 745 / 0 raise with `adcp.types.__all__` 4,589 / 0 raise.
+
+**NOT CLAIMED:** §4's bold condition is still not rewritten, the `other_children` gate is still not
+written, and the 13 name fixes are in the reverted state only — all three were conditional on four
+green gates and there are three.
+
+## §28. WHAT IS OWED
+
+1. **`codegen/facade.py` must route every name its `__all__` advertises** — the 47 machinery names.
+   In scope, and `scripts/regenerate_facade.py` verifies it without an emission.
+2. then re-take gate 4 alone against the preserved tree; gates 1–3 are already measured green and
+   the rows are already written, so nothing needs re-grading.
+3. then the landing commit: §4's condition, the `other_children` gate, the 13 name fixes.
+
+| artifact | where |
+|---|---|
+| the PASSING verdicts, 2,670 rows / 8 not pass | `test-results/cause-a/landed/verdicts-PASSING.tsv` |
+| the regenerated table, and the before snapshot | `test-results/cause-a/landed/table-AFTER.tsv`, `test-results/cause-a/adapter/table-BEFORE.tsv` |
+| the four green sources | `test-results/cause-a/landed/*.green` |
+| the regenerated alias layer | `test-results/cause-a/landed/{legacy_names,aliases,_adapter}.py` |
+| the generated facade that drops the 47 | `test-results/cause-a/facade-generated.py` |
+| links 1–3 verified at a single document | `test-results/cause-a/probe36/` |
