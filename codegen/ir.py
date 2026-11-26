@@ -1147,7 +1147,8 @@ def admits_null(decided: TypeRef) -> bool:
     arrangement §4 of the architecture document refuses throughout.
 
     ``codegen.render._field`` is the reader: a field that is OPTIONAL and whose type does
-    not already admit ``null`` is emitted with ``adcp.types._base.OmittedNotNull`` beside
+    not already admit ``null`` is emitted as a plain ``T | None``, its ``None`` read as
+    absence by ``adcp.types.base._the_absence_rule`` beside
     its ``Field(...)``, so absence stays spelled by omission and an explicit ``null`` is
     refused -- ``docs/plan/final-state.md`` reading 1 at the 13,790 optional fields whose
     document refuses one (``adcp-client-python-4yhb``).
@@ -1157,7 +1158,7 @@ def admits_null(decided: TypeRef) -> bool:
     "null"]`` reached by a ``$ref``), and nothing at the referring position says so.  It
     costs nothing, because the marker strikes exactly ONE null arm -- the one the optional
     rendering added -- so a type that admits ``null`` on its own account still admits it:
-    ``Annotated[Alias | None, …, OmittedNotNull]`` where ``Alias`` is ``str | None`` reads
+    ``Annotated[Alias | None, …]`` where ``Alias`` is ``str | None`` reads
     back as ``str | None`` and takes a ``null`` (measured, ``adcp.types._base
     ._omitting_null``).  So the reading is wrong only in the direction that loses a
     refusal, never in the one that manufactures one.

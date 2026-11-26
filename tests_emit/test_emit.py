@@ -1779,32 +1779,58 @@ def test_a_null_is_refused_and_a_none_is_absence_at_every_optional_field(
         #: anyway, and reading that as the refusal would make this clause green on a model
         #: that admits the null and complains about something else.
         #:
-        #: **OFFERED AS JSON, BECAUSE THE CLAIM IS THE DOCUMENT'S.**  The payload went to
-        #: ``model_validate`` on a DICT, and that is the Python route -- which
-        #: :class:`adcp.types._base._AbsenceIsOmission` now reads as ABSENCE, on upstream's
-        #: own contract and ours: a JSON ``null`` is a document's statement and a Python
-        #: ``None`` is a Python call, and Python spells absence two ways where JSON spells
-        #: it one.  Reading 1 is "the class accepts exactly what the DOCUMENT accepts", so
-        #: the witness for it has to BE a document, and ``model_validate_json`` is this
-        #: project's spelling of that.  Measured: offered as a dict this clause reported
-        #: 1,186 failures after the split and every one of them was the split working.
+        #: **ASKED OF ``strict_validate``, BECAUSE THE CLAIM IS THE DOCUMENT'S AND THE
+        #: REFUSAL IS WHERE THE DOCUMENT IS.**  This clause put the payload to
+        #: ``model_validate_json`` and required the TYPE's own error, off the null arm
+        #: ``adcp.types._base.OmittedNotNull`` struck on the JSON side.  The owner removed
+        #: that marker on 2026-11-26: *"we should not use omitted not null because it
+        #: degrades the developer experience and instead we are using strict validate for
+        #: these and similar purposes."*
         #:
-        #: ``ADCP_STRICT_VALIDATION`` would refuse both routes, and this clause
-        #: deliberately does NOT set it: a check that needed the strict flag would be
-        #: grading a configuration rather than the default a consumer gets.
-        with pytest.raises(ValidationError) as caught:
-            model.model_validate_json(json.dumps({wire: None}))
+        #: Reading 1 is "the class accepts exactly what the DOCUMENT accepts" and the
+        #: accepted set over DOCUMENTS is what must not move -- so the witness still has to
+        #: BE a document, and ``strict_validate`` is now this project's spelling of that: it
+        #: grades the payload against the schema and refuses on the document's own ``type``
+        #: keyword (``None is not of type 'array'``, ``[type=type]``).
+        #:
+        #: **BOTH DIRECTIONS, because only one of them is the decision.**  That the CLASS
+        #: accepts the ``null`` is the ergonomic surface and is asserted as "no error at
+        #: this key" rather than as acceptance of the whole payload: a one-key document is
+        #: missing every required sibling, so the class raises anyway and reading that as
+        #: the refusal would make this clause green on a model that refuses the null for a
+        #: reason of its own.
+        #:
+        #: ``ADCP_STRICT_VALIDATION`` is deliberately NOT set: a check that needed the
+        #: strict flag would be grading a configuration rather than the default a consumer
+        #: gets.
+        #:
         #: **The loc PREFIX, because a union-typed field reports one error per BRANCH**:
         #: pydantic's loc for ``locator: A | B | None`` is ``('locator', 'A')``, not
         #: ``('locator',)``, so an exact match read a real refusal as none.  The prefix is
-        #: what says "this key", and the ``missing`` filter below then ranges over the
-        #: errors about this key alone -- a required key the payload omits reports at its
-        #: OWN loc and cannot satisfy the clause for this one.
-        at = [e for e in caught.value.errors() if tuple(e["loc"][:1]) in ((name,), (wire,))]
+        #: what says "this key", and the ``missing`` filter then ranges over the errors
+        #: about this key alone -- a required key the payload omits reports at its OWN loc
+        #: and cannot satisfy the clause for this one.
+        def _at_this_key(errors: Any) -> list[Any]:
+            return [e for e in errors if tuple(e["loc"][:1]) in ((name,), (wire,))]
+
+        with pytest.raises(ValidationError) as caught:
+            model.strict_validate({wire: None})
+        at = _at_this_key(caught.value.errors())
         assert at and all(e["type"] != "missing" for e in at), (
             f"{row.ref.document}{row.ref.pointer} {model.__name__}.{name}: "
-            f"model_validate_json refused nothing at {wire!r}: {caught.value.errors()[:3]}"
+            f"strict_validate refused nothing at {wire!r}: {caught.value.errors()[:3]}"
         )
+        #: And the class itself says nothing about this key -- the refusal is delegated and
+        #: not duplicated.  A payload this short raises on its missing siblings, so what is
+        #: asserted is the ABSENCE of an error AT THIS KEY.
+        try:
+            model.model_validate_json(json.dumps({wire: None}))
+        except ValidationError as admitted:
+            assert not _at_this_key(admitted.errors()), (
+                f"{row.ref.document}{row.ref.pointer} {model.__name__}.{name}: the class "
+                f"still refuses a null at {wire!r}, which strict_validate now carries: "
+                f"{_at_this_key(admitted.errors())[:3]}"
+            )
         #: **FACT 2: THE PYTHON ROUTE READS IT AS ABSENCE**, and the assertion is the
         #: EQUALITY with an omitted key rather than ``is None`` -- "absence" is a claim
         #: about sameness, and ``is None`` would also pass on a field that had quietly
@@ -1843,10 +1869,13 @@ def test_a_null_is_refused_and_a_none_is_absence_at_every_optional_field(
             f"{row.ref.document}{row.ref.pointer} {model.__name__}.{name}: a Python None "
             f"round-trips to an explicit null at {wire!r}, which IS a widening"
         )
-        #: **FACT 4: THE PUBLISHED SCHEMA STATES NO NULL BRANCH.**  Pydantic renders from the
-        #: ``json_schema`` side of the ``json_or_python`` schema, so this holds for free --
-        #: which is exactly why it is asserted: it holds for free until someone reorders
-        #: the two sides, and this rendering is what a consumer's codegen reads.
+        #: **FACT 4: THE PUBLISHED SCHEMA STATES NO NULL BRANCH.**  It used to hold for free
+        #: -- pydantic renders from the ``json_schema`` side of a ``json_or_python`` schema,
+        #: and the marker's was the struck one.  With the marker gone it holds because ONE
+        #: hook per model strikes the arm
+        #: (:meth:`adcp.types.base.AdCPBaseModel.__get_pydantic_json_schema__`), so this is
+        #: no longer a free assertion but the gate on that hook at every position of the
+        #: census -- and this rendering is what a consumer's codegen and ``tools/list`` read.
         node = published.get(wire, published.get(name))
         if node is not None:
             assert "null" not in json.dumps(node.get("anyOf", node.get("type", ""))), (

@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Presence, Rule
 
 from ..enums.transport_mode import TransportMode
@@ -29,12 +29,12 @@ class Catchment(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     catchment_id: Annotated[str, Field(description="Identifier for this catchment, used to reference specific catchment areas in targeting (e.g., 'walk', 'drive', 'primary').")]
-    label: Annotated[str | None, Field(description="Human-readable label for this catchment (e.g., '15-min drive', '1km walking radius')."), OmittedNotNull] = None
-    travel_time: Annotated[TravelTime | None, Field(description='Travel time limit for isochrone calculation. The platform resolves this to a geographic boundary based on actual transportation networks, accounting for road connectivity, transit schedules, and terrain.'), OmittedNotNull] = None
-    transport_mode: Annotated[TransportMode | None, Field(description='Transportation mode for isochrone calculation. Required when travel_time is provided.'), OmittedNotNull] = None
-    radius: Annotated[Radius | None, Field(description="Simple radius from the store location. The platform draws a circle of this distance around the store's coordinates."), OmittedNotNull] = None
-    geometry: Annotated[ObjTypeCoordinates | None, Field(description='Pre-computed GeoJSON geometry defining the catchment boundary. Use this when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom trade area boundaries. Supports Polygon and MultiPolygon types.'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    label: Annotated[str | None, Field(description="Human-readable label for this catchment (e.g., '15-min drive', '1km walking radius').")] = None
+    travel_time: Annotated[TravelTime | None, Field(description='Travel time limit for isochrone calculation. The platform resolves this to a geographic boundary based on actual transportation networks, accounting for road connectivity, transit schedules, and terrain.')] = None
+    transport_mode: Annotated[TransportMode | None, Field(description='Transportation mode for isochrone calculation. Required when travel_time is provided.')] = None
+    radius: Annotated[Radius | None, Field(description="Simple radius from the store location. The platform draws a circle of this distance around the store's coordinates.")] = None
+    geometry: Annotated[ObjTypeCoordinates | None, Field(description='Pre-computed GeoJSON geometry defining the catchment boundary. Use this when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom trade area boundaries. Supports Polygon and MultiPolygon types.')] = None
+    ext: ExtensionObject | None = None
 
 
 class TransportModeTravelTime(Catchment):

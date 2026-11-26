@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 
 from .ext import ExtensionObject
@@ -36,7 +36,7 @@ class SelectedPlacements(PlacementSelection):
     )
     mode: Annotated[Literal['selected'], PinnedDefault]
     placement_refs: Annotated[list[Item | PlacementIdentity], Field(description="Complete required placement set. A reference normally identifies a mode targetable placement. It MAY identify a mode included placement only when the set exactly equals the product's complete fixed included set, which is an inherent match rather than independent selection. Legacy publisher refs use {publisher_domain, placement_id}; authority-discriminated 3.2 identities use placement-identity.json so seller-inline inventory is selected by {seller_agent, placement_id}. An item that exactly matches placement-identity uses that canonical identity; otherwise a released-compatible item with publisher_domain and placement_id uses legacy product-context matching, and tolerated product metadata such as kind, name, or mode has no selection effect.", json_schema_extra={'uniqueItems': True}, min_length=1)]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 class ProductDefaultPlacements(PlacementSelection):
@@ -45,7 +45,7 @@ class ProductDefaultPlacements(PlacementSelection):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/placement-selection.json', pointer='#/oneOf/1')
     mode: Annotated[Literal['default'], PinnedDefault]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 PlacementSelection._branch_models = (SelectedPlacements, ProductDefaultPlacements,)

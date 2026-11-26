@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrIdempotencyKey
 from adcp.types.envelopes import AdcpResponse
@@ -103,8 +103,8 @@ class SyncReportingReceiptsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpR
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#')
     status: Annotated[Literal['completed'], Field(description='Receipt batches complete synchronously with one result per submitted receipt.'), PinnedDefault]
     results: Annotated[list[RecordedReportingReceipt | UnchangedReportingReceipt | RecordedReportingAdjustmentReceipt | UnchangedReportingAdjustmentReceipt | FailedReportingReceipt], Field(max_length=100, min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 Results = FailedReportingReceipt

@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import AcceptancePolicyRequirementId, StrMinLen1
@@ -33,8 +33,8 @@ class CategoryDeclaration(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/0')
     kind: Annotated[Literal['category_declaration'], PinnedDefault]
-    declaration: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    declaration: StrMinLen1 | None = None
+    description: StrMinLen1 | None = None
 
 
 class AdvertiserVerification(AcceptancePolicyRequirement):
@@ -43,8 +43,8 @@ class AdvertiserVerification(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/1')
     kind: Annotated[Literal['advertiser_verification'], PinnedDefault]
-    verification_scheme: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    verification_scheme: StrMinLen1 | None = None
+    description: StrMinLen1 | None = None
 
 
 class AdvertiserEligibility(AcceptancePolicyRequirement):
@@ -57,7 +57,7 @@ class AdvertiserEligibility(AcceptancePolicyRequirement):
     )
     kind: Annotated[Literal['advertiser_eligibility'], PinnedDefault]
     criteria: Annotated[list[AcceptancePolicyRequirementId], Field(description='Stable criteria such as domestic_entity, citizen_or_resident, official_election_authority, or eligible_agency.', json_schema_extra={'uniqueItems': True}, min_length=1)]
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    description: StrMinLen1 | None = None
 
 
 class FundingRestriction(AcceptancePolicyRequirement):
@@ -70,7 +70,7 @@ class FundingRestriction(AcceptancePolicyRequirement):
     )
     kind: Annotated[Literal['funding_restriction'], PinnedDefault]
     criteria: Annotated[list[AcceptancePolicyRequirementId], Field(description='Stable restrictions such as no_foreign_funding or sponsor_identity_required.', json_schema_extra={'uniqueItems': True}, min_length=1)]
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    description: StrMinLen1 | None = None
 
 
 class Certification(AcceptancePolicyRequirement):
@@ -79,8 +79,8 @@ class Certification(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/4')
     kind: Annotated[Literal['certification'], PinnedDefault]
-    credential: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    credential: StrMinLen1 | None = None
+    description: StrMinLen1 | None = None
 
 
 class License(AcceptancePolicyRequirement):
@@ -89,8 +89,8 @@ class License(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/5')
     kind: Annotated[Literal['license'], PinnedDefault]
-    credential: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    credential: StrMinLen1 | None = None
+    description: StrMinLen1 | None = None
 
 
 class PriorAuthorization(AcceptancePolicyRequirement):
@@ -99,7 +99,7 @@ class PriorAuthorization(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/6')
     kind: Annotated[Literal['prior_authorization'], PinnedDefault]
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    description: StrMinLen1 | None = None
 
 
 class AccountSetup(AcceptancePolicyRequirement):
@@ -108,7 +108,7 @@ class AccountSetup(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/7')
     kind: Annotated[Literal['account_setup'], PinnedDefault]
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    description: StrMinLen1 | None = None
 
 
 class SalesAssisted(AcceptancePolicyRequirement):
@@ -117,7 +117,7 @@ class SalesAssisted(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/8')
     kind: Annotated[Literal['sales_assisted'], PinnedDefault]
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    description: StrMinLen1 | None = None
 
 
 class Disclosure(AcceptancePolicyRequirement):
@@ -126,9 +126,9 @@ class Disclosure(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/9')
     kind: Annotated[Literal['disclosure'], PinnedDefault]
-    format: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    placement: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    format: StrMinLen1 | None = None
+    placement: StrMinLen1 | None = None
+    description: StrMinLen1 | None = None
 
 
 class TargetingRestriction(AcceptancePolicyRequirement):
@@ -140,8 +140,8 @@ class TargetingRestriction(AcceptancePolicyRequirement):
         UniqueItems('restricted_attributes'),
     )
     kind: Annotated[Literal['targeting_restriction'], PinnedDefault]
-    restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    description: StrMinLen1 | None = None
 
 
 class CreativeRestriction(AcceptancePolicyRequirement):
@@ -171,8 +171,8 @@ class FormatRestriction(AcceptancePolicyRequirement):
         UniqueItems('format_ids'),
     )
     kind: Annotated[Literal['format_restriction'], PinnedDefault]
-    format_ids: Annotated[list[StrMinLen1] | None, Field(deprecated=True, description='Deprecated in AdCP 3.2 and removed in AdCP 4.0. This named-format restriction is retained for 3.x compatibility; new policies identify canonical format options in description or an extension until a registry-stable format-option identity is standardized.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    format_ids: Annotated[list[StrMinLen1] | None, Field(deprecated=True, description='Deprecated in AdCP 3.2 and removed in AdCP 4.0. This named-format restriction is retained for 3.x compatibility; new policies identify canonical format options in description or an extension until a registry-stable format-option identity is standardized.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    description: StrMinLen1 | None = None
 
 
 class TimeRestriction(AcceptancePolicyRequirement):
@@ -181,9 +181,9 @@ class TimeRestriction(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/14')
     kind: Annotated[Literal['time_restriction'], PinnedDefault]
-    starts_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    ends_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    starts_at: WireDatetime | None = None
+    ends_at: WireDatetime | None = None
+    description: StrMinLen1 | None = None
 
 
 class TransparencyReporting(AcceptancePolicyRequirement):
@@ -192,7 +192,7 @@ class TransparencyReporting(AcceptancePolicyRequirement):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/15')
     kind: Annotated[Literal['transparency_reporting'], PinnedDefault]
-    description: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    description: StrMinLen1 | None = None
 
 
 class Custom(AcceptancePolicyRequirement):
@@ -203,7 +203,7 @@ class Custom(AcceptancePolicyRequirement):
     kind: Annotated[Literal['custom'], PinnedDefault]
     id: AcceptancePolicyRequirementId
     description: StrMinLen1
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 AcceptancePolicyRequirement._branch_models = (CategoryDeclaration, AdvertiserVerification, AdvertiserEligibility, FundingRestriction, Certification, License, PriorAuthorization, AccountSetup, SalesAssisted, Disclosure, TargetingRestriction, CreativeRestriction, DestinationRestriction, FormatRestriction, TimeRestriction, TransparencyReporting, Custom,)

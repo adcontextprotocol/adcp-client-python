@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
@@ -29,9 +29,9 @@ class SyncCreativesInputRequired(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-async-response-input-required.json', pointer='#')
-    reason: Annotated[Reason | None, Field(description='Reason code indicating why buyer input is needed'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    reason: Annotated[Reason | None, Field(description='Reason code indicating why buyer input is needed')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["SyncCreativesInputRequired"]

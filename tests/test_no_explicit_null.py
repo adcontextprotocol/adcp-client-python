@@ -29,14 +29,14 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import pytest
+from adcp.types.domains.creative.sync_creatives_request import SyncCreativesRequest
+from adcp.types.domains.media_buy.update_media_buy_request import UpdateMediaBuyRequest
 from pydantic import BaseModel, ValidationError
 
 import adcp.types as public_types
 from adcp.types import base as types_base
-from adcp.types._base import OmittedNotNull
+from adcp.types._base import omits_null
 from adcp.types.base import NoExplicitNull, is_no_explicit_null
-from adcp.types.domains.creative.sync_creatives_request import SyncCreativesRequest
-from adcp.types.domains.media_buy.update_media_buy_request import UpdateMediaBuyRequest
 from adcp.validation import get_schema, validate_request
 
 #: The #1547 reproduction: a legal assignment-only sync, plus ``creatives: null``.
@@ -56,17 +56,37 @@ def _null_errors(exc: ValidationError) -> list[tuple[tuple[Any, ...], str]]:
 
 
 def test_explicit_null_creatives_is_refused_like_the_bundled_schema() -> None:
-    """The reported case: both branches now reject the JSON document at the same place."""
+    """The reported case: the bundled schema and ``strict_validate`` reject the document at
+    the same place, and the CLASS is the ergonomic layer that accepts it.
+
+    **THE REFUSAL MOVED, AND THIS CLAUSE IS WHERE THAT IS ASSERTED RATHER THAN ASSUMED.**
+    It used to put the document to ``model_validate_json`` and require ``list_type`` off
+    ``OmittedNotNull``'s struck null arm.  That marker was removed on 2026-11-26 (the owner:
+    *"we should not use omitted not null because it degrades the developer experience and
+    instead we are using strict validate for these and similar purposes"*), so the screen is
+    ``strict_validate`` and it reports the DOCUMENT's own ``type`` keyword -- the same
+    keyword, at the same pointer, as the bundled schema.
+
+    What must not move is the accepted set over DOCUMENTS, and that is what the two
+    authorities agreeing here says.  That the class itself accepts the ``null`` is the
+    ergonomic surface and is asserted so a silent re-narrowing would be caught too.
+    """
     schema_node = get_schema("sync_creatives", "request", version="3.2")["properties"]["creatives"]
     assert schema_node["type"] == "array"
 
     outcome = validate_request("sync_creatives", _SYNC_WITH_NULL_CREATIVES, version="3.2")
     assert [(issue.pointer, issue.keyword) for issue in outcome.issues] == [("/creatives", "type")]
 
+    # The DOCUMENT's screen: the same pointer and the same keyword the bundled schema gives.
     with pytest.raises(ValidationError) as excinfo:
-        SyncCreativesRequest.model_validate_json(json.dumps(_SYNC_WITH_NULL_CREATIVES))
-    # The type's own error, exactly as a required array given null would report.
-    assert _null_errors(excinfo.value) == [(("creatives",), "list_type")]
+        SyncCreativesRequest.strict_validate(_SYNC_WITH_NULL_CREATIVES)
+    assert [
+        (tuple(e["loc"]), e["type"]) for e in excinfo.value.errors() if e["type"] == "type"
+    ] == [(("creatives",), "type")]
+
+    # And the class accepts it, on the route a consumer reaches for.
+    taken = SyncCreativesRequest.model_validate_json(json.dumps(_SYNC_WITH_NULL_CREATIVES))
+    assert taken.creatives is None
 
 
 def test_a_python_none_still_spells_absence() -> None:
@@ -108,27 +128,50 @@ def test_strict_validation_refuses_a_python_none_too(monkeypatch: pytest.MonkeyP
 
 
 def test_canonical_subclass_inherits_the_rule_through_inherit() -> None:
-    """The canonical redeclaration (``_inherit``, #1548) keeps the generated marker."""
+    """The canonical redeclaration (``_inherit``, #1548) keeps the rule.
+
+    **WHAT "KEEPS THE RULE" MEANS AFTER THE MARKER'S REMOVAL**, which is the whole of the
+    change here: there is no ``exclude_if`` on the field to be carried across a
+    redeclaration any more, so what must survive ``_inherit`` is the field's OPTIONALITY --
+    that is what ``is_no_explicit_null`` reads now, and what
+    ``adcp.types.base._the_absence_rule`` keys the dump's omission on.  A redeclaration that
+    dropped the default would make the property required and keep its ``null``, which is the
+    regression this clause still catches.
+    """
     field = public_types.SyncCreativesRequest.model_fields["creatives"]
     assert is_no_explicit_null(field)
+    assert not field.is_required()
     canonical = public_types.SyncCreativesRequest
-    with pytest.raises(ValidationError) as excinfo:
-        canonical.model_validate_json(json.dumps(_SYNC_WITH_NULL_CREATIVES))
-    assert (("creatives",), "list_type") in _null_errors(excinfo.value)
-    assert canonical.model_validate(_SYNC_WITH_NULL_CREATIVES).creatives is None
+    # The document's screen still refuses it; the class reads it as absence and the dump
+    # leaves the key off, which is the rule the redeclaration had to carry.
+    with pytest.raises(ValidationError):
+        canonical.strict_validate(_SYNC_WITH_NULL_CREATIVES)
+    taken = canonical.model_validate(_SYNC_WITH_NULL_CREATIVES)
+    assert taken.creatives is None
+    assert "creatives" not in taken.model_dump()
 
 
 def test_a_redeclaration_that_keeps_the_field_info_keeps_the_marker() -> None:
-    """What ``_inherit`` relies on: assigning the parent's ``FieldInfo`` carries the rule."""
+    """What ``_inherit`` relies on: assigning the parent's ``FieldInfo`` carries the rule.
+
+    The rule a redeclaration has to carry is the DEFAULT -- see the clause above for why
+    that is now the whole of it -- and assigning the parent's ``FieldInfo`` carries it along
+    with the description and the constraints.  A bare ``Field(...)`` on the redeclaration
+    would silently drop them, which is #1620's defect and the reason ``inherit_field``
+    exists.
+    """
     parent_field = SyncCreativesRequest.model_fields["creatives"]
 
     class Narrowed(SyncCreativesRequest):
         creatives: list[dict[str, object]] | None = parent_field  # type: ignore[assignment]
 
-    assert is_no_explicit_null(Narrowed.model_fields["creatives"])
-    with pytest.raises(ValidationError) as excinfo:
-        Narrowed.model_validate_json(json.dumps(_SYNC_WITH_NULL_CREATIVES))
-    assert _null_errors(excinfo.value) == [(("creatives",), "list_type")]
+    narrowed = Narrowed.model_fields["creatives"]
+    assert is_no_explicit_null(narrowed)
+    assert not narrowed.is_required()
+    # and the subclass's own dump omits it, which is the behaviour the rule names
+    assert "creatives" not in Narrowed.model_validate(
+        _SYNC_WITH_NULL_CREATIVES
+    ).model_dump()
 
 
 def test_omitted_creatives_still_reads_as_none() -> None:
@@ -220,14 +263,49 @@ def test_json_round_trip_of_an_omitted_property_stays_omitted() -> None:
 #: optional fields, 24 carrying the ``exclude_if``, 20 carrying the validation
 #: half, and the 4 without it are exactly the 4 whose published node has a null
 #: branch. Written up in FINDINGS-rest.md; the repair is in ``src``.
-_NULL_REFUSERS = tuple({type(m) for m in (*NoExplicitNull.metadata, *OmittedNotNull.metadata)})
-
-
+#:
+#: **AND THE EMITTED SPELLING IS A DERIVED PREDICATE NOW, not a metadata item.**
+#: ``adcp.types._base.OmittedNotNull`` was removed on 2026-11-26 (the owner: *"we are
+#: using strict validate for these and similar purposes"*), so there is no validation
+#: half left in an emitted field's ``metadata`` to isinstance against -- and a
+#: membership test over ``NoExplicitNull``'s half alone would answer ``False`` for
+#: every emitted field, which is the silent-emptying failure this comment block was
+#: already written about one spelling earlier.
+#:
+#: ``omits_null`` is the SDK's own public answer to the question these clauses ask --
+#: "does this property's document refuse a ``null``" -- and it is the predicate
+#: ``codegen.harness.the_marker_declares`` and ``adcp.types._runtime.supplied`` read,
+#: so the test and the tree cannot disagree about the population. Upstream's own
+#: marker is still recognised, for a restored module that annotates a field by hand.
 def _refuses_json_null(field: Any) -> bool:
-    return any(isinstance(entry, _NULL_REFUSERS) for entry in field.metadata)
+    return omits_null(field) or any(
+        isinstance(entry, tuple({type(m) for m in NoExplicitNull.metadata}))
+        for entry in field.metadata
+    )
 
 
 def _generated_models() -> list[tuple[str, type[BaseModel]]]:
+    """Every public model whose ABSENCE RULE THIS SDK STATES.
+
+    **``AdCPBaseModel`` and not ``BaseModel``, which narrowed when ``omits_null`` became a
+    DERIVED predicate.**  While it read a marker off the field it answered ``False`` for any
+    class the compiler did not emit, so a broader sweep was harmless.  It is
+    ``not is_required() and not omits_none(...)`` now, which is true of an optional field on
+    ANY model -- including ``adcp.types.registry``'s, which ``pyproject.toml`` records as
+    *"VENDORED ... generated from ``schemas/registry-openapi.yaml``"* by a different
+    generator and carried at upstream's bytes.
+
+    Those classes derive from ``RegistryBaseModel``, so neither
+    ``AdCPBaseModel.__get_pydantic_json_schema__`` nor ``_the_absence_rule`` applies to them
+    and their published nodes keep a null arm -- correctly, because no document of this
+    bundle states them.  Measured: ``StoryboardStatus1`` and ``AgentVerification`` were the
+    two the clause below charged for it.  The screen is the same one
+    ``tests_emit/test_the_absence_rule_is_the_models.py`` and
+    ``survey/absence_rule.py`` use, so the test and the tree cannot disagree about the
+    population.
+    """
+    from adcp.types.base import AdCPBaseModel
+
     names = sorted(
         name
         for name in dir(public_types)
@@ -236,8 +314,10 @@ def _generated_models() -> list[tuple[str, type[BaseModel]]]:
     models = []
     for name in names:
         obj = getattr(public_types, name, None)
-        if isinstance(obj, type) and issubclass(obj, BaseModel) and obj.model_fields:
+        if isinstance(obj, type) and issubclass(obj, AdCPBaseModel) and obj.model_fields:
             models.append((name, obj))
+    # A population this screen emptied would make every clause over it pass vacuously.
+    assert len(models) > 500, len(models)
     return models
 
 
@@ -303,14 +383,44 @@ def test_no_generated_module_still_carries_the_transient_mark() -> None:
         assert "x-adcp-no-explicit-null" not in path.read_text(), path
 
 
-def test_marker_is_widespread_in_the_generated_tree() -> None:
-    """The rule is generator-level: it reaches thousands of fields across hundreds of modules.
+def test_the_marker_is_gone_from_the_generated_tree() -> None:
+    """**THE INVERSE OF WHAT THIS CLAUSE USED TO ASSERT, and the removal's own gate.**
 
-    ``OmittedNotNull`` is the emitter's spelling of the marker;
-    ``is_no_explicit_null``'s docstring is where the two names are reconciled.
-    Measured: 662 of 1,094 emitted modules and 7,056 field occurrences.
+    It read: *"The rule is generator-level: it reaches thousands of fields across hundreds
+    of modules ... Measured: 662 of 1,094 emitted modules and 7,056 field occurrences."*
+    That was true and is now exactly wrong. The owner, 2026-11-26: *"we should not use
+    omitted not null because it degrades the developer experience and instead we are using
+    strict validate for these and similar purposes."*
+
+    The rule did not go away -- its CARRIER did. §2's dump row is
+    ``adcp.types.base._the_absence_rule``, stated once per model off requiredness; the
+    published type is ``AdCPBaseModel.__get_pydantic_json_schema__``; the refusal is
+    ``strict_validate``'s. So the measurement that matters is that the token appears NOWHERE
+    in the emitted source, and this clause is the SOURCE-TEXT half of it --
+    ``tests_emit/test_the_absence_rule_is_the_models.py::test_no_field_carries_an_exclusion``
+    is the runtime half, over ``FieldInfo.exclude_if``.
+
+    Both halves are needed and neither implies the other: a module could name the symbol in
+    a comment without any field carrying it, and a patcher could install an ``exclude_if``
+    at import with no module naming anything.
     """
-    modules = [path for path in _EMITTED.rglob("*.py") if "OmittedNotNull" in path.read_text()]
-    fields = sum(path.read_text().count("OmittedNotNull") - 1 for path in modules)
-    assert len(modules) > 500
-    assert fields > 6000
+    naming = [
+        path.relative_to(_EMITTED)
+        for path in _EMITTED.rglob("*.py")
+        if "OmittedNotNull" in path.read_text()
+    ]
+    assert naming == [], (
+        f"{len(naming)} emitted module(s) still name `OmittedNotNull`, which no longer "
+        f"exists in `adcp.types._base`: {naming[:10]}"
+    )
+    # And the surviving marker IS still written, so this clause is not green because the
+    # tree stopped carrying declarations altogether.
+    admitting = [
+        path.relative_to(_EMITTED)
+        for path in _EMITTED.rglob("*.py")
+        if "OmittedWhenNone" in path.read_text()
+    ]
+    assert len(admitting) > 10, (
+        "no emitted module names `OmittedWhenNone` either, so the one per-field fact the "
+        f"removal kept -- this property's document admits a null -- is gone too: {admitting}"
+    )

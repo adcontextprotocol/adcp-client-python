@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, HostedUrl
 from adcp.types.envelopes import AdcpRequest
 
@@ -74,10 +74,10 @@ class ValidateInputRequest(AdCPBaseModel, AdcpRequest):
         Approximation(document='creative/validate-input-request.json', pointer='#/properties/targets/items/oneOf/2/properties/id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
         Approximation(document='creative/validate-input-request.json', pointer='#/properties/targets/items/oneOf/2/properties/id', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
-    account: Annotated[AccountReference | None, Field(description='Optional account scope for seller-specific product validation. Required by sellers that route product declarations by buyer account.'), OmittedNotNull] = None
-    brand: Annotated[BrandReference | None, Field(description='Optional brand scope when account is omitted or the seller keys sandbox validation by brand identity.'), OmittedNotNull] = None
+    account: Annotated[AccountReference | None, Field(description='Optional account scope for seller-specific product validation. Required by sellers that route product declarations by buyer account.')] = None
+    brand: Annotated[BrandReference | None, Field(description='Optional brand scope when account is omitted or the seller keys sandbox validation by brand identity.')] = None
     manifest: Annotated[CreativeManifest, Field(description='Creative manifest to validate.')]
-    targets: Annotated[list[Item] | None, Field(description="Discriminated list of validation targets. Each entry mirrors the `target` shape on `validate-input-result.json` so the request/response wire shapes match exactly. Multi-target requests enable universal-creative scenarios where one manifest targets multiple sellers' format declarations in a single round-trip; the response carries one result per target in the same order.", max_length=50, min_length=1), OmittedNotNull] = None
+    targets: Annotated[list[Item] | None, Field(description="Discriminated list of validation targets. Each entry mirrors the `target` shape on `validate-input-result.json` so the request/response wire shapes match exactly. Multi-target requests enable universal-creative scenarios where one manifest targets multiple sellers' format declarations in a single round-trip; the response carries one result per target in the same order.", max_length=50, min_length=1)] = None
 
 
 Targets1 = CanonicalFormatTarget

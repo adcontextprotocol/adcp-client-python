@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
@@ -58,10 +58,10 @@ class Item(AdCPBaseModel):
     source_id: Annotated[StrMaxLen255, Field(description='Opaque seller or connection reference.')]
     kind: Kind
     status: Annotated[Status, Field(description='Connector freshness classification. For connected_platform, current means last_successful_sync_at is no older than stale_after_seconds at generated_at and the seller knows of no ingestion gap; delayed means that threshold is exceeded or a gap is known.')]
-    coverage_start: Annotated[WireDatetime | None, Field(description='Earliest upstream time covered by this source after connection or retention limits.'), OmittedNotNull] = None
-    observed_through: Annotated[WireDatetime | None, Field(description='Latest upstream point the seller has successfully observed.'), OmittedNotNull] = None
-    last_successful_sync_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    stale_after_seconds: Annotated[SourceCoverageItemStaleAfterSeconds | None, Field(description='Maximum age of last_successful_sync_at at generated_at for this connected source to self-classify as current. Required by the protocol contract whenever a connected source reports current.'), OmittedNotNull] = None
+    coverage_start: Annotated[WireDatetime | None, Field(description='Earliest upstream time covered by this source after connection or retention limits.')] = None
+    observed_through: Annotated[WireDatetime | None, Field(description='Latest upstream point the seller has successfully observed.')] = None
+    last_successful_sync_at: WireDatetime | None = None
+    stale_after_seconds: Annotated[SourceCoverageItemStaleAfterSeconds | None, Field(description='Maximum age of last_successful_sync_at at generated_at for this connected source to self-classify as current. Required by the protocol contract whenever a connected source reports current.')] = None
     resource_types: Annotated[list[ListAccountChangesRequestResourceTypesItem], Field(json_schema_extra={'uniqueItems': True}, max_length=50)]
 
 
@@ -79,15 +79,15 @@ class ListAccountChangesResponse(BranchDispatchMixin, AdCPVersionEnvelope, Proto
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
-    changes: Annotated[list[AccountChange] | None, Field(description='Matching changes in oldest-first total account order. Timestamps are descriptive and do not define this order.', max_length=100), OmittedNotNull] = None
-    cursor: Annotated[StrMinLen1MaxLen4096 | None, Field(description='Opaque checkpoint strictly after the high-water scanned by this page. Always persist this value, including when changes is empty or has_more is false. A filtered empty page still advances past scanned nonmatching records.'), OmittedNotNull] = None
-    has_more: Annotated[StrictBool | None, Field(description='True when more retained matching changes were available at generation time. False means caught up to seller ingestion, not necessarily to an unavailable or delayed connected source.'), OmittedNotNull] = None
-    available_since: Annotated[WireDatetime | None, Field(description='Oldest time for which the seller currently retains change records for this account and caller. The capability guarantees at least 90 days after adoption; pre-adoption history is not fabricated.'), OmittedNotNull] = None
-    generated_at: Annotated[WireDatetime | None, Field(description='Seller time when this page and its source-coverage watermarks were generated.'), OmittedNotNull] = None
-    source_coverage: Annotated[list[Item] | None, Field(description='Account-specific feed and connector coverage. Buyers use this to distinguish feed catch-up from upstream freshness. Omission means no additional connected-source coverage is declared.', max_length=50), OmittedNotNull] = None
-    errors: Annotated[list[Error] | None, OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    changes: Annotated[list[AccountChange] | None, Field(description='Matching changes in oldest-first total account order. Timestamps are descriptive and do not define this order.', max_length=100)] = None
+    cursor: Annotated[StrMinLen1MaxLen4096 | None, Field(description='Opaque checkpoint strictly after the high-water scanned by this page. Always persist this value, including when changes is empty or has_more is false. A filtered empty page still advances past scanned nonmatching records.')] = None
+    has_more: Annotated[StrictBool | None, Field(description='True when more retained matching changes were available at generation time. False means caught up to seller ingestion, not necessarily to an unavailable or delayed connected source.')] = None
+    available_since: Annotated[WireDatetime | None, Field(description='Oldest time for which the seller currently retains change records for this account and caller. The capability guarantees at least 90 days after adoption; pre-adoption history is not fabricated.')] = None
+    generated_at: Annotated[WireDatetime | None, Field(description='Seller time when this page and its source-coverage watermarks were generated.')] = None
+    source_coverage: Annotated[list[Item] | None, Field(description='Account-specific feed and connector coverage. Buyers use this to distinguish feed catch-up from upstream freshness. Omission means no additional connected-source coverage is declared.', max_length=50)] = None
+    errors: list[Error] | None = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class Completed(ListAccountChangesResponse):

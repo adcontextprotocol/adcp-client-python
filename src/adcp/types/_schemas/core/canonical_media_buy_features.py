@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 
 from .bidding_policy_capability import BiddingPolicyCapability
 
@@ -22,14 +22,14 @@ class CanonicalMediaBuyFeatures(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/canonical-media-buy-features.json', pointer='#', keyword='additionalProperties', kind='WIDENED', rung='CONTAINER', fact={'type': 'boolean'}, attribution='docs/plan/rebuild-plan.md §5 objects/additionalProperties'),
     )
-    property_filtering: Annotated[StrictBool | None, OmittedNotNull] = None
-    catalog_management: Annotated[StrictBool | None, OmittedNotNull] = None
-    reporting_commitment_snapshots: Annotated[StrictBool | None, Field(description='Seller preserves the accepted per-purchase reporting contract and exposes it on proposal and MediaBuy readback.'), OmittedNotNull] = None
-    seller_optimized_budget: Annotated[StrictBool | None, Field(description='Core seller-optimized shared-budget contract: shared total_budget, seller allocation across packages, media-buy pacing, and allocation echo.'), OmittedNotNull] = None
-    seller_optimized_package_budgets: Annotated[StrictBool | None, Field(description='Package budget caps inside seller-optimized buys; implies seller_optimized_budget.'), OmittedNotNull] = None
-    seller_optimized_min_spend_targets: Annotated[StrictBool | None, Field(description='Package minimum-spend targets inside seller-optimized buys; implies seller_optimized_budget.'), OmittedNotNull] = None
-    seller_optimized_package_pacing: Annotated[StrictBool | None, Field(description='Package pacing inside seller-optimized buys; implies seller_optimized_budget.'), OmittedNotNull] = None
-    bidding_policy: Annotated[BiddingPolicyCapability | None, OmittedNotNull] = None
+    property_filtering: StrictBool | None = None
+    catalog_management: StrictBool | None = None
+    reporting_commitment_snapshots: Annotated[StrictBool | None, Field(description='Seller preserves the accepted per-purchase reporting contract and exposes it on proposal and MediaBuy readback.')] = None
+    seller_optimized_budget: Annotated[StrictBool | None, Field(description='Core seller-optimized shared-budget contract: shared total_budget, seller allocation across packages, media-buy pacing, and allocation echo.')] = None
+    seller_optimized_package_budgets: Annotated[StrictBool | None, Field(description='Package budget caps inside seller-optimized buys; implies seller_optimized_budget.')] = None
+    seller_optimized_min_spend_targets: Annotated[StrictBool | None, Field(description='Package minimum-spend targets inside seller-optimized buys; implies seller_optimized_budget.')] = None
+    seller_optimized_package_pacing: Annotated[StrictBool | None, Field(description='Package pacing inside seller-optimized buys; implies seller_optimized_budget.')] = None
+    bidding_policy: BiddingPolicyCapability | None = None
 
 
 __all__ = ["CanonicalMediaBuyFeatures"]

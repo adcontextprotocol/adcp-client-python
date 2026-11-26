@@ -1820,7 +1820,7 @@ def _wire_dump(value: Any) -> Any:
     **THE ``null`` HALF OF THAT SENTENCE IS NO LONGER LOAD-BEARING, AND THE REMAINING HALF
     IS MEASURED** (``adcp-client-python-4yhb``).  It used to end "dumping the model's
     rendering of absence instead would charge the class for a ``null`` the instance never
-    had", and that was true: before :data:`adcp.types._base.OmittedNotNull`, a plain
+    had", and that was true: before §2's dump row was implemented at all, a plain
     ``model_dump`` of ``AdjustmentsItem`` wrote four explicit nulls its own document
     refuses on ``type``, so the dump check passed only because this call is narrowed.  The
     marker's serialisation half now leaves every such ``None`` off the output BY THE FIELD,
@@ -3100,7 +3100,7 @@ def check_refuses(
 
     **AND A DECLARATION IS NOT ONLY AN ``Approximation``: THE MARKER AT THE FIELD IS ONE.**
     :func:`the_marker_declares` is the second reading of ``declared``, for the one decision
-    that is stated per FIELD rather than per pointer -- ``OmittedNotNull``, which
+    that is stated per MODEL rather than per pointer -- the absence rule, which
     ``docs/plan/rebuild-plan.md`` §2 states and which sits at every site it applies to.  A
     row whose witness is an explicit ``null`` at a field carrying it is DECLARED, once, by
     the marker; a ``null`` at a field without one, and any other value at a field with one,
@@ -3195,8 +3195,9 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
     **TWO MARKERS AND TWO WITNESS SHAPES, one per route-split decision**, and the shape of
     the witness says which marker could ever answer for it:
 
-    * the witness carries an explicit ``null`` at one key -> :data:`OmittedNotNull`, §2's
-      *"``None`` is absence and ``null`` is a value"*;
+    * the witness carries an explicit ``null`` at one key ->
+      :func:`adcp.types._base.omits_null`, §2's *"``None`` is absence and ``null`` is a
+      value"*;
     * the witness DROPS one required key -> :data:`adcp.types._base.PinnedDefault`, and
       only where the document pins that property to one value
       (``verdicts/a-pinned-default-is-the-documents-own.md``).
@@ -3205,7 +3206,8 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
     *"``key not in candidate`` is the DROPPED-REQUIRED-KEY witness, whose one difference is
     a key the candidate does not carry at all -- a widening about ``required`` and not
     about this property's type, so the marker says nothing about it."*  That is still true
-    of ``OmittedNotNull``, which is about a TYPE's null arm.  It is not true of the tree:
+    of :func:`adcp.types._base.omits_null`, which is about a TYPE's null arm.  It is not
+    true of the tree:
     a pinned required property is supplied on the Python route BY DECISION, so the
     constructor admits exactly this witness at every such field, and the fact is declared
     at the field by the marker the emitter writes there.  Reported instead, it would be
@@ -3220,9 +3222,18 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
     last paragraph says the widening *"is declared"*.  Measured, that one decision is
     almost the whole of this column's failure -- so emitting an ``Approximation`` per
     property would write one identical record a thousand times for a fact already recorded
-    at every one of those sites by :data:`adcp.types._base.OmittedNotNull`, which is the
-    shape §8 forbids.  ``adcp.types._base.omits_null`` is the public predicate for it and
-    this asks that and nothing else.
+    at every one of those sites, which is the shape §8 forbids.
+    ``adcp.types._base.omits_null`` is the public predicate for it and this asks that and
+    nothing else.
+
+    **AND IT IS A PREDICATE AND NOT AN ANNOTATION, WHICH IS WHY THE REMOVAL OF
+    ``OmittedNotNull`` COST THIS COLUMN NOTHING.**  The declaration used to be readable two
+    ways -- a marker in the emitted annotation, and ``omits_null`` asked of the field -- and
+    this function has always asked the second.  With the marker gone (its dump rule is
+    ``adcp.types.base._the_absence_rule``'s, its published type
+    ``AdCPBaseModel.__get_pydantic_json_schema__``'s and its refusal ``strict_validate``'s)
+    the predicate DERIVES the same answer from requiredness and nullability, so every row it
+    declared before it declares now.
 
     **IT IS PRECISE AND NOT BROAD, which is the whole risk of exempting anything.**  Three
     conditions, each of which has to hold:
@@ -3235,10 +3246,11 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
        a marked field is a widening neither marker says anything about and stays
        undeclared;
     3. the field the admitting class binds that key to **carries the marker for that
-       shape** -- :data:`adcp.types._base.OmittedNotNull` for the ``None``,
+       shape** -- :func:`adcp.types._base.omits_null` for the ``None``,
        :data:`adcp.types._base.PinnedDefault` for the absence.  A ``None`` at a field
-       WITHOUT the first stays undeclared, which is the direction that matters: the marker
-       is on the fields whose document refuses ``null``, so a field without one either
+       WITHOUT the first stays undeclared, which is the direction that matters: the
+       predicate holds of the fields whose document refuses ``null``, so a field without it
+       either
        admits ``null`` (and the document refuses nothing, so there is no witness) or is a
        real undeclared widening.  A dropped key at a field without the second is the same
        reading one case over: the second marker is on the fields whose node admits exactly
@@ -3276,7 +3288,7 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
         return False
     # The witness shape decides which marker is asked: a key the candidate does not carry
     # at all is the DROPPED-REQUIRED-KEY witness and a pinned property's own; a key
-    # carrying ``null`` is the explicit-null witness and an ``OmittedNotNull`` property's.
+    # carrying ``null`` is the explicit-null witness and a null-REFUSING property's.
     if key not in candidate:
         return pins_default(field)
     return candidate[key] is None and omits_null(field)

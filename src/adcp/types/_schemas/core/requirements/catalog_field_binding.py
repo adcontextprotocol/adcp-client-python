@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 
 from ..ext import ExtensionObject
 
@@ -21,7 +21,7 @@ class ScalarBinding(AdCPBaseModel):
     kind: Annotated[Literal['scalar'], PinnedDefault]
     asset_id: Annotated[str, Field(description="The asset_id from the format's assets array. Identifies which individual template slot this binding applies to.")]
     catalog_field: Annotated[str, Field(description="Dot-notation path to the field on the catalog item (e.g., 'name', 'price.amount', 'location.city').")]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 class AssetPoolBinding(AdCPBaseModel):
@@ -35,7 +35,7 @@ class AssetPoolBinding(AdCPBaseModel):
     kind: Annotated[Literal['asset_pool'], PinnedDefault]
     asset_id: Annotated[str, Field(description="The asset_id from the format's assets array. Identifies which individual template slot this binding applies to.")]
     asset_group_id: Annotated[str, Field(description="The asset_group_id on the catalog item's assets array to pull from (e.g., 'images_landscape', 'images_vertical', 'logo').")]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 class CatalogFieldBinding(BranchDispatchMixin, AdCPBaseModel):
@@ -82,8 +82,8 @@ class CatalogGroup(CatalogFieldBinding):
     kind: Annotated[Literal['catalog_group'], PinnedDefault]
     format_group_id: Annotated[str, Field(description="The asset_group_id of a repeatable_group in the format's assets array.")]
     catalog_item: Annotated[Literal[True], Field(description="Each repetition of the format's repeatable_group maps to one item from the catalog."), PinnedDefault]
-    per_item_bindings: Annotated[list[ScalarBinding | AssetPoolBinding] | None, Field(description='Scalar and asset pool bindings that apply within each repetition of the group. Nested catalog_group bindings are not permitted.', min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    per_item_bindings: Annotated[list[ScalarBinding | AssetPoolBinding] | None, Field(description='Scalar and asset pool bindings that apply within each repetition of the group. Nested catalog_group bindings are not permitted.', min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 CatalogFieldBinding._branch_models = (Scalar, AssetPool, CatalogGroup,)

@@ -50,7 +50,7 @@ WORDS = {
 #: The values a case probes, one per JSON type the three numeric and boolean words can be
 #: confused across, plus the two that separate ``integer`` from ``number``.  ``None`` is
 #: absent on purpose: a ``null`` is the PRESENCE question an optional property answers
-#: (``adcp.types._base.OmittedNotNull``) and not a question about the type word.
+#: (``adcp.types.base._the_absence_rule``) and not a question about the type word.
 PROBES = (1, 0, 1.0, 1.5, -1, True, False, "1", "", "x")
 
 

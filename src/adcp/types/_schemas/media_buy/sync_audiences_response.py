@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import FloatMin0Max1, IntMin1, StrMaxLen2000
@@ -95,10 +95,10 @@ class Source(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-audiences-response.json', pointer='#/oneOf/0/properties/audiences/items/properties/source')
     kind: Annotated[Kind, Field(description='Source kind, echoed from the request.')]
     vendor: Annotated[BrandReference, Field(description='Vendor, echoed from the request.')]
-    locator: Annotated[str | None, Field(description='Dataset locator, echoed from the request (kind: dataset).'), OmittedNotNull] = None
-    segment_ref: Annotated[str | None, Field(description='Segment reference, echoed from the request (kind: platform_segment).'), OmittedNotNull] = None
-    columns_read: Annotated[list[str] | None, Field(description='Canonical identifier columns the seller actually read from the shared object on the most recent ingest (kind: dataset). Lets a buyer distinguish bad identifier data from a column the seller never read — match_breakdown reveals what resolved, not what was offered.', min_length=1), OmittedNotNull] = None
-    access_status: Annotated[AccessStatus | None, Field(description='Source pipe health. Set to unavailable after a failed read (the seller cannot reliably distinguish revocation from expiry from a transient vendor outage — all three observables are a failed read); cleared to active on the next successful one. With last_synced_at this tells the buyer both that the pipe is down and how stale the membership is. Never a status input: membership stays frozen at the last successful read and remains targetable.'), OmittedNotNull] = None
+    locator: Annotated[str | None, Field(description='Dataset locator, echoed from the request (kind: dataset).')] = None
+    segment_ref: Annotated[str | None, Field(description='Segment reference, echoed from the request (kind: platform_segment).')] = None
+    columns_read: Annotated[list[str] | None, Field(description='Canonical identifier columns the seller actually read from the shared object on the most recent ingest (kind: dataset). Lets a buyer distinguish bad identifier data from a column the seller never read — match_breakdown reveals what resolved, not what was offered.', min_length=1)] = None
+    access_status: Annotated[AccessStatus | None, Field(description='Source pipe health. Set to unavailable after a failed read (the seller cannot reliably distinguish revocation from expiry from a transient vendor outage — all three observables are a failed read); cleared to active on the next successful one. With last_synced_at this tells the buyer both that the pipe is down and how stale the membership is. Never a status input: membership stays frozen at the last successful read and remains targetable.')] = None
 
 
 class AudiencesItem(AdCPBaseModel):
@@ -110,19 +110,19 @@ class AudiencesItem(AdCPBaseModel):
         ConditionalRequired((Match('source', True, None),Match('status', True, ('ready', 'too_small')),), require=('audience_id', 'action', 'last_synced_at'), forbid=()),
     )
     audience_id: Annotated[str, Field(description="Audience ID from the request (buyer's identifier)")]
-    name: Annotated[str | None, Field(description='Name of the audience'), OmittedNotNull] = None
-    seller_id: Annotated[str | None, Field(description='Seller-assigned identifier for this audience in their ad platform'), OmittedNotNull] = None
+    name: Annotated[str | None, Field(description='Name of the audience')] = None
+    seller_id: Annotated[str | None, Field(description='Seller-assigned identifier for this audience in their ad platform')] = None
     action: Annotated[Action, Field(description="Action taken for this audience. 'status' is present when action is created, updated, or unchanged. 'status' is absent when action is deleted or failed.")]
-    status: Annotated[AudienceStatus | None, Field(description='Matching status. Present when action is created, updated, or unchanged; absent when action is deleted or failed.'), OmittedNotNull] = None
-    uploaded_count: Annotated[NonNegativeInt | None, Field(description='Number of members submitted in this sync operation (delta, not cumulative). In discovery-only calls (no audiences array), this is 0.'), OmittedNotNull] = None
-    total_uploaded_count: Annotated[NonNegativeInt | None, Field(description='Cumulative number of members uploaded across all syncs for this audience. Compare with matched_count to calculate match rate (matched_count / total_uploaded_count). Populated when the seller tracks cumulative upload counts.'), OmittedNotNull] = None
-    matched_count: Annotated[NonNegativeInt | None, Field(description="Total members matched to platform users across all syncs (cumulative, not just this call). Populated when status is 'ready'."), OmittedNotNull] = None
-    effective_match_rate: Annotated[FloatMin0Max1 | None, Field(description="Deduplicated match rate across all identifier types (matched_count / total_uploaded_count after deduplication). A single number for reach estimation. Populated when status is 'ready'."), OmittedNotNull] = None
-    match_breakdown: Annotated[list[MatchBreakdownItem] | None, Field(description='Per-identifier-type match results. Shows which ID types are resolving and at what rate. Helps buyers decide which identifiers to prioritize. Populated when the seller can report per-type matching. Omitted when the seller only supports aggregate match counts.', min_length=1), OmittedNotNull] = None
-    last_synced_at: Annotated[WireDatetime | None, Field(description="ISO 8601 timestamp of when the most recent sync operation was accepted by the platform. Useful for agents reasoning about audience freshness. Omitted if the seller does not track this. For externally sourced audiences, REQUIRED once counts populate (status ready or too_small): every count field is as-of this timestamp — it is the buyer's only anchor for what a count means, since two reads can differ because membership changed, match rate changed, or the seller re-read the source."), OmittedNotNull] = None
-    source: Annotated[Source | None, Field(description='Echo of the external source feeding this audience (never credentials), present on externally sourced audiences in every response including discovery-only calls — the single pane invariant: externally sourced audiences appear in discovery identically to pushed ones, with the same status enum, match reporting, and targetability. Loss of source access (revocation, access_expires_at passing, or read failure of any cause) MUST NOT change the audience status: last matched state persists and remains targetable, last_synced_at freezes, and failed re-reads MUST NOT emit suspended — that value stays reserved for consent/policy causes, which remain orthogonal. Source health is reported here via access_status instead.'), OmittedNotNull] = None
-    minimum_size: Annotated[IntMin1 | None, Field(description="Minimum matched audience size required for targeting on this platform. Populated when status is 'too_small'. Helps agents know how many more members are needed."), OmittedNotNull] = None
-    errors: Annotated[list[Error] | None, Field(description="Errors for this audience (only present when action='failed')"), OmittedNotNull] = None
+    status: Annotated[AudienceStatus | None, Field(description='Matching status. Present when action is created, updated, or unchanged; absent when action is deleted or failed.')] = None
+    uploaded_count: Annotated[NonNegativeInt | None, Field(description='Number of members submitted in this sync operation (delta, not cumulative). In discovery-only calls (no audiences array), this is 0.')] = None
+    total_uploaded_count: Annotated[NonNegativeInt | None, Field(description='Cumulative number of members uploaded across all syncs for this audience. Compare with matched_count to calculate match rate (matched_count / total_uploaded_count). Populated when the seller tracks cumulative upload counts.')] = None
+    matched_count: Annotated[NonNegativeInt | None, Field(description="Total members matched to platform users across all syncs (cumulative, not just this call). Populated when status is 'ready'.")] = None
+    effective_match_rate: Annotated[FloatMin0Max1 | None, Field(description="Deduplicated match rate across all identifier types (matched_count / total_uploaded_count after deduplication). A single number for reach estimation. Populated when status is 'ready'.")] = None
+    match_breakdown: Annotated[list[MatchBreakdownItem] | None, Field(description='Per-identifier-type match results. Shows which ID types are resolving and at what rate. Helps buyers decide which identifiers to prioritize. Populated when the seller can report per-type matching. Omitted when the seller only supports aggregate match counts.', min_length=1)] = None
+    last_synced_at: Annotated[WireDatetime | None, Field(description="ISO 8601 timestamp of when the most recent sync operation was accepted by the platform. Useful for agents reasoning about audience freshness. Omitted if the seller does not track this. For externally sourced audiences, REQUIRED once counts populate (status ready or too_small): every count field is as-of this timestamp — it is the buyer's only anchor for what a count means, since two reads can differ because membership changed, match rate changed, or the seller re-read the source.")] = None
+    source: Annotated[Source | None, Field(description='Echo of the external source feeding this audience (never credentials), present on externally sourced audiences in every response including discovery-only calls — the single pane invariant: externally sourced audiences appear in discovery identically to pushed ones, with the same status enum, match reporting, and targetability. Loss of source access (revocation, access_expires_at passing, or read failure of any cause) MUST NOT change the audience status: last matched state persists and remains targetable, last_synced_at freezes, and failed re-reads MUST NOT emit suspended — that value stays reserved for consent/policy causes, which remain orthogonal. Source health is reported here via access_status instead.')] = None
+    minimum_size: Annotated[IntMin1 | None, Field(description="Minimum matched audience size required for targeting on this platform. Populated when status is 'too_small'. Helps agents know how many more members are needed.")] = None
+    errors: Annotated[list[Error] | None, Field(description="Errors for this audience (only present when action='failed')")] = None
 
 
 class SyncAudiencesSuccess(SyncAudiencesResponse):
@@ -137,9 +137,9 @@ class SyncAudiencesSuccess(SyncAudiencesResponse):
         ForbiddenGroups((('errors',), ('task_id',))),
     )
     audiences: Annotated[list[AudiencesItem], Field(description='Results for each audience on the account')]
-    sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
     status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
@@ -155,8 +155,8 @@ class SyncAudiencesError(SyncAudiencesResponse, FailedResponse):
         ForbiddenGroups((('audiences',), ('sandbox',), ('task_id',))),
     )
     errors: Annotated[list[Error], Field(description='Operation-level errors that prevented processing any audiences (e.g., authentication failure, account not found, invalid request format)', min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
@@ -173,10 +173,10 @@ class SyncAudiencesSubmitted(SyncAudiencesResponse):
     )
     status: Annotated[Literal['submitted'], Field(description='Task-level status literal. Discriminates this async envelope from the synchronous success shape, whose audiences array carries per-item matching state via audience-status. See task-status.json for the full task-status enum.'), PinnedDefault]
     task_id: Annotated[str, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.')]
-    message: Annotated[StrMaxLen2000 | None, Field(description="Optional human-readable explanation of why the task is submitted — e.g., 'Batch ingestion queued; typical turnaround 15-30 minutes.' Plain text only. Buyers MUST treat this as untrusted seller input: escape before rendering to HTML UIs, and sanitize or isolate before passing to an LLM prompt context — a hostile seller may inject prompt-injection payloads aimed at the buyer's agent."), OmittedNotNull] = None
-    errors: Annotated[list[Error] | None, Field(description='Optional advisory errors accompanying the submitted envelope. Use only for non-blocking warnings (e.g., throttled_severity advisories, governance observations). Terminal failures belong in the error branch, not here.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    message: Annotated[StrMaxLen2000 | None, Field(description="Optional human-readable explanation of why the task is submitted — e.g., 'Batch ingestion queued; typical turnaround 15-30 minutes.' Plain text only. Buyers MUST treat this as untrusted seller input: escape before rendering to HTML UIs, and sanitize or isolate before passing to an LLM prompt context — a hostile seller may inject prompt-injection payloads aimed at the buyer's agent.")] = None
+    errors: Annotated[list[Error] | None, Field(description='Optional advisory errors accompanying the submitted envelope. Use only for non-blocking warnings (e.g., throttled_severity advisories, governance observations). Terminal failures belong in the error branch, not here.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 SyncAudiencesResponse._branch_models = (SyncAudiencesSuccess, SyncAudiencesError, SyncAudiencesSubmitted,)

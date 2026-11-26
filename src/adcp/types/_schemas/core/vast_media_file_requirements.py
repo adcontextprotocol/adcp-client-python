@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types.constraints import ContainersItem, IntMin1, MimeTypesItem, StrMinLen1
 
@@ -26,17 +26,17 @@ class VASTMediaFileRequirements(AdCPBaseModel):
         UniqueItems('containers'),
         UniqueItems('codecs'),
     )
-    delivery_methods: Annotated[list[VASTMediaDeliveryMethod] | None, Field(description='Accepted values of the required `MediaFile@delivery` attribute. `progressive` identifies a directly downloadable media file; `streaming` identifies a streaming media resource.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    mime_types: Annotated[list[MimeTypesItem] | None, Field(description='Accepted MIME types from `MediaFile@type`, compared case-insensitively after trimming optional whitespace. Parameters are not accepted in this field. Examples: `video/mp4`, `video/webm`, `audio/mpeg`, `audio/aac`.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    containers: Annotated[list[ContainersItem] | None, Field(description='Accepted normalized container identifiers, such as `mp4`, `webm`, or `mpeg_ts`. A receiver MUST determine the container from authoritative metadata or safe byte inspection and MUST NOT guess it only from the media URI suffix.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    codecs: Annotated[list[StrMinLen1] | None, Field(description='Accepted codec identifiers for `MediaFile@codec`, using the codec syntax referenced by the applicable VAST version. A missing codec attribute does not satisfy a declared codec constraint unless safe inspection establishes the codec.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    min_width: Annotated[IntMin1 | None, Field(description='Minimum accepted `MediaFile@width` in pixels.'), OmittedNotNull] = None
-    max_width: Annotated[IntMin1 | None, Field(description='Maximum accepted `MediaFile@width` in pixels.'), OmittedNotNull] = None
-    min_height: Annotated[IntMin1 | None, Field(description='Minimum accepted `MediaFile@height` in pixels.'), OmittedNotNull] = None
-    max_height: Annotated[IntMin1 | None, Field(description='Maximum accepted `MediaFile@height` in pixels.'), OmittedNotNull] = None
-    min_bitrate_kbps: Annotated[IntMin1 | None, Field(description='Minimum accepted MediaFile bitrate in kilobits per second. A fixed `MediaFile@bitrate` must be at least this value. For adaptive/streaming media, the declared `MediaFile@minBitrate` must be at least this value. Safe byte inspection may establish the value when metadata is absent.'), OmittedNotNull] = None
-    max_bitrate_kbps: Annotated[IntMin1 | None, Field(description='Maximum accepted MediaFile bitrate in kilobits per second. A fixed `MediaFile@bitrate` must not exceed this value. For adaptive/streaming media, the declared `MediaFile@maxBitrate` must not exceed this value. Safe byte inspection may establish the value when metadata is absent.'), OmittedNotNull] = None
-    max_file_size_bytes: Annotated[IntMin1 | None, Field(description='Maximum accepted MediaFile size in exact bytes. `MediaFile@fileSize`, when present, is expressed in bytes; a receiver MAY verify it against safely fetched media bytes and MUST use the verified byte count if the values disagree.'), OmittedNotNull] = None
+    delivery_methods: Annotated[list[VASTMediaDeliveryMethod] | None, Field(description='Accepted values of the required `MediaFile@delivery` attribute. `progressive` identifies a directly downloadable media file; `streaming` identifies a streaming media resource.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    mime_types: Annotated[list[MimeTypesItem] | None, Field(description='Accepted MIME types from `MediaFile@type`, compared case-insensitively after trimming optional whitespace. Parameters are not accepted in this field. Examples: `video/mp4`, `video/webm`, `audio/mpeg`, `audio/aac`.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    containers: Annotated[list[ContainersItem] | None, Field(description='Accepted normalized container identifiers, such as `mp4`, `webm`, or `mpeg_ts`. A receiver MUST determine the container from authoritative metadata or safe byte inspection and MUST NOT guess it only from the media URI suffix.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    codecs: Annotated[list[StrMinLen1] | None, Field(description='Accepted codec identifiers for `MediaFile@codec`, using the codec syntax referenced by the applicable VAST version. A missing codec attribute does not satisfy a declared codec constraint unless safe inspection establishes the codec.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    min_width: Annotated[IntMin1 | None, Field(description='Minimum accepted `MediaFile@width` in pixels.')] = None
+    max_width: Annotated[IntMin1 | None, Field(description='Maximum accepted `MediaFile@width` in pixels.')] = None
+    min_height: Annotated[IntMin1 | None, Field(description='Minimum accepted `MediaFile@height` in pixels.')] = None
+    max_height: Annotated[IntMin1 | None, Field(description='Maximum accepted `MediaFile@height` in pixels.')] = None
+    min_bitrate_kbps: Annotated[IntMin1 | None, Field(description='Minimum accepted MediaFile bitrate in kilobits per second. A fixed `MediaFile@bitrate` must be at least this value. For adaptive/streaming media, the declared `MediaFile@minBitrate` must be at least this value. Safe byte inspection may establish the value when metadata is absent.')] = None
+    max_bitrate_kbps: Annotated[IntMin1 | None, Field(description='Maximum accepted MediaFile bitrate in kilobits per second. A fixed `MediaFile@bitrate` must not exceed this value. For adaptive/streaming media, the declared `MediaFile@maxBitrate` must not exceed this value. Safe byte inspection may establish the value when metadata is absent.')] = None
+    max_file_size_bytes: Annotated[IntMin1 | None, Field(description='Maximum accepted MediaFile size in exact bytes. `MediaFile@fileSize`, when present, is expressed in bytes; a receiver MAY verify it against safely fetched media bytes and MUST use the verified byte count if the values disagree.')] = None
 
 
 VastMediafileRequirements = VASTMediaFileRequirements

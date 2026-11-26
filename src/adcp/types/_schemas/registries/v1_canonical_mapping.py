@@ -7,7 +7,7 @@ from typing import Annotated, Any, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool, StrictInt, TypeAdapter
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types.constraints import SchemaIntegral, StrMinLen1
 
 from ..core.canonical_format_kind import CanonicalFormatKind
@@ -20,8 +20,8 @@ class FormatIdGlob(AdCPBaseModel):
 
 class Dimensions(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='registries/v1-canonical-mapping.json', pointer='#/properties/mappings/items/properties/v1_pattern/oneOf/1/properties/structural/properties/dimensions')
-    width: Annotated[StrictInt | None, OmittedNotNull, SchemaIntegral] = None
-    height: Annotated[StrictInt | None, OmittedNotNull, SchemaIntegral] = None
+    width: Annotated[StrictInt | None, SchemaIntegral] = None
+    height: Annotated[StrictInt | None, SchemaIntegral] = None
 
 
 class StructuralStructural(AdCPBaseModel):
@@ -32,10 +32,10 @@ class StructuralStructural(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='registries/v1-canonical-mapping.json', pointer='#/properties/mappings/items/properties/v1_pattern/oneOf/1/properties/structural')
-    asset_types: Annotated[list[str] | None, Field(description="Set of asset_type values that must appear in the format's slots (in any order, any count)."), OmittedNotNull] = None
-    vast_versions: Annotated[list[str] | None, Field(description="VAST version constraints. Strings like '>=4.0', '4.x', '4.2'."), OmittedNotNull] = None
-    daast_versions: Annotated[list[str] | None, OmittedNotNull] = None
-    dimensions: Annotated[Dimensions | None, OmittedNotNull] = None
+    asset_types: Annotated[list[str] | None, Field(description="Set of asset_type values that must appear in the format's slots (in any order, any count).")] = None
+    vast_versions: Annotated[list[str] | None, Field(description="VAST version constraints. Strings like '>=4.0', '4.x', '4.2'.")] = None
+    daast_versions: list[str] | None = None
+    dimensions: Dimensions | None = None
 
 
 class V1PatternStructural(AdCPBaseModel):
@@ -60,14 +60,14 @@ class ParameterMappingsItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='registries/v1-canonical-mapping.json', pointer='#/properties/mappings/items/properties/v2/properties/parameter_mappings/items')
     source_field: Annotated[StrMinLen1, Field(description='Field read from the matched v1 format_id object.')]
     target_parameter: Annotated[StrMinLen1, Field(description='Field written into the projected v2 params object.')]
-    transform: Annotated[Transform | None, Field(description='Value transform applied during forwarding. identity copies the value; singleton_array wraps it in a one-element array.', json_schema_extra={'default': 'identity'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(Transform).validate_python('identity'))
+    transform: Annotated[Transform | None, Field(description='Value transform applied during forwarding. identity copies the value; singleton_array wraps it in a one-element array.', json_schema_extra={'default': 'identity'})] = Field(default_factory=lambda: TypeAdapter(Transform).validate_python('identity'))
 
 
 class V2(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='registries/v1-canonical-mapping.json', pointer='#/properties/mappings/items/properties/v2')
     canonical: Annotated[CanonicalFormatKind, Field(description='v2 canonical format the v1 pattern projects to.')]
-    parameters: Annotated[dict[str, Any] | None, Field(description='Optional parameters that narrow the canonical (e.g., width/height, vast_version). When present, become the params on the projected v2 ProductFormatDeclaration. The shape MUST be valid params for the named canonical.'), OmittedNotNull] = None
-    parameter_mappings: Annotated[list[ParameterMappingsItem] | None, Field(description='Machine-readable forwarding rules for parameters carried by a structured v1 format_id. SDKs copy each present source_field to the target_parameter after applying transform; absent source fields leave the target parameter omitted. Static v2.parameters are applied before these forwarded values.', min_length=1), OmittedNotNull] = None
+    parameters: Annotated[dict[str, Any] | None, Field(description='Optional parameters that narrow the canonical (e.g., width/height, vast_version). When present, become the params on the projected v2 ProductFormatDeclaration. The shape MUST be valid params for the named canonical.')] = None
+    parameter_mappings: Annotated[list[ParameterMappingsItem] | None, Field(description='Machine-readable forwarding rules for parameters carried by a structured v1 format_id. SDKs copy each present source_field to the target_parameter after applying transform; absent source fields leave the target parameter omitted. Static v2.parameters are applied before these forwarded values.', min_length=1)] = None
 
 
 class MappingsItem(AdCPBaseModel):
@@ -77,8 +77,8 @@ class MappingsItem(AdCPBaseModel):
     )
     v1_pattern: Annotated[FormatIdGlob | V1PatternStructural, Field(description='Match pattern. Carries either format_id_glob OR structural, not both.')]
     v2: V2
-    deprecated: Annotated[StrictBool | None, Field(description='When true, this mapping is retained for backward-compatibility but should not be used for new mappings. SDKs SHOULD emit lint warnings when matching a deprecated entry.'), OmittedNotNull] = False
-    notes: Annotated[str | None, Field(description='Optional human-readable explanation, examples, or rationale.'), OmittedNotNull] = None
+    deprecated: Annotated[StrictBool | None, Field(description='When true, this mapping is retained for backward-compatibility but should not be used for new mappings. SDKs SHOULD emit lint warnings when matching a deprecated entry.')] = False
+    notes: Annotated[str | None, Field(description='Optional human-readable explanation, examples, or rationale.')] = None
 
 
 class V1V2CanonicalFormatMappingRegistry(AdCPBaseModel):
@@ -118,7 +118,7 @@ class V1V2CanonicalFormatMappingRegistry(AdCPBaseModel):
         Approximation(document='registries/v1-canonical-mapping.json', pointer='#/properties/mappings/items/properties/v1_pattern/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'required': ['format_id_glob'], 'properties': {'format_id_glob': {'type': 'string', 'description': "Glob pattern matched against v1 format_id.id. Examples: 'iab_mrec_300x250', 'iab_leaderboard_*', 'meta_*_reels'."}}}, {'required': ['structural'], 'properties': {'structural': {'type': 'object', 'description': "Structural match against the format's slot shape, asset types, and version constraints.", 'properties': {'asset_types': {'type': 'array', 'items': {'type': 'string'}, 'description': "Set of asset_type values that must appear in the format's slots (in any order, any count)."}, 'vast_versions': {'type': 'array', 'items': {'type': 'string'}, 'description': "VAST version constraints. Strings like '>=4.0', '4.x', '4.2'."}, 'daast_versions': {'type': 'array', 'items': {'type': 'string'}}, 'dimensions': {'type': 'object', 'properties': {'width': {'type': 'integer'}, 'height': {'type': 'integer'}}}}, 'additionalProperties': True}}}), attribution='docs/plan/rebuild-plan.md §5 combinators/oneOf'),
     )
     version: Annotated[str, Field(description='Semver of this registry. Bumped on every published change.')]
-    last_updated: Annotated[date | None, Field(description='ISO date of the last published change.'), OmittedNotNull] = None
+    last_updated: Annotated[date | None, Field(description='ISO date of the last published change.')] = None
     mappings: Annotated[list[MappingsItem], Field(description='Ordered list of v1 → v2 mappings. SDKs apply mappings in order and use the first match.')]
 
 

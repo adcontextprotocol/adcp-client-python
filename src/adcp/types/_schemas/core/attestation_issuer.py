@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types.constraints import (
     AttestationCapabilitiesAcceptedIssuersItemCredentialOriginsItem,
     AttestationCapabilitiesAcceptedIssuersItemResolversItemUrl,
@@ -35,7 +35,7 @@ class AttestationBrandIssuer(AttestationIssuer):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-issuer.json', pointer='#/oneOf/0')
     type: Annotated[Literal['brand'], Field(description='The issuer is identified by an AdCP BrandRef.'), PinnedDefault]
     brand: BrandReference
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 class AttestationAgentIssuer(AttestationIssuer):
@@ -45,7 +45,7 @@ class AttestationAgentIssuer(AttestationIssuer):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-issuer.json', pointer='#/oneOf/1')
     type: Annotated[Literal['agent'], Field(description='The issuer is an AdCP agent identified by its canonical HTTPS endpoint.'), PinnedDefault]
     agent_url: Annotated[AttestationCapabilitiesAcceptedIssuersItemResolversItemUrl, Field(description='Canonical HTTPS endpoint of the issuing agent. Evaluators compare it using AdCP URL canonicalization rules.')]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 class AttestationOriginIssuer(AttestationIssuer):
@@ -55,7 +55,7 @@ class AttestationOriginIssuer(AttestationIssuer):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-issuer.json', pointer='#/oneOf/2')
     type: Annotated[Literal['origin'], Field(description='The issuer is identified by a canonical HTTPS origin because no AdCP brand or agent identity applies.'), PinnedDefault]
     origin: Annotated[AttestationCapabilitiesAcceptedIssuersItemCredentialOriginsItem, Field(description='Canonical HTTPS origin with no path, query, fragment, or userinfo. This identifies the issuer; it does not authorize a fetch.')]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 AttestationIssuer._branch_models = (AttestationBrandIssuer, AttestationAgentIssuer, AttestationOriginIssuer,)

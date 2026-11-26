@@ -5,14 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    BranchDispatchMixin,
-    OmittedNotNull,
-    OmittedWhenNone,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedWhenNone, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import ZipAssetDigest
@@ -71,10 +64,10 @@ class UpdateRightsSuccess(UpdateRightsResponse):
     terms: Annotated[RightsTerms, Field(description='Updated contractual terms (same shape as acquire_rights acquired response)')]
     generation_credentials: Annotated[list[GenerationCredential], Field(description='Re-issued credentials reflecting updated terms (new expiration dates, adjusted caps)')]
     rights_constraint: Annotated[UpdateRightsSuccessRightsConstraint, Field(description='Updated rights constraint for re-embedding in creative manifests')]
-    paused: Annotated[StrictBool | None, Field(description='Whether the grant is currently paused. Included when the update changes pause state.'), OmittedNotNull] = None
+    paused: Annotated[StrictBool | None, Field(description='Whether the grant is currently paused. Included when the update changes pause state.')] = None
     implementation_date: Annotated[WireDatetime | None, Field(description='When changes take effect (null if pending approval from rights holder)'), OmittedWhenNone] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class UpdateRightsError(UpdateRightsResponse, FailedResponse):
@@ -86,8 +79,8 @@ class UpdateRightsError(UpdateRightsResponse, FailedResponse):
         ForbiddenGroups((('rights_id',), ('terms',))),
     )
     errors: Annotated[list[Error], Field(min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 

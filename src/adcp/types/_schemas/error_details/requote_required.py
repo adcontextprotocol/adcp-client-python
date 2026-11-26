@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import AfterValidator, ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import Distinct
 from adcp.types.constraints import NonEmptyList, StrMinLen1
 
@@ -21,9 +21,9 @@ class RequoteRequiredDetails(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/requote-required.json', pointer='#')
-    envelope_field: Annotated[StrMinLen1 | Annotated[NonEmptyList[StrMinLen1], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())] | None, Field(description='Buyer-visible request field path or paths that breached the accepted commercial envelope. Values MUST NOT name seller-internal objects or identifiers. New emitters SHOULD use the array form even for one path; the scalar form remains valid for compatibility with existing 3.x sellers.'), OmittedNotNull] = None
-    change_term_id: Annotated[MediaBuyChangeTermID | None, Field(description='Accepted proposal change term whose typed constraint the request exceeded.'), OmittedNotNull] = None
-    decline_reason: Annotated[SellerPolicyDeclineReason | None, Field(description='Coarse seller-policy dimension that declined the requested shape. Sellers SHOULD populate this when they have a structured reason and disclosure does not expose private thresholds or enforcement controls. When present, it MUST be consistent with the enclosing error.recovery classification.'), OmittedNotNull] = None
+    envelope_field: Annotated[StrMinLen1 | Annotated[NonEmptyList[StrMinLen1], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())] | None, Field(description='Buyer-visible request field path or paths that breached the accepted commercial envelope. Values MUST NOT name seller-internal objects or identifiers. New emitters SHOULD use the array form even for one path; the scalar form remains valid for compatibility with existing 3.x sellers.')] = None
+    change_term_id: Annotated[MediaBuyChangeTermID | None, Field(description='Accepted proposal change term whose typed constraint the request exceeded.')] = None
+    decline_reason: Annotated[SellerPolicyDeclineReason | None, Field(description='Coarse seller-policy dimension that declined the requested shape. Sellers SHOULD populate this when they have a structured reason and disclosure does not expose private thresholds or enforcement controls. When present, it MUST be consistent with the enclosing error.recovery classification.')] = None
 
 
 __all__ = ["RequoteRequiredDetails"]

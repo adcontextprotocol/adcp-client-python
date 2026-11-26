@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import OmittedNotNull, SchemaRef
+from adcp.types._base import SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule
 from adcp.types.constraints import GetCreativeDeliveryRequestEndDate, IntMin1
 from adcp.types.envelopes import AdcpRequest
@@ -28,15 +28,15 @@ class GetCreativeDeliveryRequest(AdCPVersionEnvelope, AdcpRequest):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         RequiredGroups((('media_buy_ids',), ('creative_ids',)), 'anyOf'),
     )
-    account: Annotated[AccountReference | None, Field(description='Account for routing and scoping. Limits results to creatives within this account.'), OmittedNotNull] = None
-    media_buy_ids: Annotated[list[str] | None, Field(description='Filter to specific media buys by publisher ID. If omitted, returns creative delivery across all matching media buys.', min_length=1), OmittedNotNull] = None
-    creative_ids: Annotated[list[str] | None, Field(description='Filter to specific creatives by ID. If omitted, returns delivery for all creatives matching the other filters.', min_length=1), OmittedNotNull] = None
-    start_date: Annotated[GetCreativeDeliveryRequestEndDate | None, Field(description="Start date for delivery period (YYYY-MM-DD). Interpreted in the platform's reporting timezone."), OmittedNotNull] = None
-    end_date: Annotated[GetCreativeDeliveryRequestEndDate | None, Field(description="End date for delivery period (YYYY-MM-DD). Interpreted in the platform's reporting timezone."), OmittedNotNull] = None
-    max_variants: Annotated[IntMin1 | None, Field(description='Maximum number of variants to return per creative. When omitted, the agent returns all variants. Use this to limit response size for generative creatives that may produce large numbers of variants.'), OmittedNotNull] = None
-    pagination: Annotated[PaginationRequest | None, Field(description='Pagination parameters for the creatives array in the response. Uses cursor-based pagination consistent with other list operations.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    account: Annotated[AccountReference | None, Field(description='Account for routing and scoping. Limits results to creatives within this account.')] = None
+    media_buy_ids: Annotated[list[str] | None, Field(description='Filter to specific media buys by publisher ID. If omitted, returns creative delivery across all matching media buys.', min_length=1)] = None
+    creative_ids: Annotated[list[str] | None, Field(description='Filter to specific creatives by ID. If omitted, returns delivery for all creatives matching the other filters.', min_length=1)] = None
+    start_date: Annotated[GetCreativeDeliveryRequestEndDate | None, Field(description="Start date for delivery period (YYYY-MM-DD). Interpreted in the platform's reporting timezone.")] = None
+    end_date: Annotated[GetCreativeDeliveryRequestEndDate | None, Field(description="End date for delivery period (YYYY-MM-DD). Interpreted in the platform's reporting timezone.")] = None
+    max_variants: Annotated[IntMin1 | None, Field(description='Maximum number of variants to return per creative. When omitted, the agent returns all variants. Use this to limit response size for generative creatives that may produce large numbers of variants.')] = None
+    pagination: Annotated[PaginationRequest | None, Field(description='Pagination parameters for the creatives array in the response. Uses cursor-based pagination consistent with other list operations.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["GetCreativeDeliveryRequest"]

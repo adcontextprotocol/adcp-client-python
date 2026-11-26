@@ -493,18 +493,36 @@ wrong was the INPUT, because pydantic reads `| None` as a type that also admits 
 so the model half admitted a value the document refuses at every optional non-nullable property in
 the tree, undeclared.
 
-**SO THE TWO ROUTES ARE SPLIT, and upstream states the same contract in its own tests.**
-`adcp.types._base.OmittedNotNull` carries it, and the four halves are:
+**SO THE SCREEN IS `strict_validate`'s AND THE CLASS TAKES THE ERGONOMIC SHAPE**, which is the
+owner's ruling of 2026-11-26, verbatim: *"we should not use omitted not null because it degrades the
+developer experience and instead we are using strict validate for these and similar purposes."*
 
 | route | `None` / `null` |
 | --- | --- |
 | `Model(field=None)` and `model_validate({"field": None})` — the PYTHON route | **absence.** The attribute reads `None`, identical to an omitted key. |
-| `model_validate_json('{"field": null}')` — the JSON route | **refused**, with the TYPE's own error (`string_type`, `list_type`, `model_type`) — the error the document's own `type` keyword refuses it on. |
-| `strict_validate` — the DOCUMENT'S screen | **refused** either way, because that entry point grades a payload against the schema. |
+| `model_validate_json('{"field": null}')` — the JSON route | **accepted**, and read as absence. The class is the convenient Python layer; it states no refusal the document's own screen does not. |
+| `strict_validate` — the DOCUMENT'S screen | **refused**, on the document's own `type` keyword (`None is not of type 'array'`, `[type=type]`). This is the accepted set over DOCUMENTS and it has not moved. |
 | `model_dump()` — plain, no `exclude_none` | the key is **absent**. A `None` is never written, so a round trip cannot invent a `null`. |
 
-`ADCP_STRICT_VALIDATION` makes the Python route refuse as well, for a suite that wants to catch a
-caller spelling absence as an explicit `None`.
+**WHAT THIS REPLACED WAS 7,720 PER-FIELD MARKERS, AND BOTH REASONS FOR REMOVING THEM WERE
+MEASURED.** `adcp.types._base.OmittedNotNull` sat beside the generated `Field(...)` at every optional
+non-nullable property — 7,720 occurrences across 663 modules — and carried a `json_or_python` core
+schema whose JSON branch struck the null arm, plus `exclude_if=<a Python callable>`:
+
+1. **the refusal was redundant.** `strict_validate` refuses a `null` at these properties on the
+   document's own `type` keyword, independently of the annotation. Measured on
+   `core/frequency-cap-requirements.json` with `{'mutable_fields': None}`: `model_validate` ACCEPTED
+   (the Python side), `strict_validate` REFUSED — *"None is not of type 'array'"*, `[type=type]`.
+2. **the omission was slow for nothing.** `exclude_if` is invoked by pydantic-core PER FIELD PER
+   DUMP. Measured on `get_media_buy_delivery_response.MediaBuyDeliveriesItemByPackageItem` — 134
+   fields, 129 marked, 15,000 dumps — **6.95 µs** against **4.33 µs** for the model-level rule at
+   equal output, with pydantic's own native floor at 3.91 µs.
+3. **and it read backwards against §0.** A wire rule had leaked into the annotation a developer
+   reads, where the first principle is that the class takes the ERGONOMIC shape and `strict_validate`
+   carries the rule.
+
+`ADCP_STRICT_VALIDATION` no longer has anything to say about a `None`; it still chooses
+`extra='forbid'`.
 
 **AND THE DUMP ROW HAS ONE EXCEPTION: A REQUIRED PROPERTY KEEPS ITS `null`.** The rule above is
 "`None` is never written"; the addition is *unless the document REQUIRES the property*. A required
@@ -519,22 +537,65 @@ Measured before the addition, on three of the eight pairs it reddened:
 | `WarningsItem` | `{"rule": "", "field": null}` | `{"rule": ""}` | `field`, `required: ["rule", "field"]` |
 | `ReplaceTargetingValue` | `{"operation": "replace", "path": "/", "applied": null, "reason": "a"}` | `{"operation": "replace", "path": "/", "reason": "a"}` | `applied` |
 
-**SO THE MARKER KEYS ON REQUIREDNESS AND THE VALIDATION HALF STILL KEYS ON NULLABILITY**, which is
-the one place the two halves of `OmittedNotNull` come apart:
+**SO THE OMISSION KEYS ON REQUIREDNESS AND THE NULLABILITY IS A SEPARATE FACT**, and the two live
+in different places because one is about the MODEL and the other about a NODE:
 
 * **serialisation** — omit `None` at every property the document does NOT require, whatever its type
-  admits. Keyed on `required` alone.
-* **validation** — refuse an explicit JSON `null` only where the document's `type` refuses one
-  (`codegen.ir.admits_null`). Unchanged.
+  admits. Keyed on `required` alone, which is a fact every model already knows about its own fields,
+  so it is stated ONCE PER MODEL by `adcp.types.base._the_absence_rule`.
+* **nullability** — whether the document admits an explicit `null` at this property
+  (`codegen.ir.admits_null`). Nothing about a model states it, so it stays PER FIELD, declared by
+  `adcp.types._base.OmittedWhenNone` at the positions whose documents admit one — an inert marker
+  with no `exclude_if` and no core schema, read only when a predicate asks.
 
-An optional property whose document ADMITS `null` therefore takes the serialisation half without the
-validation half: it accepts an explicit `null` on input, because the document does, and still omits
-a `None` on output, because the document does not require it.
+An optional property whose document ADMITS `null` therefore accepts an explicit `null` on input,
+because the document does, and still omits a `None` on output, because the document does not require
+it. `core/targeting-input.json` is why the distinction cannot be dropped: *"Each known dimension has
+three states: omission inherits the product default on create or leaves the stored dimension
+unchanged on update; null explicitly suppresses"* — three states, and only the document tells the
+second from the third.
 
-`AdCPBaseModel.model_dump`'s blanket `exclude_none=True` default is what broke this: it drops a
-`None` by MODEL and not by FIELD, so a required property had no way to keep one. The field-level
-marker is the whole mechanism, and `model_dump_as_received` already named the same defect from the
-digest side (#1613 — *"an explicit `null` the schema admits is dropped by `exclude_none`"*).
+**`_the_absence_rule` IS NOT `exclude_none=True`, WHICH IS THE WHOLE OF THE EXCEPTION ABOVE.**
+`AdCPBaseModel.model_dump` defaults `exclude_none=True` so the common dump takes pydantic's native
+Rust path, and the rule then FIXES UP in whichever direction pydantic went: it puts back the `null`
+at a property the document REQUIRES, and under an explicit `exclude_none=False` it takes off the
+`None` at the ones it does not. Both branches state the same rule, so the output does not depend on
+which path the dump took and only the speed does. `model_dump_as_received` named the same defect from
+the digest side (#1613 — *"an explicit `null` the schema admits is dropped by `exclude_none`"*).
+
+**AND THE PUBLISHED TYPE IS A THIRD SURFACE, kept where the refusal was delegated.** The marker's
+validation half also decided `model_json_schema()`, because pydantic renders it from the `json`
+branch of a `json_or_python` schema. Removing it would have republished every optional non-nullable
+property as `anyOf: [T, null]` — measured, 13,717 fields over 1,834 models, +98,356 bytes — which
+`adcp.server.mcp_tools` puts on the MCP wire as tool definitions, telling an agent it may send a
+value the document refuses. So that half was kept and moved to ONE hook per model,
+`AdCPBaseModel.__get_pydantic_json_schema__`: measured after, **0 null arms over 13,718
+null-refusing properties in 2,270 models**.
+
+**THE PUBLISHED SCHEMA'S METADATA DID MOVE, AND THIS IS THE RECORD OF IT SO IT IS NOT REDISCOVERED
+AS A BUG.** Removing the wrapper changed how pydantic treats a field node's siblings, and a null-arm
+count cannot see that. Measured by dumping every model's published schema in both trees and diffing
+them (`python -m survey absence_rule --dump`, the comparison a byte total could not make — that
+total moved 3.67 MB on POPULATION alone and reported nothing):
+
+| what moved | properties | is it the document's? |
+| --- | --- | --- |
+| `title` no longer published | 2,384 | **No.** Pydantic's `field_title_should_be_set` humanises the PYTHON FIELD NAME into a title when the field's core schema is not a plain reference; the marker's wrapper made it one such. No document states a title at these properties, and §4 forbids minting a public word no document states. |
+| `description` now published | 900 | **Yes** — the property's own, which was not reaching the rendering before. |
+| `deprecated` now published | 21 | **Yes** — §6's `deprecated` row, likewise. |
+
+So the net direction is MORE document-faithful, not less, and no accepted set moved:
+`src/adcp/types/verdicts.tsv` is byte-identical across the change. One clause pinned the humanised
+title (`tests/test_targeting_overlay_schema.py`, `"Targeting Overlay"` for `targeting_overlay`) and
+now pins the referenced object's own.
+
+**One defect of the hook was found this way and is worth keeping in view**: it first merged the
+surviving branch OVER the node's siblings, so at a property that references an object and states its
+own `description` the TYPE's generic text replaced the PROPERTY's — `GetAccountFinancialsResponse.context`
+published `"Opaque correlation data that is echoed unchanged in responses"` for its own
+`"Per-request opaque caller-supplied correlation object echoed unchanged in the response"`, at 462
+properties. The siblings are the property's annotations and the branch is the type's, so the siblings
+win.
 
 **WHY A PYTHON `None` IS NOT A JSON `null`, which is the whole of the reading.** A JSON document
 carrying `null` is a payload the document refuses, and it is refused. A Python `None` is the

@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.context import ContextObject
@@ -22,10 +22,10 @@ class Scope(AdCPBaseModel):
     Updated scope for where this standards configuration applies
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/update-content-standards-request.json', pointer='#/properties/scope')
-    countries_all: Annotated[list[str] | None, Field(description='ISO 3166-1 alpha-2 country codes. Standards apply in ALL listed countries (AND logic).', min_length=1), OmittedNotNull] = None
-    channels_any: Annotated[list[MediaChannel] | None, Field(description='Advertising channels. Standards apply to ANY of the listed channels (OR logic).', min_length=1), OmittedNotNull] = None
-    languages_any: Annotated[list[str] | None, Field(description="BCP 47 language tags (e.g., 'en', 'de', 'fr'). Standards apply to content in ANY of these languages (OR logic). Content in unlisted languages is not covered by these standards.", min_length=1), OmittedNotNull] = None
-    description: Annotated[str | None, Field(description='Human-readable description of this scope'), OmittedNotNull] = None
+    countries_all: Annotated[list[str] | None, Field(description='ISO 3166-1 alpha-2 country codes. Standards apply in ALL listed countries (AND logic).', min_length=1)] = None
+    channels_any: Annotated[list[MediaChannel] | None, Field(description='Advertising channels. Standards apply to ANY of the listed channels (OR logic).', min_length=1)] = None
+    languages_any: Annotated[list[str] | None, Field(description="BCP 47 language tags (e.g., 'en', 'de', 'fr'). Standards apply to content in ANY of these languages (OR logic). Content in unlisted languages is not covered by these standards.", min_length=1)] = None
+    description: Annotated[str | None, Field(description='Human-readable description of this scope')] = None
 
 
 class UpdateContentStandardsRequest(AdCPVersionEnvelope, AdcpRequest):
@@ -37,12 +37,12 @@ class UpdateContentStandardsRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/update-content-standards-request.json', pointer='#')
     standards_id: Annotated[str, Field(description='ID of the standards configuration to update')]
-    scope: Annotated[Scope | None, Field(description='Updated scope for where this standards configuration applies'), OmittedNotNull] = None
-    registry_policy_ids: Annotated[list[str] | None, Field(description='Registry policy IDs to use as the evaluation basis. When provided, the agent resolves policies from the registry and uses their policy text and exemplars as the evaluation criteria.'), OmittedNotNull] = None
-    policies: Annotated[list[PolicyEntry] | None, Field(description='Updated bespoke policies for this content-standards configuration, using the same shape as registry entries. Replaces the existing policies array; use stable policy_ids to track policies across versions. Combines with registry_policy_ids. Bespoke policy_ids MUST be flat (no colons/slashes).', min_length=1), OmittedNotNull] = None
-    calibration_exemplars: Annotated[CalibrationExemplars | None, Field(description='Updated training/test set to calibrate policy interpretation. Use URL references for pages to be fetched and analyzed, or full artifacts for pre-extracted content.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    scope: Annotated[Scope | None, Field(description='Updated scope for where this standards configuration applies')] = None
+    registry_policy_ids: Annotated[list[str] | None, Field(description='Registry policy IDs to use as the evaluation basis. When provided, the agent resolves policies from the registry and uses their policy text and exemplars as the evaluation criteria.')] = None
+    policies: Annotated[list[PolicyEntry] | None, Field(description='Updated bespoke policies for this content-standards configuration, using the same shape as registry entries. Replaces the existing policies array; use stable policy_ids to track policies across versions. Combines with registry_policy_ids. Bespoke policy_ids MUST be flat (no colons/slashes).', min_length=1)] = None
+    calibration_exemplars: Annotated[CalibrationExemplars | None, Field(description='Updated training/test set to calibrate policy interpretation. Use URL references for pages to be fetched and analyzed, or full artifacts for pre-extracted content.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. If a request with the same key has already been processed, the server returns the original response without re-processing. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request.')]
 
 

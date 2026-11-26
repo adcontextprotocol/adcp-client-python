@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types.constraints import FloatGt0, FormatRendersItemDimensionsAspectRatio, IntMin1, MaxWeightGrams
 
@@ -79,23 +79,23 @@ class ImageAssetRequirements(AdCPBaseModel):
         ConditionalRequired((Match('min_dpi', True, None),), require=('unit',), forbid=()),
         UniqueItems('pixel_ratios'),
     )
-    min_width: Annotated[FloatGt0 | None, Field(description='Minimum width. Interpretation depends on unit (default: pixels). For exact dimensions, set min_width = max_width.'), OmittedNotNull] = None
-    max_width: Annotated[FloatGt0 | None, Field(description='Maximum width. Interpretation depends on unit (default: pixels). For exact dimensions, set min_width = max_width.'), OmittedNotNull] = None
-    min_height: Annotated[FloatGt0 | None, Field(description='Minimum height. Interpretation depends on unit (default: pixels). For exact dimensions, set min_height = max_height.'), OmittedNotNull] = None
-    max_height: Annotated[FloatGt0 | None, Field(description='Maximum height. Interpretation depends on unit (default: pixels). For exact dimensions, set min_height = max_height.'), OmittedNotNull] = None
-    pixel_ratios: Annotated[list[FloatGt0] | None, Field(description='Accepted intrinsic-pixel densities for this image slot. One submitted image matching any listed ratio satisfies the slot; the array does not require one asset per ratio. Absence imposes no density constraint beyond the existing dimension requirements.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    parameters_from_format_id: Annotated[StrictBool | None, Field(description="When true on a legacy template format, logical width, logical height, and pixel ratio are supplied by the parameterized format_id. The image asset's intrinsic dimensions MUST equal logical dimensions multiplied by pixel_ratio (which defaults to 1 when omitted)."), OmittedNotNull] = None
-    unit: Annotated[DimensionUnit | None, Field(description="Unit of measurement for width/height values. Defaults to 'px' when absent. Print formats use 'inches' or 'cm'."), OmittedNotNull] = None
-    aspect_ratio: Annotated[FormatRendersItemDimensionsAspectRatio | None, Field(description="Required aspect ratio (e.g., '16:9', '1:1', '1.91:1')"), OmittedNotNull] = None
-    formats: Annotated[list[Item] | None, Field(description='Accepted image file formats'), OmittedNotNull] = None
-    min_dpi: Annotated[IntMin1 | None, Field(description='Minimum resolution in dots per inch. Always in DPI regardless of the dimension unit. Standard print requires 300 DPI, newspaper 150 DPI.'), OmittedNotNull] = None
-    bleed: Annotated[Uniform | BottomLeftRightTop | None, Field(description='Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.'), OmittedNotNull] = None
-    color_space: Annotated[ColorSpace | None, Field(description='Required color space. Print typically requires CMYK.'), OmittedNotNull] = None
-    max_file_size_kb: Annotated[IntMin1 | None, Field(description='Maximum file size in kilobytes'), OmittedNotNull] = None
-    transparency_required: Annotated[StrictBool | None, Field(description='Whether the image must support transparency (requires PNG, WebP, or GIF)'), OmittedNotNull] = None
-    animation_allowed: Annotated[StrictBool | None, Field(description='Whether animated images (GIF, animated WebP) are accepted'), OmittedNotNull] = None
-    max_animation_duration_ms: Annotated[NonNegativeInt | None, Field(description='Maximum animation duration in milliseconds (if animation_allowed is true)'), OmittedNotNull] = None
-    max_weight_grams: Annotated[MaxWeightGrams | None, Field(description='Maximum weight in grams for the finished physical piece (print inserts, flyers). Affects postage calculations and production constraints. Only applicable to print channels.'), OmittedNotNull] = None
+    min_width: Annotated[FloatGt0 | None, Field(description='Minimum width. Interpretation depends on unit (default: pixels). For exact dimensions, set min_width = max_width.')] = None
+    max_width: Annotated[FloatGt0 | None, Field(description='Maximum width. Interpretation depends on unit (default: pixels). For exact dimensions, set min_width = max_width.')] = None
+    min_height: Annotated[FloatGt0 | None, Field(description='Minimum height. Interpretation depends on unit (default: pixels). For exact dimensions, set min_height = max_height.')] = None
+    max_height: Annotated[FloatGt0 | None, Field(description='Maximum height. Interpretation depends on unit (default: pixels). For exact dimensions, set min_height = max_height.')] = None
+    pixel_ratios: Annotated[list[FloatGt0] | None, Field(description='Accepted intrinsic-pixel densities for this image slot. One submitted image matching any listed ratio satisfies the slot; the array does not require one asset per ratio. Absence imposes no density constraint beyond the existing dimension requirements.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    parameters_from_format_id: Annotated[StrictBool | None, Field(description="When true on a legacy template format, logical width, logical height, and pixel ratio are supplied by the parameterized format_id. The image asset's intrinsic dimensions MUST equal logical dimensions multiplied by pixel_ratio (which defaults to 1 when omitted).")] = None
+    unit: Annotated[DimensionUnit | None, Field(description="Unit of measurement for width/height values. Defaults to 'px' when absent. Print formats use 'inches' or 'cm'.")] = None
+    aspect_ratio: Annotated[FormatRendersItemDimensionsAspectRatio | None, Field(description="Required aspect ratio (e.g., '16:9', '1:1', '1.91:1')")] = None
+    formats: Annotated[list[Item] | None, Field(description='Accepted image file formats')] = None
+    min_dpi: Annotated[IntMin1 | None, Field(description='Minimum resolution in dots per inch. Always in DPI regardless of the dimension unit. Standard print requires 300 DPI, newspaper 150 DPI.')] = None
+    bleed: Annotated[Uniform | BottomLeftRightTop | None, Field(description='Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.')] = None
+    color_space: Annotated[ColorSpace | None, Field(description='Required color space. Print typically requires CMYK.')] = None
+    max_file_size_kb: Annotated[IntMin1 | None, Field(description='Maximum file size in kilobytes')] = None
+    transparency_required: Annotated[StrictBool | None, Field(description='Whether the image must support transparency (requires PNG, WebP, or GIF)')] = None
+    animation_allowed: Annotated[StrictBool | None, Field(description='Whether animated images (GIF, animated WebP) are accepted')] = None
+    max_animation_duration_ms: Annotated[NonNegativeInt | None, Field(description='Maximum animation duration in milliseconds (if animation_allowed is true)')] = None
+    max_weight_grams: Annotated[MaxWeightGrams | None, Field(description='Maximum weight in grams for the finished physical piece (print inserts, flyers). Affects postage calculations and production constraints. Only applicable to print channels.')] = None
 
 
 Bleed = Uniform

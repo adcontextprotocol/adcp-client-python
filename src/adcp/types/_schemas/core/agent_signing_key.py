@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._wire import WireDatetime
 
 
@@ -19,14 +19,14 @@ class AgentSigningKey(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/agent-signing-key.json', pointer='#')
     kid: Annotated[str, Field(description='Key identifier for selecting the correct signing key.')]
     kty: Annotated[str, Field(description="JWK key type, such as 'OKP', 'EC', or 'RSA'.")]
-    alg: Annotated[str | None, Field(description="Expected signing algorithm for this key, such as 'EdDSA' or 'RS256'."), OmittedNotNull] = None
-    use: Annotated[str | None, Field(description="Optional JWK use value. Typically 'sig' for signing keys."), OmittedNotNull] = None
-    crv: Annotated[str | None, Field(description="Curve name for OKP or EC keys, such as 'Ed25519' or 'P-256'."), OmittedNotNull] = None
-    x: Annotated[str | None, Field(description='Base64url-encoded public key x coordinate or public key value for OKP keys.'), OmittedNotNull] = None
-    y: Annotated[str | None, Field(description='Base64url-encoded public key y coordinate for EC keys.'), OmittedNotNull] = None
-    n: Annotated[str | None, Field(description='Base64url-encoded RSA modulus.'), OmittedNotNull] = None
-    e: Annotated[str | None, Field(description='Base64url-encoded RSA public exponent.'), OmittedNotNull] = None
-    revoked_at: Annotated[WireDatetime | None, Field(description='Optional revocation timestamp. When present, verifiers MUST reject any signature produced with this key whose signing epoch (or equivalent time reference) is at or after this timestamp. The key may continue to appear in the trust anchor during a grace period so caches that have not yet refreshed still find the key and can evaluate the revocation marker. Keys past their revocation can be removed once the cache TTL (recommended: 5 minutes) has elapsed across all verifiers.'), OmittedNotNull] = None
+    alg: Annotated[str | None, Field(description="Expected signing algorithm for this key, such as 'EdDSA' or 'RS256'.")] = None
+    use: Annotated[str | None, Field(description="Optional JWK use value. Typically 'sig' for signing keys.")] = None
+    crv: Annotated[str | None, Field(description="Curve name for OKP or EC keys, such as 'Ed25519' or 'P-256'.")] = None
+    x: Annotated[str | None, Field(description='Base64url-encoded public key x coordinate or public key value for OKP keys.')] = None
+    y: Annotated[str | None, Field(description='Base64url-encoded public key y coordinate for EC keys.')] = None
+    n: Annotated[str | None, Field(description='Base64url-encoded RSA modulus.')] = None
+    e: Annotated[str | None, Field(description='Base64url-encoded RSA public exponent.')] = None
+    revoked_at: Annotated[WireDatetime | None, Field(description='Optional revocation timestamp. When present, verifiers MUST reject any signature produced with this key whose signing epoch (or equivalent time reference) is at or after this timestamp. The key may continue to appear in the trust anchor during a grace period so caches that have not yet refreshed still find the key and can evaluate the revocation marker. Keys past their revocation can be removed once the cache TTL (recommended: 5 minutes) has elapsed across all verifiers.')] = None
 
 
 __all__ = ["AgentSigningKey"]

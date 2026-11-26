@@ -51,7 +51,8 @@ checking for the `$ref`.
 
 **`test_inner_facts::test_a_default_is_dropped_…`** — NEWLY REACHED. Two decisions, not
 defects: `bool → StrictBool` is `codegen/ir.py:145`'s carrier table, and the optional field
-gains `Annotated[…, OmittedNotNull]`, §2's `None`-is-absence marker. **The probe is the
+gains nothing beside its type: §2's `None`-is-absence rule is
+`adcp.types.base._the_absence_rule`'s, once per model. **The probe is the
 `= True`, not the type word** — both lines are asserted whole, so a default reappearing on
 the required field or vanishing from the optional one still reddens it, and `out.drops`
 grades the same distinction from the other side.

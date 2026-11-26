@@ -15,7 +15,6 @@ schema admits ``null`` is still emitted as ``null`` when the dump asks for it.
 
 from __future__ import annotations
 
-import copy
 import json
 import warnings
 from typing import Any
@@ -48,7 +47,7 @@ from adcp.types import (
     TrustedMatch,
     UpdateMediaBuyRequest,
 )
-from adcp.types._base import OmittedNotNull, omits_null
+from adcp.types._base import omits_null
 from adcp.types.base import _REFUSE_JSON_NULL, AdCPBaseModel, NoExplicitNull, is_no_explicit_null
 from tests.conformance import _schema_parity as parity
 
@@ -198,14 +197,16 @@ def test_a_nullable_optional_is_omitted_from_a_plain_parent_too() -> None:
     Decision 2 of ``rebuild-plan.md`` §2's index: *"a required property keeps
     its ``null`` on the wire, because a required key cannot be absent; an
     optional one is omitted whatever its type admits. Serialisation keys on
-    ``required``, validation still keys on nullability."* So the exclusion is on
-    every optional field -- ``OmittedNotNull`` where the document refuses
-    ``null``, ``OmittedWhenNone`` where it admits one -- and the split this test
-    was written for (nullable keeps its ``null``) is the superseded half.
+    ``required``, validation still keys on nullability."* So the omission applies
+    to every optional field whatever its type admits -- stated once per model by
+    ``adcp.types.base._the_absence_rule``, which keys on ``is_required()`` -- and
+    the split this test was written for (nullable keeps its ``null``) is the
+    superseded half.
 
-    Validation is unaffected and is asserted below: this request still ACCEPTS
-    the explicit ``null`` its document admits, and still refuses one where the
-    document does not.
+    Validation is asserted below, and one half of it MOVED: this request still
+    ACCEPTS the explicit ``null`` its document admits, and where the document
+    REFUSES one the class now accepts it too and ``strict_validate`` is the
+    screen (the owner's ruling of 2026-11-26).
     """
     holder = _Holder(request=UpdateMediaBuyRequest.model_validate(_NULLABLE_UPDATE))
     for body in (holder.model_dump_json(), holder.model_dump_json(exclude_none=False)):
@@ -225,9 +226,16 @@ def test_a_nullable_optional_is_omitted_from_a_plain_parent_too() -> None:
     )
     assert admitted.budget_cap_timezone is None
     assert "budget_cap_timezone" in admitted.model_fields_set
+    # ``name``'s document admits no ``null``.  The class takes it as absence -- the
+    # ergonomic surface -- and the DOCUMENT's screen refuses it, which is the accepted set
+    # that must not move.
+    absent = UpdateMediaBuyRequest.model_validate_json(
+        json.dumps({**_NULLABLE_UPDATE, "name": None})
+    )
+    assert absent.name is None
+    assert "name" not in absent.model_dump()
     with pytest.raises(ValidationError):
-        # ``name`` carries ``OmittedNotNull``: its document admits no ``null``.
-        UpdateMediaBuyRequest.model_validate_json(json.dumps({**_NULLABLE_UPDATE, "name": None}))
+        UpdateMediaBuyRequest.strict_validate({**_NULLABLE_UPDATE, "name": None})
 
 
 def test_an_explicit_clear_reaches_the_wire_through_preserve_explicit_nulls() -> None:
@@ -279,38 +287,59 @@ def test_exclude_none_false_keeps_an_unmarked_none_inside_an_open_dict() -> None
 # --- the marker carries both halves --------------------------------------------------
 
 
-def test_marker_carries_the_exclusion_and_the_refusal() -> None:
-    """The EMITTED marker is ``adcp.types._base.OmittedNotNull``, both halves.
+def test_the_emitted_field_carries_no_marker_and_the_rule_still_holds() -> None:
+    """**THE EMITTED FIELD IS A PLAIN ``T | None = None``, and all three halves of the rule
+    still answer for it.**
 
-    Two spellings of one marker, and ``is_no_explicit_null`` is the predicate
-    that knows it: this module's ``NoExplicitNull`` is upstream's, carried by
-    the hand-written code kept as machinery, and the generator writes
-    ``OmittedNotNull``. What differs is the ``exclude_if`` FUNCTION OBJECT each
-    holds, and identity is what the predicate compares -- so asking an emitted
-    field for upstream's object answers ``False`` about a field that carries the
-    marker, which is the measurement that docstring records.
+    This clause used to assert the SHAPE of ``adcp.types._base.OmittedNotNull`` on this very
+    field: that its ``exclude_if`` was a particular function object, that its validation half
+    sat in ``field.metadata``, and that upstream's ``NoExplicitNull`` was a different object
+    -- which is why ``is_no_explicit_null`` was a membership test over both.  That marker was
+    removed on 2026-11-26 (the owner: *"we should not use omitted not null because it
+    degrades the developer experience and instead we are using strict validate for these and
+    similar purposes"*), so none of those objects exists to be asserted about.
+
+    **WHAT REPLACES IT IS THE BEHAVIOUR THE SHAPE WAS A PROXY FOR**, asked of the three
+    places the rule now lives, because a shape assertion over a deleted object would simply
+    be deleted and the contract would go unguarded:
+
+        the dump omits the ``None``   adcp.types.base._the_absence_rule, once per model
+        the published type is bare    AdCPBaseModel.__get_pydantic_json_schema__
+        the predicates still answer   omits_null / is_no_explicit_null, both derived
+
+    The field keeps its generated ``Field(description=...)``, which is asserted last for the
+    reason it always was: a redeclaration that dropped it is #1620's defect.
     """
     field = TrustedMatch.model_fields["providers"]
+
+    # No per-field exclusion survives -- that callable, invoked per field per dump, is the
+    # cost the removal bought back (6.95 us -> 4.33 us on a 134-field model).
+    assert field.exclude_if is None
+    assert not field.metadata or all(
+        repr(item) != "OmittedNotNull" for item in field.metadata
+    )
+
+    # And the predicates answer exactly as they did, derived from requiredness.
     assert is_no_explicit_null(field)
     assert omits_null(field)
-    assert field.exclude_if is OmittedNotNull.exclude_if
-    assert field.exclude_if(None) is True
-    assert field.exclude_if([]) is False
-    assert isinstance(OmittedNotNull, FieldInfo)
-    # The validation half, in ``metadata``: a JSON ``null`` at this key is
-    # refused with the type's own error, and no null arm is published.
-    validation_half = OmittedNotNull.metadata[0]
-    assert validation_half in field.metadata
-    assert [repr(item) for item in field.metadata if item == validation_half] == ["OmittedNotNull"]
-    # The marker is merged into the field, never itself in ``metadata``; the
-    # halves are distinct objects.
-    assert OmittedNotNull not in field.metadata
-    assert validation_half != OmittedNotNull
-    # Upstream's spelling is a DIFFERENT object, which is why the predicate is a
-    # membership test over both and not an identity test against one.
-    assert _REFUSE_JSON_NULL is not validation_half
-    assert NoExplicitNull.exclude_if is not OmittedNotNull.exclude_if
-    # A generated ``Field(description=...)`` beside the marker survives the merge.
+    assert not field.is_required()
+
+    # The dump leaves a `None` off at this property, which is what the exclusion did.
+    made = TrustedMatch.model_construct(providers=None)
+    made.__pydantic_fields_set__ = {"providers"}
+    assert "providers" not in made.model_dump()
+
+    # The published type states no null arm, which is what the struck core schema did.
+    node = TrustedMatch.model_json_schema()["properties"]["providers"]
+    assert "anyOf" not in node, node
+    assert node.get("type") != "null", node
+
+    # Upstream's own marker is still a live object with its own exclusion, which is why
+    # `is_no_explicit_null` keeps a disjunct for it rather than reading requiredness alone.
+    assert isinstance(NoExplicitNull, FieldInfo)
+    assert NoExplicitNull.exclude_if is not None
+    assert _REFUSE_JSON_NULL in NoExplicitNull.metadata
+
     assert field.description
 
 
@@ -331,30 +360,6 @@ def test_marker_carries_the_exclusion_and_the_refusal() -> None:
 # --- the published JSON Schema is unchanged ------------------------------------------
 
 
-def _without_exclusion(model: type[BaseModel]) -> type[BaseModel]:
-    """The same model as it was before #1587: every field's ``exclude_if`` cleared.
-
-    A subclass under the original name and docstring, so titles and
-    descriptions match; only the serialization exclusion differs.
-    """
-    namespace: dict[str, Any] = {
-        "__module__": model.__module__,
-        "__qualname__": model.__qualname__,
-        "__doc__": model.__doc__,
-        "__annotations__": {},
-    }
-    for name, field in model.model_fields.items():
-        # A deep copy: ``copy.copy`` would share ``_attributes_set`` with the
-        # real field, and popping from it would strip the exclusion from every
-        # later redeclaration of that field.
-        twin = copy.deepcopy(field)
-        twin.exclude_if = None
-        twin._attributes_set.pop("exclude_if", None)
-        namespace["__annotations__"][name] = field.annotation
-        namespace[name] = twin
-    return type(model.__name__, (model,), namespace)
-
-
 @pytest.mark.parametrize(
     "model",
     [
@@ -370,18 +375,57 @@ def _without_exclusion(model: type[BaseModel]) -> type[BaseModel]:
     ],
     ids=lambda model: model.__name__,
 )
-def test_published_schema_is_unchanged_by_the_exclusion(model: type[BaseModel]) -> None:
-    before = _without_exclusion(model)
-    assert any(is_no_explicit_null(f) for f in model.model_fields.values())
-    assert all(f.exclude_if is None for f in before.model_fields.values())
-    # The real fields are untouched by building the twin.
-    for field in model.model_fields.values():
-        if is_no_explicit_null(field):
-            assert "exclude_if" in field._attributes_set
+def test_published_schema_states_the_document_type_at_every_optional_property(
+    model: type[BaseModel],
+) -> None:
+    """**THE PUBLISHED TYPE IS THE DOCUMENT'S, and the two directions of that.**
+
+    This clause used to build a twin of the model with every ``exclude_if`` cleared and
+    assert the two published the same schema -- the point being that the SERIALISATION
+    exclusion did not leak into the PUBLISHED contract.  There is no ``exclude_if`` on any
+    field to clear now: ``adcp.types._base.OmittedNotNull`` was removed on 2026-11-26 and
+    §2's dump row is ``adcp.types.base._the_absence_rule``'s, once per model.  So the twin
+    was a copy of the original and the comparison had become vacuous.
+
+    What the marker ALSO did, and what the brief removing it did not name, is decide the
+    published type: its validation half was a ``json_or_python`` core schema whose JSON
+    branch had the null arm struck, and pydantic renders ``model_json_schema()`` from that
+    branch.  That half was kept and moved to ONE hook per model,
+    ``AdCPBaseModel.__get_pydantic_json_schema__``, and this is its per-model gate.
+
+    **BOTH DIRECTIONS, because a hook that struck every null arm would pass the first
+    alone** -- and striking one the document states is the outcome reading 1 forbids
+    outright.  So: no null arm where ``omits_null`` holds, and a null arm kept where
+    ``omits_none`` does.  Asserted in BOTH modes, because validation and serialization are
+    two renderings and the hook has to reach both.
+    """
+    from adcp.types._base import omits_none, omits_null
+
+    assert any(omits_null(f) for f in model.model_fields.values()), (
+        f"{model.__name__} has no null-refusing optional property, so this grades nothing"
+    )
     for mode in ("validation", "serialization"):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            assert model.model_json_schema(mode=mode) == before.model_json_schema(mode=mode)
+            published = model.model_json_schema(mode=mode).get("properties") or {}
+        for field_name, field in model.model_fields.items():
+            node = published.get(field.alias or field_name)
+            if not isinstance(node, dict):
+                continue
+            arms = [b for b in node.get("anyOf", []) if isinstance(b, dict)]
+            has_null = node.get("type") == "null" or any(
+                b.get("type") == "null" for b in arms
+            )
+            if omits_null(field):
+                assert not has_null, (
+                    f"{model.__name__}.{field_name} ({mode}): its document refuses a null "
+                    f"and the published schema offers one -- {node}"
+                )
+            elif omits_none(field):
+                assert has_null, (
+                    f"{model.__name__}.{field_name} ({mode}): its document ADMITS a null "
+                    f"and the published schema no longer states one -- {node}"
+                )
 
 
 # --- sweeps over the generated tree ------------------------------------------------------
@@ -401,47 +445,57 @@ def _adcp_models() -> list[tuple[str, type[AdCPBaseModel]]]:
 def test_the_exclusion_is_on_every_optional_field_and_on_no_required_one() -> None:
     """Serialisation keys on ``required``; validation keys on nullability.
 
-    Decision 2 of ``rebuild-plan.md`` §2's index, stated as a tree-wide
-    invariant. Three facts, and the second is what this test used to assert the
-    negation of:
+    Decision 2 of ``rebuild-plan.md`` §2's index, stated as a tree-wide invariant -- and
+    the CARRIER of it inverted on 2026-11-26, which is what this clause now pins.  It read
+    *"every optional field carries the exclusion"* and counted more than 5,000 that did.
+    The exclusion was ``exclude_if=<a Python callable>`` on each of them, and the owner
+    removed it (*"we should not use omitted not null because it degrades the developer
+    experience and instead we are using strict validate for these and similar purposes"*);
+    §2's dump row is ``adcp.types.base._the_absence_rule``'s now, stated ONCE per model off
+    ``FieldInfo.is_required()``.
 
-    * a field carrying the VALIDATION half (``OmittedNotNull``, in
-      ``metadata``) is optional, and carries the exclusion -- the two halves
-      never come apart;
-    * a field with NO validation half still carries the exclusion when it is
-      optional (``OmittedWhenNone``: its document admits a ``null`` on input and
-      does not require the property, so the dump omits it anyway). The old
-      invariant read ``exclude_if is None`` here and so pinned the superseded
-      nullable-keeps-null split;
-    * a REQUIRED field carries no exclusion, because a required key cannot be
-      absent and its ``null`` is the one that stays on the wire.
+    So the same invariant, read off the three things that still answer for it:
 
-    One clause beside those three, and it is not an exception to them: a field
-    dropped from EVERY dump (``exclude=True`` -- a write-only strip such as
-    ``BusinessEntityResponse.bank``, which the spec forbids echoing) has no
-    ``None`` for a conditional exclusion to omit.
+    * **no field carries an exclusion at all** -- which is the cost gate, because putting
+      one back is a two-character edit that changes no output and costs a Python callback
+      per field per dump (measured: 6.95 us against 4.33 us on a 134-field model);
+    * a REQUIRED field is claimed by NEITHER half, because a required key cannot be absent
+      and its ``null`` is the one that stays on the wire;
+    * an OPTIONAL field is omitted when ``None`` whatever its type admits
+      (``is_no_explicit_null``), and EXACTLY ONE half says what its document means by a
+      ``null`` there -- ``omits_null`` where the document refuses one, ``omits_none`` where
+      it admits one.
+
+    One clause beside those, and it is not an exception to them: a field dropped from EVERY
+    dump (``exclude=True`` -- a write-only strip such as ``BusinessEntityResponse.bank``,
+    which the spec forbids echoing) is counted, so the population is not silently empty.
     """
-    marked = 0
-    excluded = 0
+    from adcp.types._base import omits_none, omits_null
+
+    optional = 0
+    required = 0
     stripped = 0
-    validation_half = OmittedNotNull.metadata[0]
     for name, model in _adcp_models():
         for field_name, field in model.model_fields.items():
-            refuses = validation_half in field.metadata
-            if refuses:
-                marked += 1
-                assert is_no_explicit_null(field), (name, field_name)
-                assert not field.is_required(), (name, field_name)
+            where = (name, field_name)
+            # (a) NOTHING carries a per-field exclusion any more.
+            assert field.exclude_if is None, where
             if field.exclude:
-                assert field.exclude_if is None, (name, field_name)
                 stripped += 1
-            elif field.is_required():
-                assert field.exclude_if is None, (name, field_name)
+            if field.is_required():
+                # (b) a required key cannot be absent, so neither half claims it and its
+                # `null` is the one that stays on the wire.
+                assert not is_no_explicit_null(field), where
+                assert not omits_null(field) and not omits_none(field), where
+                required += 1
             else:
-                assert field.exclude_if is OmittedNotNull.exclude_if, (name, field_name)
-                excluded += 1
-    assert marked > 5000
-    assert excluded > marked
+                # (c) every optional field is omitted when `None`, whatever its type
+                # admits, and exactly one half says what its document means by one.
+                assert is_no_explicit_null(field), where
+                assert omits_null(field) != omits_none(field), where
+                optional += 1
+    assert optional > 5000, optional
+    assert required > 500, required
     assert stripped
 
 

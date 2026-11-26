@@ -39,13 +39,12 @@ from typing import Any
 import fresh
 import jsonschema
 from compiled import compiled
+from nodeset import claimed, partitions
 from pydantic import ValidationError
 
 from codegen import bundle, emit
-
-from tests_emit import required_bundle
 from codegen.ir import MISSING
-from nodeset import claimed, partitions
+from tests_emit import required_bundle
 
 REPO = Path(__file__).resolve().parents[1]
 #: **The bundle a run reads, taken from the ONE declaration of it**
@@ -113,8 +112,12 @@ def test_a_default_is_dropped_where_the_property_is_required_and_kept_where_it_i
     #:   reads "``boolean`` -> ``StrictBool``.  Exact on its own" -- the carrier exists so
     #:   the class admits exactly the JSON types the keyword names, where lax ``bool``
     #:   coercion also took ``0``, ``1``, ``1.0`` and ``"1"``.
-    #: * the optional field gains ``Annotated[..., OmittedNotNull]``, which is the marker
-    #:   §2's *"A Python ``None`` is ABSENCE; a JSON ``null`` is a value"* row is carried by.
+    #: * the optional field gains NOTHING beside its type: §2's *"A Python ``None`` is
+    #:   ABSENCE; a JSON ``null`` is a value"* row used to be carried here by an
+    #:   ``Annotated[..., OmittedNotNull]`` marker, and the owner removed it on 2026-11-26
+    #:   (*"we are using strict validate for these and similar purposes"*).  The rule is
+    #:   ``adcp.types.base._the_absence_rule``'s now, stated once per model off
+    #:   requiredness, so the emitted LINE is the bare annotation and its default.
     #:
     #: **THE PROBE IS THE ``= True``, NOT THE TYPE WORD**, which is what keeps this from
     #: being a weakening: the required rendering must carry NO default (the document refuses
@@ -131,7 +134,7 @@ def test_a_default_is_dropped_where_the_property_is_required_and_kept_where_it_i
     assert out.refusals == {}, out.refusals
     assert out.drops == {}, out.drops
     assert (
-        "    active: Annotated[StrictBool | None, OmittedNotNull] = True\n"
+        "    active: StrictBool | None = True\n"
         in out.files["core/probe.py"]
     ), out.files["core/probe.py"]
 

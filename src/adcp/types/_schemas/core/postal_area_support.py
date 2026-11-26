@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import AfterValidator, ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import Distinct, Rule, UniqueItems
 from adcp.types.constraints import NonEmptyList, StrCountryCode
 
@@ -44,28 +44,28 @@ class PostalAreaSupport(AdCPBaseModel):
         UniqueItems('IN'),
         UniqueItems('ZA'),
     )
-    US: Annotated[list[USPostalCodeSystem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    GB: Annotated[list[GBPostalCodeSystem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    CA: Annotated[list[CaPostalCodeSystem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    DE: Annotated[list[Literal['plz']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    CH: Annotated[list[Literal['plz']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    AT: Annotated[list[Literal['plz']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    FR: Annotated[list[Literal['code_postal']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    AU: Annotated[list[Literal['postcode']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    BR: Annotated[list[Literal['cep']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    IN: Annotated[list[Literal['pin']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    ZA: Annotated[list[Literal['postal_code']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    us_zip: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    us_zip_plus_four: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    gb_outward: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    gb_full: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    ca_fsa: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    ca_full: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    de_plz: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    fr_code_postal: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    au_postcode: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    ch_plz: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
-    at_plz: Annotated[StrictBool | None, Field(deprecated=True), OmittedNotNull] = None
+    US: Annotated[list[USPostalCodeSystem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    GB: Annotated[list[GBPostalCodeSystem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    CA: Annotated[list[CaPostalCodeSystem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    DE: Annotated[list[Literal['plz']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    CH: Annotated[list[Literal['plz']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    AT: Annotated[list[Literal['plz']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    FR: Annotated[list[Literal['code_postal']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    AU: Annotated[list[Literal['postcode']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    BR: Annotated[list[Literal['cep']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    IN: Annotated[list[Literal['pin']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    ZA: Annotated[list[Literal['postal_code']] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    us_zip: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    us_zip_plus_four: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    gb_outward: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    gb_full: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    ca_fsa: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    ca_full: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    de_plz: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    fr_code_postal: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    au_postcode: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    ch_plz: Annotated[StrictBool | None, Field(deprecated=True)] = None
+    at_plz: Annotated[StrictBool | None, Field(deprecated=True)] = None
 
 
 PostalAreaSupportAdditionalPropertyEnum = Item

@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Presence, Rule, UniqueItems
 from adcp.types.constraints import IntMin1
 
@@ -30,10 +30,10 @@ class FrequencyCapImpressionConstraints(BranchDispatchMixin, AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('allowed_values'),
     )
-    minimum: Annotated[IntMin1 | None, OmittedNotNull] = None
-    maximum: Annotated[IntMin1 | None, OmittedNotNull] = None
-    allowed_values: Annotated[list[IntMin1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    minimum: IntMin1 | None = None
+    maximum: IntMin1 | None = None
+    allowed_values: Annotated[list[IntMin1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 class AllowedValues(FrequencyCapImpressionConstraints):

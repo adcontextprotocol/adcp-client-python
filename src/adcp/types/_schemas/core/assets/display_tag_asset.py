@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeInt
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types.constraints import InlineMarkupMarkup
 
@@ -32,8 +32,8 @@ class DisplayTagAsset(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     asset_type: Annotated[Literal['display_tag'], Field(description='Discriminator identifying an atomic third-party display-tag representation.'), PinnedDefault]
-    macro_declarations: Annotated[list[MacroDeclaration] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overriding manifest-level provenance.'), OmittedNotNull] = None
+    macro_declarations: Annotated[list[MacroDeclaration] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
+    provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overriding manifest-level provenance.')] = None
 
 
 TagURLMacroDeclarationsItem = Annotated[Item, Field(description='The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.')]
@@ -47,8 +47,8 @@ class TagURL(DisplayTagAsset):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('markup',), ('ad_request_url',), ('clickthrough_url',))),
     )
-    macro_declarations: Annotated[list[TagURLMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, OmittedNotNull] = None
+    macro_declarations: Annotated[list[TagURLMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
+    provenance: Provenance | None = None
     delivery_type: Annotated[Literal['tag_url'], PinnedDefault]
     url: Annotated[MacroBearingURL, Field(description='Ad-request URL invoked at impression time. It is equivalent to the backward-compatible `url` asset with `url_type: "ad_request"`.')]
 
@@ -94,8 +94,8 @@ class InlineMarkup(DisplayTagAsset):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('url',), ('ad_request_url',), ('clickthrough_url',))),
     )
-    macro_declarations: Annotated[list[InlineMarkupMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, OmittedNotNull] = None
+    macro_declarations: Annotated[list[InlineMarkupMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
+    provenance: Provenance | None = None
     delivery_type: Annotated[Literal['inline_markup'], PinnedDefault]
     markup_type: Annotated[MarkupType, Field(description='How the destination traffics the byte-preserved markup.')]
     markup: Annotated[InlineMarkupMarkup, Field(description='Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle.')]
@@ -140,8 +140,8 @@ class PairedRedirect(DisplayTagAsset):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('url',), ('markup',))),
     )
-    macro_declarations: Annotated[list[PairedRedirectMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, OmittedNotNull] = None
+    macro_declarations: Annotated[list[PairedRedirectMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
+    provenance: Provenance | None = None
     delivery_type: Annotated[Literal['paired_redirect'], PinnedDefault]
     ad_request_url: Annotated[MacroBearingURL, Field(description='Image or ad-request URL entered into the destination ad server. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates.')]
     clickthrough_url: Annotated[MacroBearingURL, Field(description='Click-through URL paired with `ad_request_url`. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates. The pair MUST NOT be split, mixed, or revised independently.')]

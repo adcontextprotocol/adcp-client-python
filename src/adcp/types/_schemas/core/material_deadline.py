@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._wire import WireDatetime
 
 
@@ -19,7 +19,7 @@ class MaterialDeadline(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/material-deadline.json', pointer='#')
     stage: Annotated[str, Field(description="Submission stage identifier. Use 'draft' for materials that need seller processing and 'final' for production-ready assets. Sellers may define additional stages.")]
     due_at: Annotated[WireDatetime, Field(description='When materials for this stage are due (ISO 8601)')]
-    label: Annotated[str | None, Field(description="What the seller needs at this stage (e.g., 'Talking points and brand guidelines', 'Press-ready PDF with bleed')"), OmittedNotNull] = None
+    label: Annotated[str | None, Field(description="What the seller needs at this stage (e.g., 'Talking points and brand guidelines', 'Press-ready PDF with bleed')")] = None
 
 
 __all__ = ["MaterialDeadline"]

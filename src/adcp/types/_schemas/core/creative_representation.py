@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Presence, Rule
 from adcp.types.constraints import CreativeRepresentationRepresentationId, StrMinLen1
 
@@ -19,7 +19,7 @@ class Source(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-representation.json', pointer='#/properties/source')
     system: Annotated[StrMinLen1, Field(description='Source system namespace.')]
     source_representation: Annotated[StrMinLen1, Field(description="Source system's human-readable name for this representation.")]
-    source_id: Annotated[str | None, Field(description='Optional immutable source-system identifier for this representation.'), OmittedNotNull] = None
+    source_id: Annotated[str | None, Field(description='Optional immutable source-system identifier for this representation.')] = None
 
 
 class CreativeRepresentation(BranchDispatchMixin, AdCPBaseModel):

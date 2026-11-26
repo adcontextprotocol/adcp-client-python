@@ -95,7 +95,7 @@ The repair is a ROUTE SPLIT and it is the publication surface alone:
 ``codegen.render.UNPUBLISHED_DEFAULT`` is a marker the field takes after its own
 ``Field(...)`` which drops the keyword from the published subschema, the Python ``=
 None`` is untouched, and neither validation nor the dump moves -- both already refuse
-and omit the ``null``, through ``adcp.types._base.OmittedNotNull``.  **It is NOT
+and omit the ``null``, through ``adcp.types.base._the_absence_rule``.  **It is NOT
 ``adcp-client-python-rgra``'s case**: that row permits ``default = THE CONST`` on a
 pinned REQUIRED property because the pin is the only value the node admits, so the
 accepted set over documents does not move.  Here the published default is ``null``

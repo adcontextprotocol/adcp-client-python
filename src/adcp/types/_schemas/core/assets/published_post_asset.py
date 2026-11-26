@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedUrl
@@ -26,9 +26,9 @@ class IdentityRef(AdCPBaseModel):
         Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
         Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
-    handle: Annotated[str | None, Field(description='Human-readable handle or username when available.'), OmittedNotNull] = None
-    profile_url: Annotated[HostedUrl | None, Field(description='URL for the authoring profile, page, or channel.'), OmittedNotNull] = None
-    platform_identity_id: Annotated[str | None, Field(description='Opaque platform-native identity identifier.'), OmittedNotNull] = None
+    handle: Annotated[str | None, Field(description='Human-readable handle or username when available.')] = None
+    profile_url: Annotated[HostedUrl | None, Field(description='URL for the authoring profile, page, or channel.')] = None
+    platform_identity_id: Annotated[str | None, Field(description='Opaque platform-native identity identifier.')] = None
 
 
 class Status(StrEnum):
@@ -62,10 +62,10 @@ class ReferenceAuthorization(AdCPBaseModel):
         Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
     status: Annotated[Status, Field(description='Current seller-observed authorization state. `authorized`: seller can serve the referenced post. `pending`: additional creator/account action is required. `expired` or `revoked`: authorization previously existed but no longer permits serving. `not_required`: the seller can legally and technically serve without a separate identity authorization. `unknown`: seller has not checked or cannot disclose the state.')]
-    checked_at: Annotated[WireDatetime | None, Field(description='When the seller last checked the authorization state.'), OmittedNotNull] = None
-    expires_at: Annotated[WireDatetime | None, Field(description='When the authorization expires, if the platform exposes an expiry.'), OmittedNotNull] = None
-    authorization_url: Annotated[HostedUrl | None, Field(description='Optional URL the buyer or creator can use to complete authorization.'), OmittedNotNull] = None
-    authorization_instructions: Annotated[str | None, Field(description='Human-readable instructions for completing or restoring authorization.'), OmittedNotNull] = None
+    checked_at: Annotated[WireDatetime | None, Field(description='When the seller last checked the authorization state.')] = None
+    expires_at: Annotated[WireDatetime | None, Field(description='When the authorization expires, if the platform exposes an expiry.')] = None
+    authorization_url: Annotated[HostedUrl | None, Field(description='Optional URL the buyer or creator can use to complete authorization.')] = None
+    authorization_instructions: Annotated[str | None, Field(description='Human-readable instructions for completing or restoring authorization.')] = None
 
 
 class PublishedPostAsset(AdCPBaseModel):
@@ -88,13 +88,13 @@ class PublishedPostAsset(AdCPBaseModel):
         Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
     asset_type: Annotated[Literal['published_post'], Field(description='Discriminator identifying this as a published-post reference asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
-    post_url: Annotated[HostedUrl | None, Field(description='Canonical URL for the published post. Preferred when the platform exposes a stable public or authenticated URL.'), OmittedNotNull] = None
-    platform: Annotated[str | None, Field(description="Optional platform or publisher namespace for the referenced post. Informational unless the seller's product declaration or platform extension narrows the accepted values."), OmittedNotNull] = None
-    platform_post_id: Annotated[str | None, Field(description='Optional platform-native post identifier when a URL alone is not stable or not available. Buyers SHOULD include `platform` when using `platform_post_id` without `post_url`, unless the product or format declaration already narrows the platform. Platform-specific identifier semantics belong in platform_extensions; this field is only an opaque reference.'), OmittedNotNull] = None
-    identity_ref: Annotated[IdentityRef | None, Field(description='Optional identity hint for the authoring handle/page/channel that owns the post. Sellers MUST verify authorization from platform state; buyers MUST NOT use this object as proof of authorization.'), OmittedNotNull] = None
-    published_at: Annotated[WireDatetime | None, Field(description='When the referenced post was originally published, if known.'), OmittedNotNull] = None
-    reference_authorization: Annotated[ReferenceAuthorization | None, Field(description='Server-emitted, seller-observed authorization state for the referenced post or identity. Sellers MAY return this object on read surfaces. On write requests, sellers MUST ignore buyer-supplied `reference_authorization.status` and other authorization-state claims unless a platform extension explicitly defines a signed proof shape and the seller verifies that proof.'), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this reference asset, overrides manifest-level provenance.'), OmittedNotNull] = None
+    post_url: Annotated[HostedUrl | None, Field(description='Canonical URL for the published post. Preferred when the platform exposes a stable public or authenticated URL.')] = None
+    platform: Annotated[str | None, Field(description="Optional platform or publisher namespace for the referenced post. Informational unless the seller's product declaration or platform extension narrows the accepted values.")] = None
+    platform_post_id: Annotated[str | None, Field(description='Optional platform-native post identifier when a URL alone is not stable or not available. Buyers SHOULD include `platform` when using `platform_post_id` without `post_url`, unless the product or format declaration already narrows the platform. Platform-specific identifier semantics belong in platform_extensions; this field is only an opaque reference.')] = None
+    identity_ref: Annotated[IdentityRef | None, Field(description='Optional identity hint for the authoring handle/page/channel that owns the post. Sellers MUST verify authorization from platform state; buyers MUST NOT use this object as proof of authorization.')] = None
+    published_at: Annotated[WireDatetime | None, Field(description='When the referenced post was originally published, if known.')] = None
+    reference_authorization: Annotated[ReferenceAuthorization | None, Field(description='Server-emitted, seller-observed authorization state for the referenced post or identity. Sellers MAY return this object on read surfaces. On write requests, sellers MUST ignore buyer-supplied `reference_authorization.status` and other authorization-state claims unless a platform extension explicitly defines a signed proof shape and the seller verifies that proof.')] = None
+    provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this reference asset, overrides manifest-level provenance.')] = None
 
 
 __all__ = ["PublishedPostAsset"]

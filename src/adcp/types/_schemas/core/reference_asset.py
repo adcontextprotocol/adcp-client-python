@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types.constraints import HostedUrl
 
 
@@ -44,7 +44,7 @@ class ReferenceAsset(AdCPBaseModel):
     )
     url: Annotated[HostedUrl, Field(description='URL to the reference asset (image, video, or document)')]
     role: Annotated[Role, Field(description='How the creative agent should use this asset. style_reference: match the visual style; product_shot: include this product; mood_board: overall look and feel; example_creative: example of a similar execution; logo: logo to use; strategy_doc: strategy or planning document for context; storyboard: sequential visual direction for video or multi-scene creative')]
-    description: Annotated[str | None, Field(description='Human-readable description of the asset and how it should inform creative generation'), OmittedNotNull] = None
+    description: Annotated[str | None, Field(description='Human-readable description of the asset and how it should inform creative generation')] = None
 
 
 __all__ = ["ReferenceAsset"]

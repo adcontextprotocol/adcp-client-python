@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeInt
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    OmittedWhenNone,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedWhenNone, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import IntMin1, MediaBuyName, StrMaxLen2000, StrMinLen1, UnpublishedDefault
@@ -97,17 +89,17 @@ class CommittedMediaBuy(MediaBuyCommitmentResponse):
     )
     status: Annotated[Literal['completed'], PinnedDefault]
     media_buy_id: StrMinLen1
-    name: Annotated[MediaBuyName | None, Field(description='Persisted human-readable MediaBuy name for trafficking UI display and operational communication. The seller MUST echo a buyer-supplied request name unchanged; when the seller seeded a new MediaBuy name from an already-valid proposal.name, it MUST return that value unchanged here. Existing named MediaBuys return the stored value on amendment or cancellation commitments. This operational metadata is outside accepted_proposal and is not covered by terms_digest. This display label is not an identifier or financial reference.'), OmittedNotNull] = None
+    name: Annotated[MediaBuyName | None, Field(description='Persisted human-readable MediaBuy name for trafficking UI display and operational communication. The seller MUST echo a buyer-supplied request name unchanged; when the seller seeded a new MediaBuy name from an already-valid proposal.name, it MUST return that value unchanged here. Existing named MediaBuys return the stored value on amendment or cancellation commitments. This operational metadata is outside accepted_proposal and is not covered by terms_digest. This display label is not an identifier or financial reference.')] = None
     revision: IntMin1
-    media_buy_status: Annotated[MediaBuyStatus | None, OmittedNotNull] = None
+    media_buy_status: MediaBuyStatus | None = None
     confirmed_at: Annotated[WireDatetime | None, OmittedWhenNone] = None
     accepted_proposal: AcceptedProposal
     purchase_bindings: Annotated[list[PurchaseBindingsItem], Field(description='Execution identities assigned to the immutable purchases. purchase_index is the zero-based position in accepted_proposal.commercial_terms.purchases and disambiguates repeated product IDs.', json_schema_extra={'uniqueItems': True}, min_length=1)]
     available_actions: Annotated[list[CanonicalMediaBuyAction], Field(json_schema_extra={'uniqueItems': True})]
-    warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations about this completed commitment. The MediaBuy was still created or amended exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
+    warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations about this completed commitment. The MediaBuy was still created or amended exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1)] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 class CommitmentError(MediaBuyCommitmentResponse):
@@ -120,9 +112,9 @@ class CommitmentError(MediaBuyCommitmentResponse):
     )
     status: Annotated[Literal['failed'], PinnedDefault]
     errors: Annotated[list[Error], Field(min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 class CommitmentSubmitted(MediaBuyCommitmentResponse):
@@ -135,11 +127,11 @@ class CommitmentSubmitted(MediaBuyCommitmentResponse):
     )
     status: Annotated[Literal['submitted'], PinnedDefault]
     task_id: StrMinLen1
-    message: Annotated[StrMaxLen2000 | None, OmittedNotNull] = None
-    errors: Annotated[list[Error] | None, OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
+    message: StrMaxLen2000 | None = None
+    errors: list[Error] | None = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 MediaBuyCommitmentResponse._branch_models = (CommittedMediaBuy, CommitmentError, CommitmentSubmitted,)

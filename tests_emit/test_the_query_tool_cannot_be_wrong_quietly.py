@@ -92,24 +92,48 @@ def test_a_node_with_no_class_is_only_a_row_where_the_position_owes_one(q) -> No
 
 
 def test_the_three_surfaces_are_separate_and_a_default_is_not_a_behaviour(q) -> None:
-    """``PinnedDefault``/``OmittedNotNull``/``OmittedWhenNone`` live in the ANNOTATION.
+    """``PinnedDefault`` and ``OmittedWhenNone`` live in the ANNOTATION.
 
     "369 of 373 branch discriminators lack a default" was FALSE because it read
-    ``FieldInfo.default``; the mechanism is a marker in the annotation, used 829 times.  So
-    the constructor surface must report the markers, and the three surfaces must be distinct
-    members rather than one blended reading.
+    ``FieldInfo.default``; the mechanism is a marker in the annotation.  So the constructor
+    surface must report the markers, and the three surfaces must be distinct members rather
+    than one blended reading.
+
+    **TWO MARKERS AND NOT THREE, AND THE WITNESS MOVED WITH THE THIRD.**  This clause read
+    ``Product.format_ids`` and required ``OmittedNotNull`` in its markers; the owner removed
+    that marker on 2026-11-26 (*"we are using strict validate for these and similar
+    purposes"*), so ``format_ids`` is a bare ``T | None = None`` and no annotation in the
+    tree spells the word.  §2's dump row is ``adcp.types.base._the_absence_rule``'s now --
+    once per model, off requiredness -- which is a BEHAVIOUR this surface deliberately does
+    not report, because it is not in the annotation.
+
+    So BOTH surviving markers are asked, one witness each, because the lesson is about the
+    reader and not about one field: a marker with a ``= None`` default beside it
+    (``OmittedWhenNone``), and one on a REQUIRED field whose default is
+    ``PydanticUndefined`` (``PinnedDefault``) -- which is the shape the 369-of-373 figure
+    got wrong in the first place.
     """
-    from adcp.types._schemas.core.product import Product
+    from adcp.types._schemas.aao.agent_publishers import (
+        AAODirectoryAgentPublishersInverseLookupResponse as Paged,
+    )
+    from adcp.types._schemas.core.postal_country_system import AUPostcode
 
     assert {str(s) for s in q.Surface} == {"document", "constructor", "published", "validation"}
-    facts = q.constructor(Product, {})
-    held = facts["fields"]["format_ids"]
-    assert (
-        "OmittedNotNull" in held["markers"]
-    ), "the annotation marker is the behaviour and this surface must report it"
+
+    held = q.constructor(Paged, {})["fields"]["next_cursor"]
+    assert "OmittedWhenNone" in held["markers"], (
+        "the annotation marker is the behaviour and this surface must report it"
+    )
     assert held["default"] is not None, (
         "and the default is reported BESIDE it, not instead of it -- the two disagree here, "
         "which is the whole lesson"
+    )
+
+    pinned = q.constructor(AUPostcode, {})["fields"]["country"]
+    assert "PinnedDefault" in pinned["markers"], pinned
+    assert pinned["required"] is True, (
+        "a pinned property is REQUIRED and the Python route supplies its one value; a "
+        "reader that took the marker for a `default` would report it optional"
     )
 
 

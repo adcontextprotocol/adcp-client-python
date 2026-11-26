@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeInt
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types.constraints import FloatMin0Max100, IntMin1
 
 from ..core.context import ContextObject
@@ -20,16 +20,16 @@ class SyncCatalogsWorking(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-catalogs-async-response-working.json', pointer='#')
-    percentage: Annotated[FloatMin0Max100 | None, Field(description='Completion percentage (0-100)'), OmittedNotNull] = None
-    current_step: Annotated[str | None, Field(description="Current step or phase of the operation (e.g., 'Fetching product feed', 'Validating items', 'Platform review')"), OmittedNotNull] = None
-    total_steps: Annotated[IntMin1 | None, Field(description='Total number of steps in the operation'), OmittedNotNull] = None
-    step_number: Annotated[IntMin1 | None, Field(description='Current step number'), OmittedNotNull] = None
-    catalogs_processed: Annotated[NonNegativeInt | None, Field(description='Number of catalogs processed so far'), OmittedNotNull] = None
-    catalogs_total: Annotated[NonNegativeInt | None, Field(description='Total number of catalogs to process'), OmittedNotNull] = None
-    items_processed: Annotated[NonNegativeInt | None, Field(description='Total number of catalog items processed across all catalogs'), OmittedNotNull] = None
-    items_total: Annotated[NonNegativeInt | None, Field(description='Total number of catalog items to process across all catalogs'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    percentage: Annotated[FloatMin0Max100 | None, Field(description='Completion percentage (0-100)')] = None
+    current_step: Annotated[str | None, Field(description="Current step or phase of the operation (e.g., 'Fetching product feed', 'Validating items', 'Platform review')")] = None
+    total_steps: Annotated[IntMin1 | None, Field(description='Total number of steps in the operation')] = None
+    step_number: Annotated[IntMin1 | None, Field(description='Current step number')] = None
+    catalogs_processed: Annotated[NonNegativeInt | None, Field(description='Number of catalogs processed so far')] = None
+    catalogs_total: Annotated[NonNegativeInt | None, Field(description='Total number of catalogs to process')] = None
+    items_processed: Annotated[NonNegativeInt | None, Field(description='Total number of catalog items processed across all catalogs')] = None
+    items_total: Annotated[NonNegativeInt | None, Field(description='Total number of catalog items to process across all catalogs')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["SyncCatalogsWorking"]

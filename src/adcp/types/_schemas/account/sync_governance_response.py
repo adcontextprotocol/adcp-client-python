@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
@@ -56,8 +56,8 @@ class Item(AdCPBaseModel):
     )
     account: Annotated[AccountReference, Field(description='Account reference, echoed from request')]
     status: Annotated[Status, Field(description='Sync result. synced: governance agents persisted. failed: could not complete (see errors).')]
-    governance_agents: Annotated[list[ObjUrl] | None, Field(description='Governance agent now synced on this account. Reflects the persisted state after sync. Exactly one entry; the array shape mirrors the request schema and the one-agent-per-account invariant. See sync_governance request schema.', max_length=1, min_length=1), OmittedNotNull] = None
-    errors: Annotated[list[Error] | None, Field(description="Per-account errors (only present when status is 'failed')", min_length=1), OmittedNotNull] = None
+    governance_agents: Annotated[list[ObjUrl] | None, Field(description='Governance agent now synced on this account. Reflects the persisted state after sync. Exactly one entry; the array shape mirrors the request schema and the one-agent-per-account invariant. See sync_governance request schema.', max_length=1, min_length=1)] = None
+    errors: Annotated[list[Error] | None, Field(description="Per-account errors (only present when status is 'failed')", min_length=1)] = None
 
 
 class SyncGovernanceSuccess(SyncGovernanceResponse):
@@ -72,8 +72,8 @@ class SyncGovernanceSuccess(SyncGovernanceResponse):
         ForbiddenGroups((('errors',),)),
     )
     accounts: Annotated[list[Item], Field(description='Per-account sync results')]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class SyncGovernanceError(SyncGovernanceResponse, FailedResponse):
@@ -88,8 +88,8 @@ class SyncGovernanceError(SyncGovernanceResponse, FailedResponse):
         ForbiddenGroups((('accounts',),)),
     )
     errors: Annotated[list[Error], Field(description='Operation-level errors (e.g., authentication failure, service unavailable)', min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 

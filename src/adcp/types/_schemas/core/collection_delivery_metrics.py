@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat
 
-from adcp.types._base import OmittedNotNull, SchemaRef
+from adcp.types._base import SchemaRef
 
 from .collection_ref import CollectionReference
 from .delivery_metrics import DeliveryMetrics
@@ -20,7 +20,7 @@ class CollectionDeliveryMetrics(DeliveryMetrics):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/collection-delivery-metrics.json', pointer='#')
     collection_ref: CollectionReference
-    collection_name: Annotated[str | None, Field(description='Current human-readable collection name. Convenience metadata only; collection_ref is stable identity.'), OmittedNotNull] = None
+    collection_name: Annotated[str | None, Field(description='Current human-readable collection name. Convenience metadata only; collection_ref is stable identity.')] = None
     impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 

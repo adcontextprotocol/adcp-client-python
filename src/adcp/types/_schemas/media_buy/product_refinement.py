@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, TypeAdapter
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    AdCPRootModel,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, AdCPRootModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types.constraints import StrMinLen1
 
 from ._vocabularies import _VALUES_INCLUDE_OMIT_FINALIZE, _VALUES_INCLUDE_OMIT_MORE_LIKE_THIS
@@ -58,8 +50,8 @@ class ProductRefinementRequestsItemProduct(Item):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/1')
     scope: Annotated[Literal['product'], Field(description='Change scoped to a specific product.'), PinnedDefault]
     product_id: Annotated[StrMinLen1, Field(description='Product ID from a previous product-discovery response.')]
-    action: Annotated[ProductAction | None, Field(description='Requested product-level action.', json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(ProductAction).validate_python('include'))
-    ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this product.'), OmittedNotNull] = None
+    action: Annotated[ProductAction | None, Field(description='Requested product-level action.', json_schema_extra={'default': 'include'})] = Field(default_factory=lambda: TypeAdapter(ProductAction).validate_python('include'))
+    ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this product.')] = None
 
 
 class ProposalAction(StrEnum):
@@ -81,8 +73,8 @@ class ProductRefinementRequestsItemProposal(Item):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/2')
     scope: Annotated[Literal['proposal'], Field(description='Change scoped to a specific proposal.'), PinnedDefault]
     proposal_id: Annotated[StrMinLen1, Field(description='Proposal ID from a previous product-discovery response.')]
-    action: Annotated[ProposalAction | None, Field(description='Requested proposal-level action.', json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(ProposalAction).validate_python('include'))
-    ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this proposal.'), OmittedNotNull] = None
+    action: Annotated[ProposalAction | None, Field(description='Requested proposal-level action.', json_schema_extra={'default': 'include'})] = Field(default_factory=lambda: TypeAdapter(ProposalAction).validate_python('include'))
+    ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this proposal.')] = None
 
 
 Item._branch_models = (ProductRefinementRequestsItemRequest, ProductRefinementRequestsItemProduct, ProductRefinementRequestsItemProposal,)
