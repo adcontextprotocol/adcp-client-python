@@ -581,3 +581,140 @@ the same change as §10's discriminator repair, in `tests_emit/test_ref_branch_u
 | per-pair grade delta, both directions | `test-results/cause-a/grade-delta.txt` |
 | the 44 products against their target branch's title | `test-results/cause-a/gained-titles.txt` |
 | the two reverted source files, as they stood working | `test-results/cause-a/{union,names}.py.fixed` |
+
+---
+
+# THE DISCRIMINATOR REPAIR: GATE APPLIED, 1 OF 3 FAILED, REVERTED
+
+**Measured on trunk `da50e93d1`, in the one authorised full-bundle emission and grade.** The
+baseline is this document's own `test-results/cause-a/BASELINE-verdicts.tsv` — *"2641 graded
+pairs: 2627 pass, 14 not pass"*.
+
+## 15. The repair was §4's DISTINCT clause applied one step later
+
+`lower.union.discriminator` already states and implements DISTINCT — *"the branches' values for it
+are pairwise different. Two branches pinning one property to one value are not told apart by it,
+and pydantic refuses such a union at class-build time rather than at validation"*. It was never
+wrong. It is derived over `planned`, the branches **the document writes**, because §4 requires that
+ordering: *"Distributing first would re-derive dispatch over classes the document does not state
+and move a declaration no document changed."*
+
+**So the derivation was right and its result stopped being true one step later.** Distribution
+replaces one branch with several CLASSES, and the key is a total function on the branches, not on
+the classes. One guard after `_distributing`, in `lower_union`:
+
+```python
+if on and any(len(_branch_classes(plan, distributed)) > 1 for plan in planned):
+    on = ""
+```
+
+Placed after the separability derivation on purpose, so §4's *"a union that distributes keeps
+whatever separability declaration its own branch list earned"* still holds. It is not a second
+dispatch decision: `discriminator`'s own docstring says an empty answer *"is a question handed on
+rather than a refusal"*, and §4's third source — `_BRANCH_PRESENCE` / `Discriminator(callable)`,
+*"a total function from the mapping's key set to a branch name, computed BEFORE any branch is
+tried"* — is the slot it falls into.
+
+**Verified on one document before spending the grade**, which is why the full run was worth it:
+
+```
+AssetVariant._BRANCH_DISCRIMINATOR = ''        (was 'asset_type')
+branches: 25                                   (21 document branches -> 25 classes)
+{"asset_type":"vast","delivery_type":"url",…}  -> AssetVariantVastUrl   isinstance(AssetVariant)=True
+{"asset_type":"image","url":…,"width":1,…}     -> AssetVariantImage     (the regression's own counterexample)
+```
+
+The `TypeError: Value 'vast' for discriminator 'asset_type' mapped to multiple choices` is gone and
+obligations 1–3 hold at the products.
+
+## 16. THE GATE
+
+| | baseline | with the repair | gate | |
+|---|---|---|---|---|
+| graded pairs | 2,641 | 2,670 | — | |
+| **not passing** | **14** | **9** | ≤ 14 | **PASS** |
+| **new NARROWINGS** | — | **1** | zero | **FAIL** |
+| **the 6 cause-A pairs clear** | — | **5 of 6** | all 6 | **FAIL** |
+| `undeclared` fail | 9 | **3** | — | the 3 are cause B, untouched |
+| `accepts` fail | 0 | 1 | — | |
+| `admits` fail | 3 | 4 | — | |
+
+Red now, in full — **9 pairs, and 8 of them were already red**: the three `compliance/` and
+`core/` narrowings, two `widening=fail:unproved_widening`, and cause B's three
+`get-reporting-status-response` rows. **Every one of the 19 newly-red pairs from the first attempt
+is gone, including all 13 narrowings.**
+
+The ninth is the single failure:
+
+```
+core/async-response-data.json#/anyOf/32   GetCreativeFeaturesResponseCompleted
+  accepts=fail:model_refused_valid   admits=fail:model_refused_admitted
+  counterexample {"results": [], "status": "completed"}; narrower than its document
+  [too_short at ('results',)]; the class refused it with "results: List should have at
+  least 1 item"; the document admits {"results": [], "status": "completed"}
+```
+
+**It reads like a grading-screen gap rather than a real narrowing, and the evidence is in the same
+artifact**: three products are stamped at `#/anyOf/32`, and the other two carry the note
+*"screened against the distributed node"* and pass. The first does not and is graded against the
+arm's node — the whole document root, which admits `results: []` — while the class carries the
+`minItems: 1` its target branch `Completed` states. So the product is being asked about an accepted
+set that is not its own. **Unverified**, because confirming it needs a second grade and the budget
+forbids one; the screen lives in `codegen/harness.py`, which this lane may not touch.
+
+## 17. AND THE `__all__` GATE FAILS AT IMPORT, WHICH IS THE SECOND MEASUREMENT
+
+Not the `BOUND` count — *"does any live `__all__` name a word that raises"*:
+
+| | before | after the repair |
+|---|---|---|
+| `adcp.__all__` | 745 names, 0 raise | 745 names, 0 raise |
+| `adcp.types.__all__` | 4,589 names, 0 raise | **ImportError — the module does not import at all** |
+
+```
+src/adcp/types/legacy_names.py:802: from adcp.types._schemas.core.assets.asset_union
+    import AssetVariantDisplayTag as Location5
+ImportError: cannot import name 'AssetVariantDisplayTag'
+```
+
+**2 of the 17 lost words are bound by the generated alias layer, under 4 upstream spellings** —
+`AssetVariantDisplayTag` as `Location5` and `MacroDeclaration5`, `AssetVariantVast` as `Location4`
+and `MacroDeclaration4`. The other 15 are not bound by it. So the §12 mapping table is not
+bookkeeping: without it the public surface does not import, and this is the measurement that says
+so rather than a count that cannot see it.
+
+**Regenerating it is OUT OF THIS LANE'S WRITE SCOPE.** `src/adcp/types/legacy_names.py` is written
+by `survey/emit_legacy_names.py` from `survey/adapter-surface-9.6.1.tsv`, and the three-phase join
+is `survey/adapter_surface.py` — none of them in scope, and the scope grant covered
+`docs/plan/rebuild-plan.md` only. The repair cannot land in one lane as scoped.
+
+## 18. REVERTED, AND §4 IS AGAIN LEFT STANDING
+
+`codegen/lower/` and `src/adcp/types/` are restored to `da50e93d1`;
+`adcp.types.__all__` is 4,589 names / 0 raise again. Not landed, so not written:
+
+* §4's bold condition — the code implements it again, so rewriting the plan would be the
+  contradiction the edit exists to prevent. Unchanged for the third time, on purpose.
+* the `other_children` gate in `tests_emit/test_ref_branch_union.py` — it would redden for a cause
+  that is three steps from landing.
+* the 13 imperfect names — the candidate-order and `_distinguishing` fix is IN the gated run above
+  and measured good (`CreateMediaBuyResponseSuccess`, `MediaBuyCommitmentResponseCompleted`
+  preserved), but it ships with the distribution or not at all.
+* the adapter rows — out of scope, see §17.
+
+**What the next pass needs, in order, and none of it is a new decision:**
+
+1. the `#/anyOf/32` screen — is a distributed product graded against its own node or the arm's?
+   `codegen/harness.py`, and the artifact already names the two products that ARE screened.
+2. the adapter-surface regeneration for the 17, which needs `survey/adapter_surface.py` and
+   `survey/emit_legacy_names.py` in scope.
+3. then the three gates again, in one run.
+
+The repair itself is sound and measured: **14 → 9 not passing, 19 newly-red pairs reduced to 1, and
+all 13 narrowings of the first attempt gone.** It failed the gate by one pair and one import.
+
+| artifact | where |
+|---|---|
+| baseline, trunk harness, unchanged tree | `test-results/cause-a/BASELINE-verdicts.tsv` |
+| the gated run's own verdicts, 2,670 rows | `test-results/cause-a/GATED-verdicts.tsv` |
+| the three source files as they stood passing 1 of 3 | `test-results/cause-a/{union,names}.py.gated` |
