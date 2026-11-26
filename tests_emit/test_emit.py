@@ -85,6 +85,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from pydantic_core import PydanticCustomError
 
 from adcp.types._base import (
+    REASONS,
     REGEX_ENGINE,
     UNDERDETERMINED,
     WIDENED,
@@ -5754,7 +5755,14 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
             assert one.pointer == "#/properties/m", one
             assert one.rung == Rung.CONTAINER.value, one
             assert one.kind == WIDENED, one
-            assert one.attribution == keywords.address(one.keyword), one
+            # **AND THE REASON IS NOT A FUNCTION OF THE KEYWORD, which is why this asserts
+            # membership rather than an equality against a recomputation.**  The clause here
+            # was ``one.attribution == keywords.address(one.keyword)`` -- a field of the
+            # tuple compared against a pure function of another field of the same tuple,
+            # which could only ever fail on a hand-edited artifact.  ``additionalProperties``
+            # alone reaches two reasons in this bundle, so there is no expression over the
+            # keyword that this could compare to.
+            assert one.reason in REASONS, one
         # The FACT is the document's own value for the keyword, which is what lets §8
         # look for it in the document and find it.
         declared = {one.keyword: one.fact for one in widened.approximations}

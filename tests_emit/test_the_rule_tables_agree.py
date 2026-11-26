@@ -498,7 +498,7 @@ def test_no_table_names_a_keyword_the_declaration_does_not() -> None:
 
     A keyword with no row is the one answer that REFUSES a document (``keywords.cell``
     returns ``None``), so a table naming one is a rule the screen would refuse the document
-    for -- and ``address()`` has nothing to say about where it was decided.
+    for -- and no cell exists for a declaration to read a rung off.
     """
     named = (
         {("codegen.intersect.RENDERED", k) for k in intersect.RENDERED}

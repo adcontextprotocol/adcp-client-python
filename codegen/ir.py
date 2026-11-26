@@ -52,9 +52,11 @@ from typing import Any
 from adcp.types._base import (
     KINDS,
     NARROWED,
+    REASONS,
     UNDERDETERMINED,
     WIDENED,
     Approximation,
+    Reason,
     SchemaRef,
 )
 from adcp.types._runtime import Presence, Rule, ValueRule
@@ -79,7 +81,22 @@ from codegen.refusal import BuildFailure
 #: ``adcp.types._base.Approximation``'s own docstring carries the reasoning.  The two
 #: kind words travel with it, for the reason the class does: the emitted module spells
 #: one of them and both halves read it.
-_SECTION_7_APPROXIMATION = (Approximation, WIDENED, NARROWED, UNDERDETERMINED, KINDS)
+#:
+#: **:class:`Reason` TRAVELS WITH THEM FOR THE SAME REASON, and it is what the section's
+#: "attribution" became.**  The section's table named a free-text attribution; what ships
+#: is a typed category of obstruction, declared beside ``Approximation`` in the artifact's
+#: own package so a CONSUMER can compare against it, and bound here so a handler reaches
+#: it the way it reaches the kind words.  ``REASONS`` is the values alone, for a grader
+#: asking membership of a string it read off an artifact.
+_SECTION_7_APPROXIMATION = (
+    Approximation,
+    WIDENED,
+    NARROWED,
+    UNDERDETERMINED,
+    KINDS,
+    Reason,
+    REASONS,
+)
 
 #: Absent is not the same as ``None``: a property whose schema declares
 #: ``default: null`` has a default and it is ``None``.

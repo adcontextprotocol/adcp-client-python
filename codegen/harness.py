@@ -106,6 +106,7 @@ from adcp.types._base import (
     APPROXIMATIONS,
     KINDS,
     NARROWED,
+    REASONS,
     UNDERDETERMINED,
     WIDENED,
     Approximation,
@@ -114,7 +115,7 @@ from adcp.types._base import (
     omits_null,
     pins_default,
 )
-from codegen import attribution, bundle, dump_exemptions, keywords
+from codegen import bundle, dump_exemptions, keywords
 from codegen.keywords import Position, Rung
 
 # --------------------------------------------------------------------------- #
@@ -5443,7 +5444,7 @@ def check_widening(
                     f"{one.pointer}/{one.keyword}: {label} -- the document admits "
                     f"{_dump(value)} and the class refuses it "
                     f"({err['type']} at {err['loc']}: {err['msg']}); declared "
-                    f"approximated at rung {one.rung}, {one.attribution}"
+                    f"approximated at rung {one.rung}, {one.reason}"
                 )
                 continue
             except Exception as e:
@@ -7269,30 +7270,41 @@ class PairReport:
 # --------------------------------------------------------------------------- #
 # section 8's declaration audit, over the run
 # --------------------------------------------------------------------------- #
-def unattributed(declared: Sequence[Approximation] | Any) -> list[str]:
-    """Every declaration whose attribution names neither a cell nor a live issue.
+def off_vocabulary(declared: Sequence[Approximation] | Any) -> list[str]:
+    """Every declaration naming a REASON, a RUNG or a KIND that no table states.
 
-    Section 2's attribution "is a choice of two and not a free-text note", and this is
-    where that bites on the artifact: an ``Ours`` attribution is the cell's own address, so
-    it is ``keywords.address`` of the keyword and nothing else; an ``Upstream`` one is an
-    entry of ``codegen.attribution``'s registry, so the site has to be in it.  A string
-    that is neither is a free-text note wearing an attribution.
+    **This was ``unattributed`` and it graded a STRING AGAINST A RECOMPUTATION OF ITSELF.**
+    The old clause asked whether ``one.attribution`` equalled
+    ``keywords.address(one.keyword)`` -- a pure function of a field in the same tuple -- so
+    the only thing it could catch was an artifact whose declaration had been hand-edited.
+    It could not catch the thing worth catching, because there was nothing to catch: every
+    value the expression admitted was a markdown section number, and a markdown section
+    number is true or false in a way no test can reach.  CLAUDE.md's own rule for this
+    shape is that a verdict whose evidence is the generated artifact survives until the
+    next regeneration and then fails as something else.
 
-    This is the verifier's half of section 9's grader row.  ``attribution.py``'s own test
-    holds the other half -- that an entry with no issue cannot exist -- and the two are
-    different claims: that one is about the REGISTRY, this is about what an artifact says
-    it read out of it.
+    So the clause now grades the three fields that name a VOCABULARY, and all three ask the
+    same question of a different table: is this value one the declaration admits?
+
+    * ``reason`` against :class:`adcp.types._base.Reason` -- the categories of obstruction,
+      each with a section in ``docs/guide/5-faithfulness.mdx``;
+    * ``rung`` against :class:`codegen.keywords.Rung` -- section 2's ladder;
+    * ``kind`` against ``KINDS`` -- WIDENED, NARROWED, UNDERDETERMINED, never summed.
+
+    ``codegen.attribution``'s registry is NOT consulted here any more and is not gone: an
+    upstream issue reference keyed by site is a different subject from why an annotation
+    could not carry a fact, and ``tests_emit/test_decision_set.py`` is what grades it --
+    that its references are real and its sightings recorded, which is a claim about the
+    REGISTRY rather than about what an artifact says it read out of one.
     """
     out: list[str] = []
     for one in declared:
-        issue = attribution.issue_for(one.document, one.pointer, one.keyword)
-        expected = issue.attribution if issue is not None else keywords.address(one.keyword)
-        if one.attribution != expected:
+        if one.reason not in REASONS:
             out.append(
-                f"{one.document}{one.pointer}/{one.keyword}: the artifact says "
-                f"{one.attribution!r} and the declaration says {expected!r}; section 2 "
-                "makes the attribution a choice of two -- the cell's own address, or an "
-                "entry of codegen.attribution -- and never a free-text note"
+                f"{one.document}{one.pointer}/{one.keyword}: reason {one.reason!r} is not "
+                f"one of the categories of obstruction, {sorted(REASONS)}; a reason off "
+                "the enumeration is the free-text note the enumeration replaced, and the "
+                "guide has no section naming it"
             )
         if one.rung not in set(Rung):
             out.append(

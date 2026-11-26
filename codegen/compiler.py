@@ -139,7 +139,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Any, NamedTuple
 
-from adcp.types._base import Approximation, SchemaRef
+from adcp.types._base import Approximation, Reason, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Presence, Rule
 from codegen import ir, keywords, refusal
 from codegen.keywords import Position
@@ -1670,9 +1670,9 @@ class Module:
 class Dropped:
     """One fact a rule source states and the class does not carry, at its own address.
 
-    The four things ``lower.approximate.declare`` needs and nothing else: it mints the
-    declaration, reads the rung off the cell at ``position``, and the caller supplies
-    neither -- §3's "a handler never chooses a rung and never writes an attribution".
+    The five things ``lower.approximate.declare`` needs and nothing else: it mints the
+    declaration and reads the rung off the cell at ``position``, which the caller does not
+    supply -- §3's "a handler never chooses a rung".
     """
 
     keyword: str
@@ -1683,6 +1683,10 @@ class Dropped:
     position: Position
     #: What the document states for the keyword there, in the document's own spelling.
     fact: Any
+    #: WHY it could not be carried, which travels with the drop because
+    #: :attr:`codegen.lower.rules.Lowered.dropped` has two producers that disagree and one
+    #: consumer that cannot re-derive their answer from the keyword.
+    reason: Reason
 
 
 @dataclass(frozen=True)
@@ -1886,10 +1890,10 @@ def rules_at(
         rules=written,
         distinct=tuple(distinct),
         dropped=tuple(
-            Dropped(keyword, pointer, stated_at, fact)
+            Dropped(keyword, pointer, stated_at, fact, reason)
             for one, (pointer, stated_at) in zip(lowered, sites, strict=True)
             if pointer is not None
-            for keyword, fact in one.dropped
+            for keyword, fact, reason in one.dropped
         ),
         forbids=frozenset(
             group[0]

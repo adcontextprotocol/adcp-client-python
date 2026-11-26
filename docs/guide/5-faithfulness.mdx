@@ -1091,3 +1091,302 @@ policy sets it on a subclass, and no generated class carries a policy its docume
 ---
 
 ← [4 What we emit](./4-what-we-emit.mdx) · [Home](./index.mdx) · [6 The package](./6-the-package.mdx) →
+
+## 5.11 Why the reason is an enumeration
+
+`reason` is a value of `Reason`, and the members are named from **what could not be
+carried** — never from the keyword, and never from a place.
+
+The field it replaced was a free-text string naming a markdown file, a section number and
+a grid cell: `'docs/plan/rebuild-plan.md §5 strings/format'`. Three things were wrong with
+it.
+
+*Table 2: What a prose reference cost, and what a typed one fixes.*
+
+| # | A prose attribution | A typed reason |
+|---:|---|---|
+| 1 | Nothing can check it. No test fails when the section is renumbered, the file renamed, or the paragraph rewritten to say something else. | Checked in both directions: every member has a section here, and every member is reachable from the bundle. |
+| 2 | It was a pure function of `keyword`, which the declaration already carries — so it told a reader a grid name they could derive and a path they could not open. | A category of obstruction, which no other field holds. |
+| 3 | Keyed on the keyword, it gave **different obstructions one address**. | Members cut at the obstruction, so the mapping to keywords is neither one-to-one nor onto. |
+
+Row 3 is the one that decides the design. It is measured over the **822** declarations this
+bundle produces, and it runs in both directions.
+
+*Table 3: Three keywords whose single address covered two obstructions each.*
+
+| # | Keyword | Splits into | Sites |
+|---:|---|---|---:|
+| 1 | `additionalProperties` | §5.7 narrows / §5.8 widens | 7 / 3 |
+| 2 | `format` | §5.5 narrows / §5.4 narrows | 214 / 18 |
+| 3 | `maxLength` | §5.5 narrows / §5.9 widens | 2 / 1 |
+
+And one obstruction whose single address was split across three keywords: §5.5 is reached
+by `format` (214), `minLength` (214) and `maxLength` (2) — **430** declarations that a
+per-keyword address filed under three unrelated headings.
+
+Row 2 is the sharpest case, because both halves of it *narrow*: the `kind` field cannot
+separate them either. A reader with the old attribution in hand could not tell whether a
+`format` declaration meant "the draft defines no checker and the type checks it anyway"
+(§5.4) or "the type refuses a scheme the node never restricted" (§5.5). Those have
+different remedies and the address said neither.
+
+An enumeration whose members restated the keywords would add nothing the `keyword` field
+does not already say. These cut elsewhere, which is the whole of why they are worth having.
+
+> **1,223 strings, 822 declarations.** A declaration is rendered onto every class that
+> encloses its node, so the tree carries more rows than there are declarations. The row
+> count moves with how deeply the bundle nests; the figures on this page are **sites** —
+> `(document, pointer, keyword)` — which is section 8's own identity for a declaration.
+
+> **The reference direction.** This page cites the member. The code names no section, no
+> paragraph and no file. `tests_emit/test_approximation_reasons.py` grades the
+> correspondence both ways — a member with no section here is a failure, and a member no
+> node of the bundle can produce is a failure unless it is declared unreachable with a
+> reason.
+
+## 5.12 `no-rule-carries-the-conditional`
+
+**What could not be carried.** A conditional — `if` with `then`, `else`, or both — states a
+fact that no rule kind in `adcp.types._runtime` reaches.
+
+`ConditionalRequired` takes a list of `Match` clauses, and a condition yields clauses only
+where it states `required` together with `properties` pinned by `const` or `enum`. Three
+shapes defeat that:
+
+1. **A condition with no `required` at all.** A clause tests a key that is *present*, so a
+   condition reduced from such a node would fire on instances the document's condition does
+   not match — and the rule would then refuse what the document admits.
+2. **A consequent that narrows a value**, rather than requiring a key.
+3. **A consequent that is a whole `$ref`.**
+
+**Why the approximation is right here.** The alternative is a rule that fires on the wrong
+instances, which breaks the class in the direction that matters most: refusing a payload
+the document accepts. Dropping the fact leaves the class wider and keeps it correct on
+everything the document admits.
+
+**Declared once per conditional, under `if`.** A conditional is a triple whose members mean
+nothing apart, so the identity of the declaration is one per `(document, pointer)` and not
+one per arm — whatever arm the dropped fact actually sits in.
+
+**What still enforces it.** `strict_validate` applies the document, conditional included.
+
+## 5.13 `the-type-checks-an-unchecked-format`
+
+**What could not be carried.** The document's own *laxity*. This is a `NARROWED`
+declaration: the type this SDK selects for a `format` checks it, and the draft the document
+declares does not.
+
+Draft-07 defines no checker for `uuid`. So `{"type": "string", "format": "uuid"}` accepts
+`'yes'` on the wire, and the type selected for it does not.
+
+**Why the approximation is right here.** A `format` whose draft asserts nothing is still
+what the document *means*, and a consumer who constructs a model wants the value checked.
+The narrowing is taken deliberately; what makes it legitimate is that it is declared, so a
+reader can find the node and disagree.
+
+Because the annotation adds the constraint, `fact` is what the **type** refuses — not
+something the document states.
+
+**The line between this and §5.5, which share the `format` keyword and both narrow.** Here
+the document *states* the assertion and the draft simply does not check it, so the type
+honours what the document says. In §5.5 the document states nothing about length, scheme or
+host and the type imposes it anyway, so the type *exceeds* the document. 18 declarations
+here, 214 there — and the old per-keyword address could not tell them apart, which is §5.2
+table 3 row 2.
+
+**What still enforces it.** Nothing needs to: the class is stricter than the document here.
+`strict_validate` grades the document's own reading, which is the looser one.
+
+## 5.14 `the-selected-type-refuses-more-than-the-node`
+
+**What could not be carried.** The node's own silence. A `NARROWED` declaration: the type
+selected for a `format` refuses strings the node admits, because the type asserts things
+the node never stated.
+
+This is the largest reason in the bundle at **430** declarations, and it is reached by
+three keywords — which is the measurement behind §5.2:
+
+*Table 4: One obstruction, three keywords, two of them invisible in any JSON Schema.*
+
+| # | Keyword | What the type adds | Sites |
+|---:|---|---|---:|
+| 1 | `minLength` | `UrlConstraints` publishes `minLength: 1` | 214 |
+| 2 | `format` | `host_required`, `allowed_schemes` — refusals that appear in **no** JSON Schema keyword | 214 |
+| 3 | `maxLength` | `AdCPUrl` is `HttpUrl`, whose `max_length=2083` refuses a longer URL | 2 |
+
+Row 2 is why reading the type's published schema was not enough. `host_required` and
+`allowed_schemes` render as nothing, so a reader diffing our schema against the bundle
+cannot see them. Measured: 790 pairs reported a refusal of `"urn:ietf:rfc:3986"` — a valid
+URI under `format: uri`, with no host, which `HostedUrl` refuses with "empty host". The
+refusal is correct and decided; what was missing was the declaration.
+
+It is filed under `format` because that is the keyword the document states at those nodes.
+
+**Why the approximation is right here.** The URL type buys parsing, host validation and
+scheme enforcement that a bare `str` does not. Its extra refusals are accepted as part of
+that trade, and `AdCPUrl`'s 2,083-character cap is accepted explicitly.
+
+**The bounds are derived from the type and never listed**, so a `UrlConstraints` default
+that moves takes the declaration with it. A list would go stale silently and the
+declaration would then state the wrong number while still reading as declared.
+
+**Declared only where the document does not already state a bound at least as tight.**
+Where it does, the type narrows nothing and a declaration would be about nothing. The
+comparison runs the way the bound does: `maxLength` is an upper bound, so "already at least
+as tight" is `stated <= value`; `minLength` is a lower one, so it is `stated >= value`. One
+direction for both declared a document stating `minLength: 5` as narrowed by a type whose
+floor is 1 — a claim the annotation does not make.
+
+**What still enforces it.** Nothing needs to, for the reason §5.4 gives.
+
+## 5.15 `the-union-cannot-count-its-branches`
+
+**What could not be carried.** How many branches an instance satisfies.
+
+`oneOf` means *exactly one branch matches*. The emitted `A | B` admits an instance that
+matches two, so the class is wider than the document.
+
+**`anyOf` declares nothing here.** It means *at least one*, which `A | B` admits exactly.
+This was got wrong once in the other direction: `UNDERDETERMINED` on a `oneOf` says "admits
+exactly what the document admits" of a class that admits more, and because the declared set
+was keyed on the keyword alone, the mislabel also excused every real `oneOf` widening at the
+same pair.
+
+**Why the approximation is right here — and it is the interim, not the answer.** `oneOf`
+states a constraint the model layer *can* carry: a rule that counts the branches an
+instance satisfies and refuses unless exactly one. That rule is not written. When it lands,
+this declaration retires with it, and a surviving one is a site the rule failed to reach.
+
+**Declared at the pointer where the document writes the combinator**, which is the union's
+own node for a union stating its combinator beside its keywords, and the conjunct's for one
+writing it inside an `allOf`.
+
+**What still enforces it.** `strict_validate` applies the `oneOf`.
+
+## 5.16 `one-mapping-cannot-hold-two-value-sets`
+
+**What could not be carried.** A second value type. A `NARROWED` declaration.
+
+Where `patternProperties` sits beside a non-`false` `additionalProperties`, draft-07 is
+unambiguous — measured under `Draft7Validator` on
+`{"patternProperties": {"^x_": {"type": "string"}}, "additionalProperties": true}`:
+
+| # | Payload | Verdict |
+|---:|---|---|
+| 1 | `{"x_a": "ok"}` | accepted |
+| 2 | `{"x_a": 1}` | refused |
+| 3 | `{"other": 123}` | accepted |
+
+A key matching the pattern takes the pattern's schema; every other key is unconstrained. A
+Python mapping has one value type, so `dict[str, V]` refuses a non-matching key whose value
+is not a `V` — row 3's payload.
+
+**Why the approximation is right here.** The alternative is keeping `Any`, which buys that
+back by admitting a refused value at every *matching* key — row 2's payload, at the keys the
+document actually constrains. The trade is settled in favour of the stated type.
+
+**The key stays `str`, and that is not the widening it looks like.** A patterned key type
+would refuse a key the document admits, because a non-`false` `additionalProperties` admits
+every key already. Where the document states `additionalProperties: false`, the patterned
+key type *is* exact and is used.
+
+**What still enforces it.** `strict_validate` applies both keywords.
+
+## 5.17 `lax-mode-admits-another-type`
+
+**What could not be carried.** The document's refusal of every *other* JSON type at an
+extra key.
+
+`dict[str, bool]` states the word the document states, and pydantic's lax mode still admits
+`1` for it. So the class is wider than `additionalProperties: {"type": "boolean"}` at the
+one position a witness can land: an extra key has no field, so the undeclared-key witness
+reaches the value directly.
+
+Measured at `core/media-buy-features.json#` —
+`MediaBuyFeatures.model_validate({"<an undeclared key>": 1})` returns
+`{"<an undeclared key>": True}`, and the document refuses that value at
+`additionalProperties/type`.
+
+**Why the approximation is right here.** The widening is pydantic's coercion, not a
+decision about the type: the extras store carries the document's own value schema, and what
+leaks is the lax reading of it.
+
+**What still enforces it.** `strict_validate` applies the document, which refuses the
+coerced value.
+
+## 5.18 `no-type-to-carry-the-fact`
+
+**What could not be carried.** The fact itself — there was no type for it to bind to.
+
+Constraints bind to the type, not the field. A node stating a value constraint and no
+`type` has nothing for the constraint to attach to, so the annotation keeps the fact-free
+type and the keyword is dropped. This is rung `KEYWORD`: drop the one keyword, keep the
+type.
+
+Measured over the 1,054 portable documents, **one** node reaches this —
+`compliance/comply-test-controller-response.json` at
+`/oneOf/6/properties/recorded_calls/items/properties/payload`, which states a
+`maxLength: 65536` and no `type`. Its own description says the value is "object when
+content_type is JSON-shaped … string otherwise", so the bound is the string arm's and the
+document states no arms.
+
+**Why the approximation is right here.** The document is the thing that is underspecified.
+Inventing the arms it does not state would be deriving a keyword the bundle does not state.
+
+**What still enforces it.** `strict_validate` applies the bound.
+
+## 5.19 `no-rule-reaches-an-inherited-member`
+
+**What could not be carried.** A restriction on a member that a *base* declares.
+
+A branch property that restricts without typing — `{"required": ["brand", "operator"]}`
+over a base that declares those members — has no type of its own to become. Every rule kind
+in `adcp.types._runtime` is about its own class's keys, so no rule reaches into a child's
+members and the restriction cannot be enforced.
+
+**Why the approximation is right here, and what the alternative actually did.** Lowering it
+as a node mints a second declaration of the base's subject at this pointer — and where the
+base is a union root, the distribution crosses it with every branch and mints one class per
+branch at a position the document states no type at. Measured, that produced a class
+refusing *every* payload the pointer admits, at
+`media-buy/buy-products-request.json` and `media-buy/request-proposals-request.json`, both
+at `#/anyOf/1/properties/account`. A class that refuses everything is a worse answer than a
+class that is declared wide.
+
+So the key takes the base's decided field and the restriction is declared.
+
+**Only under a branch, never under a conjunct.** The argument for a restriction-only node
+stating no type is that *a branch does not admit on its own*, and that holds at exactly one
+of the two positions a combinator holds a subschema at.
+
+**What still enforces it.** `strict_validate` applies the branch's `required`.
+
+## 5.20 `the-count-is-over-a-different-key-set`
+
+**What could not be carried.** A property count, because the class and the document are
+counting different things.
+
+Where the class does not carry the keys the document counts, the document's
+`maxProperties` is not a bound on the class's key count: the maximum would ride on the
+smaller count and under-refuse.
+
+**The minimum is withheld, not declared.** A rule stating a minimum over a smaller key set
+would refuse what the document accepts, and that narrowing is forbidden outright. Withheld
+rather than declared because the difference would be the walk's own and not the document's.
+
+**Why the approximation is right here — and why it is nearly unreachable.** The faithful
+answer is the class *keeping* the keys the document counts, and that is what
+`lower.objects.declare_object` now does at the nodes a count rides over. The reduction is
+kept because a node reaching the lowering from a path that does not resolve an extra policy
+still must not write a minimum over a smaller key set.
+
+> **A figure that was wrong by three orders of magnitude, kept here because it was the whole
+> argument.** This drop was once reported at "5,220 pointers in 209 documents", and the
+> conclusion drawn was that a declaration set of that shape was inadmissible. The count was
+> taken over the *inlined* record, and the walk does not inline — it compiles each shared
+> node once and imports the symbol. Re-measured by recording every call at which the gate
+> fires: **5 calls at 4 distinct `(document, pointer)`**.
+
+**What still enforces it.** `strict_validate` applies the count against the document's own
+key set.
+

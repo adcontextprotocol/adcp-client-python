@@ -1275,7 +1275,9 @@ def lower_composition(
         from codegen.lower.approximate import declare as _declare_widening
 
         for drop in stated.dropped:
-            _declare_widening(mod, drop.pointer, drop.keyword, drop.position, drop.fact)
+            _declare_widening(
+                mod, drop.pointer, drop.keyword, drop.position, drop.fact, drop.reason
+            )
 
     if union is None:
         # A node that composes AND carries a combinator of shapes, where nobody is
