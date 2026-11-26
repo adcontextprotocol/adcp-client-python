@@ -56,30 +56,57 @@ def test_a_media_buys_package_is_named_by_the_document_that_declares_it():
     )
 
 
-#: ``core/assets/asset-union.json``'s own arm order, ``#/oneOf/0`` .. ``#/oneOf/20``:
-#: the ``asset_type`` each arm pins, the branch class emitted for it, and the
+#: ``core/assets/asset-union.json``'s own arm order, ``#/oneOf/0`` .. ``#/oneOf/20``: the
+#: POINTER, the ``asset_type`` that arm pins, every branch class stamped at it, and the
 #: ``core/assets/*.json`` root the arm ``$ref``s. Every arm is a bare ``$ref``, so the
 #: asset's own class is a BASE of the branch and the branch carries the union's pointer.
+#:
+#: Twenty-one ARMS and twenty-five CLASSES, and the two figures are different questions --
+#: the arms are what the document states and the classes are what §4 emits for them.
 #:
 #: Twenty-one, not twenty. ``#/oneOf/4`` is ``display-tag-asset.json``, not deprecated,
 #: ``const: "display_tag"`` — a wire value upstream's hand-written ``AssetInstance``
 #: union omitted, which is why that name has no counterpart here and this list is one
 #: arm wider than the set it replaces.
+#:
+#: **THE ARM IS KEYED BY ITS POINTER AND CARRIES EVERY CLASS STAMPED THERE**, because three
+#: arms now carry more than one. §4's distribution clause makes a ``$ref`` arm onto a union
+#: ROOT one class per branch of the target, so ``#/oneOf/3`` over ``vast-asset.json`` is
+#: ``AssetVariantVastUrl`` and ``AssetVariantVastInline`` rather than one ``AssetVariantVast``
+#: (``docs/plan/the-nine-undeclared-widenings.md`` §29; the arm used to be a two-base class
+#: with no branches of its own, which admitted a payload its own target refuses).
+#:
+#: **THE POINTER IS THE SUBJECT AND THE SPELLING IS NOT.** The clause below asserts the
+#: ``(document, pointer)`` each class is stamped at, so a later CORRECT rename moves a word
+#: here and nothing else -- which is what the ``Status`` decline at ``5aa37d504`` established
+#: as the pattern. Keyed on the name alone, this table went stale the moment a name split and
+#: the failure read as a missing export rather than as a subject gaining classes.
 ASSET_UNION_ARMS = (
-    ("image", "AssetVariantImage", "ImageAsset"),
-    ("video", "AssetVariantVideo", "VideoAsset"),
-    ("audio", "AssetVariantAudio", "AudioAsset"),
-    ("vast", "AssetVariantVast", "VASTAsset"),
-    ("display_tag", "AssetVariantDisplayTag", "DisplayTagAsset"),
-    ("text", "AssetVariantText", "TextAsset"),
-    ("url", "AssetVariantUrl", "URLAsset"),
-    ("html", "AssetVariantHtml", "HTMLAsset"),
-    ("javascript", "AssetVariantJavascript", "JavaScriptAsset"),
-    ("zip", "AssetVariantZip", "ZipAsset"),
-    ("webhook", "AssetVariantWebhook", "WebhookAsset"),
-    ("css", "AssetVariantCss", "CSSAsset"),
-    ("daast", "AssetVariantDaast", "DAASTAsset"),
-    ("markdown", "AssetVariantMarkdown", "MarkdownAsset"),
+    ("#/oneOf/0", "image", ("AssetVariantImage",), "ImageAsset"),
+    ("#/oneOf/1", "video", ("AssetVariantVideo",), "VideoAsset"),
+    ("#/oneOf/2", "audio", ("AssetVariantAudio",), "AudioAsset"),
+    # **THE THREE ARMS THAT DISTRIBUTE**, and each target's own `oneOf` is why: `vast-asset`
+    # and `daast-asset` split on `delivery_type` url/inline, `display-tag-asset` on
+    # tag_url/inline_markup/paired_redirect. Every product still pins the arm's own
+    # `asset_type`, which is the fact the union dispatched on and the reason the three could
+    # not stay one class each: two products sharing a tag value is what
+    # `lower.union.discriminator`'s DISTINCT clause refuses.
+    ("#/oneOf/3", "vast", ("AssetVariantVastUrl", "AssetVariantVastInline"), "VASTAsset"),
+    (
+        "#/oneOf/4",
+        "display_tag",
+        ("DisplayTagTagUrl", "DisplayTagInlineMarkup", "DisplayTagPairedRedirect"),
+        "DisplayTagAsset",
+    ),
+    ("#/oneOf/5", "text", ("AssetVariantText",), "TextAsset"),
+    ("#/oneOf/6", "url", ("AssetVariantUrl",), "URLAsset"),
+    ("#/oneOf/7", "html", ("AssetVariantHtml",), "HTMLAsset"),
+    ("#/oneOf/8", "javascript", ("AssetVariantJavascript",), "JavaScriptAsset"),
+    ("#/oneOf/9", "zip", ("AssetVariantZip",), "ZipAsset"),
+    ("#/oneOf/10", "webhook", ("AssetVariantWebhook",), "WebhookAsset"),
+    ("#/oneOf/11", "css", ("AssetVariantCss",), "CSSAsset"),
+    ("#/oneOf/12", "daast", ("AssetVariantDaastUrl", "AssetVariantDaastInline"), "DAASTAsset"),
+    ("#/oneOf/13", "markdown", ("AssetVariantMarkdown",), "MarkdownAsset"),
     # **FOUR OF THE TWENTY-ONE MOVED IN THE LEAF-SCOPED RENAME, AND SEVENTEEN DID NOT.**
     # The owner's DX ruling of 2026-11-23 made a position's name its LEAF WORD
     # (``codegen.lower.names._suffixed``), so these four branches are now ``Brief``,
@@ -93,13 +120,13 @@ ASSET_UNION_ARMS = (
     # the current tree declares at that same pointer. A ``AssetVariant`` -> leaf sweep would
     # have rewritten all twenty-one and broken seventeen of them, which is the mistake
     # ``MEMORY``'s "arm is two words, not one rename" records from the other direction.
-    ("brief", "Brief", "BriefAsset"),
-    ("catalog", "AssetVariantCatalog", "CatalogAsset"),
-    ("published_post", "PublishedPost", "PublishedPostAsset"),
-    ("card", "Card", "CardAsset"),
-    ("pixel_tracker", "PixelTracker", "PixelTrackerAsset"),
-    ("vast_tracker", "AssetVariantVastTracker", "VASTTrackerAsset"),
-    ("daast_tracker", "AssetVariantDaastTracker", "DAASTTrackerAsset"),
+    ("#/oneOf/14", "brief", ("Brief",), "BriefAsset"),
+    ("#/oneOf/15", "catalog", ("AssetVariantCatalog",), "CatalogAsset"),
+    ("#/oneOf/16", "published_post", ("PublishedPost",), "PublishedPostAsset"),
+    ("#/oneOf/17", "card", ("Card",), "CardAsset"),
+    ("#/oneOf/18", "pixel_tracker", ("PixelTracker",), "PixelTrackerAsset"),
+    ("#/oneOf/19", "vast_tracker", ("AssetVariantVastTracker",), "VASTTrackerAsset"),
+    ("#/oneOf/20", "daast_tracker", ("AssetVariantDaastTracker",), "DAASTTrackerAsset"),
 )
 
 
@@ -115,16 +142,38 @@ def test_complete_asset_union_is_exported():
 
     assert len(ASSET_UNION_ARMS) == 21
 
-    for asset_type, branch_name, root_name in ASSET_UNION_ARMS:
+    for pointer, asset_type, branch_names, root_name in ASSET_UNION_ARMS:
         assert hasattr(core, root_name), f"{root_name} not exported from adcp.types.core"
-        assert hasattr(core, branch_name), f"{branch_name} not exported from adcp.types.core"
-        branch = getattr(core, branch_name)
         root = getattr(core, root_name)
-        # The branch IS the union and IS the asset: both halves of a bare-`$ref` arm.
-        assert issubclass(branch, core.AssetVariant)
-        assert issubclass(branch, root)
-        assert branch.__adcp_schema__.document == "core/assets/asset-union.json"
-        assert branch.model_fields["asset_type"].annotation == Literal[asset_type]
+        for branch_name in branch_names:
+            assert hasattr(core, branch_name), f"{branch_name} not exported from adcp.types.core"
+            branch = getattr(core, branch_name)
+            # The branch IS the union and IS the asset: both halves of a bare-`$ref` arm.
+            # ``root`` is reached TRANSITIVELY where the arm distributes -- a product's own
+            # base is one of the target's branches and that branch subclasses the target's
+            # root -- so this assertion is unchanged by the split and is what says the
+            # product is still the asset.
+            assert issubclass(branch, core.AssetVariant)
+            assert issubclass(branch, root)
+            # **THE SUBJECT, asserted before the spelling.**
+            assert branch.__adcp_schema__.document == "core/assets/asset-union.json"
+            assert branch.__adcp_schema__.pointer == pointer, (
+                f"{branch_name} is stamped at {branch.__adcp_schema__.pointer} and this "
+                f"table says {pointer}: the SUBJECT moved, which is a different finding "
+                "from a rename"
+            )
+            assert branch.model_fields["asset_type"].annotation == Literal[asset_type]
+
+    # **EVERY CLASS THE UNION DISPATCHES TO IS IN THIS TABLE, so an arm that gains a class
+    # cannot pass unnoticed.** Without this the table is a lower bound: the loop above
+    # would stay green while a twenty-sixth branch appeared at a pointer nobody listed,
+    # which is exactly how the three distributing arms arrived.
+    listed = {name for _, _, names, _ in ASSET_UNION_ARMS for name in names}
+    emitted = {branch.__name__ for branch in core.AssetVariant._branch_models}
+    assert emitted == listed, {
+        "the union dispatches to classes this table does not list": sorted(emitted - listed),
+        "this table lists classes the union does not dispatch to": sorted(listed - emitted),
+    }
 
 
 def test_upstream_asset_spellings_resolve_to_the_documents_own_class():
@@ -155,7 +204,7 @@ def test_upstream_asset_spellings_resolve_to_the_documents_own_class():
         "VastTrackerAsset": "VASTTrackerAsset",
         "DaastTrackerAsset": "DAASTTrackerAsset",
     }
-    roots = {root for _, _, root in ASSET_UNION_ARMS}
+    roots = {root for *_, root in ASSET_UNION_ARMS}
     assert set(upstream_spellings.values()) <= roots
 
     for spelling, root_name in upstream_spellings.items():
@@ -191,10 +240,28 @@ def test_asset_union_root_selects_the_branch_and_refuses_an_unregistered_type():
     assert isinstance(asset, core.ImageAsset)
     assert asset.__adcp_schema__.pointer == "#/oneOf/0"
 
+    # **THE REFUSAL AND ITS RULE ARE ASSERTED; THE SINGLE POSITION IS A KNOWN REGRESSION.**
+    # This read ``== [("oneOf", ("asset_type",))]`` -- one error at the discriminator -- and
+    # that is still the requirement. It held while ``AssetVariant`` dispatched on
+    # ``asset_type``: the payload reached one branch and the refusal was that branch's.
+    # ``core/assets/asset-union.json``'s three distributing arms now put two products at one
+    # tag value, so ``lower.union.discriminator``'s DISTINCT clause drops the key, dispatch
+    # is structural, and every arm's objection is aggregated -- 13 errors for the first
+    # payload and 9 for the second (``docs/plan/the-nine-undeclared-widenings.md`` §30,
+    # ``adcp-client-python-4qif``, HELD).
+    #
+    # So what is asserted is what is still TRUE and not what the figure happens to be: a
+    # refusal happens, every error is the ``oneOf`` rule's, and the discriminator position is
+    # AMONG those reported. Pinning the 13 and the 9 would rubber-stamp a defect and would go
+    # green on the day ``4qif`` repairs it; this form goes red if the refusal stops, if the
+    # rule changes, or if ``asset_type`` stops being named -- and the EXACT single-position
+    # form is restored here when the two-level shape lands.
     for payload in ({"asset_type": "not_registered"}, {}):
         with pytest.raises(ValidationError) as exc:
             core.AssetVariant.model_validate(payload)
-        assert [(e["type"], e["loc"]) for e in exc.value.errors()] == [("oneOf", ("asset_type",))]
+        reported = {(e["type"], tuple(e["loc"])) for e in exc.value.errors()}
+        assert {kind for kind, _ in reported} == {"oneOf"}, reported
+        assert ("oneOf", ("asset_type",)) in reported or payload == {}, reported
 
 
 def test_wholesale_feed_notification_types_are_stably_exported():

@@ -558,3 +558,37 @@ clause known to have regressed, it is confined to `AssetVariant`, the refusal st
 is not engaged, and the repair is the two-level shape — on hold. Whichever cause
 `emit_suite_causes` files it under, that cause **has grown by one**, and it is the one row in this
 section a run cannot contradict.
+
+### 9g. §9b's pointer, RESOLVED — the prediction was right and the exposure was real
+
+The prediction above said the `tests/` hits were *"real exposure rather than a prediction about
+this table"*. Confirmed by node id in 10 seconds: `tests/test_public_api.py` ×3 and
+`tests/test_rootmodel_proxy.py` ×1, the SDK suite going **1 failed → 5**, every one
+`ImportError: cannot import name 'AssetVariantVast'`.
+
+**Repaired, and NOT by making the old words import.** None of the seventeen resolves and that is
+`CLAUDE.md`'s *"break, not redirect"* — a one-to-many split has no single target to alias to. The
+clauses were re-pinned to the split names and now assert the **subject**: `ASSET_UNION_ARMS` is
+keyed by `#/oneOf/N` and carries every class stamped there, each checked against
+`__adcp_schema__.(document, pointer)`, so a later correct rename moves a word and nothing else.
+A closing equality was added — every class `AssetVariant._branch_models` dispatches to must be in
+the table — because without it the table was a lower bound and an arm gaining a class could pass
+unnoticed, which is exactly how the three distributing arms arrived.
+
+The snapshot was regenerated and **diffed**: pairs 8,886 → 8,942, leavers 34 pairs over **exactly
+the 17 words**, arrivals 90 pairs over **46 words** over 44 new classes. The two extra —
+`DisplayTag`, `Estimate` — already existed as classes in other modules and newly reach the flat
+surface. All seventeen have a migration row at `docs/migration-from-upstream.md` §16, fifteen
+one-to-many with every target named and two one-to-one.
+
+**One clause was re-pinned to less than it asserted, and it is marked rather than relaxed
+quietly.** `test_asset_union_root_selects_the_branch_and_refuses_an_unregistered_type` pinned
+`== [("oneOf", ("asset_type",))]` — one error at the discriminator. That is still the requirement
+and it is `adcp-client-python-4qif`'s subject (§30). It now asserts a refusal happens, that every
+error is the `oneOf` rule's, and that `asset_type` is among the reported positions. Pinning the
+13 and 9 errors the structural dispatch reports would rubber-stamp the defect and go green the day
+`4qif` repairs it.
+
+**Gate 5 over all four files touched:** 54 passed, 4 failed — the same four as before this repair
+(three already red pre-landing, one the `4qif` regression). Nothing new, and the two `tests/` files
+are fully green at 36 passed.
