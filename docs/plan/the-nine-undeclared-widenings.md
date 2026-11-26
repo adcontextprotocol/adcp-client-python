@@ -341,3 +341,243 @@ Re-derive the census:
 python -m survey union --bundle "$(python -c 'import sys;sys.path.insert(0,"tests_emit");import fresh;print(fresh.BUNDLE)')" \
   --tsv test-results/the-nine/union-census.tsv --summary test-results/the-nine/union-summary.txt
 ```
+
+---
+
+# CAUSE A, MEASURED AND NOT LANDED — the repair works, the regression blocks it
+
+**Measured on trunk `556d6c407`.** Everything below is a full-bundle before/after pair graded by
+the SAME harness, which matters: the committed `src/adcp/types/verdicts.tsv` says *"2641 graded
+pairs: 2624 pass, 17 not pass"* and **that figure is now stale**. `f75cb067a` (lane `unions_a`)
+changed `codegen/harness.py`, and a fresh run of the unchanged tree on trunk's harness reads:
+
+```
+# verdicts over 2641 graded pairs: 2627 pass, 14 not pass
+# accepts 2641/0/0  refuses 2637/0/0  dump 2641/0/0  widening 184/2/2455  undeclared 2538/9/94  admits 2622/3/16
+```
+
+So the baseline is **14**, not 17 — `admits` 6 → 3 is unions_a's URL fix. `undeclared` is still 9:
+the nine of this document, untouched.
+
+## 9. THE REPAIR: §4's distribution, with its condition reversed
+
+`codegen/lower/union._inherited` decides whether a bare `$ref` branch DISTRIBUTES over its
+target's branches. Its gate was:
+
+```python
+distributes=(bound.branches
+             if bound.kind is compiler.TargetKind.UNION
+             and bound.branches is not None
+             and not bound.declares.properties        # <-- removed
+             else None)
+```
+
+That third clause is §4's own sentence, in bold: *"The condition is the target's own field set, not
+whether it dispatches: a target root that dispatches AND declares properties of its own is the
+ordinary case and the two-base rule is right for it."*
+
+**It is reversed because it is under-determined by its own reason.** §4's paragraph names THREE
+defects of a two-base class over a dispatch root — an empty field set, *"dispatches nothing — the
+union is carried by the class that DECLARES `_branch_models` and this derived class does not"*, and
+`extra: ignore` dropping the payload. The first and third are facts about the field set and the
+condition fixes both. **The second is not, and survives the condition unchanged**: a two-base class
+over a dispatching target declares no `_branch_models` whether or not the target declares fields.
+`CLAUDE.md`'s *"A UNION IS A PARENT AND ITS BRANCHES ARE SUBCLASSES — AT EVERY UNION, NOT MOST"* is
+categorical, and obligation 1 is not merely unmet at these arms but impossible.
+
+### Blast radius: CONFINED, and it does not reach the 580
+
+| population | before | after | delta |
+|---|---|---|---|
+| classes in the tree | 2,714 | 2,741 | +27 (17 lost, 44 gained) |
+| **classes kept whose BASES changed** | — | — | **0** |
+| **classes kept whose MODULE changed** | — | — | **0** |
+| union bases (declare `BranchDispatchMixin`) | 158 | 158 | 0 |
+| **SINGLE-base branches** — a union's own branch, never reaches `_inherited` | **410** | **410** | **0** |
+| TWO-base `$ref` arms — the population `_inherited` decides | 178 | 203 | +25 |
+| modules touched | — | — | **4** |
+
+The four modules are `core/async_response_data.py`, `core/assets/asset_union.py`,
+`core/offering_asset_group.py`, `core/package_format_snapshot.py`.
+
+**§4's "580 classes have a dispatching base AND fields" does not range over this condition.** Split
+by whether the two-base rule applies at all: **410 single-base branches, 0 changed** — those are a
+union's own branches, which never go through `_inherited`. The flip is confined to the 178 two-base
+`$ref` arms. The escalation condition is not triggered.
+
+### Which of the arms moved — and the "12" was wrong in both directions
+
+**15 arms distributed**, not 12. My earlier figure used `len(base.__subclasses__()) > 0` as the
+test for "the target is a union root", and that over-counts: a target's subclasses include arms
+from other documents, not only its branches.
+
+* **11 of the 12 I named reached.** The twelfth, `core/async-response-data.json#/anyOf/12`
+  → `AdCPAsyncResponseDataCompactTaskSubmitted`, **was never cause A**: `CompactTaskSubmitted` has
+  no `_branch_models` and no `BranchDispatchMixin`, so it is not a union root and there was nothing
+  to dispatch to. It appears in the delta as a pure RENAME, not a distribution.
+* **4 more I had not counted**: `AssetVariantVast`, `AssetVariantDaast` (asset-union arms over
+  `core/assets/vast-asset.json` and `daast-asset.json`), `ItemVast`, `ItemDaast`
+  (`core/offering-asset-group.json`). All four are in the census's 25 `other_children` rows; my
+  12 came from one document's arms plus one of asset-union's three.
+* **All six red pairs reached.** `#/anyOf/18`, `/22`, `/32`, `/34`, `/38` and
+  `asset-union#/oneOf/4` are all in the distributed 15 — and they clear by the pair being GONE
+  (the arm no longer exists), not by the class refusing the witness. `core/async-response-data.json#`
+  itself still passes.
+* **5 of the 6 latent arms reached** (`BuildCreative`, `DeclineProposals`, `PreviewCreative`,
+  `RefineProposals`, `RequestProposals`); the sixth is the `CompactTaskSubmitted` arm above, which
+  was a miscount and not a latent instance. **So the cause's population is 15 and 15 moved.**
+
+## 10. WHY IT IS NOT LANDED: a discriminator collision, 19 newly red
+
+| | baseline (trunk harness) | with the flip | |
+|---|---|---|---|
+| graded pairs | 2,641 | 2,670 | |
+| **not passing** | **14** | **27** | **worse** |
+| `accepts` fail | 0 | **10** | new |
+| `admits` fail | 3 | **21** | +18 |
+| `undeclared` fail | 9 | 11 | +2 |
+| `dump` absent | 0 | 10 | new |
+
+6 pairs cleared; **19 newly red across 15 documents, 13 of them NARROWINGS** — the class refusing a
+payload the document admits, which §2 forbids outright. The root cause is one line, from
+`core/assets/asset-union.json#`'s own note:
+
+```
+TypeError: Value 'vast' for discriminator 'asset_type' mapped to multiple choices
+```
+
+`AssetVariantVast` distributed into `AssetVariantVastUrl` and `AssetVariantVastInline`, **and both
+pin `asset_type: "vast"`**. `AssetVariant` dispatches on that key, so two branches now claim one tag
+and pydantic raises at class construction. The same for `daast` and `display_tag`, and every
+document referencing the asset union inherits the `TypeError` — which is the whole of the
+`core/*-item.json` and `core/creative-localization-readback.json` fallout.
+
+**So distribution is incompatible with a KEY-DISCRIMINATED enclosing union wherever the target's
+branches do not themselves differ in the discriminator key.** The two sites that already distribute
+never hit it because their enclosing union dispatches structurally. The candidate repair is to make
+`lower.union.discriminator` answer `None` where two branches pin one value, falling to §4's third
+dispatch source — in scope, but unverifiable without another full-bundle grade, and shipping it
+unverified is worse than not shipping it.
+
+**The code is therefore REVERTED and trunk is unchanged.** A code change without a regenerated tree
+reddens `test_emit.py::test_the_committed_tree_is_what_a_fresh_run_emits`; a regenerated tree ships
+13 narrowings. Neither is landable, so what lands is the measurement. §4's bold condition is
+**deliberately left standing** for the same reason: the code still implements it, and editing the
+plan to describe a repair that is not in the tree would be the contradiction the edit was meant to
+prevent. §2's index gained the row for §8's walk-difference sentence, which is owed independently.
+
+The change is two edits and reproduces from this document:
+
+1. `codegen/lower/union._inherited` — delete `and not bound.declares.properties`.
+2. `codegen/lower/union.lower_union` — `mod.hops[at] = replace(product.naming, parent=plan.pointer, distributed=True)`, plus the `distributed: bool = False` field and the candidate-order change in `codegen/lower/names.py` described in §11.
+
+## 11. NAMING: the fallback was the cause, and 31 of 44 needed no patch
+
+§4 names products from its branch candidates. Candidate 1 is the branch's `title`, spelled **bare**
+— right for an ordinary titled branch, and the one spelling a product can never have, because the
+title IS the symbol the module imports as the product's second base. So the candidate falls, and
+what answers is the property-set candidate: `ConfirmedAtMediaBuyIdPackagesRevision`.
+
+**Measured over the 44 products (`test-results/cause-a/gained-titles.txt`): 31 of the 44 target
+branches ALREADY STATE a `title`, and every bad spelling is in that 31.** The 13 untitled ones
+spell *correctly* already, because their `const` pins answer candidate 2:
+
+| target branch | title | first-pass name | needs |
+|---|---|---|---|
+| `CreateMediaBuySuccess` | `'CreateMediaBuySuccess'` | `ConfirmedAtMediaBuyIdPackagesRevision` | **the title passed through** |
+| `UpdateMediaBuySuccess` | `'UpdateMediaBuySuccess'` | `MediaBuyIdRevision` | the title passed through |
+| `PreviewCreativeBatchResponse` | stated | `Batch` | the title passed through |
+| `PreviewCreativeSubmitted` | stated | `SubmittedSubmitted` | the title passed through |
+| `BuildCreativeMultiSuccess` | stated | `CreativeManifests` | the title passed through |
+| `VASTAssetUrl`, `DAASTAssetInline`, … (4) | **none** | `AssetVariantVastUrl` ✓ | **nothing — already correct** |
+| `ProposedCompleted`, `RejectedCompleted`, `ProductsAvailableCompleted`, `Completed` | **none** | `RequestProposalsResponseProposedCompleted` ✓ | nothing |
+
+**So 0 of the 44 need a document patch.** `CLAUDE.md`'s *"A MISSING TITLE IS PATCHED, NOT ARGUED
+ABOUT"* does not apply here: the 13 untitled nodes are the ones that spell well. The defect is the
+INPUT to §2's chain rule, not the chain rule and not a missing title.
+
+**The fix is two facts, and §4 states both** — what was missing is that the title candidate reads
+them:
+
+* **not bare** — `_suffixed(parent, _distinguishing(title, parent[-1]))`. `_distinguishing` is
+  §4's own answer to the same collision one candidate down, and its docstring names this exact
+  pair: *"`GetCreativeFeaturesResponse` beside `GetCreativeFeaturesSuccess` shares it as both
+  names' PREFIX."* Without it the name stutters — `CreateMediaBuyResponseCreateMediaBuySuccess`,
+  measured.
+* **not candidate 1** — §4's distribution paragraph says a product *"whose target branch is titled
+  is named by the `const` it pins"*, so the product's title sits BELOW the pin candidate. Measured:
+  placed first it renamed the 6 products the two pre-existing distributing sites already declare
+  (`MediaBuyCommitmentResponseCompleted` → `...CommittedMediaBuy`) — 6 public words moved for
+  nothing. Placed below the pin, those 6 are preserved.
+
+Result, verified by scratch emission over the four affected documents:
+
+```
+ConfirmedAtMediaBuyIdPackagesRevision  ->  CreateMediaBuyResponseSuccess
+MediaBuyIdRevision                     ->  UpdateMediaBuyResponseSuccess
+SyncCatalogsResponseErrors             ->  SyncCatalogsResponseError
+CreativeManifests                      ->  BuildCreativeResponseMultiSuccess (depth 1: MultiSuccess)
+MediaBuyCommitmentResponseCompleted    ->  MediaBuyCommitmentResponseCompleted   (preserved)
+```
+
+**NOT CLAIMED: 13 of the 44 are still imperfect** and all 13 are the SPELLER, not the candidate.
+Six (`MultiSuccess`, `VariantSuccess`, `Estimate`, `Single`, `Batch`, `Variant`) are depth-1
+spellings of a correct two-segment chain — `_suffixed`'s documented DX ruling (*"the leaf word
+alone is the name"*), the same rule that gives the pre-existing and accepted `Brief`, `Card`,
+`PixelTracker`. Six more fall to the required set as `…StatusTaskId` because the title candidate's
+chain is occupied by the target branch's own emitted symbol (`CreateMediaBuyResponseSubmitted`
+exists in its own module and is imported here). One, `SubmittedSubmitted`, is a genuine doubled
+word. None of the 13 is a blocker and none needs a patch.
+
+## 12. THE 17 LOST NAMES, MAPPED — 15 one-to-many, 2 one-to-one
+
+`CLAUDE.md`: *"it is impossible that we have old names that do not map anywhere."* All 17 map; none
+is CLOSED and none is an emitter defect.
+
+| upstream-facing word LOST | shape | now reached by |
+|---|---|---|
+| `AdCPAsyncResponseDataCreateMediaBuyResponse` | **1:N** | `CreateMediaBuyResponseSuccess` / `…Error` / `…StatusTaskId` |
+| `AdCPAsyncResponseDataUpdateMediaBuyResponse` | 1:N | `UpdateMediaBuyResponseSuccess` / `…Error` / `…StatusTaskId` |
+| `AdCPAsyncResponseDataGetCreativeFeaturesResponse` | 1:N | `GetCreativeFeaturesResponseCompleted` / `…Error` / `…StatusTaskId` |
+| `AdCPAsyncResponseDataSyncCreativesResponse` | 1:N | `SyncCreativesResponseSuccess` / `…Error` / `…StatusTaskId` |
+| `AdCPAsyncResponseDataSyncCatalogsResponse` | 1:N | `SyncCatalogsResponseCompleted` / `…Error` / `…StatusTaskId` |
+| `AdCPAsyncResponseDataBuildCreativeResponse` | 1:N (6) | `BuildCreativeResponseSuccess`, `MultiSuccess`, `VariantSuccess`, `Estimate`, `BuildCreativeResponseError`, `BuildCreativeResponseStatusTaskId` |
+| `AdCPAsyncResponseDataPreviewCreativeResponse` | 1:N (4) | `Single`, `Batch`, `Variant`, `SubmittedSubmitted` |
+| `AdCPAsyncResponseDataRequestProposalsResponse` | 1:N (4) | `RequestProposalsResponseProposedCompleted`, `…ProductsAvailableCompleted`, `…RejectedCompleted`, `…CompactTaskSubmitted` |
+| `AdCPAsyncResponseDataRefineProposalsResponse` | 1:N | `RefineProposalsResponseCompleted`, `RefineProposalsResponseCompactTaskSubmitted` |
+| `AdCPAsyncResponseDataDeclineProposalsResponse` | 1:N | `DeclineProposalsResponseResults`, `DeclineProposalsResponseCompactTaskSubmitted` |
+| `AssetVariantDisplayTag` | 1:N | `DisplayTagTagUrl`, `DisplayTagInlineMarkup`, `DisplayTagPairedRedirect` |
+| `AssetVariantVast` | 1:N | `AssetVariantVastUrl`, `AssetVariantVastInline` |
+| `AssetVariantDaast` | 1:N | `AssetVariantDaastUrl`, `AssetVariantDaastInline` |
+| `ItemVast` | 1:N | `ItemVastUrl`, `ItemVastInline` |
+| `ItemDaast` | 1:N | `ItemDaastUrl`, `ItemDaastInline` |
+| `AdCPAsyncResponseDataCompactTaskSubmitted` | **1:1 RENAME** | `AdCPAsyncResponseDataSubmitted` — same bases, same module, not a distribution; the collision speller shortened it once its claimants moved |
+| `PackageFormatSnapshotDisplayTag` | **1:1 RENAME** | `DisplayTag` — same bases; shortened once `AssetVariantDisplayTag` stopped claiming the word |
+
+**The two 1:1 renames are the churn class `CLAUDE.md` warns about** — §4's collision speller
+reacting to a changed claimant set, not a subject moving. Both are mapping rows and neither is a
+decision about a public spelling.
+
+**NOT CLAIMED: no adapter-table row is written.** `survey/adapter_surface.py`,
+`survey/emit_legacy_names.py` and `src/adcp/types/compat.py` are outside this lane's write scope,
+and they are only owed when the repair actually lands. The table above is the mapping those rows
+would carry.
+
+## 13. THE GATE, NOT WRITTEN
+
+The clause that reads `other_children` and reddens when an arm onto a union root has 0 subclasses
+is **not delivered**. It would be red on trunk today, which is correct and useless: the thing it
+gates is the repair above, and the repair is blocked on the discriminator collision. Writing a gate
+that fails for a cause nobody can fix yet reddens the suite without moving the cause. It is owed in
+the same change as §10's discriminator repair, in `tests_emit/test_ref_branch_union.py`.
+
+## 14. ARTIFACTS
+
+| what | where |
+|---|---|
+| baseline, trunk harness, unchanged tree | `test-results/cause-a/trunk-before/verdicts.tsv` |
+| with the flip, same harness | `test-results/cause-a/trunk-after/verdicts.tsv` |
+| class-set delta, 17 lost / 44 gained / 0 rebased | `test-results/cause-a/delta.txt` |
+| per-pair grade delta, both directions | `test-results/cause-a/grade-delta.txt` |
+| the 44 products against their target branch's title | `test-results/cause-a/gained-titles.txt` |
+| the two reverted source files, as they stood working | `test-results/cause-a/{union,names}.py.fixed` |
