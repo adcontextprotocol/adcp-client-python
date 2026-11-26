@@ -2167,6 +2167,47 @@ the widening set they prove does not belong in this section.**
     with the fact already re-points it to the referring pointer**, which is a `properties`
     segment the construction already places. The two settlements compose: one gives the declaration a
     pointer the declaration names, and that same pointer is one the construction can reach.
+
+  **AND "UNPROVABLE" MEANS THE POINTER HAS NO LOCATION — NEVER THAT THE BUILDER COULD NOT GET A
+  WITNESS TO IT.** The sentence above is about a position the document gives no instance location,
+  which is a claim with no instrument on it and is correctly a failure. A position that HAS a
+  location and whose witness this instrument failed to assemble is a different thing entirely, and
+  reporting the two under one word is the conflation this check exists to refuse: an unprovable cell
+  is being graded as a failing cell, and the row then reads as a statement about the CLASS when it
+  is a statement about the harness.
+
+  Measured on the two cells that said so. `media-buy/buy-products-request.json#` and
+  `media-buy/request-proposals-request.json#` both carried
+  `widening=fail:unproved_widening` at `#/anyOf/1/properties/account/required`, reading *"every
+  required name present placed at `['account']` makes a payload the document refuses, so it says
+  nothing about the class"* — and it was **three defects in the witness builder**, none of them the
+  class's and none of them the declaration's:
+
+  1. **The value was drawn from the branch alone.** The node at an instance location is everything
+     the document says about that location, and the walk read only the same-instance hops taken
+     AFTER the instance segment. These pointers take their hops BEFORE it (`anyOf/1`, then
+     `properties/account`), so the root's own `properties/account` — a `canonical-account-ref.json`
+     where `brand` is an OBJECT — was never read, and `brand` was drawn as a bare string. This is
+     §2's "requiredness is a conjunction, never read a `oneOf` arm in isolation" stated of the whole
+     node rather than of one keyword.
+  2. **The base was chosen without reference to the value.** Every candidate either came from the
+     accepts draw or was drawn from a demand that the LOCATION EXIST, and both are free to answer
+     with an instance carrying the sibling the value contradicts — here the top-level `brand` the
+     document forbids beside a natural-key `account`. So the obligation owes a last candidate drawn
+     from the document CONJOINED WITH THE VALUE: that conjunction is satisfiable exactly when the
+     document admits the value at the location, which is the question the check is for, and a
+     satisfying instance is a conformant witness by construction.
+  3. **A branch choice was never reconsidered because of a `not`.** The construction consults a
+     conjoined `not` when it picks an `enum` member and nowhere else, so an object built key-by-key
+     was never asked whether the conjunction forbids it. "The first branch that answers" is the rule,
+     and a branch whose value the conjunction's own `not` refuses has not answered.
+
+  **So the obligation is: make the question ASKABLE, and only then report the answer.** Where the
+  conjunction with the value is genuinely unsatisfiable the cell stays `unproved_widening` and must
+  carry WHICH keyword position refused and whether the candidate was never BUILT or built and
+  refused — the two halves that used to be reported as one shrug. A marker that says "cannot be
+  proved" over a witness that was merely awkward to assemble is an allowlist wearing a different
+  word, and §9's rule about declarations applies to verdicts too.
 - **Dump.** Serialize the instance and validate the dump against the document. A failure means we
   emit something our own schema refuses.
 ### THE THREE CHECKS ARE APPLIED COMPOSITIONALLY, AND CERTAINTY COMES FROM THE TABLE

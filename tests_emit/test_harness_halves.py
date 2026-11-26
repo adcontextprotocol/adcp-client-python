@@ -718,3 +718,205 @@ def test_the_quiet_class_is_built_once_per_draft_and_not_once_per_call() -> None
         getattr(c, "__name__", repr(c)) for c in harness._QUIET_CLASSES
     )
     assert all(isinstance(key, type) for key in harness._QUIET_CLASSES)
+
+
+# --------------------------------------------------------------------------- #
+# the WITNESS BUILDER of the accepts obligation, on the shape that defeated it
+# --------------------------------------------------------------------------- #
+#: **THE SHAPE, HAND-WRITTEN, AND IT IS THE BUNDLE'S OWN.**
+#: ``media-buy/buy-products-request.json`` and
+#: ``media-buy/request-proposals-request.json`` each state at their root an ``anyOf`` over
+#: "a top-level ``brand``" and "an ``account`` carrying ``brand`` and ``operator``", plus an
+#: ``allOf`` conjunct forbidding BOTH together -- in the document's own words at
+#: ``properties/account``, *"A natural-key account is the single brand source and MUST NOT
+#: be combined with top-level brand."*  So the root is an exclusive choice spelled as an
+#: ``anyOf`` and a ``not``, and ``account``'s own contents are stated at the ROOT while the
+#: declaration that widens them sits inside branch 1.
+#:
+#: Hand-written and not the bundle document, for this file's own stated reason -- each
+#: fixture differs from its control in exactly the dimension being judged -- and reduced to
+#: the three keywords that interact: ``brand`` is an OBJECT here because in the bundle it is
+#: a ``brand-key.json`` and the whole of cause (A) is that the builder drew it as a string.
+EXCLUSIVE: dict[str, Any] = {
+    "type": "object",
+    "required": ["account"],
+    "properties": {
+        "account": {
+            "type": "object",
+            "properties": {
+                "brand": {
+                    "type": "object",
+                    "required": ["domain"],
+                    "properties": {"domain": {"type": "string"}},
+                },
+                "operator": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+        "brand": {
+            "type": "object",
+            "required": ["domain"],
+            "properties": {"domain": {"type": "string"}},
+        },
+    },
+    "anyOf": [
+        {"required": ["brand"]},
+        {"properties": {"account": {"required": ["brand", "operator"]}}},
+    ],
+    "allOf": [
+        {
+            "not": {
+                "properties": {"account": {"required": ["brand", "operator"]}},
+                "required": ["account", "brand"],
+            }
+        }
+    ],
+}
+
+#: The pointer the declaration sits at, spelled as the document spells it: the hops
+#: (``anyOf/1``) come BEFORE the instance segment (``properties/account``), which is the
+#: whole of why ``host`` read it wrong.  The NODE's pointer and not the keyword's -- a
+#: declaration carries the two apart and the cell prints ``f"{pointer}/{keyword}"``.
+AT = "#/anyOf/1/properties/account"
+
+
+def _widening(document: dict[str, Any], instances: tuple[Any, ...]) -> Any:
+    """``check_widening`` over one ``required`` declaration at :data:`AT`.
+
+    ``least=`` is supplied because the construction is the thing under test: handed
+    ``None``, :meth:`harness._Draws._draw` answers "no construction was supplied to this
+    check" and every clause below would pass for the wrong reason.
+    """
+    from codegen.keywords import Position
+    from codegen.lower.approximate import approximate
+
+    declared = approximate(
+        SchemaRef("hand-written.json", AT), "required", Position.PROP, ["brand", "operator"]
+    )
+    return harness.check_widening(
+        document,
+        lambda x: x,  # a class that refuses nothing, so only the BUILDER can fail here
+        (declared,),
+        instances=instances,
+        least=witness.least_instance,
+    )
+
+
+def test_the_value_at_a_location_satisfies_what_the_ENCLOSING_node_says_about_it() -> None:
+    """Cause (A): ``host`` read the same-instance hops AFTER the segment and not BEFORE it.
+
+    :func:`harness._steps`' ``host`` paragraph has always said the right thing -- the value
+    at an instance location must satisfy everything the document says about that location --
+    and read it in one direction only.  A pointer whose hops come FIRST has its siblings at
+    the enclosing node, and they were dropped: the walk landed on branch 1's
+    ``{"required": ["brand", "operator"]}`` and never saw the root's own
+    ``properties/account``, so the value class drew ``brand`` as a bare string and the
+    document refused the placement on ``brand``'s ``type``.
+
+    Graded on ``host`` directly, because that is the one thing this cause changes and a
+    verdict would also move if either other cause regressed.
+    """
+    walked = harness._steps(AT, EXCLUSIVE, EXCLUSIVE)
+    assert walked is not None, "the pointer walks to an instance location"
+    path, _node, host = walked
+    assert [segment for segment, _ in path] == ["account"]
+    assert host is not None, "the enclosing node's statement about `account` reached `host`"
+    # The root's own statement about `account` -- the one the branch does not carry -- is in
+    # it, and that is what makes `brand` an object rather than a string.
+    assert "object" in json.dumps(host) and "domain" in json.dumps(host), host
+    assert jsonschema.Draft7Validator.check_schema(host) is None
+
+
+def test_a_branch_whose_value_the_conjunctions_not_forbids_has_not_answered() -> None:
+    """Cause (C): the union screen is the owner's union alone, and a ``not`` is not in it.
+
+    :func:`witness.least_instance` consults a conjoined ``not`` when it picks an ``enum``
+    member and nowhere else, so an object built key-by-key was never asked whether the
+    conjunction forbids it -- and a branch choice was never reconsidered because of one.
+    Asked for an instance carrying a natural-key ``account``, the loop took branch 0,
+    emitted the top-level ``brand`` that branch requires, and handed back a value the
+    document refuses.
+
+    The control is the SAME document with the ``not`` removed, where branch 0 is a correct
+    answer -- so this fixture differs from its control in exactly the ``not``.
+    """
+    demand = {
+        "type": "object",
+        "required": ["account"],
+        "properties": {"account": {"required": ["brand", "operator"]}},
+    }
+
+    built = witness.least_instance([{"allOf": [EXCLUSIVE, demand]}])
+    assert built.held, built.reason
+    assert jsonschema.Draft7Validator(EXCLUSIVE).is_valid(built.value), built.value
+    assert "brand" not in built.value, (
+        "the natural-key account IS the brand source, so the witness carries no top-level "
+        f"brand: {built.value}"
+    )
+
+    permissive = {**EXCLUSIVE, "allOf": []}
+    control = witness.least_instance([{"allOf": [permissive, demand]}])
+    assert control.held, control.reason
+    assert jsonschema.Draft7Validator(permissive).is_valid(control.value), control.value
+
+
+def test_a_base_that_hosts_the_location_is_not_one_that_admits_the_value_there() -> None:
+    """Cause (B): every base candidate was chosen without reference to the value.
+
+    :func:`harness._bases` offered the accepts instances and then one draw demanding only
+    that the LOCATION EXIST.  Both are free to answer with an instance carrying the
+    top-level ``brand`` that contradicts the value about to be placed beside it, and the
+    cell then reported *"makes a payload the document refuses, so it says nothing about the
+    class"* -- which was the harness's own doing and not the class's.
+
+    The instance handed in is exactly such a base, so the only way this passes is the
+    value-carrying candidate.
+    """
+    hosts_but_contradicts = {"brand": {"domain": "x"}, "account": {}}
+    assert jsonschema.Draft7Validator(EXCLUSIVE).is_valid(hosts_but_contradicts)
+
+    res = _widening(EXCLUSIVE, (hosts_but_contradicts,))
+    assert res.outcome == "pass", (res.unproved, res.narrowings)
+    assert res.accepted == 1, res.accepted
+
+
+def test_a_value_the_document_refuses_at_the_location_is_UNPROVED_and_says_which() -> None:
+    """And the other side of the line, because an UNPROVABLE cell must still be reachable.
+
+    The value-carrying demand is satisfiable exactly where the document admits that value
+    at that location -- so a document that genuinely refuses it must still report
+    ``unproved_widening``, and the cell must carry WHY rather than only that it could not
+    ask.  This is what keeps the repair from being an allowlist: it makes the question
+    ASKABLE, it does not make the answer yes.
+
+    The fixture differs from :data:`EXCLUSIVE` in the ``not``'s ``required``: forbidding
+    ``account`` ALONE rather than ``account`` with a top-level ``brand`` makes the
+    natural-key account inadmissible outright instead of merely exclusive. So the value
+    class still DRAWS -- the ``not`` is at the root and says nothing about what may sit
+    under ``account`` -- and no instance of the whole document can carry it there, which is
+    the one case that is genuinely unprovable rather than awkwardly based.
+    """
+    refuses = {
+        **EXCLUSIVE,
+        "allOf": [
+            {
+                "not": {
+                    "properties": {"account": {"required": ["brand", "operator"]}},
+                    "required": ["account"],
+                }
+            }
+        ],
+        "anyOf": [
+            {"required": ["account"]},
+            {"properties": {"account": {"required": ["brand", "operator"]}}},
+        ],
+    }
+    res = _widening(refuses, ({"account": {}},))
+    assert res.outcome == "unproved_widening", (res.unproved, res.narrowings)
+    said = " ".join(res.unproved)
+    # The PLACED payload's refusal names the keyword position, and the candidate that was
+    # never built names itself -- the two halves the cell used to report as one shrug.
+    assert "allOf/0/not" in said, said
+    assert "carries this value there" in said, (
+        "the cell says the candidate was never BUILT and why, not merely that it failed: " + said
+    )

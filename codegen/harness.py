@@ -4502,6 +4502,78 @@ def _written_and_settled(node: Any, root: Any) -> tuple[Any, Any]:
     return written, (_composed(written, root) if isinstance(written, Mapping) else written)
 
 
+def _beside(at_location: Any, hops: int, root: Any, *down: str) -> Any:
+    """What the ENCLOSING instance location says about the key this segment names, or ``None``.
+
+    **THE OTHER HALF OF ``host``, and the half that was missing.**  :func:`_steps`'
+    ``host`` paragraph has always said the right thing -- the value at an instance location
+    must satisfy *everything the document says about that location* -- and read it in one
+    direction only: the same-instance hops taken AFTER the instance segment.  A pointer
+    that takes its hops BEFORE the segment has its siblings somewhere else, and they were
+    being dropped.
+
+    Measured, that is both ``widening=fail:unproved_widening`` cells of the grade.
+    ``media-buy/request-proposals-request.json#/anyOf/1/properties/account/required``
+    reaches instance location ``account`` through ``anyOf/1``, so the node the walk lands
+    on is the BRANCH's ``{"required": ["brand", "operator"]}`` and the root's own
+    ``properties/account`` -- ``{"allOf": [{"$ref": ".../core/canonical-account-ref.json"}]}``
+    -- is never read.  The value class then drew ``brand`` and ``operator`` as bare
+    strings, and the document refused the placement at
+    ``properties/account/allOf/0/anyOf/1/properties/brand/type``: ``brand`` is a
+    ``brand-key.json`` OBJECT and ``operator`` a dotted-hostname string.  The cell reported
+    that as "it says nothing about the class", which was true and was the harness's own
+    doing.
+
+    **``properties``/``items`` APPLY UNCONDITIONALLY, which is why conjoining is sound
+    whatever the hop was.**  A hop through ``anyOf``/``oneOf``/``then`` reaches a
+    CONDITIONAL statement about the instance, but the enclosing node's ``properties/<k>``
+    is not conditional on which branch holds -- it constrains ``k`` whenever ``k`` is
+    present, and the declaration's own location IS ``k``, so it is present by construction.
+    This is ``CLAUDE.md``'s "requiredness is a conjunction -- never read a ``oneOf`` arm in
+    isolation" for the whole node rather than for one keyword.
+
+    **Only where a hop was taken** (``hops``), which keeps :func:`_steps`' stated promise
+    that a caller "cannot conjoin a node with itself": with no hop the walk descends from
+    the enclosing location's own node and this would re-derive what ``node`` already is.
+
+    The WRITTEN half, for ``at_location``'s own reason one level up -- :func:`_composed`
+    folds ``FOLDED_FACTS`` and then removes the conjunct list, and ``anyOf`` is not a
+    folded fact, so the composed reading of ``{"allOf": [canonical-account-ref]}`` would
+    drop exactly the ``anyOf`` that refused the value.
+    """
+    if not hops:
+        return None
+    child = _down(at_location, *down)
+    return None if child is None else _written_and_settled(child, root)[0]
+
+
+def _about(statements: Sequence[Any], root: Any) -> Any:
+    """The statements about one instance location, as ONE node -- or ``None`` where none.
+
+    ``host``'s shape is a free choice (:func:`_conjoined` takes any mapping) and the two
+    sources are independent, so this is an ``allOf`` of whichever of them exist rather than
+    a merge: folding them would be :func:`_composed`'s job and :func:`_beside` carries why
+    the fold is the wrong reading here.  One statement is handed back AS ITSELF, so every
+    declaration the check already proved is drawn from exactly the node it was drawn from.
+
+    ``definitions``/``$defs`` are carried for :func:`_conjoined`'s reason: a local pointer
+    inside a conjunct resolves against the keys of the node it travels in, so a wrapper
+    that drops them breaks the references it was built to preserve.  The root's win where
+    two statements spell one key -- they are two readings of ONE document, so a name they
+    share is that document's name.
+    """
+    held = [one for one in statements if isinstance(one, Mapping)]
+    if not held:
+        return None
+    if len(held) == 1:
+        return held[0]
+    carried: dict[str, Any] = {}
+    for one in (*held, root):  # the root LAST, so where two spell one key the root's wins
+        if isinstance(one, Mapping):
+            carried.update({k: one[k] for k in ("definitions", "$defs") if k in one})
+    return {"allOf": held, **carried}
+
+
 def _steps(
     pointer: str, schema: Any, stated: Any = None, least: Any = None
 ) -> tuple[list[tuple[Any, Any]], Any, Any] | None:
@@ -4578,18 +4650,20 @@ def _steps(
     segments = [s for s in pointer.lstrip("#").split("/") if s]
     out: list[tuple[Any, Any]] = []
     written, node = _written_and_settled(schema, schema)
-    at_location, hops = written, 0
+    at_location, hops, outer = written, 0, None
     i = 0
     while i < len(segments):
         word = segments[i]
         if word == "properties" and i + 1 < len(segments):
+            beside = _beside(at_location, hops, schema, word, segments[i + 1])
             written, node = _written_and_settled(_down(node, word, segments[i + 1]), schema)
-            at_location, hops = written, 0
+            at_location, hops, outer = written, 0, beside
             out.append((bundle.unescape_key(segments[i + 1]), node))
             i += 2
         elif word == "items":
+            beside = _beside(at_location, hops, schema, word)
             written, node = _written_and_settled(_down(node, word), schema)
-            at_location, hops = written, 0
+            at_location, hops, outer = written, 0, beside
             out.append((0, node))
             i += 1
         elif word in _MAPPING_VALUE and i + _MAPPING_VALUE[word] <= len(segments):
@@ -4598,8 +4672,9 @@ def _steps(
             key = _mapping_key(node, expression, least)
             if key is None:
                 return None
+            beside = _beside(at_location, hops, schema, *segments[i : i + spent])
             written, node = _written_and_settled(_down(node, *segments[i : i + spent]), schema)
-            at_location, hops = written, 0
+            at_location, hops, outer = written, 0, beside
             out.append((key, node))
             i += spent
         elif word in _DESCEND_LIST and i + 1 < len(segments):
@@ -4643,7 +4718,7 @@ def _steps(
             i += 1  # a same-instance hop
         else:
             return None
-    return out, node, (at_location if hops else None)
+    return out, node, _about([at_location if hops else None, outer], schema)
 
 
 def _reached(
@@ -4850,8 +4925,13 @@ def _on_the_demanded_path(at: str, demanded: Sequence[str]) -> bool:
     return any(one == at or one.startswith(at + "/") for one in demanded)
 
 
-def _demanding(path: Sequence[Any]) -> dict:
+def _demanding(path: Sequence[Any], value: Sequence[Any] = ()) -> dict:
     """The schema that DEMANDS an instance location, derived from the path alone.
+
+    **AND OPTIONALLY THE VALUE AT IT**, which is the difference between "the document can
+    carry something here" and "the document can carry THIS here" -- the second being the
+    question :func:`check_widening` actually has to put, and the one the location-only
+    demand could not ask.  :func:`_bases` carries the measurement that forced it.
 
     §8: "every position a widening can land at has an instance location."  A borrowed
     payload may not HAVE it -- :func:`_reached` creates an intermediate node the draw
@@ -4878,12 +4958,28 @@ def _demanding(path: Sequence[Any]) -> dict:
     it, and only because of that ``not``.
     """
     if not path:
-        return {}
+        #: **ONE ELEMENT MEANS "AND THE VALUE IS THIS", and the LENGTH says so rather than
+        #: the value** -- :class:`_Draws`' own idiom, for its own reason: a document can
+        #: admit ``null``, so a sentinel could not tell "demand ``null`` here" from "demand
+        #: nothing".  Empty is the location-only demand this function has always built.
+        return {"const": value[0]} if value else {}
     segment, rest = path[0], path[1:]
-    inner = _demanding(rest)
+    inner = _demanding(rest, value)
     if isinstance(segment, int):
         demand: dict[str, Any] = {"type": "array", "minItems": segment + 1}
         if inner:
+            #: **AN INDEX SEGMENT AT THE LEAF OVER-DEMANDS, which is stated because it is
+            #: a real bound on what this can prove and not a detail.**  Draft-07 has no
+            #: ``prefixItems`` (:data:`_DESCEND_LIST`'s comment carries that the bundle
+            #: declares draft-07 at all 1,054 portable documents), so the only way to say
+            #: "the value is at index *n*" is ``items``, which says it of EVERY member.
+            #: Over-demanding is SOUND -- an instance satisfying it carries the value at
+            #: the index, which is all the witness has to do -- and it is not complete: a
+            #: document pairing the path with ``uniqueItems`` admits a witness this
+            #: conjunction refuses, and the cell then reports unproved under the honest
+            #: reason rather than passing on evidence nobody has.  Measured over the
+            #: declaring population, no declaration this candidate is reached for has an
+            #: index segment at all, so the bound costs nothing today.
             demand["items"] = inner
         return demand
     demand = {"type": "object", "required": [segment]}
@@ -4899,6 +4995,8 @@ def _bases(
     cf: Mapping[str, Any],
     memo: list[Any],
     draws: _Draws,
+    value: Sequence[Any] = (),
+    why: list[str] | None = None,
 ) -> Iterator[Any]:
     """The base payloads §8's obligation may place a drawn value into, cheapest first.
 
@@ -4906,6 +5004,37 @@ def _bases(
     the location -- one drawn from the document CONJOINED with :func:`_demanding`, whose
     docstring carries why that last one exists and what it costs.  A generator, so the
     extra draw is not paid for at all where a borrowed instance answers.
+
+    **AND THEN ONE MORE, CONJOINED WITH THE VALUE, because a candidate that HOSTS the
+    location is not the same thing as a candidate that ADMITS the value there -- and the
+    difference was being reported as the class's problem.**  ``adcp-client-python``'s
+    ``widening`` column carried two ``fail:unproved_widening`` cells reading *"every
+    required name present placed at ['account'] makes a payload the document refuses, so
+    it says nothing about the class"*, at ``media-buy/buy-products-request.json#`` and
+    ``media-buy/request-proposals-request.json#``.  Both documents state, at their root:
+
+        "anyOf": [{"required": ["brand"]},
+                  {"properties": {"account": {"required": ["brand", "operator"]}}}]
+        "allOf": [..., {"not": {"properties":
+                                  {"account": {"required": ["brand", "operator"]}},
+                                "required": ["account", "brand"]}}]
+
+    -- in the document's own words at ``properties/account``, *"A natural-key account is
+    the single brand source and MUST NOT be combined with top-level brand."*  So the
+    declared widening at ``#/anyOf/1/properties/account/required`` is provable **only on a
+    base that carries no top-level ``brand``**, every candidate above is chosen without
+    reference to the value, and the location-only demand is free to answer with a
+    brand-carrying instance again -- it was asked whether ``account`` can EXIST, which was
+    never the question.  The value class is not at fault and neither is the class: the
+    witness builder was placing a correct value beside a sibling that contradicts it.
+
+    **THAT IS WHY THIS IS NOT AN ALLOWLIST AND THE CELL IS NOT ``absent``.**  The
+    conjunction ``{"allOf": [schema, _demanding(path, value)]}`` is satisfiable exactly
+    when the document admits that value at that location, which is the question the check
+    exists to ask; a satisfying instance is a conformant witness BY CONSTRUCTION, so no
+    placement can break it, and an UNSATISFIABLE conjunction is a genuine "the document
+    refuses this value here" rather than "this instrument chose the wrong base".  The two
+    cells had to be told apart before either could be reported, and only one of them is.
 
     ``memo`` is the caller's one-slot store for that draw, held across the value classes
     of ONE declaration: the demand is a function of the pointer alone, so every class of
@@ -4928,6 +5057,19 @@ def _bases(
     The two stay side by side rather than one replacing the other: the memo answers within
     a declaration without a file read, and a declaration whose store is ``None`` -- every
     caller in ``tests/test_approximation.py`` -- keeps exactly the behaviour it had.
+
+    ``value`` is the one-element list idiom :class:`_Draws` uses throughout and for its
+    reason -- a document can admit ``null``, so the LENGTH and never the value says
+    whether there is one.  Empty is this function exactly as it was, which is what keeps
+    every existing caller's behaviour unchanged.
+
+    **``why`` IS WHY A CANDIDATE THIS FUNCTION COULD NOT PRODUCE DOES NOT EXIST, and it is
+    an out-parameter because a generator that yields bases has nowhere else to put it.**
+    :meth:`_Draws.one` already answers ``[None, reason]`` rather than ``[None]`` so that
+    "this position cannot be drawn" travels with its sentence; this function was then
+    dropping the sentence on the floor and simply not yielding, which is the same
+    conflation one level down -- a reader of the cell saw the reasons the PLACED payloads
+    were refused and no trace at all of the candidate that was never built.
     """
     yield from instances or (None,)
     if not path:
@@ -4936,6 +5078,23 @@ def _bases(
         memo.extend(draws.one({"allOf": [schema, _demanding(path)]}, ("demand", list(path)), cf))
     if len(memo) == 1:
         yield memo[0]
+    elif why is not None:
+        why.append(f"no instance of the document carries the location at all: {memo[1]}")
+    #: **THE LAST CANDIDATE, AND THE ONLY ONE THAT ASKS THE QUESTION THE CHECK IS FOR.**
+    #: Not memoised, because unlike the two above it is a function of the pointer AND the
+    #: value, so there is one per value class rather than one per declaration -- and it is
+    #: reached only where every candidate above was placed and REFUSED, which over the
+    #: declaring population is two declarations.
+    if value:
+        held = draws.one(
+            {"allOf": [schema, _demanding(path, value)]},
+            ("demand", list(path), "carrying the value"),
+            cf,
+        )
+        if len(held) == 1:  # by LENGTH, never by the value: a document can admit null
+            yield held[0]
+        elif why is not None:
+            why.append(f"no instance of the document carries this value there: {held[1]}")
 
 
 @dataclass
@@ -5229,25 +5388,39 @@ def check_widening(
             # the location.  Two reasons are reported apart: nowhere to put the value, or
             # a placed payload the document refuses.
             payload = None
-            refused = False
-            for base in _bases(schema, path, instances, cf, demanded, draws):
+            #: **WHICH KEYWORD POSITION REFUSED EACH PLACED PAYLOAD**, accumulated rather
+            #: than counted, because the bare ``refused = True`` this replaces could not
+            #: tell a reader whether the value was unplaceable or merely placed next to a
+            #: sibling that contradicts it.  :func:`violated_at` and not
+            #: :func:`violated_keywords`, for that function's own stated reason: a keyword
+            #: NAME does not identify the node, and the whole use of this sentence is to
+            #: point at the position a repair has to read.
+            refused_at: list[str] = []
+            #: Why a candidate base was never BUILT, which is a different sentence from
+            #: why a built one was refused -- :func:`_bases`' ``why`` carries both halves
+            #: of that distinction and why it is an out-parameter.
+            unbuilt: list[str] = []
+            for base in _bases(schema, path, instances, cf, demanded, draws, [value], unbuilt):
                 attempt = _placed(
                     _reached(schema, relative, base, cf, draws, stated, least), path, value
                 )
                 if attempt is None:
                     continue
                 if conforms(schema, attempt, validator_cls=validator_cls) is False:
-                    refused = True
+                    refused_at.extend(violated_at(schema, attempt, validator_cls=validator_cls))
                     continue
                 payload = attempt
                 break
             if payload is None:
+                said = "; ".join(unbuilt)
                 res.unproved.append(
                     f"{one.pointer}/{one.keyword}: {label} placed at {list(path)} makes a "
-                    "payload the document refuses, so it says nothing about the class"
-                    if refused
+                    "payload the document refuses on "
+                    f"{', '.join(sorted(set(refused_at))) or 'the document'}, so it says "
+                    f"nothing about the class{f' -- and {said}' if said else ''}"
+                    if refused_at
                     else f"{one.pointer}/{one.keyword}: {label} has nowhere to go in the "
-                    f"drawn instance at {list(path)}"
+                    f"drawn instance at {list(path)}{f' -- {said}' if said else ''}"
                 )
                 continue
             try:
