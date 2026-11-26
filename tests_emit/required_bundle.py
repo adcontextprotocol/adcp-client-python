@@ -142,3 +142,37 @@ def prepare(at: Path, bundle: Path) -> tuple[str, ...]:
     copied = copy_required(at, bundle)
     write_registry(at, *_SLOTS)
     return copied
+
+
+def prepare_readable(at: Path, bundle: Path, *, request: str, response: str) -> tuple[str, ...]:
+    """Make ``at`` READABLE without copying the transitive closure, and return what was copied.
+
+    **USE THIS WHERE THE RUN'S POPULATION DOES NOT INCLUDE THE OVERRIDE DOCUMENTS**, which is
+    every probe that names its own two or three documents explicitly. Measured on
+    ``tests_emit/cells.py``'s ``compile_probe``, one probe compile:
+
+        minimal (registry + the override documents)   0.10 s, 0 refusals
+        full closure (87 documents)                   0.91 s, 0 refusals
+
+    Nine times the cost for the same answer, and ``compile_probe`` is called once per CELL --
+    which is why `tests_emit/test_decision_set.py` hit its per-test timeout the first time the
+    closure went in here.
+
+    **AND IT IS NOT A NARROWING OF THE RULING.** The owner's instruction was that the fixtures
+    carry what the compiler reads unconditionally; that is the registry and the documents
+    ``codegen.overrides.OVERRIDES`` names. The transitive ``$ref`` closure is read only when
+    something COMPILES one of those documents, so a run whose population excludes them never
+    reaches it. :func:`prepare` remains correct where the population is the whole directory --
+    `test_emit_product.py`'s probes select with ``bundle.portable`` and need it.
+
+    The registry names the probe's OWN documents here rather than two of the closure's, since
+    the closure is not copied: pass two different documents the caller has written.
+    """
+    copied = []
+    for document in override_documents():
+        target = at / document
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(bundle / document, target)
+        copied.append(document)
+    write_registry(at, request, response)
+    return tuple(copied)

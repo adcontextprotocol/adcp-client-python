@@ -83,6 +83,8 @@ import fresh
 from pydantic import TypeAdapter
 
 from codegen import bundle, emit, harness, keywords
+
+from tests_emit import required_bundle
 from codegen.keywords import Position
 
 DRAFT = "http://json-schema.org/draft-07/schema#"
@@ -545,6 +547,27 @@ def compile_probe(doc: dict) -> tuple[emit.Emitted, dict]:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory) / "bundle"
         (root / "core").mkdir(parents=True, exist_ok=True)
+        # **THE CLOSURE THE COMPILER READS UNCONDITIONALLY**, which this one-document bundle
+        # did not carry and was refused for: `BuildFailure` at `codegen/bundle.py` for a
+        # missing `manifest.json`, then `OverrideRefused` for `core/format.json`, which one
+        # `Override` row names whether a bundle holds it or not.  The owner ruled on
+        # 2026-11-25 that the fixtures carry it rather than the refusals narrowing, so
+        # `required_bundle.prepare_readable` copies the registry and the override documents
+        # and NOT the transitive closure -- measured at 0.10 s against the closure's 0.91 s for
+        # the same zero refusals, because this run's population names its own documents and so
+        # never compiles `core/format.json` or reaches its `$ref`s.  At once per CELL the
+        # difference is the whole budget: the closure made `test_decision_set.py` time out.
+        #
+        # **IT IS ONE HELPER BEHIND ELEVEN FAILURES**, which is why it is here and not in the
+        # eleven call sites: `test_cells.py`'s 9 and `test_decision_set.py`'s 2 build no
+        # bundle of their own and both reach this function.
+        #
+        # The registry and the closure are NOT in `population`, so the run still emits
+        # exactly this probe and `BESIDE` -- the closure is on disk for the compiler to read,
+        # not in the document set under grade.
+        required_bundle.prepare_readable(
+            root, SOURCE, request=PROBE, response=next(iter(BESIDE))
+        )
         for name, text in BESIDE.items():
             (root / name).write_text(json.dumps(text, indent=1))
         path = root / PROBE
