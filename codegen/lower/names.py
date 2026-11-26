@@ -705,6 +705,33 @@ class Branch:
     #: fact: it is the fact that the branch is a class needing a name of its own at all,
     #: which is what distinguishes a root union's branch from a nested union's member type.
     index: int | None = None
+    #: Whether this hop is a DISTRIBUTED PRODUCT -- a class §4's distribution clause
+    #: declares for one branch of a ``$ref`` branch's target, which
+    #: ``lower.union._declare_products`` builds and whose hop is the TARGET BRANCH's own,
+    #: re-parented onto the arm (``lower.union.lower_union``:
+    #: ``mod.hops[at] = replace(product.naming, parent=plan.pointer)``).
+    #:
+    #: **IT IS READ BY CANDIDATE 1 ALONE, AND IT IS THE INPUT TO §2's CHAIN RULE RATHER
+    #: THAN A RULE OF ITS OWN.**  §2's DECISIONS INDEXED row reads *"An UNTITLED INNER node
+    #: is exported under its whole chain, ALWAYS"* and the export is ``<Parent><Key>``; a
+    #: product's parent is the arm and its key is the TARGET BRANCH'S OWN WORD, which its
+    #: ``title`` already states.  Candidate 1 spells a title BARE, because an ordinary
+    #: titled branch keeps its own word -- and for a product that bare word is the symbol
+    #: this module has just IMPORTED as the product's own second base, so it is taken, the
+    #: candidate falls, and what answers instead is the property-set candidate.
+    #:
+    #: **MEASURED over the 44 products the distribution declares** (``delta.txt`` and
+    #: ``gained-titles.txt`` under ``docs/plan/the-nine-undeclared-widenings.md``'s
+    #: artifacts): **31 of the 44 target branches ALREADY STATE a ``title``** and every one
+    #: of the bad spellings is in that 31 -- ``CreateMediaBuySuccess`` (titled) got
+    #: ``ConfirmedAtMediaBuyIdPackagesRevision`` from its required set,
+    #: ``UpdateMediaBuySuccess`` got ``MediaBuyIdRevision``, ``PreviewCreativeSubmitted``
+    #: got ``SubmittedSubmitted`` and ``PreviewCreativeBatchResponse`` got ``Batch``.  The
+    #: 13 UNTITLED ones spell correctly already (``AssetVariantVastUrl``,
+    #: ``RequestProposalsResponseProposedCompleted``) because their pins answer candidate 2.
+    #: So the defect was never the chain rule and never a missing title -- it was the INPUT
+    #: to the chain rule, which is why this is one flag and not a naming clause.
+    distributed: bool = False
 
 
 @dataclass(frozen=True)
@@ -844,11 +871,41 @@ def branch_candidates(hop: Branch, parent: tuple[str, ...]) -> tuple[tuple[str, 
     the root has none, so it cannot move, and the branch beside it is the side that does.
     """
     out: list[tuple[str, ...]] = []
-    if hop.title:
-        out.append((class_name(hop.title),))
+    #: **A DISTRIBUTED PRODUCT'S TITLE IS NOT CANDIDATE 1, AND IT IS NOT SPELLED BARE**
+    #: (:attr:`Branch.distributed`, which carries the measurement).  Two separate facts,
+    #: and §4 states both -- what was missing is that the title candidate reads them.
+    #:
+    #: * **NOT BARE.** The bare word is right for an ordinary titled branch, which keeps
+    #:   its own name, and is the one spelling a product can never have: the title is the
+    #:   symbol the module imports as the product's SECOND BASE, so ``class
+    #:   CreateMediaBuySuccess(AdCPAsyncResponseData, CreateMediaBuySuccess)`` is what it
+    #:   asks for.  §4 says the first candidate *"falls past the symbol the product's own
+    #:   base import already holds"* and :func:`_distinguishing` is its own answer to the
+    #:   same problem one candidate down -- *"where the root's name and the target's share
+    #:   a leading run, the branch takes the root's name plus the target's distinguishing
+    #:   remainder"*, whose docstring names this very pair, ``GetCreativeFeaturesResponse``
+    #:   beside ``GetCreativeFeaturesSuccess``.  Spelled as a whole segment instead the
+    #:   name stutters: ``CreateMediaBuyResponseCreateMediaBuySuccess``, measured.
+    #: * **NOT CANDIDATE 1.** §4's distribution paragraph says a product *"whose target
+    #:   branch is titled is named by the ``const`` it pins"* -- the pin is the sharper
+    #:   fact at this position, because it is what separates a product from its SIBLING
+    #:   products rather than what separates the target branch from its own siblings.  So
+    #:   the product's title sits BELOW the pin candidate and above the required-set one.
+    #:   Measured: placed first it renamed the 6 products the two pre-existing distributing
+    #:   sites already declare -- ``MediaBuyCommitmentResponseCompleted`` became
+    #:   ``MediaBuyCommitmentResponseCommittedMediaBuy`` -- which is 6 public words moved
+    #:   for nothing.  Placed here, those 6 keep their ``const``-derived names and the 31
+    #:   titled products that pin no ``const`` stop falling to their property set.
+    title_word = class_name(hop.title) if hop.title else None
+    if title_word and not hop.distributed:
+        out.append((title_word,))
     identifying = identifying_pins(hop.pins)
     if identifying:
         out.append(_suffixed(parent, "".join(class_name(str(p)) for p in identifying)))
+    if title_word and hop.distributed and parent:
+        remainder = _distinguishing(title_word, parent[-1])
+        if remainder:
+            out.append(_suffixed(parent, remainder))
     if hop.required:
         out.append(
             _suffixed(parent, "".join(class_name(str(k)) for k in sorted(hop.required)))
@@ -2514,7 +2571,7 @@ def assign(
         published[pointer] = spelling(chain, len(chain))
     spelled = spell_the_candidates(
         candidates,
-        carriers | {symbol for _, symbol in mod.imports},
+        carriers | {one[-1] for one in mod.imports},
         surface,
         # **The RELOCATED pointers are in §1's domain scope and the dropped ones are not**,
         # because :data:`COLLISION_SCOPE` is stated over "a position the surface exports"
@@ -2594,7 +2651,7 @@ def assign(
     occupied = (
         frozenset(symbols.values())
         | carriers
-        | {symbol for _, symbol in mod.imports}
+        | {one[-1] for one in mod.imports}
         | {symbols.get("", mod.root)}
     )
     recased = the_published_spellings(mod.hops, symbols, mod.root, occupied)

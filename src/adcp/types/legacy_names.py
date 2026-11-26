@@ -799,8 +799,6 @@ from adcp.types._schemas.core.assets import zip_asset as zip_asset
 from adcp.types._schemas.core.assets.asset_union import AssetVariant as AssetVariant
 from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as DisplayTagAsset3
 from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as MacroDeclaration3
-from adcp.types._schemas.core.assets.asset_union import AssetVariantDisplayTag as Location5
-from adcp.types._schemas.core.assets.asset_union import AssetVariantDisplayTag as MacroDeclaration5
 from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as Location8
 from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as MacroDeclaration8
 from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DaastAsset1
@@ -818,8 +816,6 @@ from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript a
 from adcp.types._schemas.core.assets.asset_union import AssetVariantText as Location6
 from adcp.types._schemas.core.assets.asset_union import AssetVariantText as MacroDeclaration6
 from adcp.types._schemas.core.assets.asset_union import AssetVariantUrl as MacroDeclaration7
-from adcp.types._schemas.core.assets.asset_union import AssetVariantVast as Location4
-from adcp.types._schemas.core.assets.asset_union import AssetVariantVast as MacroDeclaration4
 from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DaastAsset2
 from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DisplayTagAsset2
 from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Jurisdiction2
@@ -4832,8 +4828,6 @@ __all__ = [
     "Location1",
     "Location13",
     "Location2",
-    "Location4",
-    "Location5",
     "Location6",
     "Location8",
     "Location9",
@@ -4856,8 +4850,6 @@ __all__ = [
     "MacroDeclaration10",
     "MacroDeclaration2",
     "MacroDeclaration3",
-    "MacroDeclaration4",
-    "MacroDeclaration5",
     "MacroDeclaration6",
     "MacroDeclaration7",
     "MacroDeclaration8",

@@ -12,9 +12,9 @@ from .brief_asset import BriefAsset
 from .card_asset import CardAsset
 from .catalog_asset import CatalogAsset
 from .css_asset import CSSAsset
-from .daast_asset import DAASTAsset
+from .daast_asset import DAASTAssetInline, DAASTAssetUrl
 from .daast_tracker_asset import DAASTTrackerAsset
-from .display_tag_asset import DisplayTagAsset
+from .display_tag_asset import InlineMarkup, PairedRedirect, TagURL
 from .html_asset import HTMLAsset
 from .image_asset import ImageAsset
 from .javascript_asset import JavaScriptAsset
@@ -23,7 +23,7 @@ from .pixel_tracker_asset import PixelTrackerAsset
 from .published_post_asset import PublishedPostAsset
 from .text_asset import TextAsset
 from .url_asset import URLAsset
-from .vast_asset import VASTAsset
+from .vast_asset import VASTAssetInline, VASTAssetUrl
 from .vast_tracker_asset import VASTTrackerAsset
 from .video_asset import VideoAsset
 from .webhook_asset import WebhookAsset
@@ -37,7 +37,7 @@ class AssetVariant(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "asset_type"
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
@@ -73,20 +73,35 @@ class AssetVariantAudio(AssetVariant, AudioAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/2')
 
 
-class AssetVariantVast(AssetVariant, VASTAsset):
-    """
-    VAST (Video Ad Serving Template) tag for third-party video or audio ad serving. Unlike a hosted media asset, a VAST tag carries no single `width`/`height`: a response can return multiple renditions and the player selects one at serve time. Standardized VAST audio support begins at 4.1 and uses MediaFile width and height values of 0; older audio-in-VAST versions are seller-declared legacy interoperability. Dimensional, duration, MIME-type, and codec constraints live on the format/requirements layer, not on this asset.
-    """
+class AssetVariantVastUrl(AssetVariant, VASTAssetUrl):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/3')
 
 
-class AssetVariantDisplayTag(AssetVariant, DisplayTagAsset):
-    """
-    One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: "zip"` under `format_kind: "html5"`.
-    """
+class AssetVariantVastInline(AssetVariant, VASTAssetInline):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/3')
+
+
+class DisplayTagTagUrl(AssetVariant, TagURL):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/4')
+
+
+class DisplayTagInlineMarkup(AssetVariant, InlineMarkup):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/4')
+
+
+class DisplayTagPairedRedirect(AssetVariant, PairedRedirect):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -163,10 +178,14 @@ class AssetVariantCss(AssetVariant, CSSAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/11')
 
 
-class AssetVariantDaast(AssetVariant, DAASTAsset):
-    """
-    DAAST (Digital Audio Ad Serving Template) tag for third-party audio ad serving
-    """
+class AssetVariantDaastUrl(AssetVariant, DAASTAssetUrl):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/12')
+
+
+class AssetVariantDaastInline(AssetVariant, DAASTAssetInline):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -298,7 +317,7 @@ class AssetVariantDaastTracker(AssetVariant, DAASTTrackerAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/20')
 
 
-AssetVariant._branch_models = (AssetVariantImage, AssetVariantVideo, AssetVariantAudio, AssetVariantVast, AssetVariantDisplayTag, AssetVariantText, AssetVariantUrl, AssetVariantHtml, AssetVariantJavascript, AssetVariantZip, AssetVariantWebhook, AssetVariantCss, AssetVariantDaast, AssetVariantMarkdown, Brief, AssetVariantCatalog, PublishedPost, Card, PixelTracker, AssetVariantVastTracker, AssetVariantDaastTracker,)
+AssetVariant._branch_models = (AssetVariantImage, AssetVariantVideo, AssetVariantAudio, AssetVariantVastUrl, AssetVariantVastInline, DisplayTagTagUrl, DisplayTagInlineMarkup, DisplayTagPairedRedirect, AssetVariantText, AssetVariantUrl, AssetVariantHtml, AssetVariantJavascript, AssetVariantZip, AssetVariantWebhook, AssetVariantCss, AssetVariantDaastUrl, AssetVariantDaastInline, AssetVariantMarkdown, Brief, AssetVariantCatalog, PublishedPost, Card, PixelTracker, AssetVariantVastTracker, AssetVariantDaastTracker,)
 AssetVariant.model_rebuild(force=True)
 
 

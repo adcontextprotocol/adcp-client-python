@@ -46,16 +46,7 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as Account
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcp as Adcp
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as Idempotency
-# **THE BRANCH AND NOT THE UNION PARENT.**  This read
-# `GetAdCPCapabilitiesResponseAdcpIdempotency as IdempotencySupported`, which is the PARENT
-# at `#/properties/adcp/properties/idempotency` -- the `oneOf` itself -- so the word
-# `IdempotencySupported` named the union and not the branch that distinguishes it.  The
-# document titles its two branches `IdempotencySupported` (`oneOf/0`, requiring `supported`
-# and `replay_ttl_seconds`) and `IdempotencyUnsupported` (`oneOf/1`, requiring `supported`
-# and carrying a `not`), and `adcp.types.protocol` publishes both titles, so the branch is
-# reachable under its own word.  The flat `adcp.types.IdempotencySupported` already bound
-# the branch, so this layer alone disagreed with the surface above it.
-from adcp.types.protocol import IdempotencySupported
+from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as IdempotencySupported
 from adcp.types.protocol import GetAdCPCapabilitiesResponseBrand as Brand
 from adcp.types.protocol import GetAdCPCapabilitiesResponseComplianceTesting as ComplianceTesting
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as CapabilitiesCreative

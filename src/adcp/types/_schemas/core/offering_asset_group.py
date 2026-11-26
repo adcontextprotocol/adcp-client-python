@@ -10,14 +10,14 @@ from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull,
 from ..enums.asset_content_type import AssetContentType
 from .assets.audio_asset import AudioAsset
 from .assets.css_asset import CSSAsset
-from .assets.daast_asset import DAASTAsset
+from .assets.daast_asset import DAASTAssetInline, DAASTAssetUrl
 from .assets.html_asset import HTMLAsset
 from .assets.image_asset import ImageAsset
 from .assets.javascript_asset import JavaScriptAsset
 from .assets.markdown_asset import MarkdownAsset
 from .assets.text_asset import TextAsset
 from .assets.url_asset import URLAsset
-from .assets.vast_asset import VASTAsset
+from .assets.vast_asset import VASTAssetInline, VASTAssetUrl
 from .assets.video_asset import VideoAsset
 from .assets.webhook_asset import WebhookAsset
 from .assets.zip_asset import ZipAsset
@@ -28,7 +28,7 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "asset_type"
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
@@ -104,20 +104,28 @@ class ItemMarkdown(Item, MarkdownAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/6')
 
 
-class ItemVast(Item, VASTAsset):
-    """
-    VAST (Video Ad Serving Template) tag for third-party video or audio ad serving. Unlike a hosted media asset, a VAST tag carries no single `width`/`height`: a response can return multiple renditions and the player selects one at serve time. Standardized VAST audio support begins at 4.1 and uses MediaFile width and height values of 0; older audio-in-VAST versions are seller-declared legacy interoperability. Dimensional, duration, MIME-type, and codec constraints live on the format/requirements layer, not on this asset.
-    """
+class ItemVastUrl(Item, VASTAssetUrl):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/7')
 
 
-class ItemDaast(Item, DAASTAsset):
-    """
-    DAAST (Digital Audio Ad Serving Template) tag for third-party audio ad serving
-    """
+class ItemVastInline(Item, VASTAssetInline):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/7')
+
+
+class ItemDaastUrl(Item, DAASTAssetUrl):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/8')
+
+
+class ItemDaastInline(Item, DAASTAssetInline):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -164,7 +172,7 @@ class ItemWebhook(Item, WebhookAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/12')
 
 
-Item._branch_models = (ItemText, ItemImage, ItemVideo, ItemAudio, ItemUrl, ItemHtml, ItemMarkdown, ItemVast, ItemDaast, ItemCss, ItemJavascript, ItemZip, ItemWebhook,)
+Item._branch_models = (ItemText, ItemImage, ItemVideo, ItemAudio, ItemUrl, ItemHtml, ItemMarkdown, ItemVastUrl, ItemVastInline, ItemDaastUrl, ItemDaastInline, ItemCss, ItemJavascript, ItemZip, ItemWebhook,)
 Item.model_rebuild(force=True)
 
 

@@ -58,10 +58,7 @@ from adcp.types._schemas.brand.verify_brand_claims_response import SignedSuccess
 from adcp.types._schemas.brand.verify_brand_claims_response import VerifyBrandClaimsError as VerifyBrandClaimsErrorResponse
 from adcp.types._schemas.core.account import CreditLimit as SyncAccountsCreditLimit
 from adcp.types._schemas.core.account import ObjUrlMessageExpiresAt as Setup
-from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DaastAsset1
-from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as VastAsset1
-from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DaastAsset2
-from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as VastAsset2
+from adcp.types._schemas.core.authorized_agent_base import AuthorizedAgentBaseFields as AuthorizedAgent
 from adcp.types._schemas.core.datetime_range import DatetimeRange as MeasurementPeriod
 from adcp.types._schemas.core.format import BaseGroupAsset as UnknownGroupAsset
 from adcp.types._schemas.core.format import BaseIndividualAsset as UnknownFormatAsset
@@ -329,6 +326,10 @@ from adcp.types.core import AgentReportingDestination as AgentReportingDestinati
 from adcp.types.core import AgentReportingDestinationState as AgentReportingDestinationState
 from adcp.types.core import AssetVariant as AssetInstance
 from adcp.types.core import AssetVariant as AssetVariant
+from adcp.types.core import AssetVariantDaastInline as DaastAsset2
+from adcp.types.core import AssetVariantDaastUrl as DaastAsset1
+from adcp.types.core import AssetVariantVastInline as VastAsset2
+from adcp.types.core import AssetVariantVastUrl as VastAsset1
 from adcp.types.core import AudienceCharacteristicRange as Range
 from adcp.types.core import AudienceEvidence as AudienceEvidence
 from adcp.types.core import AudienceEvidencePin as AudienceEvidencePin
@@ -1074,7 +1075,6 @@ from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItem
 from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions as V1CanonicalDimensions
 from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV2 as V1CanonicalV2Projection
 from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV2 as V2
-from adcp.types.registry import AuthorizedAgent as AuthorizedAgent
 from adcp.types.registry import BrandSource as BrandSource
 from adcp.types.registry import PropertyIdentifier as PropertyIdentifier
 from adcp.types.signals import ActivateSignalError as ActivateSignalErrorResponse

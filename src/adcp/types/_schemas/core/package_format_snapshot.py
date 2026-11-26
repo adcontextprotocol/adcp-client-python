@@ -86,7 +86,7 @@ class Html5(PackageFormatSnapshot, HTML5FormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotDisplayTag(PackageFormatSnapshot, DisplayTagFormatDeclaration):
+class DisplayTag(PackageFormatSnapshot, DisplayTagFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -187,7 +187,7 @@ class PackageFormatSnapshotCustom(PackageFormatSnapshot, CustomFormatDeclaration
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-PackageFormatSnapshot._branch_models = (PackageFormatSnapshotImage, Html5, PackageFormatSnapshotDisplayTag, ImageCarousel, VideoHosted, VideoVast, AudioHosted, AudioVast, AudioDaast, SponsoredPlacement, NativeInFeed, ResponsiveCreative, AgentPlacement, SellerRenderedStatefulDisplay, CoordinatedPlacements, PackageFormatSnapshotCustom,)
+PackageFormatSnapshot._branch_models = (PackageFormatSnapshotImage, Html5, DisplayTag, ImageCarousel, VideoHosted, VideoVast, AudioHosted, AudioVast, AudioDaast, SponsoredPlacement, NativeInFeed, ResponsiveCreative, AgentPlacement, SellerRenderedStatefulDisplay, CoordinatedPlacements, PackageFormatSnapshotCustom,)
 PackageFormatSnapshot.model_rebuild(force=True)
 
 
