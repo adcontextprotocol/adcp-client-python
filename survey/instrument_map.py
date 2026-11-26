@@ -116,6 +116,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "emit_calls",
             "emit_suite_delta",
             "causes",
+            "emit_suite_causes",
             "reconcile",
             "suite_attribution",
             "upstream_suite",
