@@ -340,3 +340,101 @@ artifact absent, stale, or older than the thing it describes" across `absent-com
 is the fourth, and it is the first of them to have **regressed** rather than stood still — which
 is the argument for the gate rather than for a fifth row in a table. Here the gates existed and
 nothing ran them at the landing; a gate nobody runs is the same outcome as a gate nobody wrote.
+
+---
+
+## 8. §4(b) REPAIRED, AND §7's "CHEAPEST, BEING WHOLLY DERIVED" WAS HALF WRONG
+
+**THE DERIVATION EXISTED AND THE PRODUCER DID NOT.** §7 ranked this repair first on
+failures-per-action because the stubs are a function of the tree. They are — but *"regenerate"*
+presumes something to run, and **nothing in this repository wrote these 110 files.** Measured:
+`codegen.mirror.beside()` returns exactly one entry, `domains/__init__.py`; `codegen/mirror/`
+holds no `.pyi` text; no module under `codegen/`, `survey/` or `scripts/` writes one
+(`survey/regenerate.py:460` only *unlinks* `*.pyi`, and at a different glob); and
+`python -m survey` lists no instrument for it. The 110 landed at `80b76ae93` from a producer that
+left nothing behind. So the mirror's own header — *"IT IS STILL EMITTED, which is the half that
+matters for staleness"* — is true of the finder it describes and was never true of the stubs
+beside it, and §7's row should have read **write the producer, then run it**.
+
+The producer is now `codegen/mirror/stubs.py`, and `--check` is the half a gate calls: it reports
+the drift, writes nothing, and exits non-zero.
+
+**IT IS FAITHFUL, AND THAT IS MEASURED RATHER THAN ASSERTED.** A fresh derivation over the
+shipped set reproduces **109 of 110 byte-identically**. The one file that moved is the one §4(b)
+named. A generator whose first run rewrote all 110 would have proved nothing about the 11.
+
+**AND THE CLAUSE UNDERSTATED ITS OWN FINDING BY 3×, which is §5's third kind one level down.**
+The stub had drifted in BOTH directions at once:
+
+| direction | what the clause asks | names |
+|---|---|---|
+| too wide — advertised, not bound | *"this type-checks an import that raises"* | **11** |
+| too narrow — bound, not advertised | *"a consumer importing it is told it does not exist"* | **34** |
+
+The clause asserts too-wide FIRST, so `assert not too_narrow` was never reached and the reported
+figure was 11. Both halves are one landing's two faces again: the 11 are the wrappers the
+distribution removed, the 34 are the arms it added. **A clause that collects two findings and
+asserts them in sequence reports the first and hides the second**, however complete its
+collection — the same shape as §5, where an already-red node absorbed 13 new errors invisibly.
+`Report.changed` carries both directions per file for that reason.
+
+### The other three failures in that file are NOT the mirror's, and one is not the promotion's either
+
+Read off the pre-landing run's own `outcome` field (`test-results/the-244/causes-run/junit/chunk-074.json`),
+which is §4's method and the only one that separates a regression from a clause that was already red:
+
+| clause | before | after | verdict |
+|---|---|---|---|
+| `test_every_name_a_stub_advertises_is_a_name_the_runtime_binds` | **passed** | failed → **now passes** | the regression; **REPAIRED** |
+| `test_every_name_the_surface_exports_resolves_at_exactly_one_domain_name` | failed | failed | **already red**, message byte-identical |
+| `test_a_caller_can_name_the_branch_a_union_handed_it` | failed | failed | **already red**, message byte-identical |
+| `test_every_class_the_tree_declares_is_reachable_at_one_domain_path` | failed | failed | **already red**; only `classes declared` moved, 3,149 → 3,178 |
+
+**THE FIRST AND THIRD ARE ONE DEFECT, NOT TWO**, and `name_conflicts` already holds it with a
+prescribed repair — bucket **(iii)**, 4 rows, *"MINTED alias on an emitted name — DROP THE
+ALIAS"*:
+
+```
+word          TargetingOverlayGeoProximityItemGeometry
+resolves_to   adcp.types._schemas.core.targeting.ObjTypeCoordinates
+owed          false          <- nobody upstream publishes it; we minted it
+collides_with core/targeting.json#/properties/geo_proximity/items/oneOf/2
+```
+
+The minted alias wins the binding, so the union branch at `oneOf/2` is the one class of 3,178
+that no domain path reaches. One cause, two clauses: the per-name clause sees the contest, the
+every-class clause sees the loser.
+
+**AND IT IS NOT THE CROSS-DOMAIN PROMOTION'S SUBJECT — the ruling says so itself.** §2's index row
+for OPTION A closes with *"**§4's 2026-10-30 clause is NOT amended, because it answers a different
+question**: … a COLLISION tie-break about which claimant keeps a SPELLING inside one module, not a
+rule about which module an entry lives in."* Both claimants here are in **one module**,
+`core.targeting`. The promotion decides a cross-domain entry's home; it does not arbitrate this.
+
+So the clause's failure is **neither the mirror's nor the promotion's**, and it is left untouched —
+but for a third reason as well, which is the one that would survive being wrong about the first
+two: the repair is in the ALIAS layer, and `catalogue_a` is regenerating the tree that layer is
+joined against. Were the promotion to dissolve this collision as a side effect — if a shape layer
+moved `ObjTypeCoordinates` out of `core` — the repair would be void. L2/L2A were not measured,
+so that cannot be excluded here, and either way the action is the same: **sequence it after**.
+
+### What this repair does not cover, stated rather than left to be rediscovered
+
+The CONTENT of every stub is derived. The **MEMBERSHIP** is still the shipped set of 110 files,
+because the rule that chose them was *"the modules the shipped package imports"* — a population
+belonging to `survey/machinery_demand` and `survey/import_demand`, which range over upstream's
+kept machinery and not over the emitted tree. So this producer repairs a **stale** stub and cannot
+notice a **missing** one; a mirror module the machinery newly imports still surfaces as `mypy`'s
+`import-not-found`, which is the 111-error shape `80b76ae93` was about in the first place.
+
+Two gate seams are also left open, both outside this change's scope and both the reason §7's
+fourth claimant is an argument for a gate:
+
+1. **No instrument entry.** `python -m survey` does not list this producer, so the index that
+   CLAUDE.md calls the first stop still cannot answer *"what regenerates the stubs"*. Registering
+   it moves `survey/instrument_map` and `CLAUDE.md`.
+2. **No emit-time byte-compare.** `codegen.mirror.beside()` does not carry the stubs, so
+   `tests_emit/test_emit.py`'s compare of the committed tree against a fresh run does not cover
+   them — which is exactly why 11 names shipped. Making it cover them means the stubs become a
+   function of the emission RECORD rather than of `vars(module)` at runtime, and the clause grades
+   the latter; that is a design decision in `codegen/emit.py`, not a line to add.
