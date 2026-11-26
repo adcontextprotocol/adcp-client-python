@@ -1284,3 +1284,126 @@ nine latent arms made correct rather than lucky, not-passing 14 → 8, and the p
 
 Three of the four match the handover's own pre-landing attribution exactly, and the fifth gate
 would indeed have caught the fourth before the commit.
+
+---
+
+# §31. 4qif: THE TWO-LEVEL SHAPE WORKS AND TWO CONSEQUENCES FAIL THE GATE
+
+**One emission and one grade, spent on trunk `747681cde`. Reverted.** The shape itself is right —
+verified at a single document BEFORE the run, which is why the run was worth taking — and two
+consequences of it fail, both named and both small.
+
+## The shape, verified at `core/assets/asset-union.json` before the emission
+
+```
+outer AssetVariant   _BRANCH_DISCRIMINATOR = 'asset_type'   21 branches, ONE PER ARM
+arm   AssetVariantVast  _BRANCH_DISCRIMINATOR = 'delivery_type'
+                        own _branch_models = [AssetVariantVastUrl, AssetVariantVastInline]
+the other_children gate -- the arm declares its own branch list:  True
+
+{"asset_type": "text", "content": 12345}   -> 1 error at ('text', 'content')      the FAULT's position
+{"asset_type": "not_registered"}           -> exactly [('oneOf', ('asset_type',))]
+{}                                         -> exactly [('oneOf', ('asset_type',))]
+dispatch vast/url -> AssetVariantVastUrl,  isinstance holds vs the arm and the outer base
+```
+
+So both halves of gate 3's requirement are met **at the class level**: the fault's own position is
+named, and the discriminator gets its ONE error back. The outer key survives because the arm is the
+only class at its tag, which is what `_branch_classes` answering with the arm restores.
+
+Four edits were needed, three of them not predicted:
+
+| | |
+|---|---|
+| `_branch_classes` returns the ARM, not its products | the outer base dispatches to the arm |
+| `declare_object(branches=…, discriminator=…, combinator=…)` at the arm | the inner dispatch, from `TargetBranches`' own facts |
+| **`root_required=()` and not `None`** | `render._union_base_lines` returns nothing at all when `root_required is None` — that IS its gate for "union base or flat class". Without it the arm inherited `AssetVariant`'s own key and its 21 branches, and dispatch stopped at the arm |
+| **a second `ir.UnionInstall`, for the arm** | `_union_base_lines` declares `_branch_models` EMPTY and an install fills it; the outer base's install is appended once per `lower_union` call |
+
+And one more measured on the first probe: **`_declare_products` must be handed `base_shape` and not
+the arm's own shape.** Handed the arm's, §2's restatement rule has to reconcile the target ROOT's
+declaration of a key with its own BRANCH's, and `core/assets/asset-union.json` refused outright at
+`/oneOf/3/oneOf/0/properties/macro_declarations` — *"neither match nor narrow"* — emitting 0
+documents. The arm's fields reach the child through the MRO because the arm is its first base, so
+the intersection only ever needed what the child does not inherit.
+
+## The gates
+
+| gate | baseline | result | |
+|---|---|---|---|
+| 1 not-passing ≤ 8 | 8 | **23** | **FAIL** |
+| 2 zero new narrowings | `admits` 3, `accepts` 0 | `admits` **3**, `accepts` **0** | **PASS** |
+| 3 position regression clears | — | fails, **differently** | **FAIL** |
+| 4 both `__all__` import | 745/0, 4,616/0 | **745/0 and 4,616/0** | **PASS** |
+| 5 node ids | — | taken, below | — |
+| 6 snapshot diffed | — | not reached | — |
+
+`undeclared` 3 → **18**; `widening` 2 and `admits` 3 unchanged. Pairs 2,670 → 2,687.
+
+## Cause 1 — the arm's RELAXED requiredness is inherited by its children. 15 pairs.
+
+**The arm passes. Cause A stays fixed.** `AdCPAsyncResponseDataUpdateMediaBuyResponse` reads
+`undeclared=pass`, and so do `UpdateMediaBuyResponseSuccess` and `…Error`. One child of each arm
+fails, and the note is exact:
+
+```
+UpdateMediaBuyResponseStatusTaskId
+  undeclared widening on required: the class admitted {"status": "submitted"}
+  which the document refuses on required
+```
+
+`_unrequired` is §4's fragment rule — *"a FRAGMENT reference states what the node at that pointer
+states, never what its document's ROOT adds"* — and it relaxes the root-only required names **on the
+arm**. The child declares no field of its own for `task_id`, so pydantic resolves it through the
+MRO to the arm's relaxed one and the child admits a payload its own branch requires `task_id` for.
+In the flat form the child's first base was `AdCPAsyncResponseData`, which declares no fields, so
+there was nothing relaxed to inherit.
+
+15 pairs over 8 arms of `core/async-response-data.json`: `#/anyOf/5` four children, `#/anyOf/7` and
+`/9` two each, `#/anyOf/18`, `/22`, `/27`, `/28`, `/32`, `/34`, `/38` one each.
+
+**The repair is at the child and not at the arm**: a key the product's own target branch REQUIRES
+must be re-declared required on the product, because the arm is entitled to relax it and the child
+is not. `_declare_products` already computes `base_shape.required | product.declares.required` for
+the Shape; what it does not do is emit a field for a key only the branch requires.
+
+## Cause 2 — the children are stamped at the ARM's pointer, so one node carries both. Gate 3.
+
+Gate 3 does not fail on a wrong position any more. It fails on the clause's own non-vacuity
+defence:
+
+```
+AssertionError: claimed by both names_one_branch and several_branch_classes_are_stamped_here:
+  [('core/assets/asset-union.json', '#/oneOf/12'), …'#/oneOf/3'), …'#/oneOf/4'), …]
+```
+
+`_declare_products` stamps every product `held_at=plan.pointer`. That was right for the flat form —
+no class was declared at the arm's pointer, so the products were the only claimants. **The
+two-level shape declares the arm there too**, so `#/oneOf/3` is now reached as one branch of the
+outer base and as three classes of the arm's, and `partitions` refuses a site in both cells.
+
+**The repair is the stamp**: a child of an arm needs its OWN address, which
+`composition.distributed_pointer` already computes as `<branch>/<combinator>/<index>` and which
+`_declare_products` passes as `at` while stamping `held_at` over it. One argument.
+
+## What this says about the shape
+
+Neither cause is the shape being wrong. Both are places where the flat form's assumptions are
+written into functions the two-level form reuses — *"no class is declared at a distributing
+branch's own pointer"* is the sentence behind both, and it is false now. That sentence was in
+`_branch_classes`' docstring and I corrected it there; it is also, unwritten, in `_declare_products`'
+`held_at` and in the arm's inherited requiredness.
+
+**Reverted**: `codegen/` and `src/adcp/types/` are at `747681cde`, 8 not passing, `adcp.__all__`
+745 / 0 and `adcp.types.__all__` 4,616 / 0. The working two-level source is preserved at
+`test-results/cause-a/4qif/union.py.twolevel` and the 23-failure grade at
+`test-results/cause-a/4qif/verdicts-23.tsv`.
+
+**NOT CLAIMED:** gate 6 was not reached, so the snapshot and the migration rows are untouched —
+the 17 words would have RETURNED under this shape and ~44 child names arrived, which is a migration
+delta in the opposite direction and is owed with the landing rather than before it. The `4qif`
+clause stays red.
+
+**A second emission is needed and I am not taking it.** Both repairs are one argument each and both
+move the emitted tree, so they cannot be verified by a node id. That is the "not a second round
+without telling me why", and this section is the why.
