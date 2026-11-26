@@ -1093,3 +1093,89 @@ green gates and there are three.
 | the regenerated alias layer | `test-results/cause-a/landed/{legacy_names,aliases,_adapter}.py` |
 | the generated facade that drops the 47 | `test-results/cause-a/facade-generated.py` |
 | links 1–3 verified at a single document | `test-results/cause-a/probe36/` |
+
+---
+
+# §29. LANDED — FOUR GREEN GATES, AND THE 47 WERE MY MISSING STEP
+
+**On trunk `49d09867b`. One emission over all 1,059 documents, no additional grade requested.**
+
+## The 47 were not a generator defect. They were step 4, which I had not run.
+
+The owner measured `scripts/regenerate_facade.py` idempotent on unmodified trunk — byte-identical,
+21,887 lines, 5,195 words to 1,053 modules, nothing dropped. The cause is in the script's own
+docstring: *"a run naming fewer than every document leaves a short `_flat` behind and writes a
+short `__all__` from it. Run this after `survey/adapter_surface.py --write`."* **I never ran it.**
+Gate 4 was measured on the facade as `python -m codegen --package` left it — 18,170 lines against
+trunk's 21,887 — and `regenerate_facade.py` takes it to 21,953 with every name routed.
+
+**AND MY "4,149 lines" WAS A MISREAD OF A DIFF STAT.** `git diff --stat` reported *3,909 deletions
+/ 240 insertions*, which is lines TOUCHED on a 21,887-line file, and I quoted it as the file's
+length. That is `CLAUDE.md`'s derived-column failure in its plainest form, and the owner's 21,887
+stands against it.
+
+**The population was never short on either run.** `_flat.py` came out at **8,847 lines against
+trunk's 8,790** — longer, not shorter — and both runs logged `1059 named`. So the short-`_flat`
+path is named here as the hazard the script warns about and **not** as what happened.
+
+## The four gates
+
+| gate | baseline | result | |
+|---|---|---|---|
+| not-passing ≤ 14 | 14 | **8** | **PASS** |
+| zero new narrowings | `admits` 3 fail | `admits` 3 fail, `accepts` 0 fail | **PASS** |
+| all six cause-A pairs clear | 6 red | **6 of 6**, three classes at each | **PASS** |
+| both `__all__` import, 0 raising | 745/0, 4,589/0 | **745 / 0 and 4,616 / 0** | **PASS** |
+
+`undeclared` 9 → 3, the 3 being cause B's rows, untouched by design. All 8 still red were already
+red. The second run reproduced the first's verdicts exactly, so gates 1–3 are measured twice.
+
+## The pipeline, in the order that works
+
+```
+1  the four sources                      compiler.py, render.py, lower/union.py, lower/names.py
+2  python -m codegen --tree … --package … $(1,059 documents)      -> _flat 8,847 lines
+3  survey/adapter_surface.py --dump-ours ; --ours … --upstream … --write
+   python -m survey emit_legacy_names                             -> byte-identical to the preserved run
+4  scripts/regenerate_facade.py           NOT `codegen --package`  -> 21,953 lines, 5,217 words routed
+5  gate 4 alone
+```
+
+Step 3's re-join reproduced the preserved table with **0 verdict transitions** over 9,759 rows, and
+`legacy_names.py` came out byte-identical — so the alias layer is reproducible and not a one-off.
+
+## The 17 rows, as transitions against trunk
+
+```
+  DOCUMENT-NO-WORD-NO-IDENTITY -> BOUND                   12
+  BOUND-WITHOUT-A-KEY          -> BOUND                    4
+  <absent>                     -> NO-DOCUMENT-NO-SUBJECT   4
+  <absent>                     -> NOT-A-TYPE               1          rows 9,754 -> 9,759
+```
+
+16 upstream spellings now reach the distributed products; all 17 lost words have 0 mentions, so no
+row targets a class that no longer exists.
+
+## The gate that was owed, and its refutation
+
+`tests_emit/test_ref_branch_union.py::test_no_ref_arm_takes_a_union_root_as_a_base_and_declares_no_branches`
+asks every emitted class whether it composes a base that declares `_branch_models` while declaring
+none itself. It reads the CLASSES and not the census, and it asserts the SHAPE and not a count —
+`CLAUDE.md`'s reason: a total cannot see one row leaving as another arrives.
+
+**Refuted before being trusted**: over a tree emitted before the condition moved it names **13
+offenders** (13 and not 15 only because that tree covered two documents and their closure). Green
+on the repaired tree in 5.4 s.
+
+## What is NOT claimed
+
+* **Cause B is untouched.** The three `get-reporting-status-response` rows are still
+  `undeclared=fail` and still need a rule beside `RequiredGroups`/`ForbiddenGroups`, because a
+  branch cannot stop inheriting its base without breaking obligation 3. Separate task.
+* **13 of the 44 product names remain imperfect** — six are the speller's documented depth-1 rule
+  (`MultiSuccess`, `Estimate`, `Single`, `Batch`, `Variant`, `VariantSuccess`, the same rule that
+  gives the pre-existing `Brief` and `Card`), six fall to the required set as `…StatusTaskId`
+  because the title candidate's chain is occupied by the target branch's own emitted symbol, and one
+  (`SubmittedSubmitted`) is a genuine doubled word. None is a blocker and none needs a document patch.
+* **No second grade was requested or spent.** The emission command grades unconditionally, so the
+  figures above are that run's own output rather than an extra pass.

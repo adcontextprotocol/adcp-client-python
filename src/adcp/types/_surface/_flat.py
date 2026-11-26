@@ -735,7 +735,6 @@ from .._schemas.media_buy.build_creative_response import BuildCreativeResponse6 
 from .._schemas.media_buy.build_creative_response import PerLeaf as PerLeaf
 from .._schemas.media_buy.build_creative_response import Preview2 as Preview2
 from .._schemas.media_buy.build_creative_response import Preview4 as Preview4
-from .._schemas.media_buy.build_creative_response import Variant as Variant
 from .._schemas.media_buy.change_term import AllowedStatus as AllowedStatus
 from .._schemas.media_buy.change_term_constraints import (
     MediaBuyChangeTermConstraints1 as MediaBuyChangeTermConstraints1,
@@ -1453,24 +1452,14 @@ from .core import AccountWithAuthorization as AccountWithAuthorization
 from .core import ActivationKey as ActivationKey
 from .core import AdCPAssetGroupVocabularyRegistry as AdCPAssetGroupVocabularyRegistry
 from .core import AdCPAsyncResponseData as AdCPAsyncResponseData
-from .core import AdCPAsyncResponseDataBuildCreativeResponse as AdCPAsyncResponseDataBuildCreativeResponse
 from .core import AdCPAsyncResponseDataCompactTaskInputRequired as AdCPAsyncResponseDataCompactTaskInputRequired
-from .core import AdCPAsyncResponseDataCompactTaskSubmitted as AdCPAsyncResponseDataCompactTaskSubmitted
 from .core import AdCPAsyncResponseDataCompactTaskWorking as AdCPAsyncResponseDataCompactTaskWorking
-from .core import AdCPAsyncResponseDataCreateMediaBuyResponse as AdCPAsyncResponseDataCreateMediaBuyResponse
-from .core import AdCPAsyncResponseDataDeclineProposalsResponse as AdCPAsyncResponseDataDeclineProposalsResponse
-from .core import AdCPAsyncResponseDataGetCreativeFeaturesResponse as AdCPAsyncResponseDataGetCreativeFeaturesResponse
 from .core import AdCPAsyncResponseDataGetProductsResponse as AdCPAsyncResponseDataGetProductsResponse
 from .core import AdCPAsyncResponseDataGetSignalsResponse as AdCPAsyncResponseDataGetSignalsResponse
 from .core import (
     AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult as AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult,
 )
-from .core import AdCPAsyncResponseDataPreviewCreativeResponse as AdCPAsyncResponseDataPreviewCreativeResponse
-from .core import AdCPAsyncResponseDataRefineProposalsResponse as AdCPAsyncResponseDataRefineProposalsResponse
-from .core import AdCPAsyncResponseDataRequestProposalsResponse as AdCPAsyncResponseDataRequestProposalsResponse
-from .core import AdCPAsyncResponseDataSyncCatalogsResponse as AdCPAsyncResponseDataSyncCatalogsResponse
-from .core import AdCPAsyncResponseDataSyncCreativesResponse as AdCPAsyncResponseDataSyncCreativesResponse
-from .core import AdCPAsyncResponseDataUpdateMediaBuyResponse as AdCPAsyncResponseDataUpdateMediaBuyResponse
+from .core import AdCPAsyncResponseDataSubmitted as AdCPAsyncResponseDataSubmitted
 from .core import AdCPAudienceSync as AdCPAudienceSync
 from .core import AdCPFormatShapeVocabularyRegistry as AdCPFormatShapeVocabularyRegistry
 from .core import AdcpMajorVersion as AdcpMajorVersion
@@ -1525,17 +1514,18 @@ from .core import AssetVariant as AssetVariant
 from .core import AssetVariantAudio as AssetVariantAudio
 from .core import AssetVariantCatalog as AssetVariantCatalog
 from .core import AssetVariantCss as AssetVariantCss
-from .core import AssetVariantDaast as AssetVariantDaast
+from .core import AssetVariantDaastInline as AssetVariantDaastInline
 from .core import AssetVariantDaastTracker as AssetVariantDaastTracker
-from .core import AssetVariantDisplayTag as AssetVariantDisplayTag
+from .core import AssetVariantDaastUrl as AssetVariantDaastUrl
 from .core import AssetVariantHtml as AssetVariantHtml
 from .core import AssetVariantImage as AssetVariantImage
 from .core import AssetVariantJavascript as AssetVariantJavascript
 from .core import AssetVariantMarkdown as AssetVariantMarkdown
 from .core import AssetVariantText as AssetVariantText
 from .core import AssetVariantUrl as AssetVariantUrl
-from .core import AssetVariantVast as AssetVariantVast
+from .core import AssetVariantVastInline as AssetVariantVastInline
 from .core import AssetVariantVastTracker as AssetVariantVastTracker
+from .core import AssetVariantVastUrl as AssetVariantVastUrl
 from .core import AssetVariantVideo as AssetVariantVideo
 from .core import AssetVariantWebhook as AssetVariantWebhook
 from .core import AssetVariantZip as AssetVariantZip
@@ -1617,6 +1607,7 @@ from .core import AuthorizationRevokedAuthorization as AuthorizationRevokedAutho
 from .core import AuthorizedAgentBaseFields as AuthorizedAgentBaseFields
 from .core import AxeExcludeSegment as AxeExcludeSegment
 from .core import AxeIncludeSegment as AxeIncludeSegment
+from .core import Batch as Batch
 from .core import BiddingPolicy as BiddingPolicy
 from .core import BiddingPolicyCapability as BiddingPolicyCapability
 from .core import BiddingPolicyCapabilityMaxBidWithCostPer as BiddingPolicyCapabilityMaxBidWithCostPer
@@ -1655,6 +1646,9 @@ from .core import BudgetRange as BudgetRange
 from .core import BuildCreativeAsyncInputRequired as BuildCreativeAsyncInputRequired
 from .core import BuildCreativeAsyncSubmitted as BuildCreativeAsyncSubmitted
 from .core import BuildCreativeAsyncWorking as BuildCreativeAsyncWorking
+from .core import BuildCreativeResponseError as BuildCreativeResponseError
+from .core import BuildCreativeResponseStatusTaskId as BuildCreativeResponseStatusTaskId
+from .core import BuildCreativeResponseSuccess as BuildCreativeResponseSuccess
 from .core import BusinessEntity as BusinessEntity
 from .core import BusinessEntityAddress as BusinessEntityAddress
 from .core import BusinessEntityBank as BusinessEntityBank
@@ -1804,6 +1798,9 @@ from .core import Cpv as Cpv
 from .core import CreateMediaBuyAsyncInputRequired as CreateMediaBuyAsyncInputRequired
 from .core import CreateMediaBuyAsyncSubmitted as CreateMediaBuyAsyncSubmitted
 from .core import CreateMediaBuyAsyncWorking as CreateMediaBuyAsyncWorking
+from .core import CreateMediaBuyResponseError as CreateMediaBuyResponseError
+from .core import CreateMediaBuyResponseStatusTaskId as CreateMediaBuyResponseStatusTaskId
+from .core import CreateMediaBuyResponseSuccess as CreateMediaBuyResponseSuccess
 from .core import CreativeAsset as CreativeAsset
 from .core import CreativeAssets as CreativeAssets
 from .core import CreativeAssignment as CreativeAssignment
@@ -1879,6 +1876,8 @@ from .core import DaypartTargets as DaypartTargets
 from .core import DeadlinePolicy as DeadlinePolicy
 from .core import DeadlinePolicyMaterialStagesItem as DeadlinePolicyMaterialStagesItem
 from .core import DecimalReportingControlTotal as DecimalReportingControlTotal
+from .core import DeclineProposalsResponseCompactTaskSubmitted as DeclineProposalsResponseCompactTaskSubmitted
+from .core import DeclineProposalsResponseResults as DeclineProposalsResponseResults
 from .core import DeliveryBreakdownControls as DeliveryBreakdownControls
 from .core import DeliveryForecast as DeliveryForecast
 from .core import DeliveryMetricAggregate as DeliveryMetricAggregate
@@ -1950,6 +1949,9 @@ from .core import DiagnosticIssue as DiagnosticIssue
 from .core import DiagnosticIssueSeverity as DiagnosticIssueSeverity
 from .core import DisplayTagAsset as DisplayTagAsset
 from .core import DisplayTagFormatDeclaration as DisplayTagFormatDeclaration
+from .core import DisplayTagInlineMarkup as DisplayTagInlineMarkup
+from .core import DisplayTagPairedRedirect as DisplayTagPairedRedirect
+from .core import DisplayTagTagUrl as DisplayTagTagUrl
 from .core import DomainName as DomainName
 from .core import DownstreamConnectionExecutionRequirement as DownstreamConnectionExecutionRequirement
 from .core import (
@@ -1972,6 +1974,7 @@ from .core import ErrorIssuesItem as ErrorIssuesItem
 from .core import ErrorIssuesItemDiscriminatorItem as ErrorIssuesItemDiscriminatorItem
 from .core import ErrorRecovery as ErrorRecovery
 from .core import ErrorSource as ErrorSource
+from .core import Estimate as Estimate
 from .core import EvaluatorId as EvaluatorId
 from .core import EvaluatorSpec as EvaluatorSpec
 from .core import EvaluatorSpecEvalBudget as EvaluatorSpecEvalBudget
@@ -2048,6 +2051,9 @@ from .core import GeoPostalAreasExclude as GeoPostalAreasExclude
 from .core import GeoRegions as GeoRegions
 from .core import GeoRegionsExclude as GeoRegionsExclude
 from .core import GetCreativeFeaturesAsyncSubmitted as GetCreativeFeaturesAsyncSubmitted
+from .core import GetCreativeFeaturesResponseCompleted as GetCreativeFeaturesResponseCompleted
+from .core import GetCreativeFeaturesResponseError as GetCreativeFeaturesResponseError
+from .core import GetCreativeFeaturesResponseStatusTaskId as GetCreativeFeaturesResponseStatusTaskId
 from .core import GetGeographicPlaceResolutionRequest as GetGeographicPlaceResolutionRequest
 from .core import GetGeographicPlaceResolutionResponse as GetGeographicPlaceResolutionResponse
 from .core import GetProductsAsyncInputRequired as GetProductsAsyncInputRequired
@@ -2151,7 +2157,8 @@ from .core import ItemBinary as ItemBinary
 from .core import ItemCategorical as ItemCategorical
 from .core import ItemCleanRoom as ItemCleanRoom
 from .core import ItemCss as ItemCss
-from .core import ItemDaast as ItemDaast
+from .core import ItemDaastInline as ItemDaastInline
+from .core import ItemDaastUrl as ItemDaastUrl
 from .core import ItemDatasetQuery as ItemDatasetQuery
 from .core import ItemDevicePlatform as ItemDevicePlatform
 from .core import ItemDeviceType as ItemDeviceType
@@ -2165,7 +2172,8 @@ from .core import ItemPlacement as ItemPlacement
 from .core import ItemPlatformDistribution as ItemPlatformDistribution
 from .core import ItemTime as ItemTime
 from .core import ItemUrl as ItemUrl
-from .core import ItemVast as ItemVast
+from .core import ItemVastInline as ItemVastInline
+from .core import ItemVastUrl as ItemVastUrl
 from .core import ItemVideo as ItemVideo
 from .core import ItemWebhook as ItemWebhook
 from .core import ItemZip as ItemZip
@@ -2252,6 +2260,7 @@ from .core import MetroSupport as MetroSupport
 from .core import MetroSupportSystems as MetroSupportSystems
 from .core import MissingMetric as MissingMetric
 from .core import MissingMetricVendor as MissingMetricVendor
+from .core import MultiSuccess as MultiSuccess
 from .core import NamedFormatManifest as NamedFormatManifest
 from .core import NativeInFeedFormatDeclaration as NativeInFeedFormatDeclaration
 from .core import NegativeKeyword as NegativeKeyword
@@ -2298,7 +2307,6 @@ from .core import PackageDeliveryMetricValue as PackageDeliveryMetricValue
 from .core import PackageDeliveryMetricValueQualifier as PackageDeliveryMetricValueQualifier
 from .core import PackageFormatSnapshot as PackageFormatSnapshot
 from .core import PackageFormatSnapshotCustom as PackageFormatSnapshotCustom
-from .core import PackageFormatSnapshotDisplayTag as PackageFormatSnapshotDisplayTag
 from .core import PackageFormatSnapshotImage as PackageFormatSnapshotImage
 from .core import PackageFormatSnapshotPlacementRefsItem as PackageFormatSnapshotPlacementRefsItem
 from .core import PackageSignalTargeting as PackageSignalTargeting
@@ -2554,6 +2562,8 @@ from .core import ReferenceRenderer as ReferenceRenderer
 from .core import ReferenceRendererProvenance as ReferenceRendererProvenance
 from .core import RefineProposals as RefineProposals
 from .core import RefineProposalsAsyncSubmitted as RefineProposalsAsyncSubmitted
+from .core import RefineProposalsResponseCompactTaskSubmitted as RefineProposalsResponseCompactTaskSubmitted
+from .core import RefineProposalsResponseCompleted as RefineProposalsResponseCompleted
 from .core import RegistryEvent as RegistryEvent
 from .core import RegistryEventAgentDiscoveredAgentPayload as RegistryEventAgentDiscoveredAgentPayload
 from .core import RegistryEventAgentProfilePayload as RegistryEventAgentProfilePayload
@@ -2739,6 +2749,12 @@ from .core import RepresentationRejection as RepresentationRejection
 from .core import RepresentationRejectionCode as RepresentationRejectionCode
 from .core import RepresentationSelection as RepresentationSelection
 from .core import RequestProposalsAsyncSubmitted as RequestProposalsAsyncSubmitted
+from .core import RequestProposalsResponseCompactTaskSubmitted as RequestProposalsResponseCompactTaskSubmitted
+from .core import (
+    RequestProposalsResponseProductsAvailableCompleted as RequestProposalsResponseProductsAvailableCompleted,
+)
+from .core import RequestProposalsResponseProposedCompleted as RequestProposalsResponseProposedCompleted
+from .core import RequestProposalsResponseRejectedCompleted as RequestProposalsResponseRejectedCompleted
 from .core import ResolvedAssets as ResolvedAssets
 from .core import ResponsePayloadJWSEnvelope as ResponsePayloadJWSEnvelope
 from .core import ResponsePayloadJWSEnvelopeResponsePayload as ResponsePayloadJWSEnvelopeResponsePayload
@@ -2842,6 +2858,7 @@ from .core import SignalTargetingNumeric as SignalTargetingNumeric
 from .core import SignalTargetingRules as SignalTargetingRules
 from .core import SignalTargetingRulesResolutionModel as SignalTargetingRulesResolutionModel
 from .core import SignalUpdatedSignal as SignalUpdatedSignal
+from .core import Single as Single
 from .core import SLAWindow as SLAWindow
 from .core import SourceFinal as SourceFinal
 from .core import SourceLocalizationReadback as SourceLocalizationReadback
@@ -2854,15 +2871,22 @@ from .core import StartTiming as StartTiming
 from .core import StoreCatchments as StoreCatchments
 from .core import StoreItem as StoreItem
 from .core import StringArray as StringArray
+from .core import SubmittedSubmitted as SubmittedSubmitted
 from .core import Supported as Supported
 from .core import SyncAudiences as SyncAudiences
 from .core import SyncCatalogsAsyncInputRequired as SyncCatalogsAsyncInputRequired
 from .core import SyncCatalogsAsyncSubmitted as SyncCatalogsAsyncSubmitted
 from .core import SyncCatalogsAsyncWorking as SyncCatalogsAsyncWorking
+from .core import SyncCatalogsResponseCompleted as SyncCatalogsResponseCompleted
+from .core import SyncCatalogsResponseError as SyncCatalogsResponseError
+from .core import SyncCatalogsResponseStatusTaskId as SyncCatalogsResponseStatusTaskId
 from .core import SyncCreatives as SyncCreatives
 from .core import SyncCreativesAsyncInputRequired as SyncCreativesAsyncInputRequired
 from .core import SyncCreativesAsyncSubmitted as SyncCreativesAsyncSubmitted
 from .core import SyncCreativesAsyncWorking as SyncCreativesAsyncWorking
+from .core import SyncCreativesResponseError as SyncCreativesResponseError
+from .core import SyncCreativesResponseStatusTaskId as SyncCreativesResponseStatusTaskId
+from .core import SyncCreativesResponseSuccess as SyncCreativesResponseSuccess
 from .core import Tags as Tags
 from .core import TagURL as TagURL
 from .core import TagURLMacroDeclarationsItem as TagURLMacroDeclarationsItem
@@ -2941,6 +2965,9 @@ from .core import Untrusted as Untrusted
 from .core import UpdateMediaBuyAsyncInputRequired as UpdateMediaBuyAsyncInputRequired
 from .core import UpdateMediaBuyAsyncSubmitted as UpdateMediaBuyAsyncSubmitted
 from .core import UpdateMediaBuyAsyncWorking as UpdateMediaBuyAsyncWorking
+from .core import UpdateMediaBuyResponseError as UpdateMediaBuyResponseError
+from .core import UpdateMediaBuyResponseStatusTaskId as UpdateMediaBuyResponseStatusTaskId
+from .core import UpdateMediaBuyResponseSuccess as UpdateMediaBuyResponseSuccess
 from .core import URLAsset as URLAsset
 from .core import URLAssetMacroDeclarationsItem as URLAssetMacroDeclarationsItem
 from .core import URLAssetMacroDeclarationsItemLocation as URLAssetMacroDeclarationsItemLocation
@@ -2950,6 +2977,8 @@ from .core import URLAssetRequirementsRole as URLAssetRequirementsRole
 from .core import UserMatch as UserMatch
 from .core import V1CreativeNamedFormatReference as V1CreativeNamedFormatReference
 from .core import V2CreativeCanonicalFormatKind as V2CreativeCanonicalFormatKind
+from .core import Variant as Variant
+from .core import VariantSuccess as VariantSuccess
 from .core import VASTAsset as VASTAsset
 from .core import VASTAssetInline as VASTAssetInline
 from .core import VASTAssetRequirements as VASTAssetRequirements
@@ -4915,22 +4944,12 @@ __all__ = [
     'AdCPAssetGroupVocabularyRegistry',
     'AdCPAssetTypeRegistry',
     'AdCPAsyncResponseData',
-    'AdCPAsyncResponseDataBuildCreativeResponse',
     'AdCPAsyncResponseDataCompactTaskInputRequired',
-    'AdCPAsyncResponseDataCompactTaskSubmitted',
     'AdCPAsyncResponseDataCompactTaskWorking',
-    'AdCPAsyncResponseDataCreateMediaBuyResponse',
-    'AdCPAsyncResponseDataDeclineProposalsResponse',
-    'AdCPAsyncResponseDataGetCreativeFeaturesResponse',
     'AdCPAsyncResponseDataGetProductsResponse',
     'AdCPAsyncResponseDataGetSignalsResponse',
     'AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult',
-    'AdCPAsyncResponseDataPreviewCreativeResponse',
-    'AdCPAsyncResponseDataRefineProposalsResponse',
-    'AdCPAsyncResponseDataRequestProposalsResponse',
-    'AdCPAsyncResponseDataSyncCatalogsResponse',
-    'AdCPAsyncResponseDataSyncCreativesResponse',
-    'AdCPAsyncResponseDataUpdateMediaBuyResponse',
+    'AdCPAsyncResponseDataSubmitted',
     'AdCPAudienceSync',
     'AdCPExtensionFileSchema',
     'AdCPExtensionRegistry',
@@ -5051,17 +5070,18 @@ __all__ = [
     'AssetVariantAudio',
     'AssetVariantCatalog',
     'AssetVariantCss',
-    'AssetVariantDaast',
+    'AssetVariantDaastInline',
     'AssetVariantDaastTracker',
-    'AssetVariantDisplayTag',
+    'AssetVariantDaastUrl',
     'AssetVariantHtml',
     'AssetVariantImage',
     'AssetVariantJavascript',
     'AssetVariantMarkdown',
     'AssetVariantText',
     'AssetVariantUrl',
-    'AssetVariantVast',
+    'AssetVariantVastInline',
     'AssetVariantVastTracker',
+    'AssetVariantVastUrl',
     'AssetVariantVideo',
     'AssetVariantWebhook',
     'AssetVariantZip',
@@ -5248,6 +5268,7 @@ __all__ = [
     'BasePropertySource1',
     'BasePropertySource2',
     'BasePropertySource3',
+    'Batch',
     'BearerToken',
     'BiddingPolicy',
     'BiddingPolicyCapability',
@@ -5443,7 +5464,10 @@ __all__ = [
     'BuildCreativeResponse4',
     'BuildCreativeResponse5',
     'BuildCreativeResponse6',
+    'BuildCreativeResponseError',
+    'BuildCreativeResponseStatusTaskId',
     'BuildCreativeResponseSubmitted',
+    'BuildCreativeResponseSuccess',
     'BuildCreativeSubmitted',
     'BuildCreativeSuccess',
     'BuildCreativeSuccessPreview',
@@ -5905,7 +5929,10 @@ __all__ = [
     'CreateMediaBuyResponse1',
     'CreateMediaBuyResponse2',
     'CreateMediaBuyResponse3',
+    'CreateMediaBuyResponseError',
+    'CreateMediaBuyResponseStatusTaskId',
     'CreateMediaBuyResponseSubmitted',
+    'CreateMediaBuyResponseSuccess',
     'CreateMediaBuySubmitted',
     'CreateMediaBuySuccess',
     'CreateMediaBuyWorking',
@@ -6062,6 +6089,8 @@ __all__ = [
     'DeclineProposalsRequest',
     'DeclineProposalsResponse',
     'DeclineProposalsResponse1',
+    'DeclineProposalsResponseCompactTaskSubmitted',
+    'DeclineProposalsResponseResults',
     'DeclineProposalsResponseResultsItem',
     'DeclineProposalsResponseResultsItemOutcome',
     'DeclineProposalsResponseResultsItemUnable',
@@ -6166,6 +6195,9 @@ __all__ = [
     'DisplayTagAsset5',
     'DisplayTagAsset6',
     'DisplayTagFormatDeclaration',
+    'DisplayTagInlineMarkup',
+    'DisplayTagPairedRedirect',
+    'DisplayTagTagUrl',
     'DistanceUnit',
     'DistributionIDsSource',
     'DistributionIDsSourceIdentifiersItem',
@@ -6203,6 +6235,7 @@ __all__ = [
     'ErrorSource',
     'Escalation',
     'EscalationSeverity',
+    'Estimate',
     'EvaluatorId',
     'EvaluatorSpec',
     'EvaluatorSpec1',
@@ -6498,6 +6531,9 @@ __all__ = [
     'GetCreativeFeaturesResponse1',
     'GetCreativeFeaturesResponse2',
     'GetCreativeFeaturesResponse3',
+    'GetCreativeFeaturesResponseCompleted',
+    'GetCreativeFeaturesResponseError',
+    'GetCreativeFeaturesResponseStatusTaskId',
     'GetCreativeFeaturesResponseSubmitted',
     'GetCreativeFeaturesSubmitted',
     'GetCreativeFeaturesSuccess',
@@ -6780,7 +6816,8 @@ __all__ = [
     'ItemCategorical',
     'ItemCleanRoom',
     'ItemCss',
-    'ItemDaast',
+    'ItemDaastInline',
+    'ItemDaastUrl',
     'ItemDatasetQuery',
     'ItemDeliveryReconciliationStatus',
     'ItemDevicePlatform',
@@ -6796,7 +6833,8 @@ __all__ = [
     'ItemPlatformDistribution',
     'ItemTime',
     'ItemUrl',
-    'ItemVast',
+    'ItemVastInline',
+    'ItemVastUrl',
     'ItemVideo',
     'ItemWebhook',
     'ItemZip',
@@ -7033,6 +7071,7 @@ __all__ = [
     'MissingMetricVendor',
     'MixTargets',
     'MoovAtomPosition',
+    'MultiSuccess',
     'Name',
     'NamedFormatManifest',
     'NativeInFeedFormatDeclaration',
@@ -7105,7 +7144,6 @@ __all__ = [
     'PackageDeliveryMetricValueQualifier',
     'PackageFormatSnapshot',
     'PackageFormatSnapshotCustom',
-    'PackageFormatSnapshotDisplayTag',
     'PackageFormatSnapshotImage',
     'PackageFormatSnapshotPlacementRefsItem',
     'PackageRequest',
@@ -7579,6 +7617,8 @@ __all__ = [
     'RefineProposalsInputRequired',
     'RefineProposalsRequest',
     'RefineProposalsResponse',
+    'RefineProposalsResponseCompactTaskSubmitted',
+    'RefineProposalsResponseCompleted',
     'RefineProposalsResponseResultsItem',
     'RefineProposalsResponseResultsItemFinalizedProposal',
     'RefineProposalsResponseResultsItemOutcome',
@@ -7811,12 +7851,16 @@ __all__ = [
     'RequestProposalsRequestBrand',
     'RequestProposalsRequestOpportunity',
     'RequestProposalsResponse',
+    'RequestProposalsResponseCompactTaskSubmitted',
     'RequestProposalsResponseIncompleteItem',
     'RequestProposalsResponseOutcome',
+    'RequestProposalsResponseProductsAvailableCompleted',
     'RequestProposalsResponseProposalsItem',
+    'RequestProposalsResponseProposedCompleted',
     'RequestProposalsResponsePurchaseContinuation',
     'RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem',
     'RequestProposalsResponsePurchaseContinuationLegacyCreateSourceAdcpVersion',
+    'RequestProposalsResponseRejectedCompleted',
     'RequestProposalsResponseSubmitted',
     'RequestProposalsSubmitted',
     'RequestProposalsWorking',
@@ -8082,6 +8126,7 @@ __all__ = [
     'SignalsByProvider',
     'SignedUrl',
     'SimulationSuccess',
+    'Single',
     'SlaWindow',
     'Slot',
     'SnapshotUnavailableReason',
@@ -8121,6 +8166,7 @@ __all__ = [
     'StringArray',
     'Structural',
     'Subject',
+    'SubmittedSubmitted',
     'Success',
     'SuccessfulLookup',
     'SummaryView',
@@ -8182,6 +8228,9 @@ __all__ = [
     'SyncCatalogsResponse1',
     'SyncCatalogsResponse2',
     'SyncCatalogsResponse3',
+    'SyncCatalogsResponseCompleted',
+    'SyncCatalogsResponseError',
+    'SyncCatalogsResponseStatusTaskId',
     'SyncCatalogsResponseSubmitted',
     'SyncCatalogsSubmitted',
     'SyncCatalogsSuccess',
@@ -8203,7 +8252,10 @@ __all__ = [
     'SyncCreativesResponse1',
     'SyncCreativesResponse2',
     'SyncCreativesResponse3',
+    'SyncCreativesResponseError',
+    'SyncCreativesResponseStatusTaskId',
     'SyncCreativesResponseSubmitted',
+    'SyncCreativesResponseSuccess',
     'SyncCreativesSubmitted',
     'SyncCreativesSuccess',
     'SyncCreativesSuccessCreativesItem',
@@ -8442,7 +8494,10 @@ __all__ = [
     'UpdateMediaBuyResponse1',
     'UpdateMediaBuyResponse2',
     'UpdateMediaBuyResponse3',
+    'UpdateMediaBuyResponseError',
+    'UpdateMediaBuyResponseStatusTaskId',
     'UpdateMediaBuyResponseSubmitted',
+    'UpdateMediaBuyResponseSuccess',
     'UpdateMediaBuySubmitted',
     'UpdateMediaBuySuccess',
     'UpdateMediaBuyWorking',
@@ -8532,6 +8587,7 @@ __all__ = [
     'ValueItem',
     'ValueMapping',
     'Variant',
+    'VariantSuccess',
     'Variants1',
     'Variants2',
     'VastAsset',
@@ -8695,7 +8751,7 @@ __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
     'ControlMediaBuy': ('core', 'protocol'),
     'CoordinatedPlacements': ('adagents', 'core'),
     'Custom': ('adagents', 'media_buy'),
-    'DisplayTag': ('adagents', 'formats'),
+    'DisplayTag': ('adagents', 'core', 'formats'),
     'FormatKind': ('core', 'creative'),
     'Html5': ('adagents', 'core', 'formats'),
     'Image': ('adagents', 'content_standards', 'formats'),
@@ -8783,6 +8839,7 @@ __adcp_alias_declined__: dict[str, tuple[str, ...]] = {
     'Status': ('governance.sync_plans_response.PlansItemStatus', 'media_buy.get_products_response.RequestStatus', 'sponsored_intelligence.si_sponsored_context_receipt.HostReceiptStatus'),
     'SupportedTarget': ('core.product.MetricOptimizationSupportedTargetsItem', 'core.vendor_metric_optimization_supported_metric.Item', 'protocol.get_adcp_capabilities_response.SupportedTargetsItem'),
     'Value': ('core.signal_definition.ObjIdPathModifiers',),
+    'Variant': ('media_buy.build_creative_response.VariantsItem',),
     'VariantDimension': ('core.transformer.VariantDimensionsItem', 'protocol.get_adcp_capabilities_response.VariantDimensionsItem'),
     'VendorMetric': ('core.canonical_reporting_capabilities.Item', 'core.reporting_capabilities.Item'),
     'VendorMetricOptimization': ('protocol.get_adcp_capabilities_response.MediaBuyVendorMetricOptimization',),

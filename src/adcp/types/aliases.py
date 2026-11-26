@@ -131,6 +131,10 @@ from adcp.types.core import AccountReferenceBrandOperator as InlineAccountRefere
 from adcp.types.core import AccountSetup as CoreSetup
 from adcp.types.core import AssetVariant as AssetInstance
 from adcp.types.core import AssetVariant as AssetVariant
+from adcp.types.core import AssetVariantDaastInline as DaastAsset2
+from adcp.types.core import AssetVariantDaastUrl as DaastAsset1
+from adcp.types.core import AssetVariantVastInline as VastAsset2
+from adcp.types.core import AssetVariantVastUrl as VastAsset1
 from adcp.types.core import BriefAsset as BriefAsset
 from adcp.types.core import CanonicalFormatKind as CanonicalFormatKind
 from adcp.types.core import CanonicalProjectionReference as CanonicalProjectionReference
@@ -572,6 +576,8 @@ __all__ = [
     "Creatives1",
     "CustomVendorPricingOption",
     "DaastAsset",
+    "DaastAsset1",
+    "DaastAsset2",
     "DaastTrackerAsset",
     "DeclaredBy",
     "DeliveryCreative",
@@ -855,6 +861,8 @@ __all__ = [
     "ValidateContentDeliveryResponse2",
     "ValidateContentDeliverySuccessResponse",
     "VastAsset",
+    "VastAsset1",
+    "VastAsset2",
     "VastTrackerAsset",
     "VehicleUnit",
     "VendorPricingOption",

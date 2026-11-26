@@ -1099,9 +1099,60 @@ one respect only: the other side contributes the dispatch rather than a field se
 from §4's branch candidates with the enclosing conjunction as the parent, so each product is named
 for what distinguishes it and not for its position.
 
-**The condition is the target's own field set, not whether it dispatches**: a target root that
-dispatches AND declares properties of its own is the ordinary case and the two-base rule is right
-for it.
+**The condition is WHETHER THE TARGET DISPATCHES, not its own field set** — and this sentence used
+to say the opposite, so the reversal is recorded rather than quietly swapped. It read: *"The
+condition is the target's own field set, not whether it dispatches: a target root that dispatches
+AND declares properties of its own is the ordinary case and the two-base rule is right for it."*
+
+**It was under-determined by its own reason.** The paragraph above names THREE defects of a
+two-base class over a dispatch root — an empty field set, *"dispatches nothing — the union is
+carried by the class that declares `_branch_models` and this derived class does not"*, and
+`extra: ignore` dropping the payload. The first and third are facts about the FIELD SET and the old
+condition fixed both. **The second is not, and it survived the condition unchanged**: a two-base
+class over a dispatching target declares no `_branch_models` whether or not the target declares
+fields, so it dispatches nothing either way. `CLAUDE.md`'s *"A UNION IS A PARENT AND ITS BRANCHES
+ARE SUBCLASSES — AT EVERY UNION, NOT MOST"* is categorical, and at such an arm obligation 1 is not
+merely unmet but impossible.
+
+**Measured, and the artifacts are named in `docs/plan/the-nine-undeclared-widenings.md`.** 15 arms
+were the surviving case — 10 of `core/async-response-data.json`'s, three of
+`core/assets/asset-union.json`'s, and `ItemVast`/`ItemDaast` of
+`core/offering-asset-group.json`. Each had 0 subclasses, an empty `_BRANCH_DISCRIMINATOR`, and
+admitted a payload its own TARGET refuses: `UpdateMediaBuyResponse` refuses
+`{"errors": [], "media_buy_id": "", "revision": 1, "status": "completed"}` with five errors naming
+its arms, and `AdCPAsyncResponseDataUpdateMediaBuyResponse`, restating the same node, took it. Six
+were red at `test_the_grade_is_green`'s `undeclared` column and nine were green by **witness
+coverage alone** — the check starts from the accepted instance drawn at each pair, so whether the
+perturbation lands outside every arm is an accident of the draw and not a fact about the class.
+
+So a `$ref` arm onto a dispatch root DISTRIBUTES whatever the target's own field set holds, and the
+field-set test is kept as what it always was — a sufficient reason — and is no longer the necessary
+one. **The two-base rule is still right for a target that is not a union root at all**, which is
+the ordinary case and the overwhelming majority: 410 single-base branches of this tree have a
+dispatching base and are untouched by this, because a union's own branch never reaches
+`lower.union._inherited`.
+
+**Three things the reversal needed that the sentence did not say**, each a defect of its own and
+each now closed:
+
+- **the key the document's branches earned is not a function of the CLASSES.** Distribution replaces
+  one branch with several, so `AssetVariant`'s 21 distinct `asset_type` pins stop determining the
+  branch the moment `/oneOf/3` becomes two products that both pin `vast`. `discriminator`'s DISTINCT
+  clause already said so and is derived over `planned` because this section requires that ordering;
+  what was missing is that the ANSWER is re-checked after `_distributing`, which drops the key and
+  hands the question to the third source. Unfixed it was `TypeError: Value 'vast' for discriminator
+  'asset_type' mapped to multiple choices`, propagated to every document referencing the asset union
+  — 13 narrowings, which §2 forbids outright.
+- **two documents can derive ONE symbol.** `creative/get-creative-features-response.json` and
+  `media-buy/refine-proposals-response.json` are both untitled at `#/oneOf/0` and both pin
+  `status: "completed"`, so §4's `const` candidate derives `Completed` for both. A module importing
+  both products' bases bound one of them twice, and `compiler.Module.importing` now aliases rather
+  than rebinding.
+- **the products are named from the branch candidates with the ARM as parent**, and a product's
+  `title` is the one spelling it can never take bare — it is the symbol the module imports as the
+  product's own second base. It is spelled through `_distinguishing` so the name does not stutter,
+  and it sits BELOW the pin candidate so the products of a target whose branches pin a `const` keep
+  the `const`-derived names this section already gives them.
 
 **THE PRODUCTS ARE NAMED FROM §4's BRANCH CANDIDATES WITH THE BRANCH AS PARENT**, and the first
 candidate falls past the symbol the product's own base import already holds — so a product whose

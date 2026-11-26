@@ -448,22 +448,12 @@ __all__ = [
     "AdCPAssetGroupVocabularyRegistry",
     "AdCPAssetTypeRegistry",
     "AdCPAsyncResponseData",
-    "AdCPAsyncResponseDataBuildCreativeResponse",
     "AdCPAsyncResponseDataCompactTaskInputRequired",
-    "AdCPAsyncResponseDataCompactTaskSubmitted",
     "AdCPAsyncResponseDataCompactTaskWorking",
-    "AdCPAsyncResponseDataCreateMediaBuyResponse",
-    "AdCPAsyncResponseDataDeclineProposalsResponse",
-    "AdCPAsyncResponseDataGetCreativeFeaturesResponse",
     "AdCPAsyncResponseDataGetProductsResponse",
     "AdCPAsyncResponseDataGetSignalsResponse",
     "AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult",
-    "AdCPAsyncResponseDataPreviewCreativeResponse",
-    "AdCPAsyncResponseDataRefineProposalsResponse",
-    "AdCPAsyncResponseDataRequestProposalsResponse",
-    "AdCPAsyncResponseDataSyncCatalogsResponse",
-    "AdCPAsyncResponseDataSyncCreativesResponse",
-    "AdCPAsyncResponseDataUpdateMediaBuyResponse",
+    "AdCPAsyncResponseDataSubmitted",
     "AdCPAudienceSync",
     "AdCPBaseModel",
     "AdCPExtensionFileSchema",
@@ -627,17 +617,18 @@ __all__ = [
     "AssetVariantAudio",
     "AssetVariantCatalog",
     "AssetVariantCss",
-    "AssetVariantDaast",
+    "AssetVariantDaastInline",
     "AssetVariantDaastTracker",
-    "AssetVariantDisplayTag",
+    "AssetVariantDaastUrl",
     "AssetVariantHtml",
     "AssetVariantImage",
     "AssetVariantJavascript",
     "AssetVariantMarkdown",
     "AssetVariantText",
     "AssetVariantUrl",
-    "AssetVariantVast",
+    "AssetVariantVastInline",
     "AssetVariantVastTracker",
+    "AssetVariantVastUrl",
     "AssetVariantVideo",
     "AssetVariantWebhook",
     "AssetVariantZip",
@@ -849,6 +840,7 @@ __all__ = [
     "BasePropertySource1",
     "BasePropertySource2",
     "BasePropertySource3",
+    "Batch",
     "BearerToken",
     "BiddingPolicy",
     "BiddingPolicyCapability",
@@ -1054,7 +1046,10 @@ __all__ = [
     "BuildCreativeResponse4",
     "BuildCreativeResponse5",
     "BuildCreativeResponse6",
+    "BuildCreativeResponseError",
+    "BuildCreativeResponseStatusTaskId",
     "BuildCreativeResponseSubmitted",
+    "BuildCreativeResponseSuccess",
     "BuildCreativeSubmitted",
     "BuildCreativeSuccess",
     "BuildCreativeSuccessPreview",
@@ -1590,7 +1585,10 @@ __all__ = [
     "CreateMediaBuyResponse1",
     "CreateMediaBuyResponse2",
     "CreateMediaBuyResponse3",
+    "CreateMediaBuyResponseError",
+    "CreateMediaBuyResponseStatusTaskId",
     "CreateMediaBuyResponseSubmitted",
+    "CreateMediaBuyResponseSuccess",
     "CreateMediaBuySubmitted",
     "CreateMediaBuySubmittedResponse",
     "CreateMediaBuySuccess",
@@ -1766,6 +1764,8 @@ __all__ = [
     "DeclineProposalsRequest",
     "DeclineProposalsResponse",
     "DeclineProposalsResponse1",
+    "DeclineProposalsResponseCompactTaskSubmitted",
+    "DeclineProposalsResponseResults",
     "DeclineProposalsResponseResultsItem",
     "DeclineProposalsResponseResultsItemOutcome",
     "DeclineProposalsResponseResultsItemUnable",
@@ -1873,6 +1873,9 @@ __all__ = [
     "DisplayTagAsset5",
     "DisplayTagAsset6",
     "DisplayTagFormatDeclaration",
+    "DisplayTagInlineMarkup",
+    "DisplayTagPairedRedirect",
+    "DisplayTagTagUrl",
     "DistanceUnit",
     "DistributionIDsSource",
     "DistributionIDsSourceIdentifiersItem",
@@ -1916,6 +1919,7 @@ __all__ = [
     "ErrorSource",
     "Escalation",
     "EscalationSeverity",
+    "Estimate",
     "EvaluatorId",
     "EvaluatorSpec",
     "EvaluatorSpec1",
@@ -2246,6 +2250,9 @@ __all__ = [
     "GetCreativeFeaturesResponse1",
     "GetCreativeFeaturesResponse2",
     "GetCreativeFeaturesResponse3",
+    "GetCreativeFeaturesResponseCompleted",
+    "GetCreativeFeaturesResponseError",
+    "GetCreativeFeaturesResponseStatusTaskId",
     "GetCreativeFeaturesResponseSubmitted",
     "GetCreativeFeaturesSubmitted",
     "GetCreativeFeaturesSuccess",
@@ -2569,7 +2576,8 @@ __all__ = [
     "ItemCategorical",
     "ItemCleanRoom",
     "ItemCss",
-    "ItemDaast",
+    "ItemDaastInline",
+    "ItemDaastUrl",
     "ItemDatasetQuery",
     "ItemDeliveryReconciliationStatus",
     "ItemDevicePlatform",
@@ -2585,7 +2593,8 @@ __all__ = [
     "ItemPlatformDistribution",
     "ItemTime",
     "ItemUrl",
-    "ItemVast",
+    "ItemVastInline",
+    "ItemVastUrl",
     "ItemVideo",
     "ItemWebhook",
     "ItemZip",
@@ -2933,6 +2942,7 @@ __all__ = [
     "ModuleType",
     "MonitoringSettings",
     "MoovAtomPosition",
+    "MultiSuccess",
     "Name",
     "NamedFormatManifest",
     "NativeInFeedFormatDeclaration",
@@ -3020,7 +3030,6 @@ __all__ = [
     "PackageDeliveryMetricValueQualifier",
     "PackageFormatSnapshot",
     "PackageFormatSnapshotCustom",
-    "PackageFormatSnapshotDisplayTag",
     "PackageFormatSnapshotImage",
     "PackageFormatSnapshotPlacementRefsItem",
     "PackageRequest",
@@ -3558,6 +3567,8 @@ __all__ = [
     "RefineProposalsInputRequired",
     "RefineProposalsRequest",
     "RefineProposalsResponse",
+    "RefineProposalsResponseCompactTaskSubmitted",
+    "RefineProposalsResponseCompleted",
     "RefineProposalsResponseResultsItem",
     "RefineProposalsResponseResultsItemFinalizedProposal",
     "RefineProposalsResponseResultsItemOutcome",
@@ -3807,12 +3818,16 @@ __all__ = [
     "RequestProposalsRequestBrand",
     "RequestProposalsRequestOpportunity",
     "RequestProposalsResponse",
+    "RequestProposalsResponseCompactTaskSubmitted",
     "RequestProposalsResponseIncompleteItem",
     "RequestProposalsResponseOutcome",
+    "RequestProposalsResponseProductsAvailableCompleted",
     "RequestProposalsResponseProposalsItem",
+    "RequestProposalsResponseProposedCompleted",
     "RequestProposalsResponsePurchaseContinuation",
     "RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem",
     "RequestProposalsResponsePurchaseContinuationLegacyCreateSourceAdcpVersion",
+    "RequestProposalsResponseRejectedCompleted",
     "RequestProposalsResponseSubmitted",
     "RequestProposalsSubmitted",
     "RequestProposalsWorking",
@@ -4109,6 +4124,7 @@ __all__ = [
     "SignalsFeatures",
     "SignedUrl",
     "SimulationSuccess",
+    "Single",
     "SlaWindow",
     "Slot",
     "Snapshot",
@@ -4168,6 +4184,7 @@ __all__ = [
     "StringArray",
     "Structural",
     "Subject",
+    "SubmittedSubmitted",
     "Success",
     "SuccessLiteral",
     "SuccessfulLookup",
@@ -4240,6 +4257,9 @@ __all__ = [
     "SyncCatalogsResponse1",
     "SyncCatalogsResponse2",
     "SyncCatalogsResponse3",
+    "SyncCatalogsResponseCompleted",
+    "SyncCatalogsResponseError",
+    "SyncCatalogsResponseStatusTaskId",
     "SyncCatalogsResponseSubmitted",
     "SyncCatalogsSubmitted",
     "SyncCatalogsSubmittedResponse",
@@ -4266,7 +4286,10 @@ __all__ = [
     "SyncCreativesResponse1",
     "SyncCreativesResponse2",
     "SyncCreativesResponse3",
+    "SyncCreativesResponseError",
+    "SyncCreativesResponseStatusTaskId",
     "SyncCreativesResponseSubmitted",
+    "SyncCreativesResponseSuccess",
     "SyncCreativesSubmitted",
     "SyncCreativesSubmittedResponse",
     "SyncCreativesSuccess",
@@ -4536,7 +4559,10 @@ __all__ = [
     "UpdateMediaBuyResponse1",
     "UpdateMediaBuyResponse2",
     "UpdateMediaBuyResponse3",
+    "UpdateMediaBuyResponseError",
+    "UpdateMediaBuyResponseStatusTaskId",
     "UpdateMediaBuyResponseSubmitted",
+    "UpdateMediaBuyResponseSuccess",
     "UpdateMediaBuySubmitted",
     "UpdateMediaBuySubmittedResponse",
     "UpdateMediaBuySuccess",
@@ -4645,6 +4671,7 @@ __all__ = [
     "ValueItem",
     "ValueMapping",
     "Variant",
+    "VariantSuccess",
     "Variants1",
     "Variants2",
     "VastAsset",
@@ -5760,17 +5787,18 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AssetVariantAudio",
         "AssetVariantCatalog",
         "AssetVariantCss",
-        "AssetVariantDaast",
+        "AssetVariantDaastInline",
         "AssetVariantDaastTracker",
-        "AssetVariantDisplayTag",
+        "AssetVariantDaastUrl",
         "AssetVariantHtml",
         "AssetVariantImage",
         "AssetVariantJavascript",
         "AssetVariantMarkdown",
         "AssetVariantText",
         "AssetVariantUrl",
-        "AssetVariantVast",
+        "AssetVariantVastInline",
         "AssetVariantVastTracker",
+        "AssetVariantVastUrl",
         "AssetVariantVideo",
         "AssetVariantWebhook",
         "AssetVariantZip",
@@ -5781,11 +5809,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DisplayTagAsset1",
         "DisplayTagAsset2",
         "DisplayTagAsset3",
+        "DisplayTagInlineMarkup",
+        "DisplayTagPairedRedirect",
+        "DisplayTagTagUrl",
         "Jurisdiction2",
         "Location1",
         "Location2",
-        "Location4",
-        "Location5",
         "Location6",
         "Location8",
         "Location9",
@@ -5795,8 +5824,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MacroDeclaration10",
         "MacroDeclaration2",
         "MacroDeclaration3",
-        "MacroDeclaration4",
-        "MacroDeclaration5",
         "MacroDeclaration6",
         "MacroDeclaration7",
         "MacroDeclaration8",
@@ -5940,33 +5967,36 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.assets.zip_asset": ("ZipAsset",),
     "adcp.types._schemas.core.async_response_data": (
         "AdCPAsyncResponseData",
-        "AdCPAsyncResponseDataBuildCreativeResponse",
         "AdCPAsyncResponseDataCompactTaskInputRequired",
-        "AdCPAsyncResponseDataCompactTaskSubmitted",
         "AdCPAsyncResponseDataCompactTaskWorking",
-        "AdCPAsyncResponseDataCreateMediaBuyResponse",
-        "AdCPAsyncResponseDataDeclineProposalsResponse",
-        "AdCPAsyncResponseDataGetCreativeFeaturesResponse",
         "AdCPAsyncResponseDataGetProductsResponse",
         "AdCPAsyncResponseDataGetSignalsResponse",
         "AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult",
-        "AdCPAsyncResponseDataPreviewCreativeResponse",
-        "AdCPAsyncResponseDataRefineProposalsResponse",
-        "AdCPAsyncResponseDataRequestProposalsResponse",
-        "AdCPAsyncResponseDataSyncCatalogsResponse",
-        "AdCPAsyncResponseDataSyncCreativesResponse",
-        "AdCPAsyncResponseDataUpdateMediaBuyResponse",
+        "AdCPAsyncResponseDataSubmitted",
         "AdcpAsyncResponseData",
+        "Batch",
         "BuildCreativeAsyncInputRequired",
         "BuildCreativeAsyncSubmitted",
         "BuildCreativeAsyncWorking",
+        "BuildCreativeResponseError",
+        "BuildCreativeResponseStatusTaskId",
+        "BuildCreativeResponseSuccess",
         "ControlMediaBuyResponseCompleted",
         "ControlMediaBuyResponseFailed",
         "ControlMediaBuyResponseSubmitted",
         "CreateMediaBuyAsyncInputRequired",
         "CreateMediaBuyAsyncSubmitted",
         "CreateMediaBuyAsyncWorking",
+        "CreateMediaBuyResponseError",
+        "CreateMediaBuyResponseStatusTaskId",
+        "CreateMediaBuyResponseSuccess",
+        "DeclineProposalsResponseCompactTaskSubmitted",
+        "DeclineProposalsResponseResults",
+        "Estimate",
         "GetCreativeFeaturesAsyncSubmitted",
+        "GetCreativeFeaturesResponseCompleted",
+        "GetCreativeFeaturesResponseError",
+        "GetCreativeFeaturesResponseStatusTaskId",
         "GetProductsAsyncInputRequired",
         "GetProductsAsyncSubmitted",
         "GetProductsAsyncWorking",
@@ -5975,18 +6005,38 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MediaBuyCommitmentResponseCompleted",
         "MediaBuyCommitmentResponseFailed",
         "MediaBuyCommitmentResponseSubmitted",
+        "MultiSuccess",
         "RefineProposalsAsyncSubmitted",
+        "RefineProposalsResponseCompactTaskSubmitted",
+        "RefineProposalsResponseCompleted",
         "Rejected",
         "RequestProposalsAsyncSubmitted",
+        "RequestProposalsResponseCompactTaskSubmitted",
+        "RequestProposalsResponseProductsAvailableCompleted",
+        "RequestProposalsResponseProposedCompleted",
+        "RequestProposalsResponseRejectedCompleted",
+        "Single",
+        "SubmittedSubmitted",
         "SyncCatalogsAsyncInputRequired",
         "SyncCatalogsAsyncSubmitted",
         "SyncCatalogsAsyncWorking",
+        "SyncCatalogsResponseCompleted",
+        "SyncCatalogsResponseError",
+        "SyncCatalogsResponseStatusTaskId",
         "SyncCreativesAsyncInputRequired",
         "SyncCreativesAsyncSubmitted",
         "SyncCreativesAsyncWorking",
+        "SyncCreativesResponseError",
+        "SyncCreativesResponseStatusTaskId",
+        "SyncCreativesResponseSuccess",
         "UpdateMediaBuyAsyncInputRequired",
         "UpdateMediaBuyAsyncSubmitted",
         "UpdateMediaBuyAsyncWorking",
+        "UpdateMediaBuyResponseError",
+        "UpdateMediaBuyResponseStatusTaskId",
+        "UpdateMediaBuyResponseSuccess",
+        "Variant",
+        "VariantSuccess",
     ),
     "adcp.types._schemas.core.attestation_capabilities": (
         "AcceptedIssuer",
@@ -7134,13 +7184,15 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.offering_asset_group": (
         "ItemAudio",
         "ItemCss",
-        "ItemDaast",
+        "ItemDaastInline",
+        "ItemDaastUrl",
         "ItemHtml",
         "ItemImage",
         "ItemJavascript",
         "ItemMarkdown",
         "ItemUrl",
-        "ItemVast",
+        "ItemVastInline",
+        "ItemVastUrl",
         "ItemVideo",
         "ItemWebhook",
         "ItemZip",
@@ -7201,7 +7253,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.package_format_snapshot": (
         "PackageFormatSnapshot",
         "PackageFormatSnapshotCustom",
-        "PackageFormatSnapshotDisplayTag",
         "PackageFormatSnapshotImage",
         "PackageFormatSnapshotPlacementRefsItem",
     ),
@@ -9792,7 +9843,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BuildCreativeVariantSuccessCreativesItemVariantsItemEval",
         "BuildCreativeVariantSuccessKeepModeApplied",
         "CatalogItemRef",
-        "Estimate",
         "Eval",
         "Input",
         "Input10",
@@ -9811,7 +9861,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Preview2",
         "Preview4",
         "PreviewInput",
-        "Variant",
     ),
     "adcp.types._schemas.media_buy.buy_products_async_response_input_required": (
         "BuyProductsInputRequired",
@@ -12182,8 +12231,8 @@ _SPELLED: dict[str, str] = {
     "DAASTTrackerConstraintsDaastEvent": "DaastEvent",
     "DAASTTrackerConstraintsDaastTarget": "DaastTarget",
     "DaastAsset": "DAASTAsset",
-    "DaastAsset1": "AssetVariantImage",
-    "DaastAsset2": "AssetVariantVideo",
+    "DaastAsset1": "AssetVariantDaastUrl",
+    "DaastAsset2": "AssetVariantDaastInline",
     "DaastAsset3": "DAASTAssetUrl",
     "DaastAsset4": "DAASTAssetInline",
     "DaastAssetRequirements": "DAASTAssetRequirements",
@@ -12781,8 +12830,6 @@ _SPELLED: dict[str, str] = {
     "Location1": "AssetVariantImage",
     "Location13": "Location",
     "Location2": "AssetVariantVideo",
-    "Location4": "AssetVariantVast",
-    "Location5": "AssetVariantDisplayTag",
     "Location6": "AssetVariantText",
     "Location8": "AssetVariantHtml",
     "Location9": "AssetVariantJavascript",
@@ -12801,8 +12848,6 @@ _SPELLED: dict[str, str] = {
     "MacroDeclaration10": "AssetVariantZip",
     "MacroDeclaration2": "AssetVariantVideo",
     "MacroDeclaration3": "AssetVariantAudio",
-    "MacroDeclaration4": "AssetVariantVast",
-    "MacroDeclaration5": "AssetVariantDisplayTag",
     "MacroDeclaration6": "AssetVariantText",
     "MacroDeclaration7": "AssetVariantUrl",
     "MacroDeclaration8": "AssetVariantHtml",
@@ -13891,12 +13936,11 @@ _SPELLED: dict[str, str] = {
     "Value": "ObjIdPathModifiers",
     "ValueItem": "NotYetMeasurableVendorMetricsItem",
     "ValueMapping": "ValueMappingsItem",
-    "Variant": "VariantsItem",
     "Variants1": "SourceLocalizationReadback",
     "Variants2": "TargetLocalizationReadback",
     "VastAsset": "VASTAsset",
-    "VastAsset1": "AssetVariantImage",
-    "VastAsset2": "AssetVariantVideo",
+    "VastAsset1": "AssetVariantVastUrl",
+    "VastAsset2": "AssetVariantVastInline",
     "VastAsset3": "VASTAssetUrl",
     "VastAsset4": "VASTAssetInline",
     "VastAssetRequirements": "VASTAssetRequirements",
@@ -16244,16 +16288,15 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as MacroDeclaration3
     from adcp.types._schemas.core.assets.asset_union import AssetVariantCatalog as AssetVariantCatalog
     from adcp.types._schemas.core.assets.asset_union import AssetVariantCss as AssetVariantCss
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantDaast as AssetVariantDaast
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastInline as AssetVariantDaastInline
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastInline as DaastAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastTracker as AssetVariantDaastTracker
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantDisplayTag as AssetVariantDisplayTag
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantDisplayTag as Location5
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantDisplayTag as MacroDeclaration5
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastUrl as AssetVariantDaastUrl
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastUrl as DaastAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as AssetVariantHtml
     from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as Location8
     from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as MacroDeclaration8
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as AssetVariantImage
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DaastAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DisplayTagAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as Location1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as MacroBearingUrl1
@@ -16261,7 +16304,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as PublishedPostAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as ReferenceAuthorization1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as Target1
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as VastAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as VerifyAgent1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript as AssetVariantJavascript
     from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript as Location9
@@ -16272,12 +16314,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantText as MacroDeclaration6
     from adcp.types._schemas.core.assets.asset_union import AssetVariantUrl as AssetVariantUrl
     from adcp.types._schemas.core.assets.asset_union import AssetVariantUrl as MacroDeclaration7
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVast as AssetVariantVast
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVast as Location4
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVast as MacroDeclaration4
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantVastInline as AssetVariantVastInline
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantVastInline as VastAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastTracker as AssetVariantVastTracker
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantVastUrl as AssetVariantVastUrl
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantVastUrl as VastAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as AssetVariantVideo
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DaastAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DisplayTagAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Jurisdiction2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Location2
@@ -16285,12 +16327,14 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as MacroDeclaration2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as PublishedPostAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Role2
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as VastAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantWebhook as AssetVariantWebhook
     from adcp.types._schemas.core.assets.asset_union import AssetVariantZip as AssetVariantZip
     from adcp.types._schemas.core.assets.asset_union import AssetVariantZip as MacroDeclaration10
     from adcp.types._schemas.core.assets.asset_union import Brief as Brief
     from adcp.types._schemas.core.assets.asset_union import Card as Card
+    from adcp.types._schemas.core.assets.asset_union import DisplayTagInlineMarkup as DisplayTagInlineMarkup
+    from adcp.types._schemas.core.assets.asset_union import DisplayTagPairedRedirect as DisplayTagPairedRedirect
+    from adcp.types._schemas.core.assets.asset_union import DisplayTagTagUrl as DisplayTagTagUrl
     from adcp.types._schemas.core.assets.asset_union import PixelTracker as PixelTracker
     from adcp.types._schemas.core.assets.asset_union import PublishedPost as PublishedPost
     from adcp.types._schemas.core.assets.audio_asset import AudioAsset as AudioAsset
@@ -16387,32 +16431,35 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.zip_asset import ZipAsset as ZipAsset
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseData as AdCPAsyncResponseData
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseData as AdcpAsyncResponseData
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataBuildCreativeResponse as AdCPAsyncResponseDataBuildCreativeResponse
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataCompactTaskInputRequired as AdCPAsyncResponseDataCompactTaskInputRequired
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataCompactTaskSubmitted as AdCPAsyncResponseDataCompactTaskSubmitted
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataCompactTaskWorking as AdCPAsyncResponseDataCompactTaskWorking
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataCreateMediaBuyResponse as AdCPAsyncResponseDataCreateMediaBuyResponse
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataDeclineProposalsResponse as AdCPAsyncResponseDataDeclineProposalsResponse
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataGetCreativeFeaturesResponse as AdCPAsyncResponseDataGetCreativeFeaturesResponse
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataGetProductsResponse as AdCPAsyncResponseDataGetProductsResponse
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataGetSignalsResponse as AdCPAsyncResponseDataGetSignalsResponse
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult as AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataPreviewCreativeResponse as AdCPAsyncResponseDataPreviewCreativeResponse
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataRefineProposalsResponse as AdCPAsyncResponseDataRefineProposalsResponse
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataRequestProposalsResponse as AdCPAsyncResponseDataRequestProposalsResponse
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataSyncCatalogsResponse as AdCPAsyncResponseDataSyncCatalogsResponse
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataSyncCreativesResponse as AdCPAsyncResponseDataSyncCreativesResponse
-    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataUpdateMediaBuyResponse as AdCPAsyncResponseDataUpdateMediaBuyResponse
+    from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataSubmitted as AdCPAsyncResponseDataSubmitted
+    from adcp.types._schemas.core.async_response_data import Batch as Batch
     from adcp.types._schemas.core.async_response_data import BuildCreativeAsyncInputRequired as BuildCreativeAsyncInputRequired
     from adcp.types._schemas.core.async_response_data import BuildCreativeAsyncSubmitted as BuildCreativeAsyncSubmitted
     from adcp.types._schemas.core.async_response_data import BuildCreativeAsyncWorking as BuildCreativeAsyncWorking
+    from adcp.types._schemas.core.async_response_data import BuildCreativeResponseError as BuildCreativeResponseError
+    from adcp.types._schemas.core.async_response_data import BuildCreativeResponseStatusTaskId as BuildCreativeResponseStatusTaskId
+    from adcp.types._schemas.core.async_response_data import BuildCreativeResponseSuccess as BuildCreativeResponseSuccess
     from adcp.types._schemas.core.async_response_data import ControlMediaBuyResponseCompleted as ControlMediaBuyResponseCompleted
     from adcp.types._schemas.core.async_response_data import ControlMediaBuyResponseFailed as ControlMediaBuyResponseFailed
     from adcp.types._schemas.core.async_response_data import ControlMediaBuyResponseSubmitted as ControlMediaBuyResponseSubmitted
     from adcp.types._schemas.core.async_response_data import CreateMediaBuyAsyncInputRequired as CreateMediaBuyAsyncInputRequired
     from adcp.types._schemas.core.async_response_data import CreateMediaBuyAsyncSubmitted as CreateMediaBuyAsyncSubmitted
     from adcp.types._schemas.core.async_response_data import CreateMediaBuyAsyncWorking as CreateMediaBuyAsyncWorking
+    from adcp.types._schemas.core.async_response_data import CreateMediaBuyResponseError as CreateMediaBuyResponseError
+    from adcp.types._schemas.core.async_response_data import CreateMediaBuyResponseStatusTaskId as CreateMediaBuyResponseStatusTaskId
+    from adcp.types._schemas.core.async_response_data import CreateMediaBuyResponseSuccess as CreateMediaBuyResponseSuccess
+    from adcp.types._schemas.core.async_response_data import DeclineProposalsResponseCompactTaskSubmitted as DeclineProposalsResponseCompactTaskSubmitted
+    from adcp.types._schemas.core.async_response_data import DeclineProposalsResponseResults as DeclineProposalsResponseResults
+    from adcp.types._schemas.core.async_response_data import Estimate as Estimate
     from adcp.types._schemas.core.async_response_data import GetCreativeFeaturesAsyncSubmitted as GetCreativeFeaturesAsyncSubmitted
+    from adcp.types._schemas.core.async_response_data import GetCreativeFeaturesResponseCompleted as GetCreativeFeaturesResponseCompleted
+    from adcp.types._schemas.core.async_response_data import GetCreativeFeaturesResponseError as GetCreativeFeaturesResponseError
+    from adcp.types._schemas.core.async_response_data import GetCreativeFeaturesResponseStatusTaskId as GetCreativeFeaturesResponseStatusTaskId
     from adcp.types._schemas.core.async_response_data import GetProductsAsyncInputRequired as GetProductsAsyncInputRequired
     from adcp.types._schemas.core.async_response_data import GetProductsAsyncSubmitted as GetProductsAsyncSubmitted
     from adcp.types._schemas.core.async_response_data import GetProductsAsyncWorking as GetProductsAsyncWorking
@@ -16421,18 +16468,38 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.async_response_data import MediaBuyCommitmentResponseCompleted as MediaBuyCommitmentResponseCompleted
     from adcp.types._schemas.core.async_response_data import MediaBuyCommitmentResponseFailed as MediaBuyCommitmentResponseFailed
     from adcp.types._schemas.core.async_response_data import MediaBuyCommitmentResponseSubmitted as MediaBuyCommitmentResponseSubmitted
+    from adcp.types._schemas.core.async_response_data import MultiSuccess as MultiSuccess
     from adcp.types._schemas.core.async_response_data import RefineProposalsAsyncSubmitted as RefineProposalsAsyncSubmitted
+    from adcp.types._schemas.core.async_response_data import RefineProposalsResponseCompactTaskSubmitted as RefineProposalsResponseCompactTaskSubmitted
+    from adcp.types._schemas.core.async_response_data import RefineProposalsResponseCompleted as RefineProposalsResponseCompleted
     from adcp.types._schemas.core.async_response_data import Rejected as Rejected
     from adcp.types._schemas.core.async_response_data import RequestProposalsAsyncSubmitted as RequestProposalsAsyncSubmitted
+    from adcp.types._schemas.core.async_response_data import RequestProposalsResponseCompactTaskSubmitted as RequestProposalsResponseCompactTaskSubmitted
+    from adcp.types._schemas.core.async_response_data import RequestProposalsResponseProductsAvailableCompleted as RequestProposalsResponseProductsAvailableCompleted
+    from adcp.types._schemas.core.async_response_data import RequestProposalsResponseProposedCompleted as RequestProposalsResponseProposedCompleted
+    from adcp.types._schemas.core.async_response_data import RequestProposalsResponseRejectedCompleted as RequestProposalsResponseRejectedCompleted
+    from adcp.types._schemas.core.async_response_data import Single as Single
+    from adcp.types._schemas.core.async_response_data import SubmittedSubmitted as SubmittedSubmitted
     from adcp.types._schemas.core.async_response_data import SyncCatalogsAsyncInputRequired as SyncCatalogsAsyncInputRequired
     from adcp.types._schemas.core.async_response_data import SyncCatalogsAsyncSubmitted as SyncCatalogsAsyncSubmitted
     from adcp.types._schemas.core.async_response_data import SyncCatalogsAsyncWorking as SyncCatalogsAsyncWorking
+    from adcp.types._schemas.core.async_response_data import SyncCatalogsResponseCompleted as SyncCatalogsResponseCompleted
+    from adcp.types._schemas.core.async_response_data import SyncCatalogsResponseError as SyncCatalogsResponseError
+    from adcp.types._schemas.core.async_response_data import SyncCatalogsResponseStatusTaskId as SyncCatalogsResponseStatusTaskId
     from adcp.types._schemas.core.async_response_data import SyncCreativesAsyncInputRequired as SyncCreativesAsyncInputRequired
     from adcp.types._schemas.core.async_response_data import SyncCreativesAsyncSubmitted as SyncCreativesAsyncSubmitted
     from adcp.types._schemas.core.async_response_data import SyncCreativesAsyncWorking as SyncCreativesAsyncWorking
+    from adcp.types._schemas.core.async_response_data import SyncCreativesResponseError as SyncCreativesResponseError
+    from adcp.types._schemas.core.async_response_data import SyncCreativesResponseStatusTaskId as SyncCreativesResponseStatusTaskId
+    from adcp.types._schemas.core.async_response_data import SyncCreativesResponseSuccess as SyncCreativesResponseSuccess
     from adcp.types._schemas.core.async_response_data import UpdateMediaBuyAsyncInputRequired as UpdateMediaBuyAsyncInputRequired
     from adcp.types._schemas.core.async_response_data import UpdateMediaBuyAsyncSubmitted as UpdateMediaBuyAsyncSubmitted
     from adcp.types._schemas.core.async_response_data import UpdateMediaBuyAsyncWorking as UpdateMediaBuyAsyncWorking
+    from adcp.types._schemas.core.async_response_data import UpdateMediaBuyResponseError as UpdateMediaBuyResponseError
+    from adcp.types._schemas.core.async_response_data import UpdateMediaBuyResponseStatusTaskId as UpdateMediaBuyResponseStatusTaskId
+    from adcp.types._schemas.core.async_response_data import UpdateMediaBuyResponseSuccess as UpdateMediaBuyResponseSuccess
+    from adcp.types._schemas.core.async_response_data import Variant as Variant
+    from adcp.types._schemas.core.async_response_data import VariantSuccess as VariantSuccess
     from adcp.types._schemas.core.attestation_capabilities import AcceptedIssuersItem as AcceptedIssuer
     from adcp.types._schemas.core.attestation_capabilities import AcceptedIssuersItem as AttestationCapabilitiesAcceptedIssuersItem
     from adcp.types._schemas.core.attestation_capabilities import AcceptedVerifiersItem as AttestationCapabilitiesAcceptedVerifiersItem
@@ -17297,13 +17364,15 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.offering_asset_group import Item as OfferingAssetGroupItemsItem
     from adcp.types._schemas.core.offering_asset_group import ItemAudio as ItemAudio
     from adcp.types._schemas.core.offering_asset_group import ItemCss as ItemCss
-    from adcp.types._schemas.core.offering_asset_group import ItemDaast as ItemDaast
+    from adcp.types._schemas.core.offering_asset_group import ItemDaastInline as ItemDaastInline
+    from adcp.types._schemas.core.offering_asset_group import ItemDaastUrl as ItemDaastUrl
     from adcp.types._schemas.core.offering_asset_group import ItemHtml as ItemHtml
     from adcp.types._schemas.core.offering_asset_group import ItemImage as ItemImage
     from adcp.types._schemas.core.offering_asset_group import ItemJavascript as ItemJavascript
     from adcp.types._schemas.core.offering_asset_group import ItemMarkdown as ItemMarkdown
     from adcp.types._schemas.core.offering_asset_group import ItemUrl as ItemUrl
-    from adcp.types._schemas.core.offering_asset_group import ItemVast as ItemVast
+    from adcp.types._schemas.core.offering_asset_group import ItemVastInline as ItemVastInline
+    from adcp.types._schemas.core.offering_asset_group import ItemVastUrl as ItemVastUrl
     from adcp.types._schemas.core.offering_asset_group import ItemVideo as ItemVideo
     from adcp.types._schemas.core.offering_asset_group import ItemWebhook as ItemWebhook
     from adcp.types._schemas.core.offering_asset_group import ItemZip as ItemZip
@@ -17352,7 +17421,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.package_format_snapshot import Item as PackageFormatSnapshotPlacementRefsItem
     from adcp.types._schemas.core.package_format_snapshot import PackageFormatSnapshot as PackageFormatSnapshot
     from adcp.types._schemas.core.package_format_snapshot import PackageFormatSnapshotCustom as PackageFormatSnapshotCustom
-    from adcp.types._schemas.core.package_format_snapshot import PackageFormatSnapshotDisplayTag as PackageFormatSnapshotDisplayTag
     from adcp.types._schemas.core.package_format_snapshot import PackageFormatSnapshotImage as PackageFormatSnapshotImage
     from adcp.types._schemas.core.package_signal_targeting import PackageSignalTargeting as PackageSignalTargeting
     from adcp.types._schemas.core.package_signal_targeting import PackageSignalTargeting as PackageSignalTargeting4
@@ -19782,7 +19850,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.build_creative_response import CreativesItem as BuildCreativeCreative
     from adcp.types._schemas.media_buy.build_creative_response import CreativesItem as BuildCreativeVariantSuccessCreativesItem
     from adcp.types._schemas.media_buy.build_creative_response import Estimate as BuildCreativeEstimateEstimate
-    from adcp.types._schemas.media_buy.build_creative_response import Estimate as Estimate
     from adcp.types._schemas.media_buy.build_creative_response import Eval as BuildCreativeVariantSuccessCreativesItemVariantsItemEval
     from adcp.types._schemas.media_buy.build_creative_response import Eval as Eval
     from adcp.types._schemas.media_buy.build_creative_response import KeepMode as BuildCreativeVariantSuccessKeepModeApplied
@@ -19791,7 +19858,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.build_creative_response import PerLeafItem as PerLeaf
     from adcp.types._schemas.media_buy.build_creative_response import VariantsItem as BuildCreativeVariant
     from adcp.types._schemas.media_buy.build_creative_response import VariantsItem as BuildCreativeVariantSuccessCreativesItemVariantsItem
-    from adcp.types._schemas.media_buy.build_creative_response import VariantsItem as Variant
     from adcp.types._schemas.media_buy.buy_products_async_response_input_required import BuyProductsInputRequired as BuyProductsInputRequired
     from adcp.types._schemas.media_buy.buy_products_async_response_submitted import BuyProductsSubmitted as BuyProductsSubmitted
     from adcp.types._schemas.media_buy.buy_products_async_response_working import BuyProductsWorking as BuyProductsWorking

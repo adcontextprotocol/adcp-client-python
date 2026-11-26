@@ -1237,7 +1237,12 @@ class Module:
     #: section bans ``pydantic`` from.  Empty by default, which spells a key under its
     #: own name unless Python's own keyword list refuses it.
     reserved: frozenset[str] = frozenset()
-    imports: set[tuple[str, str]] = field(default_factory=set)  # (module, name)
+    #: ``(module, name)``, or ``(module, symbol, alias)`` where this module binds an
+    #: imported symbol under another word because a second document declares the same one
+    #: (:meth:`importing`).  ``render.module`` and ``render.envelopes_module`` both split
+    #: the two and route the three-tuples to ``_import_section``'s ``reexports``, which is
+    #: the only parameter that admits them.
+    imports: set[tuple[str, str] | tuple[str, str, str]] = field(default_factory=set)
     #: **Symbol -> the bundle DOCUMENT that declares it**, for every symbol this
     #: module imported from another one.  The other half of :attr:`imports`, which holds
     #: the SPELLING: a spelling is relative to this document and says nothing to a third
@@ -1532,7 +1537,60 @@ class Module:
         this one reads to take the same symbol from the same declarer rather than from
         here, which would be a re-export and §1's second way to reach one class.  Two
         records written on one line, so neither can be the one a caller forgot.
+
+        **AND A SYMBOL ALREADY BOUND TO ANOTHER DOCUMENT IS ALIASED, NEVER REBOUND.**
+        This method used to write ``self.imported[symbol] = where.document``
+        unconditionally, so a second document declaring the SAME derived name overwrote
+        the first and the surviving ``from ... import`` line decided which class every
+        reader of that name got.  §2's division makes this ours and not the document's --
+        *"a refusal is the document's; a broken invariant is ours"* -- and silence is the
+        one answer it must not have.
+
+        **MEASURED, and it is one row** (``docs/plan/the-nine-undeclared-widenings.md``
+        §20).  ``core/async-response-data.json`` distributes at ``#/anyOf/7`` over
+        ``media-buy/refine-proposals-response.json`` and at ``#/anyOf/32`` over
+        ``creative/get-creative-features-response.json``.  Both targets state no ``title``
+        at their ``#/oneOf/0`` and both pin ``status: "completed"``, so §4's ``const``
+        candidate derives **``Completed`` for both** -- a derivation ``CLAUDE.md`` already
+        records for the second of them.  One module imported both, the second write won,
+        and ``GetCreativeFeaturesResponseCompleted`` subclassed
+        ``refine_proposals_response.Completed``: its ``results`` became
+        ``list[refine_proposals_response.ResultsItem]`` carrying a ``MinLen(1)`` that no
+        reading of its own document states, and the pair read
+        ``admits=fail:model_refused_admitted``.  **A narrowing in the artifact with no
+        narrowing anywhere in the decision**, and the only check that could see it was the
+        MRO.
+
+        The alias is a function of the symbol and the DECLARING MODULE and of nothing else,
+        so it is insertion-stable: a document arriving later cannot respell an alias an
+        earlier one already holds.  It carries a LEADING UNDERSCORE because §4 derives no
+        public name that starts with one, which is what makes it unmistakably a module-local
+        binding rather than a minted public spelling -- the product's own public name is
+        ``lower/names.py``'s business and is unaffected.
+
+        **FIRST BINDER KEEPS THE BARE NAME**, which makes the alias a function of document
+        order and is stated rather than hidden: the bare name goes to whichever document the
+        walk reaches first and every later claimant is aliased.  Both spellings resolve to
+        their own declarer, so no reader can be wrong either way; what would be wrong is two
+        documents sharing one binding, which is what this closes.
         """
+        bound = self.imported.get(symbol)
+        if bound is not None and bound != where.document:
+            local = f"_{symbol}_{where.module.rsplit('.', 1)[-1]}"
+            #: **A THREE-TUPLE AND NOT ``"X as Y"`` AS A NAME**, which is the one spelling
+            #: that does not work: :attr:`imports` is read by ``render._import_section``,
+            #: whose FIRST parameter is two-tuples and whose usage filter keeps a name the
+            #: body spells -- so ``"Completed as _Completed_x"`` is one opaque string the
+            #: body never spells and the import is DROPPED while the class needing it is
+            #: written.  Measured: a ``NameError`` in the emitted module
+            #: (``test-results/cause-a/probe34``).  ``(module, symbol, alias)`` is the
+            #: channel the renderer already understands -- ``render.py`` selects
+            #: three-tuples into ``reexports``, which its own docstring makes EXEMPT from
+            #: the usage filter -- and ``render.module`` makes the same split
+            #: ``render.envelopes_module`` already did.
+            self.imports.add((where.module, symbol, local))
+            self.imported[local] = where.document
+            return local
         self.imports.add((where.module, symbol))
         self.imported[symbol] = where.document
         return symbol

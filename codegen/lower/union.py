@@ -1609,7 +1609,23 @@ def _declare_products(
     :func:`intersect.intersected_at_a_branch` carries the measurement.
     """
     for index, at, product in _products(plan, {plan.pointer: branches}):
-        mod.importing(product.symbol, product.where)
+        # **THE RETURN VALUE IS THE LOCAL NAME, AND DISCARDING IT IS WHAT LET TWO
+        # DOCUMENTS SHARE ONE BASE** (``docs/plan/the-nine-undeclared-widenings.md`` §23).
+        # ``Module.importing`` returns the spelling this module binds the symbol under,
+        # which is ``product.symbol`` until the symbol is already bound to ANOTHER
+        # document and is then a disambiguated local.  This site called it for the side
+        # effect alone and spelled the base ``ir.TypeRef(product.symbol, ...)`` below, so
+        # a disambiguation could be minted into ``Module.imports`` and never reach the
+        # class -- the alias was written and the base still named the bare word.
+        #
+        # Measured: ``core/async-response-data.json`` distributes at ``#/anyOf/7`` over
+        # ``media-buy/refine-proposals-response.json`` and at ``#/anyOf/32`` over
+        # ``creative/get-creative-features-response.json``; both targets are untitled at
+        # ``#/oneOf/0`` and both pin ``status: "completed"``, so §4's ``const`` candidate
+        # derives ``Completed`` for both.  ``GetCreativeFeaturesResponseCompleted`` took
+        # ``refine_proposals_response.Completed`` as its base and inherited a
+        # ``MinLen(1)`` on ``results`` that no reading of its own document states.
+        symbol = mod.importing(product.symbol, product.where)
         # §6 clause 3 at a product: silence inherits, and what it inherits is the TARGET
         # BRANCH's description, because that is what the composed document states at the
         # product's own pointer.  The branch node's own annotation still wins where it
@@ -1640,7 +1656,7 @@ def _declare_products(
             Position.BRANCH,
             bases=(
                 ir.TypeRef(pointer, local=True),
-                ir.TypeRef(product.symbol, local=True),
+                ir.TypeRef(symbol, local=True),
             ),
             description=inherited,
             # **THE STAMP IS THE BRANCH NODE AND THE INDEX IS A SLOT**
@@ -2082,7 +2098,62 @@ def lower_union(
                     "module records them with the branch's hop and this run resolved none",
                     kind=Kind.VERDICT,
                 )
-            mod.hops[at] = replace(product.naming, parent=plan.pointer)
+            # ``distributed=True`` is the one fact this re-parenting adds, and it is read
+            # by §4's FIRST candidate alone (:attr:`names.Branch.distributed`): the hop is
+            # the target branch's own, so its ``title`` is the target branch's -- which is
+            # also the symbol ``_declare_products`` has just imported as this product's
+            # second base.  Spelled bare the candidate asks for a name already taken and
+            # falls to the property-set candidate; spelled as a SEGMENT under the arm it is
+            # §2's ``<Parent><Key>`` with the branch's title supplying the key.
+            mod.hops[at] = replace(
+                product.naming, parent=plan.pointer, distributed=True
+            )
+    # **A BRANCH THAT CONTRIBUTES SEVERAL CLASSES UNMAKES THE KEY, AND THIS IS §4's OWN
+    # DISTINCT CLAUSE APPLIED TO THE BRANCH LIST THAT WILL CARRY IT.**
+    #
+    # :func:`discriminator` already states the clause -- *"DISTINCT -- the branches' values
+    # for it are pairwise different.  Two branches pinning one property to one value are
+    # not told apart by it, and pydantic refuses such a union at class-build time rather
+    # than at validation"* -- and it is derived over ``planned``, the branches THE DOCUMENT
+    # WRITES, because §4 requires it: *"THE DISTRIBUTION IS RESOLVED AFTER THE DISPATCH
+    # DERIVATION AND BEFORE THE NAMES ... Distributing first would re-derive dispatch over
+    # classes the document does not state and move a declaration no document changed."*
+    # That ordering stays.  What was missing is that distribution then replaces ONE branch
+    # with SEVERAL classes, and the key the document's branches earned is a total function
+    # on them and not on the classes -- so the derivation was right and its result stopped
+    # being true one step later.
+    #
+    # **MEASURED, and it is the whole of why the first attempt at this repair was reverted**
+    # (``docs/plan/the-nine-undeclared-widenings.md`` §10): ``core/assets/asset-union.json``'s
+    # 21 document branches each pin a distinct ``asset_type``, so the key derives; its
+    # ``/oneOf/3`` and ``/oneOf/4`` and ``/oneOf/12`` then distribute over
+    # ``vast-asset.json``, ``display-tag-asset.json`` and ``daast-asset.json``, whose own
+    # branches differ in ``delivery_type`` and NOT in ``asset_type``.  Two products
+    # inheriting one ``asset_type: "vast"`` is exactly the pair the DISTINCT clause names,
+    # and pydantic said so at class-build time: ``TypeError: Value 'vast' for discriminator
+    # 'asset_type' mapped to multiple choices``.  That ``TypeError`` propagated to every
+    # document referencing the asset union and was 13 of 19 newly-red pairs, every one of
+    # them a NARROWING -- the class refusing a payload the document admits, which §2 forbids
+    # outright.
+    #
+    # **IT IS NOT A SECOND DISPATCH DECISION, it is the hand-off §4 already provides.**
+    # :func:`discriminator`'s own docstring: *"Empty IS returned, and it means 'this root
+    # has no KEY to dispatch on'.  It does not mean the root has no dispatch: §4's third
+    # source is the branches being pairwise disjoint, which needs no key."*  So the key is
+    # dropped and :func:`overlapping` below asks the same branches the disjointness
+    # question -- over ``planned``, where the 21 distinct ``asset_type`` pins prove it, and
+    # the products are disjoint among themselves on ``delivery_type``.  Nothing is
+    # approximated and no declaration is owed: the accepted set does not move, only the
+    # route to a branch does.
+    #
+    # Conservative on purpose: a branch contributing several classes drops the key whether
+    # or not its products happen to pin distinct values of that key, because the sound test
+    # is over the classes and this is the reading that cannot be wrong in the direction §2
+    # forbids.  Over the 1,059-document population it fires at the unions with a
+    # distributing arm and nowhere else; ``AdCPAsyncResponseData`` is unaffected because it
+    # already carries ``_BRANCH_DISCRIMINATOR = ""`` and reaches its branches structurally.
+    if on and any(len(_branch_classes(plan, distributed)) > 1 for plan in planned):
+        on = ""
 
     mod.imports.add((ir.BASE_MODULE, "AdCPBaseModel"))
     # The mixin's import is NOT added here: ``lower.composition.dispatching_bases`` adds it where
@@ -3445,19 +3516,53 @@ def _inherited(parsed: nodes.Node, mod: compiler.Module) -> Inherited | Refusal:
         # ``model_dump(mode="json", by_alias=True)`` is ``{}`` from a payload the
         # document admits.
         #
-        # **THE CONDITION IS THE TARGET'S OWN FIELD SET AND NOT WHETHER IT DISPATCHES.**
-        # 580 classes of this tree have a dispatching base AND fields, and §4's two-base
-        # rule is right for every one of them -- the target supplies those fields and the
-        # branch inherits them.  2 of 2,753 have a target that declares nothing, which is
-        # this condition and nothing wider.
+        # **THE CONDITION WAS THE TARGET'S OWN FIELD SET AND IS NOW WHETHER IT DISPATCHES,
+        # AND THAT REVERSES §4's OWN SENTENCE ON PURPOSE** (``docs/plan/the-nine-undeclared-widenings.md``
+        # cause A; the owner's four obligations, ``CLAUDE.md`` -> *"A UNION IS A PARENT AND
+        # ITS BRANCHES ARE SUBCLASSES -- AT EVERY UNION, NOT MOST"*).  §4 reads, in bold:
+        # *"The condition is the target's own field set, not whether it dispatches: a
+        # target root that dispatches AND declares properties of its own is the ordinary
+        # case and the two-base rule is right for it."*
         #
-        # The distribution itself is :func:`lower_union`'s, because the products are
-        # classes of the ENCLOSING union and only that function holds its base.
+        # **THAT CONDITION IS UNDER-DETERMINED BY ITS OWN REASON, which is why it moves.**
+        # The paragraph above names THREE defects of a two-base class over a dispatch root
+        # -- an empty field set, *"dispatches nothing -- the union is carried by the class
+        # that DECLARES ``_branch_models`` and this derived class does not"*, and
+        # ``extra: ignore`` dropping the payload.  The first and third are facts about the
+        # FIELD SET and the condition fixes both.  **The second is not, and it survives the
+        # condition unchanged**: a two-base class over a dispatching target declares no
+        # ``_branch_models`` whether or not the target declares fields, so it dispatches
+        # nothing either way.
+        #
+        # Measured over bundle 3.2 (the artifacts are named in the doc above): **12 arms
+        # are the surviving case** -- 11 of ``core/async-response-data.json``'s 16 ``$ref``
+        # arms, whose targets each carry real branch subclasses, plus
+        # ``core/assets/asset-union.json#/oneOf/4`` over ``core/assets/display-tag-asset.json``.
+        # At every one of the 12 the arm had 0 subclasses, an empty
+        # ``_BRANCH_DISCRIMINATOR``, and admitted a payload its own TARGET refuses:
+        # ``UpdateMediaBuyResponse`` refuses ``{"errors": [], "media_buy_id": "",
+        # "revision": 1, "status": "completed"}`` with five errors naming its arms and
+        # ``AdCPAsyncResponseDataUpdateMediaBuyResponse``, restating the same node, took it.
+        # Six of the 12 were red at ``test_the_grade_is_green``'s ``undeclared`` column and
+        # six were green by WITNESS COVERAGE alone -- the check starts from the accepted
+        # instance drawn at each pair, so whether the perturbation lands outside every arm
+        # is an accident of the draw and not a fact about the class.
+        #
+        # **THE 580 FIGURE THE OLD COMMENT STOOD ON DOES NOT RANGE OVER THIS CONDITION.**
+        # "580 classes of this tree have a dispatching base AND fields" counts every class
+        # whose base dispatches, which is overwhelmingly a union's OWN branches -- a branch
+        # of ``UpdateMediaBuyResponse`` has a dispatching base with fields and is not a
+        # ``$ref`` arm at all, so :func:`_inherited` is never asked about it.  This function
+        # is reached only for a bare ``$ref`` branch, and the population that answers UNION
+        # here is the 12 above plus the 2 the old condition already caught.
+        #
+        # So the field-set test is kept as what it always was -- a sufficient reason -- and
+        # is no longer the NECESSARY one.  The distribution itself is :func:`lower_union`'s,
+        # because the products are classes of the ENCLOSING union and only that function
+        # holds its base.
         distributes=(
             bound.branches
-            if bound.kind is compiler.TargetKind.UNION
-            and bound.branches is not None
-            and not bound.declares.properties
+            if bound.kind is compiler.TargetKind.UNION and bound.branches is not None
             else None
         ),
     )
