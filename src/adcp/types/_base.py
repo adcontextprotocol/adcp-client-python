@@ -3026,18 +3026,53 @@ class BranchDispatchMixin(_MixedInto):
         refused = cls._document_refusal(answered, value)
         if refused is None:
             return got
+        narrowed: ValidationError | None = None
         for branch in cls._branch_models:
             if branch is answered or cls._document_refusal(branch, value) is not None:
                 continue
             try:
                 return branch.model_validate(value)
-            except ValidationError:
+            except ValidationError as err:
                 # The document admits the payload HERE and the class does not: reading
                 # 2's declared narrowing, reporting itself.  The next admissible branch
-                # is asked, and if none answers, the sentence a caller gets is the
-                # document's refusal at the branch the STRUCTURE matched -- not this one,
-                # which is about a branch the payload was never selected into.
+                # is asked -- and the FIRST such refusal is kept, because if none
+                # answers it is the only true account of why this union refused.
+                if narrowed is None:
+                    narrowed = err
                 continue
+        #: **A BRANCH WHOSE DOCUMENT ADMITS AND WHOSE CLASS NARROWS IS THE REFUSAL, AND
+        #: :meth:`_undetermined` IS NOT ABOUT IT.**  That method's own premise is "no
+        #: branch's document admits this payload", and it is printed in the sentence a
+        #: caller gets; where this loop skipped a branch at the ``except`` above, the
+        #: premise is FALSE -- one branch's document admits, and the thing refusing is a
+        #: narrowing reading 2 declared.
+        #:
+        #: Measured on ``compliance/task-completion-data.json#`` with the witness
+        #: ``codegen.verify.witness.Construction.admits`` builds at it:
+        #:
+        #:     {"cache_scope": "public", "products": [], "status": "submitted",
+        #:      "targeting_resolution": {"brief_targeting":
+        #:          {"property_list": {"agent_url": "urn:ietf:rfc:3986", "list_id": "a"}}}}
+        #:
+        #: The document ADMITS it, at ``#/anyOf/0`` (``GetProductsCompletion``), whose
+        #: class refuses the URN at ``format: uri`` -- ``AdCPUrl``'s accepted narrowing,
+        #: DECLARED, and that branch's own pair grades ``admits=pass`` on the declaration.
+        #: What a caller got instead was ``anyOf`` at ``loc=()`` saying *"no branch's
+        #: document admits this payload; the branch that matched is #/anyOf/1
+        #: (GetSignalsCompletion), which the document refuses: 'signals' is a required
+        #: property"* -- a sentence about a branch the payload was never selected into,
+        #: naming a key that is not the fault, at a position that is not the fault's, with
+        #: the one true cause nowhere in it.
+        #:
+        #: Three pairs of ``verdicts.tsv`` read ``admits=fail:model_refused_admitted`` on
+        #: that bare ``anyOf`` -- this document and the two
+        #: ``compliance/comply-test-controller-request.json`` nodes that reference it --
+        #: while every sibling row discharged against the same declaration.  The harness
+        #: is not working around a message there (``harness._refusal_cause``'s rule is
+        #: that the cause is pydantic's own ``type``): the type genuinely was the
+        #: combinator's, because this arm threw the branch's error away.
+        if narrowed is not None:
+            raise cls._narrowed_branch(narrowed)
         raise cls._undetermined(answered, value, refused)
 
     @classmethod
@@ -3063,6 +3098,45 @@ class BranchDispatchMixin(_MixedInto):
         return None
 
     @classmethod
+    def _narrowed_branch(cls, err: ValidationError) -> ValidationError:
+        """The refusal of the branch whose DOCUMENT admits the payload, re-raised as ours.
+
+        Reached from :meth:`_admitted` where a branch the document admits was skipped
+        because its CLASS refused -- reading 2's declared narrowing -- and no later branch
+        answered.  The branch's refusal is then the whole of why this union refused, so it
+        is the refusal to report: :meth:`_undetermined`'s sentence is about the structural
+        first match, which is a branch the payload was never selected into, and its
+        premise ("no branch's document admits this payload") is not true on this path.
+
+        **LOSSLESS, THROUGH :meth:`_line_error`, so the CAUSE survives and not just the
+        sentence.**  ``url_parsing`` at ``('targeting_resolution', 'brief_targeting',
+        'property_list', 'agent_url')`` is what a consumer's ``except`` logic over
+        ``error["type"]`` needs and what ``harness._NARROWED_CAUSES`` matches a
+        ``NARROWED`` declaration against; a combinator row typed ``anyOf`` with the cause
+        inside ``msg`` serves neither (``adcp-client-python-vwgs``).  Every row of the
+        branch's report comes across, at the branch's own ``loc`` -- which is a position in
+        the caller's own payload, because the document admits the payload there.
+
+        **THE TITLE IS OURS AND THE ROWS ARE THE BRANCH'S**, which is :meth:`_agreed`'s
+        arrangement for the same reason: the object a caller called is this base, so the
+        error names it, while the rows stay the branch's own rather than being renamed into
+        a vocabulary the document does not use.
+
+        ``reading`` names this arm for :meth:`_no_branch`'s reason -- every reading of
+        these refusals has at some point been attributed by inference from the error's
+        SHAPE, and three of them have been wrong.
+        """
+        return ValidationError.from_exception_data(
+            cls.__name__,
+            [
+                cls._line_error(
+                    {**row, "ctx": {**(row.get("ctx") or {}), "reading": "narrowed_branch"}}
+                )
+                for row in err.errors()
+            ],
+        )
+
+    @classmethod
     def _undetermined(
         cls, answered: type, value: Any, refused: ValidationError
     ) -> ValidationError:
@@ -3073,6 +3147,14 @@ class BranchDispatchMixin(_MixedInto):
         refusing it.  The sentence names the branch the STRUCTURE matched, because that is
         the branch a caller would otherwise have been handed, and quotes the document's
         own refusal there.
+
+        **AND "NO ADMISSIBLE BRANCH" MEANS NO BRANCH THE DOCUMENT ADMITS -- NOT "NO BRANCH
+        ANSWERED".**  The two came apart on the one path the sentence above is false for: a
+        branch the document admits whose CLASS narrows is skipped by that walk and used to
+        arrive here, where this message asserts the opposite of what the document says.
+        :meth:`_narrowed_branch` is that path and it is taken first, so the premise printed
+        here holds whenever it is printed.  Measured at three pairs of ``verdicts.tsv``;
+        the reason is at :meth:`_admitted`'s own call site.
 
         **AND THE POSITION IS THE DOCUMENT'S TOO** (``adcp-client-python-jgsf``).  The
         message is an asset -- it names the branch, the absent discriminator and the

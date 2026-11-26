@@ -272,6 +272,37 @@ after the second re-measure. §4's own condition for distributing a `$ref` arm i
 the same hazard and is NOT yet reconciled with it — the arms section below is unchanged, on purpose,
 because the code is unchanged; see that document's §10 for the measurement and the blocker.
 
+**AND THE SAME ROW DISPOSES OF THE LAST THREE `admits=fail` PAIRS, WHICH IS ITS SECOND MEASURED
+INSTANCE AND THE ONE WHERE THE WALK GAVE TWO ANSWERS AT THE SAME NODE.** `compliance/task-completion-data.json#`
+and the two `compliance/comply-test-controller-request.json` nodes that reference it graded
+`admits=fail:model_refused_admitted` on a cause spelled `anyOf` — no keyword, no declaration that
+could match it. The witness the construction builds there:
+
+```json
+{"cache_scope": "public", "products": [], "status": "submitted",
+ "targeting_resolution": {"brief_targeting":
+     {"property_list": {"agent_url": "urn:ietf:rfc:3986", "list_id": "a"}}}}
+```
+
+The document ADMITS it (`format: uri` admits a URN) and admits it **at `#/anyOf/0`**, whose class
+refuses the URN on the URL types' accepted narrowing — DECLARED, and `#/anyOf/0`'s own pair grades
+`admits=pass` on that declaration. So the union's refusal and its branch's refusal are one
+narrowing, and the two pairs read it two ways: a decision at the branch, an undeclared defect at the
+parent. That is the row's own test ("whether the walk gives two answers to one document") and the
+answer it gives is REPAIR — **nothing here was ever a narrowing nobody decided, and no third
+declaration was owed.**
+
+The difference the walk created was in `adcp.types._base.BranchDispatchMixin._admitted`, which
+skipped the admitting branch, discarded its error, and fell through to `_undetermined` — whose
+sentence then told a caller *"no branch's document admits this payload; the branch that matched is
+`#/anyOf/1` (GetSignalsCompletion), which the document refuses: `'signals'` is a required
+property"*. Every clause of that is about a branch the payload was never selected into, at
+`loc=()`, with `anyOf` as the error `type`; one clause of it is false. `_narrowed_branch` reports
+the admitting branch's own row instead, so the cause is `url_parsing` at
+`('targeting_resolution', 'brief_targeting', 'property_list', 'agent_url')` and the declaration
+matches. The refusal COUNTS did not move — 19, 19 and 5 witnesses refused before and after — which
+is the signature of a reading repaired rather than an acceptance changed.
+
 ### Where the `oneOf` entailment is derived
 
 §5's `type` row says an enclosing `oneOf` applies a type word it does not state. **The derivation
