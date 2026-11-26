@@ -397,9 +397,7 @@ def resolve(
     return _inlined(doc, resolver)
 
 
-_OWN_INSTANCE = frozenset(
-    {Position.PROP, Position.ELEM, Position.MAPV, Position.KEY, Position.DEF}
-)
+_OWN_INSTANCE = frozenset({Position.PROP, Position.ELEM, Position.MAPV, Position.KEY, Position.DEF})
 
 #: "There is no fixture for this position", told apart from a fixture that IS JSON
 #: ``null`` -- which a document can admit, so ``None`` cannot carry both answers.
@@ -783,9 +781,7 @@ def locations(node: Any) -> tuple[Location, ...]:
             #: answer: that consequent or that branch is one the enclosing conjunction can
             #: never take, and it is left standing exactly as the document states it.
             beside = found.get((token, ""), ([], []))[1]
-            children.append(
-                Location(token, tuple(pointers), tuple(nodes) + tuple(beside), "const")
-            )
+            children.append(Location(token, tuple(pointers), tuple(nodes) + tuple(beside), "const"))
         else:
             children.append(Location(token, tuple(pointers), tuple(nodes), "const"))
     return tuple(children)
@@ -872,9 +868,7 @@ def _content_key(nodes: Sequence[Mapping[str, Any]], *, kind: bytes = b"") -> by
         return hashlib.sha256(
             kind
             + b"\0"
-            + json.dumps(
-                _admitting(list(nodes)), sort_keys=True, separators=(",", ":")
-            ).encode()
+            + json.dumps(_admitting(list(nodes)), sort_keys=True, separators=(",", ":")).encode()
         ).digest()
     except (TypeError, ValueError):
         return None
@@ -2030,9 +2024,7 @@ def declared_keys(schema: Any) -> tuple[str, ...]:
     return tuple(property_declarations(schema))
 
 
-def property_declarations(
-    schema: Any, *, branches: bool = False
-) -> dict[str, tuple[Any, ...]]:
+def property_declarations(schema: Any, *, branches: bool = False) -> dict[str, tuple[Any, ...]]:
     """``key -> every subschema this node states about the value at that key``.
 
     **THE WALK, of which :func:`declared_keys` is a projection**, so the two readers
@@ -2093,9 +2085,7 @@ def property_declarations(
         for key in dict.fromkeys(k for one in per_arm for k in one):
             stated = [one[key] for one in per_arm if key in one]
             disjunction = {
-                "anyOf": [
-                    arm[0] if len(arm) == 1 else {"allOf": list(arm)} for arm in stated
-                ]
+                "anyOf": [arm[0] if len(arm) == 1 else {"allOf": list(arm)} for arm in stated]
             }
             out[key] = (*out.get(key, ()), disjunction)
     return out
@@ -2149,13 +2139,15 @@ def _far_side(facts: Mapping[str, Any], instance: Any) -> Iterator[tuple[Any, st
     if isinstance(instance, dict):
         for key in facts.get("required") or []:
             if isinstance(key, str) and key in instance:
-                yield ({k: v for k, v in instance.items() if k != key}, "required",
-                       f"drops the required key {key!r}")
+                yield (
+                    {k: v for k, v in instance.items() if k != key},
+                    "required",
+                    f"drops the required key {key!r}",
+                )
         low = whole(facts.get("minProperties"))
         if low is not None:
             short = dict(list(instance.items())[: max(int(low) - 1, 0)])
-            yield (short, "minProperties",
-                   f"{len(short)} keys, one short of minProperties {low}")
+            yield (short, "minProperties", f"{len(short)} keys, one short of minProperties {low}")
         high = whole(facts.get("maxProperties"))
         if high is not None:
             over = dict(instance)
@@ -2179,8 +2171,11 @@ def _far_side(facts: Mapping[str, Any], instance: Any) -> Iterator[tuple[Any, st
             # derivation is the same reading, and the keyword that does refuse keeps the
             # witness instead.
             if keyword in facts and facts[keyword] is not True:
-                yield ({**instance, _ALIEN_KEY: 1}, keyword,
-                       f"adds the undeclared key {_ALIEN_KEY!r}")
+                yield (
+                    {**instance, _ALIEN_KEY: 1},
+                    keyword,
+                    f"adds the undeclared key {_ALIEN_KEY!r}",
+                )
         #: **TWO ARMS AT ONCE, which is the one thing a per-keyword draw cannot reach.**
         #: ``oneOf`` admits an instance satisfying EXACTLY ONE arm, so a payload matching
         #: two is refused by the combinator -- and that is not any keyword's boundary, so
@@ -2212,38 +2207,48 @@ def _far_side(facts: Mapping[str, Any], instance: Any) -> Iterator[tuple[Any, st
                     continue
                 declared = other.get("properties")
                 added = {
-                    key: _least_for(
-                        declared.get(key) if isinstance(declared, dict) else None
-                    )
+                    key: _least_for(declared.get(key) if isinstance(declared, dict) else None)
                     for key in needs
                     if key not in instance
                 }
                 if not added:
                     continue
-                yield ({**instance, **added}, "oneOf",
-                       f"adds arm {index}'s required keys, so two arms match at once")
+                yield (
+                    {**instance, **added},
+                    "oneOf",
+                    f"adds arm {index}'s required keys, so two arms match at once",
+                )
         depends = facts.get("dependencies")
         if isinstance(depends, dict):
             for trigger, needs in depends.items():
                 if not isinstance(needs, list):
                     continue
                 dropped = {k: v for k, v in instance.items() if k not in needs}
-                yield ({**dropped, trigger: instance.get(trigger, 1)}, "dependencies",
-                       f"keeps {trigger!r} and drops what it depends on")
+                yield (
+                    {**dropped, trigger: instance.get(trigger, 1)},
+                    "dependencies",
+                    f"keeps {trigger!r} and drops what it depends on",
+                )
     # ---- the string's LENGTH and its PATTERN ----
     if isinstance(instance, str):
         low = whole(facts.get("minLength"))
         if low is not None:
-            yield (instance[: max(int(low) - 1, 0)], "minLength",
-                   f"one character short of minLength {low}")
+            yield (
+                instance[: max(int(low) - 1, 0)],
+                "minLength",
+                f"one character short of minLength {low}",
+            )
         high = whole(facts.get("maxLength"))
         if high is not None:
             # EXACTLY one past the bound, built by padding the accepted instance and
             # truncating: the witness §8 names is "both sides of each bound and the bound
             # itself", so the far side is the bound plus one and not an arbitrarily longer
             # string -- a reader of a failure has to see which boundary was crossed.
-            yield ((instance + "x" * (int(high) + 1))[: int(high) + 1], "maxLength",
-                   f"one character past maxLength {high}")
+            yield (
+                (instance + "x" * (int(high) + 1))[: int(high) + 1],
+                "maxLength",
+                f"one character past maxLength {high}",
+            )
         if "pattern" in facts:
             yield _ALIEN_KEY, "pattern", "a string the pattern does not match"
     # ---- the number's BOUNDS ----
@@ -2258,19 +2263,28 @@ def _far_side(facts: Mapping[str, Any], instance: Any) -> Iterator[tuple[Any, st
                 yield bound, keyword, f"the excluded bound {bound} itself"
         factor = whole(facts.get("multipleOf"))
         if factor:
-            yield (factor + factor / 2 if isinstance(factor, float) else factor * 2 + 1,
-                   "multipleOf", f"not a multiple of {factor}")
+            yield (
+                factor + factor / 2 if isinstance(factor, float) else factor * 2 + 1,
+                "multipleOf",
+                f"not a multiple of {factor}",
+            )
     # ---- the array's LENGTH and its DISTINCTNESS ----
     if isinstance(instance, list):
         low = whole(facts.get("minItems"))
         if low is not None:
-            yield (instance[: max(int(low) - 1, 0)], "minItems",
-                   f"one element short of minItems {low}")
+            yield (
+                instance[: max(int(low) - 1, 0)],
+                "minItems",
+                f"one element short of minItems {low}",
+            )
         high = whole(facts.get("maxItems"))
         if high is not None:
             filler = instance[0] if instance else None
-            yield ([*instance, *([filler] * (int(high) + 1 - len(instance)))], "maxItems",
-                   f"one element past maxItems {high}")
+            yield (
+                [*instance, *([filler] * (int(high) + 1 - len(instance)))],
+                "maxItems",
+                f"one element past maxItems {high}",
+            )
         if facts.get("uniqueItems") is True and instance:
             yield [*instance, instance[0]], "uniqueItems", "repeats an element"
         if "contains" in facts:
@@ -2952,8 +2966,7 @@ def check_admits(
             f"the class is NARROWER than its document: it refused {res.refused} of "
             f"{res.offered} values the document admits, on {', '.join(undeclared)}"
             + (
-                f" (and on {', '.join(res.declared_causes)}, which a NARROWED "
-                "declaration admits)"
+                f" (and on {', '.join(res.declared_causes)}, which a NARROWED declaration admits)"
                 if res.declared_causes
                 else ""
             )
@@ -3383,9 +3396,7 @@ def _outside_the_arm(arm: Any, instance: Any) -> Iterator[tuple[Any, str, str]]:
             yield {**here, key: candidate}, keyword, f"at {key!r}, {how}"
 
 
-def _conditionally_refused(
-    schema: dict, *, validator_cls: Any = None
-) -> tuple[Any, str] | None:
+def _conditionally_refused(schema: dict, *, validator_cls: Any = None) -> tuple[Any, str] | None:
     """One payload a CONDITIONAL of this node refuses: inside the ``if``, outside the ``then``.
 
     **The instrument gap this closes, stated as the gap it was** (``adcp-client-python-8cz3``).
@@ -3463,8 +3474,7 @@ def _conditionally_refused(
         for candidate, keyword, how in _outside_the_arm(arm, entered.value):
             if refused(candidate):
                 return candidate, (
-                    f"satisfies the if {shown}, and the {which} refuses it "
-                    f"on {keyword}: {how}"
+                    f"satisfies the if {shown}, and the {which} refuses it on {keyword}: {how}"
                 )
     return None
 
@@ -4246,9 +4256,7 @@ _BOUNDS: Mapping[str, tuple[str, str]] = {
 #: ``dependencies`` all hold a LIST of names rather than a schema (``tests/test_keywords.py``
 #: records the measurement), so neither holds a subschema at a position of its own. Both
 #: constrain the same instance, which is the arm they take.
-_A_KEY = frozenset(
-    k for k, p in bundle.DESCENDS.items() if p in (Position.MAPV, Position.KEY)
-)
+_A_KEY = frozenset(k for k, p in bundle.DESCENDS.items() if p in (Position.MAPV, Position.KEY))
 _A_MEMBER = frozenset(k for k, p in bundle.DESCENDS.items() if p is Position.ELEM)
 _SAME_INSTANCE = frozenset(
     {k for k, p in bundle.DESCENDS.items() if p in (Position.CONJ, Position.BRANCH, Position.RULE)}
@@ -4285,8 +4293,7 @@ def value_classes(keyword: str, node: Mapping[str, Any]) -> tuple[tuple[str, dic
     """
     if keyword == "enum" and isinstance(node.get("enum"), list):
         return tuple(
-            (f"enum member {member!r}", _restricted(node, enum=[member]))
-            for member in node["enum"]
+            (f"enum member {member!r}", _restricted(node, enum=[member])) for member in node["enum"]
         )
     if keyword == "const":
         return (("the pinned const", dict(node)),)
@@ -4312,7 +4319,10 @@ def value_classes(keyword: str, node: Mapping[str, Any]) -> tuple[tuple[str, dic
         # nothing about, because the schema half refuses it first.
         if (floor is None or inside >= floor) and (ceiling is None or inside <= ceiling):
             out.append(
-                (f"{keyword} one step inside ({inside})", _restricted(node, **{low: inside, high: inside}))
+                (
+                    f"{keyword} one step inside ({inside})",
+                    _restricted(node, **{low: inside, high: inside}),
+                )
             )
         return tuple(out)
     if keyword == "uniqueItems" and node.get("uniqueItems") is True:
@@ -4588,9 +4598,7 @@ def _steps(
             key = _mapping_key(node, expression, least)
             if key is None:
                 return None
-            written, node = _written_and_settled(
-                _down(node, *segments[i : i + spent]), schema
-            )
+            written, node = _written_and_settled(_down(node, *segments[i : i + spent]), schema)
             at_location, hops = written, 0
             out.append((key, node))
             i += spent
@@ -5183,9 +5191,7 @@ def check_widening(
         #: :meth:`_Draws.one` carries the measurement that forced it -- a same-instance
         #: class at a root-located pointer is a whole-document draw the accepts check has
         #: already paid for and committed.
-        at_the_location = [
-            found for base in instances for found in _value_at(base, path)
-        ]
+        at_the_location = [found for base in instances for found in _value_at(base, path)]
         for label, restriction in classes:
             # Held like the other two, and for the same reading: a value class is a
             # RESTRICTION of the pair's node, so for the nodes that cost anything it is a
@@ -5257,8 +5263,7 @@ def check_widening(
                 continue
             except Exception as e:
                 res.unproved.append(
-                    f"{one.pointer}/{one.keyword}: {label} raised "
-                    f"{type(e).__name__}: {e}"[:300]
+                    f"{one.pointer}/{one.keyword}: {label} raised {type(e).__name__}: {e}"[:300]
                 )
                 continue
             res.accepted += 1
@@ -5339,9 +5344,7 @@ def _padded_string(schema: Mapping[str, Any]) -> str | None:
     if _PAD_FORBIDS & set(schema):
         return None
     word = schema.get("type")
-    if word is not None and word != "string" and not (
-        isinstance(word, list) and "string" in word
-    ):
+    if word is not None and word != "string" and not (isinstance(word, list) and "string" in word):
         return None
     ceiling = schema.get("maxLength")
     if isinstance(ceiling, int) and ceiling < floor:
@@ -5518,8 +5521,6 @@ def composed_declarations(subject: Any) -> tuple[Approximation, ...]:
     return tuple(out)
 
 
-
-
 @functools.cache
 def narrowed_in_subtree(subject: Any) -> tuple[Approximation, ...]:
     """Every ``NARROWED`` declaration reachable from ``subject`` through a FIELD'S TYPE.
@@ -5562,16 +5563,39 @@ def narrowed_in_subtree(subject: Any) -> tuple[Approximation, ...]:
     """
     seen: set[int] = set()
     out: list[Approximation] = []
-    queue = [subject]
+    #: **THE SIXTH REACH: A PAIR WHOSE MODEL IS AN ``Annotated`` ALIAS, and the walk died on
+    #: its first hop.**  ``emit`` gives a document whose root is a bare ``$ref`` an alias
+    #: rather than a class -- ``media-buy/accept-proposal-response.json#`` is
+    #: ``Annotated[MediaBuyCommitmentResponse, FieldInfo(...)]`` -- and the graded pair's
+    #: ``model`` is that alias, which is why the parametrised node id reads ``# Annotated``.
+    #:
+    #: An ``Annotated`` alias proxies ATTRIBUTE access to the type it wraps, so
+    #: ``alias.model_fields`` answers and the guard below passes.  It does NOT proxy
+    #: ``vars()``: ``vars(alias)`` is the alias's own ``__dict__`` (``__origin__``,
+    #: ``__metadata__``) and carries no ``_branch_models``, and ``alias.__mro__`` answers
+    #: ``()``.  So at a union parent -- whose ``model_fields`` is EMPTY because the fields
+    #: live on the branches -- every one of the three reaches below found nothing and the
+    #: walk stopped after a single step with ``visited=1``.
+    #:
+    #: Measured on that pair: the walk returned **0** declarations, while the same walk
+    #: started at the unwrapped ``MediaBuyCommitmentResponse`` returns **16** -- including
+    #: the ``format`` fact whose cause is ``url_parsing``.  The declaration was never
+    #: missing; it is minted at ``core/audience-evidence-requirements.json``
+    #: ``#/properties/accepted_attestation_claim_types/items`` and at 126 other modules.
+    #: What was missing was a reader that could get to it from an alias.
+    #:
+    #: Seeded rather than unwrapped inside the loop so the alias itself is still visited:
+    #: §5's "with no type selected -> a named alias carries it" puts declarations BESIDE an
+    #: alias, which :func:`_alias_declarations` reads off ``here`` -- so dropping the alias
+    #: from the queue would trade this gap for that one.
+    queue = [subject, *_model_types(subject)]
     while queue:
         here = queue.pop()
         if id(here) in seen:
             continue
         seen.add(id(here))
         out += [
-            one
-            for one in composed_declarations(here)
-            if one.kind == NARROWED and one not in out
+            one for one in composed_declarations(here) if one.kind == NARROWED and one not in out
         ]
         fields = getattr(here, "model_fields", None)
         if not isinstance(fields, Mapping):
@@ -5605,11 +5629,7 @@ def narrowed_in_subtree(subject: Any) -> tuple[Approximation, ...]:
         #: ``HTTPSURL = Annotated[AdCPUrl, Field(...)]`` with its three ``NARROWED`` facts
         #: beside it, and the 57 pairs whose URL field is typed by that alias reached none
         #: of them.
-        out += [
-            one
-            for one in _alias_declarations(here)
-            if one.kind == NARROWED and one not in out
-        ]
+        out += [one for one in _alias_declarations(here) if one.kind == NARROWED and one not in out]
     return tuple(out)
 
 
@@ -5741,8 +5761,6 @@ def _silent_about_extras(node: Any) -> Any:
     if node.get("additionalProperties") is not True:
         return node
     return {k: v for k, v in node.items() if k != "additionalProperties"}
-
-
 
 
 #: The two combinators a union of types is spelled with, and BOTH are read,
@@ -6730,14 +6748,10 @@ def _composed(doc: Any, root: Any, followed: frozenset[str] = frozenset()) -> An
     # bundle's 54 local-``$ref`` conjuncts does
     # (``core/registry-event.json#/$defs/publisherAdagentsPayload``), and before the hop
     # it was invisible to this clause as well as to the fold.
-    kept = [
-        c for c in conjuncts if isinstance(c, dict) and ("oneOf" in c or "anyOf" in c)
-    ]
+    kept = [c for c in conjuncts if isinstance(c, dict) and ("oneOf" in c or "anyOf" in c)]
     if kept:
         out["allOf"] = kept
     return out
-
-
 
 
 # --------------------------------------------------------------------------- #
@@ -7515,8 +7529,7 @@ def separates(
         for group in sorted(_demands(one), key=sorted):
             if group <= _forbids(other):
                 return (
-                    f"one branch requires one of {sorted(group)} and the other forbids "
-                    "each by name"
+                    f"one branch requires one of {sorted(group)} and the other forbids each by name"
                 )
     for one, other in ((a, b), (b, a)):
         # **§4's FOURTH separator (2026-10-27): one branch forbids a VALUE another pins.**
@@ -7632,9 +7645,7 @@ def inseparable_unions(record: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(sorted(at for at, _, _ in _inseparable(record)))
 
 
-def inseparable_sites(
-    record: Mapping[str, Any], origins: bundle.Origins
-) -> set[tuple[str, str]]:
+def inseparable_sites(record: Mapping[str, Any], origins: bundle.Origins) -> set[tuple[str, str]]:
     """:func:`inseparable_unions` as §8's identity: ``(stating document, stating pointer)``.
 
     **§8 sentence 2: "An approximation's identity is ``(stating document, stating pointer,
@@ -7740,10 +7751,7 @@ def _inseparable(
             #: answers and the measurement behind each: the composed view of a branch that
             #: states its object-ness in an ``allOf`` conjunct, and the ``required``-only
             #: branch of a MIXED union, which §4 lowers to a branch class like any other.
-            if not all(
-                _branch_is_a_shape(t, b)
-                for t, b in zip(applied, branches, strict=True)
-            ):
+            if not all(_branch_is_a_shape(t, b) for t, b in zip(applied, branches, strict=True)):
                 continue
             base = "" if pointer == "/" else pointer
             # The ROOT's own ``required`` is handed to every pair, because section 4
@@ -7852,8 +7860,14 @@ def underdetermined_census(
         )
     }
     return (
-        sorted(f"{d}{p}: declared at a combinator and the derivation separates it" for d, p in declared_at - inseparable),
-        sorted(f"{d}{p}: the derivation cannot separate these branches and nothing declares it" for d, p in inseparable - declared_at),
+        sorted(
+            f"{d}{p}: declared at a combinator and the derivation separates it"
+            for d, p in declared_at - inseparable
+        ),
+        sorted(
+            f"{d}{p}: the derivation cannot separate these branches and nothing declares it"
+            for d, p in inseparable - declared_at
+        ),
     )
 
 
@@ -7884,7 +7898,7 @@ def check_pair(
             custom_formats=custom_formats,
             corpus=corpus,
             widening_corpus=widening_corpus,
-                construction=construction,
+            construction=construction,
         )
 
 
@@ -8451,7 +8465,7 @@ def _check_pair(
             custom_formats=custom_formats,
             corpus=widening_corpus,
             identity=pair.identity,
-                #: **The scope a DECLARED POINTER's ``allOf`` index is read in**, and the same
+            #: **The scope a DECLARED POINTER's ``allOf`` index is read in**, and the same
             #: object ``resolve`` above is handed for the neighbouring reason.  The
             #: obligation walks a declaration's pointer from ``drawn_from``, which is the
             #: ACCESSOR's node; at a union branch the accessor splices the enclosing node's
@@ -8549,6 +8563,7 @@ def satisfies(verdict: str) -> bool:
     answers about one verdict.
     """
     return str(verdict).split(":", 1)[0] in SATISFYING
+
 
 #: The checks a row carries, in the order the table's columns are written, and the
 #: order is the order a defect is read in: the class took the value, the class refused what
@@ -8871,9 +8886,7 @@ def _cell(text: Any) -> str:
     would each need the quoting rule.  A field is therefore guaranteed free of the two
     characters that carry structure, and the format needs no escape at all.
     """
-    return (
-        str(text).replace("\t", " ").replace("\r", " ").replace("\n", " ").strip() or "-"
-    )
+    return str(text).replace("\t", " ").replace("\r", " ").replace("\n", " ").strip() or "-"
 
 
 #: The table's column names, in order.  ``class`` is the model's own name, which is what a
@@ -9140,8 +9153,7 @@ def verdict_table(rows: Sequence[str]) -> str:
         f"{pair_states['pass']} pass, {pair_states['not_pass']} not pass",
         "# "
         + "  ".join(
-            f"{check} {per_check[check][PASS]}/{per_check[check][FAIL]}/"
-            f"{per_check[check][ABSENT]}"
+            f"{check} {per_check[check][PASS]}/{per_check[check][FAIL]}/{per_check[check][ABSENT]}"
             for check in CHECKS
         )
         + "   (pass/fail/absent)",
@@ -9267,9 +9279,7 @@ def pairs(package: Any, path: Sequence[str] | None = None) -> tuple[list[Paired]
                 and id(value) not in taken
             ):
                 taken.add(id(value))
-                out.append(
-                    Paired(value.__adcp_schema__, value, value.strict_validate, info.name)
-                )
+                out.append(Paired(value.__adcp_schema__, value, value.strict_validate, info.name))
         ref = vars(module).get("__adcp_schema__")
         if isinstance(ref, SchemaRef) and callable(vars(module).get("strict_validate")):
             (symbol,) = module.__all__
@@ -9423,9 +9433,7 @@ def budget_expired() -> bool:
     return _FIRED[0]
 
 
-def _entered_conditionals(
-    schema: dict, instance: Any, *, validator_cls: Any = None
-) -> set[str]:
+def _entered_conditionals(schema: dict, instance: Any, *, validator_cls: Any = None) -> set[str]:
     """The conditionals of ``schema`` a purpose-built value can put in force.
 
     Returned as the set of condition texts, keyed the same way
