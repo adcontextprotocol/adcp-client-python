@@ -4540,9 +4540,45 @@ def _least_once(
                     {word: branches, "definitions": dict(defs)} if defs else {word: branches}
                 ).is_valid(inner.value):
                     continue
+                #: **AND SCREENED BY THE CONJUNCTION'S ``not``, WHICH IS THE ONE STATEMENT
+                #: JOINING THE STATEMENTS INTO THE BRANCH DOES NOT SATISFY.**  The screen
+                #: above is the owner's union alone, and the comment beside it gives the
+                #: reason -- "the rest is already in the statement list and answered for by
+                #: construction".  That is true of every keyword this builder CONSTRUCTS
+                #: from and false of exactly one: a ``not`` is consulted when a member is
+                #: picked out of an ``enum`` (``refusals``, above) and nowhere else, so an
+                #: object built key-by-key is never asked whether the conjunction forbids
+                #: it, and a branch choice is never reconsidered because of one.
+                #:
+                #: Measured, that is the last of the grade's two
+                #: ``widening=fail:unproved_widening`` cells.
+                #: ``media-buy/buy-products-request.json`` and
+                #: ``media-buy/request-proposals-request.json`` state at their root an
+                #: ``anyOf`` of "top-level ``brand``" / "``account`` carrying ``brand`` and
+                #: ``operator``" and an ``allOf`` conjunct forbidding BOTH together -- in
+                #: the document's own words, *"A natural-key account is the single brand
+                #: source and MUST NOT be combined with top-level brand."*  Asked for an
+                #: instance carrying a natural-key ``account``, this loop took branch 0,
+                #: emitted the top-level ``brand`` that branch requires, passed the union
+                #: screen on it, and handed back a value the document refuses on
+                #: ``allOf/1/not`` -- while branch 1 builds. ``harness._draw``'s own screen
+                #: then reported "the constructed value is refused on not", and the
+                #: ``widening`` cell reported that as the CLASS saying nothing.
+                #:
+                #: "The FIRST branch that answers" is the rule and this is what answering
+                #: means: a branch whose value the conjunction's own ``not`` forbids has
+                #: not answered.  ``_refused_by`` and not a second reading -- it is the
+                #: function the ``enum`` path already asks this of, store and all.
+                if inner.held and any(_refused_by(inner.value, one, defs) for one in refusals):
+                    continue
                 if inner.held:
                     return inner
-            return Built(None, Source.APPROXIMATED, f"no branch of {word} admits an instance")
+            return Built(
+                None,
+                Source.APPROXIMATED,
+                f"no branch of {word} admits an instance"
+                + (" the conjunction's own `not` permits" if refusals else ""),
+            )
 
     words = _words(joined) or _implied(joined)
     word = words[0] if words else "null"
