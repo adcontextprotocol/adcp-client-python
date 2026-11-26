@@ -71,9 +71,11 @@ places" -- which is exactly what the DEF wrapper builds.
 
 from __future__ import annotations
 
+import atexit
 import functools
 import importlib
 import json
+import shutil
 import sys
 import tempfile
 import types
@@ -83,6 +85,7 @@ from typing import Any, NamedTuple
 import fresh
 from pydantic import TypeAdapter
 
+from adcp.types import _base
 from codegen import bundle, emit, harness, keywords
 
 from tests_emit import required_bundle
@@ -537,6 +540,56 @@ PROBE = "core/probe.json"
 
 _BOUND = [0]
 
+#: **THE TREE THE BOUND PROBE'S RECORDS ARE READ FROM**, created once per process and
+#: appended to ``adcp.types._schemas.__path__`` by :func:`_records`.
+#:
+#: A probe at a combinator emits ``BranchDispatchMixin``, whose dispatch asks each branch's
+#: own DOCUMENT about the payload (``_base.BranchDispatchMixin._document_refusal`` ->
+#: ``_refuse_at`` -> ``_document(ref.document, _record_root(module))``).  So a bound branch
+#: needs ``core/probe.json`` on disk, and ``compile_probe``'s bundle is a
+#: ``TemporaryDirectory`` already deleted by the time a witness is validated.
+#:
+#: MEASURED before this existed: ``TypeAdapter(Probe).validate_python({"a": "x"})`` raised
+#: ``FileNotFoundError: .../fresh-tree/<digest>/types/_schemas/core/probe.json`` for every
+#: witness of ``test_anyof_unions`` and ``test_oneof_is_exclusive_and_the_model_is_wider_by_a_declaration``,
+#: and ``_prove`` reads any exception as a refusal -- so the pair reported **NARROWED: the
+#: document admits {'a': 'x'}, the class refuses it** while the emission at that node is the
+#: union contract exactly (``survey/probe_emission`` writes the module: parent ``Probe``,
+#: branches ``A`` and ``B``, ``_branch_models`` bound).  A missing fixture file read as a
+#: faithfulness defect in the compiler.
+_RECORDS: list[Path] = []
+
+
+def _records(documents: dict[str, dict]) -> Path:
+    """The records root, holding ``documents``, and inside ``_schemas.__path__``.
+
+    ONE directory for the process rather than one per bind: ``_record_root`` returns the
+    matching ``__path__`` entry and ``_document`` joins the document's own name onto it, so
+    a per-bind directory would not change the record's path and would grow ``__path__`` by
+    one entry per cell -- which every failed import in the process then scans.
+
+    The documents are rewritten on each bind and ``_document``'s per-``(document, root)``
+    cache is cleared with them, because the key does not move while the bytes do.  That is
+    the hazard ``_record_root``'s own docstring names from the other side: *"a document
+    present in BOTH trees was served the 3.2 text with no error at all"*.  Here it would be
+    one cell's probe served to the next, and the agreement would look like a measurement.
+    """
+    if not _RECORDS:
+        root = Path(tempfile.mkdtemp(prefix="cell-records-"))
+        atexit.register(shutil.rmtree, root, True)
+        # Appended, not inserted: this directory holds JSON records and nothing importable,
+        # but `_schemas.core` is a namespace package and a portion at the front would be
+        # searched before the real tree for every submodule import.
+        importlib.import_module("adcp.types._schemas").__path__.append(str(root))
+        _RECORDS.append(root)
+    root = _RECORDS[0]
+    for name, text in documents.items():
+        at = root.joinpath(*name.split("/"))
+        at.parent.mkdir(parents=True, exist_ok=True)
+        at.write_text(json.dumps(text, indent=1))
+    _base._document.cache_clear()
+    return root
+
 
 def compile_probe(doc: dict) -> tuple[emit.Emitted, dict]:
     """``emit.emit`` over a one-document bundle holding this probe, and the probe read back.
@@ -610,7 +663,7 @@ def first_by_name(out: emit.Emitted, document: str = PROBE) -> str:
     return min(out.declared[document].values())
 
 
-def bind(out: emit.Emitted) -> Any:
+def bind(out: emit.Emitted, resolved: dict) -> Any:
     """The probe document's ROOT symbol, EXECUTED rather than inspected.
 
     ``tests/test_required_with_no_declaration.py``'s reading and for its reason: "a test
@@ -622,8 +675,15 @@ def bind(out: emit.Emitted) -> Any:
 
     Which symbol is the root is :func:`root_symbol`'s question and it is answered by the
     run's own PROVENANCE record, not by the module's export order.
+
+    ``resolved`` is the probe document as the compiler read it, which :func:`compile_probe`
+    already returns and both callers already hold.  It is a parameter and not re-read here
+    because a branch asks its DOCUMENT about a payload at VALIDATE time -- see
+    :data:`_RECORDS` -- and the bytes it must be asked about are the bytes the run compiled,
+    not a second rendering of the same dictionary.
     """
     _BOUND[0] += 1
+    records = _records({PROBE: resolved, **BESIDE})
     constraints = types.ModuleType("adcp.types.constraints")
     exec(  # executing the compiler's own output is the point
         compile(out.beside.get("constraints.py", ""), "<constraints>", "exec"),
@@ -670,6 +730,18 @@ def bind(out: emit.Emitted) -> Any:
                 {k: v for k, v in module.__dict__.items() if not k.startswith("__")}
             )
         module = types.ModuleType(f"_cell_probe_{_BOUND[0]}")
+        # **`__file__` INSIDE THE RECORDS ROOT, AND THE MODULE STAYS REGISTERED.**  Both
+        # halves are what `_record_root` reads: it looks up `sys.modules[module].__file__`
+        # and returns the `_schemas.__path__` entry that file sits under.  A hand-built
+        # `ModuleType` has no `__file__`, so it answered `None` and `_document` fell back to
+        # `resources.files(PACKAGE)` -- the fresh tree, which carries no `core/probe.json`.
+        #
+        # And the registration cannot be undone here, because the lookup happens when a
+        # WITNESS is validated, which is after this function returns.  Deregistering it was
+        # symmetric and wrong: it put the probe's own branches back to having no tree.  The
+        # name carries `_BOUND[0]`, so entries accumulate rather than collide -- one empty
+        # module object per cell.
+        module.__file__ = str(records / f"{module.__name__}.py")
         sys.modules[module.__name__] = module
         try:
             module.__dict__.update(held)
@@ -677,8 +749,9 @@ def bind(out: emit.Emitted) -> Any:
                 compile(_standalone(out.files[PROBE.replace(".json", ".py")]), "<probe>", "exec"),
                 module.__dict__,
             )
-        finally:
+        except BaseException:
             del sys.modules[module.__name__]
+            raise
     finally:
         # Unconditional, the delegate being the real module either way: it was already
         # there, or the import above put it there and restoring it is restoring the import.
@@ -752,7 +825,7 @@ def grade(keyword: str, position: Position) -> Verdicts:
             str(refusal["resolved"]).split(".")[-1], refusal["keyword"], (), (), (), ()
         )
     try:
-        symbol = bind(out)
+        symbol = bind(out, resolved)
     except SyntaxError as error:
         # The module the run wrote is not parseable Python.  Not a verdict and not a
         # deferral: the compiler reported neither and emitted a file no consumer can

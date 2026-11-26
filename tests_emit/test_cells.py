@@ -506,7 +506,7 @@ def _prove(document: dict, witnesses: tuple, *, widens: bool = False) -> None:
     """
     out, resolved = compile_probe(document)
     assert out.refusals == {}, out.refusals
-    adapter = TypeAdapter(bind(out))
+    adapter = TypeAdapter(bind(out, resolved))
     declared = out.approximations.get("core/probe.json", [])
     seen_wide = False
     verdicts = []

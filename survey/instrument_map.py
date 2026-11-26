@@ -57,6 +57,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "WHAT DOES THE SCHEMA SAY AT THIS NODE, AND WHAT DID WE EMIT FOR IT?",
         (
             "query",
+            "probe_emission",
             "union",
             "composites",
             "format_shapes",
