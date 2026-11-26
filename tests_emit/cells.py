@@ -72,6 +72,7 @@ places" -- which is exactly what the DEF wrapper builds.
 from __future__ import annotations
 
 import functools
+import importlib
 import json
 import sys
 import tempfile
@@ -628,7 +629,6 @@ def bind(out: emit.Emitted) -> Any:
         compile(out.beside.get("constraints.py", ""), "<constraints>", "exec"),
         constraints.__dict__,
     )
-    saved = sys.modules.get("adcp.types.constraints")
     # **THE SWAP DELEGATES FOR ANYTHING THE PROBE DID NOT MINT**, or it breaks imports that
     # are none of this probe's business.  The run's own `constraints.py` carries only the
     # aliases THIS population derives -- measured, 7,108 characters and no `RetryAfter` --
@@ -641,11 +641,22 @@ def bind(out: emit.Emitted) -> Any:
     # It never surfaced before because `compile_probe` refused the bundle and `bind` was
     # never reached; clearing the eleven `BuildFailure`s let these nine tests get this far
     # for the first time.
-    if saved is not None:
-        def _fall_back(name: str, _real: Any = saved) -> Any:
-            return getattr(_real, name)
+    #
+    # **AND THE DELEGATE IS IMPORTED RATHER THAN FOUND IN `sys.modules`**, because whether
+    # anything has imported it yet is a property of the test ORDER and not of this probe.
+    # Delegating only to what a previous test happened to leave behind cleared four of the
+    # five remaining failures and left `test_every_live_cell_reaches_an_outcome` raising the
+    # same `ImportError` -- it is the first test in the file to reach `bind`, so there was
+    # nothing to delegate to.  `importlib` resolves `adcp.types.constraints` through
+    # `adcp.types.__path__`, which `fresh.mount` has already pointed at the cached tree, so
+    # the delegate is that tree's own module and carries every name its siblings import.
+    saved = sys.modules.get("adcp.types.constraints")
+    if saved is None:
+        saved = importlib.import_module("adcp.types.constraints")
+    def _fall_back(name: str, _real: Any = saved) -> Any:
+        return getattr(_real, name)
 
-        constraints.__getattr__ = _fall_back  # type: ignore[method-assign]
+    constraints.__getattr__ = _fall_back  # type: ignore[method-assign]
     sys.modules["adcp.types.constraints"] = constraints
     held: dict[str, Any] = {}
     try:
@@ -669,10 +680,9 @@ def bind(out: emit.Emitted) -> Any:
         finally:
             del sys.modules[module.__name__]
     finally:
-        if saved is None:
-            del sys.modules["adcp.types.constraints"]
-        else:
-            sys.modules["adcp.types.constraints"] = saved
+        # Unconditional, the delegate being the real module either way: it was already
+        # there, or the import above put it there and restoring it is restoring the import.
+        sys.modules["adcp.types.constraints"] = saved
     return module.__dict__[root_symbol(out)]
 
 
