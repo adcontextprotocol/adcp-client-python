@@ -718,3 +718,142 @@ all 13 narrowings of the first attempt gone.** It failed the gate by one pair an
 | baseline, trunk harness, unchanged tree | `test-results/cause-a/BASELINE-verdicts.tsv` |
 | the gated run's own verdicts, 2,670 rows | `test-results/cause-a/GATED-verdicts.tsv` |
 | the three source files as they stood passing 1 of 3 | `test-results/cause-a/{union,names}.py.gated` |
+
+---
+
+# THE `#/anyOf/32` PAIR IS A SYMBOL COLLISION, NOT A NARROWING AND NOT THE SCREEN
+
+**Measured on trunk `92b28d8f1`, with the gated sources restored and ONE single-document scratch
+emission. The authorised full-bundle run was NOT spent**, because the diagnosis below says it would
+fail the same way and the fix is one file outside scope.
+
+## 19. The screen is correct and it is not involved
+
+Read before touching, as instructed. The screen is `harness._distributed_branch`, and
+`rep.screen = "distributed"` is the note. It walks the MRO for a cross-document base whose pointer
+resolves INSIDE the pair's node, declines on two candidates, and substitutes the narrowed branch.
+
+Simulated at the failing pair over all three of `GetCreativeFeaturesResponse`'s branches:
+
+```
+Completed                             #/oneOf/0  -> resolves in the arm's node   1 candidate => SCREEN
+GetCreativeFeaturesError              #/oneOf/1  -> resolves                     1 candidate => SCREEN
+GetCreativeFeaturesResponseSubmitted  #/oneOf/2  -> resolves                     1 candidate => SCREEN
+```
+
+All three screen. **There is no reader gap here**, and the screen was never the cause — because the
+narrowed branch admits the counterexample anyway:
+
+```
+arm   core/async-response-data.json#/anyOf/32            admits {"results": [], "status": "completed"}   violated_at []
+branch                            …/oneOf/0 (narrowed)   admits the same                                 violated_at []
+creative/get-creative-features-response.json#/oneOf/0    admits the same                                 violated_at []
+```
+
+Screened or not, the document admits `results: []` at every reading of it. So the question is only
+ever "why does the class refuse", and §2's hard line is not reached by the screen either way.
+
+## 20. The class is NOT genuinely narrower — the product has the WRONG BASE
+
+The owner's standing instruction was to say so and stop if the class were genuinely narrower. **It
+is not**, and the evidence is one line:
+
+```
+Completed.model_validate({"results": [], "status": "completed"})      -> ADMITS
+creative/get-creative-features-response.json#/oneOf/0  Completed      -> accepts=pass admits=pass   (baseline)
+AdCPAsyncResponseData.model_fields                                    -> []   (declares nothing)
+Completed.model_fields['results']                                     -> list[CreativeFeatureResult], NO minItems
+```
+
+The target branch admits it, passes its own pair, and carries no `minItems`; the union base declares
+no fields; and the emitted product declares nothing of its own —
+
+```python
+class GetCreativeFeaturesResponseCompleted(AdCPAsyncResponseData, Completed):
+    model_config = ConfigDict(extra='allow')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/32')
+```
+
+— and yet it refuses. The MRO says why:
+
+```
+MRO:     [GetCreativeFeaturesResponseCompleted, AdCPAsyncResponseData, Completed,
+          RefineProposalsResponse, BranchDispatchMixin, AdCPBaseModel]
+results: list[_schemas.media_buy.refine_proposals_response.ResultsItem] | MinLen(min_length=1)
+import:  from ..media_buy.refine_proposals_response import Completed, RefineProposalsResponseSubmitted
+```
+
+**`Completed` in that MRO is `media_buy/refine_proposals_response.Completed`, a different
+document's class.** Two distributing arms land in one module — `#/anyOf/7` over
+`refine-proposals-response.json` and `#/anyOf/32` over `get-creative-features-response.json` — and
+**both targets' success branches derive the same name `Completed`**, because both are untitled at
+`#/oneOf/0` and both are named from the `status: "completed"` `const` they pin. `CLAUDE.md` records
+that derivation for this very document: *"`GetCreativeFeaturesResponseSuccess` became `...Completed`
+because `creative/get-creative-features-response.json#/oneOf/0` states no `title`."*
+
+`compiler.Module.importing` then binds the name with no collision check at all:
+
+```python
+def importing(self, symbol: str, where: Importable) -> str:
+    self.imports.add((where.module, symbol))
+    self.imported[symbol] = where.document      # <-- silently REBOUND to another document
+    return symbol
+```
+
+`imported[symbol]` is overwritten and one `from … import Completed` line survives, so the second
+product inherits the first's base. **Blast radius 1**: every other arm in the module has a base
+document matching its own target; only `#/anyOf/32` points at another subject's document.
+
+So the chain is: untitled node → `const`-derived name → two documents derive one symbol → one
+module imports both → `importing` rebinds → the product subclasses the wrong document's class →
+it inherits a `minItems: 1` its own document never states → `admits=fail:model_refused_admitted`.
+A narrowing in the ARTIFACT, with no narrowing anywhere in the decision.
+
+## 21. THE REPAIR IS ONE FILE OUTSIDE SCOPE, AND THE RUN WAS NOT SPENT
+
+`Module.importing` must not silently rebind: it has to return a DISAMBIGUATED local name when the
+symbol is already bound to a different document, and the call sites are already written for it —
+`importing` returns the symbol and `_declare_products` uses the return value as the base's
+`ir.TypeRef`. So the change is localised to the one function plus the renderer's `import X as Y`,
+and **`codegen/compiler.py` is not in this lane's write scope** (the grant covered
+`codegen/harness.py`, `survey/adapter_surface.py`, `survey/emit_legacy_names.py` and the generated
+alias modules — all of which turned out not to be where the defect is).
+
+Two in-scope alternatives were considered and both are worse:
+
+* **refuse in `_declare_products`** where `mod.imported[symbol]` names another document — honest,
+  but a `Refusal` there refuses `core/async-response-data.json` whole and loses 44 pairs;
+* **patch the document to state a title** at `creative/get-creative-features-response.json#/oneOf/0`
+  so the name stops colliding — this is `CLAUDE.md`'s *"A MISSING TITLE IS PATCHED"* and it WOULD
+  fix this instance. It is declined as the headline repair because the collision is in the import
+  machinery and a patch hides it: the next two documents to derive one symbol fail the same way
+  silently. It is the right follow-up once `importing` refuses, not instead of it.
+
+**The authorised full-bundle emission and grade is UNSPENT.** The gate would fail at
+`admits`/`accepts` on this one pair exactly as before, and spending it to re-measure a diagnosed
+cause is the thing the budget note forbids.
+
+| gate | status without the import fix |
+|---|---|
+| not-passing ≤ 14 | would pass — 9 |
+| zero new narrowings | **would fail — 1, and it is an artifact of the wrong base** |
+| all six cause-A pairs clear | **would fail — 5 of 6** |
+| `adcp.__all__` / `adcp.types.__all__` import, 0 raising | **would fail** — `legacy_names.py:802` still needs the 17 adapter rows |
+
+## 22. WHAT IS OWED, UNCHANGED IN ORDER
+
+1. `compiler.Module.importing` refuses or aliases a symbol already bound to another document
+   — **needs `codegen/compiler.py` in scope.**
+2. the adapter rows for the 17, which `survey/adapter_surface.py` and
+   `survey/emit_legacy_names.py` are now in scope for and which §12 already tabulates.
+3. one run, four gates.
+4. then §4's bold condition, the `other_children` gate and the 13 name fixes, in that commit.
+
+`codegen/lower/` and `src/adcp/types/` are at `92b28d8f1`; `adcp.__all__` is 745 / 0 raise and
+`adcp.types.__all__` 4,589 / 0 raise.
+
+| artifact | where |
+|---|---|
+| the product with the wrong base, emitted | `test-results/cause-a/probe32/_schemas/core/async_response_data.py:626` |
+| the gated sources, still passing 1 of 3 | `test-results/cause-a/{union,names}.py.gated` |
+| baseline and gated verdicts | `test-results/cause-a/{BASELINE,GATED}-verdicts.tsv` |
