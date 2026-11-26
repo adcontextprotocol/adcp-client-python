@@ -857,3 +857,113 @@ cause is the thing the budget note forbids.
 | the product with the wrong base, emitted | `test-results/cause-a/probe32/_schemas/core/async_response_data.py:626` |
 | the gated sources, still passing 1 of 3 | `test-results/cause-a/{union,names}.py.gated` |
 | baseline and gated verdicts | `test-results/cause-a/{BASELINE,GATED}-verdicts.tsv` |
+
+---
+
+# §23. THE COLLISION IS THREE LINKS, NOT ONE — §20's DIAGNOSIS WAS WRONG
+
+**Measured on trunk `caccb9e98` with three single-document scratch emissions. The authorised
+full-bundle run is STILL UNSPENT.**
+
+**§20 of this document named `compiler.Module.importing` as the cause and that was wrong.** It is
+the first of three links and on its own it changes nothing. Corrected, with the evidence for each:
+
+## Link 1 — `Module.importing` rebinds silently. TRUE, and fixed, and insufficient.
+
+`compiler.py:1537` was `self.imported[symbol] = where.document` with no check. A guard was added
+that aliases on collision — `_<symbol>_<declaring module>`, a function of the symbol and the
+declarer alone, leading underscore because §4 derives no public name starting with one.
+
+**Measured: it fired, and alone it moved nothing.** A single-document emission of
+`core/async-response-data.json` before and after:
+
+```
+import entries   6,755 -> 6,754      modules whose import table moved: 1
+ALIASED bindings reaching a class:   0
+both products still spelled:  class …Completed(AdCPAsyncResponseData, Completed)
+```
+
+## Link 2 — `_declare_products` DISCARDED the return value
+
+```python
+mod.importing(product.symbol, product.where)        # return value thrown away
+...
+bases=(ir.TypeRef(pointer, local=True), ir.TypeRef(product.symbol, local=True))
+```
+
+`importing` returns the spelling the module binds the symbol under. This call site used it for the
+side effect and spelled the base from `product.symbol`, so a disambiguation could be minted into
+`Module.imports` and **never reach the class**. The grant note for this round said all 13
+`.importing(` call sites already consume the return value; that is true of twelve and **false at
+this one**, which is the only one that matters.
+
+Fixed by capturing it. **Measured: the alias now reaches the base.**
+
+```
+class GetCreativeFeaturesResponseCompleted(AdCPAsyncResponseData, _Completed_get_creative_features_response)
+class RefineProposalsResponseCompleted(AdCPAsyncResponseData, Completed)
+```
+
+## Link 3 — THE RENDERER DROPS THE IMPORT, and this is the blocker
+
+The emitted module above has **no import for the alias** and would raise `NameError`. The cause is
+`render.py:2141`, stated in the renderer's own docstring:
+
+> **"An import the body does not NAME is dropped here"**
+
+`imports` is `set[tuple[str, str]]` — `(module, name)` — so smuggling `"Completed as _alias"` in as
+the *name* makes one opaque string that the body never spells, and the filter drops it. The body
+names `_Completed_get_creative_features_response`; the import entry says
+`Completed as _Completed_get_creative_features_response`; they are not equal and the import goes.
+
+**The renderer already has the right channel and it is not `imports`.** `_import_section(named,
+body, aliased)` takes `reexports` as `tuple[str, str] | tuple[str, str, str]` — `(module, symbol,
+alias)` — and `render.py:2361` selects them with `aliased = [one for one in imports if len(one) == 3]`,
+with `render.py:2364` adding `one[2] for one in aliased` to the names the body is allowed to
+promise. So a three-tuple is already understood end to end; what no module carries is a way to PUT
+one there, because `Module.imports` is typed to two-tuples and `emit` passes it through as such.
+
+**So the repair is: widen `Module.imports` to admit the three-tuple and let `emit` pass it to the
+renderer unchanged.** `compiler.py` and `emit.py` are both in scope. `render.py` is **not** — and
+reading it says it needs no change, which is the one claim here I could not verify by running,
+because verifying it means emitting, and emitting the alias without the import is the `NameError`
+above.
+
+## §24. WHY THE RUN IS UNSPENT FOR THE THIRD TIME
+
+The gate would fail worse than before, not better: a module that raises `NameError` on import takes
+`adcp.types.__all__` down, so gate 4 fails on the emission and not merely on the 17 adapter rows.
+Spending the authorised run to watch that happen is what the budget note forbids.
+
+| gate | with links 1 and 2 only |
+|---|---|
+| not-passing ≤ 14 | **unmeasurable** — `core/async_response_data.py` does not import |
+| zero new narrowings | unmeasurable |
+| six cause-A pairs clear | unmeasurable |
+| both `__all__` import, 0 raising | **would fail at link 3, before the adapter rows matter** |
+
+**Nothing is claimed about the 17 adapter rows this round.** They are still owed and their files are
+in scope; they were not started because link 3 blocks the emission they would describe, and writing
+alias rows against a tree that cannot be emitted would be the circular verdict `CLAUDE.md` warns
+about — *"a verdict whose evidence is the generated artifact survives until the next regeneration,
+and then fails as something else."*
+
+`codegen/` and `src/adcp/types/` are at `caccb9e98`; `adcp.__all__` 745 / 0 raise,
+`adcp.types.__all__` 4,589 / 0 raise.
+
+## §25. WHAT IS OWED, WITH THE ORDER UNCHANGED AND LINK 3 INSERTED
+
+1. **`Module.imports` admits `(module, symbol, alias)`** and `emit` passes it through — `compiler.py`
+   and `emit.py`, both in scope. The renderer's `aliased`/`promised` reading at `render.py:2361-2364`
+   already handles it.
+2. links 1 and 2 are done and preserved at `test-results/cause-a/{compiler,union}.py.partial`.
+3. the 17 adapter rows, §12's table.
+4. one run, four gates.
+5. then §4's condition, the `other_children` gate, the 13 name fixes.
+
+| artifact | where |
+|---|---|
+| link 1 alone — alias minted, nothing moved | `test-results/cause-a/probe33/_schemas/core/async_response_data.py` |
+| links 1+2 — alias reaches the base, import missing | `test-results/cause-a/probe34/_schemas/core/async_response_data.py:622` |
+| the wrong-base original | `test-results/cause-a/probe32/_schemas/core/async_response_data.py:626` |
+| links 1 and 2, as they stand working | `test-results/cause-a/{compiler,union}.py.partial` |
