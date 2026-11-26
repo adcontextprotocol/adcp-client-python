@@ -37,10 +37,22 @@ is the thing that moved; a frame in ``src/adcp/`` is the emitted surface. The sp
 reported per cause because it is what decides whether the repair is in the emitter, in the
 clause, or in neither -- and reading it off the traceback is cheaper than remembering it.
 
+**AND WITH ``--against``, THE DIFF IS REPORTED AS TRANSITIONS AND NEVER AS TOTALS.** Given a
+previous run's ``causes.json`` it names, per cause, which failures ARRIVED and which LEFT --
+because the case a sum cannot see is the one that costs: a cause whose count is unchanged
+while one failure left and another arrived reads as "untouched" in every total. This
+repository's record is explicit about the shape -- ``BOUND`` held at 8,203 before and after
+while the surface shipped a word that raised ``AttributeError``, and the row was found only by
+diffing verdict TRANSITIONS. So ``HELD`` is printed as a count and ``ARRIVED``/``LEFT`` are
+printed as node ids, and a cause with both is flagged ``MOVED`` however still its count.
+``emit_suite_delta`` diffs the same runs' failure SETS and gives new failures a name; it does
+not group by cause and does not claim to, which is why this lives here.
+
 Writes ``test-results/emit-suite-causes/``: ``causes.txt`` (the table), ``causes.json``
 (per cause: count, verdict, every nodeid, one verbatim example), ``residue.txt`` (every
-unclaimed failure with its signature and the head of its longrepr) and, with ``--dump``,
-``failures.txt`` -- every failure of the population verbatim.
+unclaimed failure with its signature and the head of its longrepr), with ``--dump``
+``failures.txt`` -- every failure of the population verbatim -- and with ``--against``
+``transitions.txt`` and ``transitions.json``.
 """
 
 from __future__ import annotations
@@ -50,12 +62,48 @@ import collections
 import json
 import pathlib
 import re
+import subprocess
 from typing import Any
 
 OUT = pathlib.Path("test-results/emit-suite-causes")
 
 #: Where an emission-suite run writes one JSON report per subject.
 RUN = pathlib.Path("test-results/emit/suite")
+
+
+def _head(run: pathlib.Path) -> str:
+    """**THE COMMIT THIS PARTITION IS ABOUT, so the figure is attributable.**
+
+    A cause table is a statement about one TREE, and the tree moves daily -- the 244 this
+    module first measured went stale inside a week because a landing redistributed a ``$ref``
+    arm.  A partition with no sha beside it cannot be diffed against a later one without a
+    reader guessing which trees were compared, which is how a figure becomes unattributable
+    even though it was correctly taken.  Reported as ``unknown`` rather than raised on,
+    because a sha that cannot be read is not a reason to lose the measurement.
+
+    **AND IT IS THE READING CHECKOUT'S HEAD, WHICH IS THE TREE THAT PRODUCED THE REPORTS ONLY
+    WHEN ``--run`` IS INSIDE THIS CHECKOUT.** ``git rev-parse`` answers for the working
+    directory and knows nothing about where a report directory came from, so pointed at
+    another worktree's ``test-results/`` -- which is the documented way to read a run this
+    checkout did not take -- a bare sha would name the WRONG tree with full confidence. That
+    is this repository's own recorded failure mode one level down, so the mismatch is stated
+    in the value rather than left for a reader to notice.
+    """
+    try:
+        done = subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    sha = done.stdout.strip() or "unknown"
+    here = pathlib.Path.cwd().resolve()
+    if not run.resolve().is_relative_to(here):
+        return (
+            f"{sha} -- BUT THIS IS THE CHECKOUT THAT READ THE REPORTS, NOT THE TREE THAT "
+            f"PRODUCED THEM: --run is {run} and lies outside {here}"
+        )
+    return sha
+
 
 #: ``pytest-xdist`` appends the worker's banner to every longrepr, sometimes twice, and left
 #: in it becomes a SIGNATURE naming the worker rather than the fault.  Matched WITHOUT ``[``
@@ -156,6 +204,41 @@ def _signature(nodeid: str, txt: str) -> str:
 #: any rule about what a clause asserts, and an absent ARTIFACT is read before any clause
 #: that grades the artifact's contents.
 RULES: tuple[tuple[str, str, str, Any], ...] = (
+    # ---- REGRESSIONS: green at the previous run and red at this one, which is the ONLY
+    # ---- verdict that blocks.  Read FIRST, because a clause that has started failing is a
+    # ---- statement about a change that just landed and must not be absorbed by a standing
+    # ---- cause whose quotation it happens to share.  Both were PASSING in the 244 run's own
+    # ---- reports, read as a field and not inferred: that is what makes them regressions
+    # ---- rather than reproductions, and the table carried REGRESSION = 0 until this run.
+    (
+        "stub-surface-lags-the-emitted-tree",
+        "REGRESSION",
+        "the .pyi mirror under src/adcp/types/domains/ advertises 11 "
+        "AdCPAsyncResponseData<X>Response names the runtime module no longer binds, because "
+        "the 8a91e7fd4 landing distributed the $ref arm and those 11 are among the 17 public "
+        "words it removed (every one has a one-to-many row at docs/migration-from-upstream.md "
+        "section 16).  GREEN BEFORE THE LANDING AND RED AFTER, read off the previous run's "
+        "report.  THE GATE WAS NOT MISSING -- the stub's own header promises "
+        "test_the_domain_surface.py re-derives it both ways every run, and `mypy` reports 11 "
+        "attr-defined errors at the stub's line 16 -- so this is a generated artifact that "
+        "was not regenerated with the emission it describes, shipped past two gates that both "
+        "catch it.  CLAUDE.md's rule, at the fourth artifact to need it.",
+        lambda nid, txt: "a stub advertises a name the runtime module does not bind" in txt,
+    ),
+    (
+        "union-refusal-names-the-wrong-position",
+        "REGRESSION",
+        "AssetVariant's refusal reports a position that is neither the fault nor an ancestor "
+        "of it, over 13 branches of core/assets/asset-union.json -- it names ('asset_type',) "
+        "where the perturbed scalar is deeper, so a caller is sent to a field that is not "
+        "wrong, which the clause states is worse than naming none.  GREEN BEFORE THE LANDING "
+        "AND RED AFTER.  The TREE moved and not the clause: the distribution made the asset "
+        "union two-level and the structural dispatch reports the outer discriminator instead "
+        "of the branch's inner path.  This is adcp-client-python-4qif's subject, the repair "
+        "is the two-level shape, and docs/plan/the-two-hundred-and-forty-four.md section 9f "
+        "predicted it red -- correctly.",
+        lambda nid, txt: nid.endswith("::test_a_union_refusal_names_the_position_it_refuses_at"),
+    ),
     # ---- absent artifacts.  A root, read first: a clause cannot grade what is not there,
     # ---- and the failure is about the gap and never about the emission.
     (
@@ -692,11 +775,131 @@ def classify(
     return owned, residue
 
 
+#: The pseudo-cause the RESIDUE is carried under in a transition diff.  It is given a name
+#: rather than dropped because a failure that moved OUT of a rule's claim and into the residue
+#: is the most informative transition the diff can report -- the rule stopped matching, which
+#: is a defect in the rule and invisible in any per-cause count.
+_RESIDUE = "(residue -- no rule claims)"
+
+
+def _by_cause(report: dict[str, Any]) -> dict[str, list[str]]:
+    """``{cause: [nodeid]}`` out of a ``causes.json``, residue included under its own name."""
+    owned = {c["cause"]: list(c["nodes"]) for c in report.get("causes", [])}
+    residue = [r["node"] for r in report.get("residue", [])]
+    if residue:
+        owned[_RESIDUE] = residue
+    return owned
+
+
+def transitions(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
+    """**THE DIFF, AS TRANSITIONS.** Per cause: what HELD, what ARRIVED, what LEFT.
+
+    Both arguments are whole ``causes.json`` documents, so the two runs' POPULATIONS are
+    diffed beside the causes -- a run that read 93 subjects where the other read 107 has lost
+    14 subjects' tests from every figure below, and that has to be visible before any cause is
+    read.  The verdict is carried from whichever run states it, so a cause that emptied still
+    reports what it was owed.
+
+    ``moved`` is the flag the whole function exists for: ``True`` where a cause both gained and
+    lost members, INCLUDING where the two cancel and the count is identical.
+    """
+    was, now = _by_cause(before), _by_cause(after)
+    verdicts = {cause: verdict for cause, verdict, _why, _m in RULES}
+    verdicts[_RESIDUE] = "NO-RULE"
+
+    # RULES order first, so the table reads in the order the partition is declared; then any
+    # cause NEITHER run's rules placed -- today only the residue, but a cause renamed between
+    # two runs would land here too, and silently dropping it would hide the rename.
+    ordered = [c for c, _v, _w, _m in RULES if c in was or c in now]
+    ordered += sorted((set(was) | set(now)) - set(ordered))
+    rows = []
+    for cause in ordered:
+        mine, theirs = set(was.get(cause, ())), set(now.get(cause, ()))
+        arrived, left = sorted(theirs - mine), sorted(mine - theirs)
+        rows.append(
+            {
+                "cause": cause,
+                "verdict": verdicts.get(cause, "?"),
+                "before": len(mine),
+                "after": len(theirs),
+                "held": len(mine & theirs),
+                "arrived": arrived,
+                "left": left,
+                "moved": bool(arrived and left),
+            }
+        )
+    everything_was = {n for ns in was.values() for n in ns}
+    everything_now = {n for ns in now.values() for n in ns}
+    return {
+        "before run": before.get("run"),
+        "before head": before.get("head", "not recorded -- this run predates --against"),
+        "after run": after.get("run"),
+        "after head": after.get("head"),
+        "population": {
+            "before": before.get("outcomes", {}),
+            "after": after.get("outcomes", {}),
+        },
+        "failures": {"before": len(everything_was), "after": len(everything_now)},
+        "nodes arrived in the population": sorted(everything_now - everything_was),
+        "nodes left the population": sorted(everything_was - everything_now),
+        "causes": rows,
+    }
+
+
+def _transition_table(diff: dict[str, Any]) -> str:
+    """The transition diff, printed so a reader can see a MOVE under a still count."""
+    lines = [
+        "== TRANSITIONS, not totals",
+        f"   before: {diff['before run']}  @ {diff['before head']}",
+        f"   after:  {diff['after run']}  @ {diff['after head']}",
+        "",
+    ]
+    for half in ("before", "after"):
+        got = diff["population"][half]
+        lines.append(
+            f"   {half:7s} {got.get('subjects read', '?')} subjects read, "
+            f"{got.get('passed', 0)} passed, {got.get('failed', 0)} failed, "
+            f"{got.get('error', 0)} error, {got.get('skipped', 0)} skipped"
+        )
+    lines.append(
+        f"\n   failures {diff['failures']['before']} -> {diff['failures']['after']}"
+        f"   ({len(diff['nodes arrived in the population'])} arrived, "
+        f"{len(diff['nodes left the population'])} left)"
+    )
+
+    moved = [r for r in diff["causes"] if r["moved"]]
+    still = [r for r in moved if r["before"] == r["after"]]
+    lines.append(
+        f"\n== {len(moved)} cause(s) MOVED (gained and lost members); "
+        f"{len(still)} of them at an UNCHANGED COUNT -- the case a sum cannot see"
+    )
+
+    lines.append("\n== per cause: before -> after, held, and who moved")
+    for row in diff["causes"]:
+        flag = "  MOVED" if row["moved"] else ""
+        if row["moved"] and row["before"] == row["after"]:
+            flag = "  MOVED-AT-A-STILL-COUNT"
+        lines.append(
+            f"\n   {row['before']:4d} -> {row['after']:4d}  held {row['held']:4d}  "
+            f"{row['verdict']:25s} {row['cause']}{flag}"
+        )
+        for node in row["left"]:
+            lines.append(f"          LEFT    {node}")
+        for node in row["arrived"]:
+            lines.append(f"          ARRIVED {node}")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run", default=str(RUN), help="a run's per-subject report directory")
     parser.add_argument("--residue", type=int, default=40, help="residue signatures to print")
     parser.add_argument("--dump", action="store_true", help="write every failure verbatim")
+    parser.add_argument(
+        "--against",
+        metavar="CAUSES_JSON",
+        help="a previous run's causes.json; report the diff as TRANSITIONS, not totals",
+    )
     ns = parser.parse_args(argv)
 
     run = pathlib.Path(ns.run)
@@ -763,42 +966,46 @@ def main(argv: list[str] | None = None) -> int:
             + "\n"
         )
 
-    (OUT / "causes.json").write_text(
-        json.dumps(
+    report = {
+        "run": str(run),
+        "head": _head(run),
+        "population": "every failed/error test of an emission-suite run's per-subject JSON reports",
+        "outcomes": dict(outcomes),
+        "unparsable reports": complaints,
+        "failures": sum(len(v) for v in owned.values()) + len(residue),
+        "causes": [
             {
-                "run": str(run),
-                "population": "every failed/error test of an emission-suite run's "
-                "per-subject JSON reports",
-                "outcomes": dict(outcomes),
-                "unparsable reports": complaints,
-                "failures": sum(len(v) for v in owned.values()) + len(residue),
-                "causes": [
-                    {
-                        "cause": cause,
-                        "verdict": verdict,
-                        "why": why,
-                        "count": len(owned.get(cause, [])),
-                        "whose": dict(
-                            collections.Counter(_whose(t) for _, t in owned.get(cause, []))
-                        ),
-                        "nodes": [n for n, _ in owned.get(cause, [])],
-                        "example": (owned.get(cause) or [("", "")])[0][0],
-                        "example text": (owned.get(cause) or [("", "")])[0][1].strip(),
-                    }
-                    for cause, verdict, why, _ in RULES
-                    if owned.get(cause)
-                ],
-                "residue": [
-                    {"node": n, "signature": _signature(n, t), "whose": _whose(t)}
-                    for n, t in residue
-                ],
-            },
-            indent=2,
-            sort_keys=False,
-        )
-        + "\n"
-    )
-    print(f"\nwritten: {OUT}/causes.txt, causes.json, residue.txt")
+                "cause": cause,
+                "verdict": verdict,
+                "why": why,
+                "count": len(owned.get(cause, [])),
+                "whose": dict(collections.Counter(_whose(t) for _, t in owned.get(cause, []))),
+                "nodes": [n for n, _ in owned.get(cause, [])],
+                "example": (owned.get(cause) or [("", "")])[0][0],
+                "example text": (owned.get(cause) or [("", "")])[0][1].strip(),
+            }
+            for cause, verdict, why, _ in RULES
+            if owned.get(cause)
+        ],
+        "residue": [
+            {"node": n, "signature": _signature(n, t), "whose": _whose(t)} for n, t in residue
+        ],
+    }
+    (OUT / "causes.json").write_text(json.dumps(report, indent=2, sort_keys=False) + "\n")
+    written = "causes.txt, causes.json, residue.txt"
+
+    if ns.against:
+        # The PREVIOUS run's own artifact and never a remembered figure: a transition is a
+        # statement about two node SETS, and a count cannot be diffed into one.
+        before = json.loads(pathlib.Path(ns.against).read_text())
+        diff = transitions(before, report)
+        table = _transition_table(diff)
+        print("\n" + table)
+        (OUT / "transitions.txt").write_text(table + "\n")
+        (OUT / "transitions.json").write_text(json.dumps(diff, indent=2, sort_keys=False) + "\n")
+        written += ", transitions.txt, transitions.json"
+
+    print(f"\nwritten: {OUT}/{written}")
     return 0
 
 
