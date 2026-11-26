@@ -629,6 +629,23 @@ def bind(out: emit.Emitted) -> Any:
         constraints.__dict__,
     )
     saved = sys.modules.get("adcp.types.constraints")
+    # **THE SWAP DELEGATES FOR ANYTHING THE PROBE DID NOT MINT**, or it breaks imports that
+    # are none of this probe's business.  The run's own `constraints.py` carries only the
+    # aliases THIS population derives -- measured, 7,108 characters and no `RetryAfter` --
+    # while a module of the fresh tree such as `_schemas/core/error.py` does
+    # `from adcp.types.constraints import RetryAfter, ...` at import time.  With a bare
+    # replacement that import found a module with no such name and raised
+    # `ImportError: cannot import name 'RetryAfter' ... (unknown location)` -- "unknown
+    # location" because a hand-built `ModuleType` has no `__file__`.
+    #
+    # It never surfaced before because `compile_probe` refused the bundle and `bind` was
+    # never reached; clearing the eleven `BuildFailure`s let these nine tests get this far
+    # for the first time.
+    if saved is not None:
+        def _fall_back(name: str, _real: Any = saved) -> Any:
+            return getattr(_real, name)
+
+        constraints.__getattr__ = _fall_back  # type: ignore[method-assign]
     sys.modules["adcp.types.constraints"] = constraints
     held: dict[str, Any] = {}
     try:
