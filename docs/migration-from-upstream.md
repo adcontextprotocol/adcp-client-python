@@ -3466,3 +3466,97 @@ LIFECYCLE_ONLY = frozenset(MediaBuyStatus) - {MediaBuyStatus.COMPLETED}
 
 That keeps the names, the docstrings, and the document reference, and it puts the
 subtraction where a reader can see it.
+
+## §16. Seventeen words a union arm's split removed, and what each one became
+
+**These seventeen raise, and that is the design.** Each was a `$ref` arm onto a union root
+emitted as a single class with no branches of its own — which admitted a payload its own target
+refuses. §4's distribution clause now emits one class per branch of the target, so fifteen of the
+seventeen became **several** classes and two were renamed.
+
+**THE OLD WORD DOES NOT IMPORT, AND MUST NOT.** `CLAUDE.md`: *"THE RENAME MUST BREAK, NOT
+REDIRECT. … A public word that changes meaning while staying importable is the worst available
+outcome."* A one-to-many split has no single target to alias to — `AssetVariantVast` became
+`AssetVariantVastUrl` **and** `AssetVariantVastInline`, and picking one silently would hand you a
+class you did not name. So each of the seventeen is absent from `__all__` **and** raises:
+
+```python
+>>> adcp.types.AssetVariantVast
+AttributeError
+```
+
+**Read the row, pick the branch your payload actually is.** Or hand the payload to the union base
+and let pydantic select — `AssetVariant.model_validate(payload)` returns the right product and
+`isinstance` holds against the base, the target's root and the product.
+
+> **The adapter table maps all seventeen; that is a different statement.**
+> `survey/adapter-surface-9.6.1.tsv` carries a row for each, naming every target, so the mapping
+> is recorded and auditable. It is **not** a claim that the old spelling resolves — it does not.
+> The table answers *"what did this word mean and what holds that meaning now"*; the surface
+> answers *"does this word import"*, and the answer to the second is no, deliberately.
+
+### The fifteen one-to-many
+
+| the word that raises | its node | becomes — and which is which |
+|---|---|---|
+| `AssetVariantVast` | `core/assets/asset-union.json#/oneOf/3` | `AssetVariantVastUrl` (`delivery_type: "url"`) · `AssetVariantVastInline` (`"inline"`) |
+| `AssetVariantDaast` | `…asset-union.json#/oneOf/12` | `AssetVariantDaastUrl` · `AssetVariantDaastInline`, same `delivery_type` split |
+| `AssetVariantDisplayTag` | `…asset-union.json#/oneOf/4` | `DisplayTagTagUrl` (`"tag_url"`) · `DisplayTagInlineMarkup` (`"inline_markup"`) · `DisplayTagPairedRedirect` (`"paired_redirect"`) |
+| `ItemVast` | `core/offering-asset-group.json#/properties/items/items` | `ItemVastUrl` · `ItemVastInline` |
+| `ItemDaast` | same document | `ItemDaastUrl` · `ItemDaastInline` |
+| `AdCPAsyncResponseDataCreateMediaBuyResponse` | `core/async-response-data.json#/anyOf/18` | `CreateMediaBuyResponseSuccess` · `CreateMediaBuyResponseError` · `CreateMediaBuyResponseStatusTaskId` (the submitted arm) |
+| `AdCPAsyncResponseDataUpdateMediaBuyResponse` | `…#/anyOf/22` | `UpdateMediaBuyResponseSuccess` · `UpdateMediaBuyResponseError` · `UpdateMediaBuyResponseStatusTaskId` |
+| `AdCPAsyncResponseDataSyncCreativesResponse` | `…#/anyOf/34` | `SyncCreativesResponseSuccess` · `SyncCreativesResponseError` · `SyncCreativesResponseStatusTaskId` |
+| `AdCPAsyncResponseDataSyncCatalogsResponse` | `…#/anyOf/38` | `SyncCatalogsResponseCompleted` · `SyncCatalogsResponseError` · `SyncCatalogsResponseStatusTaskId` |
+| `AdCPAsyncResponseDataGetCreativeFeaturesResponse` | `…#/anyOf/32` | `GetCreativeFeaturesResponseCompleted` · `GetCreativeFeaturesResponseError` · `GetCreativeFeaturesResponseStatusTaskId` |
+| `AdCPAsyncResponseDataBuildCreativeResponse` | `…#/anyOf/27` | `BuildCreativeResponseSuccess` · `MultiSuccess` · `VariantSuccess` · `Estimate` · `BuildCreativeResponseError` · `BuildCreativeResponseStatusTaskId` — six, because `media-buy/build-creative-response.json` states six branches |
+| `AdCPAsyncResponseDataPreviewCreativeResponse` | `…#/anyOf/28` | `Single` · `Batch` · `Variant` · `SubmittedSubmitted` |
+| `AdCPAsyncResponseDataRequestProposalsResponse` | `…#/anyOf/5` | `RequestProposalsResponseProposedCompleted` · `RequestProposalsResponseProductsAvailableCompleted` · `RequestProposalsResponseRejectedCompleted` · `RequestProposalsResponseCompactTaskSubmitted` |
+| `AdCPAsyncResponseDataRefineProposalsResponse` | `…#/anyOf/7` | `RefineProposalsResponseCompleted` · `RefineProposalsResponseCompactTaskSubmitted` |
+| `AdCPAsyncResponseDataDeclineProposalsResponse` | `…#/anyOf/9` | `DeclineProposalsResponseResults` · `DeclineProposalsResponseCompactTaskSubmitted` |
+
+Four of those product names are short — `MultiSuccess`, `VariantSuccess`, `Estimate`, `Single`,
+`Batch`, `Variant`, and `SubmittedSubmitted` is a doubled word. That is the speller's depth-1 rule
+(the same one that gives the accepted `Brief` and `Card`) and an occupied-candidate fall; they are
+recorded as imperfect rather than defended, and none is a wrong subject.
+
+### The two one-to-one
+
+| the word that raises | becomes | why it moved |
+|---|---|---|
+| `AdCPAsyncResponseDataCompactTaskSubmitted` | **`AdCPAsyncResponseDataSubmitted`** | same bases, same module, same node — §4's collision speller shortened it once the arms that claimed the longer word distributed away. Not a subject change |
+| `PackageFormatSnapshotDisplayTag` | **`DisplayTag`** | same bases, same node; shortened once `AssetVariantDisplayTag` stopped claiming the word |
+
+### If you were importing one of the seventeen
+
+```python
+# before — one class, and it admitted payloads the document refuses
+from adcp.types import AssetVariantVast
+asset = AssetVariantVast(asset_type="vast", delivery_type="url", url=...)
+
+# after — name the branch you mean
+from adcp.types.core import AssetVariantVastUrl
+asset = AssetVariantVastUrl(asset_type="vast", delivery_type="url", url=...)
+
+# or let the document choose, which is what §14 of this document recommends
+from adcp.types.core import AssetVariant
+asset = AssetVariant.model_validate(payload)      # -> AssetVariantVastUrl
+assert isinstance(asset, AssetVariant)            # the union base
+```
+
+### The transitions, measured
+
+`tests/fixtures/public_api_snapshot.json`, regenerated with
+`scripts/regenerate_public_api_snapshot.py`:
+
+| | |
+|---|---|
+| `(module, name)` pairs | 8,886 → **8,942** (+56) |
+| words that LEFT | 34 pairs over **17 distinct words — exactly the seventeen above** |
+| words that ARRIVED | 90 pairs over **46 distinct words** |
+| emitted classes | 2,714 → 2,741 (17 lost, **44** gained) |
+
+**46 arrivals over 44 new classes, and the two extra are not new subjects.** `DisplayTag` and
+`Estimate` already existed as classes elsewhere — `formats/canonical/coordinated_placements.py` and
+`media_buy/build_creative_response.py` — and newly reach the flat surface because a product took
+the same leaf word in another module. Artifact: `test-results/cause-a/snapshot-transitions.txt`.
