@@ -63,6 +63,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "format_shapes",
             "closed_field_lists",
             "enum_widening",
+            "absence_rule",
             "decided_key",
             "discriminated_without_base",
             "judgment",

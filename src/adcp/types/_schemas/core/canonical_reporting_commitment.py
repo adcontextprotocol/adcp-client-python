@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
 
 from ..enums.available_metric import AvailableMetric
@@ -34,8 +34,8 @@ class CanonicalReportingCommitmentStandard(CanonicalReportingCommitment):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-reporting-commitment.json', pointer='#/oneOf/0')
     scope: Annotated[Literal['standard'], PinnedDefault]
     metric_id: AvailableMetric
-    qualifier: Annotated[CanonicalMetricQualifier | None, OmittedNotNull] = None
-    effective_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    qualifier: CanonicalMetricQualifier | None = None
+    effective_at: WireDatetime | None = None
 
 
 class CanonicalReportingCommitmentVendor(CanonicalReportingCommitment):
@@ -46,8 +46,8 @@ class CanonicalReportingCommitmentVendor(CanonicalReportingCommitment):
     scope: Annotated[Literal['vendor'], PinnedDefault]
     vendor: BrandKey
     metric_id: VendorMetricID
-    qualifier: Annotated[CanonicalMetricQualifier | None, OmittedNotNull] = None
-    effective_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    qualifier: CanonicalMetricQualifier | None = None
+    effective_at: WireDatetime | None = None
 
 
 CanonicalReportingCommitment._branch_models = (CanonicalReportingCommitmentStandard, CanonicalReportingCommitmentVendor,)

@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictInt
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import SchemaIntegral
 
@@ -18,8 +18,8 @@ class Item(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact-webhook-payload.json', pointer='#/properties/artifacts/items')
     artifact: Annotated[Artifact, Field(description='The content artifact')]
     delivered_at: Annotated[WireDatetime, Field(description='When the impression was delivered (ISO 8601)')]
-    impression_id: Annotated[str | None, Field(description='Optional impression identifier for correlation with delivery reports'), OmittedNotNull] = None
-    package_id: Annotated[str | None, Field(description='Package within the media buy this artifact relates to'), OmittedNotNull] = None
+    impression_id: Annotated[str | None, Field(description='Optional impression identifier for correlation with delivery reports')] = None
+    package_id: Annotated[str | None, Field(description='Package within the media buy this artifact relates to')] = None
 
 
 class Pagination(AdCPBaseModel):
@@ -27,9 +27,9 @@ class Pagination(AdCPBaseModel):
     Pagination info when batching large artifact sets
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact-webhook-payload.json', pointer='#/properties/pagination')
-    total_artifacts: Annotated[StrictInt | None, Field(description='Total artifacts in the delivery period'), OmittedNotNull, SchemaIntegral] = None
-    batch_number: Annotated[StrictInt | None, Field(description='Current batch number (1-indexed)'), OmittedNotNull, SchemaIntegral] = None
-    total_batches: Annotated[StrictInt | None, Field(description='Total batches for this delivery period'), OmittedNotNull, SchemaIntegral] = None
+    total_artifacts: Annotated[StrictInt | None, Field(description='Total artifacts in the delivery period'), SchemaIntegral] = None
+    batch_number: Annotated[StrictInt | None, Field(description='Current batch number (1-indexed)'), SchemaIntegral] = None
+    total_batches: Annotated[StrictInt | None, Field(description='Total batches for this delivery period'), SchemaIntegral] = None
 
 
 class ArtifactWebhookPayload(AdCPBaseModel):
@@ -45,8 +45,8 @@ class ArtifactWebhookPayload(AdCPBaseModel):
     batch_id: Annotated[str, Field(description='Unique identifier for this batch of artifacts. Use for deduplication and acknowledgment.')]
     timestamp: Annotated[WireDatetime, Field(description='When this batch was generated (ISO 8601)')]
     artifacts: Annotated[list[Item], Field(description='Content artifacts from delivered impressions')]
-    pagination: Annotated[Pagination | None, Field(description='Pagination info when batching large artifact sets'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    pagination: Annotated[Pagination | None, Field(description='Pagination info when batching large artifact sets')] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["ArtifactWebhookPayload"]

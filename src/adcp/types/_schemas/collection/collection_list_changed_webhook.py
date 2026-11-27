@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictInt
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import SchemaIntegral
 
@@ -21,9 +21,9 @@ class ChangeSummary(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/collection-list-changed-webhook.json', pointer='#/properties/change_summary')
-    collections_added: Annotated[StrictInt | None, Field(description='Number of collections added since last resolution'), OmittedNotNull, SchemaIntegral] = None
-    collections_removed: Annotated[StrictInt | None, Field(description='Number of collections removed since last resolution'), OmittedNotNull, SchemaIntegral] = None
-    total_collections: Annotated[StrictInt | None, Field(description='Total collections in the resolved list'), OmittedNotNull, SchemaIntegral] = None
+    collections_added: Annotated[StrictInt | None, Field(description='Number of collections added since last resolution'), SchemaIntegral] = None
+    collections_removed: Annotated[StrictInt | None, Field(description='Number of collections removed since last resolution'), SchemaIntegral] = None
+    total_collections: Annotated[StrictInt | None, Field(description='Total collections in the resolved list'), SchemaIntegral] = None
 
 
 class CollectionListChangedWebhook(AdCPBaseModel):
@@ -37,12 +37,12 @@ class CollectionListChangedWebhook(AdCPBaseModel):
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated key stable across retries of the same webhook event. Governance agents MUST generate a cryptographically random value (UUID v4 recommended) per distinct list-change event and reuse the same key on every retry. Recipients MUST dedupe by this key, scoped to the authenticated sender identity (HMAC secret or Bearer credential) — keys from different governance agents are independent.')]
     event: Annotated[Literal['collection_list_changed'], Field(description='The event type'), PinnedDefault]
     list_id: Annotated[str, Field(description='ID of the collection list that changed')]
-    list_name: Annotated[str | None, Field(description='Name of the collection list'), OmittedNotNull] = None
-    change_summary: Annotated[ChangeSummary | None, Field(description='Summary of changes to the resolved list'), OmittedNotNull] = None
+    list_name: Annotated[str | None, Field(description='Name of the collection list')] = None
+    change_summary: Annotated[ChangeSummary | None, Field(description='Summary of changes to the resolved list')] = None
     resolved_at: Annotated[WireDatetime, Field(description='When the list was re-resolved')]
-    cache_valid_until: Annotated[WireDatetime | None, Field(description='When the consumer should refresh from the governance agent'), OmittedNotNull] = None
+    cache_valid_until: Annotated[WireDatetime | None, Field(description='When the consumer should refresh from the governance agent')] = None
     signature: Annotated[str, Field(description='HMAC-SHA256 webhook signature over {unix_timestamp}.{raw_http_body_bytes} using the secret exchanged out-of-band when the seller registered with the governance agent. Recipients MUST verify against the X-ADCP-Signature and X-ADCP-Timestamp headers using timing-safe comparison and MUST reject requests where |now - timestamp| > 300 seconds. The body copy of this field is a convenience only — the headers are authoritative. See docs/building/by-layer/L1/security#webhook-security.')]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["CollectionListChangedWebhook"]

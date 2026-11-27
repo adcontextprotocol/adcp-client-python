@@ -5,7 +5,7 @@ from typing import Annotated, Any, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import Approximation, SchemaRef
 from adcp.types.constraints import HostedUrl
 
 from ..core.context import ContextObject
@@ -28,14 +28,14 @@ class CreativeApprovalRequest(AdCPVersionEnvelope):
         Approximation(document='brand/creative-approval-request.json', pointer='#/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
     rights_id: Annotated[str, Field(description='Rights grant this creative was produced under')]
-    creative_id: Annotated[str | None, Field(description='Buyer-assigned creative identifier. Equivalent to OpenRTB crid. Used to track approval status across resubmissions.'), OmittedNotNull] = None
+    creative_id: Annotated[str | None, Field(description='Buyer-assigned creative identifier. Equivalent to OpenRTB crid. Used to track approval status across resubmissions.')] = None
     creative_url: Annotated[HostedUrl, Field(description='URL where the creative asset can be retrieved for review')]
-    creative_format: Annotated[FormatReferenceStructuredObject | None, Field(description='Format of the creative being submitted'), OmittedNotNull] = None
-    description: Annotated[str | None, Field(description='Description of the creative for reviewer context'), OmittedNotNull] = None
-    metadata: Annotated[dict[str, Any] | None, Field(description='Additional creative metadata (duration, dimensions, target audience, etc.)'), OmittedNotNull] = None
+    creative_format: Annotated[FormatReferenceStructuredObject | None, Field(description='Format of the creative being submitted')] = None
+    description: Annotated[str | None, Field(description='Description of the creative for reviewer context')] = None
+    metadata: Annotated[dict[str, Any] | None, Field(description='Additional creative metadata (duration, dimensions, target audience, etc.)')] = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated key for safe retries. Resubmitting with the same key returns the original response. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request.')]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["CreativeApprovalRequest"]

@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types.constraints import FloatMin1Max5, FloatMinNeg90Max90, FloatMinNeg180Max180, HostedUrl
 
 from .country_code import CountryCode
@@ -63,19 +63,19 @@ class DestinationItem(AdCPBaseModel):
     )
     destination_id: Annotated[str, Field(description='Unique identifier for this destination.')]
     name: Annotated[str, Field(description="Destination name (e.g., 'Barcelona', 'Bali', 'Swiss Alps').")]
-    description: Annotated[str | None, Field(description='Destination description highlighting attractions and appeal.'), OmittedNotNull] = None
-    city: Annotated[str | None, Field(description='City name, if applicable.'), OmittedNotNull] = None
-    region: Annotated[str | None, Field(description='State, province, or region name.'), OmittedNotNull] = None
-    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code.'), OmittedNotNull] = None
-    location: Annotated[ObjLatLng | None, Field(description='Geographic coordinates of the destination.'), OmittedNotNull] = None
-    destination_type: Annotated[DestinationType | None, Field(description='Destination category.'), OmittedNotNull] = None
-    price: Annotated[Price | None, Field(description='Starting price for a trip to this destination.'), OmittedNotNull] = None
-    image_url: Annotated[HostedUrl | None, Field(description='Destination hero image URL.'), OmittedNotNull] = None
-    url: Annotated[HostedUrl | None, Field(description='Destination landing page or booking URL.'), OmittedNotNull] = None
-    rating: Annotated[FloatMin1Max5 | None, Field(description='Destination rating (1–5).'), OmittedNotNull] = None
-    tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'family', 'romantic', 'solo', 'winter-sun').", min_length=1), OmittedNotNull] = None
-    assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this destination. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (destination hero), 'images_vertical' (9:16 for Snap, Stories), 'images_square' (1:1). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    description: Annotated[str | None, Field(description='Destination description highlighting attractions and appeal.')] = None
+    city: Annotated[str | None, Field(description='City name, if applicable.')] = None
+    region: Annotated[str | None, Field(description='State, province, or region name.')] = None
+    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code.')] = None
+    location: Annotated[ObjLatLng | None, Field(description='Geographic coordinates of the destination.')] = None
+    destination_type: Annotated[DestinationType | None, Field(description='Destination category.')] = None
+    price: Annotated[Price | None, Field(description='Starting price for a trip to this destination.')] = None
+    image_url: Annotated[HostedUrl | None, Field(description='Destination hero image URL.')] = None
+    url: Annotated[HostedUrl | None, Field(description='Destination landing page or booking URL.')] = None
+    rating: Annotated[FloatMin1Max5 | None, Field(description='Destination rating (1–5).')] = None
+    tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'family', 'romantic', 'solo', 'winter-sun').", min_length=1)] = None
+    assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this destination. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (destination hero), 'images_vertical' (9:16 for Snap, Stories), 'images_square' (1:1). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 Location = ObjLatLng

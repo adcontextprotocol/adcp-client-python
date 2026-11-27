@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictFloat
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, RequiredGroups, Rule
 from adcp.types.constraints import FloatGt0, IntMin1, StrMinLen1
 
@@ -74,8 +66,8 @@ class TargetFrequency(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         RequiredGroups((('min',), ('max',)), 'anyOf'),
     )
-    min: Annotated[IntMin1 | None, OmittedNotNull] = None
-    max: Annotated[IntMin1 | None, OmittedNotNull] = None
+    min: IntMin1 | None = None
+    max: IntMin1 | None = None
     window: Duration
 
 
@@ -102,13 +94,13 @@ class CanonicalOptimizationGoalMetric(CanonicalOptimizationGoal):
     )
     kind: Annotated[Literal['metric'], PinnedDefault]
     metric: MetricMetric
-    standard: Annotated[ViewabilityStandard | None, OmittedNotNull] = None
-    vendor: Annotated[BrandKey | None, OmittedNotNull] = None
-    reach_unit: Annotated[ReachUnit | None, OmittedNotNull] = None
-    target_frequency: Annotated[TargetFrequency | None, OmittedNotNull] = None
-    view_duration_seconds: Annotated[FloatGt0 | None, OmittedNotNull] = None
-    target: Annotated[MetricTarget | None, OmittedNotNull] = None
-    priority: Annotated[IntMin1 | None, OmittedNotNull] = None
+    standard: ViewabilityStandard | None = None
+    vendor: BrandKey | None = None
+    reach_unit: ReachUnit | None = None
+    target_frequency: TargetFrequency | None = None
+    view_duration_seconds: FloatGt0 | None = None
+    target: MetricTarget | None = None
+    priority: IntMin1 | None = None
 
 
 class Item(AdCPBaseModel):
@@ -118,9 +110,9 @@ class Item(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/1/properties/event_sources/items')
     event_source_id: StrMinLen1
     event_type: EventType
-    custom_event_name: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    value_field: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    value_factor: Annotated[StrictFloat | None, OmittedNotNull] = 1
+    custom_event_name: StrMinLen1 | None = None
+    value_field: StrMinLen1 | None = None
+    value_factor: StrictFloat | None = 1
 
 
 class EventTarget(AdCPBaseModel):
@@ -138,9 +130,9 @@ class CanonicalOptimizationGoalEvent(CanonicalOptimizationGoal):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/1')
     kind: Annotated[Literal['event'], PinnedDefault]
     event_sources: Annotated[list[Item], Field(min_length=1)]
-    target: Annotated[EventTarget | None, OmittedNotNull] = None
-    attribution_window: Annotated[AttributionWindow | None, OmittedNotNull] = None
-    priority: Annotated[IntMin1 | None, OmittedNotNull] = None
+    target: EventTarget | None = None
+    attribution_window: AttributionWindow | None = None
+    priority: IntMin1 | None = None
 
 
 VendorMetricTarget = MetricTarget
@@ -154,8 +146,8 @@ class CanonicalOptimizationGoalVendorMetric(CanonicalOptimizationGoal):
     kind: Annotated[Literal['vendor_metric'], PinnedDefault]
     vendor: BrandKey
     metric_id: VendorMetricID
-    target: Annotated[VendorMetricTarget | None, OmittedNotNull] = None
-    priority: Annotated[IntMin1 | None, OmittedNotNull] = None
+    target: VendorMetricTarget | None = None
+    priority: IntMin1 | None = None
 
 
 CanonicalOptimizationGoal._branch_models = (CanonicalOptimizationGoalMetric, CanonicalOptimizationGoalEvent, CanonicalOptimizationGoalVendorMetric,)

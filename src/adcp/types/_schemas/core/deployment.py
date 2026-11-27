@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedUrl
 
@@ -36,11 +36,11 @@ class DeploymentPlatform(Deployment):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/deployment.json', pointer='#/oneOf/0')
     type: Annotated[Literal['platform'], Field(description='Discriminator indicating this is a platform-based deployment'), PinnedDefault]
     platform: Annotated[str, Field(description='Platform identifier for DSPs')]
-    account: Annotated[str | None, Field(description='Account identifier if applicable'), OmittedNotNull] = None
+    account: Annotated[str | None, Field(description='Account identifier if applicable')] = None
     is_live: Annotated[StrictBool, Field(description='Whether signal is currently active on this deployment')]
-    activation_key: Annotated[ActivationKey | None, Field(description='The key to use for targeting. Only present if is_live=true AND requester has access to this deployment.'), OmittedNotNull] = None
-    estimated_activation_duration_minutes: Annotated[NonNegativeFloat | None, Field(description='Estimated time to activate if not live, or to complete activation if in progress'), OmittedNotNull] = None
-    deployed_at: Annotated[WireDatetime | None, Field(description='Timestamp when activation completed (if is_live=true)'), OmittedNotNull] = None
+    activation_key: Annotated[ActivationKey | None, Field(description='The key to use for targeting. Only present if is_live=true AND requester has access to this deployment.')] = None
+    estimated_activation_duration_minutes: Annotated[NonNegativeFloat | None, Field(description='Estimated time to activate if not live, or to complete activation if in progress')] = None
+    deployed_at: Annotated[WireDatetime | None, Field(description='Timestamp when activation completed (if is_live=true)')] = None
 
 
 class DeploymentAgent(Deployment):
@@ -54,11 +54,11 @@ class DeploymentAgent(Deployment):
     )
     type: Annotated[Literal['agent'], Field(description='Discriminator indicating this is an agent URL-based deployment'), PinnedDefault]
     agent_url: Annotated[HostedUrl, Field(description='URL identifying the deployment agent')]
-    account: Annotated[str | None, Field(description='Account identifier if applicable'), OmittedNotNull] = None
+    account: Annotated[str | None, Field(description='Account identifier if applicable')] = None
     is_live: Annotated[StrictBool, Field(description='Whether signal is currently active on this deployment')]
-    activation_key: Annotated[ActivationKey | None, Field(description='The key to use for targeting. Only present if is_live=true AND requester has access to this deployment.'), OmittedNotNull] = None
-    estimated_activation_duration_minutes: Annotated[NonNegativeFloat | None, Field(description='Estimated time to activate if not live, or to complete activation if in progress'), OmittedNotNull] = None
-    deployed_at: Annotated[WireDatetime | None, Field(description='Timestamp when activation completed (if is_live=true)'), OmittedNotNull] = None
+    activation_key: Annotated[ActivationKey | None, Field(description='The key to use for targeting. Only present if is_live=true AND requester has access to this deployment.')] = None
+    estimated_activation_duration_minutes: Annotated[NonNegativeFloat | None, Field(description='Estimated time to activate if not live, or to complete activation if in progress')] = None
+    deployed_at: Annotated[WireDatetime | None, Field(description='Timestamp when activation completed (if is_live=true)')] = None
 
 
 Deployment._branch_models = (DeploymentPlatform, DeploymentAgent,)

@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import DictMinProperties1, HostedUrl
@@ -77,9 +69,9 @@ class Item(AdCPBaseModel):
         Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
     url: Annotated[HostedUrl, Field(description='URL to the logo asset')]
-    orientation: Annotated[LogoOrientation | None, Field(description='Logo aspect ratio orientation'), OmittedNotNull] = None
-    background: Annotated[Background | None, Field(description='Background compatibility'), OmittedNotNull] = None
-    variant: Annotated[LogoVariant | None, Field(description='Logo variant type'), OmittedNotNull] = None
+    orientation: Annotated[LogoOrientation | None, Field(description='Logo aspect ratio orientation')] = None
+    background: Annotated[Background | None, Field(description='Background compatibility')] = None
+    variant: Annotated[LogoVariant | None, Field(description='Logo variant type')] = None
 
 
 class Rights(AdCPBaseModel):
@@ -90,9 +82,9 @@ class Rights(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/rights')
-    available_uses: Annotated[list[RightUse] | None, OmittedNotNull] = None
-    countries: Annotated[list[CountryCode] | None, Field(description='Countries where rights are available (ISO 3166-1 alpha-2). If omitted, rights are available worldwide.'), OmittedNotNull] = None
-    excluded_countries: Annotated[list[CountryCode] | None, Field(description='Countries excluded from availability (ISO 3166-1 alpha-2)'), OmittedNotNull] = None
+    available_uses: list[RightUse] | None = None
+    countries: Annotated[list[CountryCode] | None, Field(description='Countries where rights are available (ISO 3166-1 alpha-2). If omitted, rights are available worldwide.')] = None
+    excluded_countries: Annotated[list[CountryCode] | None, Field(description='Countries excluded from availability (ISO 3166-1 alpha-2)')] = None
 
 
 class SearchBrandResult(AdCPBaseModel):
@@ -108,16 +100,16 @@ class SearchBrandResult(AdCPBaseModel):
         Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
     brand_id: Annotated[str, Field(description='Brand identifier. Pass to get_brand_identity or get_rights for the next step.')]
-    house: Annotated[ObjDomainName | None, Field(description='The house (corporate entity) associated with this brand. Present when a house affiliation is on record. Use relationship_trust to determine whether this association has been reciprocally confirmed by the house.'), OmittedNotNull] = None
-    relationship_trust: Annotated[RelationshipTrust | None, Field(description="Trust verdict for the brand-to-house relationship, computed from the mutual-assertion model. inline = brand defined inside the house's own document; mutual = both sides publish the relationship (trust-extending); leaf_only = brand claims house but house has not reciprocated or declaration is expired; house_only = house claims brand, brand has not reciprocated; standalone = brand claims no house; unverifiable = claimed house could not be checked. When absent, trust has not yet been computed — absent MUST NOT be interpreted as standalone. Use get_brand_identity or verify_brand_claim for authoritative trust resolution."), OmittedNotNull] = None
-    relationship_verified_at: Annotated[WireDatetime | None, Field(description='When the mutual-assertion edge was last confirmed by both sides. Present only when relationship_trust is mutual.'), OmittedNotNull] = None
-    claimed_house_domain: Annotated[str | None, Field(description='Canonical domain of the house this brand self-declares as its parent. Not trust-extending on its own. Present for leaf_only and unverifiable trust states where the brand has made a claim that could not be or has not been reciprocated.'), OmittedNotNull] = None
+    house: Annotated[ObjDomainName | None, Field(description='The house (corporate entity) associated with this brand. Present when a house affiliation is on record. Use relationship_trust to determine whether this association has been reciprocally confirmed by the house.')] = None
+    relationship_trust: Annotated[RelationshipTrust | None, Field(description="Trust verdict for the brand-to-house relationship, computed from the mutual-assertion model. inline = brand defined inside the house's own document; mutual = both sides publish the relationship (trust-extending); leaf_only = brand claims house but house has not reciprocated or declaration is expired; house_only = house claims brand, brand has not reciprocated; standalone = brand claims no house; unverifiable = claimed house could not be checked. When absent, trust has not yet been computed — absent MUST NOT be interpreted as standalone. Use get_brand_identity or verify_brand_claim for authoritative trust resolution.")] = None
+    relationship_verified_at: Annotated[WireDatetime | None, Field(description='When the mutual-assertion edge was last confirmed by both sides. Present only when relationship_trust is mutual.')] = None
+    claimed_house_domain: Annotated[str | None, Field(description='Canonical domain of the house this brand self-declares as its parent. Not trust-extending on its own. Present for leaf_only and unverifiable trust states where the brand has made a claim that could not be or has not been reciprocated.')] = None
     names: Annotated[list[DictMinProperties1[str, str]], Field(description="Localized brand names with BCP 47 locale code keys (e.g., 'en_US', 'fr_CA').")]
-    description: Annotated[str | None, Field(description='Brand description'), OmittedNotNull] = None
-    industries: Annotated[list[AdvertiserIndustry] | None, Field(description='Brand industries, following the advertiser-industry taxonomy', min_length=1), OmittedNotNull] = None
-    keller_type: Annotated[KellerType | None, Field(description='Brand architecture type: master (primary brand of house), sub_brand (carries parent name), endorsed (independent identity backed by parent), independent (operates separately)'), OmittedNotNull] = None
-    logos: Annotated[list[Item] | None, Field(description='Standard-resolution logos for display during discovery. High-res variants are gated behind get_brand_identity with account authorization.'), OmittedNotNull] = None
-    rights: Annotated[Rights | None, Field(description='Rights availability summary. Signals whether this brand has licensable rights and in which markets. For detailed pricing and rights records, use get_rights.'), OmittedNotNull] = None
+    description: Annotated[str | None, Field(description='Brand description')] = None
+    industries: Annotated[list[AdvertiserIndustry] | None, Field(description='Brand industries, following the advertiser-industry taxonomy', min_length=1)] = None
+    keller_type: Annotated[KellerType | None, Field(description='Brand architecture type: master (primary brand of house), sub_brand (carries parent name), endorsed (independent identity backed by parent), independent (operates separately)')] = None
+    logos: Annotated[list[Item] | None, Field(description='Standard-resolution logos for display during discovery. High-res variants are gated behind get_brand_identity with account authorization.')] = None
+    rights: Annotated[Rights | None, Field(description='Rights availability summary. Signals whether this brand has licensable rights and in which markets. For detailed pricing and rights records, use get_rights.')] = None
 
 
 class SearchBrandsSuccess(SearchBrandsResponse):
@@ -129,9 +121,9 @@ class SearchBrandsSuccess(SearchBrandsResponse):
         ForbiddenGroups((('errors',),)),
     )
     brands: Annotated[list[SearchBrandResult], Field(description='Brand stubs matching the query, ranked by relevance')]
-    pagination: Annotated[PaginationResponse | None, Field(description='Pagination metadata. Present when has_more is true or total_count is known.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    pagination: Annotated[PaginationResponse | None, Field(description='Pagination metadata. Present when has_more is true or total_count is known.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class SearchBrandsError(SearchBrandsResponse, FailedResponse):
@@ -143,8 +135,8 @@ class SearchBrandsError(SearchBrandsResponse, FailedResponse):
         ForbiddenGroups((('brands',),)),
     )
     errors: Annotated[list[Error], Field(min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 

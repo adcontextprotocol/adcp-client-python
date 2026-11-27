@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, SchemaRef
 from adcp.types.constraints import StrMinLen1
 
 from .brand_key import BrandKey
@@ -42,10 +42,10 @@ class CanonicalAccountReferenceBrandOperator(CanonicalAccountReference):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-account-ref.json', pointer='#/anyOf/1')
     brand: BrandKey
     operator: DomainName
-    operator_unit: Annotated[OperatorUnit | None, Field(description='Optional operator-owned business unit, agency seat, or platform account. Only id participates in identity; name is mutable display metadata.'), OmittedNotNull] = None
-    currency: Annotated[CurrencyCode | None, Field(description='Immutable ISO 4217 transaction currency when the advertiser object is currency-bound. When present, this is part of the natural key and all media buys on the account use it. Omit for per-media-buy currency selection.'), OmittedNotNull] = None
-    timezone: Annotated[StrMinLen1 | None, Field(description='Immutable account timezone. Include it in the natural key only for buyer-selected account_fixed provisioning.'), OmittedNotNull] = None
-    sandbox: Annotated[StrictBool | None, OmittedNotNull] = False
+    operator_unit: Annotated[OperatorUnit | None, Field(description='Optional operator-owned business unit, agency seat, or platform account. Only id participates in identity; name is mutable display metadata.')] = None
+    currency: Annotated[CurrencyCode | None, Field(description='Immutable ISO 4217 transaction currency when the advertiser object is currency-bound. When present, this is part of the natural key and all media buys on the account use it. Omit for per-media-buy currency selection.')] = None
+    timezone: Annotated[StrMinLen1 | None, Field(description='Immutable account timezone. Include it in the natural key only for buyer-selected account_fixed provisioning.')] = None
+    sandbox: StrictBool | None = False
 
 
 CanonicalAccountReference._branch_models = (CanonicalAccountReferenceAccountId, CanonicalAccountReferenceBrandOperator,)

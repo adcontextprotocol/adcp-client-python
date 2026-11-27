@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types.constraints import AccountAuthorizationAllowedTasksItem
 
 
@@ -15,7 +15,7 @@ class Item(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/attribute-definition.json', pointer='#/properties/regulatory_basis/items')
     name: Annotated[str, Field(description="Name of the regulation (e.g., 'GDPR Article 9(1)').")]
-    jurisdictions: Annotated[list[str] | None, Field(description='ISO 3166-1 alpha-2 codes where this regulation applies.'), OmittedNotNull] = None
+    jurisdictions: Annotated[list[str] | None, Field(description='ISO 3166-1 alpha-2 codes where this regulation applies.')] = None
     summary: Annotated[str, Field(description='How this regulation defines or restricts the attribute.')]
 
 
@@ -30,11 +30,11 @@ class AttributeDefinition(AdCPBaseModel):
     attribute_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Unique identifier for this attribute. Used in plan.restricted_attributes, signal-definition.restricted_attributes, and data marketplace catalog entries.')]
     name: Annotated[str, Field(description="Human-readable name (e.g., 'Health Data').")]
     description: Annotated[str, Field(description='What this attribute category covers. Defines the boundary — what is and is not included.')]
-    regulatory_basis: Annotated[list[Item] | None, Field(description='Regulations that define or restrict this attribute category.'), OmittedNotNull] = None
-    includes: Annotated[list[str] | None, Field(description="Specific data types that fall within this category (e.g., for health_data: 'medical conditions', 'disability status', 'prescription history', 'inferred health from behavioral signals')."), OmittedNotNull] = None
-    excludes: Annotated[list[str] | None, Field(description='Data types that might seem related but are explicitly outside this category. Helps with boundary cases.'), OmittedNotNull] = None
-    signal_patterns: Annotated[list[str] | None, Field(description="Common signal naming or tagging patterns that indicate this attribute (e.g., 'health:', 'condition_', 'diagnosis_'). Data providers and governance agents use these as hints when signals lack explicit restricted_attributes declarations."), OmittedNotNull] = None
-    guidance: Annotated[str | None, Field(description='Implementation notes. Covers edge cases, inferred vs. declared data, and common pitfalls.'), OmittedNotNull] = None
+    regulatory_basis: Annotated[list[Item] | None, Field(description='Regulations that define or restrict this attribute category.')] = None
+    includes: Annotated[list[str] | None, Field(description="Specific data types that fall within this category (e.g., for health_data: 'medical conditions', 'disability status', 'prescription history', 'inferred health from behavioral signals').")] = None
+    excludes: Annotated[list[str] | None, Field(description='Data types that might seem related but are explicitly outside this category. Helps with boundary cases.')] = None
+    signal_patterns: Annotated[list[str] | None, Field(description="Common signal naming or tagging patterns that indicate this attribute (e.g., 'health:', 'condition_', 'diagnosis_'). Data providers and governance agents use these as hints when signals lack explicit restricted_attributes declarations.")] = None
+    guidance: Annotated[str | None, Field(description='Implementation notes. Covers edge cases, inferred vs. declared data, and common pitfalls.')] = None
 
 
 RegulatoryBasi = Item

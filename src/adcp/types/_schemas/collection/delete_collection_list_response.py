@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import OmittedNotNull, SchemaRef
+from adcp.types._base import SchemaRef
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
@@ -24,8 +24,8 @@ class DeleteCollectionListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRe
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/delete-collection-list-response.json', pointer='#')
     deleted: Annotated[StrictBool, Field(description='Whether the list was successfully deleted')]
     list_id: Annotated[str, Field(description='ID of the deleted list')]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["DeleteCollectionListResponse"]

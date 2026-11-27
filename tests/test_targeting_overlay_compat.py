@@ -362,10 +362,24 @@ def test_container_json_schema_keeps_only_mutation_input(
 def test_field_serialization_schema_keeps_only_mutation_input(
     container: type[BaseModel], required: dict[str, Any]
 ) -> None:
-    # Canonical parents have their own opaque wrap serializer. Check the field
-    # contract directly rather than expecting properties in that parent schema.
-    annotation = container.model_fields["targeting_overlay"].rebuild_annotation()
-    schema = TypeAdapter(annotation).json_schema(mode="serialization")
-    assert "anyOf" not in schema
-    assert schema["title"] == "TargetingOverlayInput"
-    assert schema["type"] == "object"
+    """The SERIALIZATION rendering of the field, read off the model that publishes it.
+
+    **ASKED OF THE MODEL AND NO LONGER OF A LIFTED ANNOTATION.**  This used to call
+    ``TypeAdapter(field.rebuild_annotation()).json_schema(mode="serialization")``, because
+    while the null arm was struck by ``OmittedNotNull`` INSIDE the field's ``Annotated`` a
+    bare adapter over that annotation reproduced the published shape.  The marker was
+    removed on 2026-11-26 and the strike is the MODEL's now
+    (``AdCPBaseModel.__get_pydantic_json_schema__``, one hook per model), so a ``TypeAdapter``
+    over the lifted annotation is a rendering nothing publishes -- it has no model to ask.
+
+    The comment this replaces said to check the field directly because *"canonical parents
+    have their own opaque wrap serializer"* and the properties would not be in the parent
+    schema.  Measured, they are: the sibling clause
+    ``test_container_json_schema_keeps_only_mutation_input`` asks exactly this node in
+    validation mode and passes for all six containers, so the reason to reach inside no
+    longer holds either.  Serialization mode is asked here, which is what made the two
+    clauses different, and it is the surface a consumer's codegen reads.
+    """
+    node = container.model_json_schema(mode="serialization")["properties"]["targeting_overlay"]
+    assert "anyOf" not in node, node
+    assert node["$ref"] == "#/$defs/TargetingOverlayInput", node

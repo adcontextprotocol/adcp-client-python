@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictFloat, StrictInt
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import SchemaIntegral
 from adcp.types.envelopes import AdcpResponse, FailedResponse
@@ -44,8 +44,8 @@ class ObjBrandIdSkuId(AdCPBaseModel):
     Brand information for policy evaluation. Schema TBD - placeholder for brand identifiers.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf/0/properties/artifacts/items/properties/brand_context')
-    brand_id: Annotated[str | None, Field(description='Brand identifier'), OmittedNotNull] = None
-    sku_id: Annotated[str | None, Field(description='Product/SKU identifier if applicable'), OmittedNotNull] = None
+    brand_id: Annotated[str | None, Field(description='Brand identifier')] = None
+    sku_id: Annotated[str | None, Field(description='Product/SKU identifier if applicable')] = None
 
 
 class LocalVerdict(StrEnum):
@@ -63,13 +63,13 @@ class LocalVerdict(StrEnum):
 class Item(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf/0/properties/artifacts/items')
     record_id: Annotated[str, Field(description='Unique identifier for this delivery record')]
-    timestamp: Annotated[WireDatetime | None, Field(description='When the delivery occurred'), OmittedNotNull] = None
-    package_id: Annotated[str | None, Field(description='Which package this delivery belongs to'), OmittedNotNull] = None
+    timestamp: Annotated[WireDatetime | None, Field(description='When the delivery occurred')] = None
+    package_id: Annotated[str | None, Field(description='Which package this delivery belongs to')] = None
     artifact: Annotated[Artifact, Field(description='Full artifact with content assets')]
-    country: Annotated[str | None, Field(description='ISO 3166-1 alpha-2 country code where delivery occurred'), OmittedNotNull] = None
-    channel: Annotated[str | None, Field(description='Channel type (e.g., display, video, audio, social)'), OmittedNotNull] = None
-    brand_context: Annotated[ObjBrandIdSkuId | None, Field(description='Brand information for policy evaluation. Schema TBD - placeholder for brand identifiers.'), OmittedNotNull] = None
-    local_verdict: Annotated[LocalVerdict | None, Field(description="Seller's local model verdict for this artifact"), OmittedNotNull] = None
+    country: Annotated[str | None, Field(description='ISO 3166-1 alpha-2 country code where delivery occurred')] = None
+    channel: Annotated[str | None, Field(description='Channel type (e.g., display, video, audio, social)')] = None
+    brand_context: Annotated[ObjBrandIdSkuId | None, Field(description='Brand information for policy evaluation. Schema TBD - placeholder for brand identifiers.')] = None
+    local_verdict: Annotated[LocalVerdict | None, Field(description="Seller's local model verdict for this artifact")] = None
 
 
 class CollectionInfo(AdCPBaseModel):
@@ -77,10 +77,10 @@ class CollectionInfo(AdCPBaseModel):
     Information about artifact collection for this media buy. Sampling is configured at buy creation time — this reports what was actually collected.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf/0/properties/collection_info')
-    total_deliveries: Annotated[StrictInt | None, Field(description='Total deliveries in the requested time range'), OmittedNotNull, SchemaIntegral] = None
-    total_collected: Annotated[StrictInt | None, Field(description="Total artifacts collected (per the buy's sampling configuration)"), OmittedNotNull, SchemaIntegral] = None
-    returned_count: Annotated[StrictInt | None, Field(description='Number of artifacts in this response (may be less than total_collected due to pagination or filters)'), OmittedNotNull, SchemaIntegral] = None
-    effective_rate: Annotated[StrictFloat | None, Field(description='Actual collection rate achieved (total_collected / total_deliveries)'), OmittedNotNull] = None
+    total_deliveries: Annotated[StrictInt | None, Field(description='Total deliveries in the requested time range'), SchemaIntegral] = None
+    total_collected: Annotated[StrictInt | None, Field(description="Total artifacts collected (per the buy's sampling configuration)"), SchemaIntegral] = None
+    returned_count: Annotated[StrictInt | None, Field(description='Number of artifacts in this response (may be less than total_collected due to pagination or filters)'), SchemaIntegral] = None
+    effective_rate: Annotated[StrictFloat | None, Field(description='Actual collection rate achieved (total_collected / total_deliveries)')] = None
 
 
 class ArtifactsMediaBuyId(GetMediaBuyArtifactsResponse):
@@ -93,10 +93,10 @@ class ArtifactsMediaBuyId(GetMediaBuyArtifactsResponse):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf/0')
     media_buy_id: Annotated[str, Field(description='Media buy these artifacts belong to')]
     artifacts: Annotated[list[Item], Field(description='Delivery records with full artifact content')]
-    collection_info: Annotated[CollectionInfo | None, Field(description='Information about artifact collection for this media buy. Sampling is configured at buy creation time — this reports what was actually collected.'), OmittedNotNull] = None
-    pagination: Annotated[PaginationResponse | None, OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    collection_info: Annotated[CollectionInfo | None, Field(description='Information about artifact collection for this media buy. Sampling is configured at buy creation time — this reports what was actually collected.')] = None
+    pagination: PaginationResponse | None = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class GetMediaBuyArtifactsResponseErrors(GetMediaBuyArtifactsResponse, FailedResponse):
@@ -108,8 +108,8 @@ class GetMediaBuyArtifactsResponseErrors(GetMediaBuyArtifactsResponse, FailedRes
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf/1')
     errors: list[Error]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 GetMediaBuyArtifactsResponse._branch_models = (ArtifactsMediaBuyId, GetMediaBuyArtifactsResponseErrors,)

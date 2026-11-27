@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem
 from adcp.types.envelopes import AdcpRequest
@@ -42,20 +42,20 @@ class ListTransformersRequestCreativeAgent(AdCPVersionEnvelope, AdcpRequest):
         UniqueItems('output_capability_ids'),
         ConditionalRequired((Match('include_pricing', True, (True,)),), require=('account',), forbid=()),
     )
-    transformer_ids: Annotated[list[str] | None, Field(description='Return only these specific transformer IDs.', min_length=1), OmittedNotNull] = None
-    input_format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Filter by legacy named input formats. Use input_format_kinds.', min_length=1), OmittedNotNull] = None
-    output_format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Filter by legacy named output formats. Use output_capability_ids.', min_length=1), OmittedNotNull] = None
-    input_format_kinds: Annotated[list[CanonicalFormatKind] | None, Field(description='Filter to transformers whose canonical input_formats include any of these canonical format kinds.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    output_capability_ids: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem] | None, Field(description='Filter to transformers that can produce any of these canonical creative.supported_formats capability IDs.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    name_search: Annotated[str | None, Field(description='Search transformers by name (case-insensitive partial match).'), OmittedNotNull] = None
-    brief: Annotated[str | None, Field(description="Natural-language brief used to rank and filter transformers (and their enumerable option values when expanded) — e.g. 'warm female Spanish-language voiceover'. Curates to intent rather than returning the full set, the way get_products curates inventory."), OmittedNotNull] = None
-    expand_params: Annotated[list[str] | None, Field(description="Param `field` names for which to return the FIRST page of account-scoped option VALUES inline on each transformer's `params[].options[]`. Omit to return param descriptors without enumerated values (the lean default). When a param's options are truncated, its `params[].options_cursor` is set — fetch the next page via `expand_pagination` (below).", min_length=1), OmittedNotNull] = None
-    expand_pagination: Annotated[list[Item] | None, Field(description="Fetch the NEXT page of a specific param's account-scoped options, using the `options_cursor` a prior response returned for that `(transformer, param)`. Scoped per `(transformer_id, field)` so multiple params can be paged independently. Use this instead of `expand_params` once you hold a cursor.", min_length=1), OmittedNotNull] = None
-    include_pricing: Annotated[StrictBool | None, Field(description='Include `pricing_options` on each transformer. Requires `account`.'), OmittedNotNull] = False
-    account: Annotated[AccountReference | None, Field(description='Account reference. Transformers are account-scoped — the returned set, the enumerable option values, and (with include_pricing) the rate card are all resolved for this credential.'), OmittedNotNull] = None
-    pagination: Annotated[PaginationRequest | None, OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    transformer_ids: Annotated[list[str] | None, Field(description='Return only these specific transformer IDs.', min_length=1)] = None
+    input_format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Filter by legacy named input formats. Use input_format_kinds.', min_length=1)] = None
+    output_format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Filter by legacy named output formats. Use output_capability_ids.', min_length=1)] = None
+    input_format_kinds: Annotated[list[CanonicalFormatKind] | None, Field(description='Filter to transformers whose canonical input_formats include any of these canonical format kinds.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    output_capability_ids: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem] | None, Field(description='Filter to transformers that can produce any of these canonical creative.supported_formats capability IDs.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    name_search: Annotated[str | None, Field(description='Search transformers by name (case-insensitive partial match).')] = None
+    brief: Annotated[str | None, Field(description="Natural-language brief used to rank and filter transformers (and their enumerable option values when expanded) — e.g. 'warm female Spanish-language voiceover'. Curates to intent rather than returning the full set, the way get_products curates inventory.")] = None
+    expand_params: Annotated[list[str] | None, Field(description="Param `field` names for which to return the FIRST page of account-scoped option VALUES inline on each transformer's `params[].options[]`. Omit to return param descriptors without enumerated values (the lean default). When a param's options are truncated, its `params[].options_cursor` is set — fetch the next page via `expand_pagination` (below).", min_length=1)] = None
+    expand_pagination: Annotated[list[Item] | None, Field(description="Fetch the NEXT page of a specific param's account-scoped options, using the `options_cursor` a prior response returned for that `(transformer, param)`. Scoped per `(transformer_id, field)` so multiple params can be paged independently. Use this instead of `expand_params` once you hold a cursor.", min_length=1)] = None
+    include_pricing: Annotated[StrictBool | None, Field(description='Include `pricing_options` on each transformer. Requires `account`.')] = False
+    account: Annotated[AccountReference | None, Field(description='Account reference. Transformers are account-scoped — the returned set, the enumerable option values, and (with include_pricing) the rate card are all resolved for this credential.')] = None
+    pagination: PaginationRequest | None = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 ExpandPaginationItem = Item

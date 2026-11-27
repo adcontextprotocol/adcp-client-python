@@ -84,8 +84,22 @@ def test_core_attributes_schema_and_json_round_trip_do_not_synthesize_promises(g
         assert model.model_validate({**capability(**flags), name: None}).model_dump() == (
             value.model_dump()
         )
+        # **THE REFUSAL IS ``strict_validate``'s NOW, and the class accepts.**  What stood
+        # here put the document to ``model_validate_json`` and required a raise off
+        # ``OmittedNotNull``'s struck null arm; the owner removed that marker on 2026-11-26
+        # (*"we are using strict validate for these and similar purposes"*), so the class is
+        # the ergonomic layer and the DOCUMENT's screen is what refuses a `null` its own
+        # `type` refuses.  Both directions, because the accepted set over DOCUMENTS is the
+        # one that must not move and the class accepting is not it.
+        assert (
+            getattr(
+                model.model_validate_json(json.dumps({**capability(**flags), name: None})),
+                name,
+            )
+            is None
+        )
         with pytest.raises(ValidationError):
-            model.model_validate_json(json.dumps({**capability(**flags), name: None}))
+            model.strict_validate({**capability(**flags), name: None})
     for raw in (
         value.model_dump(),
         value.model_dump(mode="json"),

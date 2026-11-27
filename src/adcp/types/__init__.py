@@ -6126,7 +6126,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AudienceEvidenceRelationship",
         "AudienceEvidenceUnit",
     ),
-    "adcp.types._schemas.core.audience_evidence_pin": ("AudienceEvidencePin",),
+    "adcp.types._schemas.core.audience_evidence_pin": (
+        "AudienceEvidencePin",
+        "Ext",
+        "ExtensionObject",
+    ),
     "adcp.types._schemas.core.audience_evidence_requirements": (
         "AudienceEvidenceRequirements",
         "AudienceEvidenceRequirementsMaximumAge",
@@ -6261,6 +6265,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.canonical_forecast_vendor_metric_value": (
         "CanonicalForecastVendorMetricValue",
+        "VendorMetricID",
     ),
     "adcp.types._schemas.core.canonical_format_kind": ("CanonicalFormatKind",),
     "adcp.types._schemas.core.canonical_format_option": (
@@ -6431,7 +6436,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SelectedCollections",
         "SelectedCollectionsCollectionsItem",
     ),
-    "adcp.types._schemas.core.collection_selector": ("CollectionSelector",),
+    "adcp.types._schemas.core.collection_selector": (
+        "CollectionSelector",
+        "DomainName",
+    ),
     "adcp.types._schemas.core.committed_metric": (
         "CommittedMetric",
         "CommittedMetric1",
@@ -6683,7 +6691,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DiagnosticIssueSeverity",
         "Severity",
     ),
-    "adcp.types._schemas.core.domain_name": ("DomainName",),
     "adcp.types._schemas.core.downstream_connection_requirement": (
         "ConnectionType",
         "DownstreamConnectionRequirement",
@@ -6750,10 +6757,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ExperimentalFeature",
         "ExperimentalFeatureID",
         "ExperimentalFeatureId",
-    ),
-    "adcp.types._schemas.core.ext": (
-        "Ext",
-        "ExtensionObject",
     ),
     "adcp.types._schemas.core.feature_requirement": (
         "FeatureRequirement",
@@ -8574,10 +8577,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VehicleItemTransmission",
         "VehicleUnit",
     ),
-    "adcp.types._schemas.core.vendor_metric_id": (
-        "VendorMetricID",
-        "VendorMetricId",
-    ),
+    "adcp.types._schemas.core.vendor_metric_id": ("VendorMetricId",),
     "adcp.types._schemas.core.vendor_metric_optimization": ("VendorMetricOptimization",),
     "adcp.types._schemas.core.vendor_metric_optimization_supported_metric": (
         "VendorMetricOptimizationSupportedMetric",
@@ -16579,6 +16579,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.audience_evidence import Subject as AudienceEvidenceAttestationRefsItemSubject
     from adcp.types._schemas.core.audience_evidence import Unit as AudienceEvidenceUnit
     from adcp.types._schemas.core.audience_evidence_pin import AudienceEvidencePin as AudienceEvidencePin
+    from adcp.types._schemas.core.audience_evidence_pin import ExtensionObject as Ext
+    from adcp.types._schemas.core.audience_evidence_pin import ExtensionObject as ExtensionObject
     from adcp.types._schemas.core.audience_evidence_requirements import AudienceEvidenceRequirements as AudienceEvidenceRequirements
     from adcp.types._schemas.core.audience_evidence_requirements import MaximumAge as AudienceEvidenceRequirementsMaximumAge
     from adcp.types._schemas.core.audience_evidence_selection import ActionBinding as AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding
@@ -16678,6 +16680,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.canonical_forecast_point import Metrics as CanonicalForecastPointMetrics
     from adcp.types._schemas.core.canonical_forecast_point import Viewability as CanonicalForecastPointViewability
     from adcp.types._schemas.core.canonical_forecast_vendor_metric_value import CanonicalForecastVendorMetricValue as CanonicalForecastVendorMetricValue
+    from adcp.types._schemas.core.canonical_forecast_vendor_metric_value import VendorMetricID as VendorMetricID
     from adcp.types._schemas.core.canonical_format_kind import CanonicalFormatKind as CanonicalFormatKind
     from adcp.types._schemas.core.canonical_format_option import CanonicalFormatOption as CanonicalFormatOption
     from adcp.types._schemas.core.canonical_format_option import FormatKind as CanonicalFormatOptionFormatKind
@@ -16794,6 +16797,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.collection_selection import SelectedCollections as CollectionSelection1
     from adcp.types._schemas.core.collection_selection import SelectedCollections as SelectedCollections
     from adcp.types._schemas.core.collection_selector import CollectionSelector as CollectionSelector
+    from adcp.types._schemas.core.collection_selector import DomainName as DomainName
     from adcp.types._schemas.core.committed_metric import CommittedMetric as CommittedMetric
     from adcp.types._schemas.core.committed_metric import CommittedMetricStandard as CommittedMetric1
     from adcp.types._schemas.core.committed_metric import CommittedMetricStandard as CommittedMetricStandard
@@ -16983,7 +16987,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.diagnostic_issue import DiagnosticIssue as DiagnosticIssue
     from adcp.types._schemas.core.diagnostic_issue import Severity as DiagnosticIssueSeverity
     from adcp.types._schemas.core.diagnostic_issue import Severity as Severity
-    from adcp.types._schemas.core.domain_name import DomainName as DomainName
     from adcp.types._schemas.core.downstream_connection_requirement import ConnectionType as ConnectionType
     from adcp.types._schemas.core.downstream_connection_requirement import ConnectionType as DownstreamConnectionRequirementConnectionType
     from adcp.types._schemas.core.downstream_connection_requirement import DownstreamConnectionRequirement as DownstreamConnectionRequirement
@@ -17035,8 +17038,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeature
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeatureID
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureId as ExperimentalFeatureId
-    from adcp.types._schemas.core.ext import ExtensionObject as Ext
-    from adcp.types._schemas.core.ext import ExtensionObject as ExtensionObject
     from adcp.types._schemas.core.feature_requirement import FeatureRequirement as FeatureRequirement
     from adcp.types._schemas.core.feature_requirement import IfNotCovered as FeatureRequirementIfNotCovered
     from adcp.types._schemas.core.feature_requirement import IfNotCovered as IfNotCovered
@@ -18518,7 +18519,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.vehicle_item import Unit as VehicleItemMileageUnit
     from adcp.types._schemas.core.vehicle_item import Unit as VehicleUnit
     from adcp.types._schemas.core.vehicle_item import VehicleItem as VehicleItem
-    from adcp.types._schemas.core.vendor_metric_id import VendorMetricID as VendorMetricID
     from adcp.types._schemas.core.vendor_metric_id import VendorMetricId as VendorMetricId
     from adcp.types._schemas.core.vendor_metric_optimization import VendorMetricOptimization as VendorMetricOptimization
     from adcp.types._schemas.core.vendor_metric_optimization_supported_metric import Item as VendorMetricOptimizationSupportedMetricSupportedTargetsItem

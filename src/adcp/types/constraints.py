@@ -76,8 +76,8 @@ PUBLISHED SCHEMA: **an optional property whose node pins ONE value publishes no
 
 The two surfaces diverge there deliberately.  A property outside ``required`` must be
 omittable from a constructor, so ``= None`` is the Python surface for one and
-``adcp.types._base.OmittedNotNull`` beside it says that ``None`` means "absent" --
-nothing about that changes.  But pydantic publishes a field's default into
+``adcp.types.base._the_absence_rule`` says once per model that such a ``None`` means
+"absent" -- nothing about that changes.  But pydantic publishes a field's default into
 ``model_json_schema()``, so a node stating ``{"const": true, "type": "boolean"}``
 published ``{"const": true, "default": null, "type": "boolean"}``: a ``default`` its own
 ``const`` refuses, and its own ``type`` refuses, at every one of the tree's 139 optional
@@ -91,9 +91,9 @@ its argument is that the value is the only one the node admits, so no accepted s
 moves.  A published ``null`` where the const is ``true`` has no such argument -- ``null``
 is neither the pin nor of the stated type.
 
-And it moves nothing else: validation already refuses an incoming ``null`` at these
-positions and the dump already emits none, both through ``OmittedNotNull``.  The defect
-was on the publication surface alone, and so is the repair.
+And it moves nothing else: ``strict_validate`` refuses an incoming ``null`` at these
+positions and the dump already emits none (``adcp.types.base._the_absence_rule``).  The
+defect was on the publication surface alone, and so is the repair.
 """
 
 from __future__ import annotations

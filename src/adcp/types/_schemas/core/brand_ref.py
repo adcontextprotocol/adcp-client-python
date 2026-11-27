@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule, UniqueItems
 from adcp.types.constraints import BrandReferenceKitOverrideColorsAccent, EmailAddress
 
@@ -27,9 +27,9 @@ class DataSubjectContestation(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         RequiredGroups((('url',), ('email',)), 'anyOf'),
     )
-    url: Annotated[HTTPSURL | None, OmittedNotNull] = None
-    email: Annotated[EmailAddress | None, OmittedNotNull] = None
-    languages: Annotated[list[str] | None, OmittedNotNull] = None
+    url: HTTPSURL | None = None
+    email: EmailAddress | None = None
+    languages: list[str] | None = None
 
 
 class Colors(AdCPBaseModel):
@@ -40,9 +40,9 @@ class Colors(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/brand-ref.json', pointer='#/properties/brand_kit_override/properties/colors')
-    primary: Annotated[BrandReferenceKitOverrideColorsAccent | None, OmittedNotNull] = None
-    secondary: Annotated[BrandReferenceKitOverrideColorsAccent | None, OmittedNotNull] = None
-    accent: Annotated[BrandReferenceKitOverrideColorsAccent | None, OmittedNotNull] = None
+    primary: BrandReferenceKitOverrideColorsAccent | None = None
+    secondary: BrandReferenceKitOverrideColorsAccent | None = None
+    accent: BrandReferenceKitOverrideColorsAccent | None = None
 
 
 class BrandKitOverride(AdCPBaseModel):
@@ -55,10 +55,10 @@ class BrandKitOverride(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/brand-ref.json', pointer='#/properties/brand_kit_override')
-    logo: Annotated[ImageAsset | None, Field(description='Override logo asset.'), OmittedNotNull] = None
-    colors: Annotated[Colors | None, Field(description='Override brand colors (hex strings).'), OmittedNotNull] = None
-    voice: Annotated[str | None, Field(description='Override brand-voice description for surface-composed text/audio output.'), OmittedNotNull] = None
-    tagline: Annotated[str | None, Field(description='Override tagline.'), OmittedNotNull] = None
+    logo: Annotated[ImageAsset | None, Field(description='Override logo asset.')] = None
+    colors: Annotated[Colors | None, Field(description='Override brand colors (hex strings).')] = None
+    voice: Annotated[str | None, Field(description='Override brand-voice description for surface-composed text/audio output.')] = None
+    tagline: Annotated[str | None, Field(description='Override tagline.')] = None
 
 
 class BrandReference(AdCPBaseModel):
@@ -73,11 +73,11 @@ class BrandReference(AdCPBaseModel):
         UniqueItems('countries'),
     )
     domain: Annotated[DomainName, Field(description="Domain where /.well-known/brand.json is hosted, or the brand's operating domain")]
-    brand_id: Annotated[BrandID | None, Field(description='Brand identifier within the house portfolio. Optional for single-brand domains.'), OmittedNotNull] = None
-    countries: Annotated[list[CountryCode] | None, Field(description='Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    industries: Annotated[list[str] | None, Field(description="Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json."), OmittedNotNull] = None
-    data_subject_contestation: Annotated[DataSubjectContestation | None, Field(description="Inline override for the brand's contestation contact point. Useful when the operator does not control brand.json but needs to discharge Art 22(3) for this plan. brand.json is canonical; when omitted, governance agents resolve brand → house → missing."), OmittedNotNull] = None
-    brand_kit_override: Annotated[BrandKitOverride | None, Field(description="Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call — e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` — the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently — when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently — a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload."), OmittedNotNull] = None
+    brand_id: Annotated[BrandID | None, Field(description='Brand identifier within the house portfolio. Optional for single-brand domains.')] = None
+    countries: Annotated[list[CountryCode] | None, Field(description='Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    industries: Annotated[list[str] | None, Field(description="Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.")] = None
+    data_subject_contestation: Annotated[DataSubjectContestation | None, Field(description="Inline override for the brand's contestation contact point. Useful when the operator does not control brand.json but needs to discharge Art 22(3) for this plan. brand.json is canonical; when omitted, governance agents resolve brand → house → missing.")] = None
+    brand_kit_override: Annotated[BrandKitOverride | None, Field(description="Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call — e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` — the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently — when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently — a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.")] = None
 
 
 __all__ = ["BrandReference"]

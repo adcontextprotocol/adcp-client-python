@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._wire import WireDatetime
 
 from ..enums.derivative_type import DerivativeType
@@ -40,24 +40,24 @@ class Installment(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/installment.json', pointer='#')
     installment_id: Annotated[str, Field(description='Unique identifier for this installment within the collection')]
-    collection_ref: Annotated[CollectionReference | None, Field(description='Canonical parent collection identity. Products spanning multiple collections or publisher namespaces MUST use this field.'), OmittedNotNull] = None
-    collection_id: Annotated[str | None, Field(deprecated=True, description='Deprecated publisher-domain-free parent collection shorthand. Use collection_ref. It is unambiguous only when the enclosing product addresses one publisher namespace.'), OmittedNotNull] = None
-    name: Annotated[str | None, Field(description='Installment title'), OmittedNotNull] = None
-    season: Annotated[str | None, Field(description="Season identifier (e.g., '1', '2024', 'spring_2026')"), OmittedNotNull] = None
-    installment_number: Annotated[str | None, Field(description="Installment number within the season (e.g., '3', '47')"), OmittedNotNull] = None
-    scheduled_at: Annotated[WireDatetime | None, Field(description='When the installment airs or publishes (ISO 8601)'), OmittedNotNull] = None
-    status: Annotated[InstallmentStatus | None, Field(description='Lifecycle status of the installment'), OmittedNotNull] = None
-    duration_seconds: Annotated[NonNegativeInt | None, Field(description='Expected duration of the installment in seconds'), OmittedNotNull] = None
-    flexible_end: Annotated[StrictBool | None, Field(description='Whether the end time is approximate (live events, sports)'), OmittedNotNull] = None
-    valid_until: Annotated[WireDatetime | None, Field(description='When this installment data expires and should be re-queried. Agents should re-query before committing budget to products with tentative installments.'), OmittedNotNull] = None
-    content_rating: Annotated[ContentRating | None, Field(description="Installment-specific content rating. Overrides the collection's baseline content_rating when present."), OmittedNotNull] = None
-    topics: Annotated[list[str] | None, Field(description="Content topics for this installment. Uses the same taxonomy as the collection's genre_taxonomy when present. Enables installment-level brand safety evaluation beyond content_rating."), OmittedNotNull] = None
-    special: Annotated[Special | None, Field(description='Installment-specific event context. When present, this installment is anchored to a real-world event. Overrides the collection-level special when present.'), OmittedNotNull] = None
-    guest_talent: Annotated[list[Talent] | None, Field(description="Installment-specific guests and talent. Additive to the collection's recurring talent."), OmittedNotNull] = None
-    ad_inventory: Annotated[AdInventoryConfiguration | None, Field(description='Break-based ad inventory for this installment. For non-break formats (host reads, integrations), use product placements.'), OmittedNotNull] = None
-    deadlines: Annotated[InstallmentDeadlines | None, Field(description='Booking, cancellation, and material submission deadlines for this installment. Present when the installment has time-sensitive inventory that requires advance commitment or material delivery.'), OmittedNotNull] = None
-    derivative_of: Annotated[DerivativeOf | None, Field(description='When this installment is a clip, highlight, or recap derived from a full installment. The source installment_id must reference an installment within the same response.'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    collection_ref: Annotated[CollectionReference | None, Field(description='Canonical parent collection identity. Products spanning multiple collections or publisher namespaces MUST use this field.')] = None
+    collection_id: Annotated[str | None, Field(deprecated=True, description='Deprecated publisher-domain-free parent collection shorthand. Use collection_ref. It is unambiguous only when the enclosing product addresses one publisher namespace.')] = None
+    name: Annotated[str | None, Field(description='Installment title')] = None
+    season: Annotated[str | None, Field(description="Season identifier (e.g., '1', '2024', 'spring_2026')")] = None
+    installment_number: Annotated[str | None, Field(description="Installment number within the season (e.g., '3', '47')")] = None
+    scheduled_at: Annotated[WireDatetime | None, Field(description='When the installment airs or publishes (ISO 8601)')] = None
+    status: Annotated[InstallmentStatus | None, Field(description='Lifecycle status of the installment')] = None
+    duration_seconds: Annotated[NonNegativeInt | None, Field(description='Expected duration of the installment in seconds')] = None
+    flexible_end: Annotated[StrictBool | None, Field(description='Whether the end time is approximate (live events, sports)')] = None
+    valid_until: Annotated[WireDatetime | None, Field(description='When this installment data expires and should be re-queried. Agents should re-query before committing budget to products with tentative installments.')] = None
+    content_rating: Annotated[ContentRating | None, Field(description="Installment-specific content rating. Overrides the collection's baseline content_rating when present.")] = None
+    topics: Annotated[list[str] | None, Field(description="Content topics for this installment. Uses the same taxonomy as the collection's genre_taxonomy when present. Enables installment-level brand safety evaluation beyond content_rating.")] = None
+    special: Annotated[Special | None, Field(description='Installment-specific event context. When present, this installment is anchored to a real-world event. Overrides the collection-level special when present.')] = None
+    guest_talent: Annotated[list[Talent] | None, Field(description="Installment-specific guests and talent. Additive to the collection's recurring talent.")] = None
+    ad_inventory: Annotated[AdInventoryConfiguration | None, Field(description='Break-based ad inventory for this installment. For non-break formats (host reads, integrations), use product placements.')] = None
+    deadlines: Annotated[InstallmentDeadlines | None, Field(description='Booking, cancellation, and material submission deadlines for this installment. Present when the installment has time-sensitive inventory that requires advance commitment or material delivery.')] = None
+    derivative_of: Annotated[DerivativeOf | None, Field(description='When this installment is a clip, highlight, or recap derived from a full installment. The source installment_id must reference an installment within the same response.')] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["Installment"]

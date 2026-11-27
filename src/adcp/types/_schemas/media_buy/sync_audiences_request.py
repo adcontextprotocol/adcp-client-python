@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule, UniqueItems
 from adcp.types.constraints import StrMinLen1
 from adcp.types.envelopes import AdcpRequest
@@ -44,15 +44,15 @@ class Item(AdCPBaseModel):
         ForbiddenGroups((('source', 'remove'),)),
     )
     audience_id: Annotated[str, Field(description="Buyer's identifier for this audience. Used to reference the audience in targeting overlays.")]
-    name: Annotated[str | None, Field(description='Human-readable name for this audience'), OmittedNotNull] = None
-    description: Annotated[str | None, Field(description="Human-readable description of this audience's composition or purpose (e.g., 'High-value customers who purchased in the last 90 days')."), OmittedNotNull] = None
-    audience_type: Annotated[AudienceType | None, Field(description="Intended use for this audience. 'crm': target these users. 'suppression': exclude these users from delivery. 'lookalike_seed': use as a seed for the seller's lookalike modeling. Sellers may handle audiences differently based on type (e.g., suppression lists bypass minimum size requirements on some platforms)."), OmittedNotNull] = None
-    tags: Annotated[list[StrMinLen1] | None, Field(description="Buyer-defined tags for organizing and filtering audiences (e.g., 'holiday_2026', 'high_ltv'). Tags are stored by the seller and returned in discovery-only calls.", json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    add: Annotated[list[AudienceMember] | None, Field(description='Members to add to this audience. Hashed before sending — normalize emails to lowercase+trim, phones to E.164.', min_length=1), OmittedNotNull] = None
-    remove: Annotated[list[AudienceMember] | None, Field(description='Members to remove from this audience. If the same identifier appears in both add and remove in a single request, remove takes precedence.', min_length=1), OmittedNotNull] = None
-    source: Annotated[AudienceSource | None, Field(description='External source reference: the seller ingests membership from a shared dataset or vendor-distributed segment instead of inline member deltas. Mutually exclusive with add/remove — an audience is either buyer-pushed or externally sourced, and transport is fixed at creation: a cross-transport upsert (member deltas against a sourced audience, or source against a pushed one) is rejected with CONFLICT (error.field: audience_id); convert by delete-and-recreate. Only send source kinds whose activation pattern the seller declared via audience_activation (undeclared kinds are rejected with UNSUPPORTED_FEATURE). Experimental — see the media_buy.audience_activation feature.'), OmittedNotNull] = None
-    delete: Annotated[StrictBool | None, Field(description='When true, delete this audience from the account entirely. All other fields on this audience object are ignored. Use this to delete a specific audience without affecting others.'), OmittedNotNull] = None
-    consent_basis: Annotated[ConsentBasis | None, Field(description='GDPR lawful basis for processing this audience list. Informational — not validated by the protocol, but required by some sellers operating in regulated markets (e.g. EU). When omitted, the buyer asserts they have a lawful basis appropriate to their jurisdiction.'), OmittedNotNull] = None
+    name: Annotated[str | None, Field(description='Human-readable name for this audience')] = None
+    description: Annotated[str | None, Field(description="Human-readable description of this audience's composition or purpose (e.g., 'High-value customers who purchased in the last 90 days').")] = None
+    audience_type: Annotated[AudienceType | None, Field(description="Intended use for this audience. 'crm': target these users. 'suppression': exclude these users from delivery. 'lookalike_seed': use as a seed for the seller's lookalike modeling. Sellers may handle audiences differently based on type (e.g., suppression lists bypass minimum size requirements on some platforms).")] = None
+    tags: Annotated[list[StrMinLen1] | None, Field(description="Buyer-defined tags for organizing and filtering audiences (e.g., 'holiday_2026', 'high_ltv'). Tags are stored by the seller and returned in discovery-only calls.", json_schema_extra={'uniqueItems': True})] = None
+    add: Annotated[list[AudienceMember] | None, Field(description='Members to add to this audience. Hashed before sending — normalize emails to lowercase+trim, phones to E.164.', min_length=1)] = None
+    remove: Annotated[list[AudienceMember] | None, Field(description='Members to remove from this audience. If the same identifier appears in both add and remove in a single request, remove takes precedence.', min_length=1)] = None
+    source: Annotated[AudienceSource | None, Field(description='External source reference: the seller ingests membership from a shared dataset or vendor-distributed segment instead of inline member deltas. Mutually exclusive with add/remove — an audience is either buyer-pushed or externally sourced, and transport is fixed at creation: a cross-transport upsert (member deltas against a sourced audience, or source against a pushed one) is rejected with CONFLICT (error.field: audience_id); convert by delete-and-recreate. Only send source kinds whose activation pattern the seller declared via audience_activation (undeclared kinds are rejected with UNSUPPORTED_FEATURE). Experimental — see the media_buy.audience_activation feature.')] = None
+    delete: Annotated[StrictBool | None, Field(description='When true, delete this audience from the account entirely. All other fields on this audience object are ignored. Use this to delete a specific audience without affecting others.')] = None
+    consent_basis: Annotated[ConsentBasis | None, Field(description='GDPR lawful basis for processing this audience list. Informational — not validated by the protocol, but required by some sellers operating in regulated markets (e.g. EU). When omitted, the buyer asserts they have a lawful basis appropriate to their jurisdiction.')] = None
 
 
 class SyncAudiencesRequest(AdCPVersionEnvelope, AdcpRequest):
@@ -68,10 +68,10 @@ class SyncAudiencesRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. `audience_id` gives resource-level dedup per audience, but the sync envelope emits audit events and may trigger downstream refreshes — this key prevents those side effects from firing twice on retry. Also serves as a request ID on discovery-only calls (when `audiences` is omitted). MUST be unique per (seller, request) pair. Use a fresh UUID v4 for each request.')]
     account: Annotated[AccountReference, Field(description='Account to manage audiences for.')]
-    audiences: Annotated[list[Item] | None, Field(description='Audiences to sync (create or update). When omitted, the call is discovery-only and returns all existing audiences on the account without modification.', min_length=1), OmittedNotNull] = None
-    delete_missing: Annotated[StrictBool | None, Field(description='When true, buyer-managed audiences on the account not included in this sync will be removed. Does not affect seller-managed audiences. Do not combine with an omitted audiences array or all buyer-managed audiences will be deleted.'), OmittedNotNull] = False
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    audiences: Annotated[list[Item] | None, Field(description='Audiences to sync (create or update). When omitted, the call is discovery-only and returns all existing audiences on the account without modification.', min_length=1)] = None
+    delete_missing: Annotated[StrictBool | None, Field(description='When true, buyer-managed audiences on the account not included in this sync will be removed. Does not affect seller-managed audiences. Do not combine with an omitted audiences array or all buyer-managed audiences will be deleted.')] = False
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 Audience = Item

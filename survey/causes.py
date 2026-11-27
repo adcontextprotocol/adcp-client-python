@@ -51,7 +51,7 @@ _STATUS = re.compile(r"^E?\s*status\n(?:E\s+)?\s*Field required", re.M)
 #: see a refusal the report does not carry.  ``adcp._redaction.refused_at`` now names the
 #: fault in the warning those paths already emit, as ``loc.path [type_code]``.
 #:
-#: The type codes below are the ones :data:`adcp.types._base.OmittedNotNull` produces for a
+#: The type codes below are the ones a null-refusing optional property produces for a
 #: null: it strikes the null branch, so what refuses is the TYPE's own keyword and the row
 #: reads ``string_type``/``list_type``/``model_type`` rather than anything naming null.
 #: That is why a redacted fault with one of them is the route-split cause -- stated here

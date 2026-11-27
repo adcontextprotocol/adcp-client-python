@@ -11,7 +11,6 @@ from adcp.types._base import (
     Approximation,
     BranchDispatchMixin,
     MemberAlias,
-    OmittedNotNull,
     OmittedWhenNone,
     PinnedDefault,
     SchemaRef,
@@ -167,13 +166,13 @@ class PropertyPayload(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/registry-event.json', pointer='#/$defs/propertyPayload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
     )
-    property_rid: Annotated[WireUuid | None, OmittedNotNull] = None
-    classification: Annotated[Classification | None, OmittedNotNull] = None
-    source: Annotated[PropertySource | None, OmittedNotNull] = None
-    identifiers: Annotated[list[Identifier] | None, Field(min_length=1), OmittedNotNull] = None
-    publisher_domain: Annotated[DomainName | None, OmittedNotNull] = None
-    property: Annotated[Property | None, Field(description='Optional full post-change property object when available.'), OmittedNotNull] = None
-    changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
+    property_rid: WireUuid | None = None
+    classification: Classification | None = None
+    source: PropertySource | None = None
+    identifiers: Annotated[list[Identifier] | None, Field(min_length=1)] = None
+    publisher_domain: DomainName | None = None
+    property: Annotated[Property | None, Field(description='Optional full post-change property object when available.')] = None
+    changed_fields: ChangedFields | None = None
 
 
 class PropertyCreatedPropertyPayload(PropertyPayload):
@@ -234,7 +233,7 @@ class PropertyMergedPropertyPayload(AdCPBaseModel):
     )
     alias_rid: Annotated[WireUuid, Field(description='Retired property_rid that now aliases to canonical_rid.')]
     canonical_rid: Annotated[WireUuid, Field(description='Canonical property_rid that consumers should retain.')]
-    evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.'), OmittedNotNull] = None
+    evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.')] = None
 
 
 class PropertyMergedProperty(RegistryEvent):
@@ -263,8 +262,8 @@ class PropertyStalePropertyPayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/oneOf/3/properties/payload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
     )
     property_rid: WireUuid
-    last_resolved_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    reason: Annotated[str | None, OmittedNotNull] = None
+    last_resolved_at: WireDatetime | None = None
+    reason: str | None = None
 
 
 class PropertyStaleProperty(RegistryEvent):
@@ -288,7 +287,7 @@ class PropertyReactivatedPropertyPayload(PropertyPayload):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/4/properties/payload')
-    reactivated_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    reactivated_at: WireDatetime | None = None
     property_rid: WireUuid
 
 
@@ -329,16 +328,16 @@ class CollectionPayload(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/registry-event.json', pointer='#/$defs/collectionPayload/properties/collection_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
     )
-    collection_rid: Annotated[WireUuid | None, OmittedNotNull] = None
-    publisher_domain: Annotated[DomainName | None, OmittedNotNull] = None
+    collection_rid: WireUuid | None = None
+    publisher_domain: DomainName | None = None
     collection_id: Annotated[str | None, Field(description='Publisher-local collection_id from the authoritative adagents.json.'), OmittedWhenNone] = None
     name: Annotated[str | None, OmittedWhenNone] = None
     kind: Annotated[CollectionKind | None, OmittedWhenNone] = None
-    source: Annotated[PropertySource | None, OmittedNotNull] = None
-    status: Annotated[Status | None, OmittedNotNull] = None
-    identifiers: Annotated[list[CollectionIdentifier] | None, Field(description='Distribution identifiers that alias this collection across platforms.'), OmittedNotNull] = None
-    collection: Annotated[Collection | None, Field(description='Optional full post-change collection object when available.'), OmittedNotNull] = None
-    changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
+    source: PropertySource | None = None
+    status: Status | None = None
+    identifiers: Annotated[list[CollectionIdentifier] | None, Field(description='Distribution identifiers that alias this collection across platforms.')] = None
+    collection: Annotated[Collection | None, Field(description='Optional full post-change collection object when available.')] = None
+    changed_fields: ChangedFields | None = None
 
 
 class CollectionCreatedCollectionPayload(CollectionPayload):
@@ -400,7 +399,7 @@ class CollectionMergedCollectionPayload(AdCPBaseModel):
     )
     alias_rid: Annotated[WireUuid, Field(description='Retired collection_rid that now aliases to canonical_rid.')]
     canonical_rid: Annotated[WireUuid, Field(description='Canonical collection_rid that consumers should retain.')]
-    evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.'), OmittedNotNull] = None
+    evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.')] = None
 
 
 class CollectionMergedCollection(RegistryEvent):
@@ -471,22 +470,22 @@ class AgentProfilePayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/$defs/agentProfilePayload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
         Approximation(document='core/registry-event.json', pointer='#/$defs/agentProfilePayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
-    agent_url: Annotated[HostedUrl | None, OmittedNotNull] = None
-    name: Annotated[str | None, OmittedNotNull] = None
-    type: Annotated[AgentProfilePayloadType | None, OmittedNotNull] = None
-    channels: Annotated[StringArray | None, OmittedNotNull] = None
-    property_types: Annotated[StringArray | None, OmittedNotNull] = None
-    markets: Annotated[list[CountryCode] | None, Field(json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    categories: Annotated[StringArray | None, OmittedNotNull] = None
+    agent_url: HostedUrl | None = None
+    name: str | None = None
+    type: AgentProfilePayloadType | None = None
+    channels: StringArray | None = None
+    property_types: StringArray | None = None
+    markets: Annotated[list[CountryCode] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    categories: StringArray | None = None
     category_taxonomy: Annotated[str | None, OmittedWhenNone] = None
-    format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='Deprecated in AdCP 3.2; removed in AdCP 4.0. Named-format profile projection. Use canonical `format_kinds` and `format_option_refs`.'), OmittedNotNull] = None
-    format_kinds: Annotated[list[CanonicalFormatKind] | None, Field(json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    tags: Annotated[StringArray | None, OmittedNotNull] = None
-    delivery_types: Annotated[StringArray | None, OmittedNotNull] = None
-    property_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    publisher_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    has_tmp: Annotated[StrictBool | None, OmittedNotNull] = None
-    updated_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='Deprecated in AdCP 3.2; removed in AdCP 4.0. Named-format profile projection. Use canonical `format_kinds` and `format_option_refs`.')] = None
+    format_kinds: Annotated[list[CanonicalFormatKind] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    tags: StringArray | None = None
+    delivery_types: StringArray | None = None
+    property_count: NonNegativeInt | None = None
+    publisher_count: NonNegativeInt | None = None
+    has_tmp: StrictBool | None = None
+    updated_at: WireDatetime | None = None
 
 
 class AgentDiscoveredAgentPayload(AgentProfilePayload):
@@ -523,7 +522,7 @@ class AgentRemovedAgentPayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
     agent_url: HostedUrl
-    removed_from_publishers: Annotated[list[DomainName] | None, Field(min_length=1), OmittedNotNull] = None
+    removed_from_publishers: Annotated[list[DomainName] | None, Field(min_length=1)] = None
 
 
 class AgentRemovedAgent(RegistryEvent):
@@ -548,7 +547,7 @@ class AgentProfileUpdatedAgentPayload(AgentProfilePayload):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/11/properties/payload')
-    changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
+    changed_fields: ChangedFields | None = None
     agent_url: HostedUrl
 
 
@@ -616,8 +615,8 @@ class Item(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/$defs/compliancePayload/properties/storyboards/items')
     storyboard_id: str
     status: StoryboardStatus
-    steps_passed: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    steps_total: Annotated[NonNegativeInt | None, OmittedNotNull] = None
+    steps_passed: NonNegativeInt | None = None
+    steps_total: NonNegativeInt | None = None
 
 
 class CompliancePayload(AdCPBaseModel):
@@ -636,7 +635,7 @@ class CompliancePayload(AdCPBaseModel):
     tracks: Annotated[dict[str, Value], Field(description='Map of compliance track id to track status.')]
     storyboards_passing: NonNegativeInt
     storyboards_total: NonNegativeInt
-    storyboards: Annotated[list[Item] | None, OmittedNotNull] = None
+    storyboards: list[Item] | None = None
 
 
 class AgentComplianceChangedAgent(RegistryEvent):
@@ -674,8 +673,8 @@ class AgentVerificationEarnedAgentPayload(AdCPBaseModel):
     agent_url: HostedUrl
     role: AdCPProtocol
     verified_specialisms: Annotated[list[str], Field(min_length=1)]
-    adcp_version: Annotated[str | None, OmittedNotNull] = None
-    grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile that produced the badge. Historical events emitted before profile selection may omit this field and are Legacy.'), OmittedNotNull] = None
+    adcp_version: str | None = None
+    grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile that produced the badge. Historical events emitted before profile selection may omit this field and are Legacy.')] = None
 
 
 class AgentVerificationEarnedAgent(RegistryEvent):
@@ -707,8 +706,8 @@ class AgentVerificationLostAgentPayload(AdCPBaseModel):
     agent_url: HostedUrl
     role: AdCPProtocol
     reason: str
-    adcp_version: Annotated[str | None, OmittedNotNull] = None
-    grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile in force when the badge was lost. Historical events emitted before profile selection may omit this field and are Legacy.'), OmittedNotNull] = None
+    adcp_version: str | None = None
+    grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile in force when the badge was lost. Historical events emitted before profile selection may omit this field and are Legacy.')] = None
 
 
 class AgentVerificationLostAgent(RegistryEvent):
@@ -739,21 +738,21 @@ class PublisherAdagentsPayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_removed/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
         Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_removed/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
-    publisher_domain: Annotated[DomainName | None, OmittedNotNull] = None
-    domain: Annotated[DomainName | None, Field(deprecated=True, description='Legacy alias for publisher_domain retained for early feed examples.'), OmittedNotNull] = None
-    properties_added: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    properties_removed: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    agents_added: Annotated[list[HostedUrl] | None, OmittedNotNull] = None
-    agents_removed: Annotated[list[HostedUrl] | None, OmittedNotNull] = None
-    agent_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    property_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    collection_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    format_count: Annotated[NonNegativeInt | None, Field(description='Number of top-level formats[] declarations after this revision.'), OmittedNotNull] = None
-    placement_count: Annotated[NonNegativeInt | None, Field(description='Number of top-level placements[] declarations after this revision.'), OmittedNotNull] = None
-    changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
-    discovery_method: Annotated[str | None, OmittedNotNull] = None
+    publisher_domain: DomainName | None = None
+    domain: Annotated[DomainName | None, Field(deprecated=True, description='Legacy alias for publisher_domain retained for early feed examples.')] = None
+    properties_added: NonNegativeInt | None = None
+    properties_removed: NonNegativeInt | None = None
+    agents_added: list[HostedUrl] | None = None
+    agents_removed: list[HostedUrl] | None = None
+    agent_count: NonNegativeInt | None = None
+    property_count: NonNegativeInt | None = None
+    collection_count: NonNegativeInt | None = None
+    format_count: Annotated[NonNegativeInt | None, Field(description='Number of top-level formats[] declarations after this revision.')] = None
+    placement_count: Annotated[NonNegativeInt | None, Field(description='Number of top-level placements[] declarations after this revision.')] = None
+    changed_fields: ChangedFields | None = None
+    discovery_method: str | None = None
     manager_domain: Annotated[str | None, OmittedWhenNone] = None
-    source: Annotated[str | None, OmittedNotNull] = None
+    source: str | None = None
 
 
 class PublisherAdagentsDiscoveredPublisher(RegistryEvent):
@@ -822,34 +821,34 @@ class AuthorizationPayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
         Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
     )
-    id: Annotated[WireUuid | None, Field(description='Registry authorization row id when the event is backed by a materialized effective authorization row.'), OmittedNotNull] = None
+    id: Annotated[WireUuid | None, Field(description='Registry authorization row id when the event is backed by a materialized effective authorization row.')] = None
     agent_url: HostedUrl
-    agent_url_canonical: Annotated[str | None, Field(description='Registry-canonicalized form of agent_url for equality checks.'), OmittedNotNull] = None
+    agent_url_canonical: Annotated[str | None, Field(description='Registry-canonicalized form of agent_url for equality checks.')] = None
     publisher_domain: DomainName
-    authorization_type: Annotated[AuthorizationType | None, Field(description='When present, identifies the adagents.json authorization variant represented by this payload.'), OmittedNotNull] = None
+    authorization_type: Annotated[AuthorizationType | None, Field(description='When present, identifies the adagents.json authorization variant represented by this payload.')] = None
     authorized_for: Annotated[str | None, OmittedWhenNone] = None
-    property_ids: Annotated[list[PropertyID] | None, Field(min_length=1), OmittedNotNull] = None
-    property_tags: Annotated[list[PropertyTag] | None, Field(min_length=1), OmittedNotNull] = None
-    properties: Annotated[list[Property] | None, Field(min_length=1), OmittedNotNull] = None
-    publisher_properties: Annotated[list[PublisherPropertySelector] | None, Field(min_length=1), OmittedNotNull] = None
+    property_ids: Annotated[list[PropertyID] | None, Field(min_length=1)] = None
+    property_tags: Annotated[list[PropertyTag] | None, Field(min_length=1)] = None
+    properties: Annotated[list[Property] | None, Field(min_length=1)] = None
+    publisher_properties: Annotated[list[PublisherPropertySelector] | None, Field(min_length=1)] = None
     property_rid: Annotated[WireUuid | None, Field(description='Catalog property_rid for materialized per-property authorization rows. Null for publisher-wide rows.'), OmittedWhenNone] = None
     property_id_slug: Annotated[str | None, Field(description='Publisher-local property id for materialized per-property authorization rows.'), OmittedWhenNone] = None
-    placement_ids: Annotated[list[str] | None, Field(min_length=1), OmittedNotNull] = None
-    placement_tags: Annotated[list[str] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    collections: Annotated[list[CollectionSelector] | None, Field(description='Collection constraints from authorized_agents[*].collections. When set, the event does NOT authorize the property unqualified — consumers building a local authorization index MUST scope the grant to these selectors and fail closed when a query carries no collection scope. A selector without collection_ids is a bulk grant for all collections declared at that publisher_domain.', min_length=1), OmittedNotNull] = None
-    countries: Annotated[Countries | None, OmittedNotNull] = None
-    delegation_type: Annotated[DelegationType | None, OmittedNotNull] = None
-    exclusive: Annotated[StrictBool | None, OmittedNotNull] = None
-    signing_keys: Annotated[list[AgentSigningKey] | None, Field(description='Publisher-attested signing keys copied from adagents.json when the registry has them. Advisory in feed events; verifiers MUST re-fetch the authoritative publisher artifact before treating keys as a trust anchor.', min_length=1), OmittedNotNull] = None
-    effective_from: Annotated[WireDatetime | None, OmittedNotNull] = None
-    effective_until: Annotated[WireDatetime | None, OmittedNotNull] = None
-    evidence: Annotated[Evidence | None, OmittedNotNull] = None
-    disputed: Annotated[StrictBool | None, OmittedNotNull] = None
+    placement_ids: Annotated[list[str] | None, Field(min_length=1)] = None
+    placement_tags: Annotated[list[str] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    collections: Annotated[list[CollectionSelector] | None, Field(description='Collection constraints from authorized_agents[*].collections. When set, the event does NOT authorize the property unqualified — consumers building a local authorization index MUST scope the grant to these selectors and fail closed when a query carries no collection scope. A selector without collection_ids is a bulk grant for all collections declared at that publisher_domain.', min_length=1)] = None
+    countries: Countries | None = None
+    delegation_type: DelegationType | None = None
+    exclusive: StrictBool | None = None
+    signing_keys: Annotated[list[AgentSigningKey] | None, Field(description='Publisher-attested signing keys copied from adagents.json when the registry has them. Advisory in feed events; verifiers MUST re-fetch the authoritative publisher artifact before treating keys as a trust anchor.', min_length=1)] = None
+    effective_from: WireDatetime | None = None
+    effective_until: WireDatetime | None = None
+    evidence: Evidence | None = None
+    disputed: StrictBool | None = None
     created_by: Annotated[str | None, OmittedWhenNone] = None
     expires_at: Annotated[WireDatetime | None, OmittedWhenNone] = None
     created_at: Annotated[WireDatetime | None, OmittedWhenNone] = None
     updated_at: Annotated[WireDatetime | None, OmittedWhenNone] = None
-    override_applied: Annotated[StrictBool | None, OmittedNotNull] = None
+    override_applied: StrictBool | None = None
     override_reason: Annotated[str | None, OmittedWhenNone] = None
 
 

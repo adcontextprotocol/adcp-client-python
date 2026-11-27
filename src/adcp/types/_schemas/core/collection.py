@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 
 from ..enums.collection_cadence import CollectionCadence
 from ..enums.collection_kind import CollectionKind
@@ -39,26 +39,26 @@ class Collection(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/collection.json', pointer='#')
-    publisher_domain: Annotated[DomainName | None, Field(description="Publisher namespace that owns this collection. Required for supply-path verification when the declaration is read from a cross-origin authoritative document; it must match the publisher whose origin delegated retrieval. A pointer alone cannot claim another publisher's collection. May be omitted for a publisher-origin document, where that origin supplies the namespace."), OmittedNotNull] = None
+    publisher_domain: Annotated[DomainName | None, Field(description="Publisher namespace that owns this collection. Required for supply-path verification when the declaration is read from a cross-origin authoritative document; it must match the publisher whose origin delegated retrieval. A pointer alone cannot claim another publisher's collection. May be omitted for a publisher-origin document, where that origin supplies the namespace.")] = None
     collection_id: Annotated[str, Field(description="Publisher-assigned identifier for this collection. Declared in the publisher's adagents.json collections array. Products reference collections via collection selectors with publisher_domain and collection_ids. Use distribution identifiers for cross-seller matching across publishers.")]
     name: Annotated[str, Field(description='Human-readable collection name')]
-    kind: Annotated[CollectionKind | None, Field(description="What kind of content program this is. Helps agents interpret installments correctly. A channel collection represents the persistent programmed stream; its installments, when present, are scheduled airings or programming blocks. Defaults to 'series' when absent."), OmittedNotNull] = None
-    description: Annotated[str | None, Field(description='What the collection is about'), OmittedNotNull] = None
-    genre: Annotated[list[str] | None, Field(description='Genre tags. When genre_taxonomy is present, values are taxonomy IDs (e.g., IAB Content Taxonomy 3.0 codes). Otherwise free-form.'), OmittedNotNull] = None
-    genre_taxonomy: Annotated[str | None, Field(description="Taxonomy system for genre values (e.g., 'iab_content_3.0'). When present, genre values should be valid taxonomy IDs. Recommended for machine-readable brand safety evaluation."), OmittedNotNull] = None
-    language: Annotated[str | None, Field(description="Primary language (BCP 47 tag, e.g., 'en', 'es-MX')"), OmittedNotNull] = None
-    content_rating: Annotated[ContentRating | None, Field(description='Baseline content rating for the collection. Individual installments may override this.'), OmittedNotNull] = None
-    cadence: Annotated[CollectionCadence | None, Field(description='How frequently the collection releases new installments'), OmittedNotNull] = None
-    season: Annotated[str | None, Field(description="Current or most recent season identifier (e.g., '3', '2026', 'spring_2026'). A lightweight label — not a full season object."), OmittedNotNull] = None
-    status: Annotated[CollectionStatus | None, Field(description='Lifecycle status of the collection'), OmittedNotNull] = None
-    production_quality: Annotated[ProductionQuality | None, Field(description='Production quality tier. Seller-declared. Maps to OpenRTB content.prodq (professional=1, prosumer=2, ugc=3).'), OmittedNotNull] = None
-    talent: Annotated[list[Talent] | None, Field(description='Hosts, recurring cast, creators associated with the collection. Each talent entry may include a brand_url linking to their brand.json identity.'), OmittedNotNull] = None
-    special: Annotated[Special | None, Field(description='When present, this collection is a special — content anchored to a real-world event or occasion. Individual installments may override with their own event context.'), OmittedNotNull] = None
-    limited_series: Annotated[LimitedSeries | None, Field(description='When present, this collection is a limited series — a bounded run with a defined arc, installment count, and end date.'), OmittedNotNull] = None
-    distribution: Annotated[list[CollectionDistribution] | None, Field(description="Where this collection is distributed. Each entry maps the collection to a publisher platform using host property IDs, identifiers, or both. For channel collections this is the carriage map. It is a publisher assertion for discovery, not sales authorization; buyers validate owner-sold carriage against the host publisher's collection-scoped authorized_agents declaration. Collections SHOULD include at least one platform-independent identifier (imdb_id, gracenote_id, eidr_id) when available."), OmittedNotNull] = None
-    deadline_policy: Annotated[DeadlinePolicy | None, Field(description="Default deadline rules for installments of this collection. Agents compute absolute deadlines from each installment's scheduled_at and these lead times. Installments with explicit deadlines override this policy. Only meaningful when installments carry scheduled_at; a continuously programmed channel collection without enumerated installments has no deadlines to derive."), OmittedNotNull] = None
-    related_collections: Annotated[list[Item] | None, Field(description="Relationships to other collections (spin-offs, companion collections, etc.). Each entry references another collection by collection_id within the same publisher's adagents.json."), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    kind: Annotated[CollectionKind | None, Field(description="What kind of content program this is. Helps agents interpret installments correctly. A channel collection represents the persistent programmed stream; its installments, when present, are scheduled airings or programming blocks. Defaults to 'series' when absent.")] = None
+    description: Annotated[str | None, Field(description='What the collection is about')] = None
+    genre: Annotated[list[str] | None, Field(description='Genre tags. When genre_taxonomy is present, values are taxonomy IDs (e.g., IAB Content Taxonomy 3.0 codes). Otherwise free-form.')] = None
+    genre_taxonomy: Annotated[str | None, Field(description="Taxonomy system for genre values (e.g., 'iab_content_3.0'). When present, genre values should be valid taxonomy IDs. Recommended for machine-readable brand safety evaluation.")] = None
+    language: Annotated[str | None, Field(description="Primary language (BCP 47 tag, e.g., 'en', 'es-MX')")] = None
+    content_rating: Annotated[ContentRating | None, Field(description='Baseline content rating for the collection. Individual installments may override this.')] = None
+    cadence: Annotated[CollectionCadence | None, Field(description='How frequently the collection releases new installments')] = None
+    season: Annotated[str | None, Field(description="Current or most recent season identifier (e.g., '3', '2026', 'spring_2026'). A lightweight label — not a full season object.")] = None
+    status: Annotated[CollectionStatus | None, Field(description='Lifecycle status of the collection')] = None
+    production_quality: Annotated[ProductionQuality | None, Field(description='Production quality tier. Seller-declared. Maps to OpenRTB content.prodq (professional=1, prosumer=2, ugc=3).')] = None
+    talent: Annotated[list[Talent] | None, Field(description='Hosts, recurring cast, creators associated with the collection. Each talent entry may include a brand_url linking to their brand.json identity.')] = None
+    special: Annotated[Special | None, Field(description='When present, this collection is a special — content anchored to a real-world event or occasion. Individual installments may override with their own event context.')] = None
+    limited_series: Annotated[LimitedSeries | None, Field(description='When present, this collection is a limited series — a bounded run with a defined arc, installment count, and end date.')] = None
+    distribution: Annotated[list[CollectionDistribution] | None, Field(description="Where this collection is distributed. Each entry maps the collection to a publisher platform using host property IDs, identifiers, or both. For channel collections this is the carriage map. It is a publisher assertion for discovery, not sales authorization; buyers validate owner-sold carriage against the host publisher's collection-scoped authorized_agents declaration. Collections SHOULD include at least one platform-independent identifier (imdb_id, gracenote_id, eidr_id) when available.")] = None
+    deadline_policy: Annotated[DeadlinePolicy | None, Field(description="Default deadline rules for installments of this collection. Agents compute absolute deadlines from each installment's scheduled_at and these lead times. Installments with explicit deadlines override this policy. Only meaningful when installments carry scheduled_at; a continuously programmed channel collection without enumerated installments has no deadlines to derive.")] = None
+    related_collections: Annotated[list[Item] | None, Field(description="Relationships to other collections (spin-offs, companion collections, etc.). Each entry references another collection by collection_id within the same publisher's adagents.json.")] = None
+    ext: ExtensionObject | None = None
 
 
 RelatedCollection = Item

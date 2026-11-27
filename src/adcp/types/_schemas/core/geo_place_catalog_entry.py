@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import GeoForecastDimensionCode, StrMinLen1
@@ -38,15 +38,15 @@ class GeographicPlaceCatalogEntry(AdCPBaseModel):
     )
     value: Annotated[StrMinLen1, Field(description='Stable identifier in the response system and system_version.')]
     country: CountryCode
-    subdivision: Annotated[GeoForecastDimensionCode | None, Field(description='ISO 3166-2 subdivision containing the place when the catalog has a subdivision mapping. Required by resolver semantics when the request constrained subdivision.'), OmittedNotNull] = None
+    subdivision: Annotated[GeoForecastDimensionCode | None, Field(description='ISO 3166-2 subdivision containing the place when the catalog has a subdivision mapping. Required by resolver semantics when the request constrained subdivision.')] = None
     place_type: GeographicPlaceType
     label: Annotated[StrMinLen1, Field(description='Human-readable display label; never an authoritative targeting key.')]
     canonical_name: Annotated[StrMinLen1, Field(description='Required fully qualified display name suitable for distinguishing same-named results.')]
     parent_labels: Annotated[list[StrMinLen1], Field(description='Ordered human-readable parent hierarchy for disambiguation only. Must include at least the containing country.', min_length=1)]
     status: Status
-    replaced_by_values: Annotated[list[StrMinLen1] | None, Field(description='Replacement identifiers in the same system and response system_version.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    valid_until: Annotated[WireDatetime | None, Field(description='Known time after which the identifier must no longer be accepted for new targeting.'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    replaced_by_values: Annotated[list[StrMinLen1] | None, Field(description='Replacement identifiers in the same system and response system_version.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    valid_until: Annotated[WireDatetime | None, Field(description='Known time after which the identifier must no longer be accepted for new targeting.')] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["GeographicPlaceCatalogEntry"]

@@ -847,13 +847,13 @@ def supplied(model: BaseModel) -> tuple[frozenset[str], Mapping[str, Any]]:
     accepted spelling (``emit.field_name``); a name that is no field at all is an extra
     and is already the document's own.
 
-    **AND A ``None`` AT AN ``OmittedNotNull`` PROPERTY IS ABSENT, NOT PRESENT** -- which
+    **AND A ``None`` AT A NULL-REFUSING OPTIONAL PROPERTY IS ABSENT, NOT PRESENT** -- which
     is the rule layer's half of the route split (the owner's ruling: *"for None we just
     serialize them as non-existent without null"*).
 
     **THE THREE HALVES DISAGREED AND TWO OF THEM WERE RIGHT.**  The TYPE layer reads a
-    Python ``None`` at such a property as absence (``_base._AbsenceIsOmission``); the
-    SERIALISER drops it from the dump (``_base.OmittedNotNull``'s ``exclude_if``); and
+    Python ``None`` at such a property as absence (the plain ``T | None`` annotation); the
+    SERIALISER drops it from the dump (``base._the_absence_rule``); and
     this function counted it as a PRESENT KEY, so a document rule about key PRESENCE
     fired on a value that means absence and the class refused a payload its own dump
     would be valid for.
@@ -883,8 +883,9 @@ def supplied(model: BaseModel) -> tuple[frozenset[str], Mapping[str, Any]]:
 
     **AND THE MARKER IT IS SCOPED BY IS BOTH HALVES, WHICH IS WHAT THIS SENTENCE GOT WRONG**
     (``adcp-client-python-hsht``, fixed 2026-11-20).  It read "carries no marker", and such
-    a property carries ``OmittedWhenNone`` -- the serialisation half alone, which shares its
-    ``exclude_if`` with ``OmittedNotNull`` because both owe pydantic-core the same answer.
+    a property carries ``OmittedWhenNone`` -- which, while the two markers shared one
+    ``exclude_if`` object, a predicate reading that exclusion alone could not tell from its
+    null-REFUSING sibling.
     So ``omits_null`` answered ``True`` here for all 37 of ``core/targeting-input.json``'s
     null-admitting properties, this function dropped a SET ``None`` from the key set, and
     ``PackageControl.model_validate({"package_id": "p1", "budget": None})`` was refused on

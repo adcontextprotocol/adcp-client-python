@@ -6,15 +6,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types.constraints import (
     ComplyTestControllerRequestParamsReceivedReportingRevisionId,
@@ -66,7 +58,7 @@ class Calendar(AdCPBaseModel):
         NegatedConditional((Match('timezone_basis', True, ('configured_timezone',)),), require=(), forbid=('timezone',)),
     )
     timezone_basis: ReportCalendarTimezoneBasis
-    timezone: Annotated[StrMinLen1MaxLen255 | None, OmittedNotNull] = None
+    timezone: StrMinLen1MaxLen255 | None = None
 
 
 class Aggregation(StrEnum):
@@ -95,7 +87,7 @@ class MetricsItem(AdCPBaseModel):
     name: StrMinLen1MaxLen128
     source_expression: StrMinLen1MaxLen2048
     aggregation: Aggregation
-    unit: Annotated[StrMinLen1MaxLen64 | None, OmittedNotNull] = None
+    unit: StrMinLen1MaxLen64 | None = None
 
 
 class RestatementPolicy(AdCPBaseModel):
@@ -105,7 +97,7 @@ class RestatementPolicy(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/restatement_policy')
     source_requery_duration: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
     emit_only_on_content_change: Annotated[Literal[True], PinnedDefault]
-    official_correction_mode: Annotated[Literal['adjustments_only'] | None, Field(description='Once an official revision is published it is immutable and cannot be superseded. Later source corrections are separate reporting-adjustment records applied to a later accounting period.'), OmittedNotNull, UnpublishedDefault] = None
+    official_correction_mode: Annotated[Literal['adjustments_only'] | None, Field(description='Once an official revision is published it is immutable and cannot be superseded. Later source corrections are separate reporting-adjustment records applied to a later accounting period.'), UnpublishedDefault] = None
 
 
 class FinalityPoliciesItem(BranchDispatchMixin, AdCPBaseModel):

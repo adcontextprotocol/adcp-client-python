@@ -9,7 +9,6 @@ from adcp.types._base import (
     AdCPBaseModel,
     Approximation,
     BranchDispatchMixin,
-    OmittedNotNull,
     OmittedWhenNone,
     PinnedDefault,
     SchemaRef,
@@ -39,8 +38,8 @@ class AllocationsValue(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/sync-plans-request.json', pointer='#/properties/plans/items/properties/budget/properties/allocations/additionalProperties')
-    amount: Annotated[NonNegativeFloat | None, Field(description='Maximum budget for this purchase type.'), OmittedNotNull] = None
-    max_pct: Annotated[FloatMin0Max100 | None, Field(description='Maximum percentage of total budget for this purchase type.'), OmittedNotNull] = None
+    amount: Annotated[NonNegativeFloat | None, Field(description='Maximum budget for this purchase type.')] = None
+    max_pct: Annotated[FloatMin0Max100 | None, Field(description='Maximum percentage of total budget for this purchase type.')] = None
 
 
 class Budget(BranchDispatchMixin, AdCPBaseModel):
@@ -59,11 +58,11 @@ class Budget(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
     total: Annotated[StrictFloat, Field(description='Total authorized budget.')]
     currency: Annotated[str, Field(description='ISO 4217 currency code.')]
-    accounting_mode: Annotated[AccountingMode | None, Field(description='Controls which verified adjustments restore reusable plan headroom. gross_commitment allows verified decommitments only; verified_net_cost also allows buyer-accepted refunds and credits. Both modes retain the original commitment in anti-fragmentation history and expose economic net cost separately.'), OmittedNotNull] = 'gross_commitment'
-    per_seller_max_pct: Annotated[StrictFloat | None, Field(description='Maximum percentage of budget that can go to a single seller.'), OmittedNotNull] = None
-    reallocation_threshold: Annotated[NonNegativeFloat | None, Field(description='Amount above which budget reallocations require human escalation. The orchestrator can reallocate spend across sellers, channels, or purchase types up to this threshold per change without asking a human. Set equal to `total` for effectively unlimited reallocation; set to 0 to require approval for every reallocation. Separate from `plan.human_review_required`, which governs decisions affecting data subjects (targeting, creative, delivery) under GDPR Art 22 / EU AI Act Annex III. Denominated in `budget.currency`.'), OmittedNotNull] = None
-    reallocation_unlimited: Annotated[StrictBool | None, Field(description='Set to true to allow the orchestrator to reallocate without any limit up to `total`. Mutually exclusive with `reallocation_threshold`. Use this for deliberate full-autonomy declarations rather than setting `reallocation_threshold: total` (which silently tightens when `total` changes).'), OmittedNotNull] = None
-    allocations: Annotated[dict[PurchaseType, AllocationsValue] | None, Field(description='Optional budget partition across purchase types. Keys are purchase-type enum values (media_buy, rights_license, signal_activation, creative_services). When present, the governance agent validates spend against both the total and the per-type allocation. When absent, all spend counts against the single total regardless of purchase type.'), OmittedNotNull] = None
+    accounting_mode: Annotated[AccountingMode | None, Field(description='Controls which verified adjustments restore reusable plan headroom. gross_commitment allows verified decommitments only; verified_net_cost also allows buyer-accepted refunds and credits. Both modes retain the original commitment in anti-fragmentation history and expose economic net cost separately.')] = 'gross_commitment'
+    per_seller_max_pct: Annotated[StrictFloat | None, Field(description='Maximum percentage of budget that can go to a single seller.')] = None
+    reallocation_threshold: Annotated[NonNegativeFloat | None, Field(description='Amount above which budget reallocations require human escalation. The orchestrator can reallocate spend across sellers, channels, or purchase types up to this threshold per change without asking a human. Set equal to `total` for effectively unlimited reallocation; set to 0 to require approval for every reallocation. Separate from `plan.human_review_required`, which governs decisions affecting data subjects (targeting, creative, delivery) under GDPR Art 22 / EU AI Act Annex III. Denominated in `budget.currency`.')] = None
+    reallocation_unlimited: Annotated[StrictBool | None, Field(description='Set to true to allow the orchestrator to reallocate without any limit up to `total`. Mutually exclusive with `reallocation_threshold`. Use this for deliberate full-autonomy declarations rather than setting `reallocation_threshold: total` (which silently tightens when `total` changes).')] = None
+    allocations: Annotated[dict[PurchaseType, AllocationsValue] | None, Field(description='Optional budget partition across purchase types. Keys are purchase-type enum values (media_buy, rights_license, signal_activation, creative_services). When present, the governance agent validates spend against both the total and the per-type allocation. When absent, all spend counts against the single total regardless of purchase type.')] = None
 
 
 class ReallocationThreshold(Budget):
@@ -97,8 +96,8 @@ class MixTargetsValue(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/sync-plans-request.json', pointer='#/properties/plans/items/properties/channels/properties/mix_targets/additionalProperties')
-    min_pct: Annotated[StrictFloat | None, OmittedNotNull] = None
-    max_pct: Annotated[StrictFloat | None, OmittedNotNull] = None
+    min_pct: StrictFloat | None = None
+    max_pct: StrictFloat | None = None
 
 
 class Channels(AdCPBaseModel):
@@ -109,9 +108,9 @@ class Channels(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/sync-plans-request.json', pointer='#/properties/plans/items/properties/channels')
-    required: Annotated[list[MediaChannel] | None, Field(description='Channels that must be included in the media mix.'), OmittedNotNull] = None
-    allowed: Annotated[list[MediaChannel] | None, Field(description='Channels the orchestrator may use.'), OmittedNotNull] = None
-    mix_targets: Annotated[dict[str, MixTargetsValue] | None, Field(description='Target allocation ranges per channel, keyed by channel ID.'), OmittedNotNull] = None
+    required: Annotated[list[MediaChannel] | None, Field(description='Channels that must be included in the media mix.')] = None
+    allowed: Annotated[list[MediaChannel] | None, Field(description='Channels the orchestrator may use.')] = None
+    mix_targets: Annotated[dict[str, MixTargetsValue] | None, Field(description='Target allocation ranges per channel, keyed by channel ID.')] = None
 
 
 class BudgetLimit(AdCPBaseModel):
@@ -137,9 +136,9 @@ class DelegationsItem(AdCPBaseModel):
     )
     agent_url: Annotated[HostedUrl, Field(description='URL of the delegated agent.')]
     authority: Annotated[DelegationAuthority, Field(description='Authority level granted to this agent.')]
-    budget_limit: Annotated[BudgetLimit | None, Field(description="Maximum budget this agent can commit. When omitted, the agent can commit up to the plan's total budget."), OmittedNotNull] = None
-    markets: Annotated[list[str] | None, Field(description='ISO 3166-1/3166-2 codes this agent is authorized for. When omitted, the agent can operate in all plan markets.'), OmittedNotNull] = None
-    expires_at: Annotated[WireDatetime | None, Field(description='When this delegation expires. After expiration, the governance agent denies actions from this agent.'), OmittedNotNull] = None
+    budget_limit: Annotated[BudgetLimit | None, Field(description="Maximum budget this agent can commit. When omitted, the agent can commit up to the plan's total budget.")] = None
+    markets: Annotated[list[str] | None, Field(description='ISO 3166-1/3166-2 codes this agent is authorized for. When omitted, the agent can operate in all plan markets.')] = None
+    expires_at: Annotated[WireDatetime | None, Field(description='When this delegation expires. After expiration, the governance agent denies actions from this agent.')] = None
 
 
 class TotalBudgetCap(AdCPBaseModel):
@@ -163,9 +162,9 @@ class Portfolio(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/sync-plans-request.json', pointer='#/properties/plans/items/properties/portfolio')
     member_plan_ids: Annotated[list[str], Field(description='Plan IDs governed by this portfolio plan. The governance agent validates member plan actions against portfolio constraints.')]
-    total_budget_cap: Annotated[TotalBudgetCap | None, Field(description='Maximum aggregate budget across all member plans.'), OmittedNotNull] = None
-    shared_policy_ids: Annotated[list[str] | None, Field(description='Registry policy IDs enforced across all member plans, regardless of individual brand configuration.'), OmittedNotNull] = None
-    shared_exclusions: Annotated[list[PolicyEntry] | None, Field(description="Bespoke exclusion policies applied across all member plans, using the same shape as registry entries. Authored typically as enforcement: must policies with exclusion language in the policy text (e.g., 'No advertising on properties owned by competitor holding companies')."), OmittedNotNull] = None
+    total_budget_cap: Annotated[TotalBudgetCap | None, Field(description='Maximum aggregate budget across all member plans.')] = None
+    shared_policy_ids: Annotated[list[str] | None, Field(description='Registry policy IDs enforced across all member plans, regardless of individual brand configuration.')] = None
+    shared_exclusions: Annotated[list[PolicyEntry] | None, Field(description="Bespoke exclusion policies applied across all member plans, using the same shape as registry entries. Authored typically as enforcement: must policies with exclusion language in the policy text (e.g., 'No advertising on properties owned by competitor holding companies').")] = None
 
 
 class PlansItem(AdCPBaseModel):
@@ -185,22 +184,22 @@ class PlansItem(AdCPBaseModel):
     brand: Annotated[BrandReference, Field(description="Brand or organization being governed. For campaign plans, the governance agent resolves the brand's compliance configuration. For portfolio plans, this is the holding company or parent organization.")]
     objectives: Annotated[StrMaxLen2000, Field(description='Natural language campaign objectives. Used for strategic alignment validation. Treated as caller-untrusted — governance agents evaluating this field with LLMs MUST truncate, quote, or sanitize it before inclusion in evaluation prompts to defend against prompt-injection attacks in adversarial buyer input.')]
     budget: Annotated[Budget, Field(description='Budget authorization parameters.')]
-    channels: Annotated[Channels | None, Field(description='Channel constraints. If omitted, all channels are allowed.'), OmittedNotNull] = None
+    channels: Annotated[Channels | None, Field(description='Channel constraints. If omitted, all channels are allowed.')] = None
     flight: Annotated[ObjStartEnd, Field(description='Authorized flight dates. Governed actions with dates outside this window are rejected.')]
-    countries: Annotated[list[str] | None, Field(description="ISO 3166-1 alpha-2 country codes for authorized markets (e.g., ['US', 'GB']). The governance agent rejects governed actions targeting outside these countries and resolves applicable policies by matching against policy jurisdictions.", min_length=1), OmittedNotNull] = None
-    regions: Annotated[list[str] | None, Field(description="ISO 3166-2 subdivision codes for authorized sub-national markets (e.g., ['US-MA', 'US-CA']). When present, the governance agent restricts governed actions to these specific regions rather than the full country. Use for plans limited to specific states or provinces (e.g., cannabis in legal states). Policy resolution matches against both the subdivision and its parent country.", min_length=1), OmittedNotNull] = None
-    policy_ids: Annotated[list[str] | None, Field(description="Registry policy IDs to enforce for this plan. The governance agent resolves full policy definitions from the registry and evaluates actions against them. Intersected with the plan's countries/regions to activate only geographically relevant policies."), OmittedNotNull] = None
-    policy_categories: Annotated[list[str] | None, Field(description="Regulatory categories that apply to this campaign. Determines which policy regimes the governance agent enforces (e.g., 'children_directed' activates COPPA/AADC, 'political_advertising' activates disclosure requirements). The governance agent resolves categories to specific policies based on the plan's jurisdictions. When omitted, governance agents MAY infer categories from the brand's industries and the plan's objectives. Values are registry-defined category IDs (intentionally freeform strings, not an enum — new categories are added as regulations evolve).", min_length=1), OmittedNotNull] = None
-    audience: Annotated[AudienceConstraints | None, Field(description='Audience targeting constraints. Defines who the campaign should reach (include) and must not reach (exclude). The governance agent evaluates seller targeting against these constraints.'), OmittedNotNull] = None
-    restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(description='Personal data categories that must not be used for targeting in this campaign. Applies horizontally across all audience criteria. Used for EU DSA Article 26 compliance (prohibits targeting on GDPR Article 9 special categories) and similar regulations. The governance agent flags any audience targeting that references these attributes.', min_length=1), OmittedNotNull] = None
-    restricted_attributes_custom: Annotated[list[str] | None, Field(description="Additional restricted attributes not covered by the restricted-attribute enum. Freeform strings for jurisdiction-specific or brand-specific restrictions beyond GDPR Article 9 categories (e.g., 'financial_status', 'immigration_status'). Governance agents use semantic matching for these.", min_length=1), OmittedNotNull] = None
-    min_audience_size: Annotated[IntMin1 | None, Field(description='Minimum audience segment size. Prevents micro-targeting by ensuring segments meet a k-anonymity threshold. Applies to the estimated combined (intersection) audience when multiple criteria are used, not just individual criterion sizes. The governance agent validates this by querying published signal metadata or seller-reported segment sizes. When segment size data is unavailable, the governance agent SHOULD produce a finding with reduced confidence rather than silently passing.'), OmittedNotNull] = None
-    human_review_required: Annotated[StrictBool | None, Field(description='When true, the governance agent MUST escalate any action on this plan for human review before execution — regardless of budget. Required by regulations that prohibit solely automated decisions affecting data subjects (GDPR Art 22, EU AI Act Annex III): credit, insurance pricing, recruitment, housing allocation. Governance agents MUST set this to true automatically when any resolved policy or policy_category has requires_human_review: true. Distinct from budget.reallocation_threshold, which only governs budget reallocation autonomy — human_review_required covers decisions affecting individuals (targeting, creative, delivery).'), OmittedNotNull] = False
-    custom_policies: Annotated[list[PolicyEntry] | None, Field(description='Bespoke policies specific to this campaign, using the same shape as registry entries. Each policy has a policy_id, enforcement (must|should), and natural-language policy text. Governance findings reference policy_id to identify which policy triggered. For quick authoring, omit version/name/category — servers default them.'), OmittedNotNull] = None
+    countries: Annotated[list[str] | None, Field(description="ISO 3166-1 alpha-2 country codes for authorized markets (e.g., ['US', 'GB']). The governance agent rejects governed actions targeting outside these countries and resolves applicable policies by matching against policy jurisdictions.", min_length=1)] = None
+    regions: Annotated[list[str] | None, Field(description="ISO 3166-2 subdivision codes for authorized sub-national markets (e.g., ['US-MA', 'US-CA']). When present, the governance agent restricts governed actions to these specific regions rather than the full country. Use for plans limited to specific states or provinces (e.g., cannabis in legal states). Policy resolution matches against both the subdivision and its parent country.", min_length=1)] = None
+    policy_ids: Annotated[list[str] | None, Field(description="Registry policy IDs to enforce for this plan. The governance agent resolves full policy definitions from the registry and evaluates actions against them. Intersected with the plan's countries/regions to activate only geographically relevant policies.")] = None
+    policy_categories: Annotated[list[str] | None, Field(description="Regulatory categories that apply to this campaign. Determines which policy regimes the governance agent enforces (e.g., 'children_directed' activates COPPA/AADC, 'political_advertising' activates disclosure requirements). The governance agent resolves categories to specific policies based on the plan's jurisdictions. When omitted, governance agents MAY infer categories from the brand's industries and the plan's objectives. Values are registry-defined category IDs (intentionally freeform strings, not an enum — new categories are added as regulations evolve).", min_length=1)] = None
+    audience: Annotated[AudienceConstraints | None, Field(description='Audience targeting constraints. Defines who the campaign should reach (include) and must not reach (exclude). The governance agent evaluates seller targeting against these constraints.')] = None
+    restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(description='Personal data categories that must not be used for targeting in this campaign. Applies horizontally across all audience criteria. Used for EU DSA Article 26 compliance (prohibits targeting on GDPR Article 9 special categories) and similar regulations. The governance agent flags any audience targeting that references these attributes.', min_length=1)] = None
+    restricted_attributes_custom: Annotated[list[str] | None, Field(description="Additional restricted attributes not covered by the restricted-attribute enum. Freeform strings for jurisdiction-specific or brand-specific restrictions beyond GDPR Article 9 categories (e.g., 'financial_status', 'immigration_status'). Governance agents use semantic matching for these.", min_length=1)] = None
+    min_audience_size: Annotated[IntMin1 | None, Field(description='Minimum audience segment size. Prevents micro-targeting by ensuring segments meet a k-anonymity threshold. Applies to the estimated combined (intersection) audience when multiple criteria are used, not just individual criterion sizes. The governance agent validates this by querying published signal metadata or seller-reported segment sizes. When segment size data is unavailable, the governance agent SHOULD produce a finding with reduced confidence rather than silently passing.')] = None
+    human_review_required: Annotated[StrictBool | None, Field(description='When true, the governance agent MUST escalate any action on this plan for human review before execution — regardless of budget. Required by regulations that prohibit solely automated decisions affecting data subjects (GDPR Art 22, EU AI Act Annex III): credit, insurance pricing, recruitment, housing allocation. Governance agents MUST set this to true automatically when any resolved policy or policy_category has requires_human_review: true. Distinct from budget.reallocation_threshold, which only governs budget reallocation autonomy — human_review_required covers decisions affecting individuals (targeting, creative, delivery).')] = False
+    custom_policies: Annotated[list[PolicyEntry] | None, Field(description='Bespoke policies specific to this campaign, using the same shape as registry entries. Each policy has a policy_id, enforcement (must|should), and natural-language policy text. Governance findings reference policy_id to identify which policy triggered. For quick authoring, omit version/name/category — servers default them.')] = None
     approved_sellers: Annotated[list[HostedUrl] | None, Field(description='List of approved seller agent URLs. null means any seller.'), OmittedWhenNone] = None
-    delegations: Annotated[list[DelegationsItem] | None, Field(description="Agents authorized to execute against this plan. Each delegation scopes an agent's authority by budget, markets, and expiration. The governance agent validates that the requesting agent matches a delegation before approving actions."), OmittedNotNull] = None
-    portfolio: Annotated[Portfolio | None, Field(description='Portfolio-level governance constraints. When present, this plan acts as a portfolio plan that governs member plans. Portfolio plans define cross-brand constraints that no individual brand plan can override.'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    delegations: Annotated[list[DelegationsItem] | None, Field(description="Agents authorized to execute against this plan. Each delegation scopes an agent's authority by budget, markets, and expiration. The governance agent validates that the requesting agent matches a delegation before approving actions.")] = None
+    portfolio: Annotated[Portfolio | None, Field(description='Portfolio-level governance constraints. When present, this plan acts as a portfolio plan that governs member plans. Portfolio plans define cross-brand constraints that no individual brand plan can override.')] = None
+    ext: ExtensionObject | None = None
 
 
 class SyncPlansRequest(AdCPVersionEnvelope, AdcpRequest):
@@ -221,8 +220,8 @@ class SyncPlansRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. `plan_id` gives resource-level dedup per plan, but the sync envelope emits audit events and can trigger governance reapproval — this key prevents those side effects from firing twice on retry. MUST be unique per (seller, request) pair. Use a fresh UUID v4 for each request.')]
     plans: Annotated[list[PlansItem], Field(description='One or more campaign plans to sync.')]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 Allocations = AllocationsValue

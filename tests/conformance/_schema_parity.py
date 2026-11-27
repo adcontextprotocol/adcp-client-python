@@ -651,11 +651,16 @@ DECLARED: dict[str, Callable[[Divergence], bool]] = {
     # **``None`` IS THE SDK'S SPELLING OF ABSENCE** -- decision 1 of
     # ``docs/plan/rebuild-plan.md`` §2's index, "``None`` is absence and ``null`` is a
     # value".  An optional property whose document refuses ``null`` carries
-    # ``adcp.types._base.OmittedNotNull``, whose VALIDATION half keeps accepting a Python
-    # ``None`` (it is how a caller spells "not supplied") while its SERIALISATION half
-    # leaves the key off the wire -- so the payload this SDK actually sends omits the
-    # property and the document accepts it.  The bundled schema, handed the property
-    # PRESENT and ``null``, refuses on type, and that is the divergence counted here.
+    # a plain ``T | None = None``, which keeps accepting a Python ``None`` (it is how a
+    # caller spells "not supplied") while ``adcp.types.base._the_absence_rule`` leaves the
+    # key off the wire -- so the payload this SDK actually sends omits the property and the
+    # document accepts it.  The bundled schema, handed the property PRESENT and ``null``,
+    # refuses on type, and that is the divergence counted here.
+    #
+    # The marker that used to carry both halves (``OmittedNotNull``) was removed on
+    # 2026-11-26 and nothing about THIS entry changed: the predicate below reads the
+    # DIRECTION and the mutation, never the annotation, so it declares the same divergences
+    # it declared before.
     #
     # Declared rather than closed, and the index is emphatic about why: this rule
     # accounted for 1,021 of the 1,239 decisions once re-reported as defects, so the thing

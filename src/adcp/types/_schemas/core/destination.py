@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types.constraints import HostedUrl
 
 
@@ -33,7 +33,7 @@ class DestinationPlatform(Destination):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/destination.json', pointer='#/oneOf/0')
     type: Annotated[Literal['platform'], Field(description='Discriminator indicating this is a platform-based deployment'), PinnedDefault]
     platform: Annotated[str, Field(description="Platform identifier for DSPs (e.g., 'the-trade-desk', 'amazon-dsp')")]
-    account: Annotated[str | None, Field(description='Optional account identifier on the platform'), OmittedNotNull] = None
+    account: Annotated[str | None, Field(description='Optional account identifier on the platform')] = None
 
 
 class DestinationAgent(Destination):
@@ -47,7 +47,7 @@ class DestinationAgent(Destination):
     )
     type: Annotated[Literal['agent'], Field(description='Discriminator indicating this is an agent URL-based deployment'), PinnedDefault]
     agent_url: Annotated[HostedUrl, Field(description='URL identifying the deployment agent (for sales agents, etc.)')]
-    account: Annotated[str | None, Field(description='Optional account identifier on the agent'), OmittedNotNull] = None
+    account: Annotated[str | None, Field(description='Optional account identifier on the agent')] = None
 
 
 Destination._branch_models = (DestinationPlatform, DestinationAgent,)

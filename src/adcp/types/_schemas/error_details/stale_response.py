@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeInt
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types.constraints import HostedUrl
 
 
@@ -21,8 +21,8 @@ class Upstream(AdCPBaseModel):
         Approximation(document='error-details/stale-response.json', pointer='#/properties/upstream/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
         Approximation(document='error-details/stale-response.json', pointer='#/properties/upstream/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
     )
-    url: Annotated[HostedUrl | None, Field(description='URL of the unreachable upstream, when the upstream is HTTP-addressable. Sellers MUST omit when the upstream is an internal (non-URL) dependency.'), OmittedNotNull] = None
-    name: Annotated[str | None, Field(description="Human-readable identifier for the upstream, e.g., 'creative-agent-foo' or 'inventory-service'. Used when the upstream is internal or when the URL is not informative on its own."), OmittedNotNull] = None
+    url: Annotated[HostedUrl | None, Field(description='URL of the unreachable upstream, when the upstream is HTTP-addressable. Sellers MUST omit when the upstream is an internal (non-URL) dependency.')] = None
+    name: Annotated[str | None, Field(description="Human-readable identifier for the upstream, e.g., 'creative-agent-foo' or 'inventory-service'. Used when the upstream is internal or when the URL is not informative on its own.")] = None
 
 
 class OriginalError(AdCPBaseModel):
@@ -33,8 +33,8 @@ class OriginalError(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/stale-response.json', pointer='#/properties/original_error')
-    code: Annotated[str | None, Field(description="Error code from the underlying failure, e.g., SERVICE_UNAVAILABLE, or a transport-level identifier like 'TIMEOUT' / 'CONNECTION_REFUSED' when the underlying call did not produce an AdCP error code."), OmittedNotNull] = None
-    message: Annotated[str | None, Field(description="Short human-readable description of the underlying failure (e.g., 'Connection timeout after 20s'). MUST NOT include credentials, internal hostnames, or stack traces."), OmittedNotNull] = None
+    code: Annotated[str | None, Field(description="Error code from the underlying failure, e.g., SERVICE_UNAVAILABLE, or a transport-level identifier like 'TIMEOUT' / 'CONNECTION_REFUSED' when the underlying call did not produce an AdCP error code.")] = None
+    message: Annotated[str | None, Field(description="Short human-readable description of the underlying failure (e.g., 'Connection timeout after 20s'). MUST NOT include credentials, internal hostnames, or stack traces.")] = None
 
 
 class StaleResponseDetails(AdCPBaseModel):
@@ -51,9 +51,9 @@ class StaleResponseDetails(AdCPBaseModel):
     )
     served_from_cache: Annotated[Literal[True], Field(description='Always true for STALE_RESPONSE. Acts as a positive shape sentinel so consumers can validate the details payload matches the code.'), PinnedDefault]
     cache_age_seconds: Annotated[NonNegativeInt, Field(description='Age of the cached payload in seconds at the time of the response. Informational — buyer agents MAY use this to decide whether to immediately retry for fresh data or accept the cached value.')]
-    freshness_target_seconds: Annotated[NonNegativeInt | None, Field(description="The seller's freshness target for this surface, in seconds. `cache_age_seconds - freshness_target_seconds` is how far beyond target the cached entry is. Optional — sellers MAY omit when no public freshness contract is declared."), OmittedNotNull] = None
-    upstream: Annotated[Upstream | None, Field(description='Identifies the upstream or sub-agent whose fetch failed and triggered cache fallback. When N upstreams are stale, the seller emits N separate STALE_RESPONSE entries (one per upstream) rather than aggregating into a single entry — mirrors the per-asset advisory precedent set by PIXEL_TRACKER_LOSSY_DOWNGRADE.'), OmittedNotNull] = None
-    original_error: Annotated[OriginalError | None, Field(description='Minimal subset of the underlying failure that triggered cache fallback. Sellers MUST NOT include internal stack traces, credentials, or connection strings.'), OmittedNotNull] = None
+    freshness_target_seconds: Annotated[NonNegativeInt | None, Field(description="The seller's freshness target for this surface, in seconds. `cache_age_seconds - freshness_target_seconds` is how far beyond target the cached entry is. Optional — sellers MAY omit when no public freshness contract is declared.")] = None
+    upstream: Annotated[Upstream | None, Field(description='Identifies the upstream or sub-agent whose fetch failed and triggered cache fallback. When N upstreams are stale, the seller emits N separate STALE_RESPONSE entries (one per upstream) rather than aggregating into a single entry — mirrors the per-asset advisory precedent set by PIXEL_TRACKER_LOSSY_DOWNGRADE.')] = None
+    original_error: Annotated[OriginalError | None, Field(description='Minimal subset of the underlying failure that triggered cache fallback. Sellers MUST NOT include internal stack traces, credentials, or connection strings.')] = None
 
 
 __all__ = ["StaleResponseDetails"]

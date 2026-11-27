@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types.constraints import IntMin1
 
@@ -30,13 +30,13 @@ class CatalogRequirements(AdCPBaseModel):
         UniqueItems('field_bindings'),
     )
     catalog_type: Annotated[CatalogType, Field(description='The catalog type this requirement applies to')]
-    required: Annotated[StrictBool | None, Field(description='Whether this catalog type must be present. When true, creatives using this format must reference a synced catalog of this type.'), OmittedNotNull] = True
-    min_items: Annotated[IntMin1 | None, Field(description='Minimum number of items the catalog must contain for this format to render properly (e.g., a carousel might require at least 3 products)'), OmittedNotNull] = None
-    max_items: Annotated[IntMin1 | None, Field(description='Maximum number of items the format can render. Items beyond this limit are ignored. Useful for fixed-slot layouts (e.g., a 3-product card) or feed-size constraints.'), OmittedNotNull] = None
-    required_fields: Annotated[list[str] | None, Field(description="Fields that must be present and non-empty on every item in the catalog. Field names are catalog-type-specific (e.g., 'title', 'price', 'image_url' for product catalogs; 'store_id', 'quantity' for inventory feeds).", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    feed_formats: Annotated[list[FeedFormat] | None, Field(description='Accepted feed formats for this catalog type. When specified, the synced catalog must use one of these formats. When omitted, any format is accepted.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    offering_asset_constraints: Annotated[list[OfferingAssetConstraint] | None, Field(description="Per-item creative asset requirements. Declares what asset groups (headlines, images, videos) each catalog item must provide in its assets array, along with count bounds and per-asset technical constraints. Applicable to 'offering' and all vertical catalog types (hotel, flight, job, etc.) whose items carry typed assets.", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    field_bindings: Annotated[list[CatalogFieldBinding] | None, Field(description='Explicit mappings from format template slots to catalog item fields or typed asset pools. Optional — creative agents can infer mappings without them, but bindings make the relationship self-describing and enable validation. Covers scalar fields (asset_id → catalog_field), asset pools (asset_id → asset_group_id on the catalog item), and repeatable groups that iterate over catalog items.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    required: Annotated[StrictBool | None, Field(description='Whether this catalog type must be present. When true, creatives using this format must reference a synced catalog of this type.')] = True
+    min_items: Annotated[IntMin1 | None, Field(description='Minimum number of items the catalog must contain for this format to render properly (e.g., a carousel might require at least 3 products)')] = None
+    max_items: Annotated[IntMin1 | None, Field(description='Maximum number of items the format can render. Items beyond this limit are ignored. Useful for fixed-slot layouts (e.g., a 3-product card) or feed-size constraints.')] = None
+    required_fields: Annotated[list[str] | None, Field(description="Fields that must be present and non-empty on every item in the catalog. Field names are catalog-type-specific (e.g., 'title', 'price', 'image_url' for product catalogs; 'store_id', 'quantity' for inventory feeds).", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    feed_formats: Annotated[list[FeedFormat] | None, Field(description='Accepted feed formats for this catalog type. When specified, the synced catalog must use one of these formats. When omitted, any format is accepted.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    offering_asset_constraints: Annotated[list[OfferingAssetConstraint] | None, Field(description="Per-item creative asset requirements. Declares what asset groups (headlines, images, videos) each catalog item must provide in its assets array, along with count bounds and per-asset technical constraints. Applicable to 'offering' and all vertical catalog types (hotel, flight, job, etc.) whose items carry typed assets.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    field_bindings: Annotated[list[CatalogFieldBinding] | None, Field(description='Explicit mappings from format template slots to catalog item fields or typed asset pools. Optional — creative agents can infer mappings without them, but bindings make the relationship self-describing and enable validation. Covers scalar fields (asset_id → catalog_field), asset pools (asset_id → asset_group_id on the catalog item), and repeatable groups that iterate over catalog items.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
 __all__ = ["CatalogRequirements"]

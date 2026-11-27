@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     BrandDiscoveryAgentId,
@@ -40,8 +40,8 @@ class VerifySubsidiaryClaimClaim(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/verify-brand-claim-request.json', pointer='#/oneOf/0/properties/claim')
     subsidiary_domain: Annotated[str, Field(description='Domain of the leaf brand whose `house_domain` claim is being verified.', json_schema_extra={'format': 'hostname'})]
-    subsidiary_brand_id: Annotated[BrandDiscoveryAgentId | None, Field(description='Stable brand identifier the leaf uses for itself. Optional but recommended.'), OmittedNotNull] = None
-    observed_at: Annotated[WireDatetime | None, Field(description="When the caller observed the leaf's claim."), OmittedNotNull] = None
+    subsidiary_brand_id: Annotated[BrandDiscoveryAgentId | None, Field(description='Stable brand identifier the leaf uses for itself. Optional but recommended.')] = None
+    observed_at: Annotated[WireDatetime | None, Field(description="When the caller observed the leaf's claim.")] = None
 
 
 class VerifyBrandClaimRequestSubsidiary(VerifyBrandClaimRequest):
@@ -62,8 +62,8 @@ class VerifyParentClaimClaim(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/verify-brand-claim-request.json', pointer='#/oneOf/1/properties/claim')
     parent_domain: Annotated[str, Field(description="Domain of the house claimed as this brand's parent.", json_schema_extra={'format': 'hostname'})]
-    claimant_says: Annotated[str | None, Field(description='Optional context — what the claimant published or said. Helps the agent disambiguate competing claims.'), OmittedNotNull] = None
-    observed_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    claimant_says: Annotated[str | None, Field(description='Optional context — what the claimant published or said. Helps the agent disambiguate competing claims.')] = None
+    observed_at: WireDatetime | None = None
 
 
 class VerifyBrandClaimRequestParent(VerifyBrandClaimRequest):
@@ -109,8 +109,8 @@ class ObjTypeIdentifierStoreRegion(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/verify-brand-claim-request.json', pointer='#/oneOf/2/properties/claim/properties/property')
     type: PropertyType
     identifier: str
-    store: Annotated[Store | None, OmittedNotNull] = None
-    region: Annotated[str | None, OmittedNotNull] = None
+    store: Store | None = None
+    region: str | None = None
 
 
 class ObjPropertyUseCase(AdCPBaseModel):
@@ -119,7 +119,7 @@ class ObjPropertyUseCase(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/verify-brand-claim-request.json', pointer='#/oneOf/2/properties/claim')
     property: Annotated[ObjTypeIdentifierStoreRegion, Field(description='Shape matches brand.json properties[] entry.')]
-    use_case: Annotated[StrMaxLen100 | None, Field(description='Optional caller-declared use case. The agent MAY scope its answer.'), OmittedNotNull] = None
+    use_case: Annotated[StrMaxLen100 | None, Field(description='Optional caller-declared use case. The agent MAY scope its answer.')] = None
 
 
 class VerifyBrandClaimRequestProperty(VerifyBrandClaimRequest):
@@ -140,10 +140,10 @@ class VerifyTrademarkClaimClaim(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/verify-brand-claim-request.json', pointer='#/oneOf/3/properties/claim')
     mark: StrMinLen1MaxLen200
-    registry: Annotated[StrMaxLen50 | None, OmittedNotNull] = None
-    number: Annotated[StrMaxLen100 | None, OmittedNotNull] = None
-    countries: Annotated[list[StrMinLen2MaxLen2] | None, OmittedNotNull] = None
-    use_case: Annotated[StrMaxLen100 | None, OmittedNotNull] = None
+    registry: StrMaxLen50 | None = None
+    number: StrMaxLen100 | None = None
+    countries: list[StrMinLen2MaxLen2] | None = None
+    use_case: StrMaxLen100 | None = None
 
 
 class VerifyBrandClaimRequestTrademark(VerifyBrandClaimRequest):

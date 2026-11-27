@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
@@ -38,8 +38,8 @@ class UpdateContentStandardsSuccess(UpdateContentStandardsResponse):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/update-content-standards-response.json', pointer='#/oneOf/0')
     success: Annotated[Literal[True], Field(description='Indicates the update was applied successfully'), PinnedDefault]
     standards_id: Annotated[str, Field(description='ID of the updated standards configuration')]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class UpdateContentStandardsError(UpdateContentStandardsResponse):
@@ -49,9 +49,9 @@ class UpdateContentStandardsError(UpdateContentStandardsResponse):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/update-content-standards-response.json', pointer='#/oneOf/1')
     success: Annotated[Literal[False], Field(description='Indicates the update failed'), PinnedDefault]
     errors: Annotated[list[Error], Field(description='Errors that occurred during the update', min_length=1)]
-    conflicting_standards_id: Annotated[str | None, Field(description='If scope change conflicts with another configuration, the ID of the conflicting standards'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    conflicting_standards_id: Annotated[str | None, Field(description='If scope change conflicts with another configuration, the ID of the conflicting standards')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 

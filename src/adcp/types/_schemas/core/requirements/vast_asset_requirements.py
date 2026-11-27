@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 
 from ...enums.vast_version import VASTVersion
@@ -24,9 +24,9 @@ class VASTAssetRequirements(AdCPBaseModel):
         ForbiddenGroups((('vast_version', 'vast_versions'),)),
         UniqueItems('vast_versions'),
     )
-    vast_version: Annotated[VASTVersion | None, Field(deprecated=True, description='Deprecated one-element alias for `vast_versions`. Producers use either the singular legacy alias or the plural 3.2 field, never both.'), OmittedNotNull] = None
-    vast_versions: Annotated[list[VASTVersion] | None, Field(description='Accepted VAST version set for this asset requirement.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    media_file_requirements: Annotated[VASTMediaFileRequirements | None, Field(description='Technical acceptance constraints for the alternative MediaFile renditions in each applicable resolved InLine linear creative.'), OmittedNotNull] = None
+    vast_version: Annotated[VASTVersion | None, Field(deprecated=True, description='Deprecated one-element alias for `vast_versions`. Producers use either the singular legacy alias or the plural 3.2 field, never both.')] = None
+    vast_versions: Annotated[list[VASTVersion] | None, Field(description='Accepted VAST version set for this asset requirement.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    media_file_requirements: Annotated[VASTMediaFileRequirements | None, Field(description='Technical acceptance constraints for the alternative MediaFile renditions in each applicable resolved InLine linear creative.')] = None
 
 
 VastAssetRequirements = VASTAssetRequirements
