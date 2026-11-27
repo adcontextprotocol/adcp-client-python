@@ -483,3 +483,10 @@ check-schema-drift: ## Check if schemas are out of sync with upstream
 
 # Help users understand what to run
 .DEFAULT_GOAL := help
+
+# print the three suites as a table, from the kept runs
+suites: ## The three suite figures: harness, emission, SDK -- from test-results/runs/
+	@python scripts/suites.py
+
+suites-history: ## Every kept suite run, oldest first, with the delta
+	@python scripts/suites.py --history
