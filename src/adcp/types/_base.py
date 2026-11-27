@@ -345,6 +345,156 @@ MEMBER_NAMES_TAKEN: frozenset[str] = frozenset(
 )
 
 
+class Reason(enum.StrEnum):
+    """**WHY an approximation happened, as a CATEGORY OF OBSTRUCTION and never a place.**
+
+    An :class:`Approximation` already carries WHERE (``document``, ``pointer``), WHICH
+    KEYWORD, WHICH DIRECTION (``kind``), HOW FAR (``rung``) and WHAT WAS DROPPED
+    (``fact``).  This is the one thing those five cannot say: **what could not be
+    carried.**
+
+    **IT REPLACED A PROSE PATH, AND THE REPLACEMENT IS THE POINT.**  The field here was a
+    free-text ``attribution`` holding a markdown file name, a section number and a grid
+    cell -- ``'docs/plan/rebuild-plan.md §5 strings/format'`` -- composed by a function of
+    the KEYWORD alone.  Three things were wrong with it and the third is why this is an
+    enumeration:
+
+    * **nothing could check it.**  No test fails when the section is renumbered, when the
+      file is renamed, or when the paragraph is rewritten to say something else.  Measured:
+      1,223 declarations shipped in the emitted tree naming a document that was about to be
+      retired, and the retarget that followed pointed them at
+      ``docs/guide/appendix-keywords.mdx`` -- a path present in no branch of this
+      repository.  A reference the compiler cannot resolve and no gate can grade is a
+      comment with a colon in it.
+    * **it was redundant.**  It was a pure function of ``keyword``, which the tuple already
+      carries, so a consumer who read it learned a grid name derivable from a field beside
+      it and a file path they could not open.
+    * **it could not express the thing a WHY is for.**  Because the string was keyed on the
+      keyword, two DIFFERENT obstructions at one keyword got one address.  Measured over
+      the same 1,223: ``additionalProperties`` reaches 5 declarations that WIDEN and 10
+      that NARROW, and ``maxLength`` 3 that widen and 2 that narrow -- 20 declarations at
+      four distinct obstructions wearing two addresses.  The same measurement runs the
+      other way: ``minLength`` and ``maxLength`` narrow for ONE reason, a selected type's
+      own bounds, so a per-keyword address splits one obstruction across two words.
+
+    So the members below are named from the OBSTRUCTION and not from the keyword, and that
+    is the whole of what makes the enumeration worth having: an enumeration whose members
+    restate the keywords would add nothing ``keyword`` does not already say.  The mapping
+    to keywords is deliberately neither one-to-one nor onto --
+    :data:`LAX_MODE_ADMITS_ANOTHER_TYPE` and :data:`ONE_MAPPING_CANNOT_HOLD_TWO_VALUE_SETS`
+    are both ``additionalProperties``, while
+    :data:`THE_SELECTED_TYPE_REFUSES_MORE_THAN_THE_NODE` is reached by ``format``,
+    ``minLength`` AND ``maxLength`` -- 430 declarations a per-keyword address filed under
+    three unrelated headings.
+
+    **THE REFERENCE DIRECTION IS NOW THE OTHER WAY.**  The guide cites the member; this
+    module names no section, no paragraph and no file.  ``docs/guide/5-faithfulness.mdx``
+    carries one subsection per member -- what could not be carried, why the approximation
+    is the right answer there, and what ``strict_validate`` still enforces -- and
+    ``tests_emit/test_approximation_reasons.py`` grades the correspondence in BOTH
+    directions: every member has a section naming it, and every member is reachable from
+    the bundle.  A one-way check lets the enumeration grow members the guide never
+    documents, or lets the guide document members the compiler cannot emit.
+
+    **A ``StrEnum``, and the FIELD carries a member's VALUE**, which is the same decision
+    ``kind`` and ``rung`` already take and for the reason :class:`Approximation` gives: the
+    emitted module is written from the tuple's own ``repr``, and a ``StrEnum`` member's
+    ``repr`` is ``<Reason.NO_TYPE_TO_CARRY_THE_FACT: '...'>`` -- not a constructor
+    expression.  Because a ``StrEnum`` member IS its value, a consumer still writes
+    ``one.reason == Reason.NO_TYPE_TO_CARRY_THE_FACT`` and it holds; and ``Reason(value)``
+    round-trips the emitted string back to the member.
+
+    **Declared HERE and not under ``codegen/``**, for :class:`Approximation`'s own reason
+    and one more that is measured: this is the artifact's vocabulary, a consumer reads it,
+    and ``codegen`` is not in the wheel (``pyproject.toml`` has ``where = ["src"]``).
+    ``codegen.keywords.Rung`` is the counter-example -- a consumer cannot compare ``rung``
+    against an enumeration at all, because the enumeration does not ship.
+    """
+
+    #: **A conditional states a fact no rule kind carries.**  ``ConditionalRequired`` takes
+    #: a ``Match`` clause list, which a condition yields only where it states ``required``
+    #: plus ``properties`` with ``const`` or ``enum`` values.  A condition with no
+    #: ``required`` reduces to no clause at all -- a clause tests a key that is PRESENT --
+    #: and an arm that narrows a VALUE, or that is a whole ``$ref``, states something no
+    #: rule kind in ``adcp.types._runtime`` reaches.  Declared once per conditional under
+    #: ``if``, whatever arm the dropped fact sits in: a conditional is a TRIPLE whose
+    #: members mean nothing apart.
+    NO_RULE_CARRIES_THE_CONDITIONAL = "no-rule-carries-the-conditional"
+
+    #: **The selected type checks a format the stating document's own draft does not.**  A
+    #: narrowing, and taken on purpose: draft-07 defines no checker for ``uuid``, so
+    #: ``{"type": "string", "format": "uuid"}`` accepts ``'yes'`` on the wire and the type
+    #: this SDK selects for it does not.  What cannot be carried is the document's own
+    #: LAXITY, so ``fact`` is the constraint the TYPE adds rather than one the document
+    #: states.
+    THE_TYPE_CHECKS_AN_UNCHECKED_FORMAT = "the-type-checks-an-unchecked-format"
+
+    #: **The selected type carries bounds of its own that the document does not state.**  A
+    #: narrowing.  ``AdCPUrl`` is ``HttpUrl``, whose ``UrlConstraints(max_length=2083)``
+    #: refuses a longer URL at nodes stating no ``maxLength``; the same reason answers a
+    #: lower bound, which is why this member is reached by ``minLength`` AND ``maxLength``
+    #: and is the measurement that a per-keyword address split one obstruction in two.
+    #: Declared only where the document does not already state a bound at least as tight,
+    #: because there the type narrows nothing and the declaration would be about nothing.
+    THE_SELECTED_TYPE_REFUSES_MORE_THAN_THE_NODE = "the-selected-type-refuses-more-than-the-node"
+
+    #: **A union of overlapping branches cannot count how many an instance satisfies.**
+    #: ``oneOf`` is "exactly one branch matches" and the emitted ``A | B`` admits an
+    #: instance that matches two, so the class is wider than the document.  ``anyOf`` is
+    #: "at least one", which ``A | B`` admits exactly, and declares nothing here.  The
+    #: rule that would carry it -- count the branches an instance satisfies and refuse
+    #: unless exactly one -- is not written, so this declaration is the interim and retires
+    #: with it.
+    THE_UNION_CANNOT_COUNT_ITS_BRANCHES = "the-union-cannot-count-its-branches"
+
+    #: **A mapping has ONE value type and the document states two value sets.**  A
+    #: narrowing.  Where ``patternProperties`` sits beside a non-``false``
+    #: ``additionalProperties``, a key matching the pattern takes the pattern's schema and
+    #: every other key is unconstrained -- so ``dict[str, V]`` refuses a NON-matching key
+    #: whose value is not a ``V``, which the document admits.  The alternative, keeping
+    #: ``Any``, buys that by admitting a refused value at every MATCHING key.
+    ONE_MAPPING_CANNOT_HOLD_TWO_VALUE_SETS = "one-mapping-cannot-hold-two-value-sets"
+
+    #: **The extras store's value type does not refuse a value of another JSON type.**  A
+    #: widening, and pydantic's lax mode is the obstruction: ``dict[str, bool]`` states the
+    #: word the document states and still admits ``1`` for it, so the class is wider than
+    #: ``additionalProperties: {"type": "boolean"}`` at the one position a witness can
+    #: land -- an extra key has no field, so the undeclared-key witness reaches it
+    #: directly.
+    LAX_MODE_ADMITS_ANOTHER_TYPE = "lax-mode-admits-another-type"
+
+    #: **The node states a fact and no type was decided for it to ride on.**  A widening at
+    #: rung KEYWORD: drop the one keyword, keep ``Any``.  A node stating a value constraint
+    #: and no ``type`` has nothing for the constraint to bind to -- constraints bind to the
+    #: type, not the field -- so the fact stays with the schema half and the annotation
+    #: keeps the fact-free type.
+    NO_TYPE_TO_CARRY_THE_FACT = "no-type-to-carry-the-fact"
+
+    #: **No rule kind reaches into a member some BASE declares.**  A widening.  A branch
+    #: property that RESTRICTS without TYPING -- ``{"required": ["brand", "operator"]}``
+    #: over a base that declares those members -- has no type of its own to become, so the
+    #: key takes the base's decided field and the restriction cannot be enforced: every
+    #: rule kind in ``adcp.types._runtime`` is about its own class's keys.  Lowering it as
+    #: a node instead mints a second declaration of the base's subject, which at a union
+    #: root crosses every branch and yields a class that refuses every payload the pointer
+    #: admits.
+    NO_RULE_REACHES_AN_INHERITED_MEMBER = "no-rule-reaches-an-inherited-member"
+
+    #: **A property count is over a different key set than the class carries.**  A
+    #: widening.  Where the class does not carry the keys the document counts, the
+    #: document's ``maxProperties`` is not a bound on the class's key count: the maximum
+    #: would ride on the smaller count and under-refuse.  The minimum is WITHHELD rather
+    #: than declared, because a rule over a smaller key set would refuse what the document
+    #: accepts, and that narrowing is forbidden outright.
+    THE_COUNT_IS_OVER_A_DIFFERENT_KEY_SET = "the-count-is-over-a-different-key-set"
+
+
+#: Every reason, as the VALUES the artifact carries, for a reader that grades a declared
+#: string against the vocabulary without importing the enumeration's members one by one.
+#: A ``frozenset`` and not a tuple: the one question asked of it is membership.
+REASONS: frozenset[str] = frozenset(Reason)
+
+
 class Approximation(NamedTuple):
     """One fact a generated annotation does NOT carry, declared on the artifact.
 
@@ -353,6 +503,12 @@ class Approximation(NamedTuple):
     annotation does not carry, the rung it took, that fact in the document's own
     spelling, and an **attribution**.  Nothing is approximated by silence: an undeclared
     widening is a defect and section 8 reports it as one."
+
+    **THE SIXTH FIELD IS NOW A TYPED :class:`Reason` AND THE QUOTE ABOVE IS LEFT AS
+    WRITTEN**, because it is a quotation and not a specification of this class.  What the
+    section asks of the sixth field -- that a declaration say why -- is what
+    :class:`Reason` answers; what it got instead was a markdown section number, which
+    :class:`Reason`'s own docstring measures the cost of.
 
     **It lives HERE, beside :class:`SchemaRef`, because it is part of the ARTIFACT's own
     vocabulary and not of the compiler's.**  ``docs/plan/architecture.md`` section 7:
@@ -372,12 +528,15 @@ class Approximation(NamedTuple):
     template of its own and the field names in the emitted module are read off this
     declaration rather than spelled again.
 
-    **``kind``, ``rung`` and ``attribution`` are ``str`` and not enums**, because what
+    **``kind``, ``rung`` and ``reason`` are ``str`` and not enums**, because what
     the emitted module carries is text a consumer reads: a ``StrEnum`` member's ``repr``
     is ``<Rung.KEYWORD: 'KEYWORD'>``, which is not a constructor expression, so the
     minting function writes the member's VALUE.  ``codegen.keywords.Rung`` is still the
-    one declaration of which rungs exist, and ``tests/test_approximation.py`` asserts
-    every declared rung is one of its members.
+    one declaration of which rungs exist, :class:`Reason` is the one declaration of which
+    reasons exist, and ``tests_emit/test_approximation.py`` asserts every declared rung and
+    every declared reason is one of their members.  Because a ``StrEnum`` member IS its
+    value, ``one.reason == Reason.NO_TYPE_TO_CARRY_THE_FACT`` holds on the emitted string
+    and nothing is lost at the consumer.
 
     **It is NOT a ``Field(json_schema_extra=...)``**, and section 7 says why: that would
     put the approximation into ``model_json_schema()``.  A declaration is a record of
@@ -400,10 +559,12 @@ class Approximation(NamedTuple):
     #: The dropped fact in the DOCUMENT'S OWN SPELLING, as the document states it, so
     #: section 8 can look for it in the document and find it.
     fact: Any
-    #: Section 2's attribution, a choice of two: the cell's own address
-    #: (``"<section>/<keyword>"``) where the design decided the widening, or an upstream
-    #: issue reference where the document could state the fact and does not.
-    attribution: str
+    #: **WHY: the category of obstruction, a value of :class:`Reason`.**  WHERE, WHICH
+    #: KEYWORD, WHICH DIRECTION and WHAT WAS DROPPED are the five fields above; this is
+    #: the one thing they cannot say, which is what could not be carried.  It replaced a
+    #: free-text ``attribution`` naming a markdown section, and :class:`Reason` carries the
+    #: whole reason for the replacement.
+    reason: str
 
 
 #: The kinds of approximation, which are NEVER summed: "WIDENED -- the annotation admits

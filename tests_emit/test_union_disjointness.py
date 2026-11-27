@@ -38,7 +38,7 @@ import required_bundle
 from jsonschema import Draft7Validator
 from nodeset import claimed, partitions
 
-from adcp.types._base import UNDERDETERMINED
+from adcp.types._base import UNDERDETERMINED, Reason
 from codegen import bundle, compiler, emit, harness, keywords, store
 from codegen.keywords import Rung
 from codegen.lower import composition
@@ -406,10 +406,12 @@ def test_a_root_whose_branches_overlap_declares_underdetermined_and_emits() -> N
         (one,) = out.approximations["root.json"]
         assert (one.document, one.pointer, one.keyword) == ("root.json", "#/oneOf", "oneOf")
         assert one.kind == UNDERDETERMINED, one
-        # The rung is the cell's and the attribution the cell's own address: §2 gives a
-        # handler neither to choose.
+        # The rung is the CELL's, which §2 gives a handler no choice about.  The REASON is
+        # the handler's and is typed: an inseparable union's obstruction is that ``A | B``
+        # cannot count how many branches an instance satisfies, which is a fact about this
+        # site and not about the ``oneOf`` keyword -- so no table could hold it.
         assert one.rung == Rung.JOIN.value, one
-        assert one.attribution == keywords.address("oneOf"), one
+        assert one.reason == Reason.THE_UNION_CANNOT_COUNT_ITS_BRANCHES, one
         # The FACT is the document's own branch declarations, so §8 can look for it in
         # the document and find it (§9: never approximate on a keyword the walk inserted).
         assert list(one.fact) == _OVERLAPPING["oneOf"], one.fact

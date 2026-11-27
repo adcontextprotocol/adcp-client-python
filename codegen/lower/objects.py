@@ -28,6 +28,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
+from adcp.types._base import Reason
 from adcp.types._runtime import Presence
 from codegen import compiler, ir
 from codegen.ir import MISSING
@@ -601,7 +602,14 @@ def declare_object(
             # typed value beside a ``patternProperties``.
             from codegen.lower import approximate
 
-            approximate.declare(mod, pointer, "additionalProperties", position, ap)
+            approximate.declare(
+                mod,
+                pointer,
+                "additionalProperties",
+                position,
+                ap,
+                Reason.LAX_MODE_ADMITS_ANOTHER_TYPE,
+            )
     #: What the DOCUMENT gives this class for ``extra``, read where the document-side
     #: fold puts the fact: this node's own ``additionalProperties`` first, and the value
     #: its BASES resolved where the node states none (:attr:`Shape.extra`, which carries the
@@ -693,7 +701,9 @@ def declare_object(
         from codegen.lower.approximate import declare as _declare_widening
 
         for drop in stated.dropped:
-            _declare_widening(mod, drop.pointer, drop.keyword, drop.position, drop.fact)
+            _declare_widening(
+                mod, drop.pointer, drop.keyword, drop.position, drop.fact, drop.reason
+            )
     #: **A TYPELESS PROPERTY MUST NOT OVERRIDE A BASE'S TYPE** (``adcp-client-python-s4bd``).
     #: §4 emits a union as a base plus one child per branch, and a branch's node is lowered
     #: on its own -- so where a branch CONSTRAINS a property without TYPING it, the field

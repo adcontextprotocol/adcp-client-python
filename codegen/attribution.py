@@ -105,13 +105,23 @@ class Issue:
 
     @property
     def attribution(self) -> str:
-        """What an :class:`adcp.types._base.Approximation` carries for an upstream site.
+        """The one-line spelling of this entry: the reference, then the summary.
 
-        **ONE spelling, read by two halves.**  The walk writes it onto the artifact
-        (``codegen.lower.approximate.attribution_for``) and the verifier recomputes it to
-        check what the artifact says is what the registry holds
-        (``harness.unattributed``); a second format string is how the two come to disagree
-        about a declaration that is correct.
+        **IT NO LONGER REACHES THE ARTIFACT, and that is the point of the change that
+        emptied this sentence.**  It used to say "ONE spelling, read by two halves" -- the
+        walk wrote it onto every declaration at an attributed site
+        (``lower.approximate.attribution_for``) and the verifier recomputed it to check the
+        artifact against the registry (``harness.unattributed``).  Both of those are gone:
+        an :class:`adcp.types._base.Approximation` now carries a typed
+        :class:`adcp.types._base.Reason`, which answers WHY A FACT COULD NOT BE CARRIED and
+        is a different question from WHOSE DEFECT THE SITE IS.
+
+        So this registry keeps its own subject and loses its route into the emitted tree.
+        Its readers are the ours/upstream split of ``python -m codegen``'s report, which
+        asks :func:`issue_for` directly rather than matching a prefix on a string, and
+        ``tests_emit/test_decision_set.py``, which grades that every reference is real and
+        every one has a recorded sighting.  Those are claims about the REGISTRY and survive
+        the field's deletion intact.
         """
         return ": ".join((self.reference, self.summary))
 

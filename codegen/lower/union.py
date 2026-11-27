@@ -168,6 +168,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from adcp.types._base import Reason
 from adcp.types._runtime import Presence
 from codegen import bundle, compiler, intersect, ir, keywords
 from codegen.keywords import Position
@@ -2050,6 +2051,7 @@ def lower_union(
                 kw,
                 node.position,
                 node.branch_raw,
+                Reason.THE_UNION_CANNOT_COUNT_ITS_BRANCHES,
                 kind=ir.WIDENED,
             )
     # **§4 "Names"'s branch rules as HOPS, one per branch** (§14 step 7).  The three
@@ -3310,6 +3312,7 @@ def _undetermined(node: nodes.Union, mod: compiler.Module) -> None:
         kw,
         node.position,
         node.branch_raw,
+        Reason.THE_UNION_CANNOT_COUNT_ITS_BRANCHES,
         kind=ir.WIDENED,
     )
 

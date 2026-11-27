@@ -54,7 +54,7 @@ from pathlib import Path
 from typing import Any
 
 from adcp.types._base import KINDS, NARROWED, SchemaRef, schema_at
-from codegen import bundle, catalogue, facade, harness, keywords, patch, refusal
+from codegen import attribution, bundle, catalogue, facade, harness, patch, refusal
 from codegen.emit import PACKAGE, TREE, emit, write
 from codegen.verify import witness
 
@@ -500,11 +500,23 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(
             f"approximated {a.document}{a.pointer} on {a.keyword}: {said}; "
-            f"rung {a.rung} ({a.kind}), {a.attribution}"
+            f"rung {a.rung} ({a.kind}), because {a.reason}"
         )
     by_kind = collections.Counter(a.kind for a in declared)
-    ours = [a for a in declared if a.attribution.startswith(keywords.DOCUMENT)]
-    upstream = sorted({a.attribution for a in declared if a not in ours})
+    # **THE OURS/UPSTREAM SPLIT IS NOW A REGISTRY LOOKUP AND NOT A ``startswith`` ON A
+    # MARKDOWN PATH.**  It read ``a.attribution.startswith(keywords.DOCUMENT)``, which
+    # made the split a property of how a string had been spelled: renaming the document
+    # moved every declaration into the UPSTREAM column, and an upstream issue reference
+    # that happened to begin with the document's name moved into OURS.  The question the
+    # split asks is "does ``codegen.attribution`` hold an entry for this SITE", so that is
+    # now the question asked -- of the registry, which is where the answer lives, and by
+    # the same ``issue_for`` the lowering used to call.  Filing an issue still reclassifies
+    # a declaration and still changes no type and no emission.
+    issues = {site: attribution.issue_for(*site) for site in map(harness.site_of, declared)}
+    ours = [a for a in declared if issues[harness.site_of(a)] is None]
+    upstream = sorted(
+        {one.attribution for one in issues.values() if one is not None}
+    )
     print(
         f"approximated {len(declared)} facts in {len(out.approximations)} documents "
         f"({', '.join(f'{k} {by_kind[k]}' for k in KINDS)}; "

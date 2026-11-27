@@ -37,6 +37,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from typing import Any
 
+from adcp.types._base import Reason
 from codegen import bundle, compiler, intersect, ir
 from codegen.keywords import Position
 from codegen.lower import approximate
@@ -394,7 +395,14 @@ def merge(
             )
             if restricting is not None:
                 for keyword, fact in restricting:
-                    approximate.declare(mod, stated_at, keyword, Position.PROP, fact)
+                    approximate.declare(
+                        mod,
+                        stated_at,
+                        keyword,
+                        Position.PROP,
+                        fact,
+                        Reason.NO_RULE_REACHES_AN_INHERITED_MEMBER,
+                    )
             if (
                 not intersect.constraining(stating)
                 or restricting is not None
