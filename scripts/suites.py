@@ -184,8 +184,12 @@ def main(argv: list[str] | None = None) -> int:
         table(rs, deltas=True)
         return 0
 
-    latest = {}
-    for r in rs:
+    # **THE LATEST RUN IS THE ONE WITH THE NEWEST TIMESTAMP, not the last filename.**
+    # A backfilled run stamped at COPY time sorted after a run taken earlier at a newer
+    # commit, so the table showed the stale row as current -- the same class of error the
+    # naming exists to prevent, committed while building it.
+    latest: dict[str, dict] = {}
+    for r in sorted(rs, key=lambda r: r["when"]):
         latest[r["suite"]] = r
     table([latest[k] for k in ("harness", "emission", "sdk") if k in latest])
     return 0
