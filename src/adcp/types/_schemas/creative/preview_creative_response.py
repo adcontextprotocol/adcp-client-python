@@ -35,10 +35,10 @@ class PreviewCreativeResponse(BranchDispatchMixin, AdCPVersionEnvelope, Protocol
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/0/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/0/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/0/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/0/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -68,8 +68,8 @@ class PreviewCreativeSingleResponse(PreviewCreativeResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-creative-response.json', pointer='#/oneOf/0')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/0/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/0/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/0/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/0/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     response_type: Annotated[Literal['single'], Field(description='Discriminator indicating this is a single preview response'), PinnedDefault]
     previews: Annotated[list[PreviewCreativeSingleResponsePreviewsItem], Field(description='Array of preview variants. Each preview corresponds to an input set from the request. If no inputs were provided, returns a single default preview.', min_length=1)]
@@ -101,8 +101,8 @@ class Response(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     previews: Annotated[list[ResponsePreviewsItem], Field(description='Array of preview variants for this creative', min_length=1)]
     interactive_url: HostedUrl | None = None
@@ -118,8 +118,8 @@ class ResultsItem(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     success: Annotated[StrictBool, Field(description='Whether this preview request succeeded')]
     creative_id: Annotated[str, Field(description='ID of the creative this result corresponds to. Enables correlation when processing batch results.')]
@@ -153,8 +153,8 @@ class PreviewCreativeBatchResponse(PreviewCreativeResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-creative-response.json', pointer='#/oneOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-creative-response.json', pointer='#/oneOf/1/properties/results/items/properties/response/properties/interactive_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     response_type: Annotated[Literal['batch'], Field(description='Discriminator indicating this is a batch preview response'), PinnedDefault]
     results: Annotated[list[ResultsItem], Field(description='Array of preview results corresponding to each request in the same order. results[0] is the result for requests[0], results[1] for requests[1], etc. Order is guaranteed even when some requests fail. Each result contains either a successful preview response or an error.', min_length=1)]

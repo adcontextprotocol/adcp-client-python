@@ -27,7 +27,7 @@ class CompatibilityPurchaseCoordinatorInput(AdCPBaseModel):
         UniqueItems('accepted_losses'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/legacy-purchase-continuation-input.json', pointer='#/properties/idempotency_key', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='media-buy/legacy-purchase-continuation-input.json', pointer='#/properties/idempotency_key', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     idempotency_key: Annotated[WireUuid, Field(description='Replay identity for this logical coordinator operation. Exact retries resume the durable operation record instead of redeeming the continuation again.')]
     continuation_token: Annotated[StrMinLen16, Field(description='Opaque token returned by products_available.purchase_continuation.')]

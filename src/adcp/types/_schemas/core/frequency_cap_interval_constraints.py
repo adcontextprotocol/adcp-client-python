@@ -32,7 +32,7 @@ class FrequencyCapIntervalConstraints(BranchDispatchMixin, AdCPBaseModel):
         UniqueItems('allowed_intervals'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/frequency-cap-interval-constraints.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unit': {'const': 'campaign'}}, 'required': ['unit']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/frequency-cap-interval-constraints.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unit': {'const': 'campaign'}}, 'required': ['unit']}, reason='no-rule-carries-the-conditional'),
     )
     unit: FrequencyCapDurationUnit
     minimum_interval: IntMin1 | None = None

@@ -32,10 +32,10 @@ class VASTAsset(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/captions_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/captions_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/audio_description_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/audio_description_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/captions_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/captions_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/audio_description_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/audio_description_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_type: Annotated[Literal['vast'], Field(description='Discriminator identifying this as a VAST asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
     vast_version: Annotated[VASTVersion | None, Field(description='Exact VAST version declared by the supplied URL response or inline document. Required by the 3.2 canonical `video_vast` and `audio_vast` manifest paths; optional only on the deprecated named-format compatibility path. Receivers MUST NOT relabel or synthesize a newer version merely because the destination accepts it.')] = None

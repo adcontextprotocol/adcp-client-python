@@ -126,8 +126,8 @@ class ProductAudienceEvidenceRequirements(AdCPBaseModel):
         ConditionalRequired((Match('independent_attestation_required', True, (True,)),), require=('accepted_attestation_issuers',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_claim_types/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_claim_types/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_claim_types/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_claim_types/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     requirement_mode: RequirementMode
     evidence_presence: EvidencePresence

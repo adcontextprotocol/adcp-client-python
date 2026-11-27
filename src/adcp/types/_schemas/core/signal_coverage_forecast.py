@@ -123,7 +123,7 @@ class SignalCoverageForecast(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-coverage-forecast.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-coverage-forecast.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'type': 'object', 'properties': {'kind': {'const': 'product'}}, 'required': ['kind']}}, 'required': ['scope']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/signal-coverage-forecast.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'type': 'object', 'properties': {'kind': {'const': 'product'}}, 'required': ['kind']}}, 'required': ['scope']}, reason='no-rule-carries-the-conditional'),
     )
     points: Annotated[list[Item], Field(description='Coverage or availability points. Each point reuses the standard ForecastPoint shape, MUST include a signal dimension, and MUST include metrics.coverage_rate. Use metrics.impressions for count denominators and metrics.coverage_rate for the fraction of the declared scope represented by the point.', min_length=1)]
     forecast_range_unit: Annotated[Literal['availability'], Field(description="How to interpret the points array. Signal coverage forecasts always use 'availability' because the points describe available inventory or population coverage, not spend curves or temporal pacing."), PinnedDefault]

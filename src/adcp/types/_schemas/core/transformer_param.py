@@ -63,7 +63,7 @@ class TransformerParam(AdCPBaseModel):
         ConditionalRequired((Match('value_source', True, ('free_text',)),), require=(), forbid=('allowed_values', 'minimum', 'maximum', 'options', 'options_cursor')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/transformer-param.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'value_source': {'const': 'free_text'}}, 'required': ['value_source']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/transformer-param.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'value_source': {'const': 'free_text'}}, 'required': ['value_source']}, reason='no-rule-carries-the-conditional'),
     )
     field: Annotated[str, Field(description='The config key. Buyers set the value under this exact key in build_creative `config`.')]
     type: Annotated[TransformerParamType, Field(description='JSON type of the value the buyer supplies for this field.')]

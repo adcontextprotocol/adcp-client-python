@@ -120,7 +120,7 @@ class DaypartSupportTimezoneModes(AdCPBaseModel):
         UniqueItems('timezone_modes'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/targeting-overlay-support.json', pointer='#/definitions/daypartSupport/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'timezone_modes': {'contains': {'const': 'iana'}}}, 'required': ['timezone_modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/targeting-overlay-support.json', pointer='#/definitions/daypartSupport/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'timezone_modes': {'contains': {'const': 'iana'}}}, 'required': ['timezone_modes']}, reason='no-rule-carries-the-conditional'),
     )
     timezone_modes: Annotated[list[DaypartTimezoneMode], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     iana_timezones: Annotated[IanaTimezones | Annotated[NonEmptyList[IANATimezoneIdentifier], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())] | None, Field(description="Concrete IANA timezone identifiers accepted by this product. true means every identifier valid in the seller's supported IANA TZDB; an array is the exact supported subset. Required when timezone_modes includes iana and forbidden otherwise.")] = None

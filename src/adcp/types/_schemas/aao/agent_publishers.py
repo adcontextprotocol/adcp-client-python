@@ -47,7 +47,7 @@ class PublisherEntry(AdCPBaseModel):
         ConditionalRequired((Match('discovery_method', None, ('authoritative_location', 'adagents_authoritative', 'ads_txt_managerdomain')),), require=('manager_domain',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='aao/agent-publishers.json', pointer='#/definitions/PublisherEntry/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'discovery_method': {'enum': ['authoritative_location', 'adagents_authoritative', 'ads_txt_managerdomain']}}}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='aao/agent-publishers.json', pointer='#/definitions/PublisherEntry/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'discovery_method': {'enum': ['authoritative_location', 'adagents_authoritative', 'ads_txt_managerdomain']}}}, reason='no-rule-carries-the-conditional'),
     )
     publisher_domain: Annotated[DomainName, Field(description='Publisher whose adagents.json authorizes the agent.')]
     discovery_method: Annotated[DiscoveryMethod, Field(description="How the directory discovered this authorization. `direct`: agent listed in publisher's own /.well-known/adagents.json. `authoritative_location`: publisher's /.well-known/adagents.json declared `authoritative_location` pointing to a manager file that lists the agent. `adagents_authoritative`: discovered via the manager file (publisher-declared in the manager's own properties[]). `ads_txt_managerdomain`: discovered via the publisher's ads.txt `MANAGERDOMAIN=` directive pointing to the manager file. The last three paths converge on the same manager file but have different trust profiles — the `managerdomain` path is the weakest because the manager file's `publisher_domain` anchor (the `managerdomain` fallback safety rule) is the only positive cross-check.")]
@@ -69,8 +69,8 @@ class AAODirectoryAgentPublishersInverseLookupResponse(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='aao/agent-publishers.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='aao/agent-publishers.json', pointer='#/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='aao/agent-publishers.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='aao/agent-publishers.json', pointer='#/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='aao/agent-publishers.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: Annotated[HostedUrl, Field(description='Canonicalized echo of the agent_url that was looked up. Lowercase host, default port stripped, trailing slash on path component normalized — matches the canonicalization the SDK applies in `verify_agent_authorization`.')]
     directory_indexed_at: Annotated[WireDatetime | None, Field(description="When the directory last completed a refresh of any publisher in this result. Provenance anchor for the consumer's own cache. NULL on empty pages — there's no per-publisher anchor to report; consumers SHOULD treat a null value as 'no freshness assertion for this response' and not advance their own cache freshness.")]

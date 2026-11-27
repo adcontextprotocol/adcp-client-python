@@ -80,7 +80,7 @@ class GetPrincipalResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-principal-response.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='protocol/get-principal-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'result': {'properties': {'kind': {'const': 'failed'}}, 'required': ['kind']}}, 'required': ['result']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='protocol/get-principal-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'result': {'properties': {'kind': {'const': 'failed'}}, 'required': ['kind']}}, 'required': ['result']}, reason='no-rule-carries-the-conditional'),
     )
     result: Result
     context: ContextObject | None = None

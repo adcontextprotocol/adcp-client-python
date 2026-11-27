@@ -62,8 +62,8 @@ class PolicyProfile(AdCPBaseModel):
         UniqueItems('roas_strengths'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/bidding-policy-capability.json', pointer='#/definitions/policy_profile/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'modes': {'contains': {'const': 'cost_per'}}}, 'required': ['modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/bidding-policy-capability.json', pointer='#/definitions/policy_profile/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'modes': {'contains': {'const': 'roas'}}}, 'required': ['modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/bidding-policy-capability.json', pointer='#/definitions/policy_profile/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'modes': {'contains': {'const': 'cost_per'}}}, 'required': ['modes']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/bidding-policy-capability.json', pointer='#/definitions/policy_profile/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'modes': {'contains': {'const': 'roas'}}}, 'required': ['modes']}, reason='no-rule-carries-the-conditional'),
     )
     modes: Annotated[list[Item] | None, Field(description='Standalone policy modes accepted in this exact scope and allocation context. Combination-only components belong only in supported_combinations and need not appear here. `automatic` means the seller accepts and preserves an explicit `{automatic:true}` authored block; omission only invokes inheritance/default behavior.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     cost_per_strengths: Annotated[list[OutcomeTargetCostStrength] | None, Field(description='Supported standalone cost_per strengths in this profile. Required exactly when modes includes cost_per.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None

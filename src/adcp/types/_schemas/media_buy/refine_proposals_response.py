@@ -50,7 +50,7 @@ class ResultsItem(BranchDispatchMixin, AdCPBaseModel):
         UniqueItems('unsatisfied_constraints'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, reason='no-rule-carries-the-conditional'),
     )
     source_proposal_id: StrMinLen1
     outcome: Outcome
@@ -172,7 +172,7 @@ class RefineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
         ForbiddenGroups((('proposals',), ('refinement_applied',), ('pagination',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, reason='no-rule-carries-the-conditional'),
     )
     adcp_version: AdcpVersion | None = None
     results: Annotated[list[ResultsItem] | None, Field(description="Ordered results. If any result is finalized, every result MUST be finalized; a finalize batch either creates every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1)] = None

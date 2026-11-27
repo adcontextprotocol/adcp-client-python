@@ -51,9 +51,9 @@ class ComplyTestControllerResponse(BranchDispatchMixin, AdCPVersionEnvelope, Pro
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/payload', keyword='maxLength', kind='WIDENED', rung='KEYWORD', fact=65536, attribution='docs/plan/rebuild-plan.md §5 strings/maxLength'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/payload', keyword='maxLength', kind='WIDENED', rung='KEYWORD', fact=65536, reason='no-type-to-carry-the-fact'),
     )
 
 
@@ -245,9 +245,9 @@ class RecordedCallsItem(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/payload', keyword='maxLength', kind='WIDENED', rung='KEYWORD', fact=65536, attribution='docs/plan/rebuild-plan.md §5 strings/maxLength'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/payload', keyword='maxLength', kind='WIDENED', rung='KEYWORD', fact=65536, reason='no-type-to-carry-the-fact'),
     )
     method: Annotated[Method, Field(description='HTTP method of the outbound call.')]
     endpoint: Annotated[str, Field(description="Composed `<METHOD> <URL>` string used for `endpoint_pattern` matching, e.g. 'POST https://api.tiktok.com/v2/audience/upload'. Convenience field — the runner can also reconstruct from `method` + URL components.")]
@@ -311,9 +311,9 @@ class UpstreamTrafficSuccess(ComplyTestControllerResponse):
         ForbiddenGroups((('error',), ('scenarios',), ('previous_state',), ('simulated',), ('forced',), ('audit_observations',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/payload', keyword='maxLength', kind='WIDENED', rung='KEYWORD', fact=65536, attribution='docs/plan/rebuild-plan.md §5 strings/maxLength'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/payload', keyword='maxLength', kind='WIDENED', rung='KEYWORD', fact=65536, reason='no-type-to-carry-the-fact'),
     )
     success: Annotated[Literal[True], PinnedDefault]
     recorded_calls: Annotated[list[RecordedCallsItem], Field(description="Outbound HTTP calls caused by the requesting principal in the requested window, ordered by `timestamp` ascending. Cross-caller calls MUST NOT appear here. Each item declares its `attestation_mode`: `raw` items carry the full `payload`; `digest` items carry `payload_digest_sha256` + `payload_length` + optional `identifier_match_proofs[]` instead, for adopters who can't return raw payloads under their privacy/data-residency policy.")]

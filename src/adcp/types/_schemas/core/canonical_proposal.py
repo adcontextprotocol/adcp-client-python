@@ -66,7 +66,7 @@ class CanonicalProposal(AdCPBaseModel):
         ConditionalRequired((Match('proposal_status', True, ('committed',)),), require=('expires_at',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canonical-proposal.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'proposal_kind': {'const': 'media_buy_cancellation'}}, 'required': ['proposal_kind']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/canonical-proposal.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'proposal_kind': {'const': 'media_buy_cancellation'}}, 'required': ['proposal_kind']}, reason='no-rule-carries-the-conditional'),
     )
     proposal_id: StrMinLen1MaxLen255
     proposal_kind: ProposalKind

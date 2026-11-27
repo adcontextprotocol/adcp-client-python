@@ -29,7 +29,7 @@ ReportingMediaBuyId = StrMinLen1
 ReportingPackageId = StrMinLen1
 
 
-class Reason(StrEnum):
+class ItemReason(StrEnum):
     OFFERING_UNSUPPORTED = 'offering_unsupported'
     offering_unsupported = MemberAlias('OFFERING_UNSUPPORTED')
     ACCOUNT_ENTITLEMENT_UNAVAILABLE = 'account_entitlement_unavailable'
@@ -50,7 +50,7 @@ class Item(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('package_ids'),
     )
-    reason: Reason
+    reason: ItemReason
     media_buy_id: ReportingMediaBuyId
     package_ids: Annotated[list[ReportingPackageId] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 

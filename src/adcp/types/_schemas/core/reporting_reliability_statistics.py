@@ -84,7 +84,7 @@ class ReportingReliabilityStatistics(AdCPBaseModel):
         UniqueItems('adjustment_magnitude'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'official_revisions_adjusted': {'minimum': 1}}, 'required': ['official_revisions_adjusted']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'official_revisions_adjusted': {'minimum': 1}}, 'required': ['official_revisions_adjusted']}, reason='no-rule-carries-the-conditional'),
     )
     offering_id: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName
     measurement_period: ReportingReliabilityMeasurementPeriod

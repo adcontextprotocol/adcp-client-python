@@ -27,7 +27,7 @@ class GeographicPlaceArea(AdCPBaseModel):
         UniqueItems('values'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/geo-place-area.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'system': {'enum': ['geonames', 'google_ads', 'microsoft_ads']}}, 'required': ['system']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/geo-place-area.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'system': {'enum': ['geonames', 'google_ads', 'microsoft_ads']}}, 'required': ['system']}, reason='no-rule-carries-the-conditional'),
     )
     country: Annotated[CountryCode, Field(description='ISO 3166-1 alpha-2 country code containing the place.')]
     system: GeographicPlaceIdentifierSystem

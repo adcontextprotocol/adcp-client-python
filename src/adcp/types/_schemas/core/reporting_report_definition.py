@@ -157,7 +157,7 @@ class ReportingReportDefinition(AdCPBaseModel):
         UniqueItems('dimensions'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-report-definition.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'contract_version': {'const': '1.1'}}, 'required': ['contract_version']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-report-definition.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'contract_version': {'const': '1.1'}}, 'required': ['contract_version']}, reason='no-rule-carries-the-conditional'),
     )
     contract_version: Annotated[DAASTVersion, Field(description='1.1 adds immutable official closes with adjustments_only correction semantics for Reliable Reporting 1.0. Version 1.0 remains accepted for compatibility with the preceding experimental managed-reporting contract.')]
     media_type: Annotated[Literal['application/vnd.adcp.reporting-definition+json'], PinnedDefault]

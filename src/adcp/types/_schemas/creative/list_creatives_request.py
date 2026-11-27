@@ -98,7 +98,7 @@ class ListCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
         ConditionalRequired((Match('assignment_projection', True, ('matching',)),), require=('filters',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/list-creatives-request.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'assignment_projection': {'const': 'matching'}}, 'required': ['assignment_projection']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='creative/list-creatives-request.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'assignment_projection': {'const': 'matching'}}, 'required': ['assignment_projection']}, reason='no-rule-carries-the-conditional'),
     )
     filters: CreativeFilters | None = None
     sort: Annotated[Sort | None, Field(description='Sorting parameters')] = None

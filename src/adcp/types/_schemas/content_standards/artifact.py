@@ -30,14 +30,14 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -148,8 +148,8 @@ class Image(Item):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['image'], PinnedDefault]
     url: Annotated[HostedUrl, Field(description='Image URL')]
@@ -195,10 +195,10 @@ class Video(Item):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['video'], PinnedDefault]
     url: Annotated[HostedUrl, Field(description='Video URL')]
@@ -232,8 +232,8 @@ class Audio(Item):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['audio'], PinnedDefault]
     url: Annotated[HostedUrl, Field(description='Audio URL')]
@@ -258,8 +258,8 @@ class Metadata(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/metadata')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     canonical: Annotated[HostedUrl | None, Field(description='Canonical URL')] = None
     author: Annotated[str | None, Field(description='Artifact author name')] = None
@@ -278,8 +278,8 @@ class Identifiers(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/identifiers')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     apple_podcast_id: Annotated[str | None, Field(description='Apple Podcasts ID')] = None
     spotify_collection_id: Annotated[str | None, Field(description='Spotify collection ID')] = None
@@ -297,20 +297,20 @@ class Artifact(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     property_rid: Annotated[str, Field(description='Stable property identifier from the property catalog. Globally unique across the ecosystem.')]
     artifact_id: Annotated[str, Field(description="Identifier for this artifact within the property. The property owner defines the scheme (e.g., 'article_12345', 'episode_42_segment_3', 'post_abc123').")]

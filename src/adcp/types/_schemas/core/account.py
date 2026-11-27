@@ -55,8 +55,8 @@ class ObjUrlMessageExpiresAt(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account.json', pointer='#/properties/setup')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     url: Annotated[HostedUrl | None, Field(description='URL where the human can complete the required action (credit application, legal agreement, add funds).')] = None
     message: Annotated[str, Field(description="Human-readable description of what's needed.")]
@@ -112,8 +112,8 @@ class Account(AdCPBaseModel):
         ForbiddenGroups((('destination_billing_entity',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     account_id: Annotated[str, Field(description='Unique identifier for this account')]
     name: Annotated[str, Field(description="Human-readable account name (e.g., 'Acme', 'Acme c/o Pinnacle')")]

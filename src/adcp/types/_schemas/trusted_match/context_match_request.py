@@ -129,11 +129,11 @@ class ContextMatchRequest(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/context-match-request.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/$schema', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/$schema', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/seller_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/$schema', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/$schema', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/seller_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     schema_: Annotated[HostedUrl | None, Field(alias='$schema', description='Optional schema URI for validation. Ignored at runtime.')] = None
     adcp_version: Annotated[AdCPVersionEnvelopeAdcpVersion | None, Field(description='Release-precision AdCP version (VERSION.RELEASE, e.g. "3.0", "3.1", "3.1-beta"). On a request: the buyer\'s release pin. Inlined here (rather than via core/version-envelope.json allOf) so this schema can keep `additionalProperties: false` — the privacy boundary on this endpoint is contract-bearing.')] = None

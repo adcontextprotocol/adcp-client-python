@@ -56,8 +56,8 @@ class PerformanceFeedbackAssertion(AdCPBaseModel):
         Dependencies('methodology_version', ('producer',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     media_buy_id: Annotated[StrMinLen1, Field(description="Receiver-scoped media buy identifier. On the provider-to-orchestrator hop this is the orchestrator's measurement-facing identifier; on the orchestrator-to-seller hop it is the seller-assigned media buy identifier.")]
     package_id: Annotated[StrMinLen1 | None, Field(description='Receiver-scoped package identifier when the assertion is package-specific. The orchestrator maps its measurement-facing identifier to seller-local identifiers during fan-out.')] = None

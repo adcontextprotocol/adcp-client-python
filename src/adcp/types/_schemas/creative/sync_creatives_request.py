@@ -155,7 +155,7 @@ class SyncCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
         ForbiddenGroups((('assignments', 'assignment_operations'),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/sync-creatives-request.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['assignment_operations']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='creative/sync-creatives-request.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['assignment_operations']}, reason='no-rule-carries-the-conditional'),
     )
     account: Annotated[AccountReference, Field(description='Account that owns these creatives.')]
     creatives: Annotated[list[CreativesItem] | None, Field(description='Array of creative assets to sync (create or update)', max_length=100, min_length=1)] = None

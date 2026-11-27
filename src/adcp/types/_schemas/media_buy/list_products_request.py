@@ -32,7 +32,7 @@ class ListProductsRequest(AdCPVersionEnvelope, AdcpRequest):
         Dependencies('if_pricing_version', ('if_feed_version',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/list-products-request.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'criteria': {'required': ['catalog']}}, 'required': ['criteria']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/list-products-request.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'criteria': {'required': ['catalog']}}, 'required': ['criteria']}, reason='no-rule-carries-the-conditional'),
     )
     adcp_version: AdcpVersion | None = None
     adcp_major_version: AdcpMajorVersion | None = None

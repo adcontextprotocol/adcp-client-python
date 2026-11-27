@@ -38,7 +38,7 @@ class NotificationConfigsItem(NotificationConfig):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/sync-accounts-request.json', pointer='#/properties/accounts/items/properties/notification_configs/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='account/sync-accounts-request.json', pointer='#/properties/accounts/items/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='account/sync-accounts-request.json', pointer='#/properties/accounts/items/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, reason='no-rule-carries-the-conditional'),
     )
 
 
@@ -61,7 +61,7 @@ class AccountsItem(BranchDispatchMixin, AdCPBaseModel):
         Dependencies('operator_identity', ('revision',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='account/sync-accounts-request.json', pointer='#/properties/accounts/items/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='account/sync-accounts-request.json', pointer='#/properties/accounts/items/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, reason='no-rule-carries-the-conditional'),
     )
     account: Annotated[AccountReference | None, Field(description='Settings-update key. When present, this entry targets an existing account by `account_id` (seller-owned account namespace) or natural key (buyer-declared account settings-update against a previously-provisioned account). Mutually exclusive with the flat `brand` + `operator` + `billing` provisioning trio. When `account` is present, the seller MUST NOT create a new account — entries that would otherwise trigger provisioning are rejected with `UNSUPPORTED_PROVISIONING`.')] = None
     revision: Annotated[IntMin1 | None, Field(description='Expected current account revision for optimistic concurrency in settings-update mode. Required whenever operator_identity is present; optional for existing non-identity settings updates. The seller MUST compare it atomically with the write, reject a mismatch with CONFLICT, and leave the account unchanged. Obtain it from list_accounts or the most recent sync_accounts result. Reads, dry runs, validation failures, and exact idempotency replays do not increment revision; every persisted settings or identity-change state transition does. MUST be absent in provisioning mode.')] = None
@@ -138,7 +138,7 @@ class SyncAccountsRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/sync-accounts-request.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='account/sync-accounts-request.json', pointer='#/properties/accounts/items/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='account/sync-accounts-request.json', pointer='#/properties/accounts/items/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, reason='no-rule-carries-the-conditional'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. Natural per-account upsert keys handle resource-level dedup, but the envelope triggers onboarding webhooks, billing setup, and audit events — this key prevents those side effects from firing twice on retry. MUST be unique per (seller, request) pair. Use a fresh UUID v4 for each request.')]
     accounts: Annotated[list[AccountsItem], Field(description='Per-account sync entries. Each entry uses one of two key shapes: the `account` field (AccountRef) for settings-update mode, or the flat `brand` + `operator` + `billing` trio for provisioning mode. An operator_identity settings update MUST carry the latest account revision.', max_length=1000)]

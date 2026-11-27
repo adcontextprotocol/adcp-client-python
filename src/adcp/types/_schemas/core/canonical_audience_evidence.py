@@ -33,9 +33,9 @@ class CanonicalAudienceEvidence(AdCPBaseModel):
         UniqueItems('attestation_digests'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'composition'}}, 'required': ['relationship']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'index'}}, 'required': ['relationship']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'reach_estimate'}}, 'required': ['relationship']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'composition'}}, 'required': ['relationship']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'index'}}, 'required': ['relationship']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'reach_estimate'}}, 'required': ['relationship']}, reason='no-rule-carries-the-conditional'),
     )
     evidence_id: StrMinLen1
     snapshot_id: StrMinLen1

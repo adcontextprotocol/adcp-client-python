@@ -45,7 +45,7 @@ class RequestProposalsRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpRequ
     def _branch_combinator(cls) -> str:
         return "anyOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/request-proposals-request.json', pointer='#/anyOf/1/properties/account', keyword='required', kind='WIDENED', rung='KEYWORD', fact=['brand', 'operator'], attribution='docs/plan/rebuild-plan.md §5 structure/required'),
+        Approximation(document='media-buy/request-proposals-request.json', pointer='#/anyOf/1/properties/account', keyword='required', kind='WIDENED', rung='KEYWORD', fact=['brand', 'operator'], reason='no-rule-reaches-an-inherited-member'),
     )
     adcp_version: AdcpVersion | None = None
     adcp_major_version: AdcpMajorVersion | None = None
@@ -75,7 +75,7 @@ class RequestProposalsRequestAccount(RequestProposalsRequest):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-request.json', pointer='#/anyOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/request-proposals-request.json', pointer='#/anyOf/1/properties/account', keyword='required', kind='WIDENED', rung='KEYWORD', fact=['brand', 'operator'], attribution='docs/plan/rebuild-plan.md §5 structure/required'),
+        Approximation(document='media-buy/request-proposals-request.json', pointer='#/anyOf/1/properties/account', keyword='required', kind='WIDENED', rung='KEYWORD', fact=['brand', 'operator'], reason='no-rule-reaches-an-inherited-member'),
     )
     account: Annotated[CanonicalAccountReference, Field(description='Alternative brand source for proposal terms. Provide either this natural-key account containing brand and operator or top-level brand, not both.')]
 

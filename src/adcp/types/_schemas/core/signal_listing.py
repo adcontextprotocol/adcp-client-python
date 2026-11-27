@@ -42,10 +42,10 @@ class SignalListing(AdCPBaseModel):
         ConditionalRequired((Match('demographic_predicate', True, None),), require=('restricted_attributes',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-listing.json', pointer='#/properties/methodology_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/signal-listing.json', pointer='#/properties/methodology_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/signal-listing.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'signal_ref': {'type': 'object', 'properties': {'scope': {'const': 'product'}}, 'required': ['scope']}}, 'required': ['signal_ref']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/signal-listing.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['demographic_predicate']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/signal-listing.json', pointer='#/properties/methodology_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-listing.json', pointer='#/properties/methodology_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-listing.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'signal_ref': {'type': 'object', 'properties': {'scope': {'const': 'product'}}, 'required': ['scope']}}, 'required': ['signal_ref']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-listing.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
     )
     signal_ref: Annotated[SignalRef | None, Field(description="Canonical signal reference. Use scope 'product' for a product-local signal defined by this listing; use scope 'data_provider' with data_provider_domain for a signal defined in a data provider's published adagents.json signals[]; use scope 'signal_source' with signal_source_url for a source-native signal.")] = None
     signal_id: Annotated[SignalID | None, Field(deprecated=True, description='DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older Signals Protocol clients.')] = None

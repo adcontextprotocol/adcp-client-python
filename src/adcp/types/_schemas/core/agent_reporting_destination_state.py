@@ -53,8 +53,8 @@ class AgentReportingDestinationState(AdCPBaseModel):
         ConditionalRequired((Match('state', True, ('action_required',)),), require=('setup',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'const': 'inactive'}}, 'required': ['state']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'configuration': {'properties': {'active': {'const': False}}, 'required': ['active']}}, 'required': ['configuration']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'const': 'inactive'}}, 'required': ['state']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'configuration': {'properties': {'active': {'const': False}}, 'required': ['active']}}, 'required': ['configuration']}, reason='no-rule-carries-the-conditional'),
     )
     destination_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description='Caller-selected key echoed from the desired configuration.')]
     destination_ref: Annotated[StrMinLen1MaxLen255, Field(description='Seller-issued opaque immutable destination-generation reference bound to the stable authenticated principal and destination_id. Exact replays preserve it; a proof-bound coordinate or delivery-contract change creates a new reference. Possession does not authorize account access, and sellers MUST NOT resolve it across callers.')]

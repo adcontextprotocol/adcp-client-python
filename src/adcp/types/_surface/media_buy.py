@@ -65,7 +65,9 @@ from .._schemas.media_buy.acceptance_policy_rule import Item as AcceptancePolicy
 from .._schemas.media_buy.build_creative_async_response_input_required import (
     BuildCreativeInputRequired as BuildCreativeInputRequired,
 )
-from .._schemas.media_buy.build_creative_async_response_input_required import Reason as BuildCreativeInputRequiredReason
+from .._schemas.media_buy.build_creative_async_response_input_required import (
+    BuildCreativeInputRequiredReason as BuildCreativeInputRequiredReason,
+)
 from .._schemas.media_buy.build_creative_async_response_submitted import (
     BuildCreativeSubmitted as BuildCreativeSubmitted,
 )
@@ -156,7 +158,7 @@ from .._schemas.media_buy.create_media_buy_async_response_input_required import 
     CreateMediaBuyInputRequired as CreateMediaBuyInputRequired,
 )
 from .._schemas.media_buy.create_media_buy_async_response_input_required import (
-    Reason as CreateMediaBuyInputRequiredReason,
+    CreateMediaBuyInputRequiredReason as CreateMediaBuyInputRequiredReason,
 )
 from .._schemas.media_buy.create_media_buy_async_response_submitted import (
     CreateMediaBuySubmitted as CreateMediaBuySubmitted,
@@ -310,7 +312,9 @@ from .._schemas.media_buy.get_media_buys_response import (
 from .._schemas.media_buy.get_products_async_response_input_required import (
     GetProductsInputRequired as GetProductsInputRequired,
 )
-from .._schemas.media_buy.get_products_async_response_input_required import Reason as GetProductsInputRequiredReason
+from .._schemas.media_buy.get_products_async_response_input_required import (
+    GetProductsInputRequiredReason as GetProductsInputRequiredReason,
+)
 from .._schemas.media_buy.get_products_async_response_submitted import GetProductsSubmitted as GetProductsSubmitted
 from .._schemas.media_buy.get_products_async_response_working import GetProductsWorking as GetProductsWorking
 from .._schemas.media_buy.get_products_rejected import GetProductsRejected as GetProductsRejected
@@ -569,9 +573,11 @@ from .._schemas.media_buy.sync_audiences_response import SyncAudiencesError as S
 from .._schemas.media_buy.sync_audiences_response import SyncAudiencesResponse as SyncAudiencesResponse
 from .._schemas.media_buy.sync_audiences_response import SyncAudiencesSubmitted as SyncAudiencesSubmitted
 from .._schemas.media_buy.sync_audiences_response import SyncAudiencesSuccess as SyncAudiencesSuccess
-from .._schemas.media_buy.sync_catalogs_async_response_input_required import Reason as SyncCatalogsInputRequiredReason
 from .._schemas.media_buy.sync_catalogs_async_response_input_required import (
     SyncCatalogsInputRequired as SyncCatalogsInputRequired,
+)
+from .._schemas.media_buy.sync_catalogs_async_response_input_required import (
+    SyncCatalogsInputRequiredReason as SyncCatalogsInputRequiredReason,
 )
 from .._schemas.media_buy.sync_catalogs_async_response_submitted import SyncCatalogsSubmitted as SyncCatalogsSubmitted
 from .._schemas.media_buy.sync_catalogs_async_response_working import SyncCatalogsWorking as SyncCatalogsWorking
@@ -639,10 +645,10 @@ from .._schemas.media_buy.sync_reporting_status_response import (
     UnchangedReportingConsumerStatusConsumerStatus as UnchangedReportingConsumerStatusConsumerStatus,
 )
 from .._schemas.media_buy.update_media_buy_async_response_input_required import (
-    Reason as UpdateMediaBuyInputRequiredReason,
+    UpdateMediaBuyInputRequired as UpdateMediaBuyInputRequired,
 )
 from .._schemas.media_buy.update_media_buy_async_response_input_required import (
-    UpdateMediaBuyInputRequired as UpdateMediaBuyInputRequired,
+    UpdateMediaBuyInputRequiredReason as UpdateMediaBuyInputRequiredReason,
 )
 from .._schemas.media_buy.update_media_buy_async_response_submitted import (
     UpdateMediaBuySubmitted as UpdateMediaBuySubmitted,

@@ -150,7 +150,7 @@ class AccountChange(AdCPBaseModel):
         UniqueItems('changed_paths'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/account-change.json', pointer='#/properties/ext', keyword='maxProperties', kind='WIDENED', rung='KEYWORD', fact=20, attribution='docs/plan/rebuild-plan.md §5 objects/maxProperties'),
+        Approximation(document='core/account-change.json', pointer='#/properties/ext', keyword='maxProperties', kind='WIDENED', rung='KEYWORD', fact=20, reason='the-count-is-over-a-different-key-set'),
     )
     change_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Stable seller-generated identifier for this logical change. Retries and notification re-emissions reuse this identifier.')]
     recorded_at: Annotated[WireDatetime, Field(description='Time the seller committed or durably observed the change. Feed order is defined by the cursor, not by this timestamp.')]

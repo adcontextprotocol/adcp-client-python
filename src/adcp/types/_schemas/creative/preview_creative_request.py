@@ -70,7 +70,7 @@ class PreviewCreativeRequest(AdCPVersionEnvelope, AdcpRequest):
         ForbiddenGroups((('target_capability_id', 'format_id'),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-creative-request.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'request_type': {'const': 'single'}}}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='creative/preview-creative-request.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'request_type': {'const': 'single'}}}, reason='no-rule-carries-the-conditional'),
     )
     request_type: Annotated[RequestType, Field(description="Preview mode. 'single' previews one creative manifest. 'batch' previews multiple creatives in one call. 'variant' replays a post-flight variant by ID.")]
     creative_manifest: Annotated[CreativeManifest | None, Field(description='Complete creative manifest with all required assets for the format. In single mode, provide exactly one of creative_manifest or creative_id. Also accepted per item in batch mode.')] = None

@@ -47,7 +47,7 @@ class Opportunity(OpportunityContext):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/buy-products-request.json', pointer='#/properties/opportunity')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/buy-products-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/buy-products-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
     )
     status: Annotated[Literal['closed'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), UnpublishedDefault] = None
 
@@ -70,8 +70,8 @@ class BuyProductsRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpRequest):
         ForbiddenGroups((('packages',), ('proposal_id',), ('creatives',), ('creative_assignments',), ('artifact_webhook',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/buy-products-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/buy-products-request.json', pointer='#/anyOf/1/properties/account', keyword='required', kind='WIDENED', rung='KEYWORD', fact=['brand', 'operator'], attribution='docs/plan/rebuild-plan.md §5 structure/required'),
+        Approximation(document='media-buy/buy-products-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/buy-products-request.json', pointer='#/anyOf/1/properties/account', keyword='required', kind='WIDENED', rung='KEYWORD', fact=['brand', 'operator'], reason='no-rule-reaches-an-inherited-member'),
     )
     adcp_version: AdcpVersion | None = None
     adcp_major_version: AdcpMajorVersion | None = None
@@ -118,7 +118,7 @@ class BuyProductsRequestAccount(BuyProductsRequest):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/buy-products-request.json', pointer='#/anyOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/buy-products-request.json', pointer='#/anyOf/1/properties/account', keyword='required', kind='WIDENED', rung='KEYWORD', fact=['brand', 'operator'], attribution='docs/plan/rebuild-plan.md §5 structure/required'),
+        Approximation(document='media-buy/buy-products-request.json', pointer='#/anyOf/1/properties/account', keyword='required', kind='WIDENED', rung='KEYWORD', fact=['brand', 'operator'], reason='no-rule-reaches-an-inherited-member'),
     )
     account: Annotated[CanonicalAccountReference, Field(description='Execution account. A natural-key account is the single brand source and MUST NOT be combined with top-level brand.')]
 

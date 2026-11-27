@@ -33,14 +33,14 @@ class CreativeApprovalResponse(BranchDispatchMixin, AdCPVersionEnvelope, Protoco
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -53,8 +53,8 @@ class CreativeApproved(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['approved'], Field(description='Creative has been approved for distribution. Renamed from `status` in 3.1 to free the top-level `status` key for the envelope task-status (TaskStatus) under MCP flat-on-the-wire serialization (#4878).'), PinnedDefault]
     rights_id: str
@@ -75,8 +75,8 @@ class CreativeRejected(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['rejected'], Field(description='Creative was rejected'), PinnedDefault]
     rights_id: str
@@ -98,10 +98,10 @@ class CreativePendingReview(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['pending_review'], Field(description='Creative is queued for review'), PinnedDefault]
     rights_id: str

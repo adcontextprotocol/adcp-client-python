@@ -36,8 +36,8 @@ class GetRightsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelo
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -59,8 +59,8 @@ class PreviewAssetsItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     url: HostedUrl
     usage: str | None = None
@@ -72,8 +72,8 @@ class RightsItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     rights_id: Annotated[str, Field(description='Identifier for this rights offering. Referenced in acquire_rights.')]
     brand_id: Annotated[str, Field(description="Brand identifier from the agent's roster")]
@@ -111,8 +111,8 @@ class GetRightsSuccess(GetRightsResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     rights: Annotated[list[RightsItem], Field(description='Matching rights with pricing options, ranked by relevance')]
     excluded: Annotated[list[ExcludedItem] | None, Field(description='Results that matched but were filtered out, with reasons')] = None

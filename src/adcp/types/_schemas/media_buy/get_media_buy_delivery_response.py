@@ -364,7 +364,7 @@ class MediaBuyDeliveriesItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, reason='no-rule-carries-the-conditional'),
     )
     media_buy_id: Annotated[str, Field(description="Seller's media buy identifier")]
     currency: Annotated[CurrencyCode | None, Field(description="ISO 4217 denomination for monetary values in this media-buy delivery row, including totals, package spend, and currency-denominated package rates. Sellers SHOULD populate this field whenever all monetary values in the row share one currency. For AdCP-authored buys it MUST equal the media-buy currency, and every by_package[].currency MUST equal it. For a legacy or externally created mixed-currency buy, omit this field, daily_breakdown, and all monetary or money-derived values from row and window totals; report those values only at package grain with each package's own currency. AdCP does not perform currency conversion.")] = None
@@ -393,8 +393,8 @@ class GetMediaBuyDeliveryResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
         ConditionalRequired((Match('aggregated_totals', True, None),), require=('currency',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'required': ['reporting_revision']}, {'required': ['reporting_revision_binding']}, {'required': ['reporting_rows']}]}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'required': ['reporting_revision']}, {'required': ['reporting_revision_binding']}, {'required': ['reporting_rows']}]}, reason='no-rule-carries-the-conditional'),
     )
     notification_type: Annotated[MediaBuyDeliveryWebhookResultNotificationType | None, Field(description='Type of webhook notification (only present in webhook deliveries): scheduled = regular periodic update, final = campaign completed, delayed = data not yet available, adjusted = resending period with corrected data (same window), window_update = resending period with a wider measurement window (e.g., C3 superseding live, C7 superseding C3)')] = None
     partial_data: Annotated[StrictBool | None, Field(description='Indicates if any media buys in this webhook have missing/delayed data (only present in webhook deliveries)')] = None

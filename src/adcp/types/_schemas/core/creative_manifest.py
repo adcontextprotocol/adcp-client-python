@@ -52,8 +52,8 @@ class CreativeManifest(BranchDispatchMixin, AdCPBaseModel):
         NegatedConditional((Match('format_kind', True, ('coordinated_placements',)),), require=(), forbid=('component_assets',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/creative-manifest.json', pointer='#/properties/assets', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, attribution='docs/plan/rebuild-plan.md §5 objects/additionalProperties'),
-        Approximation(document='core/creative-manifest.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'format_kind': {'const': 'audio_vast'}}, 'required': ['format_kind']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/creative-manifest.json', pointer='#/properties/assets', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
+        Approximation(document='core/creative-manifest.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'format_kind': {'const': 'audio_vast'}}, 'required': ['format_kind']}, reason='no-rule-carries-the-conditional'),
     )
     format_id: Annotated[FormatReferenceStructuredObject | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Legacy named-format path retained for 3.x compatibility. New manifests use canonical `format_kind` and, when product routing requires it, `format_option_ref`. Mutually exclusive with format_kind.')] = None
     format_kind: Annotated[CanonicalFormatKind | None, Field(description="Canonical 3.2 path. The canonical format name this manifest targets (e.g., `image`, `video_hosted`, `audio_vast`, `seller_rendered_stateful_display`, `coordinated_placements`). Selects the contract against which the seller validates the manifest's assets. Mutually exclusive with deprecated `format_id`.")] = None

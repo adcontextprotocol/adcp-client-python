@@ -46,7 +46,7 @@ class CreateMediaBuyResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolE
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/create-media-buy-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'confirmed_at': {'type': 'null'}}, 'required': ['confirmed_at']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/create-media-buy-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'confirmed_at': {'type': 'null'}}, 'required': ['confirmed_at']}, reason='no-rule-carries-the-conditional'),
     )
 
 
@@ -64,7 +64,7 @@ class CreateMediaBuySuccess(CreateMediaBuyResponse):
         UniqueItems('warnings'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/create-media-buy-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'confirmed_at': {'type': 'null'}}, 'required': ['confirmed_at']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/create-media-buy-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'confirmed_at': {'type': 'null'}}, 'required': ['confirmed_at']}, reason='no-rule-carries-the-conditional'),
     )
     proposal_id: Annotated[StrMinLen1 | None, Field(description='The immutable committed proposal executed by this media buy, echoed when proposal_id was supplied in the request.')] = None
     media_buy_id: Annotated[str, Field(description="Seller's unique identifier for the created media buy")]

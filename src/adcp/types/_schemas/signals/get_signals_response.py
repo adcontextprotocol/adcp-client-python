@@ -89,7 +89,7 @@ class GetSignalsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
         ConditionalRequired((Match('unchanged', True, (True,)),), require=('wholesale_feed_version', 'cache_scope'), forbid=('signals',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='signals/get-signals-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unchanged': {'const': True}}, 'required': ['unchanged']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='signals/get-signals-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unchanged': {'const': True}}, 'required': ['unchanged']}, reason='no-rule-carries-the-conditional'),
     )
     signals: Annotated[list[SignalsItem] | None, Field(description='Array of matching signals')] = None
     errors: Annotated[list[Error] | None, Field(description='Task-specific errors and warnings (e.g., signal discovery or pricing issues)')] = None

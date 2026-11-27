@@ -53,7 +53,7 @@ class CreativeAsset(BranchDispatchMixin, AdCPBaseModel):
         NegatedConditional((Match('format_kind', True, ('coordinated_placements',)),), require=(), forbid=('component_assets',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/creative-asset.json', pointer='#/properties/assets', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, attribution='docs/plan/rebuild-plan.md §5 objects/additionalProperties'),
+        Approximation(document='core/creative-asset.json', pointer='#/properties/assets', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
     )
     creative_id: Annotated[str, Field(description='Unique identifier for the creative. Stable across legacy named-format and 3.1+ canonical-format paths — a creative registered against `format_id` retains the same `creative_id` when later viewed through a canonical-format flatten.')]
     name: Annotated[str, Field(description='Human-readable creative name')]

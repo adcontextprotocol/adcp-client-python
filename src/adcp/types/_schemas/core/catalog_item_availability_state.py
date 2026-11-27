@@ -48,8 +48,8 @@ class CatalogItemAvailabilityState(AdCPBaseModel):
         NegatedConditional((Match('status', True, ('found',)),), require=('errors',), forbid=('availability', 'overlay_revision', 'expires_at', 'updated_at')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/catalog-item-availability-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['expires_at']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/catalog-item-availability-state.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'errors': {'contains': {'properties': {'code': {'const': 'REFERENCE_NOT_FOUND'}}, 'required': ['code']}}}, 'required': ['errors']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/catalog-item-availability-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['expires_at']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/catalog-item-availability-state.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'errors': {'contains': {'properties': {'code': {'const': 'REFERENCE_NOT_FOUND'}}, 'required': ['code']}}}, 'required': ['errors']}, reason='no-rule-carries-the-conditional'),
     )
     request_index: Annotated[NonNegativeInt, Field(description='Zero-based index of the corresponding item_availability_queries entry.')]
     catalog_id: StrMinLen1MaxLen255

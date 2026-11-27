@@ -71,7 +71,7 @@ class PurchaseContinuation(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'source_adcp_version': {'const': '2.5'}}, 'required': ['source_adcp_version']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'source_adcp_version': {'const': '2.5'}}, 'required': ['source_adcp_version']}, reason='no-rule-carries-the-conditional'),
     )
 
 
@@ -121,7 +121,7 @@ class LegacyCreate(PurchaseContinuation):
         UniqueItems('losses'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'source_adcp_version': {'const': '2.5'}}, 'required': ['source_adcp_version']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'source_adcp_version': {'const': '2.5'}}, 'required': ['source_adcp_version']}, reason='no-rule-carries-the-conditional'),
     )
     kind: Annotated[Literal['legacy_create'], PinnedDefault]
     continuation_token: Annotated[StrMinLen16, Field(description='Opaque, short-lived coordinator token bound to the caller principal, account, and complete observed product/pricing payload. It is not a seller-issued feed fence.')]
@@ -154,8 +154,8 @@ class RequestProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse)
         ForbiddenGroups((('refinement_applied',), ('pagination',), ('unchanged',), ('wholesale_feed_version',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'source_adcp_version': {'const': '2.5'}}, 'required': ['source_adcp_version']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/request-proposals-response.json', pointer='#/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'purchase_continuation': {'properties': {'kind': {'const': 'listed_purchase'}}, 'required': ['kind']}}, 'required': ['purchase_continuation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'source_adcp_version': {'const': '2.5'}}, 'required': ['source_adcp_version']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/request-proposals-response.json', pointer='#/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'purchase_continuation': {'properties': {'kind': {'const': 'listed_purchase'}}, 'required': ['kind']}}, 'required': ['purchase_continuation']}, reason='no-rule-carries-the-conditional'),
     )
     adcp_version: AdcpVersion | None = None
     outcome: Outcome | None = None
@@ -198,7 +198,7 @@ class ProductsAvailableCompleted(RequestProposalsResponse):
         ForbiddenGroups((('proposals',), ('reason',), ('suggestions',), ('task_id',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/request-proposals-response.json', pointer='#/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'purchase_continuation': {'properties': {'kind': {'const': 'listed_purchase'}}, 'required': ['kind']}}, 'required': ['purchase_continuation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/request-proposals-response.json', pointer='#/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'purchase_continuation': {'properties': {'kind': {'const': 'listed_purchase'}}, 'required': ['kind']}}, 'required': ['purchase_continuation']}, reason='no-rule-carries-the-conditional'),
     )
     outcome: Annotated[Literal[Outcome.PRODUCTS_AVAILABLE], PinnedDefault]
     status: Annotated[Literal['completed'] | None, UnpublishedDefault] = None

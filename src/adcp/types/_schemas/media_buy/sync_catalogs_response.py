@@ -37,8 +37,8 @@ class SyncCatalogsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnv
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/properties/errors/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REFERENCE_NOT_FOUND'}}, 'required': ['code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'errors': {'contains': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/catalog-item-reference-not-found-error.json'}}}, 'required': ['errors']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/properties/errors/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REFERENCE_NOT_FOUND'}}, 'required': ['code']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'errors': {'contains': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/catalog-item-reference-not-found-error.json'}}}, 'required': ['errors']}, reason='no-rule-carries-the-conditional'),
     )
 
 
@@ -106,7 +106,7 @@ class ErrorsItem(Error):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/properties/errors/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/properties/errors/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REFERENCE_NOT_FOUND'}}, 'required': ['code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/properties/errors/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REFERENCE_NOT_FOUND'}}, 'required': ['code']}, reason='no-rule-carries-the-conditional'),
     )
 
 
@@ -122,8 +122,8 @@ class SyncCatalogsError(SyncCatalogsResponse, FailedResponse):
         ForbiddenGroups((('catalogs',), ('item_availability_updates',), ('item_availability_states',), ('dry_run',), ('sandbox',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/properties/errors/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REFERENCE_NOT_FOUND'}}, 'required': ['code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'errors': {'contains': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/catalog-item-reference-not-found-error.json'}}}, 'required': ['errors']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/properties/errors/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REFERENCE_NOT_FOUND'}}, 'required': ['code']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/sync-catalogs-response.json', pointer='#/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'errors': {'contains': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/catalog-item-reference-not-found-error.json'}}}, 'required': ['errors']}, reason='no-rule-carries-the-conditional'),
     )
     errors: Annotated[list[ErrorsItem], Field(description='Operation-level errors that prevented processing any catalogs (e.g., authentication failure, service unavailable, invalid request format)', min_length=1)]
     context: ContextObject | None = None

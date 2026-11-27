@@ -140,8 +140,8 @@ class ReportingDeliveryOffering(AdCPBaseModel):
         ConditionalRequired((Match('reconciliation_mode', True, ('consumer_receipt',)),), require=('method',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'feed_purpose': {'const': 'billing'}}, 'required': ['feed_purpose']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}}, 'required': ['reconciliation_mode']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'feed_purpose': {'const': 'billing'}}, 'required': ['feed_purpose']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}}, 'required': ['reconciliation_mode']}, reason='no-rule-carries-the-conditional'),
     )
     offering_id: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName
     feed_purpose: ReportingFeedPurpose

@@ -26,8 +26,8 @@ class BrandAgent(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     url: Annotated[HostedUrl, Field(description='MCP endpoint URL of the brand agent.')]
     id: Annotated[str, Field(description='Agent identifier.')]
@@ -39,8 +39,8 @@ class VoiceSynthesisRefItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     brand_agent: Annotated[BrandAgent, Field(description='Brand agent that exposed the referenced voice_synthesis entry.')]
     voice_id: Annotated[str, Field(description='voice_synthesis.voice_id from the brand agent.')]
@@ -91,8 +91,8 @@ class Transformer(AdCPBaseModel):
         UniqueItems('output_capability_ids'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     transformer_id: Annotated[str, Field(description='Stable identifier for this transformer within the agent. Pass to build_creative `transformer_id` to select it.')]
     name: Annotated[str, Field(description="Human-readable transformer name (e.g. 'Voiceover — Isaac', 'Veo 3 text-to-video').")]

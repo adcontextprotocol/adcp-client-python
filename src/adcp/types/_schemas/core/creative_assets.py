@@ -13,7 +13,7 @@ from .assets.asset_union import AssetVariant
 __adcp_schema__ = SchemaRef(document='core/creative-assets.json', pointer='#')
 
 __adcp_approximations__ = (
-        Approximation(document='core/creative-assets.json', pointer='#', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, attribution='docs/plan/rebuild-plan.md §5 objects/additionalProperties'),
+        Approximation(document='core/creative-assets.json', pointer='#', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
     )
 
 CreativeAssets = Annotated[dict[str, AssetVariant | NonEmptyList[AssetVariant]], Field(description='Map of canonical asset-group or legacy asset identifiers to supplied creative assets. Values are either a single discriminated asset or a non-empty repeatable asset array.')]

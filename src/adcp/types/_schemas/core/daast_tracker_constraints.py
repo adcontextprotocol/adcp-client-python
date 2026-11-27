@@ -67,8 +67,8 @@ class DAASTTrackerConstraints(AdCPBaseModel):
         NegatedConditional((Match('daast_event', True, ('progress',)),), require=(), forbid=('offset',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/daast-tracker-constraints.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'not': {'required': ['target']}}, {'properties': {'target': {'const': 'linear'}}, 'required': ['target']}]}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/daast-tracker-constraints.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'target': {'const': 'companion'}}, 'required': ['target']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/daast-tracker-constraints.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'not': {'required': ['target']}}, {'properties': {'target': {'const': 'linear'}}, 'required': ['target']}]}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/daast-tracker-constraints.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'target': {'const': 'companion'}}, 'required': ['target']}, reason='no-rule-carries-the-conditional'),
     )
     daast_event: DaastEvent | None = None
     target: Annotated[DaastTarget | None, Field(json_schema_extra={'default': 'linear'})] = Field(default_factory=lambda: TypeAdapter(DaastTarget).validate_python('linear'))

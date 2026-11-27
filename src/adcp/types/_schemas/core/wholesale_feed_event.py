@@ -73,9 +73,9 @@ class WholesaleFeedEvent(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/wholesale-feed-event.json', pointer='#/properties/event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/2/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/wholesale-feed-event.json', pointer='#/properties/event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/2/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     event_id: Annotated[WireUuid, Field(description='Stable logical event identifier for this wholesale feed change. MUST equal the enclosing webhook notification_id. UUID v7 is RECOMMENDED so receivers can detect obvious out-of-order delivery; missed or distrusted pushes are repaired through list_products / get_signals.')]
     event_type: Annotated[WholesaleFeedEventType, Field(description='Discriminator. Determines the shape of `payload`.')]
@@ -195,7 +195,7 @@ class ProductPricedProductPayload(AdCPBaseModel):
         RequiredGroups((('pricing_options',), ('canonical_pricing_options',)), 'anyOf'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/2/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/2/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     product_id: str
     pricing_options: Annotated[list[PricingOption] | None, Field(description='Full post-change pricing_options array. NOT a delta — consumers replace the prior options with this list.', min_length=1)] = None
@@ -212,7 +212,7 @@ class ProductPricedProduct(WholesaleFeedEvent):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/2')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/2/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/2/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_PRICED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
@@ -341,7 +341,7 @@ class SignalPricedSignalPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     signal_agent_segment_id: str
     signal_ref: SignalRef | None = None
@@ -358,7 +358,7 @@ class SignalPricedSignal(WholesaleFeedEvent):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/6')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_PRICED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]

@@ -20,7 +20,7 @@ class CanonicalMediaBuyFeatures(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-features.json', pointer='#')
     __pydantic_extra__: dict[str, StrictBool] = Field(init=False)
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canonical-media-buy-features.json', pointer='#', keyword='additionalProperties', kind='WIDENED', rung='CONTAINER', fact={'type': 'boolean'}, attribution='docs/plan/rebuild-plan.md §5 objects/additionalProperties'),
+        Approximation(document='core/canonical-media-buy-features.json', pointer='#', keyword='additionalProperties', kind='WIDENED', rung='CONTAINER', fact={'type': 'boolean'}, reason='lax-mode-admits-another-type'),
     )
     property_filtering: StrictBool | None = None
     catalog_management: StrictBool | None = None

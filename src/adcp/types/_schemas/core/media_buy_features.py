@@ -20,7 +20,7 @@ class MediaBuyFeatures(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/media-buy-features.json', pointer='#')
     __pydantic_extra__: dict[str, StrictBool] = Field(init=False)
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/media-buy-features.json', pointer='#', keyword='additionalProperties', kind='WIDENED', rung='CONTAINER', fact={'type': 'boolean'}, attribution='docs/plan/rebuild-plan.md §5 objects/additionalProperties'),
+        Approximation(document='core/media-buy-features.json', pointer='#', keyword='additionalProperties', kind='WIDENED', rung='CONTAINER', fact={'type': 'boolean'}, reason='lax-mode-admits-another-type'),
     )
     inline_creative_management: Annotated[StrictBool | None, Field(deprecated=True, description='Deprecated 3.x compatibility capability for creatives provided inline in create_media_buy and update_media_buy package payloads. buy_products, accept_proposal, and control_media_buy never accept inline creatives. New integrations use the dedicated creative lifecycle. Removed in 4.0.')] = None
     property_list_filtering: Annotated[StrictBool | None, Field(description='Honors property_list parameter in get_products to filter results to buyer-approved properties')] = None

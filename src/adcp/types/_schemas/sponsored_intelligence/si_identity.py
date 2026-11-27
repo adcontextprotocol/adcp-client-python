@@ -32,8 +32,8 @@ class PrivacyPolicyAcknowledged(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     brand_policy_url: Annotated[HostedUrl | None, Field(description="URL to brand's privacy policy")] = None
     brand_policy_version: Annotated[str | None, Field(description='Version of policy acknowledged')] = None
@@ -78,8 +78,8 @@ class SIIdentity(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-identity.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     consent_granted: Annotated[StrictBool, Field(description='Whether user consented to share identity')]
     consent_timestamp: Annotated[WireDatetime | None, Field(description='When consent was granted (ISO 8601)')] = None

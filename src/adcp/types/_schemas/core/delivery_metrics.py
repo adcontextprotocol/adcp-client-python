@@ -240,8 +240,8 @@ class Viewability(AdCPBaseModel):
         Dependencies('viewed_seconds_percentiles', ('viewed_seconds', 'measurable_impressions')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_percentiles']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_histogram']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_percentiles']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_histogram']}, reason='no-rule-carries-the-conditional'),
     )
     vendor: Annotated[BrandReference | None, Field(description="Vendor that produced these viewability values. Optional but RECOMMENDED so the row is self-describing — buyer agents reading delivery in isolation can attribute the numbers without joining back to `package.committed_metrics` or `package.performance_standards`. The vendor's `brand.json` `agents[type='measurement']` is the discovery anchor; the metric definitions live on the agent's `get_adcp_capabilities.measurement.metrics[]` block. Same shape as `vendor_metric_value.vendor` for symmetry across vendor-attested surfaces.")] = None
     measurable_impressions: Annotated[NonNegativeFloat | None, Field(description='Impressions where viewability could be measured. Excludes environments without measurement capability (e.g., non-Intersection Observer browsers, certain app environments). Coverage denominator for `viewable_rate`, `viewed_seconds`, and both viewed-seconds distributions — every duration statistic is computed over this same measurable population.')] = None
@@ -276,8 +276,8 @@ class DeliveryMetrics(AdCPBaseModel):
         Dependencies('reach', ('reach_unit',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_percentiles']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_histogram']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_percentiles']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_histogram']}, reason='no-rule-carries-the-conditional'),
     )
     impressions: Annotated[NonNegativeFloat | None, Field(description='Impressions delivered')] = None
     spend: Annotated[NonNegativeFloat | None, Field(description='Amount spent')] = None

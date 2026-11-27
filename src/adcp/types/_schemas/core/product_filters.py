@@ -60,8 +60,8 @@ class ProvidersItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: Annotated[HostedUrl, Field(description="Provider's agent URL from the registry.")]
     context_match: Annotated[StrictBool | None, Field(description='When true, require this provider to support context match.')] = None
@@ -77,8 +77,8 @@ class ObjProvidersResponseTypes(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/trusted_match')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     providers: Annotated[list[ProvidersItem] | None, Field(description='Filter to products with specific TMP providers and match types. Each entry identifies a provider by agent_url and optionally requires specific match capabilities. Products must match at least one entry.', min_length=1)] = None
     response_types: Annotated[list[TMPResponseType] | None, Field(description="Filter to products supporting specific TMP response types (e.g., 'activation', 'creative', 'catalog_items'). Products must support at least one of the listed types.", min_length=1)] = None
@@ -184,8 +184,8 @@ class RequiredGeoTargetingItem(AdCPBaseModel):
         ConditionalRequired((Match('level', True, ('metro',)),), require=(), forbid=('country',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
     )
     level: Annotated[GeographicTargetingLevel, Field(description='Geographic targeting level (country, region, metro, postal_area)')]
     country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code. Required for native postal_area system filters; not applicable to country, region, or metro filters.')] = None
@@ -355,12 +355,12 @@ class ProductFilters(AdCPBaseModel):
         UniqueItems('required_metrics'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
     )
     delivery_type: DeliveryType | None = None
     exclusivity: Annotated[Exclusivity | None, Field(description="Filter by exclusivity level. Returns products matching the specified exclusivity (e.g., 'exclusive' returns only sole-sponsorship products).")] = None

@@ -22,8 +22,8 @@ class Warning(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/warning.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/warning.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'enum': ['inventory_shortfall_forecast', 'flight_change_creates_pacing_risk']}}, 'required': ['code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/warning.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'fields_ignored_due_to_precedence'}}, 'required': ['code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/warning.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'enum': ['inventory_shortfall_forecast', 'flight_change_creates_pacing_risk']}}, 'required': ['code']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/warning.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'fields_ignored_due_to_precedence'}}, 'required': ['code']}, reason='no-rule-carries-the-conditional'),
     )
     code: WarningCode
     message: Annotated[StrMinLen1MaxLen2000, Field(description='Short human-readable explanation. Treat as untrusted seller text and do not require buyers to parse it for routing.')]

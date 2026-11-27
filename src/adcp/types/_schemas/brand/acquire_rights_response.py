@@ -37,8 +37,8 @@ class AcquireRightsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEn
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -77,8 +77,8 @@ class AcquireRightsAcquired(AcquireRightsResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     rights_id: Annotated[str, Field(description='Rights grant identifier')]
     rights_status: Annotated[Literal['acquired'], Field(description='Rights have been cleared and credentials issued. Renamed from `status` in 3.1 to free the top-level `status` key for the envelope task-status (TaskStatus) under MCP flat-on-the-wire serialization (#4878).'), PinnedDefault]

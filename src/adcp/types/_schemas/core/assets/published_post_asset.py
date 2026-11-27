@@ -23,8 +23,8 @@ class IdentityRef(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     handle: Annotated[str | None, Field(description='Human-readable handle or username when available.')] = None
     profile_url: Annotated[HostedUrl | None, Field(description='URL for the authoring profile, page, or channel.')] = None
@@ -58,8 +58,8 @@ class ReferenceAuthorization(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     status: Annotated[Status, Field(description='Current seller-observed authorization state. `authorized`: seller can serve the referenced post. `pending`: additional creator/account action is required. `expired` or `revoked`: authorization previously existed but no longer permits serving. `not_required`: the seller can legally and technically serve without a separate identity authorization. `unknown`: seller has not checked or cannot disclose the state.')]
     checked_at: Annotated[WireDatetime | None, Field(description='When the seller last checked the authorization state.')] = None
@@ -80,12 +80,12 @@ class PublishedPostAsset(AdCPBaseModel):
         RequiredGroups((('post_url',), ('platform_post_id',)), 'anyOf'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/post_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/post_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/post_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/post_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/identity_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/published-post-asset.json', pointer='#/properties/reference_authorization/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_type: Annotated[Literal['published_post'], Field(description='Discriminator identifying this as a published-post reference asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
     post_url: Annotated[HostedUrl | None, Field(description='Canonical URL for the published post. Preferred when the platform exposes a stable public or authenticated URL.')] = None

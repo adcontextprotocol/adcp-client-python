@@ -27,8 +27,8 @@ class RightsAgent(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-constraint.json', pointer='#/properties/rights_agent')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     url: Annotated[HostedUrl, Field(description='MCP endpoint URL of the rights agent')]
     id: Annotated[str, Field(description='Agent identifier')]
@@ -109,10 +109,10 @@ class RightsConstraint(AdCPBaseModel):
         ConditionalRequired((Match('attestation_refs', True, None),), require=('rights_holder', 'grant_status', 'content_digest'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/verification_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/verification_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/verification_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/verification_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     rights_id: Annotated[str, Field(description='Rights grant identifier from the acquire_rights response')]
     rights_agent: Annotated[RightsAgent, Field(description='The agent that granted these rights')]

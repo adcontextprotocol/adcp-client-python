@@ -50,10 +50,10 @@ class ReportingMaterialization(AdCPBaseModel):
         ConditionalRequired((Match('status', True, ('failed',)),), require=('failed_at', 'failure_code'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-materialization.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'method': {'const': 'file_transfer'}}, 'required': ['method']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/reporting-materialization.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'method': {'const': 'dataset_share'}}, 'required': ['method']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/reporting-materialization.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'method': {'const': 'warehouse_materialization'}}, 'required': ['method']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/reporting-materialization.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'feed_purpose': {'const': 'billing'}, 'status': {'enum': ['available', 'delivered']}}, 'required': ['feed_purpose', 'status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-materialization.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'method': {'const': 'file_transfer'}}, 'required': ['method']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-materialization.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'method': {'const': 'dataset_share'}}, 'required': ['method']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-materialization.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'method': {'const': 'warehouse_materialization'}}, 'required': ['method']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-materialization.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'feed_purpose': {'const': 'billing'}, 'status': {'enum': ['available', 'delivered']}}, 'required': ['feed_purpose', 'status']}, reason='no-rule-carries-the-conditional'),
     )
     reporting_materialization_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
     reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId

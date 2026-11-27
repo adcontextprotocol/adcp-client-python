@@ -42,7 +42,7 @@ class ReportingSchedule(AdCPBaseModel):
         ConditionalRequired((Match('alignment', True, ('billing_cycle',)),), require=('period_anchor', 'period_timezone'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-schedule.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-schedule.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
     )
     period_duration: Annotated[PeriodDuration, Field(description='Strictly positive ISO 8601 duration of each reporting period, such as PT15M, P1D, or P1M.')]
     alignment: ReportingScheduleAlignment

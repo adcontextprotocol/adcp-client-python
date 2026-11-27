@@ -14,7 +14,7 @@ from ..core.ext import ExtensionObject
 from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class Reason(StrEnum):
+class SITerminateSessionRequestReason(StrEnum):
     """
     Reason for termination
     """
@@ -71,7 +71,7 @@ class SITerminateSessionRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-terminate-session-request.json', pointer='#')
     session_id: Annotated[str, Field(description='Session identifier to terminate')]
-    reason: Annotated[Reason, Field(description='Reason for termination')]
+    reason: Annotated[SITerminateSessionRequestReason, Field(description='Reason for termination')]
     termination_context: Annotated[TerminationContext | None, Field(description='Context for the termination')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

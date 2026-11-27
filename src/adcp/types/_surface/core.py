@@ -386,7 +386,9 @@ from .._schemas.core.brand_ref import Colors as BrandReferenceBrandKitOverrideCo
 from .._schemas.core.brand_response_authorization_result import (
     BrandResponseAuthorizationResult as BrandResponseAuthorizationResult,
 )
-from .._schemas.core.brand_response_authorization_result import Reason as BrandResponseAuthorizationResultReason
+from .._schemas.core.brand_response_authorization_result import (
+    BrandResponseAuthorizationResultReason as BrandResponseAuthorizationResultReason,
+)
 from .._schemas.core.brand_response_authorization_result import Trust as BrandResponseAuthorizationResultTrust
 from .._schemas.core.brand_response_authorization_result import Trusted as Trusted
 from .._schemas.core.brand_response_authorization_result import Untrusted as Untrusted
@@ -500,7 +502,9 @@ from .._schemas.core.canvas_constraint import Constraint as CanvasConstraintCons
 from .._schemas.core.canvas_constraint import Region as CanvasConstraintRegion
 from .._schemas.core.canvas_constraint import Unit as CanvasConstraintRegionUnit
 from .._schemas.core.capabilities_changed_webhook import CapabilitiesChangedWebhook as CapabilitiesChangedWebhook
-from .._schemas.core.capabilities_changed_webhook import Reason as CapabilitiesChangedWebhookReason
+from .._schemas.core.capabilities_changed_webhook import (
+    CapabilitiesChangedWebhookReason as CapabilitiesChangedWebhookReason,
+)
 from .._schemas.core.catalog import Catalog as Catalog
 from .._schemas.core.catalog import Category as Category
 from .._schemas.core.catalog import Gtins as Gtins
@@ -519,7 +523,9 @@ from .._schemas.core.catalog_item_availability_state import Status as CatalogIte
 from .._schemas.core.catalog_item_availability_update import (
     CatalogItemAvailabilityUpdate as CatalogItemAvailabilityUpdate,
 )
-from .._schemas.core.catalog_item_availability_update import Reason as CatalogItemAvailabilityUpdateReason
+from .._schemas.core.catalog_item_availability_update import (
+    CatalogItemAvailabilityUpdateReason as CatalogItemAvailabilityUpdateReason,
+)
 from .._schemas.core.catalog_item_availability_update_result import Action as CatalogItemAvailabilityUpdateResultAction
 from .._schemas.core.catalog_item_availability_update_result import (
     CatalogItemAvailabilityUpdateResult as CatalogItemAvailabilityUpdateResult,
@@ -1163,7 +1169,7 @@ from .._schemas.core.pricing_option import PricingOptionTime as PricingOptionTim
 from .._schemas.core.pricing_option import RevenueShare as RevenueShare
 from .._schemas.core.pricing_option import Vcpm as Vcpm
 from .._schemas.core.principal_changed_webhook import PrincipalChangedWebhook as PrincipalChangedWebhook
-from .._schemas.core.principal_changed_webhook import Reason as PrincipalChangedWebhookReason
+from .._schemas.core.principal_changed_webhook import PrincipalChangedWebhookReason as PrincipalChangedWebhookReason
 from .._schemas.core.principal_declarations import AgentDeclarations as AgentDeclarations
 from .._schemas.core.principal_declarations_state import Axis as PrincipalDeclarationsStateExclusionsItemAxis
 from .._schemas.core.principal_declarations_state import Item as PrincipalDeclarationsStateExclusionsItem
@@ -1450,7 +1456,7 @@ from .._schemas.core.reporting_control_total import DecimalReportingControlTotal
 from .._schemas.core.reporting_control_total import IntegerReportingControlTotal as IntegerReportingControlTotal
 from .._schemas.core.reporting_control_total import ReportingControlTotal as ReportingControlTotal
 from .._schemas.core.reporting_coverage import Item as ReportingCoverageLimitationsItem
-from .._schemas.core.reporting_coverage import Reason as ReportingCoverageLimitationsItemReason
+from .._schemas.core.reporting_coverage import ItemReason as ReportingCoverageLimitationsItemReason
 from .._schemas.core.reporting_coverage import ReportingCoverage as ReportingCoverage
 from .._schemas.core.reporting_coverage import ReportingMediaBuyId as ReportingMediaBuyId
 from .._schemas.core.reporting_coverage import ReportingPackageId as ReportingPackageId

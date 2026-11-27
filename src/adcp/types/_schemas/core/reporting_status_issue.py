@@ -104,7 +104,7 @@ class ReportingStatusIssue(AdCPBaseModel):
         ConditionalRequired((Match('code', True, ('REVISION_UNREADABLE',)),), require=('reporting_obligation_id', 'reporting_revision_id'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-status-issue.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REVISION_UNREADABLE'}}, 'required': ['code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-status-issue.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REVISION_UNREADABLE'}}, 'required': ['code']}, reason='no-rule-carries-the-conditional'),
     )
     issue_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Seller-issued stable identifier for this logical issue: re-emissions and later polls of the same unresolved condition reuse it, and resolution retires it, so consumers can project AdCP reporting issues into durable work items. A recurrence after resolution receives a new id.')]
     code: Code

@@ -13,7 +13,7 @@ from ..core.error import Error
 from ..core.ext import ExtensionObject
 
 
-class Reason(StrEnum):
+class BuildCreativeInputRequiredReason(StrEnum):
     """
     Reason code indicating why input is needed
     """
@@ -30,7 +30,7 @@ class BuildCreativeInputRequired(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-async-response-input-required.json', pointer='#')
-    reason: Annotated[Reason | None, Field(description='Reason code indicating why input is needed')] = None
+    reason: Annotated[BuildCreativeInputRequiredReason | None, Field(description='Reason code indicating why input is needed')] = None
     errors: Annotated[list[Error] | None, Field(description='Optional validation errors or warnings explaining why input is required.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

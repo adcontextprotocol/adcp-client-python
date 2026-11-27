@@ -43,7 +43,7 @@ class AccountChangeRecordedWebhook(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-change-recorded-webhook.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/account-change-recorded-webhook.json', pointer='#/properties/ext', keyword='maxProperties', kind='WIDENED', rung='KEYWORD', fact=20, attribution='docs/plan/rebuild-plan.md §5 objects/maxProperties'),
+        Approximation(document='core/account-change-recorded-webhook.json', pointer='#/properties/ext', keyword='maxProperties', kind='WIDENED', rung='KEYWORD', fact=20, reason='the-count-is-over-a-different-key-set'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated delivery key stable across retries of one fire. Deliberate re-emission uses a new key.')]
     notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Logical notification identifier. Always equals change_id; retries and deliberate re-emissions of the same change retain it.')]

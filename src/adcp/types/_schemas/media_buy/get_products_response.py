@@ -182,9 +182,9 @@ class GetProductsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
         ConditionalRequired((Match('status', True, None, forbidden=('rejected',)),), require=(), forbid=('reason', 'suggestions')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-products-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unchanged': {'const': True}}, 'required': ['unchanged']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/get-products-response.json', pointer='#/properties/extensions', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, attribution='docs/plan/rebuild-plan.md §5 objects/additionalProperties'),
-        Approximation(document='media-buy/get-products-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/get-products-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unchanged': {'const': True}}, 'required': ['unchanged']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-products-response.json', pointer='#/properties/extensions', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
+        Approximation(document='media-buy/get-products-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
     )
     products: Annotated[list[Product] | None, Field(description='Array of matching products')] = None
     targeting_resolution: Annotated[ProductDiscoveryTargetingResolution | None, Field(description='Request-level confirmation of structured hard targeting inferred from the brief. Sellers MUST include this when their structured interpretation of hard prose materially affects product eligibility, pricing, or forecasting; otherwise inclusion is a best practice. Omitted when no hard targeting was inferred from the brief.')] = None

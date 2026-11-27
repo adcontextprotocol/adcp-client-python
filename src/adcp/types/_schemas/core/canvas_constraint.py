@@ -35,7 +35,7 @@ class Region(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canvas-constraint.json', pointer='#/properties/region')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canvas-constraint.json', pointer='#/properties/region/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unit': {'const': 'percent'}}, 'required': ['unit']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/canvas-constraint.json', pointer='#/properties/region/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unit': {'const': 'percent'}}, 'required': ['unit']}, reason='no-rule-carries-the-conditional'),
     )
     x: NonNegativeFloat
     y: NonNegativeFloat
@@ -56,7 +56,7 @@ class CanvasConstraint(AdCPBaseModel):
         Dependencies('breakpoint_id', ('state_id',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canvas-constraint.json', pointer='#/properties/region/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unit': {'const': 'percent'}}, 'required': ['unit']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/canvas-constraint.json', pointer='#/properties/region/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unit': {'const': 'percent'}}, 'required': ['unit']}, reason='no-rule-carries-the-conditional'),
     )
     constraint: Constraint
     state_id: AccountAuthorizationAllowedTasksItem | None = None

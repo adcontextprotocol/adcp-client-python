@@ -68,8 +68,8 @@ class ReportingDeliveryConfigurationState(AdCPBaseModel):
         ConditionalRequired((Match('state', None, ('inactive',)),), require=('deactivated_at', 'publication_stopped_at'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-delivery-config-state.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'const': 'ready'}}}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/reporting-delivery-config-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'enum': ['pending_setup', 'action_required']}}}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-delivery-config-state.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'const': 'ready'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-delivery-config-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'enum': ['pending_setup', 'action_required']}}}, reason='no-rule-carries-the-conditional'),
     )
     configuration: ReportingDeliveryConfiguration
     state: ReportingDeliveryConfigLifecycleState

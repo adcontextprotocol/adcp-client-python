@@ -42,8 +42,8 @@ class Proposal(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/proposal.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/proposal.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'budget_allocation': {'properties': {'mode': {'const': 'seller_optimized'}}, 'required': ['mode']}}, 'required': ['budget_allocation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/proposal.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'proposal_status': {'const': 'committed'}}, 'required': ['proposal_status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/proposal.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'budget_allocation': {'properties': {'mode': {'const': 'seller_optimized'}}, 'required': ['mode']}}, 'required': ['budget_allocation']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/proposal.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'proposal_status': {'const': 'committed'}}, 'required': ['proposal_status']}, reason='no-rule-carries-the-conditional'),
     )
     proposal_id: Annotated[StrMaxLen255, Field(description='Unique identifier for this proposal. Used to finalize a draft proposal and to execute a committed proposal via create_media_buy.')]
     name: Annotated[StrMaxLen500, Field(description='Human-readable name for this media plan proposal')]

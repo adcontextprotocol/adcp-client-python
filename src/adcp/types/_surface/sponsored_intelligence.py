@@ -100,9 +100,11 @@ from .._schemas.sponsored_intelligence.si_sponsored_context_receipt import (
 from .._schemas.sponsored_intelligence.si_terminate_session_request import (
     Action as SITerminateSessionRequestTerminationContextTransactionIntentAction,
 )
-from .._schemas.sponsored_intelligence.si_terminate_session_request import Reason as SITerminateSessionRequestReason
 from .._schemas.sponsored_intelligence.si_terminate_session_request import (
     SITerminateSessionRequest as SITerminateSessionRequest,
+)
+from .._schemas.sponsored_intelligence.si_terminate_session_request import (
+    SITerminateSessionRequestReason as SITerminateSessionRequestReason,
 )
 from .._schemas.sponsored_intelligence.si_terminate_session_request import (
     TerminationContext as SITerminateSessionRequestTerminationContext,

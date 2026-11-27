@@ -67,10 +67,10 @@ class ReportPlanAdjustmentRequest(AdCPVersionEnvelope, AdcpRequest):
         ConditionalRequired((Match('action', True, ('review',)),Match('decision', True, ('dispute',)),), require=('reason',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'decommitment'}}, 'required': ['adjustment_type']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'refund'}}, 'required': ['adjustment_type']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'credit'}}, 'required': ['adjustment_type']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'makegood'}}, 'required': ['adjustment_type']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'decommitment'}}, 'required': ['adjustment_type']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'refund'}}, 'required': ['adjustment_type']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'credit'}}, 'required': ['adjustment_type']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'makegood'}}, 'required': ['adjustment_type']}, reason='no-rule-carries-the-conditional'),
     )
     action: Annotated[Action, Field(description='report is seller-authenticated and creates a non-authoritative record; review is plan-owner-authenticated and accepts or disputes it.')]
     plan_id: Annotated[StrMinLen1, Field(description='Plan containing the source outcome.')]

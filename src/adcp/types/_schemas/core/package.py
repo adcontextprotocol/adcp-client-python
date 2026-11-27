@@ -58,8 +58,8 @@ class Package(AdCPBaseModel):
         ForbiddenGroups((('bidding', 'bid_price'),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/package.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['bidding']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/package.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'properties': {'formats_to_provide': {'contains': {'required': ['tracker_execution_contract']}}}, 'required': ['formats_to_provide']}, {'properties': {'formats_pending': {'contains': {'required': ['tracker_execution_contract']}}}, 'required': ['formats_pending']}]}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/package.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['bidding']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/package.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'properties': {'formats_to_provide': {'contains': {'required': ['tracker_execution_contract']}}}, 'required': ['formats_to_provide']}, {'properties': {'formats_pending': {'contains': {'required': ['tracker_execution_contract']}}}, 'required': ['formats_pending']}]}, reason='no-rule-carries-the-conditional'),
     )
     package_id: Annotated[str, Field(description="Seller's unique identifier for the package")]
     product_id: Annotated[str | None, Field(description="ID of the product this package is based on. For packages created from an explicit create_media_buy package request, sellers MUST echo the request package's product_id on every response package object that represents that requested package.")] = None

@@ -26,10 +26,10 @@ class GeoForecastDimension(AdCPBaseModel):
         ConditionalRequired((Match('geo_level', True, ('metro',)),), require=('system',), forbid=('country',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/forecast-dimension-geo.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'country'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/forecast-dimension-geo.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'region'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/forecast-dimension-geo.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/forecast-dimension-geo.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/forecast-dimension-geo.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'country'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/forecast-dimension-geo.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'region'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/forecast-dimension-geo.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/forecast-dimension-geo.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
     )
     kind: Annotated[Literal['geo'], Field(description='Dimension family discriminator.'), PinnedDefault]
     geo_level: Annotated[GeographicTargetingLevel, Field(description='Geographic level for this forecast point.')]

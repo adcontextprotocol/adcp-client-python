@@ -48,8 +48,8 @@ class Geo(AdCPBaseModel):
         ConditionalRequired((Match('geo_level', True, ('metro',)),), require=(), forbid=('country',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
     )
     geo_level: Annotated[GeographicTargetingLevel, Field(description='Geographic granularity level for the breakdown')]
     system: Annotated[MetroAreaSystem | PostalCodeSystem | CountryFusedPostalCodeSystem | None, Field(description="Optional classification system for metro or postal_area levels. Metro uses metro-system values (e.g., 'nielsen_dma'); native postal_area uses country-local postal-system values with country (e.g., country 'US', system 'zip'); deprecated legacy postal_area requests may use legacy-postal-system values such as 'us_zip'. Omit to request the level without selecting a specific system.")] = None
@@ -152,8 +152,8 @@ class ReportingDimensions(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
     )
     catalog_item: Annotated[DeliveryBreakdownControls | None, Field(description='Request a negotiated catalog_item breakdown. Omitting this key preserves the automatic behavior — sellers return catalog_item rows at their discretion with no truncation contract. Including it (even as {}) makes the truncation disclosure and applied-sort echo binding.')] = None
     creative: Annotated[DeliveryBreakdownControls | None, Field(description='Request a negotiated creative breakdown. Omitting this key preserves the automatic behavior — sellers return creative rows at their discretion with no truncation contract. Including it (even as {}) makes the truncation disclosure and applied-sort echo binding.')] = None
@@ -188,8 +188,8 @@ class GetMediaBuyDeliveryRequest(AdCPVersionEnvelope, AdcpRequest):
         ConditionalRequired((Match('pagination', True, None),), require=('reporting_revision_id',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-media-buy-delivery-request.json', pointer='#/properties/reporting_dimensions/properties/geo/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
     )
     account: Annotated[AccountReference | None, Field(description='Filter delivery data to a specific account. When omitted, returns data across all accessible accounts.')] = None
     media_buy_ids: Annotated[list[str] | None, Field(description='Array of media buy IDs to get delivery data for', min_length=1)] = None

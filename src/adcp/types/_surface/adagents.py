@@ -40,6 +40,9 @@ from .._schemas.adagents import Html5 as Html5
 from .._schemas.adagents import Image as Image
 from .._schemas.adagents import ImageCarousel as ImageCarousel
 from .._schemas.adagents import InlineProperties as InlineProperties
+from .._schemas.adagents import (
+    ItemReason as AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItemReason,
+)
 from .._schemas.adagents import NativeInFeed as NativeInFeed
 from .._schemas.adagents import Placements as Placements
 from .._schemas.adagents import PlacementTagsValue as AdCPAgentsAuthorizationCommunityFormatRegistryPlacementTagsValue
@@ -50,9 +53,6 @@ from .._schemas.adagents import (
 from .._schemas.adagents import PropertyIds as PropertyIds
 from .._schemas.adagents import PropertyTags as PropertyTags
 from .._schemas.adagents import PublisherProperties as PublisherProperties
-from .._schemas.adagents import (
-    Reason as AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItemReason,
-)
 from .._schemas.adagents import ResponsiveCreative as ResponsiveCreative
 from .._schemas.adagents import (
     RevokedPublisherDomainsItem as AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItem,

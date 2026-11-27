@@ -29,7 +29,9 @@ from .._schemas.error_details.action_not_allowed import ActionNotAllowedDetails 
 from .._schemas.error_details.agent_permission_denied import (
     AgentPermissionDeniedDetails as AgentPermissionDeniedDetails,
 )
-from .._schemas.error_details.agent_permission_denied import Reason as AgentPermissionDeniedDetailsReason
+from .._schemas.error_details.agent_permission_denied import (
+    AgentPermissionDeniedDetailsReason as AgentPermissionDeniedDetailsReason,
+)
 from .._schemas.error_details.audience_too_small import AudienceTooSmallDetails as AudienceTooSmallDetails
 from .._schemas.error_details.authorization_required import AuthorizationRequiredDetails as AuthorizationRequiredDetails
 from .._schemas.error_details.billing_not_permitted_for_agent import (
@@ -53,7 +55,7 @@ from .._schemas.error_details.execution_requirement_unmet import (
     Item as ExecutionRequirementUnmetDetailsUnmetRequirementsItem,
 )
 from .._schemas.error_details.execution_requirement_unmet import (
-    Reason as ExecutionRequirementUnmetDetailsUnmetRequirementsItemReason,
+    ItemReason as ExecutionRequirementUnmetDetailsUnmetRequirementsItemReason,
 )
 from .._schemas.error_details.governance_agent_not_accepted import Disclosed as Disclosed
 from .._schemas.error_details.governance_agent_not_accepted import (

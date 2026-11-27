@@ -41,7 +41,7 @@ class CreativeRepresentation(BranchDispatchMixin, AdCPBaseModel):
         ForbiddenGroups((('format_id',), ('format_option_ref',), ('representation_selection',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/creative-representation.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'format_kind': {'enum': ['video_vast', 'audio_vast']}}, 'required': ['format_kind']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/creative-representation.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'format_kind': {'enum': ['video_vast', 'audio_vast']}}, 'required': ['format_kind']}, reason='no-rule-carries-the-conditional'),
     )
     representation_id: Annotated[CreativeRepresentationRepresentationId, Field(description='Stable representation identifier, unique within the enclosing CreativeRepresentationSet revision.')]
     source: Source

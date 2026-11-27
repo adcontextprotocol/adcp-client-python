@@ -50,7 +50,7 @@ class ReportingScheduleOffering(AdCPBaseModel):
         ConditionalRequired((Match('alignment', True, ('billing_cycle',)),), require=('period_anchor_policy',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-schedule-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-schedule-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
     )
     period_duration: PeriodDuration
     alignment: ReportingScheduleAlignment

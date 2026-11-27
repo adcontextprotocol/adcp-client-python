@@ -13,7 +13,7 @@ from ..core.ext import ExtensionObject
 from ..core.product import Product
 
 
-class Reason(StrEnum):
+class GetProductsInputRequiredReason(StrEnum):
     """
     Reason code indicating why input is needed
     """
@@ -29,7 +29,7 @@ class GetProductsInputRequired(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-async-response-input-required.json', pointer='#')
-    reason: Annotated[Reason | None, Field(description='Reason code indicating why input is needed')] = None
+    reason: Annotated[GetProductsInputRequiredReason | None, Field(description='Reason code indicating why input is needed')] = None
     partial_results: Annotated[list[Product] | None, Field(description='Partial product results that may help inform the clarification')] = None
     suggestions: Annotated[list[str] | None, Field(description='Suggested values or options for the required input')] = None
     context: ContextObject | None = None
