@@ -58,6 +58,8 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "query",
             "probe_emission",
+            "approximation_reasons",
+            "absence_rule",
             "union",
             "composites",
             "format_shapes",
