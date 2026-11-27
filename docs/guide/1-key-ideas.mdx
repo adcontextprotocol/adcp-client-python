@@ -1,0 +1,621 @@
+← [Home](./index.mdx) · [1 The task](./1-the-task.mdx) →
+
+# 0 Key ideas
+
+[[_TOC_]]
+
+This page is the primer. It teaches the four mechanics every later page relies on — pydantic's
+objects, the three states a value can be in, the JSON Schema keywords this bundle states, and what
+a union is — and it decides nothing. Every rule it touches is owned by a later section and linked
+down to the anchor, so a reader who wants the reasoning follows the link and a reader who wants to
+read an emitted class stops here.
+
+Read it in order. It opens with one real document walked end to end, because every mechanic this
+page teaches appears in that document, and a mechanic is easier to learn as a thing you have
+already seen than as a definition.
+
+## A worked example, first
+
+`property/property-feature-result.json` is one governance agent's answer about one publisher
+property. The whole document follows, reflowed to fit and with five `description` strings elided
+to `…`; no keyword is dropped. The pointer is the document root, `#`.
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Property Feature Result",
+  "description": "…",
+  "type": "object",
+  "properties": {
+    "property": {
+      "oneOf": [
+        { "type": "string", "description": "Domain string (e.g., 'example.com')" },
+        { "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/property-id.json" }
+      ],
+      "description": "…"
+    },
+    "features": {
+      "type": "object",
+      "description": "…",
+      "additionalProperties": {
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/property/property-feature-value.json"
+      }
+    },
+    "coverage_status": {
+      "type": "string",
+      "enum": ["covered", "not_covered", "pending"],
+      "description": "…"
+    },
+    "last_evaluated": { "type": "string", "format": "date-time", "description": "…" },
+    "ext": { "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json" }
+  },
+  "required": ["property", "coverage_status"],
+  "additionalProperties": false
+}
+```
+
+Nine statements in it do work, and every one says the same kind of thing: **which instances it
+admits**. That is the only question the compiler asks of a keyword, and reading a keyword as a
+description of intent rather than as a set of admitted instances is the most common way to misread
+a document — [What a keyword admits is not what it says
+(§3.3)](./3-reading-a-document.mdx#33-what-a-keyword-admits-is-not-what-it-says) is that rule.
+
+*Table 0.1: Every keyword this document states, what it admits, and the Python it becomes. Read
+the middle column first: the right-hand column is a consequence of it, never an independent
+choice.*
+
+| # | The document states | What an instance must satisfy | What the compiler emits for it |
+|---:|---|---|---|
+| 1 | `type: "object"` with `properties` | a JSON object | a model class, `PropertyFeatureResult` |
+| 2 | `required: ["property", "coverage_status"]` | both keys present | two fields with no default and no `\| None` |
+| 3 | `additionalProperties: false` | no key beyond the five declared | `model_config = ConfigDict(extra='forbid')` |
+| 4 | `properties.coverage_status.enum` | one of three string values | `class CoverageStatus(StrEnum)` with three members |
+| 5 | `properties.last_evaluated.format: "date-time"` | an RFC 3339 timestamp | `WireDatetime`, a type the format selects |
+| 6 | `properties.property.oneOf` | exactly one of the two branches | the branch types as one annotation, `str \| PropertyID` |
+| 7 | `properties.features` — `type: "object"`, no `properties` | an object with any keys | a mapping, `dict[str, PropertyFeatureValue]` |
+| 8 | `properties.features.additionalProperties.$ref` | each value satisfies that document | the imported symbol as the mapping's value type |
+| 9 | `properties.ext.$ref` | the target document | an import; a reference mints no new type |
+
+Two of those rows are worth pausing on, because they are where a reader expects a class and does
+not get one. Row 7 is an object with no declared properties, so there are no fields to write and a
+mapping carries it. Row 6 is a union of two scalars, so there is no subject with fields either and
+the two member types are the annotation — [Unions: a parent and its branches
+(§4.2)](./4-what-we-emit.mdx#42-unions-a-parent-and-its-branches) states when a union does get a
+class and why.
+
+Here is the class, with the per-field `Field(...)` metadata elided. The module is
+`src/adcp/types/_schemas/property/property_feature_result.py` and the import path a consumer uses
+is `adcp.types.property`.
+
+```python
+class CoverageStatus(StrEnum):
+    COVERED = 'covered'
+    NOT_COVERED = 'not_covered'
+    PENDING = 'pending'
+
+
+class PropertyFeatureResult(AdCPBaseModel):
+    """Feature values for a single property from a governance agent."""
+    model_config = ConfigDict(extra='forbid')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(
+        document='property/property-feature-result.json', pointer='#')
+    property: str | PropertyID
+    features: dict[str, PropertyFeatureValue] | None = None
+    coverage_status: CoverageStatus
+    last_evaluated: WireDatetime | None = None
+    ext: ExtensionObject | None = None
+```
+
+Field order follows the document's `properties` order, not the document's `required` list, and
+`__adcp_schema__` records the node this class was emitted from. That record is what makes every
+later claim checkable: a check can ask the class which document and pointer it came from, read
+that node, and compare — [The unit is a pair (§7.2)](./7-how-we-know.mdx#72-the-unit-is-a-pair).
+
+*Figure 0.1: Where each of this document's keywords lands, and the two routes a payload can
+take. Use it to answer "which part of the class came from which part of the document"; why the
+class and the document are two separately graded obligations rather than one is the subject of
+[Home](./index.mdx)'s own figure.*
+
+```mermaid
+flowchart LR
+  subgraph DOC["property/property-feature-result.json"]
+    D1["type object<br/>additionalProperties false"]
+    D2["required<br/>property, coverage_status"]
+    D3["coverage_status enum<br/>covered, not_covered, pending"]
+    D4["last_evaluated format<br/>date-time"]
+  end
+  subgraph CLS["class PropertyFeatureResult"]
+    C1["model_config extra=forbid"]
+    C2["two fields, no default"]
+    C3["class CoverageStatus StrEnum"]
+    C4["WireDatetime or None = None"]
+  end
+  D1 --> C1
+  D2 --> C2
+  D3 --> C3
+  D4 --> C4
+  PAY["payload: a dict or JSON text"] --> CLS
+  CLS --> INST["instance: typed attributes"]
+  INST --> OUT["model_dump mode=json"]
+  PAY -.-> STR["strict_validate:<br/>the document, not the class"]
+```
+
+A payload goes in, attributes come out typed, and the dump goes back to JSON:
+
+```python
+>>> from adcp.types.property import PropertyFeatureResult
+>>> result = PropertyFeatureResult.model_validate({
+...     "property": "example.com",
+...     "coverage_status": "covered",
+...     "features": {"carbon_intensity": {"value": 12.4, "unit": "gCO2e/1000_impressions"}},
+...     "last_evaluated": "2026-03-01T12:00:00Z",
+... })
+>>> result.coverage_status
+<CoverageStatus.COVERED: 'covered'>
+>>> result.coverage_status == "covered"        # a StrEnum member IS its string
+True
+>>> result.features["carbon_intensity"].value  # the nested document's own class
+12.4
+>>> result.last_evaluated
+WireDatetime(2026, 3, 1, 12, 0, tzinfo=TzInfo(0))
+>>> result.ext is None                         # the key was not supplied
+True
+>>> result.model_dump(mode="json")
+{'property': 'example.com',
+ 'features': {'carbon_intensity': {'value': 12.4, 'unit': 'gCO2e/1000_impressions'}},
+ 'coverage_status': 'covered',
+ 'last_evaluated': '2026-03-01T12:00:00Z'}
+```
+
+Four things in that session are rules the rest of the guide owns, and they are introduced here
+only because the example reached them:
+
+* **`coverage_status` reads back as an enum member that equals its string.** A closed value set
+  becomes an enumeration, so a caller can import the vocabulary instead of retyping the strings —
+  [A closed value set becomes an enumeration
+  (§4.1.4)](./4-what-we-emit.mdx#414-a-closed-value-set-becomes-an-enumeration).
+* **`last_evaluated` is a `WireDatetime`, not a `str`.** A `format` selects a type where the type
+  states every assertion the node makes, and this one preserves the spelling it was given on the
+  way back out — [`WireUuid` and `WireDatetime`: a format selects a type
+  (§5.4.3)](./5-faithfulness.mdx#543-wireuuid-and-wiredatetime-a-format-selects-a-type).
+* **`ext` reads `None` because the key was absent, and the dump has no `ext` key.** That is the
+  tri-state, and it is [§0.2](#02-the-tri-state-absent-none-json-null).
+* **The dump is the payload again.** Round-tripping a payload without losing or inventing a key is
+  a graded obligation, not an incidental property — [`dump` — the round trip loses nothing
+  (§7.4.2)](./7-how-we-know.mdx#742-dump--the-round-trip-loses-nothing).
+
+## What changes the outcome
+
+The fastest way to learn the model is to break it. Each row of Table 0.2 changes exactly one
+thing in the document or in the payload, and records which check answers and what the developer
+sees. Rows 1–7
+change the payload against the document as written; rows 8–12 change the document.
+
+*Table 0.2: One change, one failing check, one message. The "check that answers" column is the
+thing to learn: three different screens are at work, and knowing which one spoke tells you where
+to go and fix it.*
+
+| # | The change | The check that answers | What the developer sees |
+|---:|---|---|---|
+| 1 | an undeclared key, `"coverage": "covered"` | `extra='forbid'`, which carries the document's `additionalProperties: false` | `ValidationError` at `('coverage',)`, `type='extra_forbidden'`: *Extra inputs are not permitted*. Under `strict_validate`, the document's own keyword: *Additional properties are not allowed* |
+| 2 | `coverage_status` omitted | the field's requiredness, which carries `required` | `ValidationError` at `('coverage_status',)`, `type='missing'`: *Field required* |
+| 3 | `"coverage_status": "COVERED"` | the enumeration's member set | `type='enum'`: *Input should be 'covered', 'not_covered' or 'pending'* — the member names are Python's, the values are the document's |
+| 4 | `"last_evaluated": null` at an optional non-nullable property | **two screens disagree, by design.** `model_validate` accepts it: `None` is Python's only spelling of absence. `strict_validate` refuses it on the document's own `type` keyword | nothing from the class; from `strict_validate`, `type='type'`: *None is not of type 'string'*. [§0.2](#02-the-tri-state-absent-none-json-null) is the whole rule |
+| 5 | `"last_evaluated": "2026-03-01"` | the type the `format` selected | `type='timezone_aware'`: *Input should have timezone info*. A date with no offset is not an RFC 3339 timestamp |
+| 6 | a feature value with no `value` key | the nested document's own `required`, reached through the mapping | `ValidationError` at `('features', 'carbon_intensity', 'value')`, `type='missing'`. The location is the path into the payload, which is what makes a nested refusal actionable |
+| 7 | `"property": "cnn_ctv_app"` — a value matching `core/property-id.json`'s `pattern` | the document's own `oneOf`, which only `strict_validate` enforces | the class accepts it; `strict_validate` refuses at `('property',)` with `type='oneOf'`: *is valid under each of* both branches. A `oneOf` whose branches overlap admits nothing in the overlap, and a class that accepts it is wider than its document and says so — [Wider than the document is permitted when declared (§5.2.2)](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared) |
+| 8 | delete `additionalProperties: false` | nothing fails; the policy changes | the class carries `extra='ignore'` and the undeclared key of row 1 is silently dropped. The policy is read off the document and is never a default we prefer — [`extra` follows the schema (§5.6)](./5-faithfulness.mdx#56-extra-follows-the-schema-and-nothing-else) |
+| 9 | cut `coverage_status`'s `enum` to one member | nothing fails; the emitted object changes kind | the field becomes `Literal['covered']`, not a one-member enumeration: one value is the type, and there is no set to name — [From a node to a Python object (§4.1)](./4-what-we-emit.mdx#41-from-a-node-to-a-python-object) |
+| 10 | delete the document's `title` | nothing fails; the name is derived instead of read | the class is named from its position rather than from a word the document states, and the repair is a patch that states the title, not a naming override — [Why we patch the bundle (§2.9)](./2-the-approach.mdx#29-why-we-patch-the-bundle) |
+| 11 | make two branches of a union pin the **same** `const` on the dispatch key | the distinctness condition on the dispatch key | the key does not apply, however plainly the document's own `discriminator` keyword names it, and dispatch falls to the next source — the branches' key sets. `core/assets/asset-union.json` is the live instance: two branches pin `asset_type: "vast"`, so the emitted base carries an empty `_BRANCH_DISCRIMINATOR` — [The dispatch key, in order of preference (§4.2.5)](./4-what-we-emit.mdx#425-the-dispatch-key-in-order-of-preference) |
+| 12 | rename an emitted class that a consumer already imports | the surface gate, which asks whether any published word raises | the old word is bound to the class that holds its subject, and two old words can reach one class — `GetCreativeFeaturesResponse1` and `GetCreativeFeaturesSuccessResponse` are the same object. A word whose subject no document states any more **raises** rather than resolving to something near it — [A rename breaks, it does not redirect (§6.5.2)](./6-the-package.mdx#652-a-rename-breaks-it-does-not-redirect) |
+
+Rows 4, 7 and 8 are the three to remember. Each is a place where the class and the document are
+deliberately not the same object, and knowing that is the difference between filing a defect and
+reading a decision.
+
+## 0.1 Pydantic mechanics
+
+Pydantic is the library the emitted classes are written in. This section names the five pydantic
+objects an emitted class is made of — a model, a field, an annotation, a rule and a discriminated
+union — says which of them the compiler writes and which pydantic contributes, and labels each one
+on a real class. A reader who has never used pydantic should be able to read any module in
+`src/adcp/types/_schemas/` after it.
+
+`core/pagination-request.json` is the smallest document that shows most of them at once: an object
+with a closed key set, one bounded integer carrying a `default`, and one optional string. It is
+quoted without its `$schema` line and with the two property nodes reflowed.
+
+```json
+{
+  "title": "Pagination Request",
+  "description": "Standard cursor-based pagination parameters for list operations",
+  "type": "object",
+  "properties": {
+    "max_results": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50,
+                    "description": "Maximum number of items to return per page"},
+    "cursor": {"type": "string",
+               "description": "Opaque cursor from a previous response to fetch the next page"}
+  },
+  "additionalProperties": false
+}
+```
+
+The class, with each element numbered for Table 0.3:
+
+```python
+class PaginationRequest(AdCPBaseModel):                                      # 1 model class
+    """Standard cursor-based pagination parameters for list operations"""    # 2 docstring
+    model_config = ConfigDict(extra='forbid')                                # 3 model config
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(                        # 4 schema reference
+        document='core/pagination-request.json', pointer='#')
+    max_results: Annotated[                                                  # 5 field name
+        IntMin1Max100 | None,                                                # 6 named constraint
+        Field(description='Maximum number of items to return per page'),     # 7 field metadata
+    ] = 50                                                                   # 8 default
+    cursor: Annotated[str | None, Field(description='…')] = None
+```
+
+*Table 0.3: The anatomy of an emitted class. The last column is the one to read if you are about
+to change the compiler or to file a defect: a fact in a row the compiler owns is ours to fix, and
+a behaviour in a row pydantic owns is a library behaviour we chose to rely on.*
+
+| # | Element | What it is in pydantic | Who writes it |
+|---:|---|---|---|
+| 1 | `class PaginationRequest(AdCPBaseModel)` | a **model**: a class whose annotations become a validation and serialisation schema | the compiler, from the document's root node |
+| 2 | the docstring | documentation, and pydantic publishes it as the schema's `description` | the compiler, from the document's `description` |
+| 3 | `model_config` | per-model settings: `extra`, deferred building, the regex engine | the compiler, from `additionalProperties` |
+| 4 | `__adcp_schema__` | a plain `ClassVar`; pydantic does not read it | the compiler. It is this project's own record of the node |
+| 5 | `max_results` | a **field**: a name, a type, and optional metadata | the compiler, from the `properties` key |
+| 6 | `IntMin1Max100` | an **annotation**: `Annotated[int, …]` carrying `ge=1` and `le=100`. Not a class — a named type a caller never instantiates | the compiler, from `minimum` and `maximum`. The bound belongs to the type and travels with it into lists, mapping values and union branches — [A constraint binds to the type, not the field (§5.4.1)](./5-faithfulness.mdx#541-constraints-bind-to-the-type-not-the-field) |
+| 7 | `Field(...)` | field metadata: the description, and anything pydantic should publish or enforce per field | the compiler, from the node's annotations |
+| 8 | `= 50` | the field's **default**, used when the caller supplies nothing | the compiler, from the document's `default` |
+| 9 | the error you get back | a `ValidationError` carrying, per error, a `loc` tuple locating the value, a `type` naming the rule, and a message | pydantic. The `type` is what a refusal is matched on, because it is stable where a message is not |
+| 10 | coercion, the dump, the published JSON Schema | validation of every field, `model_dump`, `model_json_schema` | pydantic, from rows 1–8 |
+
+Two more pydantic objects the compiler produces appear only where a document needs them.
+
+**A rule is a constraint no field can carry.** Some keywords are not about one value but about a
+combination of keys — "if `role` is `other`, then `role_label` is required". There is nowhere on a
+field to put that, so the compiler emits a rule object into a `ClassVar` tuple and a **model
+validator** — pydantic's name for a check that runs over the whole instance once the fields are
+validated — applies the tuple. `core/product-card-reference-asset.json` states the constraint with
+`if`/`then`, and the emitted class carries:
+
+```python
+class ProductCardReferenceAsset(AdCPBaseModel):
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ConditionalRequired((Match('role', True, ('other',)),), require=('role_label',), forbid=()),
+    )
+```
+
+```python
+>>> from adcp.types.core import ProductCardReferenceAsset
+>>> image = {"asset_type": "image", "asset_id": "a1",
+...          "url": "https://example.com/a.png", "width": 300, "height": 250}
+>>> ProductCardReferenceAsset.model_validate({"role": "other", "asset": image})
+ValidationError: 1 validation error for ProductCardReferenceAsset
+role_label
+  required when role='other' [type=required, …]
+```
+
+The refusal's `type` is `required` — the document's own keyword, not an invented one. Which rule
+object each keyword becomes is the keyword table's business: [Where a rule is declared
+(§A.1.2)](./appendix-keywords.mdx#a12-where-a-rule-is-declared). `core/format-option-ref.json`'s
+second branch shows the other common one, a `ForbiddenGroups` standing for a key the document
+forbids outright — [What a keyword admits is not what it says
+(§3.3)](./3-reading-a-document.mdx#33-what-a-keyword-admits-is-not-what-it-says).
+
+**A discriminated union is a parent class with one subclass per branch.** That is the subject of
+[§0.4](#04-what-a-union-is-and-why-ours-is-discriminated).
+
+*Table 0.4: Perturbations of the anatomy. Every row exercises one of the listing's elements 1–8, and
+the point is which element answered.*
+
+| # | The call | What happens | Which element decided |
+|---:|---|---|---|
+| 1 | `PaginationRequest().model_dump(mode="json")` | `{'max_results': 50}` — the default is applied and dumped; `cursor` is absent | row 8, and the tri-state for `cursor` |
+| 2 | `PaginationRequest(max_results=0)` | refused, `type='greater_than_equal'`: *Input should be greater than or equal to 1* | row 6 — the bound is in the type, so it holds wherever that type is used |
+| 3 | `PaginationRequest(max_results=101)` | refused, `type='less_than_equal'` | row 6 |
+| 4 | `PaginationRequest.model_validate({"max_results": "7"})` | refused, `type='int_type'`: *Input should be a valid integer* | row 6. The emitted integer type is strict: a JSON string is not an integer, and silently coercing one would accept payloads the document refuses |
+| 5 | `PaginationRequest.model_validate({"limit": 10})` | refused, `type='extra_forbidden'` | row 3 |
+| 6 | `PaginationRequest(max_results=None)` then dump | `{}` — not `{'max_results': 50}` and not `{'max_results': None}` | the tri-state: `None` is absence, the key is omitted, and the default does not refill it. [§0.2](#02-the-tri-state-absent-none-json-null) |
+| 7 | `PaginationRequest.model_json_schema()` | `{"additionalProperties": false, "properties": {"max_results": {"default": 50, "maximum": 100, "minimum": 1, "type": "integer", …}}, …}` | rows 1–8 together. The document's own keywords come back out, which is how a check compares a class against its node without reading our code |
+
+<a name="02-the-tri-state"></a>
+
+## 0.2 The tri-state: absent, `None`, JSON `null`
+
+**Absent, Python `None` and JSON `null` are three states, not two.** Almost everything about
+requiredness and dumping follows from that, and almost every surprise in this area comes from
+collapsing the three into two.
+
+* **Absent** — the key is not in the payload, or the caller passed nothing for the field. The
+  document's `required` is what decides whether that is allowed.
+* **Python `None`** — the attribute's value in a Python program. Python has no second spelling for
+  "not supplied", so `None` is the only thing a field can read when the key was absent.
+* **JSON `null`** — a value on the wire. A document admits it only where its `type` says so, by
+  naming `null` in a type list.
+
+**Which half enforces which, in one sentence each.** The class reads `None` as absence and omits
+it from the dump. `strict_validate` refuses an explicit JSON `null`, on the document's own
+keyword, wherever the document's `type` does not admit one.
+
+That split is deliberate and it is the first principle of this project applied to one case: the
+class takes the ergonomic form so a developer can construct, read and dump a payload, and the wire
+rule is carried by the entry point that grades a payload against the document — [Validation is
+`strict_validate`'s job
+(§1.2)](./1-the-task.mdx#12-consequence-1-validation-is-strict_validates-job).
+
+*Figure 0.2: Three inputs, two screens, three outcomes. The left column is what a program can
+hand over; the middle is which screen is being asked; the right is what comes back. Note that the
+two screens are asked different questions and give different answers to the same input, which is
+the content of this section.*
+
+```mermaid
+flowchart LR
+  A["key absent"] --> CLS["the class<br/>model_validate"]
+  B["Python None"] --> CLS
+  C["JSON null"] --> CLS
+  A --> STR["the document<br/>strict_validate"]
+  C --> STR
+  CLS --> O1["attribute reads None<br/>key omitted from the dump"]
+  STR --> O2["absent: admitted,<br/>unless required"]
+  STR --> O3["null: refused on the<br/>document's own type keyword"]
+```
+
+*Table 0.5: The cases, keyed by what a program does rather than by what a node states. Rows 1–4
+are one optional non-nullable property — `last_evaluated` of
+`property/property-feature-result.json` — asked four ways. Rows 5 and 6 change the node.*
+
+| # | What you do | What happens | Which half decided |
+|---:|---|---|---|
+| 1 | construct with the field omitted: `PropertyFeatureResult(property=…, coverage_status=…)` | the attribute reads `None`; the dump has no `last_evaluated` key | the class |
+| 2 | construct with `last_evaluated=None` | identical to row 1, and `model_fields_set` is the only thing that can tell them apart | the class. `None` is absence, so the two routes converge deliberately |
+| 3 | validate a JSON object without the key | accepted; the attribute reads `None` | both. The document's `required` does not name it |
+| 4 | validate a JSON object with `"last_evaluated": null` | the class accepts; `strict_validate` refuses, *None is not of type 'string'*, `type='type'` | the two halves disagree, which is the decision this section states |
+| 5 | dump when the value is `None` and the document does **not** require the key | the key is omitted. Not `exclude_none`, which is a model-wide flag a caller can pass: the omission is per field, so a caller cannot turn it off for a property whose document needs it kept | the class, per field |
+| 6 | dump when the value is `None` and the document **requires** the key | the key is present with `null`. `aao/agent-publishers.json`'s `directory_indexed_at` is required and nullable, and omitting it would turn a value the caller supplied into a missing key the document refuses | the class, per field |
+
+Rows 5 and 6 are why the behaviour is attached to the field and not to the model: one model can
+hold both kinds of property, and a model-wide flag has one setting for both.
+
+*Table 0.6: What goes wrong when the three states are read as two. Each row is a real consequence
+of one collapse.*
+
+| # | The collapse | What it produces |
+|---:|---|---|
+| 1 | "`None` means the caller sent `null`" | a class that refuses `None` at an optional property, so a Python caller has no way to say "not supplied" |
+| 2 | "`None` means absent, everywhere" | a required nullable property dumps to a missing key, and the payload is refused by its own document |
+| 3 | "the class should refuse `null` too" | the wire rule is stated twice, in the class and in `strict_validate`, and the class's annotation grows a token that teaches a developer nothing about the payload |
+| 4 | "a rule can ask whether a key is present by reading the attribute" | a conditional rule counts a `None` as supplied and refuses a payload whose own dump would be valid |
+
+The node-by-node table — optional, nullable, required and the four combinations, over four real
+documents — and the reason the class's admission of `None` is declared as a widening, are at
+[`None` is absence; a JSON `null` is a value
+(§5.5)](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value). How to tell a nullable
+node from an optional one when reading a document is at [`None` is absence; `null` is a value
+(§3.10)](./3-reading-a-document.mdx#310-none-is-absence-null-is-a-value).
+
+## 0.3 The JSON Schema keywords that matter here
+
+Not all of draft-07 — the keywords this bundle states. The table gives one line each on what a
+keyword **admits**, because that is the only thing the compiler asks of it, and links each group
+to its normative cell in the appendix, which says what the keyword compiles to at every position.
+
+Two mechanics come first, because every row of Table 0.7 depends on them.
+
+**A keyword admits; it does not describe.** A `properties` entry is itself a schema, and a schema
+can admit nothing at all: draft-07 applies a `properties` entry only when the key is present, so
+an entry of `false` is a statement that the key may not appear — not a field whose value is
+`false`. Reading such an entry as a description produces a class with a field no payload can
+carry. [§3.3](./3-reading-a-document.mdx#33-what-a-keyword-admits-is-not-what-it-says).
+
+**Requiredness is a conjunction.** A property's requiredness is its own node's `required` and
+every ancestor's that applies to the same instance. A property that looks optional in one `oneOf`
+branch can be required by a parent one `allOf` up, so no single node answers the question.
+[§3.1](./3-reading-a-document.mdx#31-requiredness-is-a-conjunction).
+
+Where a keyword lands also depends on **which position** it is stated at — a node can be a
+document root, a property, an element, a mapping value, a branch, a conjunct, a key, a definition
+or a rule position, and the same keyword compiles differently at each. The positions are defined
+once, at [The nine positions (§2.7)](./2-the-approach.mdx#27-the-nine-positions).
+
+*Table 0.7: What each keyword admits. The last column links to the appendix group whose cell
+states what the keyword compiles to at every position; this table states none of that.*
+
+| # | Keyword | What an instance must satisfy | Compiled at |
+|---:|---|---|---|
+| 1 | `type` | be of that JSON type; a list of words admits any one of them | [§A.1.6](./appendix-keywords.mdx#a16-structure) |
+| 2 | `properties` | for each key present, satisfy that key's subschema. Says nothing about keys absent | [§A.1.6](./appendix-keywords.mdx#a16-structure) |
+| 3 | `required` | carry each named key | [§A.1.6](./appendix-keywords.mdx#a16-structure) |
+| 4 | `$ref` | satisfy the target schema. In draft-07 every sibling of a `$ref` is ignored | [§A.1.6](./appendix-keywords.mdx#a16-structure) |
+| 5 | `definitions`, `$defs` | nothing by itself: a bag of named subschemas a `$ref` reaches | [§A.1.6](./appendix-keywords.mdx#a16-structure) |
+| 6 | `enum` | be equal to one of the listed values | [§A.1.7](./appendix-keywords.mdx#a17-values) |
+| 7 | `const` | be equal to that one value | [§A.1.7](./appendix-keywords.mdx#a17-values) |
+| 8 | `default` | **nothing.** It constrains no instance; it is a suggestion to a consumer | [§A.1.7](./appendix-keywords.mdx#a17-values) |
+| 9 | `pattern` | match the regular expression, anywhere in the string unless anchored | [§A.1.8](./appendix-keywords.mdx#a18-strings) |
+| 10 | `format` | satisfy the named format, where the document's draft asserts formats | [§A.1.8](./appendix-keywords.mdx#a18-strings) |
+| 11 | `minLength`, `maxLength` | be a string of at least, or at most, that many characters | [§A.1.8](./appendix-keywords.mdx#a18-strings) |
+| 12 | `minimum`, `maximum` | be a number at least, or at most, that value — inclusive | [§A.1.9](./appendix-keywords.mdx#a19-numbers) |
+| 13 | `exclusiveMinimum`, `exclusiveMaximum` | be strictly greater, or strictly less. Differs from row 12 on exactly one instance, which is why the two are never rendered as each other | [§A.1.9](./appendix-keywords.mdx#a19-numbers) |
+| 14 | `items` | every element satisfies that subschema | [§A.1.10](./appendix-keywords.mdx#a110-arrays) |
+| 15 | `minItems`, `maxItems` | have at least, or at most, that many elements | [§A.1.10](./appendix-keywords.mdx#a110-arrays) |
+| 16 | `uniqueItems` | no two elements are equal | [§A.1.10](./appendix-keywords.mdx#a110-arrays) |
+| 17 | `contains` | at least one element satisfies that subschema — an existential, where `items` is a universal | [§A.1.10](./appendix-keywords.mdx#a110-arrays) |
+| 18 | `additionalProperties` | each key beyond those matched by `properties` satisfies it; `false` admits no such key | [§A.1.11](./appendix-keywords.mdx#a111-objects) |
+| 19 | `patternProperties` | each key matching the pattern has a value satisfying its subschema | [§A.1.11](./appendix-keywords.mdx#a111-objects) |
+| 20 | `propertyNames` | every key, as a string, satisfies that subschema | [§A.1.11](./appendix-keywords.mdx#a111-objects) |
+| 21 | `minProperties`, `maxProperties` | have at least, or at most, that many keys | [§A.1.11](./appendix-keywords.mdx#a111-objects) |
+| 22 | `dependencies` | if key A is present, the named keys are required too | [§A.1.11](./appendix-keywords.mdx#a111-objects) |
+| 23 | `allOf` | satisfy **every** subschema: the intersection | [§A.1.12](./appendix-keywords.mdx#a112-combinators-and-conditionals) |
+| 24 | `anyOf` | satisfy **at least one**: the union | [§A.1.12](./appendix-keywords.mdx#a112-combinators-and-conditionals) |
+| 25 | `oneOf` | satisfy **exactly one**: the union minus every overlap | [§A.1.12](./appendix-keywords.mdx#a112-combinators-and-conditionals) |
+| 26 | `not` | fail that subschema: the complement | [§A.1.12](./appendix-keywords.mdx#a112-combinators-and-conditionals) |
+| 27 | `if`, `then`, `else` | if the `if` schema is satisfied, satisfy `then`; otherwise satisfy `else` | [§A.1.12](./appendix-keywords.mdx#a112-combinators-and-conditionals) |
+
+One keyword of draft-07's assertion vocabulary is missing from that table on purpose:
+`multipleOf`, which the compiler has a cell for and no document in the bundle states. The first
+document to carry one is refused by name rather than compiled by a rendering nothing has
+exercised.
+
+Five more keywords the bundle states constrain no instance at all, and the compiler admits each
+of them by name. They are in a primer because every one of them changes something — a name, a
+docstring, a graded witness, or which branch a payload becomes — while none of them changes what
+is accepted.
+
+*Table 0.8: Keywords that admit everything. The middle column is why they are in a primer at all.*
+
+| # | Keyword | What it does here |
+|---:|---|---|
+| 1 | `title` | the symbol's name at a document root, and a branch class's name. Never rendered into a payload |
+| 2 | `description` | a docstring on a class, a `Field(description=…)` on a field |
+| 3 | `deprecated` | metadata. A document stating a property with `deprecated: true` **states the property**, so suppressing the field would make the class narrower than its document — [`deprecated` is metadata, not absence (§5.7)](./5-faithfulness.mdx#57-deprecated-is-metadata-not-absence) |
+| 4 | `discriminator` | **confirms** a dispatch key the branches already state; it never establishes one. A union whose branches pin a distinct `const` dispatches on that property with or without the keyword, and a keyword the branches do not satisfy is not a dispatch source — [§4.2.5](./4-what-we-emit.mdx#425-the-dispatch-key-in-order-of-preference) |
+| 5 | `examples` | nothing on the class, and it is never descended into as though it were a schema. Every example is replayed as a witness by the checks instead — [§3.5](./3-reading-a-document.mdx#35-never-descend-into-examples-or-default) |
+
+The full set — every keyword the compiler admits, what each compiles to at each of the nine
+positions, and the `x-` namespace — is [A The keyword table](./appendix-keywords.mdx). The set of
+keywords whose presence **refuses** a document is empty, and the appendix says why
+([§A.3](./appendix-keywords.mdx#a3-keywords-the-compiler-refuses-the-set-is-empty)).
+
+## 0.4 What a union is, and why ours is discriminated
+
+A combinator is an operation on **accepted sets**: it takes the sets its branches accept and makes
+one set out of them. Three of them do that, and nothing about them is specific to this project.
+
+*Table 0.9: The three combinators as set operations, each with a document that states it. A
+reader who holds on to the middle column can work out the rest.*
+
+| # | Keyword | The accepted set | A document that states it |
+|---:|---|---|---|
+| 1 | `allOf` | the **intersection**: an instance must satisfy every conjunct | `core/account-with-authorization.json` — one `$ref` conjunct to `core/account.json` plus an inline conjunct adding an `authorization` property. The emitted class subclasses `Account` and declares the one extra field |
+| 2 | `anyOf` | the **union**: one branch is enough, and two is fine | `core/geo-place-system.json` — a registered token from a three-member `enum`, or an absolute HTTPS URI |
+| 3 | `oneOf` | **exactly one**: the union minus every overlap | `core/product-card-reference-asset.json#/properties/asset` — an image, a video, a markdown or a URL asset |
+
+Row 2 and row 3 differ only on instances that satisfy two branches at once, and that difference is
+not cosmetic: row 7 of [Table 0.2](#what-changes-the-outcome) is a `oneOf` whose branches overlap,
+where the document therefore admits nothing in the overlap.
+
+**A tagged union, and what pydantic does with one.** A **tagged** — or discriminated — union is
+one whose branches each pin a distinct value on a shared key, so the key alone decides the branch.
+`core/product-card-reference-asset.json`'s `asset` is one: every branch requires `asset_type` and
+pins it to a different string.
+
+In pydantic, the mechanism a reader may already know is a discriminated union annotation:
+
+```python
+Annotated[Image | Video | Markdown | Url, Field(discriminator="asset_type")]
+```
+
+At validation time that does three things, and all three are the reason the form is worth having:
+
+1. **one lookup instead of N attempts.** The key is read, the branch is selected, and only that
+   branch validates.
+2. **errors land in the branch the payload meant.** A missing `url` on an image payload is
+   reported at the image branch, not as four failures from four branches.
+3. **a payload matching no tag is refused once**, at the key, rather than as a pile of per-branch
+   complaints.
+
+Here is that, on the emitted classes:
+
+```python
+>>> from adcp.types.core import ProductCardReferenceAssetAsset, AssetImage
+>>> asset = ProductCardReferenceAssetAsset.model_validate(
+...     {"asset_type": "image", "asset_id": "a1",
+...      "url": "https://example.com/a.png", "width": 300, "height": 250})
+>>> type(asset).__name__
+'AssetImage'
+>>> isinstance(asset, AssetImage), isinstance(asset, ProductCardReferenceAssetAsset)
+(True, True)
+>>> ProductCardReferenceAssetAsset.model_validate({"asset_type": "image", "asset_id": "a1"})
+ValidationError: 3 validation errors for Asset
+image.url
+  Field required [type=missing, …]
+image.width
+  Field required [type=missing, …]
+image.height
+  Field required [type=missing, …]
+>>> ProductCardReferenceAssetAsset.model_validate({"asset_type": "carrier_pigeon"})
+ValidationError: 1 validation error for Asset
+asset_type
+  is not valid under any of the 4 branches [type=oneOf, …]
+```
+
+The error header names the class's own `__name__`, which is `Asset`; the public word that reaches
+it is `ProductCardReferenceAssetAsset`, because the node this class came from —
+`#/properties/asset` — states no `title` of its own and is therefore exported under its whole
+chain. [An untitled inner node is exported under its whole chain
+(§4.3.2)](./4-what-we-emit.mdx#432-an-untitled-inner-node-is-exported-under-its-whole-chain) is
+that rule, and a missing `title` is a hole in a document to be patched rather than a spelling to
+argue about ([§2.9](./2-the-approach.mdx#29-why-we-patch-the-bundle)).
+
+**Why a bare `A | B` is not enough.** Pydantic can validate `Image | Video | Markdown | Url`
+with no discriminator and no parent class. That form is not available to us, for two reasons that
+have nothing to do with performance.
+
+**It is not a name.** `Image | Video | Markdown | Url` is an expression, so there is no object to
+put in a signature: you cannot write *this function takes a product card asset*. You can bind the
+expression to a module-level alias, but an alias is not a class, so a caller cannot `isinstance`
+against the subject, a type checker cannot narrow to it, and nothing can be subclassed from it.
+
+**It gives no `isinstance` against the subject.** With a parent class, both of these hold at once —
+the instance is an `AssetImage` and it is a product card asset. That is what lets a function take
+the subject and narrow to a branch inside:
+
+```python
+def label(asset: ProductCardReferenceAssetAsset) -> str:   # the subject has a name
+    if isinstance(asset, AssetImage):                      # narrowing works
+        return f"{asset.width}x{asset.height}"             # a field only this branch declares
+    return asset.asset_type
+```
+
+*Figure 0.3: A union at validation time. The payload is handed to the parent — the type in the
+signature — the dispatch key is read once, and one branch class comes back. Both `isinstance`
+edges hold, which is what the parent exists for. How a union is compiled, rather than what it does
+at run time, is [§4.2.3](./4-what-we-emit.mdx#423-how-a-union-compiles).*
+
+```mermaid
+flowchart TD
+  P["payload with asset_type image"] --> B["ProductCardReferenceAssetAsset<br/>the parent in your signature"]
+  B --> K{"read asset_type"}
+  K -->|image| I["AssetImage"]
+  K -->|video| V["AssetVideo"]
+  K -->|markdown| M["AssetMarkdown"]
+  K -->|url| U["AssetUrl"]
+  K -->|no match| X["refused at asset_type:<br/>is not valid under any of the 4 branches"]
+  I --> R1["isinstance against AssetImage"]
+  I --> R2["isinstance against the parent"]
+```
+
+*Table 0.10: What the parent buys, row by row, and what is lost without it. The right-hand column
+is a failure in application code, not a style complaint.*
+
+| # | Without a parent class | With it |
+|---:|---|---|
+| 1 | a function cannot take the subject: there is no name for *a product card asset* | the parent is the annotation |
+| 2 | `isinstance(x, Subject)` cannot be written | it holds, alongside `isinstance(x, Branch)` |
+| 3 | the caller must choose the branch before parsing — which is the question they were parsing to answer | the payload is handed to the parent and the branch comes back |
+| 4 | a union's own facts — its `description`, its extra policy, the properties its root declares — have nowhere to live | they are the base's, and every branch inherits them |
+| 5 | an application emitting a payload has no class to construct | each branch constructs on its own, and its discriminator field already holds that branch's value |
+
+Rows 1, 2, 3 and 5 are the four obligations a union must meet, and row 4 is what having a base
+makes possible at all. They are stated as obligations, each with what fails without it, at [The
+four obligations
+(§4.2.1)](./4-what-we-emit.mdx#421-the-four-obligations). How the dispatch is made to work on
+every route a caller can arrive by is [Four mechanics make the dispatch work
+(§4.2.4)](./4-what-we-emit.mdx#424-four-mechanics-make-the-dispatch-work); which key is chosen,
+and what happens when a document's `discriminator` names a key its branches do not support, is
+[The dispatch key, in order of preference
+(§4.2.5)](./4-what-we-emit.mdx#425-the-dispatch-key-in-order-of-preference); and why a branch's
+discriminator field carries that branch's value as a default is [A branch's discriminator field
+defaults to that branch's value
+(§4.2.6)](./4-what-we-emit.mdx#426-a-branchs-discriminator-field-defaults-to-that-branchs-value).
+
+Not every union gets a parent, and the reason is the one from the worked example: a union of
+scalars has no fields to declare and no subject to name, so `property/property-feature-value.json`'s
+`value` — `boolean`, `number` or `string` — is emitted as the union of those types and nothing
+else. [Unions: a parent and its branches
+(§4.2)](./4-what-we-emit.mdx#42-unions-a-parent-and-its-branches) is where that line is drawn.
+
+← [Home](./index.mdx) · [1 The task](./1-the-task.mdx) →

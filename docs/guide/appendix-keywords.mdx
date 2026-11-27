@@ -1,0 +1,815 @@
+← [7 How we know](./7-how-we-know.mdx) · [Home](./index.mdx)
+
+# A The keyword table
+
+[[_TOC_]]
+
+Every answer this guide gives about a single JSON Schema keyword comes from one table. The table
+lives as data in `codegen/keywords.py`, keyed by keyword and by POSITION; the grids below are its
+rendering. A cell is the one place a keyword decision lives, which is why a module that names
+keywords in a collection must name it as a *claim set* with the reason the table cannot hold it —
+the claim sets are enumerated in `tests_emit/test_keywords.py` and a site that is not on the list
+reddens — and why four readers all ask the same cells:
+
+*Table A.1: The four readers of a cell, and the question each one puts to it. A keyword decision
+that is not answerable from one of these four columns is in the wrong place.*
+
+| # | reader | what it asks of a cell |
+|---:| --- | --- |
+| 1 | admission | may this key appear at this position, and which layer consumes it |
+| 2 | descent | where do the subschemas this keyword holds live |
+| 3 | lowering | is this key a type fact, a rule source, or an annotation to carry |
+| 4 | the document-side fold | does a faithful model state this keyword as a fact a fold can carry |
+
+The bundle is draft-07. 105 keywords have a row: 36 compile to something and are tabulated in
+[§A.1 The normative table](#a1-the-normative-table); 69 are admitted and carry nothing, and are
+tabulated in [§A.2 Keywords the compiler admits and does not
+compile](#a2-keywords-the-compiler-admits-and-does-not-compile). A keyword with no row at all is the
+one key the compiler reports as new rather than guessing at — see [§A.3 Keywords the compiler
+refuses](#a3-keywords-the-compiler-refuses-the-set-is-empty).
+
+**And the reverse direction holds too: a keyword handled in code but named in none of the three
+sections is an invented rule.** These sections are exhaustive by intent, so a rendering no cell
+decided departs from the design exactly as far as a decision nothing implements — one is a rule
+nobody agreed and the other is an agreement nobody shipped, and neither is visible from the other
+side.
+
+## In brief
+
+At a given position, a keyword gets exactly one of six answers.
+
+*Table A.2: The six effects a cell can state, and who writes each one. The first three are what put
+a keyword in the normative table.*
+
+| # | effect | what the keyword compiles to | who writes it |
+|---:| --- | --- | --- |
+| 1 | `TYPE` | the node's own type, or the class it becomes | the handler for the node's kind |
+| 2 | `FIELD` | a fact the ENCLOSING field carries | the enclosing class's field builder |
+| 3 | `RULE` | a rule on the nearest class | the rule lowering |
+| 4 | `NAME` | a symbol | the speller — `title` at ROOT and at BRANCH, and nothing else |
+| 5 | `ANNOTATION` | a fact a lowering carries rather than compiles: a description, a deprecation | the lowering |
+| 6 | `NOTHING` | nothing at all | — |
+
+`TYPE`, `FIELD` and `RULE` are the three that compile to something, and that is what puts a
+keyword in the normative table rather than in the admitted list. `TYPE` and `RULE` are the two the
+node's OWN handler writes, so a key whose cell is one of those and whose handler claims nothing is
+a deferral — never a silent acceptance.
+
+A keyword that holds subschemas also DESCENDS: its cell names the position the subschemas it holds
+occupy. Nine positions exist, and no keyword descends to ROOT, because ROOT is where a document
+starts. The positions are defined at [§2.7 The nine
+positions](./2-the-approach.mdx#27-the-nine-positions); this appendix uses their abbreviations, does
+not redefine them, and states only which position each keyword descends to — the `descends to`
+column of [§A.1.15](#a115-the-descent-rendering-and-widening-columns).
+
+### One node, five cells
+
+`formats/canonical/_base.json#/properties/slots/items/properties/pixel_ratios`:
+
+```json
+{
+  "type": "array",
+  "minItems": 1,
+  "uniqueItems": true,
+  "items": {
+    "type": "number",
+    "exclusiveMinimum": 0
+  },
+  "description": "Accepted intrinsic-pixel densities for this image-bearing slot. …"
+}
+```
+
+```python
+# src/adcp/types/_schemas/formats/canonical/_base.py — class Item, description elided
+pixel_ratios: Annotated[
+    list[FloatGt0] | None,
+    Field(description="Accepted intrinsic-pixel densities …",
+          json_schema_extra={'uniqueItems': True},
+          min_length=1),
+    OmittedNotNull,
+] = None
+
+# and on the class that holds the array:
+_adcp_rules: ClassVar[tuple[Rule, ...]] = (UniqueItems('pixel_ratios'), ...)
+```
+
+Five rows answer here, each at one position. `type` at PROP gives the `list[...]`; `minItems` goes
+on the annotation of the array's own type as `min_length=1`; `items` descends to ELEM, where `type`
+gives the number and `exclusiveMinimum` gives `gt=0` — the shared alias `FloatGt0`; `uniqueItems`
+becomes a `UniqueItems` rule on the enclosing class plus the `json_schema_extra` that keeps the
+keyword gradable; and `description` at PROP rides on the field. Nothing is dropped at this node, so
+the class carries no declaration for it.
+
+Both emitted blocks on this page are quoted verbatim, which is why `OmittedNotNull` appears in
+them: it is an implementation marker being withdrawn, no cell of this table decides it, and the
+rule it records is the tri-state at [§5.5 `None` is absence; a JSON `null` is a
+value](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value).
+
+### One node whose cell owes a declaration
+
+`core/attestation-subject.json` is a titled `oneOf` at ROOT whose branches pin a `const`:
+
+```json
+{
+  "title": "Attestation Subject",
+  "discriminator": { "propertyName": "type" },
+  "oneOf": [
+    {
+      "title": "AttestationBrandSubject",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "brand" },
+        "brand": { "$ref": "…/core/brand-ref.json" },
+        "ext": { "$ref": "…/core/ext.json" }
+      },
+      "required": ["type", "brand"],
+      "additionalProperties": false
+    }
+  ]
+}
+```
+
+```python
+class AttestationSubject(BranchDispatchMixin, AdCPBaseModel):
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = "type"
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/attestation-subject.json',
+                      pointer='#/oneOf/2/properties/resource_type',
+                      keyword='format', kind='NARROWED', rung='TYPE',
+                      fact={'format': {'host_required': True}},
+                      attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        # three further declarations elided
+    )
+
+
+class AttestationBrandSubject(AttestationSubject):
+    model_config = ConfigDict(extra='forbid')
+    type: Annotated[Literal['brand'], PinnedDefault]
+    brand: BrandReference
+    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+```
+
+`oneOf` at ROOT gives the base plus one class per branch; `title` at BRANCH gives each branch its
+name; `const` on a branch's property gives the `Literal` and selects the branch;
+`additionalProperties: false` gives `extra='forbid'`, because `extra` follows the schema and
+nothing else; `discriminator` compiles to nothing on the class and only CONFIRMS the dispatch the
+branches already state. A third branch's `format` and `minLength` cannot both be rendered on the
+type that node selects, so a keyword drops at the widening its cell names and the class records the
+declaration — naming the grid and the keyword whose cell decided it, which is how a declaration on
+a shipped class points back into this table.
+
+That is the high-level reading. The rest of this document is the table.
+
+## A.1 The normative table
+
+### A.1.1 These grids are a rendering, not a source
+
+A keyword decision lives in its cell in `codegen/keywords.py`, and a grid below is what the cell
+renders to. **So a row moves only when its cell moves.** `pytest tests_emit/test_keywords.py
+--write-grids` writes the grids, and `test_keywords.py` holds the equality in both directions, so a
+hand-written row reddens it.
+
+Every grid row here is that generated text, transcribed cell for cell. The transcription's only
+addition is the `#` column, which exists so a ticket can cite *(guide §A.1.12 row 2)* and reach one
+row rather than one grid. A grid line the generator does not reproduce is a defect in the
+transcription, and `tests_emit/test_keywords.py` is what names it.
+
+*Why this is a rule and not a preference.* A hand-moved row is a second statement of a decision, in
+the document a reader trusts most, with nothing comparing the two. The reader then acts on a rule the
+compiler does not implement — which is the failure mode the one-cell rule exists to remove, reached
+through the documentation instead of through the code. Prose outside the grids is hand-written; the
+cells are the compiler's, and a repair to a cell's text is a code change.
+
+**A passage this page marks as a transcription keeps its source's words.** The cells say *arm* where
+this guide says BRANCH, and they are transcribed unchanged: the two words are not interchangeable in
+this repository and a blind rename across them has cost real breakage, so the vocabulary repair
+belongs in `codegen/keywords.py`. This page's own prose uses BRANCH.
+
+### A.1.2 Where a rule is declared
+
+Four sentences decide where a rule compiled from a keyword goes. They apply to every `RULE` cell
+below, so they are stated once here rather than per row.
+
+1. **A rule is declared on the nearest enclosing class.** That is where a reader looking for what
+   constrains an instance will look, and where the rule can see every member it tests.
+2. **Where no class encloses the value, the rule goes on the value's own annotated type** — an
+   after-validator on `Annotated[list[X], …]`, or on a root model, which carries a rule tuple exactly
+   as a class does. A rule never has nowhere to live.
+3. **Placement decides where a rule is DECLARED and not which members it reads.** A rule on an
+   enclosing class may test a value several levels down; moving the declaration does not change the
+   condition.
+4. **A composing declaration is not a position where no class encloses the value.** A property whose
+   declaration is an `allOf` still sits in the class that holds the property, so the reader that
+   writes the rule must see **through** the composition — reading the `allOf` as "no class here" puts
+   the rule on the value's own type and loses the other members the condition tests.
+
+And a rule's condition tests **membership** as well as equality: a `Match` clause asks `value in
+field` where the document's condition is stated over an array, which is why `contains` at a `RULE`
+position compiles to a membership clause and not to a validator.
+
+### A.1.3 How to read a cell
+
+A cell has seven fields. Three a reader sees directly, and four are columns the compiler reads.
+
+*Table A.3: A cell's seven fields — three a reader sees directly and four the compiler reads. This
+is the row to look up when a grid line does not say what you expected.*
+
+| # | field | what it says |
+|---:| --- | --- |
+| 1 | effect | one of the six answers above |
+| 2 | the sentence | what the keyword compiles to here, in English — the cell's own text, which no triple of the other columns writes |
+| 3 | rendered | does a faithful model state this keyword as a FACT in `model_json_schema()`: one self-contained assertion, at one pointer, that a fold can carry |
+| 4 | descends | the position of the subschemas this keyword holds, where it holds any |
+| 5 | owns | does the subschema OWN the child instance location it descends to — does it speak about every instance there, and about exactly that one |
+| 6 | widens to | which step of [the widening order](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared) a keyword the handler cannot render here drops to, and `—` where the keyword states no fact about an instance and so has nothing to drop |
+| 7 | reported | is the drop reported wherever the document states this keyword |
+
+`owns` is a qualifier of `descends` and is never true without it. `properties` owns one named key,
+a single-schema `items` owns every element, and `additionalProperties` owns the keys no other
+keyword names. `contains` and `patternProperties` descend to a position WITHOUT owning it: one
+speaks about some element of the array, the other about every key one pattern matches, so no single
+value can answer for either, and a reader that replaced one would be answering a question the
+document asked of something else.
+
+`rendered` and `widens to` are independent of the effect, which is why both are declared rather
+than derived: `uniqueItems` is a `RULE`, is rendered, descends nowhere and drops its keyword; a
+list-valued `items` is a `TYPE`, is rendered, descends to ELEM and drops to the union of its
+members; an unrowed key has no row at all and drops the node's whole type.
+
+### A.1.4 How a grid line reads
+
+A line is the default cell's sentence, followed by one clause per position whose answer differs, in
+the order [§2.7 The nine positions](./2-the-approach.mdx#27-the-nine-positions) states. Positions whose answer is identical share one clause and are joined with
+` / `. A clause carries its own leading separator, so an irregular clause — `ROOT beside a union →
+…`, ``RULE: under `if` → …`` — is the cell's own sentence and not a form imposed on it. A position
+override with an empty sentence renders no clause at all: it records a cell the default sentence
+already covers in prose, which is what a co-occurrence that is not a position needs.
+
+### A.1.5 EXACT, a declared approximation, and a report
+
+Three different things a cell can say, and a reader has to tell them apart.
+
+* **EXACT.** The cell reads a constraint the document already imposes, or states the same accepted
+  set by another route. It owes no declaration and no widening. The `type` row's derivation at an
+  enclosing `oneOf`, the `required`-with-no-declaration field, a `properties` entry that admits
+  nothing, and a bare combinator every branch of which is a pure value set are all EXACT, and each
+  cell says so.
+* **A declared approximation.** The cell cannot carry a fact, so the fact DROPS — never
+  substituted — at the widening the cell names, and the class records a declaration carrying the
+  document, the pointer, the keyword, the kind, the `rung` the drop took, the fact and the
+  attribution. The
+  direction is fixed: [§5.2 The two verdicts and the one
+  repair](./5-faithfulness.mdx#52-the-two-verdicts-and-the-one-repair) admits a widening and refuses
+  a narrowing.
+* **A report.** The cell states no fact about an instance, so there is nothing to widen and no step
+  — and a reader is told anyway, because the keyword sits beside a constraint and would otherwise
+  read as one. `errorMessage` is the only reported cell in the table.
+
+**The `type` row's entailment is derived in ONE function, and the other readers derive from it.** The
+derivation — which hop of a `oneOf` keeps the instance, and therefore which type word the combinator
+applies without stating — belongs in `adcp.types._base.applied_schema` and nowhere else; the lowering
+and the verification harness's `_entails_type` both derive from it rather than restate it.
+`applied_schema` is what the **runtime** resolves a class's `__adcp_schema__` through, so deriving the
+lowering's answer from it is what makes it impossible to admit a node whose class would then be
+narrower than the schema it names. Two spellings of "which hop keeps the instance" is precisely how
+that divergence would arrive, and it would arrive silently. Three readers, one derivation: a change
+that teaches one parser the entailment and leaves the other two alone has written the second
+spelling, whatever the measurement says that day.
+
+Where a cell reads "→ refused", read it with [§A.1.16 The widening each row
+takes](#a116-the-widening-each-row-takes), which states the answer each such row now gives. A refusal in
+a cell is never a keyword's PRESENCE refusing a document: it is a STRUCTURE the compiler has no decided
+rendering for, which the first document to state it resolves, or a document contradicting itself.
+The grids and that subsection are read together.
+
+### A.1.6 Structure
+
+*Table A.4: the keywords that decide what a node IS — its type, its fields, and the references that reach them. Look a keyword up by its row; the sentence is the cell's own
+text.*
+
+| # | keyword | compiles to |
+|---:| --- | --- |
+| 1 | `type` | A scalar word → `str` / `int` / `float` / `bool`, unless a constrained type or `format` selects one. `object` with `properties` → a class; without → `dict[K, V]`. `array` → `list[X]`. `null` → `None`. A LIST of words → `A \| B`, each sibling keyword going to the one type word that can carry it. Absent → `Any`; absent beside `properties` → an object, where an enclosing node applies `type: object` to the same instance, and refused otherwise. An enclosing `oneOf` APPLIES a type word it does not state, where TWO OR MORE of its branches admit that type vacuously: `oneOf` admits an instance satisfying exactly one branch, so an instance two branches both admit is refused by the combinator, and the type is excluded by the document itself. This is EXACT and not a widening — it reads a constraint the document imposes rather than relaxing one — so it owes no declaration and no rung. It holds at `oneOf` ALONE: at `anyOf` an instance one branch admits is admitted, so the same derivation there would state a constraint the document does not (`adcp-client-python-10l.69`, decided 2026-10-29). |
+| 2 | `properties` | A class with one field per key. An entry whose subschema ADMITS NOTHING — `false`, or `{"not": {}}`, which draft-07 makes the same schema — is NOT a field: draft-07 validates a `properties` entry only where the key is PRESENT and that entry then always fails, so the document's statement is that the key MAY NOT APPEAR and it says nothing at all about a value. The accepted set is the accepted set of `not: {required: [key]}`, which the `not` row already compiles to a `ForbiddenGroups` rule, so the key joins that rule on the nearest enclosing class and no field is declared. EXACT, not wide: nothing is dropped reaching it and no declaration is owed. `extra` is NOT the carrier — all three sites of the bundle state `additionalProperties: true` beside the forbidden key, so closing the class would refuse the other extras the document admits. Where `required` ALSO names the key the document admits nothing, and so does the class without an arm of its own: the `required` row's undeclared-name field refuses a payload omitting the key and this rule refuses one carrying it. ROOT beside a union → fields on the base, inherited by every branch. PROP / ELEM / MAPV / DEF → a nested class. BRANCH → the branch class. CONJ → fields of the composed class. A property two conjuncts declare is one field: its constraints intersect by §2, and two object declarations compose as an `allOf` of the two at that property; an empty intersection — two type words, disjoint enums — refuses, because the document admits nothing there. A `default` or a `description` is not a constraint, and the document's own statement wins over a base's. RULE: under `if` → the values a `Match` clause tests, read only where `const` or `enum`; under `then` / `else` / `not` → nothing. |
+| 3 | `required` | The named fields are required: no `\| None`, no default. Naming a property NO declaration declares → a required field of type `Any`, and it is EXACT rather than wide: `required: ['x']` with no entry for `x` admits an object carrying `x` with any value, which is what the `type` row already gives an absent type word, so nothing is dropped and no declaration is owed. The model-only `properties` entry it renders is the empty schema, which states nothing the document does not. `required: []` → nothing. ROOT beside a union → required on the base's fields, and the names recorded in `_ROOT_REQUIRED`, so a refusal can separate a field the root requires from one that selects a branch. BRANCH → the branch class's requiredness, and the third of the branch-naming choices. CONJ → unioned into the composed class's `required`; a `required`-only conjunct → the overlay. RULE → a presence rule: `RequiredGroups`, `ForbiddenGroups` under `not`, the keys a `Match` clause tests under `if`, `ConditionalRequired` / `NegatedConditional` under `then` / `else`. |
+| 4 | `definitions`, `$defs` | Nothing by itself: a bag of named subschemas. Each entry is declared on demand when a `$ref` names it, as the node's own kind, under `<Root><Key>`. |
+| 5 | `$ref` | Another document's root → an IMPORT of that module's symbol; nothing of the target is copied into the module, and in the document of record (§3) the target is inlined unchanged. A fragment of another document → an import of a symbol the target declares. Local `#/…` → the entry decided on demand in this module; a cycle refuses. An annotation sibling → the sibling's description wins. A CONSTRAINING sibling → nothing, and REPORTED: draft-07 ignores every sibling of `$ref`, so the keyword constrains no instance and the document's accepted set is the target's alone. The record keeps the key, because §3 drops none; the declaration's cell says it compiles to nothing at this co-occurrence; and the report names it, because a key that reads as a constraint and is inert is worth reading once. Refusing it instead would refuse a document whose accepted set its own draft decides, and letting the referring value win would make the record state an acceptance fact the bundle does not — §9's last rule. KEY → the key type. BRANCH of a root union → a class with two bases; of a nested union → a member type. CONJ → a BASE where the target is a class declaring fields. Where it is not — a scalar, an enum, a container, or a union root — it is not a class a model can extend: the target is this node's own TYPE, and the other conjuncts and the `allOf`'s siblings constrain it, which is §2's intersection at a node that declares no fields of its own. A UNION root beside a node that DOES declare fields distributes: conjunction distributes over disjunction, so `(A | B) and C` is `(A and C) | (B and C)`, and the node is a union whose branches each take one of the target's branches as a base and add the node's own fields. Each branch of a union root is a class declaring fields, so this is the CONJ rule above applied once per branch and not a second answer. A property the node and the target's branch BOTH declare is one field taking §2's intersection, exactly as the `properties` row at CONJ states it for two conjuncts — the node's declaration does not shadow the branch's, and two `const`s intersect to the pin where they agree and to nothing where they differ. A distributed branch whose intersection is EMPTY is DROPPED, and the node refuses only where every branch is: `(A \| B \| C) and D` with `A and D` empty is exactly `(B and D) \| (C and D)`, so the accepted set is unchanged and nothing is approximated. The emptiness must be PROVED from the pins the two sides state — disjoint `const`s, disjoint `enum`s, disjoint type words — which is the same test the empty-intersection row names; an intersection this compiler cannot compute is the restatement row and not this one. |
+
+### A.1.7 Values
+
+*Table A.5: the keywords that close a value set, and the default a node may carry. Look a keyword up by its row; the sentence is the cell's own
+text.*
+
+| # | keyword | compiles to |
+|---:| --- | --- |
+| 1 | `const` | `Literal[value]`; the type word is not restated, since Pydantic renders it. A `format` beside the pin compiles to NOTHING and the pin alone is rendered, because a fixed value either satisfies the format or the node admits nothing: the pin is checked against the format, and where it satisfies it the `Literal` is already strictly tighter than any type the format would select, while where it does not the node is §5's empty intersection and refuses upstream. So no fact is dropped, and the cell declares the `format` as rendering nothing at this co-occurrence (`adcp-client-python-10l.70`, decided 2026-10-29). A `str`, `bool` or `int` value; an object, array, `null` or float refuses. On a branch's property → also the second of the branch-naming choices. AT a branch node, pinning the whole branch → the branch is a scalar: a `Literal` member of the union. Where EVERY branch of a root union is a scalar there are no branch classes to declare, so the root emits as an alias over the union of their types — `Literal['asap'] | AwareDatetime` — and not as a base with branches. A root union with a scalar branch beside a class branch → refused by name: the root symbol is a class or an alias, no shape in §4 carries both, and the first document to state one decides it rather than taking a rendering nothing has exercised. RULE: under `if` → a `Match` clause's value; under `then` / `else` / `not` → nothing. |
+| 2 | `enum` | A named node → `StrEnum` / `IntEnum`, base read off the members; `enumDescriptions` → member docstrings. An untitled BRANCH of a root union → a `Literal` of the members. Mixed member types, an empty list, or a duplicate member → refused. Two members whose spellings yield one Python name → a `Literal` of the members and NOT an enum class (decided 2026-10-29). The collision exists only because an enum mints a Python IDENTIFIER per member; a `Literal` needs none, so both values are carried exactly as the document spells them and nothing is dropped. This is the same answer the row already gives an untitled branch of a root union, reached by a second route. Refusing instead cost **21 of the 95 refusals** for one node — `formats/canonical/html5.json`'s `clicktag_macro`, whose `clickTag` and `clickTAG` both spell `CLICKTAG` — including `core/product.json`. The cost is that one node gives a string-literal union rather than an enum class, which is a DX difference and not a correctness one; dropping a member, which the old clause rightly refused to do, remains forbidden. ROOT → the enum with a module-level `strict_validate`. PROP → a nested enum. KEY → a `Literal` of the members as the mapping's KEY type, which pydantic renders back as `propertyNames: {enum: […]}` — the document's own keyword, rendered and gradable; where the key node carries a `title` the `StrEnum` is the key type and renders the same way. CONJ beside a `$ref` whose target is an enumeration → §2's intersection of the two vocabularies, rendered as a `Literal` over the TARGET's MEMBERS and not over their raw values. The two dump identically — `{"enum": [the members], "type": "string"}` — so they state the same fact either way, and the member form keeps the imported symbol a caller can name: where two renderings state one fact, DX decides. A vocabulary the target does not contain is the empty intersection and refuses, by the same rule that refuses a member the node's own constraints exclude. RULE: under `if` → `Match` values; else nothing. |
+| 3 | `default` | On a REQUIRED property → dropped and reported, because no rendering makes a field both required and defaulted. On a node that becomes an alias → no slot. PROP → the field's default; `None` is a default, absence is not. |
+
+### A.1.8 Strings
+
+*Table A.6: the string keywords, including the `pattern`/`format` interaction that decides a URL type. Look a keyword up by its row; the sentence is the cell's own
+text.*
+
+| # | keyword | compiles to |
+|---:| --- | --- |
+| 1 | `pattern` | `pattern` on the type, as a named alias. On `format: uri` → **both**: the format selects a type only where that type STATES the pattern, which is `^https://` and `AdCPUrl`'s `allowed_schemes` alone, and the node takes the constrained `str` with `json_schema_extra={"format": "uri"}` at every other pattern. The row read "selects the type instead, and the pattern stays with the schema half" and that was a SILENT widening at 408 positions in 115 documents: `strict_validate` applied it, the class did not, and no `__adcp_approximations__` entry said so (adcp-client-python-bgyd). The regex engine is derived per class, because a pattern using look-around needs Python's engine rather than Rust's. ROOT → the root alias over it. ELEM / BRANCH → the alias as the element or member type. KEY → an annotated `str` key. RULE → nothing. |
+| 2 | `format` | Selects a TYPE where the document's draft asserts the format and a type is named: `date-time` → `AwareDatetime`, `date` → `datetime.date`, `uri` → a URL type chosen by `pattern`. Otherwise rides as `json_schema_extra={"format": …}` on the field. **A `uri` beside any assertion the URL type does not itself state → the constrained `str`, and the format rides**: a URL type carries no string constraint, so the type is given up and both of the document's facts are kept. Where a constraint is there to join it the format joins the NAMED TYPE rather than the field, because an ELEM, a MAPV and a BRANCH have no field to ride on. ELEM / MAPV with no type selected → a named alias carries it. BRANCH → the selected type as the member. |
+| 3 | `minLength`, `maxLength` | `min_length` / `max_length` on the type, as a named alias. On a URL type → refused, not representable. A node stating the bound and **no `type`** is `Any` (§5's `type` row, "absent → `Any`"), which carries no bound: the keyword is dropped at rung KEYWORD — the type is unchanged, which is what that rung is — and the drop is declared. Selecting the type the bound implies instead would NARROW, because a typeless node admits an instance of every type and the bound constrains only one of them. ROOT → the root alias. ELEM / MAPV → the alias inside the container. KEY → the key type, which Pydantic renders back as `propertyNames.minLength`. RULE → nothing. |
+
+### A.1.9 Numbers
+
+*Table A.7: the numeric bounds, and the one unused keyword that refuses by name. Look a keyword up by its row; the sentence is the cell's own
+text.*
+
+| # | keyword | compiles to |
+|---:| --- | --- |
+| 1 | `minimum`, `maximum` | `ge` / `le` on the type: a standard Pydantic type where one says exactly this, a named alias otherwise. ELEM / MAPV → the alias inside the container. BRANCH → the alias as the member type. RULE → nothing. |
+| 2 | `exclusiveMinimum`, `exclusiveMaximum` | `gt` / `lt` on the type, **never `ge` / `le`**. The bundle distinguishes `minimum: 0` from `exclusiveMinimum: 0`, and the two differ on exactly one instance, so rendering either as the other makes a field accept a zero its document refuses or refuse a zero its document accepts. |
+| 3 | `multipleOf` | Unused by the bundle. The first document to carry one refuses by name, rather than taking a rendering nothing has exercised. |
+
+### A.1.10 Arrays
+
+*Table A.8: the array keywords, and which of them become a rule rather than a type. Look a keyword up by its row; the sentence is the cell's own
+text.*
+
+| # | keyword | compiles to |
+|---:| --- | --- |
+| 1 | `items` | `list[X]`, X decided by the same walk and named where it needs a symbol. A list-valued `items` → refused: that is tuple validation. ROOT array → `RootModel[list[X]]`. RULE → nothing. |
+| 2 | `minItems`, `maxItems` | `min_length` / `max_length` on the annotation of the **array's own type**, at every position. `minItems: 0` states nothing. `constraints` declares it once, generically, as `type NonEmptyList[T] = Annotated[list[T], Field(min_length=1)]`. A node stating the bound and **no `type`** is `Any` (§5's `type` row, "absent → `Any`"), which carries no bound: the keyword is dropped at rung KEYWORD — the type is unchanged, which is what that rung is — and the drop is declared. Selecting the type the bound implies instead would NARROW, because a typeless node admits an instance of every type and the bound constrains only one of them. PROP → on the field. ELEM / MAPV / DEF → the container's type must be named to carry it. BRANCH → on the branch's own type, never on the field holding the union. RULE → nothing. |
+| 3 | `uniqueItems` | A `UniqueItems` rule on the class holding the array, plus `json_schema_extra={"uniqueItems": true}` on the field so it is graded, and the keyword is stripped off the array's own declaration. Where no class encloses the array → a `Distinct` after-validator on its own annotated type, beside the same `json_schema_extra`. |
+| 4 | `contains` | An existential quantifier — `items` constrains every element, `contains` says at least one matches — and the model states the **predicate**, not a transcription of the subschema. Every position → an `AtLeastOne` after-validator on the array's own annotated type, because no class has a kind for it: `AtLeastOne(pinned=((property, const), …))` where the subschema requires properties pinned to a const, `AtLeastOne(values=(value,))` where it is a bare `const` or a one-member `enum`. A property KEY is not required to be a Python identifier, so the predicate is a tuple of pairs and not keyword arguments. Any other predicate — a bound, a pattern, a nested `contains`, a `$ref` — → the keyword is CARRIED and the schema half answers alone: a transcription of the subschema is the thing this row declines to emit, and the first document to state such a predicate decides its rendering. RULE position → a `Match` MEMBERSHIP clause, `value in field`, and no validator. |
+
+### A.1.11 Objects
+
+*Table A.9: the mapping and object-policy keywords, including where `extra` comes from. Look a keyword up by its row; the sentence is the cell's own
+text.*
+
+| # | keyword | compiles to |
+|---:| --- | --- |
+| 1 | `additionalProperties` | The empty schema `{}` IS `true` and is read as `true` everywhere below, never as a typed value schema. On a class: `false` → `forbid`; `true` → `allow`; typed → `allow` with a typed `__pydantic_extra__`; absent → `ignore`. **A class DECLARES the `extra` the document gives it and never inherits it** (decided 2026-10-29): pydantic merges `model_config` along the MRO, so a branch composing TWO bases takes whichever value the later base happens to carry, and `absent → ignore` on that base silently overrides an `allow` the document states. Measured on `content-standards/get-content-standards-response.json#/oneOf/0`, where the union base states `allow` from the root's envelope conjunct and the composed target's default `ignore` wins the merge, so the model drops keys the document admits. The value is read from what the document states at the class's own pointer after the document-side fold — which is where the root's conjunct arrives — and written on the class, so MRO order decides nothing a document states. On a mapping (no `properties`) → the VALUE type; `true` or `{}` → `Any`; `false` → refused, it admits only the empty object. Beside `patternProperties` → refused, two value schemas. `false` on an `allOf` overlay would reject the fields its sibling conjunct contributes, which is why `true` is the only value an overlay can carry. ROOT beside a union → the same, on the base, inherited by every branch; a branch stating its own composes with it by the CONJ rule below. CONJ → `true` is the identity and contributes nothing, `false` on any conjunct closes the composed object, and two typed ones intersect their value schemas; a typed conjunct beside a `true` one is a widening and refuses. |
+| 2 | `patternProperties` | A mapping whose KEY carries the pattern: `dict[Annotated[str, StringConstraints(pattern=…)], V]`, which Pydantic renders back as `patternProperties` — the document's own keyword. More than one pattern → refused: that is a value schema per key shape. Beside a non-`false` `additionalProperties` → refused. |
+| 3 | `propertyNames` | The mapping's KEY type: a `$ref` → that type; `minLength` / `maxLength` → a length-bounded `str`; `pattern` → an annotated `str`; `enum` → a `Literal` of the members, which pydantic renders back as this very keyword; `anyOf` → a union of key types. Beside `patternProperties` → the key type carries both, by §2's intersection: each states a constraint on the same key. On a CLASS with declared `properties` → checked against the declared names when the class is emitted and carried nowhere, because those names are fixed and known; a declared name the constraint refuses is a contradiction in the document and refuses by name. Where that class also admits extras, a key beyond the declared names is checked by the schema half alone, and the model is looser than its document there, which §2 permits. RULE position → nothing on the model: a rule position constrains which keys a conditional *tests*, so there is no key type to annotate and no value to annotate. |
+| 4 | `minProperties`, `maxProperties` | On a class → a `PropertyCount` rule. `minProperties` is written only where `additionalProperties` is stated, because a dropped key would make the rule refuse what the document accepts; `maxProperties` needs no such gate, since a dropped key only lowers the count. On a mapping → `Field(min_length / max_length)` on the dict's type, because a `PropertyCount` rule counts declared fields and a dict has none. |
+| 5 | `dependencies` | The list form → a `Dependencies` rule: if A is present, B is required. The schema form refuses by name on the first occurrence, rather than being skipped. |
+
+### A.1.12 Combinators and conditionals
+
+*Table A.10: the combinator and conditional keywords — the longest cells in the table, and the ones a union's emission is read out of. Look a keyword up by its row; the sentence is the cell's own
+text.*
+
+| # | keyword | compiles to |
+|---:| --- | --- |
+| 1 | `allOf` | ROOT with no union beside → `$ref` conjuncts are BASES, inline conjuncts are fields and rules of this class; beside a union → the same, onto the base: `$ref` conjuncts are the base's bases and inline conjuncts are its fields and rules, and every branch inherits them. PROP / ELEM / DEF → the same reader at the node's own pointer. BRANCH → the branch class composes, with the union base first. CONJ → the same rule applied to the conjunct's own conjuncts. RULE: under `not` → single-group conjuncts merge into one group; else nothing. |
+| 2 | `oneOf`, `anyOf` | Presence-only, every branch `required`-only → a `RequiredGroups` rule naming the combinator. Presence-only where a branch also `not`s a group of `required` → a `PresenceGroups` rule naming the combinator, whose clauses are the branches: each clause carries its OWN required group and its own forbidden groups, because the `not` is per branch — a `ForbiddenGroups` over the union of them forbids every group unconditionally and refuses a payload the document admits. Shapes at ROOT → the base plus one class per branch. Shapes nested, with nothing beside the combinator → one type `A \| B`. A sibling a CLASS carries → that same base-plus-branches shape, at a union in ANY position: the siblings become the base, each branch becomes a subclass narrowing what it narrows, and the union is over the subclasses. A sibling no class carries refuses, because it is a conjunction with every branch and `A \| B` has no slot for a fact of its own. **A bare combinator every arm of which is a PURE VALUE SET is ONE enumeration, of the union of the arms' members** (`codegen.lower.union.one_value_set`, 2026-11-10): draft-07 admits an instance only through an arm, so a union every arm of which admits exactly the members it names admits exactly the union of those lists — the same entailment this document already makes for "a union every branch of which declares an object has declared an object", read for a value set instead of a container. It is EXACT: nothing widens and nothing narrows, so it owes no declaration and no rung. An arm is PURE when its declaration — read through a bare `$ref`, which is how the one site in bundle 3.2 spells its first arm — states nothing but its own `enum` and the `type` word those members already satisfy; a `pattern`, a `minLength`, a `format`, a `not` or an `allOf` beside the members makes the arm's accepted set a question its own `enum` row decides and the rule declines, and an ANNOTATION is declined too because admitting it would drop it. A `const` arm is draft-07's one-member value set and WOULD be sound; it is left out because the bundle states no such arm. **The merge decides the node's TYPE and does not unmake its arms**: an arm is a node the document states, §1 exports every union BRANCH, and each arm keeps its own `__adcp_schema__` and its own graded pair — which also makes §4's fourth branch-name candidate reachable where the arm used to fall back to the union's own derived name, now taken. Measured over bundle 3.2: 299 union nodes asked, ONE fires (`media-buy/get-products-request.json#/properties/fields/items`, 38 ∪ 17 = 53), and the rule is worth stating because it is the correct general rule and costs nothing — not because it is a family. For `oneOf`, `A \| B` admits an instance satisfying two branches and the schema half enforces exclusivity. A union whose branches declare the same properties with the same `required`, and differ only in the `const` or `enum` each pins on some of them → one class: each such field admits the union of the branches' values, and one rule whose clauses are the branches themselves — one clause per branch pinning that branch's values, satisfied when the instance matches at least one clause. A branch that differs in a type, a bound, a format, a nested shape or its `required` is a branch of shapes and takes the base-plus-branches answer. For `oneOf` the schema half enforces exclusivity, as it does for `A \| B`. KEY → a union of key types. CONJ → one class per branch over the composed bases. RULE: nothing, and the schema half answers. The `not` clause this row carried — the union of the branches' groups — is WITHDRAWN (§8, 2026-11-03): `not oneOf` admits an instance satisfying ZERO branches or TWO OR MORE, and a forbidden group over the union refuses an instance satisfying two, which the document admits. A forbidden-group list cannot say "not exactly one", so such a node DECLARES rather than lowers. |
+| 3 | `if` | A `Match` clause list where it states `required` plus `properties` with `const` or `enum` values; otherwise nothing, and the schema half answers. With `then` / `else` → a rule on the nearest class. |
+| 4 | `then`, `else` | `ConditionalRequired` / `NegatedConditional` from its `required` and a single-name `not`. Its `properties` → nothing on the model; the schema half narrows the value. |
+| 5 | `not` | `not: {required: …}`, and `anyOf` / `allOf` of those → a `ForbiddenGroups` rule. Over a `const` or `enum` → a `NotValue` after-validator on the value's own annotated type. Any other shape → nothing on the model; the schema half answers and the ceiling is named. `not: {}` admits nothing, which the typeless `Any` carries — at a node whose OWN accepted set is the thing being typed. As a `properties` entry it is not that node: the enclosing object still admits every instance without the key, and the `properties` row answers it there with the `ForbiddenGroups` this row already decides for the keyword's other spelling. |
+
+`oneOf` and `anyOf` keep one cell, because what differs between them is not the lowering. There is
+no document-side disjointness fold either. What they do differ in is a fact about the artifact, and
+the construction proves it: an inseparable `oneOf` admits a payload the document refuses — one
+satisfying two of its branches, which `Draft7Validator` refuses and `model_validate` accepts as the
+first matching branch. That is a WIDENED declaration, and the construction hands the class exactly
+such a value. A cell reading "the schema half enforces exclusivity" is true only of a caller who
+invokes `strict_validate`.
+
+**And the declaration is not the end of that row.** `oneOf` states a constraint the model layer can
+carry, so the declaration is what is owed *until a rule reaches the site* and it retires with the
+rule — see [§5.2.2 Wider than the document is permitted when
+declared](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared) for the
+rule, the bound disjointness puts on its cost, and why one declaration covers both of the losses
+rather than two.
+
+### A.1.13 Reading a condition before declaring it
+
+Two readings decide whether a large class of `if` / `then` / `not` nodes lowers exactly or declares,
+and both are prose here rather than cells, because the repair each one implies is a change to a
+cell's own text.
+
+**The `if` row reads THROUGH a local reference the record minted.** Most conditions that look
+unreadable are unreadable only because the record stored the condition once and replaced each
+occurrence with a reference into its own `definitions`. Read through that reference and the condition
+lowers exactly, declaring nothing. A cell answering "otherwise nothing, and the schema half answers"
+for such a node is not reporting a per-document widening — it is mistaking the record's own storage
+for the document.
+
+**A negated presence-and-value condition is ONE complemented match, not two clauses.** Presence
+becomes three-state — must be present, must be absent, immaterial — and the value set gains its
+complement, so `{"not": {"required": ["k"], "properties": {"k": {"const": v}}}}` is a single clause
+and not a pair of them.
+
+The three states and the complement are properties of the **primitive** and not of the direction they
+were derived from, which is what makes them reusable: a `properties` entry that no `required` list
+names is the *immaterial* state read positively, and a `not` over a `const` or an `enum` at a property
+declaration is the *complement* read at a clause.
+
+**The complement negates whichever presence state the inner clause carries — three negations, not
+one.** Reading the new inner state as the old one makes the condition hold at the **absent** instance,
+and a condition that holds where the document says nothing is a **narrowing** — the one direction
+[faithfulness](./5-faithfulness.mdx#521-narrower-than-the-document-is-forbidden-unless-declared)
+forbids outright, and strictly worse than the widening the reading was introduced to remove.
+
+A condition whose negation genuinely spans two keys still declares: one clause cannot say "not both of
+these", so there is a fact the annotation does not carry and the record says so.
+
+### A.1.14 The effect at each position
+
+The same table read as a matrix. This is the effect column alone; the sentence a cell states for a
+position is in that keyword's own grid, [§A.1.6](#a16-structure) to [§A.1.12](#a112-combinators-and-conditionals).
+
+*Table A.11: The effect of every row at every position, as a matrix. Look up a `(keyword,
+position)` pair here to see WHICH of the six answers applies; the sentence that answer carries is in
+the grid for that keyword's group.*
+
+| # | keyword | ROOT | PROP | ELEM | MAPV | KEY | BRANCH | CONJ | RULE | DEF |
+|---:| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `type` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE |
+| 2 | `properties` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | RULE | TYPE |
+| 3 | `required` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | RULE | TYPE |
+| 4 | `definitions` | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING |
+| 5 | `$defs` | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING | NOTHING |
+| 6 | `$ref` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE |
+| 7 | `const` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | RULE | TYPE |
+| 8 | `enum` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | RULE | TYPE |
+| 9 | `default` | ANNOTATION | FIELD | ANNOTATION | ANNOTATION | ANNOTATION | ANNOTATION | ANNOTATION | ANNOTATION | ANNOTATION |
+| 10 | `pattern` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 11 | `format` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE |
+| 12 | `minLength` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 13 | `maxLength` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 14 | `minimum` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 15 | `maximum` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 16 | `exclusiveMinimum` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE |
+| 17 | `exclusiveMaximum` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE |
+| 18 | `multipleOf` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE |
+| 19 | `items` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 20 | `minItems` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 21 | `maxItems` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 22 | `uniqueItems` | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE |
+| 23 | `contains` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | RULE | TYPE |
+| 24 | `additionalProperties` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE |
+| 25 | `patternProperties` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE |
+| 26 | `propertyNames` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | NOTHING | TYPE |
+| 27 | `minProperties` | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE |
+| 28 | `maxProperties` | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE |
+| 29 | `dependencies` | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE |
+| 30 | `allOf` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | RULE | TYPE |
+| 31 | `oneOf` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | RULE | TYPE |
+| 32 | `if` | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE |
+| 33 | `then` | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE |
+| 34 | `not` | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE |
+| 35 | `anyOf` | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | TYPE | RULE | TYPE |
+| 36 | `else` | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE | RULE |
+
+### A.1.15 The descent, rendering and widening columns
+
+The other four columns, with the position each exception belongs to named in parentheses.
+
+*Table A.12: The four columns the compiler reads rather than a reader. Look up a row here to ask
+whether a faithful model states the keyword as a fact, where its subschemas live, whether it owns
+that location, and what a cell that cannot render it drops to.*
+
+| # | keyword | rendered | descends to | owns the location | widens to |
+|---:| --- | --- | --- | --- | --- |
+| 1 | `type` | yes | — | no | TYPE (TOP at CONJ) |
+| 2 | `properties` | no | PROP | yes | CONTAINER |
+| 3 | `required` | yes (no at RULE) | — | no | KEYWORD |
+| 4 | `definitions` | no | DEF | no | — |
+| 5 | `$defs` | no | DEF | no | — |
+| 6 | `$ref` | no | — | no | TOP |
+| 7 | `const` | yes (no at RULE) | — | no | KEYWORD |
+| 8 | `enum` | yes (no at RULE) | — | no | KEYWORD (TOP at CONJ) |
+| 9 | `default` | yes | — | no | — (KEYWORD at PROP) |
+| 10 | `pattern` | yes (no at RULE) | — | no | KEYWORD (— at RULE) |
+| 11 | `format` | yes | — | no | TYPE |
+| 12 | `minLength` | yes (no at RULE) | — | no | KEYWORD (— at RULE) |
+| 13 | `maxLength` | yes (no at RULE) | — | no | KEYWORD (— at RULE) |
+| 14 | `minimum` | yes (no at RULE) | — | no | KEYWORD (— at RULE) |
+| 15 | `maximum` | yes (no at RULE) | — | no | KEYWORD (— at RULE) |
+| 16 | `exclusiveMinimum` | yes | — | no | KEYWORD |
+| 17 | `exclusiveMaximum` | yes | — | no | KEYWORD |
+| 18 | `multipleOf` | yes | — | no | KEYWORD |
+| 19 | `items` | no | ELEM | yes | JOIN (— at RULE) |
+| 20 | `minItems` | yes (no at RULE) | — | no | KEYWORD (— at RULE) |
+| 21 | `maxItems` | yes (no at RULE) | — | no | KEYWORD (— at RULE) |
+| 22 | `uniqueItems` | yes | — | no | KEYWORD |
+| 23 | `contains` | no | ELEM | no | KEYWORD |
+| 24 | `additionalProperties` | yes | MAPV | yes | CONTAINER |
+| 25 | `patternProperties` | no | MAPV | no | CONTAINER |
+| 26 | `propertyNames` | no | KEY | no | CONTAINER (— at RULE) |
+| 27 | `minProperties` | no | — | no | KEYWORD |
+| 28 | `maxProperties` | no | — | no | KEYWORD |
+| 29 | `dependencies` | no | — | no | KEYWORD |
+| 30 | `allOf` | no | CONJ | no | KEYWORD |
+| 31 | `oneOf` | no | BRANCH | no | JOIN |
+| 32 | `if` | no | RULE | no | KEYWORD |
+| 33 | `then` | no | RULE | no | KEYWORD |
+| 34 | `not` | no | RULE | no | KEYWORD |
+| 35 | `anyOf` | no | BRANCH | no | JOIN |
+| 36 | `else` | no | RULE | no | KEYWORD |
+
+### A.1.16 The widening each row takes
+
+Every "→ refused" clause in the grids becomes one of three answers, and the largest group is
+neither a refusal nor an approximation.
+
+#### A.1.16.1 Rows whose answer the guide has already decided
+
+These cost no approximation at all: the sentence that grades them exists, and what is owed is
+honouring it.
+
+* **A plain keyword beside a `oneOf` / `anyOf`.** Every keyword beside the combinator compiles onto
+  the base and every branch inherits it, and the result is graded against the branch node read
+  under the root's siblings. A refusal reading "there is no pointer to the conjunction for it to
+  name" is answered by that pairing rule. No widening; the keyword compiles.
+* **`propertyNames` with an `enum`, and `enum` at KEY.** A `Literal` of the members is the key
+  type, and Pydantic renders `dict[Literal[…], V]` back as `propertyNames: {enum: […]}` — the
+  document's own keyword, rendered and gradable. Faithful, not wide. Where the key node is named,
+  the `StrEnum` is the key type and renders the same way.
+* **`format` beside another string constraint.** The `format` row refuses a `uri` beside a string
+  constraint because a URL type carries none. The row's own fallback already answers it: the type
+  is the constrained `str` and the `format` rides as `json_schema_extra={"format": "uri"}`. Both
+  facts are kept and neither half narrows; what is given up is the URL type's parsing, which is not
+  an acceptance fact.
+* **A local `$ref` cycle.** A cycle is not an obstruction in Python: a forward reference under a
+  string annotation plus `model_rebuild()` after the module's declarations represents it exactly,
+  and a union's branches already call `model_rebuild(force=True)`. The cell's answer becomes the
+  forward reference. A CROSS-DOCUMENT cycle is a different thing: the record cannot be built for
+  it, so it is the one irreducible refusal, and the difference between the two cycles is the record
+  and not the type.
+* **A root that is a bare `$ref`.** Binding this module's symbol to another module's class would be
+  a second way to reach one class. Where the target is a class the answer is a SUBCLASS of it,
+  which is one class per name and accepts exactly what the base accepts. Where the target is an
+  alias, an enumeration or a root model there is nothing to subclass, and the symbol is bound to
+  the target BY IDENTITY: `X is Y` holds and the domain surface exports it once.
+* **A scalar, enum, container or union target as a conjunct of an `allOf`.** The `$ref` row already
+  decides it — the target is this node's own TYPE, and the other conjuncts and the `allOf`'s
+  siblings constrain it — and a refusal reading "*X* is not a class, so it cannot be a base" is the
+  unimplemented half of that sentence.
+* **`uniqueItems` and `contains` where no class holds the value.** Where no class encloses the
+  value, the rule is an after-validator on the value's own annotated type. A root array is a root
+  model, and a root model carries a rule tuple exactly as a class does, so `Distinct` and
+  `AtLeastOne` reach it. The keyword is enforced, not dropped. `Annotated[list[X],
+  AfterValidator(…)]` carries a rule, and nothing about a named alias prevents it, so the
+  distinction is between a rule having nowhere to LIVE, which is never the case, and a predicate
+  having no decided RENDERING, which is a different row.
+* **A root stating only `if` / `then`.** The conditional is a rule, and a rule with no enclosing
+  class lives on the value's own type: the root is a permissive root model carrying
+  `ConditionalRequired`. The document states a conditional and nothing else, and so does the model.
+* **A root stating no schema keyword.** A permissive root model over a document that constrains
+  nothing DROPS nothing, so there is no fact to declare, and a declaration the construction cannot
+  prove is deleted rather than carried. A document declaring draft-07 whose keys are not schema
+  keywords admits every instance under `Draft7Validator`, so the permissive model is exactly as
+  wide as the document. The upstream issue stands — the schema should say more than it does — but
+  an upstream issue is not an approximation, and filing one is the issue list's job, not a
+  declaration's.
+
+#### A.1.16.2 Rows whose answer is a declared widening
+
+Each names its widening and its attribution.
+
+* **`patternProperties` beside a non-`false` `additionalProperties`.** The `patternProperties` row
+  refuses this case as "two value schemas". It is NOT the document's obstruction: under
+  `Draft7Validator`, keys matching the pattern take the pattern's schema and every other key is
+  unconstrained. So the obstruction is not the document's, not the pointer space's, and not
+  Pydantic's either, since a key-pattern check is expressible as a rule. Widening CONTAINER: the
+  mapping is `dict[str, Any]`, the pattern's value typing is the fact dropped, and
+  `strict_validate` still enforces it from the document. Attribution ours, and the one sentence is
+  that a faithful answer is a rule family for "keys matching this pattern take this type", which no
+  row has written.
+* **A `contains` predicate no `AtLeastOne` carries.** The row declines to transcribe a `contains`
+  subschema into a validator, and that decision stands — what it may not do is refuse the document
+  for it. Dropping the keyword widens the array (a list with no matching element is accepted by the
+  model and refused by the schema half) and transcribes nothing, so the row gets both of the things
+  it wanted. `AtLeastOne` takes the predicate the `contains` row decides; a richer predicate widens
+  rather than being transcribed. `AtLeastOne`, `NotValue` and `Distinct` are declared in
+  `src/adcp/types/_runtime.py` beside the other rule kinds, and each is declared on the value's own
+  annotated type where no class encloses it.
+* **A list-valued `items`.** Widening JOIN: `list[A | B | …]` over the positional schemas, dropping
+  position and arity, with the element type collapsing to `Any` where `additionalItems` is absent
+  or `true`. The arity bound is NOT derived: `additionalItems: false` implies
+  `maxItems: len(items)`, and the compiler does not derive a keyword the bundle does not state, so
+  the bound stays with the schema half and the model does not restate it. Attribution ours.
+  Unexercised: the bundle states no list-valued `items` and no `additionalItems`, so this row
+  decides a case before it arrives rather than after.
+* **An `allOf` restatement that neither matches nor narrows.** The intersection is the document's
+  own accepted set, and the refusal exists where the intersection of two object or two array
+  declarations is not computable. Widening KEYWORD: the field takes the base's declaration and the
+  restatement's extra facts are dropped. That widens relative to the intersection and cannot
+  narrow, because the base is one conjunct and the intersection is a subset of it. Attribution
+  ours.
+* **An empty intersection** — two disjoint type words, two disjoint enums. The node admits nothing,
+  which is a contradiction in the document. Widening TOP, and this is the answer the `not` row
+  already gives for `not: {}`: admits nothing, which the typeless `Any` carries, with the schema
+  half refusing every payload. Attribution upstream, because a conjunction admitting nothing is a
+  defect in the conjunction. This row is about a node whose WHOLE accepted set is empty. One empty
+  branch of a union that still admits something is not that node: the `$ref` distribution clause
+  drops the branch, the document's accepted set is unchanged, and no declaration is owed.
+* **A keyword in none of the three sections.** Widening TOP: the node is `Any`. Draft-07 ignores an
+  unknown key, so the document may be narrower than `Any` but can never be wider, which makes `Any`
+  the one safe widening when the keyword's reach is unknown. The by-name principle is intact — the
+  key is not silently ignored, it costs a declared approximation at the TOP widening and a loud
+  report line — and the node losing its whole type is exactly as visible as a refusal was.
+  Attribution ours.
+* **A union whose branches the dispatch cannot separate.** Declares a WIDENED fact where the
+  combinator is `oneOf` and nothing where it is `anyOf` — one declaration and not two, and only
+  until a rule counting the satisfied branches reaches the site, at which point the declaration is
+  deleted rather than kept. [§5.2.2](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared)
+  owns that rule and the reason a declaration alone is honest without being correct.
+
+#### A.1.16.3 Rows that refuse nothing, because there is no fact to approximate
+
+`errorMessage` and the registry data keys constrain no instance, so no annotation drops anything
+for them. They belong to the admitted list: admitted by name, compiling to nothing, reported.
+
+## A.2 Keywords the compiler admits and does not compile
+
+None of these can constrain an instance, so none compiles to a type, a rule or a base. Each is
+admitted BY NAME. Several carry something anyway, and the table says what.
+
+`errorMessage` and the registry data keys belong here. Neither constrains an instance —
+`errorMessage` customises an `ajv-errors` message and the registry keys are a registry's own
+instance data — so no annotation drops a fact for them and there is nothing to widen. They are
+admitted by name and compile to nothing. **Whether the reader is TOLD is a separate column of the
+cell, and the rows answer it differently**: a dropped `errorMessage` is reported, the registry data
+keys are not, and neither is `$comment`. Three cells settle it by agreeing in every other field and
+differing here — a comment is manifestly a note and a registry's own data is manifestly data, so a
+reader who is not told has lost nothing, while `errorMessage` sits BESIDE a constraint and a reader
+who is not told has no way to see that the class carries nothing for it. `errorMessage` is the only
+reported cell in the table.
+
+*Table A.13: Every keyword admitted by name and compiling to nothing, with what it carries anyway.
+The column that varies most is whether the drop is reported.*
+
+| # | keyword | what it does, or why nothing |
+|---:| --- | --- |
+| 1 | `$schema` | Nothing on the class, but it selects the **validator** the schema half runs, and through it the format checkers a type may be selected for. The one annotation that decides a behaviour, and it decides it on the schema half. |
+| 2 | `$id` | Nothing. draft-07's URI for the document, and the base a reference in it would resolve against — so it identifies and does not constrain, and an annotation that omits it omits no fact. It cannot redirect a reference here either: the bundle states it at document roots and at no node below one, every non-local `$ref` is an absolute URI, and the resolver matches a reference's trailing path segments against the bundle's own file set rather than against any `$id` — which is why a document whose `$id` names a path other than its own is still reached at the path it is written at. Bundle 3.2 states it nowhere and 3.3 states it at every document root, and that is the whole of the difference it makes. |
+| 3 | `title` | Nested → nothing: a nested node is named by its property or entry key. Its presence selects `StrEnum` over `Literal` for an enum node. Never rendered. ROOT → the symbol. BRANCH → the branch class's name. |
+| 4 | `description` | A `$ref` sibling's description wins over the target's; a composed base's loses to the document's own. ROOT class → the docstring; ROOT alias → `Field(description=…)`; ROOT enum → the enum's docstring. PROP → `Field(description=…)`. ELEM / MAPV → the named alias carries it. BRANCH that is a class → its docstring; a non-object branch of a nested union → its own annotated type. CONJ / RULE → nothing. |
+| 5 | `examples` | Nothing on the model. The accepts check replays every one, at every position: a ROOT example constructs the class, and an example at a nested node is validated against that node's own annotated type. A payload the document refuses is a spec defect, reported by document and pointer; one the document accepts and the class refuses is ours. |
+| 6 | `$comment` | Nothing. A note to a reader. |
+| 7 | `readOnly`, `writeOnly` | Nothing. Pydantic can render them, but the SDK has one model per document and no read/write split for them to state. |
+| 8 | `deprecated` | A `false` → nothing. Rendered, so graded. ROOT / BRANCH → the class's `json_schema_extra`. PROP → `Field(deprecated=True)`. |
+| 9 | `enumDescriptions`, `x-enum-descriptions` | Member docstrings on the enumeration, keyed by the member's value. Two spellings of one keyword; both are read. |
+| 10 | `enumMetadata` | Nothing: recovery and action metadata for a reader. The `enum` beside it has already closed the value set. |
+| 11 | `notes` | Nothing: English sentences for a reader. |
+| 12 | `docs_url`, `valid_from` | Nothing. An extension manifest's own header at a schema root: where a reader goes for the extension's prose, and the protocol version it became valid at. Neither says anything about an instance — draft-07 says the same by ignoring an unknown key — so an annotation that omits them omits no fact. `extensions/adcp.json` is the one document stating them at a schema position, and it states a real schema beside them, so it emits normally with the two compiling to nothing. |
+| 13 | `discriminator` | Nothing on the class. It names a branch where that branch pins more than one `const`, and separately it **confirms** a dispatch key the branches already state — it does not establish one. A union whose branches pin a distinct const dispatches on that property whether or not the keyword is present, and a declared keyword the branches do not confirm is not a dispatch source. |
+| 14 | the `x-` namespace | Nothing, and **still listed by name** — see below. |
+| 15 | `x-max-length-4.0`, `x-max-items-4.0`, `x-max-properties-4.0` | Nothing **at this version**, and the keys are listed apart from the namespace line because each one reads as a bound. Each sits beside the `type` word it would bound — `x-max-length-4.0` beside a `string`, `x-max-items-4.0` beside an `array`, `x-max-properties-4.0` beside an `object` — and names the bound **version 4.0** will impose, which is what the suffix says. A 3.3 document is not bounded by it: 3.3's validator ignores the key, so a value exceeding the number is a value the document ADMITS, and a class carrying it as a constraint would refuse a payload its own document accepts — the narrowing §1 and §2 forbid outright. So these annotate **by the version the bundle is**, not by how they are spelled. Promoting them is a 4.0 row: each becomes the cell its unprefixed keyword already has — `maxLength`, `maxItems`, `maxProperties` — and this line is the reason it had not happened yet. |
+| 16 | `errorMessage` | Nothing. An `ajv-errors` extension customising a validator's message, so it constrains no instance and an annotation that omits it omits no fact. It has no Pydantic rendering and never needed one. **The drop is reported**, at every position the document states it at. |
+| 17 | `version`, `lastUpdated`, `vocabulary`, and the registry payload keys | Nothing. A registry's own instance data sitting at a schema root: `_generated`, `_generatedAt`, `adcp_version`, `architecture`, `asset_types`, `baseUrl`, `extensions`, `governance`, `last_updated`, `mappings`, `prerelease`, `protocol_layers`, `published_version`, `stability`, `usage_notes`, `versioning`. None of them constrains an instance, and draft-07 says the same thing by ignoring an unknown key, so an annotation that omits one omits no fact and admitting it by name says only what is true of instance data. A root stating only these keys is the empty schema and emits as a permissive root model; a document stating them BESIDE a real schema emits normally, with the data keys compiling to nothing. |
+
+### A.2.1 The `x-` namespace is admitted by prefix and listed by name
+
+A vendor extension cannot be a schema keyword, so the `x-` prefix is sufficient to admit one. That
+is the one place the by-name principle has an exception — and the exception is leaky, which is why
+the names are kept as well: a key like `x-enum-descriptions` carries member docstrings, and the
+prefix rule alone drops it silently.
+
+So a key matching the prefix is admitted, and every key the bundle carries is also listed. A key in
+the namespace but not on the list is admitted and **reported**, so it gets read once rather than
+assumed to be metadata.
+
+Carrying only organisational metadata: `x-accessibility`, `x-added-in`,
+`x-adcp-file-size-units`, `x-adcp-hoist`, `x-adcp-model-context-inline`, `x-adcp-schema-uri`,
+`x-adcp-sdk-local`, `x-canonical-policy-required-params-not-enforced`,
+`x-compatibility-projection-only`, `x-deprecated-enum-values`, `x-deprecated-enum-values-doc`,
+`x-deprecated-in`, `x-entity`, `x-entity-definitions`, `x-governed-commitment`,
+`x-idempotency-key-required`, `x-legacy-fallback`, `x-mutates-state`, `x-operation-family`,
+`x-removed-in`, `x-status`, `x-superseded-by`, `x-task-result-schema-overrides`,
+`x-tool-summary`.
+
+Four need a reason beyond that:
+
+* `x-adcp-validation` constrains in intent and not in the document, so a model enforcing it would
+  be narrower than its document (upstream: `adcontextprotocol/adcp#8472`).
+* `x-extensible` and `x-pattern` describe an open vocabulary in a namespace the validator ignores,
+  so the document's accepted set is the closed `enum` beside them and a closed `StrEnum` is
+  faithful to it.
+* `x-canonicalization` reads `"set"` beside the document's own `uniqueItems` and `minItems`, so the
+  duplicate half is already the document's own keyword and the order half is not an acceptance
+  statement.
+* `x-adcp-open-payload` sits beside `additionalProperties: true`, or on a typeless node, so `allow`
+  and `Any` already carry it.
+
+## A.3 Keywords the compiler refuses: the set is empty
+
+**No keyword's presence refuses a document.** This section stays, with its membership still a
+projection of the table, because a reader looking for "which keywords refuse" has to find the
+answer, and because the one refusal left in the compiler is not a keyword's at all.
+
+**`Effect.REFUSE` does not exist**, so "refuse a document on a keyword" is a name error rather than
+a path the compiler can take. Both of the rows that once refused are admitted keywords now, each
+for a reason that was never about the document's accepted set:
+
+* **`errorMessage`** has no Pydantic rendering, and never needed one: it customises a validator's
+  message and constrains no instance, so an annotation that omits it omits no fact. The drop is
+  reported.
+* **The registry data keys** — `version`, `lastUpdated`, `vocabulary`, `_generated`, `_generatedAt`,
+  `adcp_version`, `architecture`, `asset_types`, `baseUrl`, `extensions`, `governance`,
+  `last_updated`, `mappings`, `prerelease`, `protocol_layers`, `published_version`, `stability`,
+  `usage_notes`, `versioning` — are a registry's own instance data at a schema root. Admitting a key
+  by name says it carries no acceptance meaning, which for instance data is simply true, and
+  draft-07 says the same thing by ignoring it. **A refusal is the wrong instrument for a signal**,
+  because it costs the document its type to carry it; the signal that a document is a registry
+  rather than a schema lives in the approximation record — a root stating only these keys is a
+  permissive root model with an upstream attribution asking the registry either to drop its
+  `$schema` or to declare a schema. A document that states these keys BESIDE a real schema — a
+  `type` and `properties` at its root — emits normally, with the data keys compiling to nothing.
+
+**The one refusal the compiler can still mint is not a keyword's.** Where the document of record is
+undefined, there is no schema for `strict_validate` to validate against and no document to grade
+against, so the partial-model objection applies with nothing to answer it. The principle is that
+**the document has no defined accepted set**, and three cases reach it:
+
+* a `$ref` whose target is not a bundle document;
+* a cross-document reference cycle, which the inliner cannot resolve. A LOCAL cycle is not one of
+  these — it is never inlined and renders as a forward reference;
+* a document that fails its own declared draft's meta-schema, so it is not a schema at all and has
+  no accepted set to be faithful to.
+
+Whether any of the three is non-empty is a property of one bundle version and is re-measured on
+each. **The refusal stays in the compiler regardless**, because a bundle that grows one must report
+it rather than crash on it — and a crash names nothing. An unhandled error stops the run at the first
+document, names neither the document nor the pointer, and leaves every other document ungraded, where
+a refusal names its subject and the run goes on to report the rest.
+
+*Table A.14: The refused set, generated and empty. It is here because a reader looking for "which
+keywords refuse" has to find the answer.*
+
+| # | keyword | why |
+|---:| --- | --- |
+
+The grid above is generated and is **EMPTY**, because no cell can say `REFUSE` any more. The
+section's title is therefore a fact the artifact holds rather than a claim its prose makes, which is
+the only form in which this document is worth reading.
+
+**The drop is reported at every position the keyword occupies, and not only where a conjunct
+encloses it.** A keyword's effect is a decision about the keyword at a position; a report that
+reaches one position and not another is a defect in the channel, not a second decision. So the
+channel is a function of the DOCUMENT — `bundle.reported_drops` over the one descent walk, which
+carries the position the column assigned and cannot privilege one. A `/then` is a RULE source the
+rule lowering reads raw, so a channel screening CONJ never sees it.
+
+A keyword in none of the three sections is one the bundle does not use. The first document to carry
+one **widens its node to `Any`** — the TOP widening — and declares the approximation, so a new
+keyword is loud rather than ignored. `Any` and not a narrower widening, because an unrowed
+keyword's reach is unknown: draft-07 ignores it, so the document may be narrower than `Any` and can
+never be wider, and `Any` is the one widening that is safe without knowing what the keyword does. A
+node that loses its whole type is as visible in the report and in the emitted module as a refused
+document was.
+
+## A.4 Concerns raised during transcription
+
+Five facts about the grids that a reader will meet and that the transcription may not repair,
+because each one's repair is a cell edit. They are stated here so that meeting one is not read as a
+transcription error.
+
+*Table A.15: What a reader meets in the grids that this page cannot fix, and where each repair
+belongs. A row here is a code change waiting, never a licence to edit a cell's text in this file.*
+
+| # | what a reader meets | where the repair belongs |
+|---:|---|---|
+| 1 | the `oneOf` / `anyOf` grid line carries a passage the cell's own text does not | the cell |
+| 2 | "→ refused" in a cell means three different things | the cell's text, per row |
+| 3 | `type` and `enum` widen to TOP at CONJ and to their own step everywhere else | nothing — it is correct, and reads as an anomaly |
+| 4 | the cells carry issue identifiers, decision dates and `§`-numbered cross-references into the superseded plan | the cells |
+| 5 | every `Approximation` a shipped class carries names the superseded plan as its attribution | one constant in `codegen/keywords.py`, plus a re-emission |
+
+1. **A grid line richer than its cell is transcribed as the grid states it.** The `oneOf` / `anyOf`
+   line carries the rule that a bare combinator every branch of which is a pure value set is ONE
+   enumeration over the union of the branches' members; the cell's own text does not, and
+   `tests_emit/test_keywords.py::test_the_committed_grids_are_what_the_table_generates` is red on
+   that one line. The rule is live in `codegen/lower/union.py` (`one_value_set`), so the richer line
+   is what describes the compiler and the repair belongs in the cell — the one place a keyword
+   decision lives.
+2. **"→ refused" in a cell means three different things, and a cell does not say which.** A
+   structure with no decided rendering (`multipleOf`, a list-valued `items`, the schema form of
+   `dependencies`, more than one `patternProperties` pattern); a contradiction in the document (an
+   empty intersection); and a row since resolved into a declared widening all read identically.
+   [§A.1.16 The widening each row takes](#a116-the-widening-each-row-takes) resolves some and not
+   all: `multipleOf`, `enum` with mixed member types, a `const` whose value is an object, an array,
+   `null` or a float, `minLength` on a URL type, `additionalProperties: false` on a mapping, and
+   `patternProperties` with more than one pattern are refusals no subsection answers. Each cell
+   carries a widening, so nothing is silently accepted, but a reader cannot tell which kind a cell
+   means without leaving the table.
+3. **`type` and `enum` widening to TOP at CONJ is the empty-intersection answer, not an anomaly.**
+   They are the two keywords that can state a contradiction inside an `allOf`, so the row that
+   answers a node admitting nothing reaches them and reaches none of their neighbours. The cells are
+   transcribed as the table states them.
+4. **A `§`-numbered cross-reference out of a cell resolves into the superseded plan, not into this
+   guide.** The issue identifiers, the decision dates and the section numbers are all cell text, so
+   removing them is a cell edit and not a transcription. The section numbers are the ones that
+   break: a reader following `§2` or `§4` out of a cell needs the guide page that now holds that
+   rule.
+5. **A declaration read off a shipped class points at the superseded plan.** Where a widening is
+   ours the attribution is the cell's own address, derived by `codegen.keywords.address` from one
+   constant, so every `Approximation` in the emitted tree reads `docs/plan/rebuild-plan.md §5
+   <grid>/<keyword>`, and a keyword with no row reads `docs/plan/rebuild-plan.md §7 (no row):
+   <keyword>`. The grid names are this appendix's own headings, so the retarget is that one constant
+   plus a re-emission; until it happens, a consumer reading a declaration off a class is sent to a
+   file this guide replaces.
+
+← [7 How we know](./7-how-we-know.mdx) · [Home](./index.mdx)

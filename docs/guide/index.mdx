@@ -1,0 +1,244 @@
+[0 Key ideas](./1-key-ideas.mdx) →
+
+# How the AdCP Python types are built
+
+[[_TOC_]]
+
+## Who this is for
+
+This guide is for people who need to understand the logic behind the decisions: an engineer who
+knows JSON Schema and pydantic but not this project, and a reader looking at a surprising class, a
+surprising name or a red check and deciding whether to accept the decision behind it or reopen it.
+It is the authority on emission — every rule here carries its reason in the same place, so that a
+rule is settled where it is read rather than relitigated where it is met. Where this guide carries
+no rule for what you are looking at, the decision is genuinely unmade: that is a question to ask,
+not a defect to file.
+
+## Two paths
+
+**The introductory path is Home → [0 Key ideas](./1-key-ideas.mdx) → [1 The
+task](./1-the-task.mdx) → [2 The approach](./2-the-approach.mdx).** Those three pages are written
+to be read in order. Key ideas is a primer on the mechanics every later rule relies on — pydantic's
+model, field, annotation and discriminated union; the tri-state of absent, `None` and JSON `null`;
+the JSON Schema keywords this bundle actually states; and what a union is. The task says what the
+SDK is for and what that rules out. The approach says why the types are compiled rather than
+written, and what the compiler does in order. After them, a reader knows what is happening and why,
+and can argue about any of it.
+
+**The detailed path is everything after: 3, 4, 5, 6, 7 and the appendix, in any order.** Each is
+reached from the contents below or from a cross-link, each opens with its own high-level summary
+before its numbered rules, and none of them assumes you have read the others. Read
+[5 Faithfulness](./5-faithfulness.mdx) and [A The keyword table](./appendix-keywords.mdx) before
+calling anything a defect.
+
+## Contents
+
+### [0 Key ideas](./1-key-ideas.mdx)
+
+The mechanics every later rule relies on. A reader who does not know these cannot evaluate a single
+decision in the rest of the guide.
+
+- [0.1 Pydantic mechanics](./1-key-ideas.mdx#01-pydantic-mechanics)
+- [0.2 The tri-state: absent, `None`, JSON `null`](./1-key-ideas.mdx#02-the-tri-state-absent-none-json-null)
+- [0.3 The JSON Schema keywords that matter here](./1-key-ideas.mdx#03-the-json-schema-keywords-that-matter-here)
+- [0.4 What a union is, and why ours is discriminated](./1-key-ideas.mdx#04-what-a-union-is-and-why-ours-is-discriminated)
+
+### [1 The task](./1-the-task.mdx)
+
+What is the SDK for, what is it not, and what does that settle?
+
+- [1.1 One purpose, and what it rules out](./1-the-task.mdx#11-one-purpose-and-what-it-rules-out)
+- [1.2 Consequence 1: validation is `strict_validate`'s job](./1-the-task.mdx#12-consequence-1-validation-is-strict_validates-job)
+- [1.3 Consequence 2: the accepted set over documents is what must not move](./1-the-task.mdx#13-consequence-2-the-accepted-set-over-documents-is-what-must-not-move)
+- [1.4 Consequence 3: a test that grades wire behaviour calls `strict_validate`](./1-the-task.mdx#14-consequence-3-a-test-that-grades-wire-behaviour-calls-strict_validate)
+- [1.5 The input is the core schema bundle](./1-the-task.mdx#15-the-input-is-the-core-schema-bundle)
+
+### [2 The approach](./2-the-approach.mdx)
+
+Why compile instead of hand-write, what does the compiler do in order, what is in the bundle, and
+why do we patch it?
+
+- [2.1 Why a compiler, and what it costs](./2-the-approach.mdx#21-why-a-compiler-and-what-it-costs)
+  - [2.1.1 The pipeline is `f(schemas, pinned compiler)`, and both arguments are ours](./2-the-approach.mdx#211-the-pipeline-is-fschemas-pinned-compiler-and-both-arguments-are-ours)
+- [2.2 Stage 1: bundle — what the documents say](./2-the-approach.mdx#22-stage-1-bundle--what-the-documents-say)
+  - [2.2.1 The record's text is a graph; its pointers are not](./2-the-approach.mdx#221-the-records-text-is-a-graph-its-pointers-are-not)
+- [2.3 Stage 2: catalogue — one subject, one declaration](./2-the-approach.mdx#23-stage-2-catalogue--one-subject-one-declaration)
+- [2.4 Stage 3: lower — a node becomes a declaration](./2-the-approach.mdx#24-stage-3-lower--a-node-becomes-a-declaration)
+- [2.5 Stage 4: emit — modules, imports and `__all__`](./2-the-approach.mdx#25-stage-4-emit--modules-imports-and-__all__)
+- [2.6 What runs beside the compiler](./2-the-approach.mdx#26-what-runs-beside-the-compiler)
+- [2.7 The nine positions](./2-the-approach.mdx#27-the-nine-positions)
+  - [2.7.1 Two positions that produce no type](./2-the-approach.mdx#271-two-positions-that-produce-no-type) · [2.7.2 Ownership qualifies the descent column](./2-the-approach.mdx#272-ownership-qualifies-the-descent-column)
+- [2.8 The compiler is total](./2-the-approach.mdx#28-the-compiler-is-total)
+- [2.9 Why we patch the bundle](./2-the-approach.mdx#29-why-we-patch-the-bundle)
+  - [2.9.1 What a patch may not do](./2-the-approach.mdx#291-what-a-patch-may-not-do) · [2.9.2 Fix the machinery before you patch the hole](./2-the-approach.mdx#292-fix-the-machinery-before-you-patch-the-hole)
+- [2.10 What the compiler reads whether or not you ask for it](./2-the-approach.mdx#210-what-the-compiler-reads-whether-or-not-you-ask-for-it)
+
+### [3 Reading a document](./3-reading-a-document.mdx)
+
+How do you answer "what does the schema say here" before anything compiles it?
+
+- [3.1 Requiredness is a conjunction](./3-reading-a-document.mdx#31-requiredness-is-a-conjunction)
+- [3.2 A fragment reference states what the node states](./3-reading-a-document.mdx#32-a-fragment-reference-states-what-the-node-states)
+- [3.3 What a keyword admits is not what it says](./3-reading-a-document.mdx#33-what-a-keyword-admits-is-not-what-it-says)
+  - [3.3.1 A singleton `required` under a `not` forbids the pair, not the name](./3-reading-a-document.mdx#331-a-singleton-required-under-a-not-forbids-the-pair-not-the-name)
+- [3.4 A reference is a pointer, and reading it means following it](./3-reading-a-document.mdx#34-a-reference-is-a-pointer-and-reading-it-means-following-it)
+- [3.5 Never descend into `examples` or `default`](./3-reading-a-document.mdx#35-never-descend-into-examples-or-default)
+- [3.6 A position is not a pointer segment](./3-reading-a-document.mdx#36-a-position-is-not-a-pointer-segment)
+- [3.7 A pinned value is the document's; a wider default is invented](./3-reading-a-document.mdx#37-a-pinned-value-is-the-documents-a-wider-default-is-invented)
+- [3.8 A discriminator's tag is read before defaults apply](./3-reading-a-document.mdx#38-a-discriminators-tag-is-read-before-defaults-apply)
+- [3.9 `deprecated` is metadata, not absence](./3-reading-a-document.mdx#39-deprecated-is-metadata-not-absence)
+- [3.10 `None` is absence; `null` is a value](./3-reading-a-document.mdx#310-none-is-absence-null-is-a-value)
+- [3.11 A refusal's reason is the document's own keyword](./3-reading-a-document.mdx#311-a-refusals-reason-is-the-documents-own-keyword)
+- [3.12 An approximation is recorded, never inferred](./3-reading-a-document.mdx#312-an-approximation-is-recorded-never-inferred)
+- [3.13 Two of their names can mean one of our classes](./3-reading-a-document.mdx#313-two-of-their-names-can-mean-one-of-our-classes)
+- [3.14 A witness cannot grade our own dump](./3-reading-a-document.mdx#314-a-witness-cannot-grade-our-own-dump)
+- [3.15 Reading a measurement](./3-reading-a-document.mdx#315-reading-a-measurement)
+- [3.16 The reading checklist](./3-reading-a-document.mdx#316-the-reading-checklist)
+
+### [4 What we emit](./4-what-we-emit.mdx)
+
+What does a node become, how is a union a class you can name, what is each object called, and which
+module holds it?
+
+- [4.1 From a node to a Python object](./4-what-we-emit.mdx#41-from-a-node-to-a-python-object)
+  - [4.1.1 An object with properties becomes a class](./4-what-we-emit.mdx#411-an-object-with-properties-becomes-a-class) · [4.1.2 An object with no properties becomes a mapping alias](./4-what-we-emit.mdx#412-an-object-with-no-properties-becomes-a-mapping-alias) · [4.1.3 A scalar becomes an annotated alias, never a class](./4-what-we-emit.mdx#413-a-scalar-becomes-an-annotated-alias-never-a-class) · [4.1.4 A closed value set becomes an enumeration](./4-what-we-emit.mdx#414-a-closed-value-set-becomes-an-enumeration) · [4.1.5 A member's second spelling is a name, never a second member](./4-what-we-emit.mdx#415-a-members-second-spelling-is-a-name-never-a-second-member) · [4.1.6 `allOf` becomes bases, and the conjuncts intersect](./4-what-we-emit.mdx#416-allof-becomes-bases-and-the-conjuncts-intersect) · [4.1.7 `$ref` becomes an import and mints nothing](./4-what-we-emit.mdx#417-ref-becomes-an-import-and-mints-nothing) · [4.1.8 Roots that are arrays, mixed unions, or nothing at all](./4-what-we-emit.mdx#418-roots-that-are-arrays-mixed-unions-or-nothing-at-all) · [4.1.9 The compiler transcribes a document; it never decides whether the document is satisfiable](./4-what-we-emit.mdx#419-the-compiler-transcribes-a-document-it-never-decides-whether-the-document-is-satisfiable) · [4.1.10 One class per subject, and never one per position](./4-what-we-emit.mdx#4110-one-class-per-subject-and-never-one-per-position) · [4.1.11 A constraint binds to the type, not to the field](./4-what-we-emit.mdx#4111-a-constraint-binds-to-the-type-not-to-the-field)
+- [4.2 Unions: a parent and its branches](./4-what-we-emit.mdx#42-unions-a-parent-and-its-branches)
+  - [4.2.1 The four obligations](./4-what-we-emit.mdx#421-the-four-obligations) · [4.2.2 What the structure buys you, concretely](./4-what-we-emit.mdx#422-what-the-structure-buys-you-concretely) · [4.2.3 How a union compiles](./4-what-we-emit.mdx#423-how-a-union-compiles) · [4.2.4 Four mechanics make the dispatch work](./4-what-we-emit.mdx#424-four-mechanics-make-the-dispatch-work) · [4.2.5 The dispatch key, in order of preference](./4-what-we-emit.mdx#425-the-dispatch-key-in-order-of-preference) · [4.2.6 A branch's discriminator field defaults to that branch's value](./4-what-we-emit.mdx#426-a-branchs-discriminator-field-defaults-to-that-branchs-value) · [4.2.7 A `$ref` branch onto a union root restates that union](./4-what-we-emit.mdx#427-a-ref-branch-onto-a-union-root-restates-that-union) · [4.2.8 A union end to end](./4-what-we-emit.mdx#428-a-union-end-to-end)
+- [4.3 Names](./4-what-we-emit.mdx#43-names)
+  - [4.3.1 A union branch's name, by first fit](./4-what-we-emit.mdx#431-a-union-branchs-name-by-first-fit) · [4.3.2 An untitled inner node is exported under its whole chain](./4-what-we-emit.mdx#432-an-untitled-inner-node-is-exported-under-its-whole-chain) · [4.3.3 A collision lengthens every claimant's chain](./4-what-we-emit.mdx#433-a-collision-lengthens-every-claimants-chain) · [4.3.4 No public name a document does not state, and no positional index](./4-what-we-emit.mdx#434-no-public-name-a-document-does-not-state-and-no-positional-index) · [4.3.5 A constrained scalar is named for its constraint](./4-what-we-emit.mdx#435-a-constrained-scalar-is-named-for-its-constraint)
+- [4.4 Placement](./4-what-we-emit.mdx#44-placement)
+  - [4.4.1 Which stating position is a symbol's home](./4-what-we-emit.mdx#441-which-stating-position-is-a-symbols-home) · [4.4.2 A document root is not an exception](./4-what-we-emit.mdx#442-a-document-root-is-not-an-exception) · [4.4.3 One name on the whole surface, not one per domain](./4-what-we-emit.mdx#443-one-name-on-the-whole-surface-not-one-per-domain) · [4.4.4 The rule's other direction](./4-what-we-emit.mdx#444-the-rules-other-direction) · [4.4.5 What the surface exports](./4-what-we-emit.mdx#445-what-the-surface-exports) · [4.4.6 What is not a domain surface](./4-what-we-emit.mdx#446-what-is-not-a-domain-surface)
+
+### [5 Faithfulness](./5-faithfulness.mdx)
+
+What must a class accept, refuse and dump, and how is a deliberate difference declared?
+
+- [5.1 The measure is the accepted set, not the schema text](./5-faithfulness.mdx#51-the-measure-is-the-accepted-set-not-the-schema-text)
+- [5.2 The two verdicts and the one repair](./5-faithfulness.mdx#52-the-two-verdicts-and-the-one-repair)
+  - [5.2.1 Narrower than the document is forbidden unless declared](./5-faithfulness.mdx#521-narrower-than-the-document-is-forbidden-unless-declared) · [5.2.2 Wider than the document is permitted when declared](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared) · [5.2.3 A difference the walk created is repaired, never declared](./5-faithfulness.mdx#523-a-difference-the-walk-created-is-repaired-never-declared) · [5.2.4 A declaration is earned by a value](./5-faithfulness.mdx#524-a-declaration-is-earned-by-a-value) · [5.2.5 What a declaration carries](./5-faithfulness.mdx#525-what-a-declaration-carries)
+- [5.3 Why `strict_validate` exists](./5-faithfulness.mdx#53-why-strict_validate-exists)
+- [5.4 Why the named types exist](./5-faithfulness.mdx#54-why-the-named-types-exist)
+  - [5.4.1 Constraints bind to the type, not the field](./5-faithfulness.mdx#541-constraints-bind-to-the-type-not-the-field) · [5.4.2 The two URL types](./5-faithfulness.mdx#542-the-two-url-types) · [5.4.3 `WireUuid` and `WireDatetime`: a format selects a type](./5-faithfulness.mdx#543-wireuuid-and-wiredatetime-a-format-selects-a-type) · [5.4.4 A format selects a type only where the type states every assertion](./5-faithfulness.mdx#544-a-format-selects-a-type-only-where-the-type-states-every-assertion)
+- [5.5 `None` is absence; a JSON `null` is a value](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value)
+- [5.6 `extra` follows the schema, and nothing else](./5-faithfulness.mdx#56-extra-follows-the-schema-and-nothing-else)
+- [5.7 `deprecated` is metadata, not absence](./5-faithfulness.mdx#57-deprecated-is-metadata-not-absence)
+- [5.8 A pinned value may be a default; a choice may not](./5-faithfulness.mdx#58-a-pinned-value-may-be-a-default-a-choice-may-not)
+- [5.9 Format addressing is two ways, and the conversion is one way](./5-faithfulness.mdx#59-format-addressing-is-two-ways-and-the-conversion-is-one-way)
+- [5.10 An adopter may tighten a subclass; loosening one leaves the spec](./5-faithfulness.mdx#510-an-adopter-may-tighten-a-subclass-loosening-one-leaves-the-spec)
+
+### [6 The package](./6-the-package.mdx)
+
+How is the wheel laid out — the layering, the lazy facade, the `.pyi` mirror, the compatibility
+surface?
+
+- [6.1 What a consumer imports](./6-the-package.mdx#61-what-a-consumer-imports)
+  - [6.1.1 The domain surface is the one public path](./6-the-package.mdx#611-the-domain-surface-is-the-one-public-path) · [6.1.2 The domain path is composed from an aggregator](./6-the-package.mdx#612-the-domain-path-is-composed-from-an-aggregator) · [6.1.3 The flat namespace is a compatibility surface](./6-the-package.mdx#613-the-flat-namespace-is-a-compatibility-surface) · [6.1.4 The facade's runtime lookup is invisible to a type checker, deliberately](./6-the-package.mdx#614-the-facades-runtime-lookup-is-invisible-to-a-type-checker-deliberately) · [6.1.5 `adcp.types.domains` is a mirror, bound by a finder](./6-the-package.mdx#615-adcptypesdomains-is-a-mirror-bound-by-a-finder)
+- [6.2 The layering, and why it is strict](./6-the-package.mdx#62-the-layering-and-why-it-is-strict)
+  - [6.2.1 `adcp.types._generated` is the one internal namespace, and almost nothing may import it](./6-the-package.mdx#621-adcptypes_generated-is-the-one-internal-namespace-and-almost-nothing-may-import-it) · [6.2.2 The facade is lazy, and `__all__` is a literal](./6-the-package.mdx#622-the-facade-is-lazy-and-__all__-is-a-literal)
+- [6.3 The type checker](./6-the-package.mdx#63-the-type-checker)
+  - [6.3.1 `py.typed` ships, and the gate is the consumer's checker](./6-the-package.mdx#631-pytyped-ships-and-the-gate-is-the-consumers-checker) · [6.3.2 The mirror carries `.pyi` stubs, because a `sys.modules` write is invisible to a checker](./6-the-package.mdx#632-the-mirror-carries-pyi-stubs-because-a-sysmodules-write-is-invisible-to-a-checker)
+- [6.4 Import-time patches must defer their rebuild](./6-the-package.mdx#64-import-time-patches-must-defer-their-rebuild)
+- [6.5 Compatibility](./6-the-package.mdx#65-compatibility)
+  - [6.5.1 Every name that ever existed maps somewhere](./6-the-package.mdx#651-every-name-that-ever-existed-maps-somewhere) · [6.5.2 A rename breaks, it does not redirect](./6-the-package.mdx#652-a-rename-breaks-it-does-not-redirect) · [6.5.3 A differing value set is a defect to name, not a bridge to build](./6-the-package.mdx#653-a-differing-value-set-is-a-defect-to-name-not-a-bridge-to-build) · [6.5.4 An alias never points at a name the compiler minted from structure](./6-the-package.mdx#654-an-alias-never-points-at-a-name-the-compiler-minted-from-structure) · [6.5.5 A word with more than one subject is declined, and the decline names them](./6-the-package.mdx#655-a-word-with-more-than-one-subject-is-declined-and-the-decline-names-them) · [6.5.6 Compatibility is confined, and generated in the same run as the emission](./6-the-package.mdx#656-compatibility-is-confined-and-generated-in-the-same-run-as-the-emission) · [6.5.7 The gate on the surface is a word that raises, not a count](./6-the-package.mdx#657-the-gate-on-the-surface-is-a-word-that-raises-not-a-count)
+- [6.6 The wheel is the artifact](./6-the-package.mdx#66-the-wheel-is-the-artifact)
+
+### [7 How we know it is right](./7-how-we-know.mdx)
+
+How do we know the output is right, per class and per document, and what is gated?
+
+- [7.1 What may be graded, and what a check owes](./7-how-we-know.mdx#71-what-may-be-graded-and-what-a-check-owes)
+- [7.2 The unit is a pair](./7-how-we-know.mdx#72-the-unit-is-a-pair)
+- [7.3 One pair, start to finish](./7-how-we-know.mdx#73-one-pair-start-to-finish)
+- [7.4 The six checks](./7-how-we-know.mdx#74-the-six-checks)
+  - [7.4.1 `accepts`](./7-how-we-know.mdx#741-accepts--the-class-is-not-narrower-than-its-document) · [7.4.2 `dump`](./7-how-we-know.mdx#742-dump--the-round-trip-loses-nothing) · [7.4.3 `refuses`](./7-how-we-know.mdx#743-refuses--the-entry-point-still-consults-the-document) · [7.4.4 `undeclared`](./7-how-we-know.mdx#744-undeclared--nowhere-wider-than-the-document-without-saying-so) · [7.4.5 `admits`](./7-how-we-know.mdx#745-admits--no-narrowing-anywhere-in-the-subtree) · [7.4.6 `widening`](./7-how-we-know.mdx#746-widening--every-declaration-is-earned-by-a-value)
+- [7.5 Which node a class is graded against](./7-how-we-know.mdx#75-which-node-a-class-is-graded-against)
+- [7.6 A cell the harness could not ask is `absent`, never a failure](./7-how-we-know.mdx#76-a-cell-the-harness-could-not-ask-is-absent-never-a-failure)
+- [7.7 Where the witnesses come from](./7-how-we-know.mdx#77-where-the-witnesses-come-from)
+  - [7.7.1 How a witness is reduced at a referring position](./7-how-we-know.mdx#771-how-a-witness-is-reduced-at-a-referring-position)
+- [7.8 Why the checks are sufficient](./7-how-we-know.mdx#78-why-the-checks-are-sufficient)
+  - [7.8.1 Why a draw alone cannot do this](./7-how-we-know.mdx#781-why-a-draw-alone-cannot-do-this) · [7.8.2 What the induction does not yet close](./7-how-we-know.mdx#782-what-the-induction-does-not-yet-close)
+- [7.9 The package-level gates](./7-how-we-know.mdx#79-the-package-level-gates)
+  - [7.9.1 Three figures, three denominators, and they are never summed](./7-how-we-know.mdx#791-three-figures-three-denominators-and-they-are-never-summed)
+- [7.10 How to measure anything about this codebase](./7-how-we-know.mdx#710-how-to-measure-anything-about-this-codebase)
+
+### [A The keyword table](./appendix-keywords.mdx)
+
+What does each keyword compile to at each position, which are admitted without compiling, and which
+are refused?
+
+- [A.1 The normative table](./appendix-keywords.mdx#a1-the-normative-table)
+  - [A.1.1 These grids are a rendering, not a source](./appendix-keywords.mdx#a11-these-grids-are-a-rendering-not-a-source) · [A.1.2 Where a rule is declared](./appendix-keywords.mdx#a12-where-a-rule-is-declared) · [A.1.3 How to read a cell](./appendix-keywords.mdx#a13-how-to-read-a-cell) · [A.1.4 How a grid line reads](./appendix-keywords.mdx#a14-how-a-grid-line-reads) · [A.1.5 EXACT, a declared approximation, and a report](./appendix-keywords.mdx#a15-exact-a-declared-approximation-and-a-report)
+  - [A.1.6 Structure](./appendix-keywords.mdx#a16-structure) · [A.1.7 Values](./appendix-keywords.mdx#a17-values) · [A.1.8 Strings](./appendix-keywords.mdx#a18-strings) · [A.1.9 Numbers](./appendix-keywords.mdx#a19-numbers) · [A.1.10 Arrays](./appendix-keywords.mdx#a110-arrays) · [A.1.11 Objects](./appendix-keywords.mdx#a111-objects) · [A.1.12 Combinators and conditionals](./appendix-keywords.mdx#a112-combinators-and-conditionals)
+  - [A.1.13 Reading a condition before declaring it](./appendix-keywords.mdx#a113-reading-a-condition-before-declaring-it) · [A.1.14 The effect at each position](./appendix-keywords.mdx#a114-the-effect-at-each-position) · [A.1.15 The descent, rendering and widening columns](./appendix-keywords.mdx#a115-the-descent-rendering-and-widening-columns) · [A.1.16 The widening each row takes](./appendix-keywords.mdx#a116-the-widening-each-row-takes)
+- [A.2 Keywords the compiler admits and does not compile](./appendix-keywords.mdx#a2-keywords-the-compiler-admits-and-does-not-compile)
+  - [A.2.1 The `x-` namespace is admitted by prefix and listed by name](./appendix-keywords.mdx#a21-the-x--namespace-is-admitted-by-prefix-and-listed-by-name)
+- [A.3 Keywords the compiler refuses: the set is empty](./appendix-keywords.mdx#a3-keywords-the-compiler-refuses-the-set-is-empty)
+
+## Summary
+
+*Figure H.1: The whole idea. One schema document is compiled into one class, and the same document,
+run by `strict_validate`, is what decides acceptance. The schema half carries the obligation that
+must not move — the set of payloads the protocol accepts, stated over documents. The Python half
+carries the obligation to be ergonomic: it exists so you can construct a payload, read it, edit it
+and dump it, and it is free to change as long as no payload changes side.*
+
+```mermaid
+flowchart LR
+    DOC["core/date-range.json<br/>one schema document"]
+    subgraph SCHEMA["The schema half — the accepted set over DOCUMENTS must not move"]
+        SV["DateRange.strict_validate(payload)"]
+    end
+    subgraph PY["The Python half — ERGONOMIC: construct, read, edit, dump"]
+        CLS["class DateRange(AdCPBaseModel)<br/>start: date, end: date"]
+        M["DateRange instance<br/>typed fields, isinstance"]
+        D["model_dump(mode='json')"]
+    end
+    IN["JSON off the wire"] --> SV
+    DOC -->|"the compiler emits one class per subject"| CLS
+    DOC -.->|"strict_validate runs this document"| SV
+    SV -->|refused| ERR["ValidationError<br/>loc = instance pointer<br/>type = the keyword that bit"]
+    SV -->|admitted| M
+    CLS -->|"DateRange(start=..., end=...)"| M
+    M --> D
+    D --> OUT["JSON onto the wire"]
+```
+
+Everything in this guide follows from the two obligations in that figure. Because acceptance is the
+document's, a class is allowed to be looser than its document and never tighter — [Consequence 1
+(§1.2)](./1-the-task.mdx#12-consequence-1-validation-is-strict_validates-job). Because the
+invariant is stated over documents and payloads rather than over Python, a rename, a friendlier
+default or a re-nesting is a cheap change and a payload changing side is not a change at all but a
+protocol fork — [Consequence 2
+(§1.3)](./1-the-task.mdx#13-consequence-2-the-accepted-set-over-documents-is-what-must-not-move).
+
+*Table H.1: The settled decisions, each with the section that states it and its reason. It exists
+because a rule nobody can find is rediscovered as a bug — [One purpose, and what it rules out
+(§1.1)](./1-the-task.mdx#11-one-purpose-and-what-it-rules-out). Check a surprising class or a
+surprising check result against this table before calling it a defect.*
+
+| # | the decision | where it is stated | what a consumer sees |
+|---:|---|---|---|
+| 1 | Validation is `strict_validate`'s job, not the class's | [§1.2](./1-the-task.mdx#12-consequence-1-validation-is-strict_validates-job), [§5.3](./5-faithfulness.mdx#53-why-strict_validate-exists) | `X.strict_validate(payload)` runs the document and then constructs; `X(**fields)` runs annotations only |
+| 2 | The accepted set over documents is what must not move | [§1.3](./1-the-task.mdx#13-consequence-2-the-accepted-set-over-documents-is-what-must-not-move) | the Python surface can improve between releases; what the protocol accepts does not move with it |
+| 3 | The core bundle decides, and a projection that disagrees is a projection defect | [§1.5](./1-the-task.mdx#15-the-input-is-the-core-schema-bundle) | an enumeration's members follow the core document, not the OpenAPI registry's ordering |
+| 4 | One class per subject, never one per position | [§4.1.10](./4-what-we-emit.mdx#4110-one-class-per-subject-and-never-one-per-position) | several names for one subject resolve to the same object, and `is` holds between them |
+| 5 | An untitled inner node is exported under its whole chain | [§4.3.2](./4-what-we-emit.mdx#432-an-untitled-inner-node-is-exported-under-its-whole-chain) | `OutcomeTargetGoal`, not a bare `Goal` — the name says which document and which property |
+| 6 | No public name a document does not state, and no positional index | [§4.3.4](./4-what-we-emit.mdx#434-no-public-name-a-document-does-not-state-and-no-positional-index) | no `Assets162`; adding a sibling schema upstream cannot renumber your import |
+| 7 | A shared subject is promoted to the narrowest namespace that holds every stating position | [§4.4](./4-what-we-emit.mdx#44-placement) | one import path for a shared subject, rather than one copy per domain |
+| 8 | A union is a parent with one subclass per branch | [§4.2.1](./4-what-we-emit.mdx#421-the-four-obligations) | hand a payload to the parent and get the branch; `isinstance` holds for the branch and the parent |
+| 9 | A pinned value may be a default; a choice may not | [§5.8](./5-faithfulness.mdx#58-a-pinned-value-may-be-a-default-a-choice-may-not) | instantiating a branch sets its discriminator for you; a field with several admitted values never defaults |
+| 10 | `None` is absence; a JSON `null` is a value | [§5.5](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value) | a `None` field is omitted from the dump, and `strict_validate` refuses an explicit `null` at a non-nullable property |
+| 11 | Narrower than the document is forbidden unless declared | [§5.2.1](./5-faithfulness.mdx#521-narrower-than-the-document-is-forbidden-unless-declared) | the SDK does not refuse a payload the protocol accepts |
+| 12 | Wider than the document is permitted when declared | [§5.2.2](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared) | a class may admit what the document refuses; `strict_validate` still refuses it, on the document's own keyword |
+| 13 | A difference the walk created is repaired, never declared | [§5.2.3](./5-faithfulness.mdx#523-a-difference-the-walk-created-is-repaired-never-declared) | a compiler defect is fixed rather than recorded as an approximation |
+| 14 | Constraints bind to the type, not the field | [§5.4.1](./5-faithfulness.mdx#541-constraints-bind-to-the-type-not-the-field) | one named alias such as `IntMin1Max100` at every node stating that bound, so the bound has one name and one definition |
+| 15 | Two URL types, and `AdCPUrl`'s 2,083-character cap is accepted | [§5.4.2](./5-faithfulness.mdx#542-the-two-url-types) | `AdCPUrl` where the document means an absolute HTTPS URL, `HostedUrl` where it admits more |
+| 16 | `extra` follows the schema, and nothing else | [§5.6](./5-faithfulness.mdx#56-extra-follows-the-schema-and-nothing-else) | a peer's unknown key survives a round trip exactly where the document allows it |
+| 17 | `deprecated` is metadata, not absence | [§5.7](./5-faithfulness.mdx#57-deprecated-is-metadata-not-absence) | a deprecated property is still a field you can set, read and dump |
+| 18 | `Format` is the canonical declaration, `LegacyFormat` the v1 definition, and the conversion is one-way | [§5.9](./5-faithfulness.mdx#59-format-addressing-is-two-ways-and-the-conversion-is-one-way) | v1 → v2 is derivable from the registry; v2 → v1 only where the declaration carries `v1_format_ref` |
+| 19 | An adopter may tighten a subclass; loosening one leaves the spec | [§5.10](./5-faithfulness.mdx#510-an-adopter-may-tighten-a-subclass-loosening-one-leaves-the-spec) | your subclass may add a rule and stay conformant; removing one puts it outside the protocol |
+| 20 | A rename breaks, it does not redirect | [§6.5.2](./6-the-package.mdx#652-a-rename-breaks-it-does-not-redirect) | a withdrawn name raises at the import, rather than silently meaning something else |
+| 21 | The domain path is a mirror, and it ships `.pyi` stubs | [§6.1.5](./6-the-package.mdx#615-adcptypesdomains-is-a-mirror-bound-by-a-finder), [§6.3.2](./6-the-package.mdx#632-the-mirror-carries-pyi-stubs-because-a-sysmodules-write-is-invisible-to-a-checker) | `adcp.types.domains.<domain>.<schema>` type-checks in your editor, though a finder binds the runtime object |
+| 22 | The wheel is the artifact | [§6.6](./6-the-package.mdx#66-the-wheel-is-the-artifact) | the document of record ships beside every class, so `strict_validate` works in an environment that has never seen this repository |
+
+[0 Key ideas](./1-key-ideas.mdx) →
