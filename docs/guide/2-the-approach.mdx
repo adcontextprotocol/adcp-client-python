@@ -268,7 +268,14 @@ protocol concept into several Python types that are not interchangeable, and `is
 fails on two classes that mean the same thing.
 
 `codegen/catalogue.py` groups the positions that state the same subject and decides where the
-one declaration lives. Two properties make the grouping safe:
+one declaration lives. **This stage is the only thing that reaches across documents**, and it may
+because it ranges over the pinned BUNDLE rather than over the set of documents a given run was
+asked for — so a subject it names derives the same class whether one document is compiled or all
+of them. Content-equal nodes in two *documents* are two classes for that reason, which is
+[§4.1.10](./4-what-we-emit.mdx#4110-one-class-per-subject-and-never-one-per-position)'s scope
+clause.
+
+Two properties make the grouping safe:
 
 - **Identity is structural.** Two nodes are the same subject when they say the same thing about
   an instance. Annotations — `title`, `description`, `examples`, `default`, `$comment`,

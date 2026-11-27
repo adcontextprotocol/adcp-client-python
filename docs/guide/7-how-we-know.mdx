@@ -615,12 +615,26 @@ conditional *vacuously*: a single value proves nothing about what a dropped `the
 Only the matching instance exercises the fact; the other shows the vacuous case is still admitted.
 
 And the bundle states instances of its own. `examples` is JSON Schema's keyword for *this is a valid
-instance of this schema* — the author's declaration, living in the schema and maintained with it. So
-the lookup is `examples` first, then a construction, and an `examples` member the document refuses
-is an upstream defect to file rather than a reason to bypass the mechanism. Where a node carries no
-`examples` and no construction terminates, the answer is a **patch to the schema sent upstream**: a
-patch is reviewed by the people who own the schema and useful to every other implementation, while
-an instance in a store of ours is ours alone to maintain.
+instance of this schema* — the author's declaration, living in the schema and maintained with it.
+**The construction comes first and `examples` is what a node FALLS TO.** The construction reads the
+node's own keywords — a stated `const` is the value, else the first `enum` member, else the scalar
+or container the `type` names, at the bounds stated for it. Where the node's own screen then refuses
+that value, the walk tries the node's **other stated cases** before it leaves the keywords: the next
+case the `format` names, another member of the `enum`, the `pattern`'s own reading, and that same
+reading at a key a decider names. Only when all of those are refused is `examples` asked.
+
+That order is what makes the fallback a **measurement** rather than a guess — the number of nodes
+that reach it is the number whose own keywords state no value the node admits, and a fallback
+nobody can count is an allowlist. Reading it the other way round would also discard the keyword
+reading at every node that happens to carry an example, which is most of them.
+
+An `examples` member the document refuses is an upstream defect to file rather than a reason to
+bypass the mechanism, so a member is screened exactly as a constructed value is. Where no stated
+case and no `examples` member is admitted, the node's own exit is an **approximated** fact carrying
+the reason the construction failed — never a silent absence. And where a construction cannot
+terminate at all, the answer is a **patch to the schema sent upstream**: a patch is reviewed by the
+people who own the schema and useful to every other implementation, while an instance in a store of
+ours is ours alone to maintain.
 
 **Where a construction cannot produce an instance at all, a hand-written instance is admissible for
 that document** — screened by the document like any other witness, counted, and named as

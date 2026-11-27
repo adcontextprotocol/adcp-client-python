@@ -454,14 +454,41 @@ it is raised there. The one case decided locally is a distributed product, where
 
 ### 4.1.10 One class per subject, and never one per position
 
-Two nodes with identical content emit **one** class. Two nodes with different content never do.
-The class is declared under the name of the position the walk reaches first, and every later
-position of the same content binds its own derived name to that class by identity — `X = Y`.
+Two nodes with identical content emit **one** class **within one module, which is one document**.
+Two nodes with different content never do. The class is declared under the name of the position the
+walk reaches first, and every later position of the same content binds its own derived name to that
+class by identity — `X = Y`.
 
 That binding is what the identity is *for*: **a field is typed by its own position's name.**
 Typing it by a sibling position's name would read, in the module, as one branch carrying another's
 type — and it would make a public symbol a function of which key the walk reached first, which is
 also why every colliding claimant lengthens rather than just the later one.
+
+**Why the dedup stops at the document, and what carries it across one.** A name, a shape or an
+import that depended on *which other documents the run includes* would make a one-document emission
+and a whole-bundle emission disagree about the same document — so no census over the RUN may decide
+a name. Two nodes stating the same thing in two documents are therefore two classes, each carrying
+`__adcp_schema__` for its own document, and a second document's node is a second schema reference
+however equal the content. `media-buy/product-refinement.json#/items/oneOf/0` and
+`media-buy/get-products-request.json#/properties/refine/items/oneOf/0` are the measured pair: both
+state `scope` pinned to `request` and an `ask` string with the same bound, both `extra: forbid`, and
+the emission declares `ProductRefinementRequestsItemRequest` and `ObjScopeAsk` — two classes, same
+two fields. (Their `description` text differs, which is why "identical content" is read with
+annotations stripped; had the descriptions matched, the answer would be the same.)
+
+What *does* reach across documents is the **catalogue**, and the reason it may is that it reads the
+BUNDLE rather than the run's document set. The bundle is pinned and is an input to every run alike,
+so a subject it names derives the same class in a one-document emission and a whole-bundle one —
+which is the property the prohibition protects, not a ban on crossing a file boundary.
+[§2.3](./2-the-approach.mdx#23-stage-2-catalogue--one-subject-one-declaration) is that stage, and
+the worked example below is it doing exactly this.
+
+> **Two scopes, and confusing them inverts the answer.** This section's rule is the **dedup**'s
+> scope: one module, and the outcome is one class with N names bound by identity. The **collision**
+> rule's scope is wider — one module for every position, and the whole domain for a position the
+> surface exports — and its outcome is the opposite shape: all N claimants lengthen
+> ([§4.3.3](#433-a-collision-lengthens-every-claimants-chain)). A reader who takes one rule's
+> scope for the other's takes a collision's answer for a dedup's.
 
 `core/duration.json#/properties/unit` is the worked example. It is an inline `enum` with no
 `title` and no `$ref`, and the emission does not mint a `DurationUnit`:
@@ -620,7 +647,7 @@ decision to reopen.*
 | 3 | `isinstance` against the parent | a function that takes the subject cannot be written: there is no object to name in its signature |
 | 4 | the branch constructs alone | an application that is **emitting** a payload has no way to build the branch it means |
 
-**Obligation 1 holds on all four routes in** — direct construction `Parent(**data)`,
+**Obligation 1 holds at runtime on all four routes in** — direct construction `Parent(**data)`,
 `Parent.model_validate(...)`, a nested field whose annotation is the parent, and a `TypeAdapter`
 over the parent. A caller reaches a union through each of them, so a structure that dispatches on
 three has a hole, and the hole is wherever that caller's code happens to live. And a payload
@@ -628,6 +655,37 @@ matching no branch is refused **naming the combinator** — `oneOf` or `anyOf` �
 vocabulary `core/error.json` requires on `issues[].keyword` (*"Schema keyword that rejected the
 payload, drawn from the JSON Schema vocabulary"*), so a seller's refusal projects onto the spec's
 own error structure with no mapping table in their code.
+
+**Three of the four type-check; `Parent(**data)` does not, and that is the correct answer rather
+than a gap.** A parent that dispatches declares no fields of its own — its `model_fields` is empty
+by design, because the fields belong to the branches — so a checker reading the parent's
+constructor sees no keyword a branch declares, however well the payload matches at runtime:
+
+```python
+from adcp.types.core import AccountReference, AccountReferenceAccountId
+
+AccountReference(account_id="a")               # runs, returns AccountReferenceAccountId
+                                               # mypy: Unexpected keyword argument
+                                               #       "account_id"  [call-arg]
+```
+
+Asking a checker to accept it would mean declaring every branch's fields on the parent, and that is
+a class admitting combinations **no branch admits** — the flattening the union structure exists to
+replace. So the empty `model_fields` is the design holding, not a hole in it. **The typed spelling
+is `model_validate` and then `isinstance`,** which is obligations 1, 2 and 3 in two lines and checks
+clean:
+
+```python
+def ask(payload: dict[str, object]) -> str:
+    obj = AccountReference.model_validate(payload)      # obligation 1
+    if isinstance(obj, AccountReferenceAccountId):      # obligations 2 and 3
+        return obj.account_id                           # a typed access, not a getattr
+    return "other"
+```
+
+Expressing the **dispatch itself** to a checker — a constructor signature that varies with the
+keywords passed — is undecided; nothing in the type system states it today, and the two lines above
+are what a consumer writes meanwhile.
 
 ### 4.2.2 What the structure buys you, concretely
 
@@ -754,7 +812,7 @@ column as the perturbation: remove the mechanic and that route stops dispatching
 | # | the mechanic | the path it covers, and why nothing else covers it |
 |---:|---|---|
 | 1 | `__get_pydantic_core_schema__` on the mixin returns the base's own model schema wrapped in a validator that dispatches to the branches | every path pydantic validates *through*: a nested field, a `TypeAdapter`, `model_validate`. The wrap and not the bare union, because a core schema that **is** the union renders `{"anyOf": […]}` and so states none of the root's own facts — no `type`, no `description`, no extra policy — and the grader reads those off the published schema |
-| 2 | the metaclass's `__call__` covers `Parent(**data)` | no schema can reach it: `BaseModel.__init__` validates with the object already allocated, so direct construction returns the base however well the union matched. The metaclass asks the base's own validator, which **is** that union, so all routes resolve identically and in one pass |
+| 2 | the metaclass's `__call__` covers `Parent(**data)` **at runtime** | no schema can reach it: `BaseModel.__init__` validates with the object already allocated, so direct construction returns the base however well the union matched. The metaclass asks the base's own validator, which **is** that union, so all routes resolve identically and in one pass. This is the one route a **type checker** still rejects, and correctly — [§4.2.1](#421-the-four-obligations) says why and gives the typed spelling |
 | 3 | **the class that gets the union is the one that DECLARES `_branch_models`** | a class that merely *inherits* it keeps its own schema, and that is the whole of subclass support: a branch keeps its own schema, and so does a consumer's refinement declared in their own code. Membership — "is this class in `_branch_models`" — is not sufficient, because it cannot tell a branch from an unrelated subclass |
 | 4 | the union is the **validator** and never the serialiser | in the serialisation slot the union matches no branch for an instance of the base, falls back to inferring a model, finds the same union and recurses. So the slot dispatches on the instance's own class and each class serialises through its own plain model schema — which is why a value serialises as what it **is** |
 

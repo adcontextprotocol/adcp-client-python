@@ -130,14 +130,79 @@ wrote `from adcp.types import <Name>` is owed an answer, and because some of the
 for are **upstream's** spelling rather than the document's — those have no domain to live at, since
 the class already holds its one domain path under the document's word.
 
-Six layers bind a flat word, and the facade consults them in a fixed order so that a layer
-added later can only ADD a spelling and never change one. The emitted layer is consulted first,
-so where two layers claim a word the document's object wins it.
+The facade resolves a flat word through **seven consults over six layers**, asked in a fixed order
+so that a layer asked later can only ADD a spelling and never change one. One layer is asked twice,
+because it answers two different questions, and the order below is where they fall.
 
-`TaskStatus` is the word to read there, because the two layers do not mean quite the same set of
-values — which makes it a shared subject with differing identities, and the ordering is not what
-settles it. [§6.5.3](#653-a-differing-value-set-is-a-defect-to-name-not-a-bridge-to-build) reads
-that word element by element and says what the binding owes.
+*Table 6.2: The order the facade asks its layers in, and what each one is the authority for. The
+emitted surface is row 4 and not row 1, which is the property the rest of this section rests on.*
+
+| # | the consult | what it is the authority for |
+|---:|---|---|
+| 1 | `_restored.STATED` | **upstream's own statement.** Where upstream's own chain binds a flat word to one of their hand-written files, that word denotes *their* declaration rather than the document's class. **A slot nothing fills today** — see below |
+| 2 | `_adapter` | the adapter table, keyed on a document and the word that document gives — what upstream's kept machinery imports at module scope |
+| 3 | `_restored` | the names upstream's hand-written files declare and **no document states** — a `frozenset` they derive by subtraction is the shape, which no table over the bundle could reach. **The same empty slot as row 1** |
+| 4 | `_surface._flat` | **every word this compiler emitted** — the cross-domain consolidation of the per-domain aggregators, emitted from the same record they are and compared byte for byte like them |
+| 5 | `legacy_names` | upstream's published word for a subject our walk names differently |
+| 6 | `aliases` | upstream's own module path, so their module-scope `from adcp.types.aliases import <Name>` resolves |
+| 7 | the SDK's hand-written words | `adcp.core`'s own types, which have no document and which no generator reaches |
+
+> **Rows 1 and 3 are an empty slot, and a reader checking the chain against the tree needs to know
+> it.** `adcp.types._restored` is not a module of the package today; both consults resolve through
+> an empty stand-in and therefore decide nothing, and the words they describe bind further down —
+> `MEDIA_BUY_LEGACY_STATUS_VALUES` is served by `legacy_names` at row 5. The slot is kept because
+> its membership is **derived**: restoring a module of upstream's, or upstream moving a word into
+> one, puts a deciding word back with nothing edited here. And a missing consult is **one fewer
+> consult and never a raise**, so no gate on the surface can see a layer that has gone — which is
+> why this is written down rather than left to be rediscovered.
+
+**The emitted surface is consulted FOURTH, and the reason is that it is the one layer reachable
+without a table.** Every other layer answers from a row somebody derived, so each can be asked
+*which row decided this*; `_flat` answers from the walk itself and therefore holds a word for
+every word the walk emitted. Reached first it would answer for words the layers above it are the
+authority for, and a decision a table recorded would be overridden by a namespace that never knew
+the decision existed. Asked fourth, it can only add.
+
+**So where two layers claim a word, the one asked earlier wins it — not the document's object.**
+Row 2 against row 4 is the live instance: an upstream spelling the adapter table points at keeps
+that class even where our own walk emits the same word elsewhere. This is worth stating in exactly
+that direction, because the opposite reading — *the emitted object wins every contest* — predicts
+that a vendored word can never shadow an emitted one, which is a class of bug it says is
+structurally impossible.
+
+Row 1 exists for the sharper version of the same hazard, and it is **the one place the order is not
+precedence**. Where upstream's own chain binds a flat word to one of their hand-written files, that
+word has *two* subjects behind one spelling — their declaration and the document's class — both
+right about different questions. Asking the table first answers the flat one wrongly, so upstream's
+own statement is asked ahead of it.
+
+**One word, one subject, and the schema's owns it — but a SCREEN decides that, not the order.**
+Every layer's answer passes the same screen: where a layer answers with the *vendored* module's
+class and a document's class owns the same word, the document's class is what the caller gets, and
+the vendored one keeps `adcp.types.registry.<word>`. This is said at every layer rather than at one,
+and that is deliberate: a contested word is offered by more than one layer, so moving a single
+consult ahead of another settles the words that layer happened to offer and leaves the rest — and a
+layer below re-opens whichever it settled. Screening what a layer *answers* covers every layer that
+exists and every one added later, which is why this is not an ordering problem and cannot be fixed
+by reordering.
+
+**And ordering cannot settle a word only the vendored layer spells.** Where a core document states
+the subject under a *different* word, no reordering reaches it, because the screen above asks
+whether a domain path owns the same **word**. `AdagentsAuthorizationType` against
+`core.registry_event.AuthorizationType` is the shape. Those are a declared table —
+`codegen.facade.RENAMED_COUNTERPARTS` — nine rows, each naming the document its evidence comes
+from: seven whose member sets are identical to their target's, so the accepted set a consumer meets
+does not move, and two models where the vendored class is **wider than its own document** — it
+accepts a payload the document refuses, so retargeting the word makes it stricter, and those two
+rows are **asserted** rather than derived and are marked so. A row whose import or attribute does
+not resolve answers *no counterpart* and leaves the flat word as it was, which keeps a tree that has
+not run the compiler importable; a test is what makes that silence red rather than a shrug.
+
+`TaskStatus` is the word to read next, because the two layers do not mean quite the same set of
+values — which makes it a shared subject with differing identities, and neither the order nor the
+screen is what settles it.
+[§6.5.3](#653-a-differing-value-set-is-a-defect-to-name-not-a-bridge-to-build) reads that word
+element by element and says what the binding owes.
 
 ### 6.1.4 The facade's runtime lookup is invisible to a type checker, deliberately
 
@@ -188,7 +253,7 @@ same breath.
 the private module would stamp the mirror's spec onto it, and every reader that resolves a
 module through its spec would then be told the private tree lives at the compatibility path.
 
-*Table 6.2: Change one thing about the mirror. Every row is silent at import and loud somewhere
+*Table 6.3: Change one thing about the mirror. Every row is silent at import and loud somewhere
 else, which is why the three decisions above are stated as decisions.*
 
 | # | What changes | What breaks | What a consumer sees |
@@ -249,7 +314,7 @@ definition site, which is a different error wearing the same clothes.
 
 When an import has to be deep, which door you take depends on why.
 
-*Table 6.3: The two doors for a deep import, and the question that selects one. Neither door is
+*Table 6.4: The two doors for a deep import, and the question that selects one. Neither door is
 "add the name to the flat surface".*
 
 | # | the reason the import is deep | the door |
@@ -276,7 +341,7 @@ advertisements at BUILD time instead; binding the words as literals costs +1.9 m
 realises nothing under the facade.
 
 **Why the value lookup goes through a generated owner table:** a derived lookup means a flat
-namespace over everything, whose re-exports import all 23 aggregators and through them every
+namespace over everything, whose re-exports import every aggregator and through them every
 schema module — so resolving ONE name required every module to exist first. The facade had not
 removed that cost, it had deferred it and then paid it in full at the first attribute, which is
 where an adopter meets their first class. With an owner table, a word is one `import_module`
@@ -285,6 +350,15 @@ than the 1,437 the namespace has, which took it from 4.93 s and 148 MB to 0.57 s
 
 A row that cannot be honoured on this tree falls through to the full consult chain rather than
 raising — the table is generated FROM that chain, and the chain remains the authority.
+
+**And the table's fast path applies the same screen the chain does, because a table generated from
+a screened chain that does not itself screen is inert.** The owner table is the route a vendored
+word actually takes, so a fast path returning the owning module's attribute unscreened answers with
+the vendored class for exactly the words that
+[§6.1.3](#613-the-flat-namespace-is-a-compatibility-surface)'s screen exists to redirect — and the
+declared counterpart rows are the ones it strikes first, since nothing else reaches them.
+The failure is invisible from either side alone: the chain answers correctly when asked directly
+and the surface answers wrongly, which is one word resolving two ways through one package.
 
 ## 6.3 The type checker
 
@@ -322,7 +396,7 @@ misreported as a missing module.**
 
 Two obvious repairs are refused by the mirror's own construction, and a third by measurement.
 
-*Table 6.4: The three offered repairs and why each one does not fit. Row 3 is the one worth
+*Table 6.5: The three offered repairs and why each one does not fit. Row 3 is the one worth
 recognising: it is a declaration that removes type checking rather than supplying it.*
 
 | # | offered | why it does not fit |
@@ -362,7 +436,7 @@ rather than silent. The point is not that the checker reports fewer errors — i
 errors it does report are true. Resolving the modules surfaced three `attr-defined` errors naming
 imports that genuinely raise at runtime, which the `import-not-found` had been hiding.
 
-*Table 6.5: Change one thing about the stubs. Rows 4 and 5 are both green in the runtime and both
+*Table 6.6: Change one thing about the stubs. Rows 4 and 5 are both green in the runtime and both
 wrong to a checker, which is the whole hazard of a layer the import system binds.*
 
 | # | What changes | What breaks | What a consumer sees |
@@ -370,6 +444,40 @@ wrong to a checker, which is the whole hazard of a layer the import system binds
 | 4 | the stub beside a mirror module is missing | a checker does not run the import system, so the module does not exist to it | `import-not-found`, and every name taken from it typed `Any` |
 | 5 | the stub's star import is gated on a non-empty `__all__` | every re-exported name of a counterpart that defines no `__all__` is dropped | missing-name errors for names the runtime binds — 316 stubs became 409 missing names |
 | 6 | a stub is written by hand rather than generated with the tree | nothing, until a name moves; then the stub advertises a name the runtime no longer binds | a declaration the checker trusts and the runtime refuses |
+
+### 6.3.3 `dataclass_transform` is what makes an emitted constructor visible
+
+§6.3.1's obligation — *one error per misuse, by error code* — rests on a mechanism worth naming,
+because without it the second obligation cannot be met at all and the first passes for the wrong
+reason.
+
+Pydantic hands a checker a synthesised `__init__` by decorating `ModelMetaclass` with PEP 681's
+`dataclass_transform`. **That spec does not travel to a SUBCLASS of a decorated metaclass**, and
+the dispatching metaclass every emitted class is built by is one. So without re-declaring the
+decorator there, every emitted class inherits a transform that reaches only a class declaring
+`ClassVar`s — which synthesises a constructor taking **no parameters at all**. A checker then reads
+`def ()` for every emitted class, and every keyword at every construction site is an error.
+
+**The specifier list must name `NoInitField`, and omitting it reintroduces a closed defect.**
+`BaseModel` declares `__pydantic_extra__` as `NoInitField(init=False)`; a spec that does not name
+that specifier leaves a checker reading the declaration as a plain default, which puts the dunder
+back into the synthesised `__init__` as a **required keyword-only argument**. The misuse is then
+reported at every correct call site instead of the incorrect one.
+
+The probe that distinguishes the two states is the error **code** and not the error count:
+
+```python
+from adcp.types.core import CreativeAsset
+
+asset = CreativeAsset(creative_id="c1", name="Hero", format_kind="image", assets={})
+```
+
+With the transform in place a checker reports exactly one error, and it is an `arg-type` naming
+`format_kind` — `"str"` where `CanonicalFormatKind | None` is expected, which is
+[§4.1.4](./4-what-we-emit.mdx#414-a-closed-value-set-becomes-an-enumeration)'s closed value set being
+enforced at the boundary. Three keywords were accepted, so the constructor is **seen**. Without it
+the same line draws `call-arg` instead, and the enum error never surfaces because the checker
+cannot get as far as the argument's type.
 
 ## 6.4 Import-time patches must defer their rebuild
 
@@ -415,7 +523,7 @@ pydantic-core reaches a serializer when it dumps by inference — an `Any`-typed
 `serialize_as_any`. A subclass that overrides `__pydantic_init_subclass__` **must** call
 `super()`, or dumping that model silently loses its serializer.
 
-*Table 6.6: Four ways to get the rebuild wrong. Two cost memory and two are silent, and the silent
+*Table 6.7: Four ways to get the rebuild wrong. Two cost memory and two are silent, and the silent
 pair is why this rule has a test rather than a convention.*
 
 | # | What happens instead | What breaks | What a consumer or the suite sees |
@@ -455,7 +563,7 @@ A name that used to exist and does not now is **never** a question about whether
 old spelling. It is a question about what the old spelling MEANT and what holds that meaning
 today. There are four outcomes and no fifth.
 
-*Table 6.7: The four outcomes for an old name, and what each one changes. "It does not map" is
+*Table 6.8: The four outcomes for an old name, and what each one changes. "It does not map" is
 absent from this table on purpose.*
 
 | # | the old name's subject | the outcome | what changes |
@@ -593,7 +701,7 @@ Worked, for `TaskStatus`. Upstream's hand-written `adcp.types.core.TaskStatus` c
 }
 ```
 
-*Table 6.8: Upstream's five members read against the document, one element at a time. Four are the
+*Table 6.9: Upstream's five members read against the document, one element at a time. Four are the
 document's own values; the fifth is a value no document states.*
 
 | # | upstream's member | the document | verdict |
@@ -717,6 +825,30 @@ flowchart LR
     ntj -->|"read by a second generator"| emitter
     emitter --> legacy
 ```
+
+**The two questions, and why one join cannot answer both.** The adapter join asks *which of
+upstream's own MODULES does their kept machinery import at module scope, and what does each name
+it asks for denote here* — so its demand is **measured**, by parsing every file under `src/adcp/`
+outside the types tree for module-scope imports and resolving each pair live. Its rows are keyed on
+upstream's module, and the writer turns each module into a file: the flat namespace goes to
+`_adapter.py` and every other module to its own path. `legacy_names` is not one of those modules,
+and no row of that table names it.
+
+`legacy_names` answers the other question: *upstream's wheel published a word, our compiler names
+the same subject from its document and arrives at another.* That relation is **N:1** — they emit a
+class per position and we emit one per subject, so a subject reached from sixteen positions carries
+sixteen of their names and one of ours, and all sixteen bind to the same object, which is why
+`isinstance` holds across every one of them. A word already served by an earlier consult is
+**skipped rather than re-bound**, so the module states nothing a reader has to reconcile against a
+layer above it.
+
+**And a signature join has no row shape for a word whose subject is not a class.** The adapter
+join's keys all gate on a class identity — a field-and-required set, a member set, a root's
+structure — so a word denoting a `frozenset`, a function or a metaclass cannot be joined at all, and
+such a word owes a per-name verdict against the emission under
+[§6.5.1](#651-every-name-that-ever-existed-maps-somewhere)'s four outcomes instead of a row.
+
+th
 
 **Each join runs in three phases, because the two distributions cannot share an interpreter.** Both
 are packages named `adcp`, and one interpreter resolves only one of them — so upstream's surface is
@@ -870,7 +1002,7 @@ A source-tree check cannot see this. Nothing but an install can.
 So the files below must be declared as package data, and each one is a promise the source
 tree keeps for free and the wheel does not.
 
-*Table 6.9: What the wheel must carry, what each omission costs, and the one property of the gate's
+*Table 6.10: What the wheel must carry, what each omission costs, and the one property of the gate's
 own environment that no file can supply.*
 
 | # | ships | or else |
