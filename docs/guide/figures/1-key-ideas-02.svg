@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 925" role="img" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" fill="#1a1a1a" aria-label="Three inputs, each asked of two screens. The inputs are the key absent, Python None and JSON null; the screens are the class under model_validate and the document under strict_validate. The three outcomes are absence, admitted and refused, and the only disagreement is the JSON null row.">
+<title>Three inputs, two screens, three outcomes.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/></marker>
+</defs>
+<rect x="0" y="0" width="700" height="925" fill="#ffffff"/>
+
+<text x="20" y="24" font-size="14" font-weight="700">Three states a value can be in, asked of two screens</text>
+<text x="20" y="44" font-size="12" fill="#555555">one optional, non-nullable property: last_evaluated of property/property-feature-result.json</text>
+
+<rect x="20" y="62" width="320" height="30" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1"/>
+<text x="32" y="82" font-size="13" font-weight="700" fill="#157f5f">THE CLASS &#8212; model_validate</text>
+<rect x="360" y="62" width="320" height="30" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1"/>
+<text x="372" y="82" font-size="13" font-weight="700" fill="#0b5fa5">THE DOCUMENT &#8212; strict_validate</text>
+
+<rect x="20" y="100" width="660" height="60" rx="4" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1"/>
+<text x="32" y="126" font-size="15" font-weight="700">1 &#183; ABSENT</text>
+<text x="150" y="126" font-size="12" fill="#555555">the key is not in the payload</text>
+<text x="32" y="149" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">PropertyFeatureResult(property=..., coverage_status=...)</text>
+<line x1="180" y1="160" x2="180" y2="172" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<line x1="520" y1="160" x2="520" y2="172" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+
+<rect x="20" y="176" width="320" height="114" rx="4" fill="#ffffff" stroke="#157f5f" stroke-width="1"/>
+<rect x="20" y="176" width="320" height="26" rx="4" fill="#e6f4ef"/>
+<text x="32" y="195" font-size="12.5" font-weight="700" fill="#157f5f">OUTCOME A &#8212; ABSENCE</text>
+<text x="32" y="224" font-size="13">accepted. The attribute reads</text>
+<text x="32" y="244" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">None</text>
+<text x="70" y="244" font-size="13">and the dump has no key.</text>
+<text x="32" y="270" font-size="11" fill="#555555">per field, not exclude_none</text>
+
+<rect x="360" y="176" width="320" height="114" rx="4" fill="#ffffff" stroke="#0b5fa5" stroke-width="1"/>
+<rect x="360" y="176" width="320" height="26" rx="4" fill="#e8f1f9"/>
+<text x="372" y="195" font-size="12.5" font-weight="700" fill="#0b5fa5">OUTCOME B &#8212; ADMITTED</text>
+<text x="372" y="224" font-size="13">admitted &#8212; unless the document's</text>
+<text x="372" y="244" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">required</text>
+<text x="442" y="244" font-size="13">names the key.</text>
+<text x="372" y="270" font-size="11" fill="#555555">requiredness is a conjunction: every ancestor too</text>
+
+<rect x="20" y="302" width="660" height="60" rx="4" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1"/>
+<text x="32" y="328" font-size="15" font-weight="700">2 &#183; Python None</text>
+<text x="180" y="328" font-size="12" fill="#555555">a value in a Python program</text>
+<text x="32" y="351" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">PropertyFeatureResult(..., last_evaluated=None)</text>
+<line x1="180" y1="362" x2="180" y2="374" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+
+<rect x="20" y="378" width="320" height="114" rx="4" fill="#ffffff" stroke="#157f5f" stroke-width="1"/>
+<rect x="20" y="378" width="320" height="26" rx="4" fill="#e6f4ef"/>
+<text x="32" y="397" font-size="12.5" font-weight="700" fill="#157f5f">OUTCOME A &#8212; ABSENCE</text>
+<text x="32" y="426" font-size="13">identical to row 1. Python has no</text>
+<text x="32" y="446" font-size="13">second spelling for &#8220;not supplied&#8221;,</text>
+<text x="32" y="466" font-size="13">so the two converge.</text>
+<text x="32" y="486" font-size="11" fill="#555555">only model_fields_set tells them apart</text>
+
+<rect x="360" y="378" width="320" height="114" rx="4" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="372" y="397" font-size="12.5" font-weight="700" fill="#555555">NEVER ASKED</text>
+<text x="372" y="426" font-size="13" fill="#555555">A Python None is not a wire value.</text>
+<text x="372" y="446" font-size="13" fill="#555555">It is omitted from the dump, so no</text>
+<text x="372" y="466" font-size="13" fill="#555555">payload carries it to the document.</text>
+
+<rect x="20" y="504" width="660" height="60" rx="4" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1"/>
+<text x="32" y="530" font-size="15" font-weight="700">3 &#183; JSON null</text>
+<text x="170" y="530" font-size="12" fill="#555555">a value on the wire</text>
+<text x="32" y="553" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">{"last_evaluated": null, ...}</text>
+<line x1="180" y1="564" x2="180" y2="576" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<line x1="520" y1="564" x2="520" y2="576" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+
+<rect x="20" y="580" width="320" height="114" rx="4" fill="#ffffff" stroke="#157f5f" stroke-width="1"/>
+<rect x="20" y="580" width="320" height="26" rx="4" fill="#e6f4ef"/>
+<text x="32" y="599" font-size="12.5" font-weight="700" fill="#157f5f">OUTCOME A &#8212; ABSENCE</text>
+<text x="32" y="628" font-size="13">accepted, and read as absence:</text>
+<text x="32" y="648" font-size="13">None is the only thing the</text>
+<text x="32" y="668" font-size="13">attribute can hold.</text>
+<text x="32" y="688" font-size="11" fill="#555555">declared as a widening &#8212; the class is wider</text>
+
+<rect x="360" y="580" width="320" height="114" rx="4" fill="#fdf0f0" stroke="#a33333" stroke-width="1.6"/>
+<rect x="360" y="580" width="320" height="26" rx="4" fill="#a33333"/>
+<text x="372" y="599" font-size="12.5" font-weight="700" fill="#ffffff">OUTCOME C &#8212; REFUSED</text>
+<text x="372" y="627" font-size="13">refused on the document's own type</text>
+<text x="372" y="646" font-size="13">keyword, which does not name null:</text>
+<text x="372" y="669" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" fill="#a33333">type='type'</text>
+<text x="372" y="687" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" fill="#a33333">None is not of type 'string'</text>
+
+<line x1="180" y1="694" x2="180" y2="712" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<line x1="520" y1="694" x2="520" y2="712" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="20" y="716" width="660" height="58" rx="4" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1"/>
+<text x="32" y="740" font-size="13" font-weight="700">Row 3 is the one disagreement, and it is the design.</text>
+<text x="32" y="762" font-size="12.5" fill="#555555">The class takes the ergonomic form; the wire rule is strict_validate's.</text>
+
+<text x="20" y="800" font-size="12.5" font-weight="700">THREE OUTCOMES, NOT TWO</text>
+<rect x="20" y="812" width="11" height="11" rx="2" fill="#e6f4ef" stroke="#157f5f" stroke-width="1"/>
+<text x="39" y="822" font-size="12">A &#183; absence &#8212; all three inputs</text>
+<rect x="243" y="812" width="11" height="11" rx="2" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1"/>
+<text x="262" y="822" font-size="12">B &#183; admitted, unless required</text>
+<rect x="460" y="812" width="11" height="11" rx="2" fill="#fdf0f0" stroke="#a33333" stroke-width="1"/>
+<text x="479" y="822" font-size="12">C &#183; refused on a keyword</text>
+
+<line x1="20" y1="846" x2="680" y2="846" stroke="#d8d8d8" stroke-width="1"/>
+<text x="20" y="868" font-size="12.5">One case breaks the symmetry, and it is why the behaviour is attached to the FIELD, not the model:</text>
+<text x="20" y="888" font-size="12.5" fill="#555555">where a document makes a property REQUIRED AND NULLABLE, a None dumps as an explicit null &#8212; omitting it</text>
+<text x="20" y="908" font-size="12.5" fill="#555555">would turn a supplied value into a missing key the document refuses. One model holds both kinds.</text>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 648" role="img" aria-label="The target document core/assets/vast-asset.json is itself a union root with two branches, VASTAssetUrl and VASTAssetInline. Conjoined with AssetVariant, the one enclosing branch at pointer hash oneOf 3 distributes into two classes. A sibling arrangement, one class subclassing the union root, declares none of the branch-selecting fields and has nothing to dispatch to.">
+<title>One $ref branch becoming two classes.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/></marker>
+</defs>
+<rect x="0" y="0" width="700" height="648" fill="#ffffff"/>
+
+<text x="20" y="20" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="0.09em" fill="#0b5fa5">THE TARGET — ITSELF A UNION</text>
+<text x="400" y="20" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="0.09em" fill="#157f5f">THE ONE ENCLOSING BRANCH</text>
+
+<rect x="20" y="34" width="280" height="246" rx="8" fill="#f7fafd" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="34" y="57" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#0b5fa5">core/assets/vast-asset.json</text>
+<rect x="34" y="72" width="232" height="62" rx="6" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="46" y="94" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#1a1a1a">VASTAsset</text>
+<text x="46" y="112" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">a union root: discriminator</text>
+<text x="46" y="126" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">delivery_type</text>
+<line x1="44" y1="134" x2="44" y2="240" stroke="#1a1a1a" stroke-width="1.5"/>
+<line x1="44" y1="178" x2="54" y2="178" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="44" y1="240" x2="54" y2="240" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="58" y="154" width="208" height="48" rx="6" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.4"/>
+<text x="70" y="176" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">VASTAssetUrl</text>
+<text x="70" y="192" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">declares delivery_type, url</text>
+<rect x="58" y="216" width="208" height="48" rx="6" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.4"/>
+<text x="70" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">VASTAssetInline</text>
+<text x="70" y="254" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">declares delivery_type, content</text>
+
+<rect x="400" y="34" width="280" height="246" rx="8" fill="#f6fbf9" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="414" y="57" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#157f5f">asset-union.json#/oneOf/3</text>
+<text x="414" y="80" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">One branch of the enclosing union —</text>
+<text x="414" y="96" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">and both classes below carry that one</text>
+<text x="414" y="112" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">pointer in <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11">__adcp_schema__</tspan>.</text>
+<rect x="414" y="154" width="252" height="48" rx="6" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.6"/>
+<text x="428" y="176" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">AssetVariantVastUrl</text>
+<text x="428" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">(AssetVariant, VASTAssetUrl)</text>
+<rect x="414" y="216" width="252" height="48" rx="6" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.6"/>
+<text x="428" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">AssetVariantVastInline</text>
+<text x="428" y="254" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">(AssetVariant, VASTAssetInline)</text>
+
+<line x1="300" y1="178" x2="396" y2="178" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="300" y1="240" x2="396" y2="240" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="342" y="170" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">&#8743; AssetVariant</text>
+<text x="342" y="232" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">&#8743; AssetVariant</text>
+
+<line x1="20" y1="306" x2="680" y2="306" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="350" y="330" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" fill="#1a1a1a">Conjunction distributes over disjunction, so one branch is not one class:</text>
+<text xml:space="preserve" x="350" y="364" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#1a1a1a">(A | B) &#8743; D  &#8801;  (A &#8743; D) | (B &#8743; D)</text>
+<text x="350" y="388" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">A, B — the target&#8217;s branches, which supply the fields.   D — AssetVariant, which supplies the dispatch.</text>
+
+<rect x="20" y="412" width="660" height="216" rx="8" fill="#fdf0f0" stroke="#a33" stroke-width="1.2"/>
+<text x="36" y="436" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" letter-spacing="0.04em" fill="#a33">A SIBLING ARRANGEMENT — ONE CLASS INSTEAD OF TWO</text>
+<text x="36" y="454" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" letter-spacing="0.04em" fill="#a33">HAS NOTHING TO DISPATCH TO</text>
+<rect x="36" y="468" width="270" height="132" rx="6" fill="#ffffff" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="52" y="492" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">class Sibling(VASTAsset):</text>
+<text xml:space="preserve" x="52" y="510" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">    pass</text>
+<text x="52" y="536" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">"url" in Sibling.model_fields</text>
+<text x="52" y="552" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#a33">#  False</text>
+<text x="52" y="576" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">Sibling._branch_models</text>
+<text x="52" y="592" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#a33">#  inherited, never declared</text>
+<line x1="316" y1="482" x2="316" y2="510" stroke="#a33" stroke-width="2"/>
+<line x1="316" y1="526" x2="316" y2="554" stroke="#a33" stroke-width="2"/>
+<line x1="316" y1="570" x2="316" y2="598" stroke="#a33" stroke-width="2"/>
+<text x="328" y="492" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">the union root declares neither <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">delivery_type</tspan></text>
+<text x="328" y="508" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">nor <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">url</tspan>: they are its branches&#8217; fields</text>
+<text x="328" y="536" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">a class that only <tspan font-style="italic">inherits</tspan> <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">_branch_models</tspan></text>
+<text x="328" y="552" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">keeps its own plain schema and dispatches nothing</text>
+<text x="328" y="580" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">so obligation 1 is not unmet but <tspan font-style="italic">impossible</tspan>:</text>
+<text x="328" y="596" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">there is no branch for the parent to return</text>
+</svg>

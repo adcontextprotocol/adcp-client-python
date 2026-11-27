@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 920" role="img" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" fill="#1a1a1a" aria-label="Every keyword of property/property-feature-result.json paired with the class element it lands on, and below it the two routes one payload can take: through the class to an instance and a dump, or through strict_validate to the document's own verdict.">
+<title>Where each of this document's keywords lands, and the two routes a payload can take.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/></marker>
+</defs>
+<rect x="0" y="0" width="700" height="920" fill="#ffffff"/>
+
+<text x="20" y="24" font-size="14" font-weight="700">1 &#183; Every keyword lands on one element of the class</text>
+<line x1="20" y1="36" x2="680" y2="36" stroke="#d8d8d8" stroke-width="1"/>
+
+<text x="20" y="56" font-size="12" font-weight="700" fill="#0b5fa5">THE DOCUMENT STATES</text>
+<text x="20" y="76" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" fill="#555555">property/property-feature-result.json</text>
+<text x="424" y="56" font-size="12" font-weight="700" fill="#157f5f">THE CLASS CARRIES</text>
+<text x="424" y="76" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" fill="#555555">class PropertyFeatureResult</text>
+
+<rect x="20" y="90" width="240" height="66" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1"/>
+<text x="32" y="116" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">type: "object"</text>
+<text x="32" y="136" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">additionalProperties: false</text>
+<rect x="424" y="90" width="256" height="66" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1"/>
+<text x="436" y="116" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">model_config = ConfigDict(</text>
+<text x="460" y="136" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">extra='forbid')</text>
+<line x1="266" y1="123" x2="414" y2="123" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="340" y="116" text-anchor="middle" font-size="11.5" fill="#555555">the key policy</text>
+
+<rect x="20" y="166" width="240" height="66" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1"/>
+<text x="32" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">required: ["property",</text>
+<text x="104" y="212" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">"coverage_status"]</text>
+<rect x="424" y="166" width="256" height="66" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1"/>
+<text x="436" y="190" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">property: str | PropertyID</text>
+<text x="436" y="208" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">coverage_status: CoverageStatus</text>
+<text x="436" y="225" font-size="11" fill="#555555">two fields, no default and no | None</text>
+<line x1="266" y1="199" x2="414" y2="199" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="340" y="192" text-anchor="middle" font-size="11.5" fill="#555555">requiredness</text>
+
+<rect x="20" y="242" width="240" height="66" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1"/>
+<text x="32" y="268" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">coverage_status.enum:</text>
+<text x="34" y="288" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">covered, not_covered, pending</text>
+<rect x="424" y="242" width="256" height="66" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1"/>
+<text x="436" y="268" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">class CoverageStatus(StrEnum)</text>
+<text x="436" y="290" font-size="11" fill="#555555">three members; a member IS its string</text>
+<line x1="266" y1="275" x2="414" y2="275" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="340" y="268" text-anchor="middle" font-size="11.5" fill="#555555">a closed value set</text>
+
+<rect x="20" y="318" width="240" height="66" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1"/>
+<text x="32" y="344" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">last_evaluated.format:</text>
+<text x="44" y="364" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">"date-time"</text>
+<rect x="424" y="318" width="256" height="66" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1"/>
+<text x="436" y="344" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">last_evaluated: WireDatetime</text>
+<text x="466" y="364" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">| None = None</text>
+<line x1="266" y1="351" x2="414" y2="351" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="340" y="344" text-anchor="middle" font-size="11.5" fill="#555555">a format selects a type</text>
+
+<text x="20" y="418" font-size="14" font-weight="700">2 &#183; One payload, two routes &#8212; and they are asked different questions</text>
+<line x1="20" y1="430" x2="680" y2="430" stroke="#d8d8d8" stroke-width="1"/>
+
+<rect x="200" y="446" width="300" height="100" rx="4" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1"/>
+<text x="350" y="472" text-anchor="middle" font-size="14" font-weight="700">a payload</text>
+<text x="350" y="490" text-anchor="middle" font-size="11.5" fill="#555555">a dict, or JSON text</text>
+<text x="216" y="516" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">{"property": "example.com",</text>
+<text x="230" y="534" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">"coverage_status": "covered"}</text>
+
+<line x1="350" y1="546" x2="350" y2="562" stroke="#1a1a1a" stroke-width="1.2"/>
+<line x1="180" y1="562" x2="520" y2="562" stroke="#1a1a1a" stroke-width="1.2"/>
+<line x1="180" y1="562" x2="180" y2="586" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<line x1="520" y1="562" x2="520" y2="586" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="168" y="580" text-anchor="end" font-size="11.5" fill="#157f5f">model_validate</text>
+<text x="532" y="580" font-size="11.5" fill="#0b5fa5">the same payload</text>
+
+<rect x="20" y="590" width="320" height="70" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1"/>
+<text x="32" y="610" font-size="11.5" font-weight="700" fill="#157f5f">THE CLASS</text>
+<text x="32" y="631" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">PropertyFeatureResult</text>
+<text x="32" y="650" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">.model_validate(payload)</text>
+<line x1="180" y1="660" x2="180" y2="674" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+
+<rect x="20" y="678" width="320" height="70" rx="4" fill="#ffffff" stroke="#157f5f" stroke-width="1"/>
+<text x="32" y="698" font-size="11.5" font-weight="700" fill="#157f5f">AN INSTANCE</text>
+<text x="32" y="719" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">result.coverage_status</text>
+<text x="32" y="738" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#157f5f">CoverageStatus.COVERED</text>
+<line x1="180" y1="748" x2="180" y2="762" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+
+<rect x="20" y="766" width="320" height="70" rx="4" fill="#ffffff" stroke="#157f5f" stroke-width="1"/>
+<text x="32" y="786" font-size="11.5" font-weight="700" fill="#157f5f">THE DUMP</text>
+<text x="32" y="807" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">model_dump(mode='json')</text>
+<text x="32" y="826" font-size="11.5" fill="#555555">the payload again</text>
+<text x="20" y="854" font-size="11.5" fill="#555555">typed attributes &#8212; construct, read, dump</text>
+
+<rect x="360" y="590" width="320" height="70" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1"/>
+<text x="372" y="610" font-size="11.5" font-weight="700" fill="#0b5fa5">THE DOCUMENT</text>
+<text x="372" y="632" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5">strict_validate(payload)</text>
+<text x="372" y="651" font-size="11" fill="#555555">graded against the node, not the class</text>
+<line x1="520" y1="660" x2="520" y2="674" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+
+<rect x="360" y="678" width="320" height="70" rx="4" fill="#ffffff" stroke="#0b5fa5" stroke-width="1"/>
+<text x="372" y="698" font-size="11.5" font-weight="700" fill="#0b5fa5">A VERDICT ON EVERY KEYWORD</text>
+<text x="372" y="720" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" fill="#a33333">type='oneOf'   type='type'</text>
+<text x="372" y="739" font-size="11" fill="#555555">the refusals only the document states</text>
+<text x="360" y="770" font-size="11.5" fill="#555555">a yes or a no &#8212; and the keyword that decided it</text>
+
+<line x1="20" y1="872" x2="680" y2="872" stroke="#d8d8d8" stroke-width="1"/>
+<text x="20" y="894" font-size="12.5">The upper route is what a program does with a payload; the lower route is what grades it.</text>
+<text x="20" y="912" font-size="12.5" fill="#555555">Where they disagree &#8212; a JSON null, an overlapping oneOf &#8212; the class is ergonomic; the document is the rule.</text>
+</svg>

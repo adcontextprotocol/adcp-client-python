@@ -38,6 +38,9 @@ REPO = Path(__file__).resolve().parent.parent
 GUIDE = REPO / "docs" / "guide"
 OUT = REPO / "test-results" / "guide-build"
 PUBLISH = Path("/root/reports")
+#: Hand-authored figures, which REPLACE the generated one of the same index.
+#: Named ``<page>-<n>.svg`` where n is the figure's order on that page.
+DRAWN = REPO / "docs" / "guide" / "figures"
 
 #: The reading order, which is NOT alphabetical and is not derivable from the filenames:
 #: Key ideas is section 0 and sorts before the task page it precedes.  Taken from the
@@ -132,7 +135,7 @@ def _clean_svg(svg: str) -> str:
     return re.sub(r"\s*\n\s*", " ", svg).strip()
 
 
-def _figures(text: str, mmdc: str, work: Path) -> tuple[str, int]:
+def _figures(text: str, mmdc: str, work: Path, slug: str) -> tuple[str, int]:
     """Every ``mermaid`` block replaced by its rendered SVG, inlined.
 
     The SVG is inlined rather than referenced so one HTML file is the whole artifact --
@@ -152,6 +155,18 @@ def _figures(text: str, mmdc: str, work: Path) -> tuple[str, int]:
             body.append(lines[j])
             j += 1
         count += 1
+        # **A HAND-DRAWN FIGURE WINS, and that is the whole point of the override.**
+        # Mermaid lays a graph out mechanically: it is correct, vector and readable, and
+        # it cannot compose.  A figure whose job is to carry the thesis is worth drawing,
+        # so `docs/guide/figures/<id>.svg` replaces the generated one where it exists and
+        # the mermaid block stays in the MDX as the figure's SOURCE OF RECORD -- a reader
+        # of the page still sees what the diagram claims, and a redraw that drifts from it
+        # is visible in the same file.
+        drawn = DRAWN / f"{slug}-{count:02d}.svg"
+        if drawn.is_file():
+            out.append(f'<figure class="diagram drawn">{_clean_svg(drawn.read_text())}</figure>')
+            i = j + 1
+            continue
         src = work / f"fig-{count:02d}.mmd"
         dst = work / f"fig-{count:02d}.svg"
         src.write_text("\n".join(body) + "\n")
@@ -195,7 +210,7 @@ def assemble(mmdc: str, work: Path) -> tuple[str, int]:
     for name in ORDER:
         raw = (GUIDE / name).read_text()
         body = "\n".join(l for l in raw.splitlines() if not NAV.match(l))
-        body, n = _figures(body, mmdc, work)
+        body, n = _figures(body, mmdc, work, name[:-4])
         figures += n
         parts.append(f'<div class="page" id="page-{name[:-4]}">\n\n{_links(body).strip()}\n\n</div>')
     return "\n\n".join(parts), figures
@@ -230,6 +245,9 @@ def render(markdown: str) -> tuple[str, str]:
 #: authentication and may be read offline, and a webfont that does not load silently
 #: reflows every figure caption.
 CSS = """
+.masthead .dl{margin-top:10px;font-size:14px}
+.masthead .dl a{font-weight:650}
+@media print{.masthead .dl{display:none}}
 :root{--ink:#1a1a1a;--mute:#555;--rule:#d8d8d8;--accent:#0b5fa5;--bg:#fff;--code:#f6f8fa}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -282,7 +300,11 @@ hr{border:0;border-top:1px solid var(--rule);margin:2.4em 0}
 @media(max-width:1000px){.wrap{grid-template-columns:1fr;gap:0}
  nav{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--rule)}}
 @media print{
- @page{size:A4;margin:16mm 14mm}
+ @page{size:A4;margin:16mm 10mm}
+ /* The horizontal margin is 10mm and not 14: the figures are drawn on an 820-unit
+    canvas, so every label's rendered size is its unit size times the column width over
+    700. At 14mm the column is 650px; at 10mm it is 718px, and with the figure's own
+    chrome zeroed below the SVG gets all 718 -- an 11-unit label prints at 11.3px. */
  body{font-size:10.5pt;line-height:1.5}
  .wrap{display:block;max-width:none;padding:0}
  nav{display:none}
@@ -293,6 +315,11 @@ hr{border:0;border-top:1px solid var(--rule);margin:2.4em 0}
  h2{font-size:14pt;page-break-after:avoid}
  h3{font-size:11.5pt;page-break-after:avoid}
  pre,table,figure.diagram,blockquote{page-break-inside:avoid}
+ /* **ZERO THE FIGURE'S CHROME IN PRINT.** The page column is 718px, and the padding and
+    border were eating 38 of it -- so a figure drawn on a 700-unit canvas laid out at 680
+    and every label rendered at 0.971 of its unit size instead of 1.026. The frame is a
+    screen affordance; on paper the whitespace around the figure already separates it. */
+ figure.diagram{padding:0;border:0;background:none;margin:1.1em 0}
  pre{font-size:8pt}
  table{font-size:8.2pt;display:table}
  thead{display:table-header-group}
@@ -308,7 +335,8 @@ PAGE = """<!DOCTYPE html>
 <div class="wrap">
 <nav><p class="title">{title}</p>{contents}</nav>
 <main>
-<header class="masthead"><p>{sub}</p></header>
+<header class="masthead"><p>{sub}</p>
+<p class="dl"><a href="adcp-types-guide.pdf" download>Download the PDF</a> &mdash; {pages} pages, A4, figures as vector art</p></header>
 {body}
 </main>
 </div>
@@ -338,15 +366,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {figures} figures rendered to SVG")
 
     body, contents = render(markdown)
-    page = PAGE.format(
+
+    def compose(pages: str) -> str:
+        return PAGE.format(
         title="How the AdCP Python types are built",
         sub="The compiler, the rules it applies, and why each one is what it is. "
             "Generated from <code>docs/guide/</code>; edit there, not here.",
-        css=CSS, contents=contents, body=body,
-    )
+            css=CSS, contents=contents, body=body, pages=pages,
+        )
+
     out_html = OUT / "adcp-types-guide.html"
-    out_html.write_text(page)
-    print(f"  {out_html}  ({len(page) // 1024} KiB)")
+    out_html.write_text(compose("—"))
+    print(f"  {out_html}")
 
     if not args.no_pdf:
         pdf = OUT / "adcp-types-guide.pdf"
@@ -357,7 +388,13 @@ def main(argv: list[str] | None = None) -> int:
             capture_output=True, text=True, check=False,
         )
         if pdf.is_file():
-            print(f"  {pdf}  ({pdf.stat().st_size // 1024} KiB)")
+            # **THE PAGE COUNT IS READ BACK OUT OF THE PDF, which is why the HTML is
+            # written twice.**  A printed length is a fact about the artifact and cannot be
+            # known before it exists, and a hard-coded one is wrong the first time a page
+            # is added.
+            n = len(re.findall(rb"/Type\s*/Page[^s]", pdf.read_bytes()))
+            out_html.write_text(compose(str(n)))
+            print(f"  {pdf}  ({pdf.stat().st_size // 1024} KiB, {n} pages)")
         else:
             print(f"  PDF FAILED: {(done.stderr or '')[-300:]}", file=sys.stderr)
             return 1
@@ -367,6 +404,10 @@ def main(argv: list[str] | None = None) -> int:
             sys.exit(f"{PUBLISH} does not exist")
         shutil.copy2(out_html, PUBLISH / out_html.name)
         print(f"  published -> {PUBLISH / out_html.name}")
+        pdf = OUT / "adcp-types-guide.pdf"
+        if pdf.is_file():
+            shutil.copy2(pdf, PUBLISH / pdf.name)
+            print(f"  published -> {PUBLISH / pdf.name}")
     return 0
 
 

@@ -275,9 +275,11 @@ the admitted set and can do nothing else, while substituting a "nearest expressi
 narrow. Where several renderings are possible the handler takes the **least widening** it can render,
 along one chain of five ordered by inclusion of the admitted value set.
 
-*Table 5.3: The widening order, for reading a declaration's own `rung` field. It is a chain — totally
-ordered by what each rendering admits — so a drop is monotone and `Any` is the greatest element,
-which is why no node runs out of renderings.*
+*Table 5.3: The widening order, for reading a declaration's own `rung` field — the code still spells
+that field `rung`, as does the emitted declaration (`rung='TYPE'`) and the compiler's own report line
+(`rung TYPE (NARROWED)`), and the rename is pending; this guide calls each of the five a widening. It
+is a chain — totally ordered by what each rendering admits — so a drop only ever moves toward more
+loss and `Any` is the greatest element, which is why no node runs out of renderings.*
 
 | # | Widening | What it gives up | Example |
 |---:|---|---|---|
@@ -1320,8 +1322,8 @@ coerced value.
 
 Constraints bind to the type, not the field. A node stating a value constraint and no
 `type` has nothing for the constraint to attach to, so the annotation keeps the fact-free
-type and the keyword is dropped. This is rung `KEYWORD`: drop the one keyword, keep the
-type.
+type and the keyword is dropped. This is the `KEYWORD` widening of Table 5.3: drop the one
+keyword, keep the type.
 
 Measured over the 1,054 portable documents, **one** node reaches this —
 `compliance/comply-test-controller-response.json` at

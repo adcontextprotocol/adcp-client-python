@@ -181,9 +181,11 @@ through the documentation instead of through the code. Prose outside the grids i
 cells are the compiler's, and a repair to a cell's text is a code change.
 
 **A passage this page marks as a transcription keeps its source's words.** The cells say *arm* where
-this guide says BRANCH, and they are transcribed unchanged: the two words are not interchangeable in
-this repository and a blind rename across them has cost real breakage, so the vocabulary repair
-belongs in `codegen/keywords.py`. This page's own prose uses BRANCH.
+this guide says BRANCH, and *rung* where it says widening, and they are transcribed unchanged: *arm*
+and *branch* are not interchangeable in this repository and a blind rename across them has cost real
+breakage, and *rung* is the name the code still gives a step of [the widening
+order](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared), so both
+vocabulary repairs belong in `codegen/keywords.py`. This page's own prose uses BRANCH and widening.
 
 ### A.1.2 Where a rule is declared
 
@@ -256,7 +258,7 @@ Three different things a cell can say, and a reader has to tell them apart.
   cell says so.
 * **A declared approximation.** The cell cannot carry a fact, so the fact DROPS — never
   substituted — at the widening the cell names, and the class records a declaration carrying the
-  document, the pointer, the keyword, the kind, the `rung` the drop took, the fact and the
+  document, the pointer, the keyword, the kind, the widening the drop took, the fact and the
   attribution. The
   direction is fixed: [§5.2 The two verdicts and the one
   repair](./5-faithfulness.mdx#52-the-two-verdicts-and-the-one-repair) admits a widening and refuses

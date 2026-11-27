@@ -461,22 +461,28 @@ edge, and that `KEY`, `RULE` and `DEF` are where the descent stops.*
 
 ```mermaid
 flowchart TD
-    NODE["one schema node<br/>at any position"]
+    ROOT["1 ROOT<br/>the document root — NO INBOUND EDGE<br/>the walk starts here, and nothing ever<br/>descends to ROOT"]
+    NODE["one schema node<br/>at any of the nine positions"]
 
-    NODE -->|"properties"| PROP["PROP<br/>one named property's value"]
-    NODE -->|"items · contains"| ELEM["ELEM<br/>an array element"]
-    NODE -->|"additionalProperties<br/>patternProperties"| MAPV["MAPV<br/>a mapping value"]
-    NODE -->|"propertyNames"| KEY["KEY<br/>a mapping key"]
-    NODE -->|"oneOf · anyOf"| BRANCH["BRANCH<br/>one branch of a union"]
-    NODE -->|"allOf"| CONJ["CONJ<br/>one conjunct"]
-    NODE -->|"not · if · then · else"| RULE["RULE<br/>what a rule tests"]
-    NODE -->|"definitions · $defs"| DEF["DEF<br/>a named subschema"]
+    ROOT --> NODE
+
+    NODE -->|"properties †"| PROP["2 PROP<br/>one named property's value"]
+    NODE -->|"items · contains †"| ELEM["3 ELEM<br/>an array element"]
+    NODE -->|"additionalProperties †<br/>patternProperties"| MAPV["4 MAPV<br/>a mapping value"]
+    NODE -->|"propertyNames"| KEY["5 KEY<br/>a mapping key<br/>the descent stops here"]
+    NODE -->|"oneOf · anyOf"| BRANCH["6 BRANCH<br/>one branch of a union"]
+    NODE -->|"allOf"| CONJ["7 CONJ<br/>one conjunct"]
+    NODE -->|"not · if · then · else"| RULE["8 RULE<br/>what a rule tests<br/>the descent stops here"]
+    NODE -->|"definitions · $defs"| DEF["9 DEF<br/>a named subschema<br/>the descent stops here"]
 
     PROP -.->|"descends again"| NODE
     ELEM -.->|"descends again"| NODE
     MAPV -.->|"descends again"| NODE
     BRANCH -.->|"descends again"| NODE
     CONJ -.->|"descends again"| NODE
+
+    OWN["† the keyword OWNS the instance location it descends to:<br/>properties at its own key, single-schema items at every element,<br/>schema-form additionalProperties at the keys no other keyword names.<br/>patternProperties, contains and propertyNames reach the same<br/>positions and own nothing."]
+    REF["$ref is on no edge, because it descends nowhere:<br/>it is a lookup, and the target's root content is read<br/>at the REFERRING position, never at ROOT."]
 ```
 
 `$ref` is not on this diagram, and that is deliberate: it descends nowhere. It is a **lookup** —

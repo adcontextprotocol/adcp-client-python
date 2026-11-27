@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 926" role="img" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" fill="#1a1a1a" aria-label="A payload is handed to the parent class ProductCardReferenceAssetAsset, the dispatch key asset_type is read once, and one branch class is constructed. Every branch is a subclass of the parent, so isinstance holds against the branch and against the parent at the same time; a payload matching no tag is refused once at the key.">
+<title>A union at validation time.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/></marker>
+</defs>
+<rect x="0" y="0" width="700" height="926" fill="#ffffff"/>
+
+<rect x="20" y="18" width="480" height="74" rx="4" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1"/>
+<text x="32" y="40" font-size="12" font-weight="700" fill="#555555">A PAYLOAD. THE CALLER DOES NOT PICK THE BRANCH</text>
+<text x="32" y="62" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">{"asset_type": "image", "asset_id": "a1",</text>
+<text x="39" y="82" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">"url": ..., "width": 300, "height": 250}</text>
+
+<line x1="135" y1="92" x2="135" y2="116" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="147" y="110" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" fill="#157f5f">model_validate</text>
+
+<rect x="20" y="120" width="620" height="86" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.6"/>
+<text x="32" y="142" font-size="12" font-weight="700" fill="#157f5f">THE PARENT &#8212; THE TYPE YOU WRITE IN A SIGNATURE</text>
+<text x="32" y="168" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15">ProductCardReferenceAssetAsset</text>
+<text x="32" y="188" font-size="12" fill="#555555">the union's own facts live here: its description, its extra policy, the</text>
+<text x="32" y="202" font-size="12" fill="#555555">properties its root declares &#8212; and every branch inherits them</text>
+
+<line x1="135" y1="206" x2="135" y2="230" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+
+<rect x="20" y="234" width="230" height="52" rx="26" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<text x="135" y="257" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">read asset_type</text>
+<text x="135" y="275" text-anchor="middle" font-size="11.5" fill="#555555">once &#8212; one lookup, not four</text>
+
+<line x1="135" y1="286" x2="135" y2="560" stroke="#1a1a1a" stroke-width="1.2"/>
+<line x1="135" y1="316" x2="212" y2="316" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<line x1="135" y1="364" x2="212" y2="364" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<line x1="135" y1="412" x2="212" y2="412" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<line x1="135" y1="460" x2="212" y2="460" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<line x1="135" y1="560" x2="212" y2="560" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="143" y="310" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">image</text>
+<text x="143" y="358" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#555555">video</text>
+<text x="143" y="406" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#555555">markdown</text>
+<text x="143" y="454" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#555555">url</text>
+<text x="143" y="554" font-size="12" fill="#a33333">no match</text>
+
+<text x="640" y="289" text-anchor="end" font-size="11" fill="#157f5f">a branch is a subclass of the parent</text>
+<rect x="216" y="295" width="424" height="42" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="2"/>
+<text x="230" y="322" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5">AssetImage</text>
+<text x="370" y="322" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#157f5f">asset_type='image'</text>
+
+<rect x="216" y="343" width="424" height="42" rx="4" fill="#ffffff" stroke="#d8d8d8" stroke-width="1"/>
+<text x="230" y="370" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5">AssetVideo</text>
+<text x="370" y="370" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#555555">asset_type='video'</text>
+
+<rect x="216" y="391" width="424" height="42" rx="4" fill="#ffffff" stroke="#d8d8d8" stroke-width="1"/>
+<text x="230" y="418" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5">AssetMarkdown</text>
+<text x="370" y="418" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#555555">asset_type='markdown'</text>
+
+<rect x="216" y="439" width="424" height="42" rx="4" fill="#ffffff" stroke="#d8d8d8" stroke-width="1"/>
+<text x="230" y="466" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5">AssetUrl</text>
+<text x="370" y="466" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#555555">asset_type='url'</text>
+
+<text x="216" y="500" font-size="11.5" fill="#555555">each branch constructs on its own, and its discriminator</text>
+<text x="216" y="516" font-size="11.5" fill="#555555">already holds that branch's value</text>
+
+<path d="M640 316 L662 316 L662 160 L644 160" fill="none" stroke="#157f5f" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
+
+<rect x="216" y="528" width="424" height="90" rx="4" fill="#fdf0f0" stroke="#a33333" stroke-width="1.4"/>
+<text x="230" y="550" font-size="12" font-weight="700" fill="#a33333">REFUSED ONCE, AT THE KEY</text>
+<text x="230" y="574" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12">asset_type</text>
+<text x="230" y="592" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#a33333">is not valid under any of the 4 branches [type=oneOf]</text>
+<text x="230" y="610" font-size="11.5" fill="#555555">one refusal, not four &#8212; and it names the key, not four branch failures</text>
+
+<text x="20" y="648" font-size="13" font-weight="700">WHAT COMES BACK &#8212; one instance, of the branch the payload meant</text>
+<line x1="20" y1="656" x2="680" y2="656" stroke="#d8d8d8" stroke-width="1"/>
+
+<rect x="20" y="666" width="660" height="56" rx="4" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1"/>
+<text x="32" y="694" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5">type(asset).__name__ == 'AssetImage'</text>
+<text x="32" y="712" font-size="11.5" fill="#555555">errors, if any, land in that branch &#8212; not as four failures from four branches</text>
+
+<rect x="20" y="732" width="660" height="50" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1"/>
+<text x="32" y="751" font-size="12" font-weight="700" fill="#157f5f">THE BRANCH</text>
+<text x="32" y="772" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">isinstance(asset, AssetImage)</text>
+<text x="280" y="772" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#157f5f">True</text>
+<text x="326" y="772" font-size="12" fill="#555555">&#8212; narrow, and read asset.width</text>
+
+<rect x="20" y="792" width="660" height="50" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1"/>
+<text x="32" y="811" font-size="12" font-weight="700" fill="#0b5fa5">THE SUBJECT &#8212; and both hold at once</text>
+<text x="32" y="832" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">isinstance(asset, ProductCardReferenceAssetAsset)</text>
+<text x="386" y="832" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">True</text>
+<text x="432" y="832" font-size="12" fill="#555555">&#8212; a function can take the subject</text>
+
+<rect x="20" y="854" width="660" height="72" rx="4" fill="#fdf0f0" stroke="#a33333" stroke-width="1"/>
+<text x="32" y="876" font-size="13" font-weight="700" fill="#a33333">A bare union gives neither box above.</text>
+<text x="294" y="876" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">Image | Video | Markdown | Url</text>
+<text x="32" y="898" font-size="12.5">is an expression, not a class: nothing to put in a signature, nothing to isinstance against,</text>
+<text x="32" y="916" font-size="12.5">nothing to subclass, and nowhere for the union's own facts to live. An alias is not a class either.</text>
+</svg>

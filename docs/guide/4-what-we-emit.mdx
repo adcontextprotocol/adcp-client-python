@@ -700,21 +700,21 @@ single branch, and refusing it reports our derivation's difficulty as the docume
 ### 4.2.3 How a union compiles
 
 *Figure 4.2: One document, and every class it produces. The base is the only symbol a referring
-module imports; the dotted edge is the dispatch, and which of the three tests answers it is
+module imports; the dotted edge is the dispatch, and which of the four sources answers it is
 [§4.2.5](#425-the-dispatch-key-in-order-of-preference).*
 
 ```mermaid
 flowchart TD
     DOC["core/assets/asset-union.json<br/>title: AssetVariant<br/>oneOf: 21 $refs<br/>discriminator: asset_type"]
-    DOC --> BASE["class AssetVariant(BranchDispatchMixin, AdCPBaseModel)<br/>_branch_models, _ROOT_REQUIRED<br/>_BRANCH_DISCRIMINATOR = '' &nbsp;(see below)<br/>_branch_combinator() -> 'oneOf'"]
+    DOC --> BASE["class AssetVariant(BranchDispatchMixin, AdCPBaseModel)<br/>_branch_models, _ROOT_REQUIRED<br/>_BRANCH_DISCRIMINATOR = ''<br/>empty: two branches pin the same asset_type,<br/>so no key is distinct (see below)<br/>_branch_combinator() -> 'oneOf'"]
     BASE --> B1["AssetVariantImage(AssetVariant, ImageAsset)"]
     BASE --> B2["AssetVariantVideo(AssetVariant, VideoAsset)"]
     BASE --> B3["AssetVariantVastUrl(AssetVariant, VASTAssetUrl)"]
     BASE --> B4["AssetVariantVastInline(AssetVariant, VASTAssetInline)"]
-    BASE --> B5["… one class per branch"]
-    PAY["payload"] --> BASE
-    BASE -. "dispatch key" .-> PICK{"pinned const?<br/>key sets differ?<br/>structural"}
-    PICK --> B3
+    BASE --> B5["… one class per branch, 21 in all"]
+    PAY["a payload, handed to the base"] --> BASE
+    BASE -. "dispatch key" .-> PICK{"which branch? first fit:<br/>1 a distinct pinned const<br/>2 a key the manifest states<br/>3 the branches' key sets differ<br/>4 structural: try every branch"}
+    PICK -->|"this union answers at 3"| B3
 ```
 
 The base is what every referrer imports, and it carries four facts the emitter writes onto it

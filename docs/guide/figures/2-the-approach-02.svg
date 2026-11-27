@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 932" role="img" aria-label="How the walk reaches each of the nine positions: ROOT has no inbound edge, eight keywords descend from any node to a position, and five of those positions descend again.">
+<title>How the walk reaches each position, and which positions descend again.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/></marker>
+</defs>
+
+<!-- ROOT: the one position nothing descends to -->
+<rect x="10" y="10" width="642" height="86" rx="3" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="38" cy="36" r="13" fill="#0b5fa5"/>
+<text x="38" y="41" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">1</text>
+<text x="62" y="42" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#1a1a1a">ROOT</text>
+<text x="638" y="42" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">no inbound edge</text>
+<text x="32" y="66" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">the document root. The walk starts here, and nothing ever descends to ROOT:</text>
+<text x="32" y="84" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">a $ref reads its target's root content at the REFERRING position, not at ROOT.</text>
+
+<path d="M58,96 V122" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+
+<!-- the hub: every descent is from some node, at some position -->
+<rect x="10" y="126" width="642" height="56" rx="3" fill="#f6f8fa" stroke="#1a1a1a" stroke-width="1.4"/>
+<text x="32" y="151" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" fill="#1a1a1a">From a node at any of the nine positions, the walk descends through one keyword — and the</text>
+<text x="32" y="171" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" fill="#1a1a1a">keyword it descended through is what decides the child's position. Every node is reached once.</text>
+
+<!-- the descent bus -->
+<path d="M58,182 V789" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+
+<!-- PROP -->
+<path d="M58,243 H76" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+<rect x="76" y="221" width="204" height="44" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="178" y="248" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">†properties</text>
+<path d="M280,243 H304" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<rect x="308" y="208" width="344" height="70" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="336" cy="232" r="12" fill="#0b5fa5"/>
+<text x="336" y="236" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">2</text>
+<text x="356" y="236" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">PROP</text>
+<text x="326" y="256" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">a value of properties</text>
+<text x="326" y="272" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">becomes a field of its own</text>
+<path d="M652,243 H670" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+
+<!-- ELEM -->
+<path d="M58,321 H76" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+<rect x="76" y="299" width="204" height="44" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="178" y="326" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">†items  ·  contains</text>
+<path d="M280,321 H304" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<rect x="308" y="286" width="344" height="70" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="336" cy="310" r="12" fill="#0b5fa5"/>
+<text x="336" y="314" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">3</text>
+<text x="356" y="314" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">ELEM</text>
+<text x="326" y="334" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">an array's element schema</text>
+<text x="326" y="350" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">becomes the element parameter of list[…]</text>
+<path d="M652,321 H670" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+
+<!-- MAPV -->
+<path d="M58,399 H76" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+<rect x="76" y="377" width="204" height="44" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="178" y="395" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">†additionalProperties</text>
+<text x="178" y="413" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">patternProperties</text>
+<path d="M280,399 H304" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<rect x="308" y="364" width="344" height="70" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="336" cy="388" r="12" fill="#0b5fa5"/>
+<text x="336" y="392" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">4</text>
+<text x="356" y="392" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">MAPV</text>
+<text x="326" y="412" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">a mapping's value schema</text>
+<text x="326" y="428" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">becomes the value parameter of dict[K, V]</text>
+<path d="M652,399 H670" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+
+<!-- KEY -->
+<path d="M58,477 H76" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+<rect x="76" y="455" width="204" height="44" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="178" y="482" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">propertyNames</text>
+<path d="M280,477 H304" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<rect x="308" y="442" width="344" height="70" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="336" cy="466" r="12" fill="#0b5fa5"/>
+<text x="336" y="470" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">5</text>
+<text x="356" y="470" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">KEY</text>
+<text x="638" y="470" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">the descent stops here</text>
+<text x="326" y="490" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">a mapping's key schema</text>
+<text x="326" y="506" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">becomes the key parameter of dict[K, V]</text>
+
+<!-- BRANCH -->
+<path d="M58,555 H76" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+<rect x="76" y="533" width="204" height="44" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="178" y="560" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">oneOf  ·  anyOf</text>
+<path d="M280,555 H304" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<rect x="308" y="520" width="344" height="70" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="336" cy="544" r="12" fill="#0b5fa5"/>
+<text x="336" y="548" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">6</text>
+<text x="356" y="548" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">BRANCH</text>
+<text x="326" y="568" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">a branch of oneOf / anyOf</text>
+<text x="326" y="584" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">becomes a child class of the union's parent</text>
+<path d="M652,555 H670" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+
+<!-- CONJ -->
+<path d="M58,633 H76" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+<rect x="76" y="611" width="204" height="44" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="178" y="638" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">allOf</text>
+<path d="M280,633 H304" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<rect x="308" y="598" width="344" height="70" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="336" cy="622" r="12" fill="#0b5fa5"/>
+<text x="336" y="626" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">7</text>
+<text x="356" y="626" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">CONJ</text>
+<text x="326" y="646" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">a conjunct of allOf</text>
+<text x="326" y="662" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">merges into the enclosing declaration</text>
+<path d="M652,633 H670" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+
+<!-- RULE -->
+<path d="M58,711 H76" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+<rect x="76" y="689" width="204" height="44" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="178" y="716" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">not  ·  if  ·  then  ·  else</text>
+<path d="M280,711 H304" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<rect x="308" y="676" width="344" height="70" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="336" cy="700" r="12" fill="#0b5fa5"/>
+<text x="336" y="704" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">8</text>
+<text x="356" y="704" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">RULE</text>
+<text x="638" y="704" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">the descent stops here</text>
+<text x="326" y="724" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">inside not, if, then or else</text>
+<text x="326" y="740" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">becomes no type at all — it is what a rule tests</text>
+
+<!-- DEF -->
+<path d="M58,789 H76" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+<rect x="76" y="767" width="204" height="44" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="178" y="794" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">definitions  ·  $defs</text>
+<path d="M280,789 H304" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<rect x="308" y="754" width="344" height="70" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<circle cx="336" cy="778" r="12" fill="#0b5fa5"/>
+<text x="336" y="782" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff">9</text>
+<text x="356" y="782" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">DEF</text>
+<text x="638" y="782" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">the descent stops here</text>
+<text x="326" y="802" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">an entry of definitions / $defs</text>
+<text x="326" y="818" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">parsed on demand, when a $ref names it</text>
+
+<!-- the return rail: the five positions that descend again -->
+<path d="M670,633 V152 H658" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<text x="686" y="392" text-anchor="middle" transform="rotate(-90 686 392)" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">descends again — the child faces the same nine choices</text>
+
+<!-- ownership, and the keyword that is on no row -->
+<text x="10" y="850" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">† the keyword OWNS the instance location it descends to: properties applies at its own key,</text>
+<text x="10" y="866" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">single-schema items to every element, schema-form additionalProperties to the keys no other</text>
+<text x="10" y="882" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">keyword names. One value answers for each, so a subschema there can become a field.</text>
+<text x="10" y="898" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">patternProperties, contains and propertyNames reach the same positions and own nothing.</text>
+<text x="10" y="920" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">$ref is on no row, because it descends nowhere: it is a lookup, and the target is read at the REFERRING position.</text>
+</svg>

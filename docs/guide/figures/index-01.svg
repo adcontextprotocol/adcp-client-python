@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 946" role="img" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" aria-label="One schema document feeds two halves: the schema half, where strict_validate runs the document over a payload off the wire and either refuses it with a ValidationError naming the document's own keyword or admits it; and the Python half, where the compiler emits one class you construct, read and dump. The schema half's obligation is that the accepted set over documents must not move; the Python half's is to be ergonomic. A class may be looser than its document and never tighter.">
+<title>The whole idea. One schema document is compiled into one class, and the same document, read a second way, is what judges a payload.</title>
+
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+</marker>
+</defs>
+
+<!-- ONE DOCUMENT, straddling both halves -->
+<rect x="100" y="14" width="500" height="86" rx="10" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="2"/>
+<text x="120" y="38" font-size="11" letter-spacing="1.5" fill="#0b5fa5">ONE SCHEMA DOCUMENT</text>
+<text x="120" y="66" font-size="17" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">core/date-range.json</text>
+<text x="120" y="88" font-size="12" fill="#555555">title · type · properties · required · additionalProperties</text>
+
+<!-- the two readings -->
+<path d="M250,100 C250,130 220,132 220,158" fill="none" stroke="#0b5fa5" stroke-width="2" marker-end="url(#a)"/>
+<text x="204" y="126" font-size="12" font-weight="650" fill="#0b5fa5" text-anchor="end">read at RUN time —</text>
+<text x="204" y="143" font-size="12" fill="#555555" text-anchor="end">strict_validate runs it</text>
+
+<path d="M450,100 C450,130 480,132 480,158" fill="none" stroke="#157f5f" stroke-width="2" marker-end="url(#a)"/>
+<text x="496" y="126" font-size="12" font-weight="650" fill="#157f5f">read at BUILD time —</text>
+<text x="496" y="143" font-size="12" fill="#555555">the compiler emits one class</text>
+
+<!-- the two halves -->
+<rect x="8" y="164" width="330" height="644" rx="12" fill="#ffffff" stroke="#d8d8d8"/>
+<rect x="362" y="164" width="330" height="644" rx="12" fill="#ffffff" stroke="#d8d8d8"/>
+<path d="M8,176 a12,12 0 0 1 12,-12 h306 a12,12 0 0 1 12,12 v40 h-330 z" fill="#e8f1f9"/>
+<path d="M362,176 a12,12 0 0 1 12,-12 h306 a12,12 0 0 1 12,12 v40 h-330 z" fill="#e6f4ef"/>
+<line x1="8" y1="216" x2="338" y2="216" stroke="#0b5fa5"/>
+<line x1="362" y1="216" x2="692" y2="216" stroke="#157f5f"/>
+<text x="24" y="191" font-size="15" font-weight="700" fill="#0b5fa5">THE SCHEMA HALF</text>
+<text x="24" y="209" font-size="12" fill="#555555">the wire side · what the protocol accepts</text>
+<text x="378" y="191" font-size="15" font-weight="700" fill="#157f5f">THE PYTHON HALF</text>
+<text x="378" y="209" font-size="12" fill="#555555">the ergonomic side · construct, read, dump</text>
+
+<line x1="350" y1="230" x2="350" y2="585" stroke="#d8d8d8" stroke-dasharray="4 5"/>
+<text transform="translate(350,698) rotate(-90)" text-anchor="middle" font-size="11" letter-spacing="1.8" fill="#555555">ONE DOCUMENT · TWO READINGS</text>
+
+<!-- schema half: the payload arrives -->
+<rect x="22" y="230" width="302" height="56" rx="6" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="36" y="252" font-size="11" letter-spacing="1.2" fill="#555555">JSON OFF THE WIRE</text>
+<text x="36" y="275" font-size="13.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">{"start": "nope", "end": "…"}</text>
+
+<path d="M106,288 V316" fill="none" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="120" y="308" font-size="12" fill="#555555">a payload to judge</text>
+
+<!-- schema half: the document judges it -->
+<rect x="22" y="318" width="302" height="86" rx="6" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.8"/>
+<text x="36" y="347" font-size="13.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">DateRange.strict_validate(payload)</text>
+<text x="36" y="370" font-size="12" fill="#555555">runs core/date-range.json over the</text>
+<text x="36" y="387" font-size="12" fill="#555555">payload, keyword by keyword</text>
+
+<path d="M106,406 V444" fill="none" stroke="#a33333" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="120" y="430" font-size="12" font-weight="650" fill="#a33333">refused</text>
+
+<path d="M324,386 C350,386 350,458 372,458" fill="none" stroke="#0b5fa5" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="320" y="424" font-size="12" font-weight="650" fill="#0b5fa5" text-anchor="end">admitted</text>
+
+<!-- schema half: the refusal -->
+<rect x="22" y="446" width="302" height="106" rx="6" fill="#fdf0f0" stroke="#a33333"/>
+<text x="36" y="472" font-size="13.5" font-weight="700" fill="#a33333">ValidationError</text>
+<text x="310" y="472" font-size="11" fill="#555555" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">start was "nope"</text>
+<text x="36" y="497" font-size="12.5" xml:space="preserve" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">loc  = ('start',)</text>
+<text x="36" y="516" font-size="12.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">type = 'format'</text>
+<text x="36" y="539" font-size="11" fill="#555555">the document's own keyword, and where it bit</text>
+
+<text x="22" y="580" font-size="13" fill="#555555">Nothing becomes a Python</text>
+<text x="22" y="598" font-size="13" fill="#555555">object until the document</text>
+<text x="22" y="616" font-size="13" fill="#555555">has admitted it.</text>
+
+<!-- python half: the class -->
+<rect x="376" y="230" width="302" height="92" rx="6" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.8"/>
+<text x="390" y="254" font-size="13.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">class DateRange(AdCPBaseModel):</text>
+<text x="422" y="274" font-size="13.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">start: date</text>
+<text x="422" y="294" font-size="13.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">end: date</text>
+<text x="390" y="315" font-size="11" fill="#555555" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">__adcp_schema__ = 'core/date-range.json'</text>
+
+<path d="M458,324 V346" fill="none" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="472" y="341" font-size="12" fill="#555555">the class you import</text>
+
+<rect x="376" y="348" width="302" height="56" rx="6" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="390" y="370" font-size="11" letter-spacing="1.2" fill="#555555">YOU CONSTRUCT</text>
+<text x="390" y="393" font-size="13.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">DateRange(start=d1, end=d2)</text>
+
+<path d="M458,406 V428" fill="none" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+
+<rect x="376" y="430" width="302" height="56" rx="6" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.8"/>
+<text x="390" y="455" font-size="13.5" font-weight="700" fill="#1a1a1a">a DateRange instance</text>
+<text x="390" y="474" font-size="12" fill="#555555">typed fields · isinstance holds · editable</text>
+
+<path d="M458,488 V510" fill="none" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+
+<rect x="376" y="512" width="302" height="56" rx="6" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="390" y="534" font-size="11" letter-spacing="1.2" fill="#555555">YOU DUMP</text>
+<text x="390" y="557" font-size="13.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">r.model_dump(mode="json")</text>
+
+<path d="M458,570 V592" fill="none" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+
+<rect x="376" y="594" width="302" height="56" rx="6" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="390" y="616" font-size="11" letter-spacing="1.2" fill="#555555">JSON ONTO THE WIRE</text>
+<text x="390" y="639" font-size="13.5" fill="#1a1a1a" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">{"start": "2026-01-01", …}</text>
+
+<!-- the two obligations -->
+<rect x="22" y="676" width="302" height="116" rx="6" fill="#ffffff" stroke="#d8d8d8"/>
+<rect x="22" y="676" width="5" height="116" fill="#0b5fa5"/>
+<text x="42" y="700" font-size="11" letter-spacing="1.4" fill="#0b5fa5">THE OBLIGATION</text>
+<text x="42" y="725" font-size="14" font-weight="700" fill="#1a1a1a">The accepted set over</text>
+<text x="42" y="744" font-size="14" font-weight="700" fill="#1a1a1a">DOCUMENTS must not move.</text>
+<text x="42" y="767" font-size="12" fill="#555555">Nothing accepted becomes refused;</text>
+<text x="42" y="783" font-size="12" fill="#555555">nothing refused becomes accepted.</text>
+
+<rect x="376" y="676" width="302" height="116" rx="6" fill="#ffffff" stroke="#d8d8d8"/>
+<rect x="376" y="676" width="5" height="116" fill="#157f5f"/>
+<text x="396" y="700" font-size="11" letter-spacing="1.4" fill="#157f5f">THE OBLIGATION</text>
+<text x="396" y="725" font-size="14" font-weight="700" fill="#1a1a1a">Be ergonomic: construct,</text>
+<text x="396" y="744" font-size="14" font-weight="700" fill="#1a1a1a">read, edit, dump.</text>
+<text x="396" y="767" font-size="12" fill="#555555">Rename it, re-nest it, default it —</text>
+<text x="396" y="783" font-size="12" fill="#555555">all cheap, if no payload changes side.</text>
+
+<!-- the one asymmetry -->
+<rect x="8" y="824" width="684" height="112" rx="12" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="28" y="850" font-size="11" letter-spacing="1.4" fill="#1a1a1a">THE ONE ASYMMETRY BETWEEN THE HALVES</text>
+<text x="28" y="878" font-size="13.5" font-weight="700" fill="#1a1a1a">A class may be LOOSER than its document.</text>
+<text x="28" y="900" font-size="13" fill="#1a1a1a">It may never be TIGHTER: that would refuse a</text>
+<text x="28" y="920" font-size="13" fill="#1a1a1a">payload the protocol accepts.</text>
+
+<rect x="360" y="844" width="310" height="44" rx="6" fill="#e6f4ef" stroke="#157f5f"/>
+<rect x="370" y="854" width="132" height="24" rx="4" fill="#e8f1f9" stroke="#0b5fa5"/>
+<text x="377" y="870" font-size="11" fill="#0b5fa5">the DOCUMENT admits</text>
+<text x="662" y="870" font-size="11" fill="#157f5f" text-anchor="end">the CLASS admits</text>
+<text x="360" y="908" font-size="11" fill="#555555">wider is legal when declared —</text>
+<text x="360" y="924" font-size="11" fill="#555555">strict_validate still refuses it</text>
+</svg>

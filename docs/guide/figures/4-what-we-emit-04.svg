@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 548" role="img" aria-label="Placement is two questions. How many documents reference the entry: one sends it to that document's module. More than one, then how many domains do they span: one domain sends it to that domain's module, more than one sends it to the shared common namespace.">
+<title>The placement decision, which is two questions and nothing else.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/></marker>
+</defs>
+<rect x="0" y="0" width="700" height="548" fill="#ffffff"/>
+
+<text x="20" y="20" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="0.09em" fill="#0b5fa5">TWO QUESTIONS, AND NOTHING ELSE</text>
+<text x="380" y="20" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="0.09em" fill="#157f5f">THE MODULE IT IS WRITTEN IN</text>
+
+<rect x="20" y="36" width="240" height="38" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+<text x="140" y="61" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" fill="#1a1a1a">an entry of the catalogue</text>
+<line x1="140" y1="74" x2="140" y2="110" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+
+<rect x="20" y="112" width="240" height="58" rx="6" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.4"/>
+<circle cx="44" cy="141" r="13" fill="#0b5fa5"/>
+<text x="44" y="145.5" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">1</text>
+<text x="68" y="136" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" fill="#1a1a1a">how many <tspan font-weight="700">documents</tspan></text>
+<text x="68" y="154" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" fill="#1a1a1a">reference it?</text>
+
+<line x1="260" y1="141" x2="376" y2="141" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="286" y="134" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">one</text>
+<rect x="380" y="108" width="300" height="68" rx="6" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.4"/>
+<text x="394" y="131" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" fill="#1a1a1a">that document&#8217;s own module</text>
+<text x="394" y="151" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">_schemas/core/duration.py</text>
+<text x="394" y="169" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">the import names the document it came from</text>
+
+<line x1="140" y1="170" x2="140" y2="234" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="150" y="194" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">more than one</text>
+
+<rect x="20" y="236" width="240" height="58" rx="6" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.4"/>
+<circle cx="44" cy="265" r="13" fill="#0b5fa5"/>
+<text x="44" y="269.5" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">2</text>
+<text x="68" y="260" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" fill="#1a1a1a">how many <tspan font-weight="700">domains</tspan></text>
+<text x="68" y="278" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" fill="#1a1a1a">do they span?</text>
+
+<line x1="260" y1="265" x2="376" y2="265" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="286" y="258" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">one</text>
+<rect x="380" y="222" width="300" height="88" rx="6" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.4"/>
+<text x="394" y="245" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" fill="#1a1a1a">that domain</text>
+<text x="394" y="265" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">_schemas/core/_vocabularies.py</text>
+<text x="394" y="285" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">e.g. <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11">["include", "exclude"]</tspan>, referenced only</text>
+<text x="394" y="301" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">from <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11">core</tspan>, so the import still names the domain</text>
+
+<line x1="140" y1="294" x2="140" y2="404" stroke="#1a1a1a" stroke-width="1.5"/>
+<line x1="140" y1="404" x2="376" y2="404" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="150" y="318" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">more than one</text>
+
+<rect x="380" y="340" width="300" height="128" rx="6" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.8"/>
+<text x="394" y="363" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" fill="#1a1a1a">the shared namespace</text>
+<text x="394" y="383" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">_schemas/common/_vocabularies.py</text>
+<text x="394" y="403" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">e.g. <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11">["open", "closed"]</tspan>, referenced from <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11">core</tspan></text>
+<text x="394" y="419" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">and <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11">governance</tspan>: no single domain contains it,</text>
+<text x="394" y="435" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">so the import stops naming one — the cost the</text>
+<text x="394" y="451" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">rule pays only when it must</text>
+
+<line x1="20" y1="412" x2="20" y2="528" stroke="#d8d8d8" stroke-width="2"/>
+<text x="34" y="428" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">Nothing is copied: the referencing</text>
+<text x="34" y="445" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">modules import the one declaration.</text>
+<text x="34" y="466" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">A copy would be two classes for one</text>
+<text x="34" y="483" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">subject, so <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">isinstance</tspan> fails across</text>
+<text x="34" y="500" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">them and a value built at one position</text>
+<text x="34" y="517" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">cannot be passed to the other.</text>
+</svg>
