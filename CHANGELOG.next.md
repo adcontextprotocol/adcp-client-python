@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.0.0-rc.4](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.3...v10.0.0-rc.4) (2026-11-28)
+
+
+### Features
+
+* **reporting:** resolve live offerings per serving agent ([#1982](https://github.com/adcontextprotocol/adcp-client-python/issues/1982)) ([bdaa362](https://github.com/adcontextprotocol/adcp-client-python/commit/bdaa362b186ee9066d926bdf770e8ef3ae5a5c9d))
+
 ## [10.0.0-rc.3](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.2...v10.0.0-rc.3) (2026-11-27)
 
 
