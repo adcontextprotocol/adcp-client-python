@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Rewrite ``src/adcp/types/__init__.py`` from ``codegen.facade``.
 
-``codegen/facade.py`` owns every literal in that file -- ``__all__``, ``_OWNED``,
-``_SPELLED`` and ``_NAMES_A_MODULE`` -- and ``codegen/__main__.py`` calls it after the
-tree write, from a reading of the committed package rather than of the bundle. Five of
-the six layers it unions are ``survey/``'s output, so the facade is a function of the
-package and not of the schemas, and re-deriving it does not need a compile.
+``codegen/facade.py`` owns every literal in that file -- ``__all__``, the owner table
+(``_OWNED``, ``_SPELLED``, ``_PUBLISHER_ROUTED``, ``_NAMES_A_MODULE``), the
+``if TYPE_CHECKING:`` re-export block and ``_RENAMED_COUNTERPARTS`` -- and
+``codegen/__main__.py`` calls it after the tree write, from a reading of the committed
+package rather than of the bundle. Most of what it reads is ``survey/``'s output rather
+than the compiler's, so the facade is a function of the package and not of the schemas,
+and re-deriving it does not need a compile.
+
+**WHAT IT DOES NOT OWN IS THE LOOKUP.** The consult chain is
+``src/adcp/types/_lookup.py``, a hand-written module that is type-checked and linted like
+any other; this script rewrites the literals and the shim around them and never that
+file. A run that reports a changed table has changed a GENERATED input; a change to how a
+word is resolved is an edit to ``_lookup.py`` and shows up in no run of this script.
 
 **THIS EXISTS SO THE FACADE CAN BE RE-DERIVED WITHOUT RE-EMITTING THE TREE.** The only
 other caller is a full ``python -m codegen --package``, which rewrites ``_schemas`` and

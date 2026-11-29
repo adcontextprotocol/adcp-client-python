@@ -136,6 +136,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "migration_notes",
             "class_signatures",
             "flat_surface_delta",
+            "lookup_chain",
         ),
     ),
     (

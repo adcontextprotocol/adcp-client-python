@@ -229,7 +229,11 @@ _MAPPING_TABLES = {"__adcp_flat_only__": "flat_only"}
 def layers() -> list[tuple[str, tuple[str, ...]]]:
     """The layers ``adcp.types.__getattr__`` consults, IN ITS ORDER, as they exist today.
 
-    **DERIVED FROM ``codegen.facade.LAYERS`` AND NOT LISTED HERE, which is the repair.**
+    **DERIVED FROM ``codegen.facade.layers()`` AND NOT LISTED HERE, which is the repair.**
+    That function reads ``adcp.types._lookup.CONSULTED``, which is the chain's own tuple and
+    the only statement of the order -- so this reading is now two derivations from the walk
+    itself rather than from a list beside it.  It was ``facade.LAYERS``, a module constant,
+    until the chain moved out of the generator's template; the same lesson one level deeper.
     This file named four layers -- ``compat``, ``flat_only``, ``_adapter``, ``_restored`` --
     and ``ec18c267f`` deleted two of them, so the instrument could not run at all in a
     worktree carrying that change and NOTHING REDDENED: it was the tool that answers "which
@@ -246,13 +250,13 @@ def layers() -> list[tuple[str, tuple[str, ...]]]:
 
     out: list[tuple[str, tuple[str, ...]]] = []
     _missing.clear()
-    for module, attributes in facade.LAYERS:
+    for module in facade.layers():
         try:
             importlib.import_module(module)
         except Exception as exc:  # noqa: BLE001 - the name and the cause are the finding
             _missing[module] = f"{type(exc).__name__}: {exc}"
             continue
-        out.append((module, attributes))
+        out.append((module, (facade.ADVERTISEMENT,)))
     return out
 
 

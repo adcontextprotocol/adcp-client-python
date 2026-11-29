@@ -43,6 +43,16 @@ ENTRY_MODULES = [
     # for: it binds 4,589 words and its ``__getattr__`` builds the pydantic graph on first
     # access, which is exactly the import-time cost #1694 was about.
     "adcp.types",
+    # **THE MODULE THE FACADE'S FIRST MISS IMPORTS, graded on its own because the laziness
+    # is load-bearing and it is now the thing that could break it.**  The consult chain moved
+    # out of ``adcp/types/__init__.py``'s text into ``adcp.types._lookup``, and the one way
+    # that move could have cost what this file exists to prevent is a module-scope import of
+    # a layer: the chain names every layer as a STRING and imports it inside a function, so
+    # importing ``_lookup`` itself realises nothing. This row is what says so. Measured on
+    # Linux / CPython 3.12: ``adcp.types`` 14.7 MiB, ``adcp.types._lookup`` **15.1 MiB** --
+    # +0.34 MiB for its parent and the stdlib it names -- against **137.5 MiB** for a single
+    # layer (``adcp.types.legacy_names``) and the 381 MiB the whole graph costs.
+    "adcp.types._lookup",
     "adcp.client",
     "adcp.server",
     "adcp.server.test_controller",

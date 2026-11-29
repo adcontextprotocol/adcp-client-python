@@ -32,7 +32,7 @@ def instrument():
 
 
 def test_the_layer_set_is_the_facades_own_declaration(instrument) -> None:
-    """``layers()`` is ``codegen.facade.LAYERS`` minus what will not import, in its order.
+    """``layers()`` is ``codegen.facade.layers()`` minus what will not import, in its order.
 
     Asked against the facade rather than against a list here, so a layer added or deleted
     later moves through both with nothing edited. The ORDER matters as much as the set:
@@ -42,15 +42,15 @@ def test_the_layer_set_is_the_facades_own_declaration(instrument) -> None:
     facade = pytest.importorskip("codegen.facade", reason="the generator is not on the path")
     derived = instrument.layers()
     expected = []
-    for module, attributes in facade.LAYERS:
+    for module in facade.layers():
         try:
             importlib.import_module(module)
         except Exception:  # noqa: BLE001 - this is the condition under test
             continue
-        expected.append((module, attributes))
+        expected.append((module, (facade.ADVERTISEMENT,)))
     assert derived == expected, (
-        "alias_destinations.layers() is not the facade's chain: it must be LAYERS minus the "
-        "layers that do not import, in LAYERS' own order"
+        "alias_destinations.layers() is not the facade's chain: it must be layers() minus "
+        "the layers that do not import, in that function's own order"
     )
     assert derived, "no layer of the facade's chain imports, so every reading below is vacuous"
 
@@ -66,7 +66,7 @@ def test_a_layer_that_stops_importing_is_named_and_not_skipped(instrument) -> No
     facade = pytest.importorskip("codegen.facade", reason="the generator is not on the path")
     held = {module for module, _ in instrument.layers()}
     gone = instrument.missing()
-    declared = {module for module, _ in facade.LAYERS}
+    declared = set(facade.layers())
 
     assert held | set(gone) == declared, (
         f"the chain declares {sorted(declared)} and this reading accounts for "
