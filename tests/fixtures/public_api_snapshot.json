@@ -816,6 +816,7 @@
       "ReportingReconciliationClient": "adcp.reporting._reconcile",
       "ReportingReconciliationError": "adcp.reporting._reconcile",
       "ReportingReconciliationResult": "adcp.reporting._reconcile",
+      "ReportingRevisionReadTiming": "union[value:'at_deadline',value:'when_advertised']",
       "ReportingServiceOffering": "adcp.reporting.service_production",
       "ReportingServiceResource": "adcp.reporting.service_lifecycle",
       "ReportingStatusClient": "adcp.reporting._reconcile",

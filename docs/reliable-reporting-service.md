@@ -583,6 +583,19 @@ and the `subscription_coverage[]` exceptions and gaps. It returns
 they feed `evaluate_reporting_ledger` and the consumer-status planner as they
 are.
 
+**When the buyer acknowledges a revision.** The consumer-status deadline,
+`expected_at` plus `automated_recovery_window_seconds`, is the latest time a
+status is owed, not the earliest. Pass a successful `ReportingContentReading`
+for an elapsed period, and `plan_consumer_statuses` plans `received` or
+`content_mismatch` on that pass, before the deadline. So does
+`reconcile_reporting_core` with `automated_recovery_window=`. The other
+statuses wait for the deadline. Before it, `obligation_missing` and
+`revision_missing` are not planned, and a reading with a `failure_code` plans
+nothing: read again on the next pass, and `unreadable` is planned only once the
+deadline passes. Set `first_consumable_at` on the reading so a re-plan
+reproduces the same statement. Pass `revision_read_timing="at_deadline"` to plan
+nothing for a period until its deadline, the earlier behaviour.
+
 `ReportingSubscriptionTracker` keeps those records for you. Register through
 `tracker.sync(...)` so every version's configuration is kept (the readback
 keeps only the current one), record what `list_accounts` shows with

@@ -22,7 +22,11 @@ the buyer's duty from "have a status before you close the scope" to
 reports at scope close is silent for the whole flight, and the seller's
 ``obligation_counts.consumer_status_pending`` counts it the entire time.  A
 still-retrying buyer posts ``revision_missing`` or ``unreadable`` by the
-deadline and supersedes it later rather than staying quiet.
+deadline and supersedes it later rather than staying quiet.  That deadline is
+the *latest* time a status is owed, not the earliest: by default a revision the
+buyer has already read is acknowledged (``received`` or ``content_mismatch``)
+as soon as the reading is supplied, before the deadline
+(``revision_read_timing``).
 
 **Surface what the seller said back.**
 :class:`ConsumerLoopView` carries the seller's ``consumer_status_pending``
@@ -62,6 +66,7 @@ __all__ = [
     "ReportingFailureCode",
     "InMemoryConsumerStatusCheckpoints",
     "ReportingOperationsContactView",
+    "ReportingRevisionReadTiming",
     "classify_content_mismatch",
     "consumer_status_chain_key",
     "load_consumer_loop_view",
@@ -100,6 +105,20 @@ ReportingFailureCode = Literal[
     "reader_incompatible",
     "transport_failed",
 ]
+
+#: When :func:`plan_consumer_statuses` acknowledges a revision the buyer read.
+#:
+#: * ``"when_advertised"`` (default): a successful reading of a revision the
+#:   seller lists is planned as ``received`` or ``content_mismatch`` as soon as
+#:   it is supplied, even before the period's consumer-status deadline.
+#: * ``"at_deadline"``: nothing is planned for a period until its deadline
+#:   passes, the behaviour before this option existed.
+#:
+#: ``obligation_missing``, ``revision_missing`` and ``unreadable`` wait for the
+#: deadline under either value.
+ReportingRevisionReadTiming = Literal["when_advertised", "at_deadline"]
+
+_REVISION_READ_TIMINGS: tuple[str, ...] = ("when_advertised", "at_deadline")
 
 
 class ConsumerStatusPlanError(ValueError):
@@ -305,6 +324,13 @@ class ConsumerStatusIntent:
 
     @property
     def overdue(self) -> bool:
+        """Whether the statement is dated at or after its deadline.
+
+        ``False`` for a ``received`` or ``content_mismatch`` planned before the
+        deadline under the default ``revision_read_timing``. Such an intent is
+        still meant to be posted; this flag says how late it is, not whether it
+        is owed.
+        """
         return _utc(self.status_as_of) >= _utc(self.due_at)
 
     def to_wire(self) -> dict[str, Any]:
@@ -453,14 +479,37 @@ def plan_consumer_statuses(
     account_id: str | None = None,
     consumer_id: str | None = None,
     status_id_prefix: str = "rpcs",
+    revision_read_timing: ReportingRevisionReadTiming = "when_advertised",
 ) -> list[ConsumerStatusIntent]:
     """Decide what the buyer owes the seller right now.
 
     One intent per *expected* period whose deadline -- ``expected_at`` plus the
     seller's advertised ``automated_recovery_window_seconds`` -- has passed.
-    Periods that are not due yet are skipped: filing early is not wrong, but
-    filing ``revision_missing`` before the seller is late would be a false
-    accusation this loop is supposed to prevent.
+    That deadline is a "no later than" bound (``buyer_duty`` in
+    ``sync-reporting-status-request.json``), not a start time.
+
+    **Before the deadline**, under the default
+    ``revision_read_timing="when_advertised"``, an elapsed period whose
+    obligation has a successful reading in ``readings`` is planned as
+    ``received`` or ``content_mismatch`` straight away. Nothing restricts when
+    either may be posted: ``expected_period`` ties only ``obligation_missing``
+    and ``revision_missing`` to ``expected_at``. Everything else waits:
+
+    * ``obligation_missing`` and ``revision_missing`` assert an absence, and the
+      seller may still publish until the deadline;
+    * a reading with a ``failure_code`` plans nothing before the deadline. The
+      recovery window is the buyer's bounded retry window, and a read made right
+      after a revision is listed is the one most likely to fail transiently, so
+      ``unreadable`` is planned only once the deadline passes -- read again and
+      re-plan meanwhile;
+    * an obligation with no reading is skipped rather than refused, because the
+      buyer may simply not have read it yet.
+
+    Early statements are dated no earlier than the period end. For ``received``
+    the instant is still ``first_consumable_at`` when that is later. A period
+    that has not ended plans nothing early. Pass ``"at_deadline"`` to plan
+    nothing for a period before its deadline; any other value raises
+    :class:`ConsumerStatusPlanError`.
 
     "Expected" deliberately includes periods the seller's ledger omitted.
     ``missing_expected_periods`` (what ``evaluate_reporting_ledger`` computed
@@ -497,8 +546,11 @@ def plan_consumer_statuses(
     ledger read. An intent whose content matches the current leaf is skipped
     entirely -- re-filing an unchanged claim under a fresh id churns the chain
     for nothing, and a derived id that collided with the leaf would make the
-    statement supersede *itself*.
+    statement supersede *itself*. That is also what keeps an early ``received``
+    from being acknowledged twice: once it is the leaf, the same reading plans
+    nothing, before or after the deadline.
     """
+    read_early = _reads_early(revision_read_timing)
     readings = readings or {}
     revisions = revisions or {}
     obligation_revisions = obligation_revisions or {}
@@ -552,10 +604,20 @@ def plan_consumer_statuses(
     for obligation in obligations:
         obligation_id = obligation.reporting_obligation_id
         due_at = _utc(obligation.expected_at) + automated_recovery_window
-        if boundary < due_at:
+        period_end = _utc(obligation.period.end)
+        reading = readings.get(obligation_id)
+        if boundary < due_at and not (
+            # Before the deadline only a completed read of an elapsed period is
+            # planned. A missing status would accuse a seller that may still
+            # publish, and a failed read is still inside the buyer's own retry
+            # window. Each falls through to the deadline unchanged.
+            read_early
+            and boundary >= period_end
+            and reading is not None
+            and reading.failure_code is None
+        ):
             continue
 
-        reading = readings.get(obligation_id)
         history = obligation_revisions.get(obligation_id)
         if history is not None:
             _has_required_revision(obligation, history)  # Reject damage even when a reading exists.
@@ -595,6 +657,11 @@ def plan_consumer_statuses(
             if status == "received":
                 # Buyer-attributed arrival evidence, not planning time.
                 status_as_of = _utc(reading.first_consumable_at or boundary)
+            # Floored at the period end, not at ``expected_at``: a read can now
+            # land before ``expected_at``, and ``expected_period`` ties only the
+            # two missing statuses to it. A revision of a period cannot have
+            # been consumed as that period's report before the period ended.
+            status_as_of = max(status_as_of, period_end)
         elif _has_required_revision(obligation, obligation_revisions.get(obligation_id)):
             raise ConsumerStatusPlanError(
                 f"obligation {obligation_id!r} has a required revision but no reading was "
@@ -612,7 +679,7 @@ def plan_consumer_statuses(
                 delivery_config_version=obligation.delivery_config_version,
                 report_definition_id=obligation.report_definition_id,
                 period_start=_utc(obligation.period.start),
-                period_end=_utc(obligation.period.end),
+                period_end=period_end,
                 source_timezone=_source_timezone(obligation),
                 status_as_of=status_as_of,
                 due_at=due_at,
@@ -629,6 +696,21 @@ def plan_consumer_statuses(
             )
         )
     return plan
+
+
+def _reads_early(revision_read_timing: str) -> bool:
+    """Validate ``revision_read_timing``; ``True`` for ``"when_advertised"``.
+
+    An unknown value raises rather than falling back to either timing: a typo
+    that silently meant "at the deadline" would hide the change, and one that
+    meant "early" would post statements the caller opted out of.
+    """
+    if revision_read_timing not in _REVISION_READ_TIMINGS:
+        raise ConsumerStatusPlanError(
+            "revision_read_timing must be 'when_advertised' or 'at_deadline', "
+            f"not {revision_read_timing!r}"
+        )
+    return revision_read_timing == "when_advertised"
 
 
 def _intend(

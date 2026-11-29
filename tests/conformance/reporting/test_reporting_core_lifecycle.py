@@ -1727,3 +1727,222 @@ def _revision_wire(revision: Any, obligation: Any) -> Any:
     from adcp.types import ReportingRevision
 
     return ReportingRevision.model_validate(_revision_to_wire(revision, obligation))
+
+
+# --------------------------------------------------------------------------
+# Reading a revision when the seller lists it, not at the deadline
+# --------------------------------------------------------------------------
+#
+# The consumer-status deadline (expected_at + automated_recovery_window_seconds)
+# is the latest a status is owed: buyer_duty asks for one "no later than" it,
+# and expected_period ties only obligation_missing and revision_missing to
+# expected_at. Driven through reconcile_reporting_core over the Postgres
+# ledger, posted through post_consumer_statuses into the seller's ingest, so
+# the seller -- not a hand-written expectation -- judges an early `received`.
+
+
+async def _reconcile_and_post(
+    ledger: PgReportingLedgerStore,
+    client: _LedgerStatusIngestClient,
+    *,
+    now: datetime,
+    periods: list[Any],
+    readings: dict[str, Any] | None = None,
+    revision_read_timing: Any = "when_advertised",
+    post: bool = True,
+) -> tuple[list[Any], Any]:
+    from adcp.reporting import post_consumer_statuses
+
+    # Scoped to exactly these periods with an explicit request period, so a
+    # later period the seller obligates meanwhile cannot leak into the plan.
+    reconciled = await reconcile_reporting_core(
+        LedgerStatusClient(_handler_at(ledger, now), CALLER),
+        GetReportingStatusRequest.model_validate(
+            {
+                "account": {"account_id": ACCOUNT},
+                "view": "periods",
+                "period": {
+                    "start": periods[0].start.isoformat().replace("+00:00", "Z"),
+                    "end": periods[-1].end.isoformat().replace("+00:00", "Z"),
+                },
+            }
+        ),
+        expected_periods=[_expected_period_for(period) for period in periods],
+        now=now,
+        automated_recovery_window=RECOVERY_WINDOW,
+        readings=readings,
+        revision_read_timing=revision_read_timing,
+    )
+    plan = list(reconciled.consumer_status_plan)
+    if not post:
+        return plan, None
+    result = await post_consumer_statuses(
+        client, plan, account_id=ACCOUNT, consumer_id=CALLER.consumer_id
+    )
+    assert result.ok, result.failed
+    return plan, result
+
+
+async def _read(ledger: PgReportingLedgerStore, period: Any, *, at: datetime) -> tuple[Any, Any]:
+    """The buyer's read of the period's current revision: what it consumed, and when."""
+    from adcp.reporting import ReportingContentReading
+
+    obligation = await ledger.find_obligation(
+        account_id=ACCOUNT,
+        consumer_id=CALLER.consumer_id,
+        delivery_config_id=CONFIG_ID,
+        delivery_config_version=1,
+        period_start=period.start,
+        period_end=period.end,
+    )
+    assert obligation is not None
+    revisions = await ledger.list_revisions(
+        account_id=ACCOUNT, reporting_obligation_id=obligation.reporting_obligation_id
+    )
+    current = revisions[-1]
+    reading = ReportingContentReading(
+        reporting_revision_id=current.reporting_revision_id,
+        media_buy_ids=("mb_lifecycle",),
+        metric_names=("impressions", "spend"),
+        observed_revision_content_sha256=current.revision_content_sha256,
+        first_consumable_at=at,
+    )
+    return obligation, reading
+
+
+async def test_a_revision_is_acknowledged_when_listed_and_missing_waits_for_the_deadline(
+    ledger: PgReportingLedgerStore,
+) -> None:
+    source = SimulatedSource()
+    await ledger.put_configuration(_configuration())
+    # Hourly periods, PT1H SLA, PT2H recovery. With A's end as the origin: A's
+    # expected_at is +1h and its deadline +3h; B is the next hour, so its
+    # expected_at is +2h and its deadline +4h.
+    early_period, late_period = _period(0), _period(1)
+    periods = [early_period, late_period]
+    client = _LedgerStatusIngestClient(ledger, consumer_id=CALLER.consumer_id)
+    origin = early_period.end
+
+    async def drain_worker(at: datetime) -> None:
+        # One leased turn may stop at a period whose source is not ready.
+        for _ in range(4):
+            turn = await _run_worker_at(ledger, source, now=at)
+            if turn.leased is None or not turn.obligations_committed:
+                return
+
+    # A's source answers once the offering's PT30M availability lag has passed,
+    # still before A's expected_at; B's source never answers.
+    source.set(
+        early_period.start,
+        InlineFetchResult(
+            rows=[{"media_buy_id": "mb_lifecycle", "impressions": 4, "spend": "0.02"}],
+            data_through=early_period.end,
+        ),
+    )
+    await drain_worker(origin + timedelta(minutes=35))
+    # Listed but not read yet: skipped rather than refused.
+    plan, _ = await _reconcile_and_post(
+        ledger, client, now=origin + timedelta(minutes=36), periods=periods
+    )
+    assert plan == []
+
+    read_at = origin + timedelta(minutes=40)
+    obligation, reading = await _read(ledger, early_period, at=read_at)
+    readings = {obligation.reporting_obligation_id: reading}
+
+    # Opting out reads nothing early.
+    deferred, _ = await _reconcile_and_post(
+        ledger,
+        client,
+        now=read_at,
+        periods=periods,
+        readings=readings,
+        revision_read_timing="at_deadline",
+        post=False,
+    )
+    assert deferred == []
+
+    # The default acknowledges it on this pass: before A's expected_at, more
+    # than two hours before its deadline -- and the seller accepts it.
+    plan, result = await _reconcile_and_post(
+        ledger, client, now=read_at, periods=periods, readings=readings
+    )
+    assert [(intent.consumer_status, intent.overdue) for intent in plan] == [("received", False)]
+    assert early_period.end <= plan[0].status_as_of == read_at < early_period.expected_at
+    assert len(result.recorded) == 1
+
+    # A rerun is unchanged: no second acknowledgement.
+    plan, result = await _reconcile_and_post(
+        ledger, client, now=read_at + timedelta(minutes=5), periods=periods, readings=readings
+    )
+    assert plan == []
+    assert result.posted == 0
+
+    # The seller restates A; the restatement is read when listed and supersedes.
+    source.set(
+        early_period.start,
+        InlineFetchResult(
+            rows=[{"media_buy_id": "mb_lifecycle", "impressions": 9, "spend": "0.03"}],
+            data_through=early_period.end,
+        ),
+    )
+    restated = await _restate(ledger, source, obligation, now=origin + timedelta(minutes=48))
+    reread_at = origin + timedelta(minutes=50)
+    obligation, reading = await _read(ledger, early_period, at=reread_at)
+    assert reading.reporting_revision_id == restated.reporting_revision_id
+    readings = {obligation.reporting_obligation_id: reading}
+    plan, result = await _reconcile_and_post(
+        ledger, client, now=reread_at, periods=periods, readings=readings
+    )
+    assert [intent.consumer_status for intent in plan] == ["received"]
+    assert plan[0].reporting_revision_id == restated.reporting_revision_id
+    assert plan[0].supersedes_reporting_status_id is not None
+    assert len(result.recorded) == 1
+
+    # B closes with no revision. Past its expected_at, and at A's deadline,
+    # nothing is owed: B is not reported missing early, and A is current.
+    await drain_worker(origin + timedelta(minutes=70))
+    for now in (
+        late_period.expected_at + timedelta(minutes=1),
+        early_period.expected_at + RECOVERY_WINDOW,
+    ):
+        plan, result = await _reconcile_and_post(
+            ledger, client, now=now, periods=periods, readings=readings
+        )
+        assert plan == []
+        assert result.posted == 0
+
+    # B's deadline: revision_missing, exactly then.
+    plan, result = await _reconcile_and_post(
+        ledger,
+        client,
+        now=late_period.expected_at + RECOVERY_WINDOW,
+        periods=periods,
+        readings=readings,
+    )
+    assert [(intent.consumer_status, intent.overdue) for intent in plan] == [
+        ("revision_missing", True)
+    ]
+    assert plan[0].period_start == late_period.start
+    assert len(result.recorded) == 1
+
+    # And a rerun past both deadlines posts nothing.
+    plan, result = await _reconcile_and_post(
+        ledger,
+        client,
+        now=late_period.expected_at + RECOVERY_WINDOW + timedelta(minutes=5),
+        periods=periods,
+        readings=readings,
+    )
+    assert plan == []
+    assert result.posted == 0
+
+    stored = await ledger.list_consumer_statuses(account_id=ACCOUNT, consumer_id=CALLER.consumer_id)
+    assert sorted(
+        (item.period_start == early_period.start, item.consumer_status, item.superseded)
+        for item in stored
+    ) == [
+        (False, "revision_missing", False),
+        (True, "received", False),
+        (True, "received", True),
+    ]

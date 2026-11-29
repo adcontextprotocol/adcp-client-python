@@ -1152,3 +1152,196 @@ async def test_checkpoints_without_an_account_id_fail_loudly() -> None:
             automated_recovery_window=RECOVERY,
             checkpointed_leaves={"rpcc_whatever": ConsumerStatusCheckpoint("status_x_0000001")},
         )
+
+
+# -- reading a revision when the seller lists it ------------------------------
+#
+# The deadline (expected_at + automated_recovery_window_seconds) is the latest a
+# status is owed, not the earliest: ``buyer_duty`` asks for a current status "no
+# later than" it, and ``expected_period`` ties only obligation_missing and
+# revision_missing to expected_at. So a completed read is acknowledged as soon
+# as it is supplied, while every status that asserts an absence or a failed
+# read still waits for the deadline.
+
+#: After the period ended, before expected_at, and well before the deadline.
+EARLY = PERIOD_END + timedelta(minutes=10)
+DEADLINE = EXPECTED_AT + RECOVERY
+
+
+def _plan_early(**kwargs: Any) -> list[Any]:
+    arguments: dict[str, Any] = {
+        "now": EARLY,
+        "automated_recovery_window": RECOVERY,
+        "definition": DEFINITION,
+        "revisions": {"rpr_1": _revision()},
+    }
+    arguments.update(kwargs)
+    obligations = arguments.pop("obligations", [_obligation()])
+    return plan_consumer_statuses(obligations, **arguments)
+
+
+def test_a_revision_read_before_the_deadline_is_received_at_once_then_unchanged() -> None:
+    # Before, received waited for the deadline: with a 24-hour recovery window
+    # a daily revision published right after its period closed was
+    # acknowledged a day late.
+    reading = _reading(first_consumable_at=PERIOD_END + timedelta(minutes=4))
+    plan = _plan_early(readings={"rpo_1": reading})
+    assert [intent.consumer_status for intent in plan] == ["received"]
+    intent = plan[0]
+    assert intent.status_as_of == PERIOD_END + timedelta(minutes=4)
+    assert intent.due_at == DEADLINE
+    # Posted while not yet overdue: the flag says how late, not whether owed.
+    assert not intent.overdue
+
+    # Once it is the seller's leaf, the same reading plans nothing again --
+    # neither on the next pass nor after the deadline. No second acknowledgement.
+    leaf = _leaf(intent)
+    for now in (EARLY + timedelta(minutes=30), DEADLINE, DEADLINE + timedelta(hours=6)):
+        assert _plan_early(now=now, readings={"rpo_1": reading}, current_statuses=[leaf]) == []
+
+
+def test_at_deadline_timing_plans_nothing_early_and_received_at_the_deadline() -> None:
+    reading = _reading(first_consumable_at=PERIOD_END + timedelta(minutes=4))
+    early = _plan_early(readings={"rpo_1": reading}, revision_read_timing="at_deadline")
+    assert early == []
+
+    late = _plan_early(
+        now=DEADLINE, readings={"rpo_1": reading}, revision_read_timing="at_deadline"
+    )
+    assert [intent.consumer_status for intent in late] == ["received"]
+    # Dated as it always was: the consumption instant, not the deadline.
+    assert late[0].status_as_of == PERIOD_END + timedelta(minutes=4)
+
+
+def test_a_period_with_no_revision_is_not_reported_missing_before_its_deadline() -> None:
+    # revision_missing and obligation_missing accuse the seller of an absence,
+    # and before the deadline the seller may still publish.
+    missing = _expected_period()
+    before = _plan_early(
+        now=EXPECTED_AT + timedelta(minutes=30),
+        obligations=[_obligation(revision_count=0)],
+        missing_expected_periods=[missing],
+    )
+    assert before == []
+
+    at = _plan_early(
+        now=DEADLINE,
+        obligations=[_obligation(revision_count=0)],
+        missing_expected_periods=[missing],
+    )
+    assert sorted(intent.consumer_status for intent in at) == [
+        "obligation_missing",
+        "revision_missing",
+    ]
+    assert all(intent.overdue for intent in at)
+
+
+def test_an_unread_listed_revision_is_skipped_before_the_deadline_not_refused() -> None:
+    # At the deadline a listed revision with no reading refuses to guess. Before
+    # it the buyer may simply not have read it yet, which is not an error.
+    plan = _plan_early(
+        obligations=[_obligation(revision_count=1)],
+        obligation_revisions={"rpo_1": [_revision()]},
+    )
+    assert plan == []
+
+
+def test_a_restatement_is_read_when_listed_and_supersedes_the_earlier_received() -> None:
+    first = _plan_early(readings={"rpo_1": _reading()})[0]
+    assert first.consumer_status == "received"
+
+    restated = _revision(
+        reporting_revision_id="rpr_2",
+        supersedes_reporting_revision_id="rpr_1",
+        revision_content_sha256="d" * 64,
+    )
+    plan = _plan_early(
+        now=EARLY + timedelta(minutes=20),
+        obligations=[_obligation(revision_count=2)],
+        readings={
+            "rpo_1": _reading(
+                reporting_revision_id="rpr_2",
+                observed_revision_content_sha256="d" * 64,
+                first_consumable_at=EARLY + timedelta(minutes=15),
+            )
+        },
+        revisions={"rpr_1": _revision(), "rpr_2": restated},
+        obligation_revisions={"rpo_1": [_revision(), restated]},
+        current_statuses=[_leaf(first)],
+    )
+    assert [intent.consumer_status for intent in plan] == ["received"]
+    assert plan[0].reporting_revision_id == "rpr_2"
+    assert plan[0].supersedes_reporting_status_id == first.reporting_status_id
+    assert plan[0].status_as_of == EARLY + timedelta(minutes=15)
+    assert not plan[0].overdue
+
+
+def test_a_content_mismatch_found_on_an_early_read_is_planned_when_found() -> None:
+    # Not a failed read: the bytes were consumed and contradict a frozen
+    # contract fact, so it is acknowledged as soon as it is found.
+    plan = _plan_early(readings={"rpo_1": _reading(metric_names=("impressions",))})
+    assert [intent.consumer_status for intent in plan] == ["content_mismatch"]
+    assert plan[0].mismatch_code == "metric_missing"
+    assert plan[0].status_as_of == EARLY
+    assert not plan[0].overdue
+
+
+def test_an_early_failed_read_is_retried_and_only_reported_unreadable_at_the_deadline() -> None:
+    # The recovery window is the buyer's bounded retry window, and a read made
+    # right after a revision is listed is the one most likely to fail
+    # transiently. Posting it would blame the seller for what the next pass
+    # probably clears.
+    failed = _reading(failure_code="transport_failed", observed_revision_content_sha256=None)
+    assert _plan_early(readings={"rpo_1": failed}) == []
+    assert _plan_early(now=DEADLINE - timedelta(seconds=1), readings={"rpo_1": failed}) == []
+
+    # The retry succeeds before the deadline: received, and the seller never
+    # sees unreadable.
+    retried = _plan_early(now=EARLY + timedelta(hours=1), readings={"rpo_1": _reading()})
+    assert [intent.consumer_status for intent in retried] == ["received"]
+
+    # A read still failing at the deadline is reported.
+    at = _plan_early(now=DEADLINE, readings={"rpo_1": failed})
+    assert [intent.consumer_status for intent in at] == ["unreadable"]
+    assert at[0].failure_code == "transport_failed"
+
+
+def test_a_period_that_has_not_ended_plans_nothing_early() -> None:
+    plan = _plan_early(now=PERIOD_END - timedelta(minutes=1), readings={"rpo_1": _reading()})
+    assert plan == []
+
+
+def test_an_early_statement_is_never_dated_before_the_period_end() -> None:
+    # Floored at the period end, not expected_at: an early read dated at
+    # expected_at would be a future instant the seller refuses.
+    plan = _plan_early(
+        readings={"rpo_1": _reading(first_consumable_at=PERIOD_START + timedelta(minutes=5))}
+    )
+    assert plan[0].status_as_of == PERIOD_END
+    assert plan[0].status_as_of < EXPECTED_AT
+
+
+@pytest.mark.parametrize("value", ["when_listed", "AT_DEADLINE", "", None])
+def test_an_unknown_revision_read_timing_is_refused(value: Any) -> None:
+    with pytest.raises(ConsumerStatusPlanError, match="revision_read_timing"):
+        _plan_early(readings={"rpo_1": _reading()}, revision_read_timing=value)
+
+
+@pytest.mark.asyncio
+async def test_reconcile_reporting_core_refuses_an_unknown_timing_before_reading() -> None:
+    from adcp.reporting import reconcile_reporting_core
+    from adcp.types import GetReportingStatusRequest
+
+    class _NeverRead:
+        async def get_reporting_status(self, request: Any) -> Any:
+            raise AssertionError("the option is validated before any read")
+
+    with pytest.raises(ConsumerStatusPlanError, match="revision_read_timing"):
+        await reconcile_reporting_core(
+            _NeverRead(),  # type: ignore[arg-type]
+            GetReportingStatusRequest.model_validate(
+                {"account": {"account_id": "acct_1"}, "view": "periods"}
+            ),
+            expected_periods=[],
+            revision_read_timing="eventually",  # type: ignore[arg-type]
+        )
