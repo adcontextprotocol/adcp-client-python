@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.7](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.6...adcp-reporting-storage-v0.2.0-beta.7) (2026-11-28)
+
+
+### Features
+
+* **reporting:** resolve live offerings per serving agent ([#1982](https://github.com/adcontextprotocol/adcp-client-python/issues/1982)) ([bdaa362](https://github.com/adcontextprotocol/adcp-client-python/commit/bdaa362b186ee9066d926bdf770e8ef3ae5a5c9d))
+
 ## [0.2.0-beta.6](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.5...adcp-reporting-storage-v0.2.0-beta.6) (2026-11-27)
 
 
