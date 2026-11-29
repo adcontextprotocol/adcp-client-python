@@ -348,9 +348,11 @@ def _subject_message_registry() -> dict[Any, MessageFormatter]:
     # generated tree derives from, so a module-level import of the surface is a
     # cycle. ``adcp.types._generated`` is the forbidden namespace
     # (``tests/test_import_layering.py``) and is not what is asked here --
-    # ``adcp.types`` consults ``compat``, the flat table, ``_adapter``,
-    # ``_restored`` and ``legacy_names`` in order, which is the alias table
-    # whole.
+    # ``adcp.types`` reads the generated owner table and then consults
+    # ``_adapter``, the flat surface, ``legacy_names`` and ``aliases`` in that
+    # order (``adcp.types._lookup.CONSULTED``), which is the alias table whole.
+    # The two layers this comment used to name, ``compat`` and ``_restored``,
+    # were deleted at ``ea2a58cf1``.
     surface = importlib.import_module("adcp.types")
 
     index: dict[Any, MessageFormatter] = {}
