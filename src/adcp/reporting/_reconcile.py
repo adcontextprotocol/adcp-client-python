@@ -35,6 +35,7 @@ from adcp.reporting._consumer import (
     ReportingFailureCode,
     ReportingOperationsContactView,
     ReportingPinnedDefinition,
+    ReportingRevisionReadTiming,
     classify_content_mismatch,
     consumer_status_chain_key,
     load_consumer_loop_view,
@@ -42,6 +43,7 @@ from adcp.reporting._consumer import (
     post_consumer_statuses,
     resolve_checkpointed_leaves,
 )
+from adcp.reporting._consumer import _reads_early as _check_revision_read_timing
 from adcp.reporting.ownership import ReportingOwnershipError, page_revision_ownership
 from adcp.reporting.revision_selection import RevisionHistoryEntry, select_reporting_revision
 from adcp.types import (
@@ -1736,6 +1738,7 @@ async def reconcile_reporting_core(
     readings: dict[str, ReportingContentReading] | None = None,
     pinned_definition: ReportingPinnedDefinition | None = None,
     capabilities: dict[str, Any] | None = None,
+    revision_read_timing: ReportingRevisionReadTiming = "when_advertised",
 ) -> ReportingReconciliationResult:
     """Reconcile the Core API-delivered tier without destination handling.
 
@@ -1752,7 +1755,17 @@ async def reconcile_reporting_core(
     status is only a duty when the seller advertises ``consumer_status_task``
     -- inferring a reverse endpoint from a seller that never offered one is the
     failure the opt-in exists to prevent.
+
+    The deadline is the latest a status is owed, not the earliest. Under the
+    default ``revision_read_timing="when_advertised"`` a successful entry in
+    ``readings`` for a revision the seller lists is planned as ``received`` or
+    ``content_mismatch`` on this pass, before the deadline; pass
+    ``"at_deadline"`` to plan nothing for a period until its deadline. See
+    :func:`~adcp.reporting.plan_consumer_statuses`.
     """
+    # Refused before any read, so a typo fails the same way with or without
+    # ``automated_recovery_window``.
+    _check_revision_read_timing(revision_read_timing)
     ledger = await load_reporting_ledger(
         client, request, max_snapshot_restarts=max_snapshot_restarts
     )
@@ -1797,6 +1810,7 @@ async def reconcile_reporting_core(
             },
             current_statuses=ledger.consumer_statuses,
             account_id=ledger.account_id,
+            revision_read_timing=revision_read_timing,
         )
     return result
 
@@ -1986,6 +2000,7 @@ __all__ = [
     "ReportingFailureCode",
     "ReportingOperationsContactView",
     "ReportingPinnedDefinition",
+    "ReportingRevisionReadTiming",
     "classify_content_mismatch",
     "consumer_status_chain_key",
     "load_consumer_loop_view",
