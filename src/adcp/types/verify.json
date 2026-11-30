@@ -11,9 +11,9 @@
    "pass": 2670
   },
   "admits": {
-   "absent": 16,
+   "absent": 0,
    "fail": 0,
-   "pass": 2654
+   "pass": 2670
   },
   "dump": {
    "absent": 0,
@@ -37,10 +37,10 @@
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/873bc0b3fab3a9153ae14f81d62181f8532238e01f690f11f303b13c01b6029e",
-  "head": "6bcfda505",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/ec8aa2f3c90c4e7068ca498b733ca02c63b17cb3105da3c59421d5419e8861e4",
+  "head": "1b2dffcc9+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 466.1,
- "seconds_per_pair": 0.1746
+ "seconds": 472.8,
+ "seconds_per_pair": 0.1771
 }
