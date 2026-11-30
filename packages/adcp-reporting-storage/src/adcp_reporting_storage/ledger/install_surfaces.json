@@ -1,0 +1,744 @@
+{
+  "generated_by": "scripts/generate_reporting_install_surfaces.py",
+  "surfaces": [
+    {
+      "name": "ledger",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "c940a3c529f627bff7731ccdea0adac398a33057370caa499b53e6cc7bf95e2f"
+    },
+    {
+      "name": "ledger+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "d1b2a308d4134273b99d97ebd7ad3d5a88e42f727373d8397e9d6e8022e6b6d0"
+    },
+    {
+      "name": "ledger+change_feed",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "58bf183cda463af6e2b8a156772b04a8c1cdd360dd4b9f4801b5158c43c64d2f"
+    },
+    {
+      "name": "ledger+change_feed+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "4161feb3837ab966a9394a68ed54535df1edb762e321df3b929e0ea021b1f9ce"
+    },
+    {
+      "name": "status",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "8e2615728dcd59cd3a9d0fbd1c028ac20b76a1f7ec595b56233d6e2036f5742d"
+    },
+    {
+      "name": "status+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "e5850f4d2c56802306228e57ec3fad2d74ddb685f5d54422742894f04ba061e8"
+    },
+    {
+      "name": "status+change_feed",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "edd12a6ba674de717415e392cd1c2341c73c470066159d1bdead4970b7f61361"
+    },
+    {
+      "name": "status+change_feed+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "72ba7832d95fe84d2b839688d099dc3ee0d1ac9e38d2f5d6780f5a79fe2750bb"
+    },
+    {
+      "name": "materializer",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_materializer.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "687593af4182510a40e351923a24c1ddee66ef9a1a30cd83c356ffdc433cba9e"
+    },
+    {
+      "name": "materializer+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "59c101893f1d73a03d7e20a8e8aa055b5339ddca109775e4f60676bf0a3dbfe7"
+    },
+    {
+      "name": "materializer+change_feed",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_materializer.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "c59da98286caf1012dbf60789a0fe536b6ff72ab270e736c328056a50c3202f1"
+    },
+    {
+      "name": "materializer+change_feed+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "94c461c6767f6e138406d66ed8aee90dfd414c6b88de755fef1878a476e8b53b"
+    },
+    {
+      "name": "receipts",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "2d2920e4afd46239e1675d21acca863958e97198b156cd1702fe0ead91c91d9d"
+    },
+    {
+      "name": "receipts+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "003f957c94b6637b79883d1fceee5d4ee102a80559618bc11c922c1292cf5185"
+    },
+    {
+      "name": "receipts+change_feed",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "4f9c6eedac3f101c0e2995c1d7e183910d9e968c7d1a324a6e0e36cc3d41b12a"
+    },
+    {
+      "name": "receipts+change_feed+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "692880d029965c5d880c1638bed4af3dbd33240965da7bc118e244a1dcb8e69c"
+    },
+    {
+      "name": "feed",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "dc820db5d125b31889b571846efb4f3862ae8dd5d1d044b211f20a0446e2a924"
+    },
+    {
+      "name": "feed+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "23e87868f9d781c0a64e6039aa3e95b1c52faa325696abd4be8b0aecc7760817"
+    },
+    {
+      "name": "feed+change_feed",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "36d09b7317a2ade011d4d7f9685107005f699ab605be069ef9b8a5cc5c34fd72"
+    },
+    {
+      "name": "feed+change_feed+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "82b3c68974d08405583d5688778f79708e8ab6846a5da640a355835961291d02"
+    },
+    {
+      "name": "projection",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_projection.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql",
+        "ledger/reporting_projection_notifications.sql",
+        "ledger/reporting_projection_feed.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "9bf08ae476152cc823c42ee959fbd963a410d091f355fdd0f21868805d943e69"
+    },
+    {
+      "name": "projection+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_projection.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql",
+        "ledger/reporting_projection_notifications.sql",
+        "ledger/reporting_projection_feed.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "b653e636469e6ee135c448e64c7c194f1f357c64fec1327c10640ce1a35bbac0"
+    },
+    {
+      "name": "projection+change_feed",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_projection.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql",
+        "ledger/reporting_projection_notifications.sql",
+        "ledger/reporting_projection_feed.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "819742d3bd6edbbc49d7301f5a5377fef74554296c27dacb9f680e19e04d210e"
+    },
+    {
+      "name": "projection+change_feed+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_projection.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql",
+        "ledger/reporting_projection_notifications.sql",
+        "ledger/reporting_projection_feed.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "dec8e307b8c2e5bad7b5204d84c3f4a39ad727ff61decd09a3059145a67b614a"
+    },
+    {
+      "name": "production",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_projection.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql",
+        "ledger/reporting_projection_notifications.sql",
+        "ledger/reporting_projection_feed.sql",
+        "ledger/reporting_production.sql",
+        "production/service_context.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "5eaa19d63c10f8b3402d8484e10676436e561bcc83f6536119d7a979831b6019"
+    },
+    {
+      "name": "production+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_projection.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql",
+        "ledger/reporting_projection_notifications.sql",
+        "ledger/reporting_projection_feed.sql",
+        "ledger/reporting_production.sql",
+        "production/service_context.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "d3e8f2edb5ab7b071c53f6bf23906c0d60633378b0437739d1dc1e8b5c1fc6fc"
+    },
+    {
+      "name": "production+change_feed",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_projection.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql",
+        "ledger/reporting_projection_notifications.sql",
+        "ledger/reporting_projection_feed.sql",
+        "ledger/reporting_production.sql",
+        "production/service_context.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "e98e85e50ff048159c5e571d65e5dca9947259cf5ad6a66c08717cc1f63094eb"
+    },
+    {
+      "name": "production+change_feed+row_storage",
+      "plan": [
+        "ledger/reporting_ledger.sql",
+        "ledger/reporting_ledger_account_generations.sql",
+        "ledger/reporting_ledger_obligation_currency.sql",
+        "ledger/reporting_ledger_reconciliation.sql",
+        "ledger/reporting_notification_outbox.sql",
+        "ledger/reporting_webhook_activity.sql",
+        "ledger/reporting_provisional_observations.sql",
+        "ledger/reporting_provisional_reuse.sql",
+        "ledger/reporting_caller_ownership.sql",
+        "ledger/reporting_changes.sql",
+        "ledger/reporting_period_retirement.sql",
+        "ledger/reporting_row_storage.sql",
+        "ledger/reporting_row_migration.sql",
+        "ledger/reporting_materializer.sql",
+        "ledger/reporting_receipt_ingestion.sql",
+        "ledger/reporting_feed.sql",
+        "ledger/reporting_status_notifications.sql",
+        "ledger/reporting_status_selector_version.sql",
+        "ledger/reporting_projection.sql",
+        "ledger/reporting_status_checkpoint_offerings.sql",
+        "ledger/reporting_projection_notifications.sql",
+        "ledger/reporting_projection_feed.sql",
+        "ledger/reporting_production.sql",
+        "production/service_context.sql"
+      ],
+      "migrations": [
+        "0001",
+        "0002",
+        "0003"
+      ],
+      "sha256": "d6adc8301635c788d435d57352d2a717f8792bd0f2b97522fdc24b0c7252c61f"
+    }
+  ]
+}

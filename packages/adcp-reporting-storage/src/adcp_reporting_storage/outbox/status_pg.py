@@ -11,7 +11,6 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import timedelta
-from importlib.resources import files
 from secrets import token_hex
 from typing import TYPE_CHECKING, Any
 
@@ -275,24 +274,14 @@ class PgStatusNotificationStore:
     async def create_schema(self) -> None:
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
-        async with self.ledger._pool.connection() as connection, connection.transaction():
-            await self.ledger._create_schema_on(connection)
-            await connection.execute(
-                files("adcp_reporting_storage.ledger")
-                .joinpath("reporting_status_notifications.sql")
-                .read_text()
-            )
-            await connection.execute(
-                files("adcp_reporting_storage.ledger")
-                .joinpath("reporting_status_selector_version.sql")
-                .read_text()
-            )
-            await connection.execute(
-                files("adcp_reporting_storage.ledger")
-                .joinpath("reporting_status_checkpoint_offerings.sql")
-                .read_text()
-            )
-            await validate_status_schema(connection)
+        await self.ledger._install_schema(
+            (
+                "ledger/reporting_status_notifications.sql",
+                "ledger/reporting_status_selector_version.sql",
+                "ledger/reporting_status_checkpoint_offerings.sql",
+            ),
+            verify=validate_status_schema,
+        )
 
     @asynccontextmanager
     async def _transaction(self, account_id: str) -> AsyncIterator[Any]:
@@ -419,6 +408,11 @@ class PgStatusNotificationStore:
         await _enqueue_on(connection, event)
 
     async def baseline(self, *, account_id: str) -> bool:
+        # Lock order (adcp_reporting_storage._schema_install): ``_transaction``
+        # takes the account lock and this account's status rows, then the
+        # status writes below precede the ledger reads of settle_snapshot_on.
+        # A booting create_schema() takes no lock when its schema is installed,
+        # and otherwise locks the status tables before the ledger tables too.
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
         async with self._transaction(account_id) as connection:

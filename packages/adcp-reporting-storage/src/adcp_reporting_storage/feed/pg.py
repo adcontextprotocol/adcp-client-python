@@ -8,7 +8,6 @@ import json
 import secrets
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from importlib.resources import files
 from typing import Any, Literal
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
@@ -93,15 +92,16 @@ def _prepare_feed(
 class PgReportingFeedStore(PgReportingReceiptStore):
     @storage_errors
     async def create_schema(self) -> None:
-        async with self._connection() as connection, connection.transaction():
-            await self._create_schema_on(connection)
-            root = files("adcp_reporting_storage.ledger")
-            for name in (
-                "reporting_materializer.sql",
-                "reporting_receipt_ingestion.sql",
-                "reporting_feed.sql",
-            ):
-                await connection.execute(root.joinpath(name).read_text())
+        await self._install_schema(
+            tuple(
+                f"ledger/{name}"
+                for name in (
+                    "reporting_materializer.sql",
+                    "reporting_receipt_ingestion.sql",
+                    "reporting_feed.sql",
+                )
+            )
+        )
 
     @storage_errors
     async def reporting_feed_ready(self) -> bool:

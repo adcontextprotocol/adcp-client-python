@@ -9,7 +9,6 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from datetime import datetime, timedelta
-from importlib.resources import files
 from typing import TYPE_CHECKING, Any
 
 from pydantic import TypeAdapter
@@ -1002,27 +1001,24 @@ class PgReportingProductionStore(PgReportingProjectionStore):
             _EPOCH.reset(token)
 
     async def create_schema(self) -> None:
-        async with self._connection() as connection, connection.transaction():
-            await self._create_schema_on(connection)
-            root = files("adcp_reporting_storage.ledger")
-            for name in (
-                "reporting_materializer.sql",
-                "reporting_receipt_ingestion.sql",
-                "reporting_feed.sql",
-                "reporting_status_notifications.sql",
-                "reporting_status_selector_version.sql",
-                "reporting_projection.sql",
-                "reporting_status_checkpoint_offerings.sql",
-                "reporting_projection_notifications.sql",
-                "reporting_projection_feed.sql",
-                "reporting_production.sql",
-            ):
-                await connection.execute(root.joinpath(name).read_text())
-            await connection.execute(
-                files("adcp_reporting_storage.production")
-                .joinpath("service_context.sql")
-                .read_text()
+        await self._install_schema(
+            tuple(
+                f"ledger/{name}"
+                for name in (
+                    "reporting_materializer.sql",
+                    "reporting_receipt_ingestion.sql",
+                    "reporting_feed.sql",
+                    "reporting_status_notifications.sql",
+                    "reporting_status_selector_version.sql",
+                    "reporting_projection.sql",
+                    "reporting_status_checkpoint_offerings.sql",
+                    "reporting_projection_notifications.sql",
+                    "reporting_projection_feed.sql",
+                    "reporting_production.sql",
+                )
             )
+            + ("production/service_context.sql",)
+        )
 
     async def materializer_ready(self) -> bool:
         owner = self._owner()

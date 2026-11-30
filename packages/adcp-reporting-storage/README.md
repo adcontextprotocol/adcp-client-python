@@ -142,6 +142,29 @@ DDL when those options are on. See
 [Upgrading a ledger that 0.1.0b5 wrote](https://github.com/adcontextprotocol/adcp-client-python/blob/next/docs/reporting-ledger-migration.md#upgrading-a-ledger-that-adcp-reporting-storage-010b5-wrote)
 for the account horizon a 0.2.0b0–b2 interlude leaves behind.
 
+### Booting beside running workers
+
+Every store's `create_schema()` first reads the catalog under the reporting
+schema advisory lock in shared mode. No worker takes that lock, so the check
+never waits on or blocks a worker; it only waits out an install, migration or
+empty-ledger replacement in progress. When the schema already holds exactly
+what the store's DDL installs (on a ledger created by any of these installers,
+or upgraded by `python -m adcp migrate`), no DDL runs and no table lock beyond
+ACCESS SHARE is requested. A no-op `CREATE INDEX IF NOT EXISTS` still takes
+SHARE and `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` still takes ACCESS
+EXCLUSIVE, so a boot can run beside workers that are serving traffic.
+
+Otherwise the store takes the schema lock exclusively and then every reporting
+table lock before any DDL, status tables first (the order account writers
+already use). That acquisition is bounded to half of `deadlock_timeout`, and
+the DDL then runs with a `lock_timeout` of at most 5 seconds, so no request
+waits in a lock queue that readers would form behind. On contention it
+releases everything and retries with jittered backoff, for up to 60 seconds,
+and then raises `LockNotAvailable`. `python -m adcp migrate` and the
+empty-ledger replacements take their table locks in the same order, also
+under a short `lock_timeout`. If you add your own index or other object to a
+reporting table, boots take the locking path again.
+
 ## Versioning
 
 0.x: breaking changes may land in a minor release, each with a migration note in

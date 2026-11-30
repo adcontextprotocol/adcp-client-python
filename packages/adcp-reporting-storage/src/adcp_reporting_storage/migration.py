@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.evidence import consumer_reference, principal_reference
+from adcp_reporting_storage._schema_install import lock_rank
 
 try:
     from adcp.reporting.service_lifecycle import ReportingOperatorActionError
@@ -176,7 +177,18 @@ def _replacement_steps(sql: Any, *, owned: bool) -> _Steps:
     if any(kind == "f" for _, _, kind in tables):
         raise ReportingOwnershipMigrationError("foreign reporting tables cannot be verified")
     oids = [oid for oid, _, _ in tables]
-    for _, table, _ in tables:
+    # The reporting lock order (adcp_reporting_storage._schema_install): status
+    # tables first, as account writers lock their status rows before the
+    # ledger, so a replacement and a running worker never wait on each other
+    # in opposite directions.
+    # Never sit in a lock queue: a waiting ACCESS EXCLUSIVE request makes every
+    # reader of the table queue behind it. Fail fast instead; nothing commits.
+    yield _Statement(
+        "SELECT set_config('lock_timeout',"
+        " LEAST(COALESCE(NULLIF(setting::integer, 0), 5000), 5000)::text, true)"
+        " FROM pg_catalog.pg_settings WHERE name = 'lock_timeout'"
+    )
+    for _, table, _ in sorted(tables, key=lambda row: lock_rank(row[1])):
         yield _Statement(
             sql.SQL("LOCK TABLE {} IN ACCESS EXCLUSIVE MODE").format(sql.Identifier(current, table))
         )

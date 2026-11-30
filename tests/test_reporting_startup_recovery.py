@@ -537,3 +537,108 @@ async def test_store_enumeration_failure_still_prevents_startup(monkeypatch: Any
             await service.start()
     finally:
         await service.close()
+
+
+def _unbindable(configuration: Any) -> Any:
+    """A stored generation frozen with an account binding its resolved context cannot prove."""
+    return replace(configuration, account_binding_sha256="a" * 64)
+
+
+@pytest.mark.parametrize("mode", [None, "fail_startup"])
+async def test_an_unrecoverable_generation_still_fails_startup_by_default(mode: Any) -> None:
+    healthy, broken = (_configuration(account_id=account) for account in ("a", "b"))
+    service = ReliableReportingService.memory(
+        account_context=_account_context,
+        clock=lambda: NOW,
+        **({} if mode is None else {"unrecoverable_generations": mode}),
+    )
+    service.sources.register("gam", ScriptedReportingAdapter(redacted_capabilities(), []))
+    for configuration in (healthy, _unbindable(broken)):
+        await service.store.put_configuration(configuration)
+    try:
+        with pytest.raises(
+            ReliableReportingConfigurationError,
+            match="account binding requires source_capabilities",
+        ):
+            await service.start()
+    finally:
+        await service.close()
+
+
+async def test_set_aside_starts_every_other_generation_beside_an_unrecoverable_one(
+    caplog: Any,
+) -> None:
+    healthy, broken, other = (_configuration(account_id=account) for account in ("a", "b", "c"))
+    broken = _unbindable(broken)
+    attempts: list[str] = []
+
+    def resolve(configuration: Any) -> Any:
+        attempts.append(configuration.account_id)
+        return _account_context(configuration)
+
+    service = ReliableReportingService.memory(
+        account_context=resolve, clock=lambda: NOW, unrecoverable_generations="set_aside"
+    )
+    service.sources.register("gam", ScriptedReportingAdapter(redacted_capabilities(), []))
+    for configuration in (healthy, broken, other):
+        await service.store.put_configuration(configuration)
+    try:
+        with caplog.at_level("WARNING", logger="adcp.reporting.service"):
+            await service.start()
+        assert service.ready
+        failure = service.initialization_errors[broken.generation_key]
+        assert isinstance(failure, ReliableReportingConfigurationError)
+        assert "account binding requires source_capabilities" in str(failure)
+        assert set(service.initialization_errors) == {broken.generation_key}
+        assert "set aside a stored configuration generation" in caplog.text
+        assert "ReliableReportingConfigurationError" in caplog.text
+
+        for _ in range(2):
+            turn = await service.run_worker(now=NOW)
+            assert set(turn.configurations) == {healthy.generation_key, other.generation_key}
+            assert turn.configuration_errors == {broken.generation_key: failure}
+        # A configuration error waits for an explicit configure(); it is not retried.
+        assert attempts == ["a", "b", "c"]
+        assert await service.store.list_all_configurations() == (healthy, broken, other)
+    finally:
+        await service.close()
+
+
+async def test_set_aside_retries_a_generation_whose_startup_failure_was_temporary(
+    monkeypatch: Any,
+) -> None:
+    healthy, flaky = (_configuration(account_id=account) for account in ("a", "b"))
+    service = ReliableReportingService.memory(
+        account_context=_account_context,
+        clock=lambda: NOW,
+        unrecoverable_generations="set_aside",
+    )
+    service.sources.register("gam", ScriptedReportingAdapter(redacted_capabilities(), []))
+    for configuration in (healthy, flaky):
+        await service.store.put_configuration(configuration)
+    construct = service._producer_factory
+    failures = [RuntimeError("producer construction failed")]
+
+    def factory(**kwargs: Any) -> Any:
+        producer = construct(**kwargs)
+        if failures and len(service._bindings) == 1:
+            raise failures.pop()
+        return producer
+
+    monkeypatch.setattr(service, "_producer_factory", factory)
+    try:
+        await service.start()
+        assert isinstance(service.initialization_errors[flaky.generation_key], RuntimeError)
+        turn = await service.run_worker(now=NOW)
+        assert set(turn.configurations) == {healthy.generation_key, flaky.generation_key}
+        assert not turn.configuration_errors and not service.initialization_errors
+    finally:
+        await service.close()
+
+
+def test_unrecoverable_generations_rejects_an_unknown_mode() -> None:
+    with pytest.raises(ReliableReportingConfigurationError, match="unrecoverable_generations"):
+        ReliableReportingService.memory(
+            account_context=_account_context,
+            unrecoverable_generations="ignore",  # type: ignore[arg-type]
+        )

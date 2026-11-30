@@ -364,6 +364,15 @@ to an invalid context (including a wrong account, timezone, adapter route or
 offering), that generation remains observable as a permanent error while healthy
 accounts continue. Fix its resolved facts and call `configure()` explicitly;
 initial invalid context validation and producer-construction failures remain fatal.
+Pass `unrecoverable_generations="set_aside"` to start anyway: a stored
+generation that startup cannot bind again (for example, a frozen account binding
+that the resolved context no longer satisfies) is then logged, kept in
+`initialization_errors` and reported in every turn's `configuration_errors`,
+while every other generation and account starts. A configuration error waits for
+an explicit `configure()`; other errors are retried on later turns. A
+multi-tenant seller should opt in. The default stays `"fail_startup"`, so a
+release that cannot serve its stored generations, for example one missing a
+source registration, never reports ready.
 Direct `configure()` admission also propagates failures. Schema and store operations,
 source freezing, and cancellation remain outside account retry isolation.
 A service with no source registrations can still start for retained reads only.
