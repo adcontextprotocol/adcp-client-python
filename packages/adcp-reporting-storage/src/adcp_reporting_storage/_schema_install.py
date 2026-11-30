@@ -23,12 +23,15 @@ the code that takes them says so:
 
 Installers keep it in two steps:
 
-* **Nothing missing, no lock.** :func:`schema_installed` reads only the
-  catalog. It compares an exact fingerprint of every object the installer's
+* **Nothing missing, no DDL lock.** Under the schema lock in SHARE mode (which
+  no worker takes, so it never waits on or blocks one, but which waits out an
+  installer, migration or replacement in progress), :func:`schema_installed`
+  reads the catalog. It compares an exact fingerprint of every object the installer's
   DDL defines (each table with all its columns, constraints, indexes and
   triggers, each function, view and sequence) with the fingerprint a fresh
   install of the same DDL produces, bundled in ``ledger/install_surfaces.json``.
-  When they are equal the DDL would change nothing, so it does not run. Any
+  When they are equal the DDL would change nothing, so it does not run and no
+  table lock beyond the ACCESS SHARE of reading definitions is requested. Any
   difference (a missing or altered object, an extra index on an owned table, an
   expanded ledger, an older release's catalog) takes the second step, which is
   what every boot did before.
@@ -39,8 +42,10 @@ Installers keep it in two steps:
   ``deadlock_timeout``: any session that waits on the installer starts waiting
   after the acquisition began, so the installer gives up before PostgreSQL's
   deadlock check could choose that session. It then releases everything and
-  retries with jittered backoff (:func:`install_schema`). A worker never fails
-  because a pod booted.
+  retries with jittered backoff (:func:`install_schema`). The DDL itself then
+  runs under a ``lock_timeout`` of at most :data:`DDL_LOCK_TIMEOUT_MS`, so it
+  never sits in a lock queue that readers would form behind. A worker never
+  fails because a pod booted.
 
 Regenerate the manifest after changing any DDL file an installer runs::
 
@@ -76,6 +81,11 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
+
+_SHARED_LOCK = (
+    "SELECT pg_advisory_xact_lock_shared(hashtext('adcp.reporting.schema'),"
+    " hashtext(current_schema()))"
+)
 
 #: The DDL files the ledger store owns, in the order it runs them; the
 #: versioned migrations made of them (``0001``-``0003``) are applied first.
@@ -333,11 +343,11 @@ def _covering(plan: tuple[str, ...]) -> list[dict[str, Any]]:
 async def schema_installed(connection: Any, plan: Sequence[str]) -> bool:
     """Whether running ``plan`` would change nothing; ``False`` whenever in doubt.
 
-    Reads the system catalogs and ``adcp_schema_migrations``, and takes no lock
-    a worker's transaction could conflict with: catalog reads take none, and
-    the ACCESS SHARE on the migrations table (and on a view's tables while its
-    definition is read) conflicts only with ACCESS EXCLUSIVE, which no worker
-    takes.
+    Reads the system catalogs and ``adcp_schema_migrations``. Reading object
+    definitions takes ACCESS SHARE on the tables they belong to, held to the
+    end of the transaction; that conflicts only with ACCESS EXCLUSIVE, which
+    only schema-lock holders take. Call it under the schema lock (SHARE mode is
+    enough) so it never interleaves with one.
     """
     from adcp_reporting_storage.migrations import applied_migrations
 
@@ -391,7 +401,6 @@ async def lock_reporting_tables(connection: Any) -> None:
     from psycopg.errors import LockNotAvailable
 
     budget = await _budget_ms(connection)
-    previous = await (await connection.execute("SELECT current_setting('lock_timeout')")).fetchone()
     names = [
         row[0]
         for row in await (
@@ -402,7 +411,7 @@ async def lock_reporting_tables(connection: Any) -> None:
                 " AND (c.relname LIKE 'reporting\\_%' ESCAPE '\\'"
                 " OR c.relname LIKE 'adcp\\_%' ESCAPE '\\')"
                 # Only installers write it, under the schema lock; the
-                # lock-free check reads it, and must never queue behind this.
+                # catalog check reads it, and must never queue behind this.
                 " AND c.relname <> 'adcp_schema_migrations'"
             )
         ).fetchall()
@@ -423,8 +432,23 @@ async def lock_reporting_tables(connection: Any) -> None:
             )
     except LockNotAvailable as error:
         raise InstallLocksContendedError(str(error)) from None
+    await cap_lock_timeout(connection)
+
+
+#: The longest any SDK DDL statement may wait for a lock. Every existing table
+#: is already locked, so the DDL should never wait; if it does, it gives up
+#: (and the install retries) instead of queueing an ACCESS EXCLUSIVE request
+#: that every reader of the table would then queue behind.
+DDL_LOCK_TIMEOUT_MS = 5000
+
+
+async def cap_lock_timeout(connection: Any) -> None:
+    """``SET LOCAL lock_timeout`` to the adopter's value, at most :data:`DDL_LOCK_TIMEOUT_MS`."""
     await connection.execute(
-        "SELECT set_config('lock_timeout', %s, true)", (previous[0] if previous else "0",)
+        "SELECT set_config('lock_timeout',"
+        " LEAST(COALESCE(NULLIF(setting::integer, 0), %s), %s)::text, true)"
+        " FROM pg_catalog.pg_settings WHERE name = 'lock_timeout'",
+        (DDL_LOCK_TIMEOUT_MS, DDL_LOCK_TIMEOUT_MS),
     )
 
 
@@ -476,26 +500,45 @@ async def install_schema(
 
     ``install`` runs the DDL on the connection (the caller's own steps, in
     order); ``verify`` validates the result and runs on both paths. When the
-    catalog already matches, neither the schema lock nor any table lock is
-    taken. Otherwise the schema lock, then a second catalog check (another
-    process may have just installed it), then every table lock (bounded, in the
-    lock order), and only then the DDL.
+    catalog already matches, only the schema lock in SHARE mode is taken, no
+    DDL runs and no table lock is requested. Otherwise the schema lock, then a
+    second catalog check (another process may have just installed it), then
+    every table lock (bounded, in the lock order), and only then the DDL, each
+    statement under :func:`cap_lock_timeout`.
     """
+    from psycopg.errors import LockNotAvailable
+
     from adcp_reporting_storage.migrations import _LOCK
 
     plan = tuple(plan)
 
+    # The check holds the schema lock in SHARE mode, in its own transaction.
+    # No worker takes that lock, so the check never waits on or blocks one;
+    # an installer, migration or replacement holds it exclusively, so the
+    # check waits for one in progress (holding nothing) and then sees its
+    # committed result instead of a catalog that is about to change.
+    async with connection.transaction():
+        await connection.execute(_SHARED_LOCK)
+        if await schema_installed(connection, plan):
+            if verify is not None:
+                await verify(connection)
+            return False
+
     async def attempt() -> bool:
-        ran = False
+        await connection.execute(_LOCK)
         if not await schema_installed(connection, plan):
-            await connection.execute(_LOCK)
-            if not await schema_installed(connection, plan):
-                await lock_reporting_tables(connection)
+            await lock_reporting_tables(connection)
+            try:
                 await install(connection)
-                ran = True
+            except LockNotAvailable as error:
+                # Bounded by cap_lock_timeout: give up, release, retry.
+                raise InstallLocksContendedError(str(error)) from None
+            if verify is not None:
+                await verify(connection)
+            return True
         if verify is not None:
             await verify(connection)
-        return ran
+        return False
 
     return await retry_contended(connection, attempt)
 

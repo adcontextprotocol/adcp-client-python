@@ -181,6 +181,13 @@ def _replacement_steps(sql: Any, *, owned: bool) -> _Steps:
     # tables first, as account writers lock their status rows before the
     # ledger, so a replacement and a running worker never wait on each other
     # in opposite directions.
+    # Never sit in a lock queue: a waiting ACCESS EXCLUSIVE request makes every
+    # reader of the table queue behind it. Fail fast instead; nothing commits.
+    yield _Statement(
+        "SELECT set_config('lock_timeout',"
+        " LEAST(COALESCE(NULLIF(setting::integer, 0), 5000), 5000)::text, true)"
+        " FROM pg_catalog.pg_settings WHERE name = 'lock_timeout'"
+    )
     for _, table, _ in sorted(tables, key=lambda row: lock_rank(row[1])):
         yield _Statement(
             sql.SQL("LOCK TABLE {} IN ACCESS EXCLUSIVE MODE").format(sql.Identifier(current, table))

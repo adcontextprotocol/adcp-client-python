@@ -399,3 +399,36 @@ async def test_the_lock_budget_stays_below_deadlock_timeout(
         # deadlock_timeout is superuser-settable; the conformance database role is one.
         await connection.execute(f"SET deadlock_timeout = '{deadlock_timeout}'")
         assert await _schema_install._budget_ms(connection) == budget
+
+
+async def test_readers_never_queue_behind_a_boot_that_must_run_its_ddl(monkeypatch: Any) -> None:
+    """A waiting ACCESS EXCLUSIVE request blocks every later reader; the boot never leaves one.
+
+    A long transaction holds ACCESS SHARE on reporting_configurations, the boot
+    (with no lock_timeout of its own) must run its DDL, and a third session
+    keeps reading the table: each read finishes within the boot's bounded wait
+    rather than queueing behind it until the long transaction ends.
+    """
+    async with isolated_reporting_pool() as pool:
+        await status_store(pool).create_schema()
+        monkeypatch.setattr(_schema_install, "schema_installed", _never_installed)
+        async with (
+            second_process(pool, options="-clock_timeout=0") as booting,
+            pool.connection() as holder,
+            pool.connection() as reader,
+        ):
+            async with holder.transaction():
+                await holder.execute("SELECT count(*) FROM reporting_configurations")
+                boot = asyncio.create_task(status_store(booting).create_schema())
+                slowest = 0.0
+                loop = asyncio.get_running_loop()
+                for _ in range(20):
+                    started = loop.time()
+                    async with reader.transaction():
+                        await reader.execute("SELECT count(*) FROM reporting_configurations")
+                    slowest = max(slowest, loop.time() - started)
+                    await asyncio.sleep(0.1)
+                assert not boot.done()
+            await asyncio.wait_for(boot, 30)
+        # Half of the default 1 s deadlock_timeout, plus scheduling slack.
+        assert slowest < 1.0, slowest

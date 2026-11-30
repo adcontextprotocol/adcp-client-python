@@ -51,6 +51,9 @@ def test_empty_ledger_replacement_locks_status_tables_first(owned: bool) -> None
             (4, "reporting_status_accounts", "r"),
         ]
     )
+    # A bounded lock_timeout first, so no request sits in the lock queue.
+    assert "lock_timeout" in str(statement.query)
+    statement = steps.send([])
     locked = []
     while "LOCK TABLE" in repr(statement.query):
         locked.append(repr(statement.query).split("Identifier(")[1].split(")")[0])
