@@ -906,8 +906,6 @@ from adcp.types.media_buy import GetProductsSubmitted as GetProductsSubmitted
 from adcp.types.media_buy import GetProductsWorking as GetProductsWorking
 from adcp.types.media_buy import GetReportingStatusRequest as GetReportingStatusRequest
 from adcp.types.media_buy import GetReportingStatusResponse as GetReportingStatusResponse
-from adcp.types.media_buy import GetReportingStatusResponseObligationCounts as ObligationCounts
-from adcp.types.media_buy import GetReportingStatusResponseObligationCounts as ReportingObligationCounts
 from adcp.types.media_buy import ListCreativeFormatsRequest as LegacyListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsRequest as ListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsResponse as LegacyListCreativeFormatsResponse
@@ -946,6 +944,8 @@ from adcp.types.media_buy import RegistryAcceptancePolicyProfileReference as Reg
 from adcp.types.media_buy import RequestProposalsRequest as RequestProposalsRequest
 from adcp.types.media_buy import RequestProposalsResponse as RequestProposalsResponse
 from adcp.types.media_buy import RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem as AcceptedLoss
+from adcp.types.media_buy import SuccessfulLookupObligationCounts as ObligationCounts
+from adcp.types.media_buy import SuccessfulLookupObligationCounts as ReportingObligationCounts
 from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesErrorResponse
 from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesResponse2
 from adcp.types.media_buy import SyncAudiencesRequest as SyncAudiencesRequest
@@ -1006,6 +1006,10 @@ from adcp.types.pricing_options import TimeBasedPricingOptionParametersTimeUnit 
 from adcp.types.pricing_options import VCPMPricingOption as VcpmAuctionPricingOption
 from adcp.types.pricing_options import VCPMPricingOption as VcpmFixedRatePricingOption
 from adcp.types.pricing_options import VCPMPricingOption as VcpmPricingOption
+from adcp.types.projections import AccountResponse as AccountResponse
+from adcp.types.projections import BusinessEntityResponse as BusinessEntityResponse
+from adcp.types.projections import project_geo_postal_areas as project_geo_postal_areas
+from adcp.types.projections import to_account_response as to_account_response
 from adcp.types.property import CreatePropertyListRequest as CreatePropertyListRequest
 from adcp.types.property import CreatePropertyListResponse as CreatePropertyListResponse
 from adcp.types.property import DeletePropertyListRequest as DeletePropertyListRequest
@@ -1141,6 +1145,7 @@ __all__ = [
     "AccountReference2",
     "AccountReferenceById",
     "AccountReferenceByNaturalKey",
+    "AccountResponse",
     "AccountScope",
     "AccountSetupRequiredDetails",
     "AccountWithAuthorization",
@@ -1268,6 +1273,7 @@ __all__ = [
     "BuildCreativeResponse5",
     "BuildCreativeResponse6",
     "BusinessEntity",
+    "BusinessEntityResponse",
     "BuyProductsRequest",
     "BuyProductsResponse",
     "BuyingMode",
@@ -2191,6 +2197,8 @@ __all__ = [
     "WholesaleFeedSignal",
     "WholesaleFeedWebhook",
     "ZipAsset",
+    "project_geo_postal_areas",
+    "to_account_response",
 ]
 
 
@@ -2203,7 +2211,7 @@ __adcp_refused__ = {
     "AssetInstanceType": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: Literal['image', 'video', 'audio', 'text', 'html', 'url', 'css', 'javascript', '",
     "CanonicalCompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "CanonicalFormatKindStr": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "Disclaimer": "DOCUMENT-WE-DO-NOT-COMPILE: upstream's own tree carried it at adcp.types.domains.brand_discovery.Disclaimer, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is DOCUMENT-WE-DO-NOT-COMPILE",
+    "Disclaimer": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Disclaimer, which is DOCUMENT-WE-DO-NOT-COMPILE",
     "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
     "FormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "GeoRegion": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.targeting.GeoRegion, which is DOCUMENT-NO-WORD-NO-IDENTITY",

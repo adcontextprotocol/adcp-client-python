@@ -46,60 +46,6 @@ from ..enums.reporting_health import ReportingHealth
 from .get_reporting_status_request import ReportingStatusView
 
 
-class DeliveryConfigGenerationsItem(AdCPBaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/properties/scope/properties/delivery_config_generations/items')
-    delivery_config_id: StrMinLen1MaxLen64
-    delivery_config_version: IntMin1
-    feed_purpose: ReportingFeedPurpose
-
-
-class Scope(AdCPBaseModel):
-    """
-    Exact denominator evaluated for summary or periods health. complete is valid only when scope_closed is true.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/properties/scope')
-    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        UniqueItems('media_buy_ids'),
-        UniqueItems('delivery_config_generations'),
-        UniqueItems('feed_purposes'),
-        UniqueItems('finality'),
-        ConditionalRequired((Match('all_accessible_media_buys', True, (False,)),), require=('media_buy_ids',), forbid=()),
-    )
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/properties/scope/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'all_accessible_media_buys': {'const': False}}, 'required': ['all_accessible_media_buys']}, reason='no-rule-carries-the-conditional'),
-    )
-    period_start: WireDatetime
-    period_end: WireDatetime
-    scope_closed: Annotated[StrictBool, Field(description='True only when no new obligation can enter this evaluated scope.')]
-    media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True})] = None
-    all_accessible_media_buys: Annotated[StrictBool, Field(description='True when media_buy_ids was omitted and the scope covers all caller-accessible account buys.')]
-    delivery_config_generations: Annotated[list[DeliveryConfigGenerationsItem], Field(description='Exact independently reconciled configuration generations in the denominator.', json_schema_extra={'uniqueItems': True})]
-    feed_purposes: Annotated[list[ReportingFeedPurpose], Field(json_schema_extra={'uniqueItems': True})]
-    finality: Annotated[list[ReportingFinality], Field(json_schema_extra={'uniqueItems': True})]
-    ledger_retained_from: Annotated[WireDatetime, Field(description='Earliest period boundary for which anti-entropy metadata is retained for every selected configuration generation.')]
-    coverage_complete: Annotated[StrictBool, Field(description='Whether the requested horizon is fully inside retained ledger coverage. False means health cannot prove completeness for the whole requested horizon.')]
-
-
-class ObligationCounts(AdCPBaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/properties/obligation_counts')
-    total: NonNegativeInt
-    waiting: NonNegativeInt
-    healthy: NonNegativeInt
-    delayed: NonNegativeInt
-    action_required: NonNegativeInt
-    complete: NonNegativeInt
-    consumer_status_pending: Annotated[NonNegativeInt | None, Field(description="Obligations in this scope whose elapsed expected period has passed its consumer-status deadline — expected_at plus automated_recovery_window_seconds — without a current consumer status from the authenticated caller. A chain with any unsuperseded leaf counts as current whatever that leaf says; only an empty chain is pending. Because it counts obligations, a period the seller omitted entirely has no obligation and is not counted here — the buyer's independently derived denominator, not this field, remains the authority on omitted periods. It is a visibility count over the caller's own silence, never a health input: it MUST NOT change health, any other count, or seller-advertised reliability_statistics, and it overlaps the health counts rather than partitioning them. Required when the seller advertises consumer_status_task.")] = None
-
-
 class GetReportingStatusResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
     """
     Authoritative caller/account-isolated reporting status response. The view echoes the request and discriminates summary, periods, exact revision, and fatal error shapes. Seller obligation/revision state and separately attributed consumer status remain distinct but are compared in the caller-scoped health projection. Every identifier, cursor, ledger snapshot, destination, revision, materialization, consumer status, and resource is scoped to the authenticated caller and account.
@@ -120,15 +66,89 @@ class GetReportingStatusResponse(BranchDispatchMixin, AdCPVersionEnvelope, Proto
         ConditionalRequired((Match('health', True, ('healthy', 'waiting', 'complete')),), require=('issues',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/properties/scope/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'all_accessible_media_buys': {'const': False}}, 'required': ['all_accessible_media_buys']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'complete'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'action_required'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'delayed'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['healthy', 'waiting', 'complete']}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'properties': {'coverage_complete': {'const': False}}, 'required': ['coverage_complete']}}, 'required': ['scope']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/scope/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'all_accessible_media_buys': {'const': False}}, 'required': ['all_accessible_media_buys']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/oneOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'complete'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
     )
     view: ReportingStatusView | None = None
+    errors: list[Error] | None = None
+    context: ContextObject | None = None
+
+
+class DeliveryConfigGenerationsItem(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/scope/properties/delivery_config_generations/items')
+    delivery_config_id: StrMinLen1MaxLen64
+    delivery_config_version: IntMin1
+    feed_purpose: ReportingFeedPurpose
+
+
+class Scope(AdCPBaseModel):
+    """
+    Exact denominator evaluated for summary or periods health. complete is valid only when scope_closed is true.
+    """
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/scope')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('media_buy_ids'),
+        UniqueItems('delivery_config_generations'),
+        UniqueItems('feed_purposes'),
+        UniqueItems('finality'),
+        ConditionalRequired((Match('all_accessible_media_buys', True, (False,)),), require=('media_buy_ids',), forbid=()),
+    )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/scope/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'all_accessible_media_buys': {'const': False}}, 'required': ['all_accessible_media_buys']}, reason='no-rule-carries-the-conditional'),
+    )
+    period_start: WireDatetime
+    period_end: WireDatetime
+    scope_closed: Annotated[StrictBool, Field(description='True only when no new obligation can enter this evaluated scope.')]
+    media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    all_accessible_media_buys: Annotated[StrictBool, Field(description='True when media_buy_ids was omitted and the scope covers all caller-accessible account buys.')]
+    delivery_config_generations: Annotated[list[DeliveryConfigGenerationsItem], Field(description='Exact independently reconciled configuration generations in the denominator.', json_schema_extra={'uniqueItems': True})]
+    feed_purposes: Annotated[list[ReportingFeedPurpose], Field(json_schema_extra={'uniqueItems': True})]
+    finality: Annotated[list[ReportingFinality], Field(json_schema_extra={'uniqueItems': True})]
+    ledger_retained_from: Annotated[WireDatetime, Field(description='Earliest period boundary for which anti-entropy metadata is retained for every selected configuration generation.')]
+    coverage_complete: Annotated[StrictBool, Field(description='Whether the requested horizon is fully inside retained ledger coverage. False means health cannot prove completeness for the whole requested horizon.')]
+
+
+class ObligationCounts(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/obligation_counts')
+    total: NonNegativeInt
+    waiting: NonNegativeInt
+    healthy: NonNegativeInt
+    delayed: NonNegativeInt
+    action_required: NonNegativeInt
+    complete: NonNegativeInt
+    consumer_status_pending: Annotated[NonNegativeInt | None, Field(description="Obligations in this scope whose elapsed expected period has passed its consumer-status deadline — expected_at plus automated_recovery_window_seconds — without a current consumer status from the authenticated caller. A chain with any unsuperseded leaf counts as current whatever that leaf says; only an empty chain is pending. Because it counts obligations, a period the seller omitted entirely has no obligation and is not counted here — the buyer's independently derived denominator, not this field, remains the authority on omitted periods. It is a visibility count over the caller's own silence, never a health input: it MUST NOT change health, any other count, or seller-advertised reliability_statistics, and it overlaps the health counts rather than partitioning them. Required when the seller advertises consumer_status_task.")] = None
+
+
+class SuccessfulLookup(GetReportingStatusResponse):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ('status',)
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = "view"
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "oneOf"
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/scope/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'all_accessible_media_buys': {'const': False}}, 'required': ['all_accessible_media_buys']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/oneOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'complete'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
+    )
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     ledger_snapshot_id: Annotated[StrMinLen1MaxLen255 | None, Field(description="Opaque identity of the seller's consistent reporting-ledger snapshot. Every page reached from one periods cursor MUST return the same value.")] = None
     ledger_as_of: Annotated[WireDatetime | None, Field(description='Exclusive observation boundary for ledger_snapshot_id. Revisions committed later appear only in a later reconciliation.')] = None
     changes_checkpoint: Annotated[StrMinLen1MaxLen2048 | None, Field(description='Opaque durable incremental-repair checkpoint for this periods snapshot. Consumers persist it only after consuming every page, then send it as changes_after. It is bound to authenticated caller, account, and filters and MUST order every committed obligation, revision, adjustment, materialization, consumer status statement, revision receipt, and adjustment receipt without gaps.')] = None
@@ -149,26 +169,7 @@ class GetReportingStatusResponse(BranchDispatchMixin, AdCPVersionEnvelope, Proto
     revision: ReportingRevision | None = None
     materializations: list[ReportingMaterialization] | None = None
     receipts: Annotated[list[ReportingReceipt] | None, Field(description="Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed.")] = None
-    errors: list[Error] | None = None
-    context: ContextObject | None = None
     ext: ExtensionObject | None = None
-
-
-class SuccessfulLookup(GetReportingStatusResponse):
-    model_config = ConfigDict(
-        extra='allow',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0')
-    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
-    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ('status',)
-    _BRANCH_DISCRIMINATOR: ClassVar[str] = "view"
-    @classmethod
-    def _branch_combinator(cls) -> str:
-        return "oneOf"
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/oneOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'complete'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
-    )
-    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
 class SummaryView(SuccessfulLookup):

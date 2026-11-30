@@ -2253,9 +2253,6 @@ __all__ = [
     "GetReportingStatusRequest",
     "GetReportingStatusRequestReportingStatusView",
     "GetReportingStatusResponse",
-    "GetReportingStatusResponseObligationCounts",
-    "GetReportingStatusResponseScope",
-    "GetReportingStatusResponseScopeDeliveryConfigGenerationsItem",
     "GetRightsError",
     "GetRightsErrorResponse",
     "GetRightsRequest",
@@ -4067,6 +4064,9 @@ __all__ = [
     "Success",
     "SuccessLiteral",
     "SuccessfulLookup",
+    "SuccessfulLookupObligationCounts",
+    "SuccessfulLookupScope",
+    "SuccessfulLookupScopeDeliveryConfigGenerationsItem",
     "SummaryView",
     "Supported",
     "SupportedChange",
@@ -10015,9 +10015,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DeliveryConfigGeneration",
         "FailedLookup",
         "GetReportingStatusResponse",
-        "GetReportingStatusResponseObligationCounts",
-        "GetReportingStatusResponseScope",
-        "GetReportingStatusResponseScopeDeliveryConfigGenerationsItem",
         "ObligationCounts",
         "OperationalFailure",
         "PeriodsView",
@@ -10025,6 +10022,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RevisionView",
         "RevisionViewPagination",
         "SuccessfulLookup",
+        "SuccessfulLookupObligationCounts",
+        "SuccessfulLookupScope",
+        "SuccessfulLookupScopeDeliveryConfigGenerationsItem",
         "SummaryView",
         "UnavailableLookup",
         "UnavailableLookupAdcpError",
@@ -12485,9 +12485,6 @@ _SPELLED: dict[str, str] = {
     "GetProductsWholesaleRequest": "GetProductsRequest",
     "GetProductsWorkingResponse": "GetProductsWorking",
     "GetReportingStatusRequestReportingStatusView": "ReportingStatusView",
-    "GetReportingStatusResponseObligationCounts": "ObligationCounts",
-    "GetReportingStatusResponseScope": "Scope",
-    "GetReportingStatusResponseScopeDeliveryConfigGenerationsItem": "DeliveryConfigGenerationsItem",
     "GetRightsErrorResponse": "GetRightsError",
     "GetRightsResponse1": "GetRightsSuccess",
     "GetRightsResponse2": "GetRightsError",
@@ -13526,6 +13523,9 @@ _SPELLED: dict[str, str] = {
     "Strength1": "RoasStrength",
     "Structural": "StructuralStructural",
     "Subject": "Item",
+    "SuccessfulLookupObligationCounts": "ObligationCounts",
+    "SuccessfulLookupScope": "Scope",
+    "SuccessfulLookupScopeDeliveryConfigGenerationsItem": "DeliveryConfigGenerationsItem",
     "Summary2": "PropertyListApplication",
     "SupportedChange": "SupportedChangesItem",
     "SupportedDeliveryMethod": "SupportedDeliveryMethodsItem",
@@ -13934,13 +13934,11 @@ _SPELLED: dict[str, str] = {
 #: because that makes `_searched` disagree with the row by DESIGN, and a check
 #: grading the two against each other has to know which rows it may not ask about.
 _PUBLISHER_ROUTED: frozenset[str] = frozenset({
-    "AccountResponse",
     "AdCPBaseModel",
     "AdCPRootModel",
     "AdcpRequest",
     "AdcpResponse",
     "AgeRestriction",
-    "BusinessEntityResponse",
     "CONSTRAINT_KEYWORDS",
     "Capabilities",
     "Code",
@@ -13980,9 +13978,7 @@ _PUBLISHER_ROUTED: frozenset[str] = frozenset({
     "is_no_explicit_null",
     "narrow_union_errors",
     "plain_scalar",
-    "project_geo_postal_areas",
     "rfc3339",
-    "to_account_response",
     "unwrap_enum_value",
     "wire_text",
 })
@@ -19945,18 +19941,18 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.get_reporting_status_request import ReportingStatusView as ReportingStatusView
     from adcp.types._schemas.media_buy.get_reporting_status_response import AdcpError as UnavailableLookupAdcpError
     from adcp.types._schemas.media_buy.get_reporting_status_response import DeliveryConfigGenerationsItem as DeliveryConfigGeneration
-    from adcp.types._schemas.media_buy.get_reporting_status_response import DeliveryConfigGenerationsItem as GetReportingStatusResponseScopeDeliveryConfigGenerationsItem
+    from adcp.types._schemas.media_buy.get_reporting_status_response import DeliveryConfigGenerationsItem as SuccessfulLookupScopeDeliveryConfigGenerationsItem
     from adcp.types._schemas.media_buy.get_reporting_status_response import ErrorsItem as UnavailableLookupErrorsItem
     from adcp.types._schemas.media_buy.get_reporting_status_response import FailedLookup as FailedLookup
     from adcp.types._schemas.media_buy.get_reporting_status_response import GetReportingStatusResponse as GetReportingStatusResponse
-    from adcp.types._schemas.media_buy.get_reporting_status_response import ObligationCounts as GetReportingStatusResponseObligationCounts
     from adcp.types._schemas.media_buy.get_reporting_status_response import ObligationCounts as ObligationCounts
     from adcp.types._schemas.media_buy.get_reporting_status_response import ObligationCounts as ReportingObligationCounts
+    from adcp.types._schemas.media_buy.get_reporting_status_response import ObligationCounts as SuccessfulLookupObligationCounts
     from adcp.types._schemas.media_buy.get_reporting_status_response import OperationalFailure as OperationalFailure
     from adcp.types._schemas.media_buy.get_reporting_status_response import PeriodsView as PeriodsView
     from adcp.types._schemas.media_buy.get_reporting_status_response import PeriodsViewPagination as RevisionViewPagination
     from adcp.types._schemas.media_buy.get_reporting_status_response import RevisionView as RevisionView
-    from adcp.types._schemas.media_buy.get_reporting_status_response import Scope as GetReportingStatusResponseScope
+    from adcp.types._schemas.media_buy.get_reporting_status_response import Scope as SuccessfulLookupScope
     from adcp.types._schemas.media_buy.get_reporting_status_response import SuccessfulLookup as SuccessfulLookup
     from adcp.types._schemas.media_buy.get_reporting_status_response import SummaryView as SummaryView
     from adcp.types._schemas.media_buy.get_reporting_status_response import UnavailableLookup as UnavailableLookup
