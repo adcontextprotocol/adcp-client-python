@@ -281,11 +281,38 @@ async def _surface_rows(connection: Any, names: dict[str, tuple[str, ...]]) -> l
     return result
 
 
+def _digest(rows: list[Any], names: dict[str, tuple[str, ...]]) -> str:
+    """Fingerprint the rows that belong to ``names``' objects; ignore the rest."""
+    owners = {
+        "relation": {*names["table"], *names["view"], *names["sequence"]},
+        "column": set(names["table"]),
+        "constraint": set(names["table"]),
+        "index": set(names["table"]),
+        "trigger": set(names["table"]),
+        "view": set(names["view"]),
+        "sequence": set(names["sequence"]),
+        "function": set(names["function"]),
+    }
+    canonical = sorted(
+        json.dumps(row, default=str, separators=(",", ":"))
+        for row in rows
+        if row[1] in owners[row[0]]
+    )
+    return hashlib.sha256("\n".join(canonical).encode()).hexdigest()
+
+
+def _union(plans: list[tuple[str, ...]]) -> dict[str, tuple[str, ...]]:
+    merged: dict[str, set[str]] = {}
+    for plan in plans:
+        for kind, names in surface_names(plan).items():
+            merged.setdefault(kind, set()).update(names)
+    return {kind: tuple(sorted(names)) for kind, names in merged.items()}
+
+
 async def surface_digest(connection: Any, plan: tuple[str, ...]) -> str:
     """The exact fingerprint of every object ``plan`` defines, as installed now."""
-    rows = await _surface_rows(connection, surface_names(plan))
-    canonical = sorted(json.dumps(row, default=str, separators=(",", ":")) for row in rows)
-    return hashlib.sha256("\n".join(canonical).encode()).hexdigest()
+    names = surface_names(plan)
+    return _digest(await _surface_rows(connection, names), names)
 
 
 @cache
@@ -315,16 +342,18 @@ async def schema_installed(connection: Any, plan: Sequence[str]) -> bool:
     from adcp_reporting_storage.migrations import applied_migrations
 
     plan = tuple(plan)
-    candidates = _covering(plan)
+    recorded = set(await applied_migrations(connection))
+    candidates = [entry for entry in _covering(plan) if set(entry["migrations"]) <= recorded]
     if not candidates:
         return False
-    recorded = set(await applied_migrations(connection))
-    for entry in candidates:
-        if not set(entry["migrations"]) <= recorded:
-            continue
-        if await surface_digest(connection, tuple(entry["plan"])) == entry["sha256"]:
-            return True
-    return False
+    # One read of the catalog for every candidate's objects, then each
+    # candidate's fingerprint from that same snapshot.
+    plans = [tuple(entry["plan"]) for entry in candidates]
+    rows = await _surface_rows(connection, _union(plans))
+    return any(
+        _digest(rows, surface_names(entry_plan)) == entry["sha256"]
+        for entry_plan, entry in zip(plans, candidates)
+    )
 
 
 # -- the bounded, ordered lock acquisition -------------------------------------------
