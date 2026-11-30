@@ -29,7 +29,7 @@ import base64
 import hashlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.ledger.models import (
@@ -177,7 +177,12 @@ def project_obligation_health(
             current_revision=current,
         )
 
-    if current is not None and current.readable:
+    unreadable = tuple(
+        _unreadable_issue(obligation, revision.reporting_revision_id)
+        for revision in owed_revisions(obligation, revisions, ledger_as_of=boundary)
+        if not revision.readable
+    )
+    if current is not None and not unreadable:
         return ObligationProjection(
             health="complete" if scope_closed else "healthy",
             production_status="published",
@@ -187,12 +192,14 @@ def project_obligation_health(
         )
 
     if current is not None:
-        # A qualifying revision exists but nothing is readable. Core's promise
-        # is retained readability, so this is a seller repair, not a wait.
+        # A revision whose content the seller still owes cannot be served or
+        # verified. Core's promise is retained readability, so this is a seller
+        # repair, not a wait, and the obligation is neither healthy nor
+        # complete -- an obligation whose official revision is lost never is.
         return ObligationProjection(
             health="action_required",
             production_status="published",
-            issues=(_unreadable_issue(obligation, current.reporting_revision_id),),
+            issues=unreadable,
             satisfied=False,
             current_revision=current,
         )
@@ -209,9 +216,9 @@ def project_obligation_health(
 
     if boundary < _utc(obligation.period.expected_at):
         return ObligationProjection(
-            health="waiting",
+            health="action_required" if unreadable else "waiting",
             production_status=production_status,
-            issues=(),
+            issues=unreadable,
             satisfied=False,
             current_revision=None,
         )
@@ -222,12 +229,51 @@ def project_obligation_health(
         else "action_required"
     )
     return ObligationProjection(
-        health=health,
+        health="action_required" if unreadable else health,
         production_status=production_status,
-        issues=(_overdue_issue(obligation, health),),
+        issues=(_overdue_issue(obligation, health), *unreadable),
         satisfied=False,
         current_revision=None,
     )
+
+
+def owed_revisions(
+    obligation: ReportingObligationRecord,
+    revisions: Sequence[ReportingRevisionRecord],
+    *,
+    ledger_as_of: datetime,
+) -> tuple[ReportingRevisionRecord, ...]:
+    """The obligation's revisions whose content exact reads still owe.
+
+    ``get_reporting_status`` content retention: the current revision of the
+    logical slice (every official revision, which nothing supersedes), the
+    revision a current one immediately supersedes, and any superseded revision
+    for ``automated_recovery_window_seconds`` or one hour, whichever is longer,
+    after it was superseded. Older superseded revisions may be compacted to
+    metadata, so losing their content is not an issue.
+    """
+    owned = [
+        r for r in revisions if r.reporting_obligation_id == obligation.reporting_obligation_id
+    ]
+    successors: dict[str, ReportingRevisionRecord] = {}
+    for revision in owned:
+        if revision.supersedes_reporting_revision_id is not None:
+            successors[revision.supersedes_reporting_revision_id] = revision
+    window = max(
+        _utc(obligation.automated_recovery_deadline_at) - _utc(obligation.period.expected_at),
+        timedelta(hours=1),
+    )
+    boundary = _utc(ledger_as_of)
+    owed: list[ReportingRevisionRecord] = []
+    for revision in owned:
+        successor = successors.get(revision.reporting_revision_id)
+        if (
+            successor is None
+            or successor.reporting_revision_id not in successors
+            or boundary < _utc(successor.created_at) + window
+        ):
+            owed.append(revision)
+    return tuple(sorted(owed, key=lambda r: r.reporting_revision_id))
 
 
 def current_required_revision(
@@ -272,21 +318,21 @@ def _overdue_issue(
     )
 
 
-def _unreadable_issue(
-    obligation: ReportingObligationRecord, opening_revision_id: str
-) -> ReportingIssue:
+def _unreadable_issue(obligation: ReportingObligationRecord, revision_id: str) -> ReportingIssue:
+    # REVISION_UNREADABLE is ``delayed``/``wait_for_retry`` only while an
+    # automatic repair runs. The SDK runs none, so the seller must act.
     return ReportingIssue(
         issue_id=issue_id_for(
-            "core-revision-unreadable-v1",
+            "core-revision-unreadable-v2",
             obligation.reporting_obligation_id,
-            obligation.required_finality,
-            opening_revision_id,
+            revision_id,
         ),
-        code="RESOURCE_EXPIRED",
+        code="REVISION_UNREADABLE",
         severity="action_required",
         responsible_party="seller",
         recommended_action="contact_seller",
         reporting_obligation_id=obligation.reporting_obligation_id,
+        reporting_revision_id=revision_id,
         delivery_config_id=obligation.delivery_config_id,
         delivery_config_version=obligation.delivery_config_version,
         feed_purpose=obligation.feed_purpose,

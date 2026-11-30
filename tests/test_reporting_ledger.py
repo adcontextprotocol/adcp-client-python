@@ -337,8 +337,15 @@ async def test_an_unreadable_revision_is_action_required_not_complete() -> None:
         scope_closed=True,
     )
     assert projection.health == "action_required"
-    assert projection.issues[0].code == "RESOURCE_EXPIRED"
-    assert projection.issues[0].responsible_party == "seller"
+    (issue,) = projection.issues
+    assert issue.code == "REVISION_UNREADABLE"
+    assert issue.reporting_revision_id == revision.reporting_revision_id
+    assert issue.reporting_obligation_id == obligation.reporting_obligation_id
+    assert (issue.severity, issue.responsible_party, issue.recommended_action) == (
+        "action_required",
+        "seller",
+        "contact_seller",
+    )
 
 
 def test_issue_identity_is_stable_across_reads() -> None:
