@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.9](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.8...adcp-reporting-storage-v0.2.0-beta.9) (2026-11-30)
+
+
+### Bug Fixes
+
+* **reporting:** boot beside running workers without deadlocks, and optionally set aside an unrecoverable generation ([#1993](https://github.com/adcontextprotocol/adcp-client-python/issues/1993)) ([120c985](https://github.com/adcontextprotocol/adcp-client-python/commit/120c985354d64c6c2d9a2c5a5724804ed46e70c6))
+
 ## [0.2.0-beta.8](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.7...adcp-reporting-storage-v0.2.0-beta.8) (2026-11-30)
 
 
