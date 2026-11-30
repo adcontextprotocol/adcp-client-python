@@ -35,7 +35,10 @@ from adcp.reporting._consumer import (
     ReportingFailureCode,
     ReportingOperationsContactView,
     ReportingPinnedDefinition,
+    ReportingRevisionRead,
+    ReportingRevisionReadObligation,
     ReportingRevisionReadTiming,
+    _selection_entries,
     classify_content_mismatch,
     consumer_status_chain_key,
     load_consumer_loop_view,
@@ -45,7 +48,7 @@ from adcp.reporting._consumer import (
 )
 from adcp.reporting._consumer import _reads_early as _check_revision_read_timing
 from adcp.reporting.ownership import ReportingOwnershipError, page_revision_ownership
-from adcp.reporting.revision_selection import RevisionHistoryEntry, select_reporting_revision
+from adcp.reporting.revision_selection import select_reporting_revision
 from adcp.types import (
     GetReportingStatusRequest,
     GetReportingStatusResponse,
@@ -244,6 +247,37 @@ class ReportingReconciliationResult:
         work item), ``issue_state``, and an inert ``external_ref``.
         """
         return self.consumer_loop.mismatch_issues if self.consumer_loop else ()
+
+    @property
+    def revision_reads(self) -> tuple[ReportingRevisionRead, ...]:
+        """The exact-revision reads this result calls for, each with its obligation.
+
+        One per obligation whose current revision was selected, in obligation
+        order. Read ``reporting_revision_id`` with ``get_media_buy_delivery``
+        and key the :class:`ReportingContentReading` by
+        ``reporting_obligation.reporting_obligation_id``. When obligations at
+        different ``required_finality`` share one slice, each names the
+        revision at its own finality, so a reader serving several obligations
+        never has to infer which one a revision is for. The obligation is local
+        context: it is never part of the request sent to the seller.
+        """
+        obligations = {item.reporting_obligation_id: item for item in self.ledger.obligations}
+        reads: list[ReportingRevisionRead] = []
+        for outcome in self.obligations:
+            obligation = obligations.get(outcome.reporting_obligation_id)
+            if outcome.reporting_revision_id is None or obligation is None:
+                continue
+            reads.append(
+                ReportingRevisionRead(
+                    outcome.reporting_revision_id,
+                    ReportingRevisionReadObligation(
+                        reporting_obligation_id=obligation.reporting_obligation_id,
+                        delivery_config_id=obligation.delivery_config_id,
+                        delivery_config_version=obligation.delivery_config_version,
+                    ),
+                )
+            )
+        return tuple(reads)
 
 
 def _json(value: object) -> str:
@@ -812,9 +846,12 @@ def _status_scope(item: Any) -> tuple[str, int, str, str]:
     )
 
 
-def _revision_scope(
-    item: ReportingRevision | ReportingObligation,
-) -> tuple[str, str, str, tuple[str, ...], str]:
+#: The logical slice revisions and obligations share: account, report
+#: definition, reporting profile, media buys and period.
+_SliceKey = tuple[str, str, str, tuple[str, ...], str]
+
+
+def _revision_scope(item: ReportingRevision | ReportingObligation) -> _SliceKey:
     return (
         item.account_id,
         item.report_definition_id,
@@ -835,6 +872,18 @@ class _ObligationHistory:
     statuses: list[Any] = field(default_factory=list)
     ambiguous_revisions: bool = False
     unresolved_status_count: int = 0
+    #: Set only when another obligation covers this obligation's logical slice
+    #: at a different ``required_finality``. ``options`` are the revisions it
+    #: selects from: those at its own finality and any the seller materialized
+    #: for it. ``slice_revisions`` is every revision of the slice. ``revisions``
+    #: keeps the logical-slice association that bounds the declared counts.
+    options: list[ReportingRevision] | None = None
+    slice_revisions: list[ReportingRevision] | None = None
+
+    @property
+    def selectable(self) -> list[ReportingRevision]:
+        """The revisions this obligation chooses its current revision from."""
+        return self.revisions if self.options is None else self.options
 
 
 @dataclass
@@ -906,9 +955,28 @@ def _index_read_ledger(ledger: ReportingLedger) -> _ReadIndex:
         ):
             invalid()
         histories[owner.reporting_obligation_id].materializations.append(material)
-    owners_by_scope: dict[tuple[str, str, str, tuple[str, ...], str], list[str]] = defaultdict(list)
+    owners_by_scope: dict[_SliceKey, list[str]] = defaultdict(list)
+    finalities_by_scope: dict[_SliceKey, set[str]] = defaultdict(set)
     for owner_id, owner in owners.items():
         owners_by_scope[_revision_scope(owner)].append(owner_id)
+        finalities_by_scope[_revision_scope(owner)].add(_enum(owner.required_finality))
+    # A revision does not name its obligation (core/reporting-revision.json: one
+    # canonical revision "may fan out through many caller/account-bound
+    # obligations"), so without explicit ownership it joins by logical slice.
+    # When obligations of one slice require different finality -- a snapshot
+    # pacing feed beside an official billing feed -- a revision at the other
+    # finality is the one the sibling requires: `complete` needs "a published
+    # revision at required_finality" (core/reporting-obligation.json). Each such
+    # obligation then joins only revisions at its own finality. A slice whose
+    # obligations all require one finality shares every revision, as before.
+    # Materialized revisions keep their explicit owner whatever their finality.
+    sibling_scopes = {
+        scope
+        for scope, finalities in finalities_by_scope.items()
+        if ledger.revision_ownership is None and len(finalities) > 1
+    }
+    slices: dict[_SliceKey, list[ReportingRevision]] = defaultdict(list)
+    options: dict[str, list[ReportingRevision]] = defaultdict(list)
     association_count = 0
     association_limit = max(
         200_000,
@@ -939,19 +1007,30 @@ def _index_read_ledger(ledger: ReportingLedger) -> _ReadIndex:
         if predecessor is not None and predecessor not in revisions:
             invalid()
         exact_owner = revision_owners.get(revision_id)
-        matching = (
-            [exact_owner]
-            if exact_owner is not None
-            else owners_by_scope.get(_revision_scope(revision), [])
-        )
+        scope = _revision_scope(revision)
+        matching = [exact_owner] if exact_owner is not None else owners_by_scope.get(scope, [])
         if not matching:
             invalid()
         account_associations(len(matching))
+        # The finality join is attribution, not proof of ownership: it picks
+        # each obligation's options and settles the ambiguity, while known
+        # owners and count bounds keep the logical-slice association.
+        attributed = matching
+        if exact_owner is None and scope in sibling_scopes:
+            attributed = [
+                owner_id
+                for owner_id in matching
+                if _enum(owners[owner_id].required_finality) == _enum(revision.finality)
+            ]
         for owner_id in matching:
             histories[owner_id].revisions.append(revision)
-            histories[owner_id].ambiguous_revisions |= len(matching) > 1
+            histories[owner_id].ambiguous_revisions |= len(attributed) > 1
             if len(matching) == 1:
                 histories[owner_id].known_revision_ids.add(revision_id)
+        if scope in sibling_scopes:
+            slices[scope].append(revision)
+            for owner_id in attributed:
+                options[owner_id].append(revision)
     for receipt in ledger.receipts:
         owner = owners.get(receipt.reporting_obligation_id)
         revision = revisions.get(receipt.reporting_revision_id)
@@ -980,6 +1059,10 @@ def _index_read_ledger(ledger: ReportingLedger) -> _ReadIndex:
         ):
             invalid()
         receipts_by_adjustment[target.reporting_adjustment_id].append(adjustment_receipt)
+    for scope in sibling_scopes:
+        for owner_id in owners_by_scope[scope]:
+            histories[owner_id].options = options[owner_id]
+            histories[owner_id].slice_revisions = slices[scope]
     for history in histories.values():
         for revision in history.revisions:
             related = adjustments_by_revision.get(revision.reporting_revision_id, [])
@@ -1169,19 +1252,6 @@ def _validate_read_ledger(
     return leaves, partition_complete, index
 
 
-def _owned_revisions(
-    obligation: ReportingObligation, ledger: ReportingLedger
-) -> list[ReportingRevision]:
-    if ledger.revision_ownership is not None:
-        return [
-            r
-            for r in ledger.revisions
-            if ledger.revision_ownership.get(r.reporting_revision_id)
-            == obligation.reporting_obligation_id
-        ]
-    return [r for r in ledger.revisions if _revision_matches_obligation(r, obligation)]
-
-
 def _obligation_history(
     obligation: ReportingObligation, index: _ReadIndex
 ) -> tuple[list[ReportingRevision], list[ReportingMaterialization], list[str]]:
@@ -1202,8 +1272,19 @@ def _obligation_history(
     accepted_adjustments = [r for r in history.adjustment_receipts if _enum(r.status) == "accepted"]
     # Unknown legacy owners widen a count's possible range, without excusing
     # counts below known records or above the complete set of candidates.
+    revision_bounds = (len(history.known_revision_ids), len(history.revisions))
+    if history.options is not None and history.slice_revisions is not None:
+        # `revision_count` is "revision records for this obligation". With a
+        # sibling at another finality, a seller with one chain per obligation
+        # counts the obligation's own revisions, and one that fans a single
+        # chain out to every obligation of the slice counts the slice. Either
+        # is complete history. Any other count is diagnosed, not trusted.
+        if obligation.revision_count in (len(history.options), len(history.slice_revisions)):
+            revision_bounds = (obligation.revision_count, obligation.revision_count)
+        else:
+            incomplete = True
     counts = (
-        (obligation.revision_count, len(history.known_revision_ids), len(history.revisions), True),
+        (obligation.revision_count, *revision_bounds, True),
         (
             obligation.materialization_count,
             len(history.materializations),
@@ -1270,23 +1351,23 @@ def _obligation_history(
         reasons.append("AMBIGUOUS_CONSUMER_STATUS_OWNERSHIP")
     if incomplete:
         reasons.append("ASSOCIATED_HISTORY_INCOMPLETE")
-    return history.revisions, history.materializations, reasons
+    return history.selectable, history.materializations, reasons
 
 
 def _select_current(
     obligation: ReportingObligation, ledger: ReportingLedger, index: _ReadIndex
 ) -> tuple[ReportingRevision | None, ReportingMaterialization | None, list[str]]:
     candidates, attempts, reasons = _obligation_history(obligation, index)
+    # Supersession and fork checks run over this obligation's own revisions.
+    # With a sibling at another finality, a predecessor is looked up in the
+    # whole slice, so an official close naming the snapshot it replaces does
+    # not make the official obligation's chain incomplete.
     selection = select_reporting_revision(
-        tuple(
-            RevisionHistoryEntry(
-                ledger.account_id,
-                obligation.reporting_obligation_id,
-                item.reporting_revision_id,
-                _enum(item.finality),
-                item.supersedes_reporting_revision_id,
-            )
-            for item in candidates
+        _selection_entries(
+            ledger.account_id,
+            obligation.reporting_obligation_id,
+            candidates,
+            index.histories[obligation.reporting_obligation_id].slice_revisions,
         ),
         account_id=ledger.account_id,
         reporting_obligation_id=obligation.reporting_obligation_id,
@@ -1593,6 +1674,15 @@ def evaluate_reporting_ledger(
     this API does not certify a caller's incremental merge or recompute raw
     adjustment digests from normalized models.
     """
+    return _evaluate_reporting_ledger(ledger, expected_periods=expected_periods, now=now)[0]
+
+
+def _evaluate_reporting_ledger(
+    ledger: ReportingLedger,
+    *,
+    expected_periods: list[ExpectedReportingPeriod] | None = None,
+    now: datetime | None = None,
+) -> tuple[ReportingReconciliationResult, _ReadIndex]:
     complete_read = ledger._read_fingerprint is not None
     if complete_read and ledger._read_fingerprint != _ledger_fingerprint(ledger):
         raise ReportingReconciliationError(
@@ -1715,7 +1805,7 @@ def evaluate_reporting_ledger(
         and bool(getattr(ledger.scope, "coverage_complete", False))
         and all(item.definitive for item in outcomes)
     )
-    return ReportingReconciliationResult(
+    result = ReportingReconciliationResult(
         definitive,
         ledger,
         outcomes,
@@ -1725,6 +1815,7 @@ def evaluate_reporting_ledger(
             for item in unique_revisions.values()
         ],
     )
+    return result, index
 
 
 async def reconcile_reporting_core(
@@ -1787,7 +1878,7 @@ async def reconcile_reporting_core(
             "RECONCILED_BILLING_NOT_ENABLED",
             "Core reconciliation received a consumer-receipt obligation",
         )
-    result = evaluate_reporting_ledger(ledger, expected_periods=expected_periods, now=now)
+    result, index = _evaluate_reporting_ledger(ledger, expected_periods=expected_periods, now=now)
     if automated_recovery_window is not None:
         result.consumer_loop = await load_consumer_loop_view(
             client, request, capabilities=capabilities
@@ -1804,9 +1895,16 @@ async def reconcile_reporting_core(
             readings=readings,
             definition=pinned_definition,
             revisions={item.reporting_revision_id: item for item in ledger.revisions},
+            # The same partition the evaluator selected from: each obligation's
+            # own revisions, and the whole slice where a sibling obligation
+            # requires another finality.
             obligation_revisions={
-                obligation.reporting_obligation_id: _owned_revisions(obligation, ledger)
-                for obligation in ledger.obligations
+                owner_id: list(history.selectable) for owner_id, history in index.histories.items()
+            },
+            revision_slices={
+                owner_id: list(history.slice_revisions)
+                for owner_id, history in index.histories.items()
+                if history.slice_revisions is not None
             },
             current_statuses=ledger.consumer_statuses,
             account_id=ledger.account_id,
@@ -2000,6 +2098,8 @@ __all__ = [
     "ReportingFailureCode",
     "ReportingOperationsContactView",
     "ReportingPinnedDefinition",
+    "ReportingRevisionRead",
+    "ReportingRevisionReadObligation",
     "ReportingRevisionReadTiming",
     "classify_content_mismatch",
     "consumer_status_chain_key",

@@ -816,6 +816,8 @@
       "ReportingReconciliationClient": "adcp.reporting._reconcile",
       "ReportingReconciliationError": "adcp.reporting._reconcile",
       "ReportingReconciliationResult": "adcp.reporting._reconcile",
+      "ReportingRevisionRead": "adcp.reporting._consumer",
+      "ReportingRevisionReadObligation": "adcp.reporting._consumer",
       "ReportingRevisionReadTiming": "union[value:'at_deadline',value:'when_advertised']",
       "ReportingServiceOffering": "adcp.reporting.service_production",
       "ReportingServiceResource": "adcp.reporting.service_lifecycle",
