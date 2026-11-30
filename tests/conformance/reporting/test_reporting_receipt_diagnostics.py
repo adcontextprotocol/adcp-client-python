@@ -466,7 +466,8 @@ async def test_failing_operator_sink_cannot_replace_safe_translation(boundary, m
 
 
 STORE_BOUNDARY_CASES = (
-    ("create_schema", "reporting_receipt_ingestion"),
+    # Every create_schema() takes the reporting schema lock, installed or not.
+    ("create_schema", "adcp.reporting.schema"),
     ("ingest_receipt_batch", "INSERT INTO reporting_receipt_ingestion_results"),
     ("read_receipt_boundaries", "reporting_receipt_ingestion_boundaries"),
     # Readiness is decorated outside its validator only; a driver failure inside

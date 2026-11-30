@@ -202,7 +202,10 @@ async def _surface_rows(connection: Any, names: dict[str, tuple[str, ...]]) -> l
     result: list[Any] = [
         ["relation", *row]
         for row in await rows(
-            "SELECT c.relname, c.relkind, c.relpersistence FROM pg_catalog.pg_class c"  # nosec B608 - module constants only
+            # A comment can be DDL state: reporting_changes.sql marks the account
+            # horizon's (xid, seq) upgrade with one, and repairs rows without it.
+            "SELECT c.relname, c.relkind, c.relpersistence, obj_description(c.oid, 'pg_class')"
+            " FROM pg_catalog.pg_class c"  # nosec B608 - module constants only
             f" WHERE c.relnamespace = {namespace} AND c.relname = ANY(%s::text[])",
             (relations,),
         )
