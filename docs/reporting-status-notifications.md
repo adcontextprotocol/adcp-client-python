@@ -329,6 +329,19 @@ pool-of-one test instruments backend IDs and query order. Generic custom-store
 handler loading can continue using public store methods without claiming this
 durable lifecycle.
 
+Read-only status paths do not take the account lock. Capability readiness
+(`baseline_ready`) and `read_status_snapshot` (`get_reporting_status` and exact
+revision reads) run in one `REPEATABLE READ, READ ONLY` transaction. Every writer
+holds the account lock until it commits, so that snapshot holds each writer's
+transaction whole or not at all: the account's last committed boundary. An
+in-flight writer never delays these reads. When a snapshot still owes lifecycle
+intents, the read falls back to settling them under the account lock, because
+only the lock holder may allocate issue identities. If that bounded wait or a
+statement timeout expires, `get_reporting_status` fails with the transient
+`REPORTING_STATUS_UNAVAILABLE`, not `INTERNAL_ERROR`. A readiness read cancelled
+by a relation lock or a statement timeout raises `status_storage_busy`. `ReportingStatusSupport` treats that as not
+ready, so the capability response omits the status claim instead of failing.
+
 Scope refinement only fills missing generation, obligation and feed coordinates
 after checking ownership. It never changes a known coordinate or consumer.
 `obligation_missing` starts as a private configuration issue using ingest

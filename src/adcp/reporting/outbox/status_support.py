@@ -20,6 +20,9 @@ from adcp.server.base import ADCPHandler
 
 logger = logging.getLogger(__name__)
 
+#: A store's readiness read was cancelled by a lock or statement timeout.
+_STATUS_STORAGE_BUSY = "status_storage_busy"
+
 _STATUS_NOTIFICATION_CLAIMS = {
     "status_task": "get_reporting_status",
     "status_notification": "reporting.status_changed",
@@ -120,11 +123,19 @@ class ReportingStatusSupport:
     ) -> bool:
         if not queue_ready and not await self.queue_durable():
             return False
-        if not await self.store.baseline_ready(account_id=account_id):
+        try:
+            if not await self.store.baseline_ready(account_id=account_id):
+                return False
+            assert isinstance(self.store, ReportingDurableStatusStore)
+            if await self.store.managed_delivery_recorded(account_id=account_id):
+                return False  # Managed expiry/reconciliation health ships with D.
+        except ReportingNotificationError as error:
+            if error.code != _STATUS_STORAGE_BUSY:
+                raise
+            # A busy database is "not proven ready" for this probe, never a
+            # failed capability call: the claim is omitted until a later probe.
+            logger.warning(_STATUS_STORAGE_BUSY)
             return False
-        assert isinstance(self.store, ReportingDurableStatusStore)
-        if await self.store.managed_delivery_recorded(account_id=account_id):
-            return False  # Managed expiry/reconciliation health ships with D.
         subscriptions = await self.worker.subscriptions.list_active(
             account_id=account_id, notification_type="reporting.status_changed"
         )

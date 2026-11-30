@@ -1096,6 +1096,34 @@ class PgReportingLedgerStore:
         return (DeadlockDetected, LockNotAvailable)
 
     @staticmethod
+    @asynccontextmanager
+    async def _snapshot_read(connection: Any) -> AsyncIterator[Any]:
+        """A read-only transaction over one MVCC snapshot, without the account lock.
+
+        Every writer of an account holds its advisory lock until commit, and a
+        PostgreSQL transaction's commit is visible before its locks release. A
+        REPEATABLE READ snapshot therefore contains each writer transaction
+        whole or not at all, and the account's writers as a prefix of their
+        lock order: the same state the lock-holding read saw, as of the last
+        committed writer, without waiting on an in-flight one. READ ONLY makes
+        any write attempt on this path an error instead of a race.
+
+        Inside a caller's transaction (a bound adopter connection) a savepoint
+        cannot change isolation, so the caller's transaction owns the boundary.
+        """
+        from psycopg.pq import TransactionStatus
+
+        if connection.info.transaction_status != TransactionStatus.IDLE:
+            async with connection.transaction():
+                yield connection
+            return
+        async with connection.transaction():
+            await connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            # No advisory lock is taken; this still bounds relation waits (DDL).
+            await PgReportingLedgerStore._bound_lock_waits(connection)
+            yield connection
+
+    @staticmethod
     async def _lock_account(connection: Any, account_id: str) -> None:
         """Serialize this account's feed appends so seq order == commit order."""
         await PgReportingLedgerStore._bound_lock_waits(connection)
@@ -3241,16 +3269,47 @@ class PgReportingLedgerStore:
         return await self.record_consumer_status(status)
 
     async def read_status_snapshot(self, *, caller: ReportingCaller) -> ReportingStatusSnapshot:
+        from psycopg.errors import LockNotAvailable, QueryCanceled
+
         from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
         from adcp.reporting.materializer.capture import private_snapshot
+        from adcp_reporting_storage.ledger.status_snapshot import read_settled_snapshot_on
+
+        principal = ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id)
+        bound = _BOUND_CONNECTION.get()
+        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+            # The adopter's transaction owns the boundary, rollback and retry.
+            return private_snapshot(
+                await self._settled_status_snapshot(caller.account_id), principal
+            )
+        try:
+            # A status read needs one consistent boundary, not exclusivity: read
+            # the last committed writer boundary without queueing behind the
+            # account's in-flight writers.
+            async with self._pool.connection() as connection, self._snapshot_read(connection):
+                settled = await read_settled_snapshot_on(
+                    self, connection, account_id=caller.account_id
+                )
+            if settled is None:
+                # Lifecycle is owed: persisting it allocates issue identities,
+                # which only the account lock holder may do.
+                settled = await self._settled_status_snapshot(caller.account_id)
+        except (LockNotAvailable, QueryCanceled) as error:
+            # The bounded lock wait or the adopter's statement timeout expired.
+            # The request is valid and an identical retry succeeds once the
+            # database is less busy, as for a capability readiness read.
+            raise LedgerConflictError(
+                "REPORTING_STATUS_UNAVAILABLE",
+                "reporting status is temporarily unavailable; retry the request",
+            ) from error
+        return private_snapshot(settled, principal)
+
+    async def _settled_status_snapshot(self, account_id: str) -> ReportingStatusSnapshot:
         from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
 
         async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, caller.account_id)
-            return private_snapshot(
-                await settle_snapshot_on(self, connection, account_id=caller.account_id),
-                ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id),
-            )
+            await self._lock_account(connection, account_id)
+            return await settle_snapshot_on(self, connection, account_id=account_id)
 
     @staticmethod
     async def _get_consumer_status(
