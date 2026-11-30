@@ -186,6 +186,22 @@ async def test_owed_lifecycle_behind_a_busy_writer_is_a_retryable_error(pg_statu
     assert (await h.ledger.read_status_snapshot(caller=_CALLER)).account_id == "acct_a"
 
 
+async def test_cancelled_status_read_is_a_retryable_error(pg_status, monkeypatch):
+    from adcp_reporting_storage.ledger import status_snapshot
+    from psycopg.errors import QueryCanceled
+
+    h = pg_status
+    await h.seed(readable=True)
+
+    async def statement_timeout(*args, **kwargs):
+        raise QueryCanceled("canceling statement due to statement timeout")
+
+    monkeypatch.setattr(status_snapshot, "read_settled_snapshot_on", statement_timeout)
+    with pytest.raises(LedgerConflictError) as raised:
+        await h.ledger.read_status_snapshot(caller=_CALLER)
+    assert raised.value.code == "REPORTING_STATUS_UNAVAILABLE"
+
+
 async def test_account_writers_still_serialize(pg_status):
     h = pg_status
     _, revision, _ = await h.seed(readable=True)

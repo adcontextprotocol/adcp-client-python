@@ -3269,7 +3269,7 @@ class PgReportingLedgerStore:
         return await self.record_consumer_status(status)
 
     async def read_status_snapshot(self, *, caller: ReportingCaller) -> ReportingStatusSnapshot:
-        from psycopg.errors import LockNotAvailable
+        from psycopg.errors import LockNotAvailable, QueryCanceled
 
         from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
         from adcp.reporting.materializer.capture import private_snapshot
@@ -3294,9 +3294,10 @@ class PgReportingLedgerStore:
                 # Lifecycle is owed: persisting it allocates issue identities,
                 # which only the account lock holder may do.
                 settled = await self._settled_status_snapshot(caller.account_id)
-        except LockNotAvailable as error:
-            # The bounded wait for a busy account expired. The request is valid
-            # and an identical retry succeeds once the writer commits.
+        except (LockNotAvailable, QueryCanceled) as error:
+            # The bounded lock wait or the adopter's statement timeout expired.
+            # The request is valid and an identical retry succeeds once the
+            # database is less busy, as for a capability readiness read.
             raise LedgerConflictError(
                 "REPORTING_STATUS_UNAVAILABLE",
                 "reporting status is temporarily unavailable; retry the request",

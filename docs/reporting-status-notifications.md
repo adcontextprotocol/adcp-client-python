@@ -336,10 +336,10 @@ holds the account lock until it commits, so that snapshot holds each writer's
 transaction whole or not at all: the account's last committed boundary. An
 in-flight writer never delays these reads. When a snapshot still owes lifecycle
 intents, the read falls back to settling them under the account lock, because
-only the lock holder may allocate issue identities. If that bounded wait expires,
-`get_reporting_status` fails with the transient `REPORTING_STATUS_UNAVAILABLE`,
-not `INTERNAL_ERROR`. A readiness read cancelled by a relation lock or a statement
-timeout raises `status_storage_busy`. `ReportingStatusSupport` treats that as not
+only the lock holder may allocate issue identities. If that bounded wait or a
+statement timeout expires, `get_reporting_status` fails with the transient
+`REPORTING_STATUS_UNAVAILABLE`, not `INTERNAL_ERROR`. A readiness read cancelled
+by a relation lock or a statement timeout raises `status_storage_busy`. `ReportingStatusSupport` treats that as not
 ready, so the capability response omits the status claim instead of failing.
 
 Scope refinement only fills missing generation, obligation and feed coordinates
