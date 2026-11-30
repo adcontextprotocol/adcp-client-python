@@ -596,6 +596,49 @@ deadline passes. Set `first_consumable_at` on the reading so a re-plan
 reproduces the same statement. Pass `revision_read_timing="at_deadline"` to plan
 nothing for a period until its deadline, the earlier behaviour.
 
+**Which revision each obligation reads.** A seller can owe two obligations for
+the same account, report, reporting profile, media buys and period that differ
+only in `required_finality`, such as a snapshot pacing feed and an official
+billing feed. A revision does not name its obligation, so without explicit
+ownership the buyer joins revisions to obligations by that logical slice. When
+a slice's obligations require different finality, each obligation chooses its
+current revision only among the revisions at its own finality, plus any the
+seller materialized for it. The official revision is not the snapshot
+obligation's, so it never displaces that obligation's `received` with
+`revision_missing`. An obligation's `revision_count` may count either its own
+revisions or the whole slice, and an official revision may name the snapshot
+it replaces from the sibling's chain. A slice with one obligation, or whose
+obligations all require one finality, is reconciled as before. A snapshot
+obligation whose own chain closes officially still selects the official
+revision.
+
+`ReportingReconciliationResult.revision_reads` lists the exact-revision reads a
+reconciliation calls for. Each `ReportingRevisionRead` carries the revision and
+its `ReportingRevisionReadObligation` (`reporting_obligation_id`,
+`delivery_config_id`, `delivery_config_version`). Read the revision with
+`get_media_buy_delivery`, selecting it by `reporting_revision_id` alone; the
+obligation is local context and is never sent to the seller. Key the resulting
+`ReportingContentReading` by `reporting_obligation_id`.
+
+```python
+listed = await reconcile_reporting_core(client, request, expected_periods=expected)
+readings = {
+    read.reporting_obligation.reporting_obligation_id: await read_revision(read)
+    for read in listed.revision_reads
+}
+result = await reconcile_reporting_core(
+    client,
+    request,
+    expected_periods=expected,
+    automated_recovery_window=window,
+    readings=readings,
+)
+```
+
+Callers of `plan_consumer_statuses` pass each such obligation's own revisions
+in `obligation_revisions` and the whole slice in `revision_slices`;
+`reconcile_reporting_core` does this for you.
+
 `ReportingSubscriptionTracker` keeps those records for you. Register through
 `tracker.sync(...)` so every version's configuration is kept (the readback
 keeps only the current one), record what `list_accounts` shows with

@@ -66,6 +66,8 @@ __all__ = [
     "ReportingFailureCode",
     "InMemoryConsumerStatusCheckpoints",
     "ReportingOperationsContactView",
+    "ReportingRevisionRead",
+    "ReportingRevisionReadObligation",
     "ReportingRevisionReadTiming",
     "classify_content_mismatch",
     "consumer_status_chain_key",
@@ -162,6 +164,87 @@ def _ids(values: Iterable[Any] | None) -> tuple[str, ...]:
         root = item.root if isinstance(item, RootModel) else item
         out.append(str(getattr(root, "value", root)))
     return tuple(sorted(out))
+
+
+def _finality(value: Any) -> str:
+    return str(getattr(value, "value", value))
+
+
+def _selection_entries(
+    account_id: str,
+    reporting_obligation_id: str,
+    options: Sequence[ReportingRevision],
+    revision_slice: Sequence[ReportingRevision] | None = None,
+) -> tuple[RevisionHistoryEntry, ...]:
+    """An obligation's own revisions, as entries for whole-history selection.
+
+    ``revision_slice`` is given only when another obligation covers the same
+    logical slice at a different ``required_finality``. Then ``options`` holds
+    only this obligation's revisions, and an official revision may name the
+    snapshot it replaces from the sibling's chain: one canonical revision "may
+    fan out through many caller/account-bound obligations"
+    (``core/reporting-revision.json``). That predecessor is in the slice, so it
+    is not missing, and it is not one of this obligation's revisions, so it is
+    not part of this obligation's chain. The link is left out here. Every other
+    link, including one the slice cannot resolve, still reaches the selector.
+    """
+    option_ids = {item.reporting_revision_id for item in options}
+    sibling_snapshots = {
+        item.reporting_revision_id
+        for item in revision_slice or ()
+        if item.reporting_revision_id not in option_ids and _finality(item.finality) == "snapshot"
+    }
+    entries: list[RevisionHistoryEntry] = []
+    for item in options:
+        predecessor = item.supersedes_reporting_revision_id
+        if _finality(item.finality) == "official" and predecessor in sibling_snapshots:
+            predecessor = None
+        entries.append(
+            RevisionHistoryEntry(
+                account_id,
+                reporting_obligation_id,
+                item.reporting_revision_id,
+                _finality(item.finality),
+                predecessor,
+            )
+        )
+    return tuple(entries)
+
+
+@dataclass(frozen=True)
+class ReportingRevisionReadObligation:
+    """The obligation an exact-revision read is for.
+
+    A revision does not name its obligation, and a seller may list one logical
+    slice under several obligations, such as a provisional feed beside an
+    official one. A buyer that reads for several obligations uses this to route
+    or log each read, and keys the resulting :class:`ReportingContentReading`
+    by ``reporting_obligation_id``.
+
+    Local context only. Never send it to the seller: the exact-revision
+    ``get_media_buy_delivery`` request is selected by ``reporting_revision_id``
+    alone.
+    """
+
+    #: Seller-issued ``reporting_obligation_id`` whose current revision is read.
+    reporting_obligation_id: str
+    #: The obligation's configuration generation.
+    delivery_config_id: str
+    delivery_config_version: int
+
+
+@dataclass(frozen=True)
+class ReportingRevisionRead:
+    """One exact-revision read the buyer owes: a revision and the obligation it is for.
+
+    ``reporting_revision_id`` is the obligation's current revision, chosen among
+    the revisions at its own ``required_finality`` when a sibling obligation
+    shares its slice. Send only ``reporting_revision_id`` (with the account) on
+    the wire; ``reporting_obligation`` stays with the reader.
+    """
+
+    reporting_revision_id: str
+    reporting_obligation: ReportingRevisionReadObligation
 
 
 @dataclass(frozen=True)
@@ -474,6 +557,7 @@ def plan_consumer_statuses(
     definition: ReportingPinnedDefinition | None = None,
     revisions: Mapping[str, ReportingRevision] | None = None,
     obligation_revisions: Mapping[str, Sequence[ReportingRevision]] | None = None,
+    revision_slices: Mapping[str, Sequence[ReportingRevision]] | None = None,
     current_statuses: Sequence[Any] = (),
     checkpointed_leaves: Mapping[str, ConsumerStatusCheckpoint] | None = None,
     account_id: str | None = None,
@@ -542,6 +626,19 @@ def plan_consumer_statuses(
     damaged raises :class:`ConsumerStatusPlanError` instead of selecting from
     it. An obligation with ``revision_count == 0`` needs no entry.
 
+    ``revision_slices`` is for an obligation that shares its logical slice
+    (account, report, profile, media buys, period) with another obligation at a
+    different ``required_finality``, such as a snapshot pacing feed beside an
+    official billing feed. Its ``obligation_revisions`` entry then holds only
+    the revisions at its own finality, plus any the seller materialized for it,
+    and its ``revision_slices`` entry holds every revision of the slice. With
+    it, ``revision_count`` may equal either set: a seller that keeps one chain
+    per obligation counts the first, one that fans a single chain out to every
+    obligation of the slice counts the second. An official revision that names
+    a snapshot from the slice as its predecessor is not missing one. Omit the
+    entry for any other obligation; nothing changes for it.
+    :func:`~adcp.reporting.reconcile_reporting_core` passes both.
+
     ``current_statuses`` is this caller's own status history from the same
     ledger read. An intent whose content matches the current leaf is skipped
     entirely -- re-filing an unchanged claim under a fresh id churns the chain
@@ -554,6 +651,7 @@ def plan_consumer_statuses(
     readings = readings or {}
     revisions = revisions or {}
     obligation_revisions = obligation_revisions or {}
+    revision_slices = revision_slices or {}
     leaves = _index_current_leaves(current_statuses)
     checkpointed = checkpointed_leaves or {}
     if checkpointed and account_id is None:
@@ -619,8 +717,10 @@ def plan_consumer_statuses(
             continue
 
         history = obligation_revisions.get(obligation_id)
+        revision_slice = revision_slices.get(obligation_id)
         if history is not None:
-            _has_required_revision(obligation, history)  # Reject damage even when a reading exists.
+            # Reject damage even when a reading exists.
+            _has_required_revision(obligation, history, revision_slice)
         status: ConsumerStatusValue
         mismatch: MismatchCode | None = None
         failure: ReportingFailureCode | None = None
@@ -662,7 +762,7 @@ def plan_consumer_statuses(
             # two missing statuses to it. A revision of a period cannot have
             # been consumed as that period's report before the period ended.
             status_as_of = max(status_as_of, period_end)
-        elif _has_required_revision(obligation, obligation_revisions.get(obligation_id)):
+        elif _has_required_revision(obligation, history, revision_slice):
             raise ConsumerStatusPlanError(
                 f"obligation {obligation_id!r} has a required revision but no reading was "
                 "supplied; pass a ReportingContentReading (with failure_code when the read "
@@ -890,28 +990,26 @@ def _expected_at_of(period: Any) -> datetime | None:
 
 
 def _has_required_revision(
-    obligation: ReportingObligation, revisions: Sequence[ReportingRevision] | None
+    obligation: ReportingObligation,
+    revisions: Sequence[ReportingRevision] | None,
+    revision_slice: Sequence[ReportingRevision] | None = None,
 ) -> bool:
     """Validate the caller's complete obligation partition before choosing finality."""
     if revisions is not None:
         result = select_reporting_revision(
-            tuple(
-                RevisionHistoryEntry(
-                    "wire",
-                    obligation.reporting_obligation_id,
-                    item.reporting_revision_id,
-                    str(getattr(item.finality, "value", item.finality)),
-                    item.supersedes_reporting_revision_id,
-                )
-                for item in revisions
+            _selection_entries(
+                "wire", obligation.reporting_obligation_id, revisions, revision_slice
             ),
             account_id="wire",
             reporting_obligation_id=obligation.reporting_obligation_id,
-            required_finality=str(
-                getattr(obligation.required_finality, "value", obligation.required_finality)
-            ),
+            required_finality=_finality(obligation.required_finality),
         )
-        if result.kind == "corrupt" or len(revisions) != obligation.revision_count:
+        # ``revision_count`` is "revision records for this obligation": its own
+        # chain, or the whole slice for a seller that fans one chain out.
+        counted = len(revisions) == obligation.revision_count or (
+            revision_slice is not None and len(revision_slice) == obligation.revision_count
+        )
+        if result.kind == "corrupt" or not counted:
             raise ConsumerStatusPlanError(
                 f"obligation {obligation.reporting_obligation_id!r} was given "
                 f"{len(revisions)} revisions against a declared revision_count of "
