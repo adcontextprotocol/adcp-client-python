@@ -324,20 +324,33 @@ async def _migrate(connection: Any, *, dry_run: bool, contract: bool) -> list[Mi
             if expanded:
                 return _past_held_contract(pending)
         return pending
+    from adcp_reporting_storage._schema_install import lock_reporting_tables, retry_contended
+
     applied: list[Migration] = []
     held = False
     for migration in pending:
-        async with connection.transaction():
+
+        async def step(migration: Migration = migration) -> str:
             await connection.execute(_LOCK)
             if held and not migration.additive:
-                break  # it may depend on the contract step still waiting
+                return "stop"  # it may depend on the contract step still waiting
             if migration.contract and not contract and await needs_contract(connection):
                 # The operator asks for the contract step explicitly; what
                 # follows it is applied only when it is additive.
-                held = True
-                continue
-            if await _apply(connection, migration):
-                applied.append(migration)
+                return "hold"
+            # Every table lock first, in the reporting lock order and bounded,
+            # so a migration run beside live workers never deadlocks with them:
+            # on contention it releases everything and retries.
+            await lock_reporting_tables(connection)
+            return "applied" if await _apply(connection, migration) else "skipped"
+
+        outcome = await retry_contended(connection, step)
+        if outcome == "stop":
+            break
+        if outcome == "hold":
+            held = True
+        elif outcome == "applied":
+            applied.append(migration)
     return applied
 
 

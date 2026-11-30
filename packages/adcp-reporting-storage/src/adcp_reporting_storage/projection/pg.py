@@ -7,7 +7,6 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from importlib.resources import files
 from typing import Any
 
 from adcp.reporting.feed.snapshot import StoredFeedSnapshot
@@ -74,21 +73,22 @@ class PgReportingProjectionStore(PgReportingFeedStore):
     projection_read_escalation: ReportingDeliveryEscalation | None = None
 
     async def create_schema(self) -> None:
-        async with self._connection() as connection, connection.transaction():
-            await self._create_schema_on(connection)
-            root = files("adcp_reporting_storage.ledger")
-            for name in (
-                "reporting_materializer.sql",
-                "reporting_receipt_ingestion.sql",
-                "reporting_feed.sql",
-                "reporting_status_notifications.sql",
-                "reporting_status_selector_version.sql",
-                "reporting_projection.sql",
-                "reporting_status_checkpoint_offerings.sql",
-                "reporting_projection_notifications.sql",
-                "reporting_projection_feed.sql",
-            ):
-                await connection.execute(root.joinpath(name).read_text())
+        await self._install_schema(
+            tuple(
+                f"ledger/{name}"
+                for name in (
+                    "reporting_materializer.sql",
+                    "reporting_receipt_ingestion.sql",
+                    "reporting_feed.sql",
+                    "reporting_status_notifications.sql",
+                    "reporting_status_selector_version.sql",
+                    "reporting_projection.sql",
+                    "reporting_status_checkpoint_offerings.sql",
+                    "reporting_projection_notifications.sql",
+                    "reporting_projection_feed.sql",
+                )
+            )
+        )
 
     async def _feed_snapshot_on(
         self, connection: Any, snapshot_id: str, caller: ReportingDeliveryPrincipal

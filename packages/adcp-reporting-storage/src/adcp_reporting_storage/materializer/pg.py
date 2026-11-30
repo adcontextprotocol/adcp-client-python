@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import datetime, timedelta
-from importlib.resources import files
 from typing import Any, cast
 from uuid import uuid4
 
@@ -163,13 +162,7 @@ class PgReportingMaterializerStore(PgReportingReconciliationStore):
 
     @materializer_errors
     async def create_schema(self) -> None:
-        async with self._connection() as connection, connection.transaction():
-            await self._create_schema_on(connection)
-            await connection.execute(
-                files("adcp_reporting_storage.ledger")
-                .joinpath("reporting_materializer.sql")
-                .read_text()
-            )
+        await self._install_schema(("ledger/reporting_materializer.sql",))
 
     @materializer_errors
     async def materializer_ready(self) -> bool:

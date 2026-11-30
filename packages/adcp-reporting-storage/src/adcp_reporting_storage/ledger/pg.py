@@ -200,12 +200,6 @@ _INSTALL_HINT = (
     "Install the 'pg' extra: `pip install 'adcp-reporting-storage[pg]'`."
 )
 
-_DDL_PATH = Path(__file__).parent / "reporting_ledger.sql"
-_ACCOUNT_GENERATIONS_DDL_PATH = Path(__file__).parent / "reporting_ledger_account_generations.sql"
-_CURRENCY_DDL_PATH = Path(__file__).parent / "reporting_ledger_obligation_currency.sql"
-_RECONCILIATION_DDL_PATH = Path(__file__).parent / "reporting_ledger_reconciliation.sql"
-_NOTIFICATIONS_DDL_PATH = Path(__file__).parent / "reporting_notification_outbox.sql"
-_ACTIVITY_DDL_PATH = Path(__file__).parent / "reporting_webhook_activity.sql"
 _ROW_MIGRATION_DDL_PATH = Path(__file__).parent / "reporting_row_migration.sql"
 _CHANGES_DDL_PATH = Path(__file__).parent / "reporting_changes.sql"
 _RETIREMENT_DDL_PATH = Path(__file__).parent / "reporting_period_retirement.sql"
@@ -540,11 +534,51 @@ class PgReportingLedgerStore:
         The bootstrap takes a transaction-scoped schema lock before any DDL.
         Keep the migration in that transaction, including with an autocommit
         pool, so a second process cannot observe a partially upgraded schema.
+
+        When the catalog already holds exactly what this DDL installs, no DDL
+        runs and no lock is taken, so a boot never waits on (or deadlocks
+        with) running workers. Otherwise every table lock is taken first, in
+        the reporting lock order and bounded, and contention is retried. See
+        :mod:`adcp_reporting_storage._schema_install`.
         """
-        async with self._connection() as connection:
-            async with connection.transaction():
-                await self._create_schema_on(connection)
+        await self._install_schema(())
         await self.ready_row_storage()
+
+    def _schema_plan(self, extensions: tuple[str, ...] = ()) -> tuple[str, ...]:
+        """Every DDL file this store's ``create_schema`` runs, in order."""
+        from adcp_reporting_storage._schema_install import ledger_plan
+
+        return (
+            ledger_plan(change_feed=self._change_feed, row_storage=self._row_storage is not None)
+            + extensions
+        )
+
+    async def _install_schema(
+        self,
+        extensions: tuple[str, ...],
+        *,
+        verify: Callable[[Any], Awaitable[None]] | None = None,
+    ) -> None:
+        """Install the ledger DDL, then ``extensions`` (package-relative DDL files).
+
+        Skips all of it, lock-free, when the catalog shows it installed; the
+        ledger checks and ``verify`` run either way.
+        """
+        from adcp_reporting_storage._schema_install import install_schema
+
+        async def install(connection: Any) -> None:
+            await self._create_schema_on(connection)
+            root = Path(__file__).resolve().parents[1]
+            for path in extensions:
+                await connection.execute((root / path).read_text())
+
+        async def checks(connection: Any) -> None:
+            await self._verify_schema_on(connection)
+            if verify is not None:
+                await verify(connection)
+
+        async with self._connection() as connection:
+            await install_schema(connection, self._schema_plan(extensions), install, checks)
 
     async def ready_row_storage(self) -> None:
         """Probe and register the configured row bindings. Safe to call repeatedly.
@@ -797,21 +831,14 @@ class PgReportingLedgerStore:
         return await retire_legacy_inline_rows(self)
 
     async def _create_schema_on(self, connection: Any) -> None:
+        from adcp_reporting_storage._schema_install import LEDGER_OWNED_DDL
         from adcp_reporting_storage.migration import require_owned_schema_or_empty
         from adcp_reporting_storage.migrations import apply_pending
 
         await require_owned_schema_or_empty(connection)
-        owned = (
-            _DDL_PATH,
-            _ACCOUNT_GENERATIONS_DDL_PATH,
-            _CURRENCY_DDL_PATH,
-            _RECONCILIATION_DDL_PATH,
-            _NOTIFICATIONS_DDL_PATH,
-            _ACTIVITY_DDL_PATH,
-            Path(__file__).with_name("reporting_provisional_observations.sql"),
-            Path(__file__).with_name("reporting_provisional_reuse.sql"),
-            Path(__file__).with_name("reporting_caller_ownership.sql"),
-        )
+        package = Path(__file__).resolve().parents[1]
+        # The same files, in the same order, that the install fingerprint covers.
+        owned = tuple(package / path for path in LEDGER_OWNED_DDL)
         # The versioned migrations made of this store's own DDL first (0001-0003),
         # recorded as applied, so a 0.1.0b4/0.2.0b0 ledger is upgraded in place
         # and carries its version; the idempotent files below then only
@@ -820,7 +847,6 @@ class PgReportingLedgerStore:
         # offerings) stay pending for python -m adcp migrate: the catalog
         # contract of this store's older binaries is exactly its own
         # reporting_* objects.
-        package = Path(__file__).resolve().parents[1]
         await apply_pending(
             connection,
             within=frozenset(path.resolve().relative_to(package).as_posix() for path in owned),
@@ -834,6 +860,10 @@ class PgReportingLedgerStore:
         if self._row_storage is not None:
             await connection.execute(REPORTING_ROW_STORAGE_DDL_PATH.read_text())
             await connection.execute(_ROW_MIGRATION_DDL_PATH.read_text())
+        await self._verify_schema_on(connection)
+
+    async def _verify_schema_on(self, connection: Any) -> None:
+        """The catalog checks ``create_schema`` ends with; reads only the catalog."""
         await self._require_provisional_schema(connection)
         if self._notifications_enabled:
             from adcp_reporting_storage.outbox._schema import validate_schema
@@ -1125,7 +1155,14 @@ class PgReportingLedgerStore:
 
     @staticmethod
     async def _lock_account(connection: Any, account_id: str) -> None:
-        """Serialize this account's feed appends so seq order == commit order."""
+        """Serialize this account's feed appends so seq order == commit order.
+
+        Steps 2 and 3 of the reporting lock order (see
+        :mod:`adcp_reporting_storage._schema_install`): the account lock, then
+        the account's status rows, before any ledger table. Schema installs,
+        migrations and empty-ledger replacements lock the status tables first
+        for the same reason; keep the two in step.
+        """
         await PgReportingLedgerStore._bound_lock_waits(connection)
         await connection.execute(
             "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
