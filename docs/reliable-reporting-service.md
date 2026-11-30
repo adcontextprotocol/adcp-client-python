@@ -975,6 +975,26 @@ handler = ReportingStatusHandler(store, page_size=25, page_node_budget=6_000)
 `page_size` caps what a buyer may ask for; `page_node_budget=None` bounds pages
 by record count alone. The service's handler uses the defaults.
 
+## Status reads right after a period boundary
+
+AdCP requires a closed period's obligation to be in every ledger snapshot
+whose `ledger_as_of` is later than `period.end`. The worker commits
+obligations on its own turn, so a read that lands between a boundary and that
+turn holds its snapshot at the boundary instead: `ledger_as_of` is the period
+end, nothing committed at or after it is shown, and `changes_checkpoint` stops
+before what was held back, so an incremental reader gets it on the next read.
+Exact revision views for a revision published after the held boundary answer
+the transient `REPORTING_STATUS_UNAVAILABLE` rather than not-found.
+
+A read never commits the obligation itself: closing a period freezes its media
+buy scope through your resolvers and takes the account's writer lock, which
+status reads never take. A close still open five minutes
+(`adcp.reporting.ledger.period_close.DEFAULT_PERIOD_CLOSE_GRACE`) after its
+boundary is treated as stuck rather than in progress, and reads stop holding
+at it. Run the worker more often than that. A seller that builds
+`ReportingStatusHandler` itself can change the window with
+`period_close_grace=`.
+
 ## Advanced composition
 
 `postgres_reliable_reporting_service()` (from `adcp_reporting_storage`) without

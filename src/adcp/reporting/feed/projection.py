@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import timedelta
 from typing import Any, Literal, NoReturn, cast
 from uuid import uuid4
 
@@ -40,6 +41,7 @@ from adcp.reporting.ledger.delivery_models import (
     ReportingRevisionReceiptRecord,
 )
 from adcp.reporting.ledger.notification_models import ReportingStatusScope
+from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE, bound_to_period_closes
 from adcp.reporting.ledger.schedule import next_reporting_expectation
 from adcp.reporting.ledger.status import (
     _adjustment_to_wire,
@@ -93,6 +95,7 @@ def capture_feed(
     representation_version: Literal[1, 2] = 1,
     revision_ownership: bool = False,
     activated_consumer_status_enabled: bool | None = None,
+    period_close_grace: timedelta = DEFAULT_PERIOD_CLOSE_GRACE,
 ) -> ReportingFeedSnapshot:
     """Project detached histories captured under one account-lock boundary.
 
@@ -121,6 +124,34 @@ def capture_feed(
     if any(caller.consumer_id in owners and len(owners) != 1 for owners in status_owners.values()):
         _corrupt()
     core = private_snapshot(core, caller)
+    # No snapshot later than a period's end may omit its obligation: hold the
+    # boundary at a close still in progress (adcp.reporting.ledger.period_close).
+    # Each history keeps a contiguous prefix of what that boundary shows, and
+    # the core checkpoint stops before the first hidden record, so a later
+    # walk replays what this one could not show.
+    bounded = bound_to_period_closes(core, grace=period_close_grace)
+    core = bounded.snapshot
+    first_hidden = next((i for i, c in enumerate(changes) if not bounded.shows(c.record)), None)
+    if first_hidden is not None:
+        changes = changes[:first_hidden]
+
+    def boundary_shown(boundary: ReportingMaterializerBoundary | ReportingReceiptBoundary) -> bool:
+        return not (
+            {o.reporting_obligation_id for o in boundary.core.obligations}
+            & bounded.hidden_obligation_ids
+            or {r.reporting_revision_id for r in boundary.core.revisions}
+            & bounded.hidden_revision_ids
+            or not all(bounded.shows(r) for r in boundary.reconciliation)
+        )
+
+    def shown_prefix(boundaries: tuple[Any, ...]) -> tuple[Any, ...]:
+        for index, boundary in enumerate(boundaries):
+            if not boundary_shown(boundary):
+                return boundaries[:index]
+        return boundaries
+
+    materializer_boundaries = shown_prefix(materializer_boundaries)
+    receipt_boundaries = shown_prefix(receipt_boundaries)
     frozen_core = core
     # Derive pending lifecycle intents only in the captured value. Reads never
     # mutate the old issue tables, queues, captures, or notification boundaries.
@@ -242,6 +273,11 @@ def capture_feed(
         max((k[1] for k in keys.values() if k[0] == 0), default=0),
         max((k[1] for k in keys.values() if k[0] == 1), default=0),
     )
+    if bounded.changes_through is not None:
+        through = (min(through[0], bounded.changes_through), through[1])
+    if bounded.changes_through is not None or first_hidden is not None:
+        # Never behind a checkpoint the caller already holds.
+        through = (max(through[0], after[0]), max(through[1], after[1]))
     if any(a > t for a, t in zip(after, through)):
         _corrupt()
     filters = request.filters
@@ -330,9 +366,9 @@ def capture_feed(
                 and owners[owner_id].generation_key in bindings
                 and record.canonical_content_digest is not None
             ):
-                wires[identity]["canonical_content_digest"] = (
-                    record.canonical_content_digest.to_wire()
-                )
+                wires[identity][
+                    "canonical_content_digest"
+                ] = record.canonical_content_digest.to_wire()
             if record.supersedes_reporting_revision_id is not None:
                 predecessor = revisions.get(record.supersedes_reporting_revision_id)
                 if predecessor is None or predecessor.reporting_obligation_id != owner_id:
@@ -481,9 +517,7 @@ def capture_feed(
             finality = (
                 revisions[revision_id].finality
                 if revision_id in revisions
-                else owners[owner_id].required_finality
-                if owner_id in owners
-                else None
+                else owners[owner_id].required_finality if owner_id in owners else None
             )
             if finality not in finalities:
                 matches = False
