@@ -136,8 +136,16 @@ def test_strict_construction_stays_default():
     # makes the asset union a base plus one branch per `asset_type`, and an
     # un-normalised asset satisfies no branch -- so the refusal is the union's
     # own `oneOf`, still naming `asset_type` as the keyword that routes it.
+    # The regex itself has been re-pinned twice, each time to the sentence the
+    # emission in force actually writes: "is not valid under any of the N
+    # branches" was pydantic's tagged-union phrasing, and the union is KEYLESS
+    # now -- the document states no discriminator the dispatch can key on
+    # (`asset_type` 'vast' names two classes), so the branch is selected by
+    # structure and the refusal is the mixin's own: no branch the document
+    # ADMITS takes the payload. That sentence is the contract this test grades;
+    # the `asset_type` membership below it is what keeps the refusal honest.
     with pytest.raises(
-        ValidationError, match=r"is not valid under any of the \d+ branches"
+        ValidationError, match=r"no branch's document admits this payload"
     ) as refusal:
         LegacyCreativeAsset(**data, assets=assets)
     assert "asset_type" in str(refusal.value)
