@@ -352,8 +352,6 @@ from adcp.types.media_buy import GetProductsRequestFieldsItem as FieldModel
 from adcp.types.media_buy import GetProductsRequestFieldsItem as GetProductsField
 from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
 from adcp.types.media_buy import GetProductsResponse as GetProductsSuccessResponse
-from adcp.types.media_buy import GetReportingStatusResponseObligationCounts as ObligationCounts
-from adcp.types.media_buy import GetReportingStatusResponseObligationCounts as ReportingObligationCounts
 from adcp.types.media_buy import LogEventError as LogEventErrorResponse
 from adcp.types.media_buy import LogEventError as LogEventResponse2
 from adcp.types.media_buy import LogEventSuccess as LogEventResponse1
@@ -369,6 +367,8 @@ from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePer
 from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackRequest
 from adcp.types.media_buy import ProvidePerformanceFeedbackSuccess as ProvidePerformanceFeedbackResponse1
 from adcp.types.media_buy import ProvidePerformanceFeedbackSuccess as ProvidePerformanceFeedbackSuccessResponse
+from adcp.types.media_buy import SuccessfulLookupObligationCounts as ObligationCounts
+from adcp.types.media_buy import SuccessfulLookupObligationCounts as ReportingObligationCounts
 from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesErrorResponse
 from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesResponse2
 from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as Audience

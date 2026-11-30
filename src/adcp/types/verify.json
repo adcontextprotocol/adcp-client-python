@@ -1,78 +1,9 @@
 {
- "causes": {
-  "fail:undeclared:widened_undeclared": 3,
-  "fail:widening:unproved_widening": 2
- },
+ "causes": {},
  "graded": 2670,
- "not_pass": 5,
- "not_pass_rows": [
-  {
-   "accepts": "accepts=pass",
-   "admits": "admits=pass",
-   "class": "BuyProductsRequest",
-   "document": "media-buy/buy-products-request.json",
-   "dump": "dump=pass",
-   "note": "#/anyOf/1/properties/account/required: every required name present placed at ['account'] makes a payload the document refuses, so it says nothing about the class; narrower than its document [url_parsing at ('purchases', 0, 'targeting_overlay', 'property_list', 'agent_url') via agreed] on format: at ('purchases',): at (0,): at ('targeting_overlay',): at ('property_list',): at ('agent_url',): uri ca",
-   "pointer": "#",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=pass",
-   "verdict": "verdict=fail:widening:unproved_widening",
-   "widening": "widening=fail:unproved_widening"
-  },
-  {
-   "accepts": "accepts=pass",
-   "admits": "admits=pass",
-   "class": "FailedLookup",
-   "document": "media-buy/get-reporting-status-response.json",
-   "dump": "dump=pass",
-   "note": "undeclared widening on properties: the class admitted {\"data_through\": null, \"errors\": [{\"code\": \"NOT_FOUND\", \"message\": \"Reporting status resource is unavailable.\"}], \"failure_kind\": \"lookup_unavailable\", \"status\": \"failed\", \"view\": \"summary\"} which the document refuses on additionalProperties, const, oneOf; the instance is outside the region {\"properties\": {\"health\": {\"const\": \"complete\"}}, \"req",
-   "pointer": "#/oneOf/1",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=fail:widened_undeclared",
-   "verdict": "verdict=fail:undeclared:widened_undeclared",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=pass",
-   "admits": "admits=pass",
-   "class": "UnavailableLookup",
-   "document": "media-buy/get-reporting-status-response.json",
-   "dump": "dump=pass",
-   "note": "undeclared widening on properties: the class admitted {\"data_through\": null, \"errors\": [{\"code\": \"NOT_FOUND\", \"message\": \"Reporting status resource is unavailable.\"}], \"failure_kind\": \"lookup_unavailable\", \"status\": \"failed\", \"view\": \"summary\"} which the document refuses on additionalProperties",
-   "pointer": "#/oneOf/1/oneOf/0",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=fail:widened_undeclared",
-   "verdict": "verdict=fail:undeclared:widened_undeclared",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=pass",
-   "admits": "admits=pass",
-   "class": "OperationalFailure",
-   "document": "media-buy/get-reporting-status-response.json",
-   "dump": "dump=pass",
-   "note": "undeclared widening on properties: the class admitted {\"data_through\": null, \"errors\": [{\"code\": \"a\", \"message\": \"\"}], \"failure_kind\": \"operational\", \"status\": \"failed\", \"view\": \"summary\"} which the document refuses on additionalProperties",
-   "pointer": "#/oneOf/1/oneOf/1",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=fail:widened_undeclared",
-   "verdict": "verdict=fail:undeclared:widened_undeclared",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=pass",
-   "admits": "admits=pass",
-   "class": "RequestProposalsRequest",
-   "document": "media-buy/request-proposals-request.json",
-   "dump": "dump=pass",
-   "note": "#/anyOf/1/properties/account/required: every required name present placed at ['account'] makes a payload the document refuses, so it says nothing about the class; narrower than its document [url_parsing at ('push_notification_config', 'url') via agreed] on format: at ('push_notification_config',): at ('url',): uri case 2; the class refused it with 1 validation error for RequestProposalsRequest pus",
-   "pointer": "#",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=pass",
-   "verdict": "verdict=fail:widening:unproved_widening",
-   "widening": "widening=fail:unproved_widening"
-  }
- ],
- "pass": 2665,
+ "not_pass": 0,
+ "not_pass_rows": [],
+ "pass": 2670,
  "per_check": {
   "accepts": {
    "absent": 0,
@@ -95,21 +26,21 @@
    "pass": 2666
   },
   "undeclared": {
-   "absent": 94,
-   "fail": 3,
-   "pass": 2573
+   "absent": 100,
+   "fail": 0,
+   "pass": 2570
   },
   "widening": {
    "absent": 2484,
-   "fail": 2,
-   "pass": 184
+   "fail": 0,
+   "pass": 186
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/e3824e29cfca41dd115fd1ee9360f17b1287ae70154fd4e22351108fb3d6676a",
-  "head": "747681cde+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/ba199cf74892b2c856b5d3fd2b931630b7da2839c3083b0e168825d4d22c1cd5",
+  "head": "a0e937d34",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 528.2,
- "seconds_per_pair": 0.1978
+ "seconds": 597.4,
+ "seconds_per_pair": 0.2238
 }

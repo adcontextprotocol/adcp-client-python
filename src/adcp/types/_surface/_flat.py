@@ -4024,11 +4024,6 @@ from .media_buy import GetProductsWorking as GetProductsWorking
 from .media_buy import GetReportingStatusRequest as GetReportingStatusRequest
 from .media_buy import GetReportingStatusRequestReportingStatusView as GetReportingStatusRequestReportingStatusView
 from .media_buy import GetReportingStatusResponse as GetReportingStatusResponse
-from .media_buy import GetReportingStatusResponseObligationCounts as GetReportingStatusResponseObligationCounts
-from .media_buy import GetReportingStatusResponseScope as GetReportingStatusResponseScope
-from .media_buy import (
-    GetReportingStatusResponseScopeDeliveryConfigGenerationsItem as GetReportingStatusResponseScopeDeliveryConfigGenerationsItem,
-)
 from .media_buy import GoalEvent as GoalEvent
 from .media_buy import LegacyCreate as LegacyCreate
 from .media_buy import License as License
@@ -4176,6 +4171,11 @@ from .media_buy import Standard as Standard
 from .media_buy import StartTime as StartTime
 from .media_buy import String as String
 from .media_buy import SuccessfulLookup as SuccessfulLookup
+from .media_buy import SuccessfulLookupObligationCounts as SuccessfulLookupObligationCounts
+from .media_buy import SuccessfulLookupScope as SuccessfulLookupScope
+from .media_buy import (
+    SuccessfulLookupScopeDeliveryConfigGenerationsItem as SuccessfulLookupScopeDeliveryConfigGenerationsItem,
+)
 from .media_buy import SummaryView as SummaryView
 from .media_buy import SyncAudiencesError as SyncAudiencesError
 from .media_buy import SyncAudiencesRequest as SyncAudiencesRequest
@@ -6643,9 +6643,6 @@ __all__ = [
     'GetReportingStatusRequest',
     'GetReportingStatusRequestReportingStatusView',
     'GetReportingStatusResponse',
-    'GetReportingStatusResponseObligationCounts',
-    'GetReportingStatusResponseScope',
-    'GetReportingStatusResponseScopeDeliveryConfigGenerationsItem',
     'GetRightsError',
     'GetRightsRequest',
     'GetRightsResponse',
@@ -8169,6 +8166,9 @@ __all__ = [
     'SubmittedSubmitted',
     'Success',
     'SuccessfulLookup',
+    'SuccessfulLookupObligationCounts',
+    'SuccessfulLookupScope',
+    'SuccessfulLookupScopeDeliveryConfigGenerationsItem',
     'SummaryView',
     'Supported',
     'SupportedChange',

@@ -146,6 +146,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "repin_applied_decisions",
             "regenerate",
             "upstream_issues",
+            "patch_acceptance",
             "arch_audit",
             "instrument_map",
             "type_errors",

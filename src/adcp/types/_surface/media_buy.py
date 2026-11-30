@@ -350,19 +350,17 @@ from .._schemas.media_buy.get_reporting_status_request import (
 )
 from .._schemas.media_buy.get_reporting_status_response import AdcpError as UnavailableLookupAdcpError
 from .._schemas.media_buy.get_reporting_status_response import (
-    DeliveryConfigGenerationsItem as GetReportingStatusResponseScopeDeliveryConfigGenerationsItem,
+    DeliveryConfigGenerationsItem as SuccessfulLookupScopeDeliveryConfigGenerationsItem,
 )
 from .._schemas.media_buy.get_reporting_status_response import ErrorsItem as UnavailableLookupErrorsItem
 from .._schemas.media_buy.get_reporting_status_response import FailedLookup as FailedLookup
 from .._schemas.media_buy.get_reporting_status_response import GetReportingStatusResponse as GetReportingStatusResponse
-from .._schemas.media_buy.get_reporting_status_response import (
-    ObligationCounts as GetReportingStatusResponseObligationCounts,
-)
+from .._schemas.media_buy.get_reporting_status_response import ObligationCounts as SuccessfulLookupObligationCounts
 from .._schemas.media_buy.get_reporting_status_response import OperationalFailure as OperationalFailure
 from .._schemas.media_buy.get_reporting_status_response import PeriodsView as PeriodsView
 from .._schemas.media_buy.get_reporting_status_response import RevisionView as RevisionView
 from .._schemas.media_buy.get_reporting_status_response import RevisionViewPagination as RevisionViewPagination
-from .._schemas.media_buy.get_reporting_status_response import Scope as GetReportingStatusResponseScope
+from .._schemas.media_buy.get_reporting_status_response import Scope as SuccessfulLookupScope
 from .._schemas.media_buy.get_reporting_status_response import SuccessfulLookup as SuccessfulLookup
 from .._schemas.media_buy.get_reporting_status_response import SummaryView as SummaryView
 from .._schemas.media_buy.get_reporting_status_response import UnavailableLookup as UnavailableLookup
@@ -858,9 +856,6 @@ __all__ = [
     'GetReportingStatusRequest',
     'GetReportingStatusRequestReportingStatusView',
     'GetReportingStatusResponse',
-    'GetReportingStatusResponseObligationCounts',
-    'GetReportingStatusResponseScope',
-    'GetReportingStatusResponseScopeDeliveryConfigGenerationsItem',
     'GoalEvent',
     'LegacyCreate',
     'License',
@@ -993,6 +988,9 @@ __all__ = [
     'StartTime',
     'String',
     'SuccessfulLookup',
+    'SuccessfulLookupObligationCounts',
+    'SuccessfulLookupScope',
+    'SuccessfulLookupScopeDeliveryConfigGenerationsItem',
     'SummaryView',
     'SyncAudiencesError',
     'SyncAudiencesRequest',

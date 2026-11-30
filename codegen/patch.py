@@ -156,11 +156,28 @@ RECORD_SUFFIX = ".provenance.json"
 #: entry is proved against the bundle those produce. It is one ``title``, and the owner's
 #: ruling of 2026-11-23 -- "NO ordinal names, period" -- is what makes it the only available
 #: repair for ``core/format.json``'s unresolvable collision rather than one of two.
+#: **AND ``patches/9267`` IS LAST BECAUSE IT REPLACES A DOCUMENT WHOLE, which is the
+#: strongest ordering constraint any kind here has.**  A replacement states the document's
+#: whole text, so an entry of ANOTHER set landing on a pointer of that document before it
+#: would be discarded without a word -- the file is copied over, not merged.  Last is
+#: therefore the only position at which the question "which text was this added to" has an
+#: answer, and it is also the configuration its proof was taken in
+#: (``survey/patch_acceptance.py``, 13,109 instances put to both texts, 0 verdict changes).
+#:
+#: **MEASURED BEFORE PLACING IT, because the hazard above is real and silent.**
+#: ``patches/ejmg``'s manifest mentions ``media-buy/get-reporting-status-response.json`` in
+#: **34** entries, which reads as a collision and is not one: all 34 are prose in
+#: ``why_this_value`` and every one of them targets a DIFFERENT document -- the entries whose
+#: own ``document`` is this one number **zero**.  And the three sets before ejmg leave the
+#: document byte-identical to the published one, so the replacement's text is the published
+#: text transposed whatever its position.  Both figures are re-derivable from
+#: ``patches/*/manifest.json`` and :func:`codegen.bundle.read`.
 BUILD = (
     "patches/8525",
     "patches/8735",
     "patches/ejmg",
     "patches/renders-untitled-branch",
+    "patches/9267",
 )
 
 
@@ -1375,6 +1392,102 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
 APPENDABLE = "allOf"
 
 
+class Replacement(NamedTuple):
+    """One PUBLISHED document, replaced whole by the patch set's own copy of it.
+
+    **THE THIRD KIND, and the one :func:`load` used to refuse by name.**  Its message --
+    *"a patch REPLACING a published document is a different operation from this one and the
+    record check could not tell the two apart"* -- was right about both halves, and the
+    second half is why this kind exists rather than being bolted onto that one: a
+    replacement's evidence is NOT :func:`differing`.
+
+    **WHAT IT IS FOR, which is narrower than "editing a document".**  An extraction moves a
+    subschema into a document of its own and leaves the accepted set alone by construction,
+    because the site comes to ``$ref`` the thing it used to state.  An addition states one
+    keyword at one node.  Neither can express a statement moving BETWEEN two nodes of one
+    document -- a transposition -- because that is a removal at one pointer and an addition
+    at another, and the addition kind refuses a node that already states the keyword
+    (``#/oneOf/0`` already states ``properties``).  ``patches/9200``'s own summary records
+    the gap: *"A REMOVAL entry is a FOURTH kind and has no instance but this one."*
+
+    **AND ITS PROOF OBLIGATION IS ACCEPTANCE AND NOT IDENTITY.**  ``differing`` asks whether
+    the patched record is byte-identical to the published one at every pointer.  A
+    transposition differs at both pointers BY CONSTRUCTION and ``properties`` is not an
+    annotation, so :func:`seen_by_a_validator` is non-empty too -- and a GREEN result there
+    would mean the patch changed nothing.  Grading this kind by that check would therefore
+    refuse every instance of it, correctly by the check's own terms and wrongly as evidence.
+
+    What stands in its place is a two-sided draw: ``survey/patch_acceptance.py`` takes the
+    harness's own witnesses at every node of the document that constrains the WHOLE instance
+    -- draft-07 applies ``allOf``, ``oneOf``, ``if``/``then``/``else`` and ``not`` to the
+    same instance, so a value drawn at an arm is a candidate payload for the root and needs
+    no lifting -- pools the draws from BOTH texts, and puts every one to both roots.  Zero
+    verdict changes is the admissibility line, and the artifact is
+    ``test-results/patch-acceptance/``.  It is a STRONGER obligation than
+    ``seen_by_a_validator``'s and a weaker one than byte-identity, and it is the only one of
+    the three this kind can have.
+
+    **The expiry clause, which every kind owes.**  An extraction retires when the published
+    bundle comes to hold its document; an addition retires when the node comes to state its
+    keyword.  A replacement retires when **the published document is already what the patch
+    set carries**, and :func:`replacements` raises there rather than copying identical bytes
+    -- the day upstream lands the transposition, the entry is deleted and nothing changes.
+    """
+
+    #: The bundle-relative path, which the published bundle MUST already hold -- the exact
+    #: inverse of an extraction's, and the reason the two cannot share a loader.
+    document: str
+    #: What the upstream bundle does, in the manifest's own words (:func:`_judged`).
+    defect: str
+    #: Where we said so.  An entry with neither is a preference and is refused.
+    ask: str
+
+
+def replacements(patch_set: Path, published: Path) -> tuple[Replacement, ...]:
+    """The patch set's replacements, in manifest order, checked against the published bundle.
+
+    Raises ``ValueError``, and each refusal is one of the kind's declared properties:
+
+    * **the published bundle holds no such document.**  The inverse of
+      :func:`load`'s refusal, and it is what tells a replacement from an extraction: a
+      document the bundle does not hold is an ADDED document, whose proof is the record
+      check, and routing it here would give it the weaker obligation;
+    * **the patch set carries no file at that path**, so there is nothing to replace with;
+    * **the published document is already what the patch set carries** -- THE EXPIRY
+      CLAUSE.  The instruction is to delete the entry, never to copy identical bytes:
+      ``apply`` skipping the write would make a landed ask indistinguishable from a live
+      one, which is the failure mode ``additions``' own guarantee exists to stop;
+    * **the entry names no defect or no ask** (:func:`_judged`).
+
+    The replacement TEXT is read by :func:`apply` and never carried here, for
+    :class:`Extraction`'s stated reason: the thing checked and the thing written must be one
+    file and not a manifest copy of it.
+    """
+    manifest = json.loads((patch_set / MANIFEST).read_text())
+    held = set(bundle.portable(published))
+    out: list[Replacement] = []
+    for entry in manifest.get("replacements", ()):
+        document = entry["document"]
+        defect, ask = _judged(entry, document)
+        if document not in held:
+            raise ValueError(
+                f"{document}: the published bundle holds no such document, so this is an "
+                "ADDED document and not a replacement -- an added document's proof is the "
+                "record check and belongs in `extractions`"
+            )
+        path = patch_set / DOCUMENTS / document
+        if not path.is_file():
+            raise ValueError(f"{document}: the patch set carries no such document")
+        if json.loads(path.read_text()) == bundle.read(published, document):
+            raise ValueError(
+                f"{document}: the published document is ALREADY what this patch set "
+                "carries, so the ask has landed upstream -- DELETE the entry; do not copy "
+                "identical bytes, which would make a landed ask look like a live one"
+            )
+        out.append(Replacement(document, defect, ask))
+    return tuple(out)
+
+
 def stated_after(node: Mapping, keyword: str, value: object) -> object:
     """What ``node`` states at ``keyword`` once an entry carrying ``value`` applies.
 
@@ -1660,6 +1773,11 @@ def apply(published: Path, patch_set: Path, out: Path) -> tuple[Extraction, ...]
         )
     extractions = load(patch_set, published)
     grown = additions(patch_set, published)
+    #: **READ BEFORE THE COPY, so a refused entry refuses the whole application** and never
+    #: leaves half a bundle: :func:`replacements`' expiry clause is the one that fires when
+    #: an ask lands upstream, and a run that had already written files before meeting it
+    #: would present a materialised directory beside a traceback.
+    swapped = replacements(patch_set, published)
     if out.exists():
         shutil.rmtree(out)
         # The record goes with the directory it describes.  A record outliving its bundle
@@ -1680,6 +1798,18 @@ def apply(published: Path, patch_set: Path, out: Path) -> tuple[Extraction, ...]
         destination = out / held.document
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(patch_set / DOCUMENTS / held.document, destination)
+    #: **AFTER the rewrite and the additions, and the file is COPIED rather than
+    #: re-serialised** -- the same two decisions an extraction's write makes, for the same
+    #: two reasons.  Last, because a replacement states the document whole: an addition
+    #: landing on top of it would be stating a keyword at a node the replacement has already
+    #: decided, and the entry that asked for it could not say which text it was added to.
+    #: Copied, because ``apply``'s own measurement is that round-tripping a document for its
+    #: own sake moves 854 files by a trailing newline and drags every referrer's source
+    #: identity with it; the patch set's file IS the diff a reviewer reads.
+    for swap in swapped:
+        destination = out / swap.document
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(patch_set / DOCUMENTS / swap.document, destination)
     record_path(out).write_text(
         json.dumps(
             _a_patched_record(_ground_of(published), [*(done or ()), str(patch_set)]),

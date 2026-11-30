@@ -344,6 +344,61 @@ which is worse than the red was. The worked instance: a count keyword withheld f
 `extra` policy drops the very keys it counts is not answered by declaring the count. It is answered
 by the class **keeping the keys the document counts**.
 
+#### And a difference the DOCUMENT created is repaired in the document
+
+There is a third case the two verdicts above do not cover, and it has one instance in this bundle.
+`additionalProperties: false` is **sibling-scoped** in draft-07: it refuses every key the
+`properties` beside it does not name, and a key another `allOf` conjunct declares is not beside it.
+Pydantic's `extra="forbid"` reads the class's **field dictionary**, which
+[§4](./4-what-we-emit.mdx) fills from the whole MRO, because a union branch is a *subclass* of its
+union base. At a closed branch under an open root the two scopes diverge and `forbid` is in place
+and powerless — it cannot refuse a key the class declares.
+
+`media-buy/get-reporting-status-response.json` declared 24 properties on its **root** and closed
+both arms of its failure branch to 12 keys, excluding 21 root-declared properties — every one of
+them success-path. So `UnavailableLookup` declared 37 fields where its node admits 12, and admitted
+`{"data_through": null, ...}`, which the document refuses.
+
+A condition in the lowering would have been the wrong repair, and the measurement is why: **a census
+over all 1,054 portable documents finds this shape in exactly one document.** A general rule written
+for one outlier is a rule that will be wrong somewhere else first. And the re-listing gives the
+shape away — each closed arm states 12 properties of which **eight are envelope fields** it mentions
+only because the closure cannot see a property contributed through `allOf`, and four are its own
+subject. That is a workaround for a closure that has to exclude 21 names only because the success
+fields sit one level up.
+
+So the repair is `patches/9267`: move the 21 onto `#/oneOf/0` ("Successful lookup"), the arm that can
+carry them. [§2](./2-the-approach.mdx) already makes the bundle patchable and prefers making the
+documents consistent to carrying an inconsistency into the types; this is the case where that
+preference decides the whole shape of the answer.
+
+*What the patch does not do.* The closed arms **keep** `additionalProperties: false` — dropping it
+would let a failure response carry `coverage` or `health`, which widens the accepted set — and they
+**keep all twelve properties**, the eight re-listed envelope fields included. Dropping those while
+the closure stands makes the arm refuse `status`, which `core/protocol-envelope.json` requires, so
+the failure branch would admit no instance at all. The re-listing is a consequence of sibling-scoping
+and is unavoidable while the arm closes.
+
+*What a moving patch's evidence is.* Not record identity. `codegen.patch.differing` asks whether the
+patched record is byte-identical to the published one at every pointer, which is the right proof for
+an extraction — the site comes to `$ref` the subschema it used to state — and a transposition
+differs at **both** pointers by construction, with `properties` not an annotation. A green result
+there would mean the patch changed nothing. The proof is acceptance instead:
+`survey/patch_acceptance.py` draws the harness's own witnesses at every node that constrains the
+whole instance, pools them from both texts, and puts each to both roots. **13,109 instances, 0
+verdict changes.**
+
+*And the residue is named rather than counted as closed.* The patch takes the closed arms'
+declared-but-refused keys from 25 to **4** and cannot reach those four: `task_id`, `payload`,
+`push_notification_config` and `governance_context` come from `core/protocol-envelope.json`, a base
+every response in the bundle composes, so no edit to *this* document's own declarations reaches them.
+Three of the four are still admitted by the class and refused by the document, and the harness reads
+`undeclared=pass` at all three pairs — its `additionalProperties` witness is one alien key rather
+than each inherited-but-excluded name. A green 2,670 of 2,670 therefore does not mean this defect
+class is closed, and
+`tests_emit/test_patch_9267.py::test_the_residue_is_exactly_the_envelope_keys_and_may_only_shrink`
+is what keeps that visible.
+
 ### 5.2.4 A declaration is earned by a value
 
 Every declaration is proved by the construction and by nothing else: a payload at the pointer the
