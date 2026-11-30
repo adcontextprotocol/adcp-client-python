@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.8](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.7...adcp-reporting-storage-v0.2.0-beta.8) (2026-11-30)
+
+
+### Bug Fixes
+
+* **reporting-storage:** read status and capability readiness without the account writer lock ([#1987](https://github.com/adcontextprotocol/adcp-client-python/issues/1987)) ([5cecaa6](https://github.com/adcontextprotocol/adcp-client-python/commit/5cecaa61b043430d84f1df73757a3806990d12dd))
+
 ## [0.2.0-beta.7](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.6...adcp-reporting-storage-v0.2.0-beta.7) (2026-11-28)
 
 
