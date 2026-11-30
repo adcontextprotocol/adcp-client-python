@@ -33,7 +33,7 @@ import hashlib
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
 from adcp._version import (
@@ -56,6 +56,7 @@ from adcp.reporting.ledger.models import (
     ReportingRevisionRecord,
 )
 from adcp.reporting.ledger.notification_models import ReportingStatusScope
+from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE, bound_to_period_closes
 from adcp.reporting.ledger.schedule import next_reporting_expectation, next_reporting_period_start
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
@@ -161,6 +162,10 @@ class ReportingStatusHandler:
             :data:`DEFAULT_STATUS_PAGE_NODE_BUDGET`.
         consumer_status_enabled: Include the caller's consumer statuses.
         escalation: Seller escalation contact projected into issues.
+        period_close_grace: How long after a period boundary a read holds
+            ``ledger_as_of`` at that boundary while the period's obligation is
+            not yet committed. Defaults to
+            :data:`~adcp.reporting.ledger.period_close.DEFAULT_PERIOD_CLOSE_GRACE`.
     """
 
     def __init__(
@@ -171,6 +176,7 @@ class ReportingStatusHandler:
         page_node_budget: int | None = DEFAULT_STATUS_PAGE_NODE_BUDGET,
         consumer_status_enabled: bool = False,
         escalation: ReportingDeliveryEscalation | None = None,
+        period_close_grace: timedelta = DEFAULT_PERIOD_CLOSE_GRACE,
     ) -> None:
         if type(page_size) is not int or page_size < 1:
             raise ValueError("page_size must be a positive integer")
@@ -178,11 +184,14 @@ class ReportingStatusHandler:
             type(page_node_budget) is not int or page_node_budget < 1
         ):
             raise ValueError("page_node_budget must be a positive integer or None")
+        if not isinstance(period_close_grace, timedelta) or period_close_grace < timedelta(0):
+            raise ValueError("period_close_grace must be a non-negative timedelta")
         self._store = store
         self._page_size = page_size
         self._page_node_budget = page_node_budget
         self._consumer_status_enabled = consumer_status_enabled
         self._escalation = escalation
+        self._period_close_grace = period_close_grace
 
     @property
     def page_size(self) -> int:
@@ -342,19 +351,8 @@ class ReportingStatusHandler:
         snapshot = private_snapshot(
             snapshot, ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id)
         )
-        snapshot_id = (
-            "rpls_"
-            + _fingerprint(
-                [
-                    caller.account_id,
-                    caller.consumer_id,
-                    filters,
-                    snapshot.max_sequence,
-                ]
-            )[:32]
-        )
         if reconciliation is not None:
-            from adcp.reporting.ledger._delivery_state import fingerprint, principal
+            from adcp.reporting.ledger._delivery_state import principal
 
             reconciliation = tuple(
                 r
@@ -362,6 +360,33 @@ class ReportingStatusHandler:
                 if principal(r).account_id == caller.account_id
                 and principal(r).consumer_id == caller.consumer_id
             )
+        # No snapshot later than a period's end may omit its obligation, and a
+        # read must not close the period itself: hold the boundary at a close
+        # still in progress. See adcp.reporting.ledger.period_close.
+        bounded = bound_to_period_closes(snapshot, reconciliation, grace=self._period_close_grace)
+        snapshot, reconciliation = bounded.snapshot, bounded.reconciliation
+        sequence = snapshot.max_sequence
+        identity: int | list[int] = sequence
+        if bounded.changes_through is not None:
+            # The checkpoint stops before the first hidden record; the identity
+            # still moves with every record shown, so a commit between pages
+            # restarts the walk exactly as it does for an unbounded snapshot.
+            sequence = min(sequence, bounded.changes_through)
+            identity = [snapshot.max_sequence, sequence]
+        snapshot_id = (
+            "rpls_"
+            + _fingerprint(
+                [
+                    caller.account_id,
+                    caller.consumer_id,
+                    filters,
+                    identity,
+                ]
+            )[:32]
+        )
+        if reconciliation is not None:
+            from adcp.reporting.ledger._delivery_state import fingerprint
+
             snapshot_id = (
                 "rpls_"
                 + _fingerprint(
@@ -428,6 +453,13 @@ class ReportingStatusHandler:
             revision = next(
                 (r for r in snapshot.revisions if r.reporting_revision_id == revision_id), None
             )
+            if revision is None and revision_id in bounded.hidden_revision_ids:
+                # Published after a close that is still in progress, so not yet
+                # in a snapshot this read may take. It exists: never not-found.
+                raise LedgerConflictError(
+                    "REPORTING_STATUS_UNAVAILABLE",
+                    "reporting status is temporarily unavailable; retry the request",
+                )
             if revision is None:
                 raise LedgerConflictError(
                     "REFERENCE_NOT_FOUND",
@@ -568,7 +600,7 @@ class ReportingStatusHandler:
             **common,
             "health": result.health,
             "issues": [issue.to_wire() for issue in result.issues],
-            "changes_checkpoint": _encode_checkpoint(snapshot.max_sequence, caller=caller),
+            "changes_checkpoint": _encode_checkpoint(sequence, caller=caller),
             "periods": page["periods"],
             "revisions": page["revisions"],
             "adjustments": page["adjustments"],
