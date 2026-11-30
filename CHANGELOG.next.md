@@ -1,5 +1,14 @@
 # Changelog
 
+## [10.0.0-rc.5](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.4...v10.0.0-rc.5) (2026-11-30)
+
+
+### Bug Fixes
+
+* **reporting-storage:** read status and capability readiness without the account writer lock ([#1987](https://github.com/adcontextprotocol/adcp-client-python/issues/1987)) ([5cecaa6](https://github.com/adcontextprotocol/adcp-client-python/commit/5cecaa61b043430d84f1df73757a3806990d12dd))
+* **reporting:** acknowledge a revision when it is read, not at the consumer-status deadline ([#1985](https://github.com/adcontextprotocol/adcp-client-python/issues/1985)) ([4eaba72](https://github.com/adcontextprotocol/adcp-client-python/commit/4eaba72f18c97acd6378008ad17281e54dbe6cd4))
+* **reporting:** pick each obligation's current revision by its own finality ([#1988](https://github.com/adcontextprotocol/adcp-client-python/issues/1988)) ([264c646](https://github.com/adcontextprotocol/adcp-client-python/commit/264c6464919a04c824597c4005adb8c2b8b5a478))
+
 ## [10.0.0-rc.4](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.3...v10.0.0-rc.4) (2026-11-28)
 
 
