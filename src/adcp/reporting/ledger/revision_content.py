@@ -40,7 +40,8 @@ logger = logging.getLogger(__name__)
 #: ``ROWS_EXPIRED`` is excluded: content past retention is no longer owed.
 CONTENT_LOST_CODES = frozenset({"ROWS_INTEGRITY_FAILED", "ROWS_UNAVAILABLE"})
 
-_VERIFY_PAGE = 1000
+# The largest row page every ledger store accepts (`revision_row_offset`).
+_VERIFY_PAGE = 500
 
 
 def require_readable_revision(revision: ReportingRevisionRecord) -> None:

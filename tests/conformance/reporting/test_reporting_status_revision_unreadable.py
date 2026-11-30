@@ -317,3 +317,57 @@ async def test_production_exact_read_records_lost_rows(tmp_path) -> None:
         )
         assert recorded is not None and recorded.readable is False
         assert replace(recorded, readable=True) == item.revision
+
+
+def _many_rows(count: int) -> list[dict[str, Any]]:
+    return [{"media_buy_id": "mb_1", "row": index, "impressions": 1} for index in range(count)]
+
+
+async def _many_row_revision(
+    store: InMemoryReportingLedgerStore, count: int
+) -> ReportingRevisionRecord:
+    configuration = _configuration_a()
+    await store.put_configuration(configuration)
+    obligation = await store.commit_obligation(_obligation(configuration))
+    rows = _many_rows(count)
+    totals = (("impressions", str(count)),)
+    revision = ReportingRevisionRecord(
+        reporting_revision_id="rpr_many",
+        account_id=ACCOUNT,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+        finality="snapshot",
+        revision_content_sha256=revision_content_sha256(
+            reporting_revision_id="rpr_many",
+            row_count=count,
+            control_totals=totals,
+            reporting_rows=rows,
+        ),
+        row_count=count,
+        control_totals=totals,
+        observed_at=obligation.period.end,
+        data_through=obligation.period.end,
+        created_at=obligation.period.end,
+    )
+    await store.commit_revision(revision, rows)
+    return revision
+
+
+async def test_verifying_a_walk_reads_every_page_the_store_serves() -> None:
+    from adcp.reporting.ledger.revision_content import verify_revision_content
+    from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
+
+    store = InMemoryReportingLedgerStore()
+    revision = await _many_row_revision(store, 1201)
+    first = await store.read_revision_rows(
+        account_id=ACCOUNT, reporting_revision_id="rpr_many", limit=1
+    )
+    assert first.has_more
+    await verify_revision_content(store, revision, first)
+
+    # A row past the first page that no longer matches the binding is caught.
+    stored = list(store._rows["rpr_many"])
+    stored[1000] = {**stored[1000], "impressions": 2}
+    store._rows["rpr_many"] = tuple(stored)
+    with pytest.raises(ReportingRowStoreError) as error:
+        await verify_revision_content(store, revision, first)
+    assert error.value.code == "ROWS_INTEGRITY_FAILED"
