@@ -121,7 +121,9 @@ async def test_current_unreadable_leaf_cannot_be_masked_by_a_readable_superseded
     assert response["health"] == "action_required"
     (event,) = await h.events()
     assert event.cause.issue_ids == tuple(sorted(i["issue_id"] for i in response["issues"]))
-    assert {i["code"] for i in response["issues"]} == {"RESOURCE_EXPIRED"}
+    assert [(i["code"], i["reporting_revision_id"]) for i in response["issues"]] == [
+        ("REVISION_UNREADABLE", replacement.reporting_revision_id)
+    ]
 
 
 async def test_period_feed_media_filters_bind_cursor_and_match_connection_bound_page(

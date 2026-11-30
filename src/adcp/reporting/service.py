@@ -73,6 +73,7 @@ from adcp.reporting.ledger.producer import (
     snapshot_restatement_cadence,
 )
 from adcp.reporting.ledger.provisional import ProvisionalPolicy
+from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
 from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor
 from adcp.reporting.service_lifecycle import (
     ReliableReportingServiceError,
@@ -2629,12 +2630,7 @@ class ReliableReportingService:
             caller=caller,
         )
         revision = revision_view["revision"]
-        page = await self.store.read_revision_rows(
-            account_id=caller.account_id,
-            reporting_revision_id=revision_id,
-            cursor=cursor,
-            limit=limit,
-        )
+        page = await self._read_owed_rows(caller, revision_id, cursor=cursor, limit=limit)
         period = revision["period"]
         response: dict[str, Any] = {
             "status": "completed",
@@ -2657,6 +2653,50 @@ class ReliableReportingService:
         if "context" in payload:
             response["context"] = payload["context"]
         return response
+
+    async def _read_owed_rows(
+        self, caller: ReportingStatusCaller, revision_id: str, *, cursor: str | None, limit: int
+    ) -> Any:
+        """One page of an owed revision's rows, never rows that fail its binding.
+
+        Content that is missing or does not reproduce the binding raises a
+        row-store error, which an installed route answers ``SERVICE_UNAVAILABLE``,
+        and is recorded so status reads open ``REVISION_UNREADABLE``. A walk is
+        verified against ``revision_content_sha256`` when it starts; every page
+        is checked against the committed row count.
+        """
+        from adcp.reporting.ledger.revision_content import (
+            check_revision_page,
+            record_unreadable_content,
+            require_readable_revision,
+            verify_revision_content,
+        )
+
+        record = await self.store.get_revision(
+            account_id=caller.account_id, reporting_revision_id=revision_id
+        )
+        if record is None:
+            raise LedgerConflictError(
+                "REFERENCE_NOT_FOUND",
+                "no such revision is available to this caller",
+                field="reporting_revision_id",
+            )
+        require_readable_revision(record)
+        try:
+            page = await self.store.read_revision_rows(
+                account_id=caller.account_id,
+                reporting_revision_id=revision_id,
+                cursor=cursor,
+                limit=limit,
+            )
+            if cursor is None:
+                await verify_revision_content(self.store, record, page)
+            else:
+                check_revision_page(record, page)
+        except ReportingRowStoreError as error:
+            await record_unreadable_content(self.store, record, error)
+            raise
+        return page
 
     def capability_block(self, *, adcp_version: str | None = None) -> dict[str, Any]:
         """Project only components and offerings this service actually installed.

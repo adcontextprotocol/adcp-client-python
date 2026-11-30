@@ -373,9 +373,16 @@ none or unknown coverage. The one exception is an `allow_partial` generation's
 partial period: it publishes over its covered buys and is not raised.
 `HISTORY_UNAVAILABLE` represents requested history
 older than retention. Both are returned by `get_reporting_status`. Healthy,
-waiting and complete scopes have no published issues. Readability considers the
-selected current required leaf, so an older readable snapshot cannot hide an
-unreadable current restatement.
+waiting and complete scopes have no published issues. Readability considers
+every revision whose content exact reads still owe: the current leaf, the
+revision it immediately supersedes, and any revision superseded less than
+`automated_recovery_window_seconds` (at least one hour) ago. Each unreadable one
+raises `REVISION_UNREADABLE` naming the revision and its obligation, at
+`action_required`/`contact_seller` because the SDK runs no automatic repair, so
+an older readable snapshot cannot hide an unreadable current restatement. An
+exact read that finds a revision's rows missing or no longer reproducing its
+binding answers `SERVICE_UNAVAILABLE` and marks the revision unreadable; set it
+readable again once the content is restored to retire the issue.
 
 The fingerprint is JCS over version, typed scope, health, exact period/feed/media
 selection and every field of every public issue, sorted by ID/canonical bytes.

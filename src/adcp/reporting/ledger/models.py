@@ -863,6 +863,10 @@ class ReportingIssue:
     # caller-scoped issue -- that would leak one tenant's blast radius to
     # another.
     external_ref: str | None = None
+    #: The published revision the issue concerns. Required on
+    #: ``REVISION_UNREADABLE`` (AdCP 3.3), which names the revision whose
+    #: content cannot be served or verified.
+    reporting_revision_id: str | None = None
 
     def to_wire(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -874,6 +878,7 @@ class ReportingIssue:
         }
         optional: dict[str, Any] = {
             "reporting_obligation_id": self.reporting_obligation_id,
+            "reporting_revision_id": self.reporting_revision_id,
             "delivery_config_id": self.delivery_config_id,
             "delivery_config_version": self.delivery_config_version,
             "feed_purpose": self.feed_purpose,

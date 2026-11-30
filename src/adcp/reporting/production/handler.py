@@ -18,7 +18,13 @@ from adcp.reporting._errors import (
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.ledger.consumer_status import ConsumerStatusIngest
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
+from adcp.reporting.ledger.models import ReportingRevisionRecord
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
+from adcp.reporting.ledger.revision_content import (
+    check_revision_page,
+    record_unreadable_content,
+    require_readable_revision,
+)
 from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
 from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor, encode_cursor
 from adcp.reporting.receipts.errors import ReportingReceiptError
@@ -410,6 +416,7 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                 await self._delegate("get_media_buy_delivery", params, context),
             )
         field: str | None = None
+        owed: ReportingRevisionRecord | None = None
         try:
             from adcp.validation.schema_loader import get_named_validator
 
@@ -445,10 +452,10 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                     "no such revision is available",
                     field="reporting_revision_id",
                 )
-            if not revision.readable:
-                # A retained revision this seller still owes but cannot serve is never
-                # not-found, and never rows that fail the binding.
-                raise ReportingRowStoreError("ROWS_UNAVAILABLE", "revision rows are unreadable")
+            # A retained revision this seller still owes but cannot serve is never
+            # not-found, and never rows that fail the binding.
+            require_readable_revision(revision)
+            owed = revision
             pagination = request.get("pagination") or {}
             limit = pagination.get("max_results", 50)
             if type(limit) is not int or not 1 <= limit <= 100:
@@ -507,8 +514,7 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                     else None
                 ),
             )
-            if page.total_count != revision.row_count or page.reporting_revision_id != revision_id:
-                raise ReportingNotificationError("reporting_revision_content_unavailable")
+            check_revision_page(revision, page)
             if await self._authorize(request, context) != caller:
                 raise ReportingReceiptError("UNAUTHORIZED")
             after = await store.get_revision(
@@ -565,7 +571,10 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             ):
                 # Operator codes never reach a buyer, so a buyer cannot probe whether an
                 # object exists. Rows that are missing or fail their binding inside the
-                # retention window are SERVICE_UNAVAILABLE, never not-found.
+                # retention window are SERVICE_UNAVAILABLE, never not-found, and the
+                # loss is recorded so status reads open REVISION_UNREADABLE.
+                if owed is not None:
+                    await record_unreadable_content(self.production.store, owed, error)
                 code = "SERVICE_UNAVAILABLE"
                 message = "reporting revision rows are temporarily unavailable"
             else:
