@@ -768,6 +768,7 @@ class ReliableReportingService:
         capability_projection: Literal["installed", "manual"] = "installed",
         supports_frozen_offering: ReportingOfferingSupport | None = None,
         deactivate_unserved_generation: ReportingOfferingDeactivation | None = None,
+        unrecoverable_generations: Literal["fail_startup", "set_aside"] = "fail_startup",
     ) -> None:
         """``staging``/``seals`` are the default source stores adapters register with;
         ``initialize_source_storage`` runs once at startup, after ``store.create_schema()``,
@@ -813,7 +814,21 @@ class ReliableReportingService:
         ``"withhold_from_pre_3_3"``. Product catalogs are the seller's own:
         leave ``1.2`` offering ids out of ``reporting_delivery_offering_ids``
         on products served to buyers below 3.3. See
-        :mod:`adcp.reporting.definition_versions`."""
+        :mod:`adcp.reporting.definition_versions`.
+
+        ``unrecoverable_generations`` decides what startup does with a stored
+        configuration generation it cannot bind again, for example one whose
+        frozen account binding the resolved account context no longer
+        satisfies. ``"fail_startup"`` (the default) fails startup, so a
+        release that cannot serve its stored generations never becomes ready.
+        ``"set_aside"`` starts every other generation and account instead: the
+        failed generation is logged, kept in :attr:`initialization_errors` and
+        reported in each turn's ``configuration_errors``. A configuration
+        error is not retried until ``configure`` is called for it again; any
+        other error is retried on the next worker turn. A multi-tenant seller
+        should opt in, so one tenant's bad generation cannot stop every
+        tenant. It applies to the generations startup recovers from the
+        store (a service without ``production=``)."""
         if storage is not None:
             from adcp.storage import ReportingStorage
 
@@ -834,6 +849,8 @@ class ReliableReportingService:
             )
         if capability_projection not in ("installed", "manual"):
             raise ReliableReportingConfigurationError("invalid capability_projection")
+        if unrecoverable_generations not in ("fail_startup", "set_aside"):
+            raise ReliableReportingConfigurationError("invalid unrecoverable_generations")
         if agent_offerings is not None and (
             production is not None
             or subscriptions is not None
@@ -861,6 +878,7 @@ class ReliableReportingService:
         self._storage = storage
         self._agent_offerings = agent_offerings
         self._capability_projection = capability_projection
+        self._unrecoverable_generations = unrecoverable_generations
         self._serving_agent = serving_agent
         self._agent_definition_versions_resolver = agent_definition_versions
         self._supports_frozen_offering = supports_frozen_offering
@@ -1752,7 +1770,9 @@ class ReliableReportingService:
         Worker turns retry temporary resolution and construction failures and
         include all unresolved errors in ``configuration_errors``. Configuration
         errors and invalid contexts returned during recovery retries require an
-        explicit ``configure`` call after the underlying facts are fixed.
+        explicit ``configure`` call after the underlying facts are fixed. With
+        ``unrecoverable_generations="set_aside"``, this also holds each
+        generation startup set aside instead of failing.
         """
         return MappingProxyType(self._initialization_errors)
 
@@ -1803,6 +1823,7 @@ class ReliableReportingService:
         try:
             await self._configure(configuration, persist=False, recovering=True, retrying=retrying)
         except Exception as failure:
+            set_aside = False
             if isinstance(failure, _AccountContextResolutionError):
                 error = failure.error
                 permanent = failure.permanent
@@ -1812,6 +1833,12 @@ class ReliableReportingService:
                 # so it cannot interrupt already-bound healthy accounts.
                 error = failure
                 permanent = isinstance(error, ReliableReportingConfigurationError)
+            elif self._unrecoverable_generations == "set_aside":
+                # The adopter opted out of failing startup for one generation:
+                # it is set aside like a failed retry, and the rest start.
+                error = failure
+                permanent = isinstance(error, ReliableReportingConfigurationError)
+                set_aside = True
             else:
                 raise
             key = configuration.generation_key
@@ -1822,7 +1849,14 @@ class ReliableReportingService:
                 self._pending_recovery[key] = configuration
             # Provider errors can contain credentials or account identifiers.
             # Detailed failures remain available through the read-only property.
-            logger.warning("Reliable Reporting stored account context could not be resolved")
+            if set_aside:
+                logger.warning(
+                    "Reliable Reporting set aside a stored configuration generation it could"
+                    " not recover at startup (%s); see initialization_errors",
+                    type(error).__name__,
+                )
+            else:
+                logger.warning("Reliable Reporting stored account context could not be resolved")
 
     async def _deactivate_unserved_configurations(self) -> None:
         for key, (configuration, context) in tuple(self._pending_deactivations.items()):
