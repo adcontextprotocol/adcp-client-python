@@ -8279,8 +8279,18 @@ def _check_pair(
     #: the view set states, which is not reliably the one being distributed over.  So it
     #: lost measurement at 56 pairs instead of 17.  Kept at the base's ref because that is
     #: the best MEASURED state and not the most elegant one; the 17 absent pairs are the
-    #: two-conjunction split ``adcp-client-python-01p4`` owns, and the repair is that work
+    #: two-conjunction split ``adcp-client-python-eveb`` owns, and the repair is that work
     #: rather than a third guess at this line.
+    #:
+    #: **THE FOURTH STATE SPLITS THE TWO HALVES, and that is the repair ``eveb`` landed.**
+    #: The table above moved the single value and the set TOGETHER, so every state paid
+    #: for the other's defect: at the base's ref the SET lost the referring conjunction
+    #: (16 pairs ``absent:no_witness``, the check never put), and at the pair's own
+    #: pointer the VALUE was the union's first branch.  With the value witnessed from the
+    #: substituted node (:func:`least_instance`, below) and the set asked at the BRANCH'S
+    #: OWN POINTER under the referring conjunct (the ``admits`` call below), each half
+    #: takes the route its own measurement keeps: ``admits`` 2654/0/16 -> 2670/0/0, and
+    #: the artifact moved by exactly those 16 rows.
     witness_ref = distributed[0] if distributed is not None else pair.ref
     if distributed is not None:
         drawn_from = distributed[1]
@@ -8350,14 +8360,36 @@ def _check_pair(
     from codegen.verify import witness as _witness
 
     admits_absent = "no construction was supplied, so there is no witness set"
-    #: **A DISTRIBUTED BRANCH IS CONSULTED AT ITS BASE'S REF** (``adcp-client-python-jt6r``),
-    #: and the branch is TOLD rather than the pointer redirected (``witness_branch``
-    #: above), so the conjunction stays this pair's: the pair's own pointer is the REFERRING
-    #: node, whose construction entry is the 16-arm union's, so the witness set offered to
-    #: a branch was the whole union's and the value built for it was the FIRST branch's.
-    #: The base's ref names the branch itself -- ``core/product-format-declaration.json#/oneOf/12``
-    #: -- and is a pointer in the record's own space, because the target document is in
-    #: the bundle and its branches are its nodes.
+    #: **A DISTRIBUTED BRANCH'S WITNESS SET IS ASKED AT THE BRANCH'S OWN POINTER, SPELLED
+    #: UNDER THE REFERRING CONJUNCT -- the LIFT the base's ref could not give**
+    #: (``adcp-client-python-eveb``).  ``admits`` at the base's ref builds the branch's
+    #: subtree under the TARGET document's conjunction alone -- ``{country, system}`` at
+    #: ``core/postal-area.json#/anyOf/0/allOf/0``'s base -- while the screen the set is
+    #: offered to is the whole conjunction (the arm's ``required: [country, system,
+    #: values]`` rode into ``drawn_from`` as ``allOf/0``), so the soundness screen dropped
+    #: every candidate and 16 pairs read ``absent:no_witness``.
+    #:
+    #: The record holds the branch under the conjunct's own inlined node -- the conjunct
+    #: IS the target's content, inlined, and ``_distributed_branch`` walks the base's
+    #: pointer from that same node read resolved -- so ``witness_pointer(pair.ref.pointer)``
+    #: spliced with the base's own path (``/anyOf/0/allOf/0`` + ``/anyOf/5``) names the
+    #: branch in the REFERRING document's space: :attr:`Subject.picks` spells the branch,
+    #: the subject conjoins the arm, and every witness over the branch's subtree arrives
+    #: as a whole-conjunction value.  Every base pointer in this bundle names a UNION
+    #: BRANCH (``oneOf`` 91, ``anyOf`` 18 of 109) -- a base path that began ``allOf`` or
+    #: ``properties`` would splice against the composed node rather than the record's, and
+    #: the fail-safe direction is the screen: a set named wrong reads ``no_witness``, never
+    #: a false pass.
+    #:
+    #: **MEASURED, offered to the screen over all 109 distributed pairs:** the base's ref
+    #: 32,674 with 16 absent; the branch's pointer 33,954 with 0 absent; the pair's own
+    #: pointer 12,754 with 0 absent.  The pair's own pointer was measured too and is the
+    #: WEAKER set -- it carries the branch VALUES but never descends a branch's own fields,
+    #: because the slots walk the views' ``properties`` and the branches are not views --
+    #: so the branch's pointer keeps the old route's depth and adds the conjunction, and
+    #: the committed artifact moved by exactly the 16 rows: every other distributed row is
+    #: byte-identical, the refusals the same declared ``url_parsing`` narrowings on the
+    #: same first witnesses.
     if construction is not None and witness_ref is not None:
         pointer = witness_pointer(witness_ref.pointer)
         admits_absent = (
@@ -8419,9 +8451,24 @@ def _check_pair(
             except Exception as e:  # noqa: BLE001 -- a pointer the record does not hold
                 rep.witness_absent = f"{type(e).__name__}: {e}"[:300]
             try:
+                #: The splice itself: the pair's own pointer in the record's space, with
+                #: the base's path -- relative to the target's content, which the record
+                #: inlined at exactly that pointer -- appended.  ``own`` is ``None`` for a
+                #: pair whose own pointer is not in the record's space, and the FAIL-SAFE
+                #: is the base's ref the enclosing block already validated.
+                own = (
+                    witness_pointer(pair.ref.pointer)
+                    if distributed is not None and pair.ref is not None
+                    else None
+                )
+                set_document, set_pointer = (
+                    (pair.ref.document, own + witness_ref.pointer.lstrip("#"))
+                    if own is not None
+                    else (witness_ref.document, pointer)
+                )
                 admitted = tuple(
                     (case.value, case.keyword or "the admitted value", case.label)
-                    for case in construction.admits(witness_ref.document, pointer)
+                    for case in construction.admits(set_document, set_pointer)
                 )
                 admits_absent = (
                     "the construction builds no class over this node's subtree"
