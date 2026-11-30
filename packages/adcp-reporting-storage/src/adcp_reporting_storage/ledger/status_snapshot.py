@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 __all__ = [
     "apply_intents_on",
     "persist_replay_lifecycles_on",
+    "read_settled_snapshot_on",
     "read_snapshot_on",
     "settle_snapshot_on",
 ]
@@ -220,19 +221,49 @@ async def settle_snapshot_on(
     at = as_of or await database_now(connection, store._clock)
     has_scope_storage = await store._issue_scope_storage_on(connection)
     for _ in range(3):
-        snapshot = await read_snapshot_on(
-            connection, account_id=account_id, as_of=at, include_issue_scopes=has_scope_storage
+        snapshot, intents = await _planned_snapshot_on(
+            connection, account_id=account_id, as_of=at, has_scope_storage=has_scope_storage
         )
-        if not has_scope_storage:
-            # Pre-outbox Core schemas retain lifecycle but have no scope table.
-            # Derive scope from authenticated status evidence for this read;
-            # notification-enabled participants require durable scope storage.
-            snapshot = apply_intents_to_snapshot(
-                snapshot,
-                tuple(i for i in lifecycle_intents(snapshot) if i.action == "refine_scope"),
-            )
-        intents = lifecycle_intents(snapshot)
         if not intents:
             return snapshot
         await apply_intents_on(store, connection, intents)
     raise ReportingNotificationError("status_lifecycle_did_not_converge")
+
+
+async def read_settled_snapshot_on(
+    store: PgReportingLedgerStore, connection: Any, *, account_id: str
+) -> ReportingStatusSnapshot | None:
+    """The account's snapshot when it is already settled, without writing.
+
+    Returns ``None`` when lifecycle intents are still owed: persisting them
+    allocates issue identities, which only :func:`settle_snapshot_on` may do
+    under the account lock. Consumer-status ingestion, and every status-dirtying
+    write of a notification-enabled ledger, settle lifecycle in their own
+    transaction, so a committed boundary normally has nothing owed and a
+    read-only snapshot transaction can answer without the account lock.
+    """
+    from adcp_reporting_storage.outbox.pg import database_now
+
+    at = await database_now(connection, store._clock)
+    has_scope_storage = await store._issue_scope_storage_on(connection)
+    snapshot, intents = await _planned_snapshot_on(
+        connection, account_id=account_id, as_of=at, has_scope_storage=has_scope_storage
+    )
+    return None if intents else snapshot
+
+
+async def _planned_snapshot_on(
+    connection: Any, *, account_id: str, as_of: datetime, has_scope_storage: bool
+) -> tuple[ReportingStatusSnapshot, tuple[StatusLifecycleIntent, ...]]:
+    snapshot = await read_snapshot_on(
+        connection, account_id=account_id, as_of=as_of, include_issue_scopes=has_scope_storage
+    )
+    if not has_scope_storage:
+        # Pre-outbox Core schemas retain lifecycle but have no scope table.
+        # Derive scope from authenticated status evidence for this read;
+        # notification-enabled participants require durable scope storage.
+        snapshot = apply_intents_to_snapshot(
+            snapshot,
+            tuple(i for i in lifecycle_intents(snapshot) if i.action == "refine_scope"),
+        )
+    return snapshot, lifecycle_intents(snapshot)

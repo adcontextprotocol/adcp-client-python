@@ -200,6 +200,28 @@ def _checkpoint(row: Any) -> StatusCheckpoint | None:
     return StatusCheckpoint(decode_status_scope(row[0]), *row[1:-1])
 
 
+@asynccontextmanager
+async def _readiness_read() -> AsyncIterator[None]:
+    """Report a busy database as ``status_storage_busy``: not ready, not failed.
+
+    Readiness reads take no account lock, but a relation lock (DDL) or a
+    statement timeout can still cancel them, directly or through the schema
+    catalog check. Capability discovery then omits the status claim for this
+    response instead of failing the buyer's call.
+    """
+    from psycopg.errors import LockNotAvailable, QueryCanceled
+
+    busy = (LockNotAvailable, QueryCanceled)
+    try:
+        yield
+    except busy as error:
+        raise ReportingNotificationError("status_storage_busy") from error
+    except ReportingNotificationError as error:
+        if not isinstance(error.__context__, busy):
+            raise
+        raise ReportingNotificationError("status_storage_busy") from error
+
+
 class PgStatusNotificationStore:
     """Optional C transaction participant over an existing notification-enabled ledger."""
 
@@ -240,7 +262,7 @@ class PgStatusNotificationStore:
         return True
 
     async def managed_delivery_recorded(self, *, account_id: str) -> bool:
-        async with self.ledger._pool.connection() as connection:
+        async with _readiness_read(), self.ledger._pool.connection() as connection:
             managed = await (
                 await connection.execute(
                     "SELECT EXISTS(SELECT 1 FROM reporting_reconciliation_records"
@@ -436,9 +458,22 @@ class PgStatusNotificationStore:
             return True
 
     async def baseline_ready(self, *, account_id: str) -> bool:
+        """Read readiness from committed state; never wait on the account's writers.
+
+        Capability discovery asks this per account. The account lock serializes
+        writers, but readiness is a property of committed state: ``baseline``
+        and each selector-rebuild phase commit their readiness columns in one
+        transaction, so one read-only snapshot sees each of them whole or not
+        at all. Waiting for an in-flight writer would only move the answer by
+        that writer's commit, which the probe cannot observe anyway.
+        """
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
-        async with self._transaction(account_id) as connection:
+        async with (
+            _readiness_read(),
+            self.ledger._pool.connection() as connection,
+            self.ledger._snapshot_read(connection),
+        ):
             await validate_status_schema(connection)
             row = await (
                 await connection.execute(

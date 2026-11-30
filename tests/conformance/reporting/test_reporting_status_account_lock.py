@@ -1,0 +1,203 @@
+"""Status reads and capability readiness never queue behind an account's writers.
+
+Writers serialize on the per-account advisory lock. Read-only status paths
+(capability readiness, ``get_reporting_status`` and exact revision reads)
+answer from one committed snapshot instead, so a reporting burst cannot make
+buyer discovery or status polling time out on that lock.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import replace
+from time import monotonic
+
+import pytest
+from adcp_reporting_storage import PgStatusNotificationStore
+
+from adcp.reporting._errors import reporting_error
+from adcp.reporting.ledger import ReportingDeliveryEscalation
+from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
+from adcp.reporting.ledger.store import LedgerConflictError
+from adcp.reporting.outbox import ReportingNotificationError
+from adcp.reporting.service import ReliableReportingService
+from tests.test_reliable_reporting_service import _account_context
+
+from ._reliable_support import reliable_factory
+from .test_reporting_status_capabilities import ReportingPlatform, support_for
+from .test_reporting_status_projection_contract import StatusHarness
+
+# A read that waited for the writer would take the 5 s bounded lock wait.
+_NO_WAIT_SECONDS = 2.0
+_ACCOUNT_LOCK = "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:acct_a'))"
+_CALLER = OwnershipCaller("acct_a", "buyer")
+
+
+@pytest.fixture
+async def pg_status() -> AsyncIterator[StatusHarness]:
+    async with reliable_factory("postgres", notifications=True) as reliable:
+        status = PgStatusNotificationStore(reliable.store)
+        await status.create_schema()
+        yield StatusHarness(reliable, status)
+
+
+@asynccontextmanager
+async def _external(statement: str) -> AsyncIterator[None]:
+    """Another session holds ``statement``'s lock until the block exits."""
+    from psycopg import AsyncConnection
+
+    async with await AsyncConnection.connect(os.environ["ADCP_PG_TEST_URL"]) as connection:
+        async with connection.transaction():
+            await connection.execute(statement)
+            yield
+
+
+@asynccontextmanager
+async def _writer_in_flight(h: StatusHarness, revision_id: str) -> AsyncIterator[None]:
+    """A real ledger writer that has written and holds the account lock, uncommitted."""
+    written, release = asyncio.Event(), asyncio.Event()
+
+    async def write() -> None:
+        async with h.ledger.transaction():
+            await h.ledger.set_revision_readable(
+                account_id="acct_a", reporting_revision_id=revision_id, readable=False
+            )
+            written.set()
+            await release.wait()
+
+    task = asyncio.create_task(write())
+    try:
+        await asyncio.wait_for(written.wait(), _NO_WAIT_SECONDS)
+        yield
+    finally:
+        release.set()
+        await task
+
+
+async def _quick(awaitable):
+    started = monotonic()
+    result = await asyncio.wait_for(awaitable, _NO_WAIT_SECONDS)
+    assert monotonic() - started < _NO_WAIT_SECONDS
+    return result
+
+
+def _readable(snapshot) -> dict[str, bool]:
+    return {r.reporting_revision_id: r.readable for r in snapshot.revisions}
+
+
+async def test_capability_readiness_does_not_wait_on_the_account_lock(pg_status):
+    h = pg_status
+    escalation = ReportingDeliveryEscalation()
+    h.status = PgStatusNotificationStore(h.ledger, escalation=escalation)
+    await h.seed(readable=True)
+    await h.status.baseline(account_id="acct_a")
+    _, support = await support_for(h)
+    support = replace(support, handler=None)
+    service = ReliableReportingService(
+        store=h.ledger,
+        account_context=_account_context,
+        consumer_status_enabled=True,
+        escalation=escalation,
+    )
+    from adcp.decisioning.serve import create_adcp_server_from_platform
+
+    handler, executor, _ = create_adcp_server_from_platform(
+        service.install(ReportingPlatform()), reporting_status=support, validate_at_init=False
+    )
+    try:
+        assert await support.durable()
+        async with _external(_ACCOUNT_LOCK):
+            assert await _quick(h.status.baseline_ready(account_id="acct_a"))
+            assert await _quick(support.account_ready(account_id="acct_a"))
+            assert await _quick(support.durable())
+            assert await _quick(support.advertised_notifications()) == {
+                "status_task": "get_reporting_status",
+                "status_notification": "reporting.status_changed",
+            }
+    finally:
+        executor.shutdown(wait=True)
+        await service.close()
+
+
+async def test_capability_readiness_reports_busy_storage_as_not_ready(pg_status):
+    h = pg_status
+    await h.seed(readable=True)
+    await h.status.baseline(account_id="acct_a")
+    _, support = await support_for(h)
+    schema = re.search(r"search_path=(\w+)", h.ledger._pool.kwargs["options"]).group(1)
+    lock = f"LOCK TABLE {schema}.reporting_status_accounts IN ACCESS EXCLUSIVE MODE"
+    async with _external(lock):
+        # DDL-strength relation locks still bound the read; the store reports
+        # them as busy, and the capability probe treats busy as "not ready".
+        with pytest.raises(ReportingNotificationError, match="^status_storage_busy$"):
+            await h.status.baseline_ready(account_id="acct_a")
+        assert not await support._account_ready(
+            account_id="acct_a", surface=await support.resolve_account_surface(), queue_ready=True
+        )
+    assert await h.status.baseline_ready(account_id="acct_a")
+
+
+async def test_status_read_does_not_wait_on_an_in_flight_writer(pg_status):
+    h = pg_status
+    _, revision, _ = await h.seed(readable=True)
+    revision_id = revision.reporting_revision_id
+    before = await h.ledger.read_status_snapshot(caller=_CALLER)
+    assert _readable(before) == {revision_id: True}
+    status = ReportingStatusHandler(h.ledger, consumer_status_enabled=True)
+    caller = ReportingStatusCaller("acct_a", "buyer")
+    expected_view = await status.handle({}, caller=caller)
+    async with _writer_in_flight(h, revision_id):
+        during = await _quick(h.ledger.read_status_snapshot(caller=_CALLER))
+        # The uncommitted write is invisible as a whole: the snapshot is the
+        # last committed writer boundary, identical to the read before it.
+        assert during == before
+        assert await _quick(status.handle({}, caller=caller)) == expected_view
+        revision_view = await _quick(
+            status.handle({"view": "revision", "reporting_revision_id": revision_id}, caller=caller)
+        )
+        assert revision_view["revision"]["reporting_revision_id"] == revision_id
+    after = await h.ledger.read_status_snapshot(caller=_CALLER)
+    assert _readable(after) == {revision_id: False}
+    assert after.as_of >= before.as_of
+
+
+async def test_owed_lifecycle_behind_a_busy_writer_is_a_retryable_error(pg_status, monkeypatch):
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    h = pg_status
+    await h.seed(readable=True)
+
+    async def owed(*args, **kwargs):
+        return None  # Lifecycle is owed: only the account lock holder may persist it.
+
+    monkeypatch.setattr(status_snapshot, "read_settled_snapshot_on", owed)
+    async with _external(_ACCOUNT_LOCK):
+        with pytest.raises(LedgerConflictError) as raised:
+            await h.ledger.read_status_snapshot(caller=_CALLER)
+    assert raised.value.code == "REPORTING_STATUS_UNAVAILABLE"
+    wire = reporting_error(raised.value.code, str(raised.value))
+    assert wire.recovery is not None and wire.recovery.value == "transient"
+    # Once the writer commits, the same read settles under the lock.
+    assert (await h.ledger.read_status_snapshot(caller=_CALLER)).account_id == "acct_a"
+
+
+async def test_account_writers_still_serialize(pg_status):
+    h = pg_status
+    _, revision, _ = await h.seed(readable=True)
+    revision_id = revision.reporting_revision_id
+    async with _writer_in_flight(h, revision_id):
+        second = asyncio.create_task(
+            h.ledger.set_revision_readable(
+                account_id="acct_a", reporting_revision_id=revision_id, readable=True
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not second.done()  # Blocked on the first writer's account lock.
+    await asyncio.wait_for(second, _NO_WAIT_SECONDS)
+    snapshot = await h.ledger.read_status_snapshot(caller=_CALLER)
+    assert _readable(snapshot) == {revision_id: True}  # Applied in lock order.
