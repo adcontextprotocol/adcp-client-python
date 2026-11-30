@@ -388,3 +388,14 @@ async def test_migrate_beside_a_running_transaction_retries_until_it_commits() -
             applied = await asyncio.wait_for(job, 30)
         assert applied
         assert not [m for m in await pending_migrations(pool) if not m.contract]
+
+
+@pytest.mark.parametrize(("deadlock_timeout", "budget"), [("1s", 500), ("100ms", 50), ("3ms", 1)])
+async def test_the_lock_budget_stays_below_deadlock_timeout(
+    deadlock_timeout: str, budget: int
+) -> None:
+    """The installer must give up before any deadlock check, however low it is set."""
+    async with isolated_reporting_pool() as pool, pool.connection() as connection:
+        # deadlock_timeout is superuser-settable; the conformance database role is one.
+        await connection.execute(f"SET deadlock_timeout = '{deadlock_timeout}'")
+        assert await _schema_install._budget_ms(connection) == budget

@@ -364,13 +364,19 @@ class InstallLocksContendedError(Exception):
 
 
 async def _budget_ms(connection: Any) -> int:
+    """Half of ``deadlock_timeout``, never more: the installer must give up first.
+
+    No floor above that: with ``deadlock_timeout`` lowered to a few
+    milliseconds the acquisition gets less time and retries more often, but
+    it still ends before any session's deadlock check could pick a victim.
+    """
     row = await (
         await connection.execute(
             "SELECT setting::integer FROM pg_catalog.pg_settings WHERE name = 'deadlock_timeout'"
         )
     ).fetchone()
     deadlock_ms = int(row[0]) if row is not None and row[0] else 1000
-    return max(50, deadlock_ms // 2)
+    return max(1, deadlock_ms // 2)
 
 
 async def lock_reporting_tables(connection: Any) -> None:
