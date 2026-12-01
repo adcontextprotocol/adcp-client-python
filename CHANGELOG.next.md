@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.0.0-rc.7](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.6...v10.0.0-rc.7) (2026-12-01)
+
+
+### Bug Fixes
+
+* **reporting:** serve a get_reporting_status page in a linear pass over its snapshot ([#1995](https://github.com/adcontextprotocol/adcp-client-python/issues/1995)) ([409c6f4](https://github.com/adcontextprotocol/adcp-client-python/commit/409c6f4ab8ddbd91ca979e370b9bfc65cd8acfc0))
+
 ## [10.0.0-rc.6](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.5...v10.0.0-rc.6) (2026-12-01)
 
 
