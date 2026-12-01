@@ -247,16 +247,17 @@ class TestBrandIdentity:
         `assert hasattr(buyer, "BrandIdentity")` would convert the only gate that
         sees the 66 into a record of them.
 
-        **THE REPAIR ARRIVED, AND THE FINAL CLAUSE IS STRONGER THAN IT WAS** (u1vy,
-        2026-12-01): the writer confines at write time (``survey/adapter_surface.py``'s
-        ``COMPAT_ROOTS``), so a second spelling is served at a reserved compat root and
-        nowhere a reader could take for a domain.  Upstream's ``buyer`` and ``seller``
-        modules were upstream's own hand-written curated partial surfaces -- every name a
-        cross-domain convenience -- so the writer RETIRED them rather than rewrite them as
-        modules exporting nothing, and the seat's absence is asserted here because a
-        module that does not exist publishes no name at all: strictly more than "no such
-        name".  The general rule is gated by ``tests/test_one_name_one_path.py``, which
-        walks every domain-shaped seat and reddens on any object at two of them.
+        **THE REPAIR ARRIVED** (u1vy, 2026-12-01): the writer confines at write time
+        (``survey/adapter_surface.py``'s ``COMPAT_ROOTS``), so a second spelling is served
+        at a reserved compat root and nowhere a reader could take for a domain.  Upstream's
+        ``buyer`` and ``seller`` modules were upstream's own hand-written curated partial
+        surfaces -- every name a cross-domain convenience -- so the writer RETIRED them
+        rather than rewrite them as modules exporting nothing, and the owner's ruling
+        (thread 95, 2026-12-01) settled the shape: gone is gone -- no emission, no tests,
+        no imports, and not a test that they do not exist.  The general rule is gated by
+        ``tests/test_one_name_one_path.py``, which walks every domain-shaped seat the
+        tree itself states and reddens on any object at two of them, so a module that
+        came back joins the population by existing rather than by being named here.
         """
         from adcp import BrandIdentity as RootBrandIdentity
         from adcp.types import BrandIdentity
@@ -264,14 +265,6 @@ class TestBrandIdentity:
         from adcp.types.domains.brand import Brand
 
         assert RootBrandIdentity is BrandIdentity is BrandDiscoveryBrand is Brand
-
-        import importlib.util
-
-        assert importlib.util.find_spec("adcp.types.buyer") is None, (
-            "adcp.types.buyer exists: a module at a domain-shaped path carrying "
-            "cross-domain second spellings is the one shape the alias layer's carve-out "
-            "excludes (u1vy)"
-        )
 
     def test_brand_identity_preserves_brand_json_shape(self):
         from adcp.types import BrandIdentity
