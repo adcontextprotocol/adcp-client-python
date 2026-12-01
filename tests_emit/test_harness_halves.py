@@ -35,7 +35,7 @@ import jsonschema
 import pytest
 from pydantic import BaseModel, ConfigDict
 
-from adcp.types._base import SchemaRef, _refuse  # the production schema half
+from adcp.types._base import Reason, SchemaRef, _refuse  # the production schema half
 from codegen import harness
 from codegen.verify import witness
 
@@ -790,8 +790,15 @@ def _widening(document: dict[str, Any], instances: tuple[Any, ...]) -> Any:
     from codegen.keywords import Position
     from codegen.lower.approximate import approximate
 
+    # The declaration is a synthetic probe, so its reason is arbitrary -- what matters is
+    # that it is a REAL member: ``approximate`` refuses a value off the enumeration
+    # (test_approximation.py's :data:`PROBE` states the same rule for the same shape).
     declared = approximate(
-        SchemaRef("hand-written.json", AT), "required", Position.PROP, ["brand", "operator"]
+        SchemaRef("hand-written.json", AT),
+        "required",
+        Position.PROP,
+        ["brand", "operator"],
+        Reason.NO_TYPE_TO_CARRY_THE_FACT,
     )
     return harness.check_widening(
         document,
