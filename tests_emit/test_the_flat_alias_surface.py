@@ -122,34 +122,27 @@ def test_a_bound_word_resolves_flat_to_the_object_its_own_module_binds(words, fl
     resolution check passed.
 
     **AND THE FACADE IS ASKED SEPARATELY, BECAUSE IT IS NOT THIS BRANCH'S QUESTION.**
-    ``adcp.types.__getattr__`` consults this module LAST, after the alias table, the
-    generated adapter and the restored modules, "so nothing any of them decided is
-    overridden".  A word one of those already binds therefore keeps THEIR object, which is
-    the ruling and not a defect -- so what is asserted at the flat spelling is that the
-    import an application wrote RESOLVES, and a word whose answer differs must come from a
-    layer that is genuinely ahead of this one.  A difference no earlier layer accounts for
-    is red: it would mean something shadowing the arm that nobody decided.
+    ``adcp.types.__getattr__`` consults this module SECOND in ``_lookup.CONSULTED``'s
+    order, after the generated adapter and before ``legacy_names`` and ``aliases``, "so
+    nothing any of them decided is overridden" -- the chain's order, restated at the
+    retirement that retired the modules this comment used to name.  A word the adapter
+    already binds therefore keeps ITS object, which is the ruling and not a defect -- so
+    what is asserted at the flat spelling is that the import an application wrote RESOLVES,
+    and a word whose answer differs must come from a layer that is genuinely ahead of this
+    one.  A difference no earlier layer accounts for is red: it would mean something
+    shadowing the arm that nobody decided.
     """
     import adcp.types as types
 
-    compat = importlib.import_module("adcp.types.compat")
     adapter = importlib.import_module("adcp.types._adapter")
-    restored = importlib.import_module("adcp.types._restored")
-    #: The layers ``adcp.types.__getattr__`` asks BEFORE this arm, as the names each decides.
-    #: Read off the modules themselves rather than listed, so a layer that grows reaches this
-    #: reading with nothing edited.
-    ahead = (
-        set(getattr(restored, "STATED", {}))
-        | set(compat.__all__)
-        | set(compat.__adcp_flat_only__)
-        | set(adapter.__all__)
-        # ``_restored`` is asked TWICE by the facade -- ``STATED`` before the table, for the
-        # words upstream's own ``_eager`` binds to a restored file, and the module's whole
-        # surface after the adapter.  Both are ahead of this arm, so both are here; reading
-        # only the first left ``Accreditation`` and ``UpdateMediaBuyResponse2`` looking
-        # unaccounted while the facade was obeying its own documented order.
-        | set(restored.__all__)
-    )
+    #: The one layer ``adcp.types.__getattr__`` asks BEFORE this arm, as the names it
+    #: decides.  Read off the module itself rather than listed, so a layer that grows
+    #: reaches this reading with nothing edited -- and read as the chain's own first hop
+    #: since the retirement took ``compat.py`` and ``_restored.py`` out of the set
+    #: (``ea2a58cf1``): the words they decided moved to ``legacy_names`` and ``aliases``,
+    #: which the chain reaches AFTER this arm and which therefore cannot account for a
+    #: difference here.
+    ahead = set(adapter.__all__)
 
     bound = claimed(
         "upstream words the arm binds at the flat namespace",

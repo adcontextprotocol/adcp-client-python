@@ -201,7 +201,10 @@ def test_the_class_refuses_what_its_document_refuses_at_the_site_the_bundle_stat
     Read off the fresh tree like every other check in this suite, through the import the
     conftest binds, so the subject is what a run emits rather than the committed tree.
     """
-    from adcp.types._schemas.formats.canonical._base import SlotsItem
+    #: The emitted name of the node: the branch the untitled inner node export named
+    #: ``SlotsItem`` before the short-name rulings, ``Item`` since -- the same class, at the
+    #: same module, carrying the same ``ConditionalRequired`` the payload below grades.
+    from adcp.types._schemas.formats.canonical._base import Item as SlotsItem
 
     pinned = {**A_COMPLETE_PAYLOAD, "asset_group_id": A_PINNED_VALUE}
     differing = {**A_COMPLETE_PAYLOAD, "asset_group_id": "banner"}

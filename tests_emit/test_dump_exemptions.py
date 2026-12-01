@@ -30,6 +30,7 @@ import pathlib
 import re
 from typing import Any, NamedTuple
 
+import constructed
 import fresh
 import pytest
 from hypothesis import HealthCheck, Phase, given, settings
@@ -39,6 +40,7 @@ from pydantic import TypeAdapter
 import adcp.types.constraints as public_constraints
 from adcp.types._base import SchemaRef, schema_at
 from codegen import bundle, constraints, dump_exemptions, harness
+from codegen.verify import witness
 from codegen.dump_exemptions import (
     EXEMPT,
     ORIGIN_ONLY,
@@ -188,15 +190,21 @@ def _model_at(ref: SchemaRef) -> Any:
 
 
 def _drawn_dump(pair: harness.Pair) -> Any:
-    """The harness's OWN draw for this pair, dumped the way the dump half dumps it.
+    """The construction's OWN witness for this pair, dumped the way the dump half dumps it.
 
-    ``check_accepts`` is called for the draw rather than re-implemented, so this file
-    measures the production instrument: same strategy, same settings, same example
-    stream.  It hands back what it drew in ``seen``, and the dump is the harness's
-    own default.
+    The witness is :meth:`codegen.verify.witness.Construction.applied` over the pair's
+    own document and pointer -- the production source of instances since the sampler
+    went (``adcp-client-python-hzio.5``) -- and ``check_accepts`` is still the one that
+    grades it, so this file measures the production instrument: the same screening, the
+    same construction, the same dump.  It hands back the accepted witness in ``seen``,
+    and the dump is the harness's own default.
     """
+    local = witness._local(pair.ref.pointer)
+    assert local is not None, pair.name
+    built = constructed.whole().applied(pair.ref.document, local)
+    assert built.held, (pair.name, built.reason)
     seen: list[Any] = []
-    harness.check_accepts(pair.schema, pair.accept, examples=1, seen=seen)
+    harness.check_accepts(pair.schema, pair.accept, witness=[built.value], seen=seen)
     assert seen, pair.name
     return harness._wire_dump(pair.accept(seen[-1]))  # the production dump
 

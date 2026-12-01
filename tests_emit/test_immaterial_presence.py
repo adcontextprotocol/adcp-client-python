@@ -47,9 +47,10 @@ ABSENCE, so the consequent applies, and a ``present=True`` clause would not fire
 A row that quietly narrowed the immaterial state back to the two-state flag would pass
 every other assertion here and fail that one.
 
-**NO PAYLOAD IS HAND-WRITTEN.**  Every one is the committed accepts floor's own drawn
-instance for the pair (``tests/accepts-corpus``, replayed through ``harness.check_accepts``)
-with keys the RULE names set to values the DOCUMENT states for them -- the ``const`` or
+**NO PAYLOAD IS HAND-WRITTEN.**  Every one is the construction's own witness for the
+pair (:meth:`codegen.verify.witness.Construction.applied`, read through
+``tests_emit/constructed.whole`) with keys the RULE names set to values the DOCUMENT
+states for them -- the ``const`` or
 ``enum`` the condition pins, the value the complement forbids, or the key removed.  The
 document is the arbiter in both directions: a candidate is asserted refused by the class
 only where ``conforms`` says the document refuses it.
@@ -62,7 +63,7 @@ from pathlib import Path
 from typing import Any
 
 import compared
-import corpus
+import constructed
 import fresh
 import test_emit as TE
 from nodeset import claimed
@@ -71,6 +72,7 @@ from pydantic import ValidationError
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, bound_rules
 from codegen import bundle, harness
 from codegen.lower import rules
+from codegen.verify import witness
 
 #: **The bundle a run reads, taken from the ONE declaration of it**
 #: (``adcp-client-python-lzzj.11.1``).  This module held its own PUBLISHED literal while
@@ -308,26 +310,26 @@ _ALIEN = object()
 
 
 def _accepted(graded: TE.Graded) -> Any | None:
-    """The committed accepts floor's own drawn instance for this pair, or ``None``.
+    """The construction's own witness for this pair, or ``None``.
 
-    ``examples=1`` and the committed store, which is what every other reader of this
-    population passes: the floor replays in milliseconds and the draw it replaces is 99.3%
-    of a pair (``tests/corpus.py``).  ``None`` where the pair has no held instance, which
+    :meth:`codegen.verify.witness.Construction.applied` over the pair's document and
+    pointer, read through ``tests_emit/constructed.whole`` so this is the ONE
+    construction every other reader of the tree fills (the memo is on the instance, and
+    a module building its own forfeits every hit above it).  What stood here replayed the
+    committed accepts floor's drawn instance; the floor and the draw it held went with
+    the sampler (``adcp-client-python-hzio.5``), and the construction is the production
+    source of instances now.  ``None`` where the construction answers no value -- which
     the caller reports rather than skipping silently.
     """
     pair = TE.pair_of(graded)
-    seen: list[Any] = []
-    harness.check_accepts(
-        pair.schema,
-        pair.accept,
-        examples=1,
-        custom_formats=TE.FORMAT_STRATEGIES,
-        seen=seen,
-        ref=pair.ref,
-        corpus=corpus.STORE,
-        identity=pair.identity,
-    )
-    return seen[0] if seen and isinstance(seen[0], dict) else None
+    local = witness._local(pair.ref.pointer)
+    if local is None or pair.ref.document not in constructed.records():
+        return None
+    try:
+        built = constructed.whole().applied(pair.ref.document, local)
+    except Exception:  # noqa: BLE001 -- a node this suite cannot reach has no witness
+        return None
+    return built.value if built.held and isinstance(built.value, dict) else None
 
 
 def _a_value_the_document_states(node: Any, key: str) -> Any:

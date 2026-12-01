@@ -51,7 +51,9 @@ from codegen import attribution, bundle, compiler, emit, harness, ir, keywords, 
 from codegen.keywords import Effect, Position, Rung
 from codegen.lower.approximate import approximate, declare, rung_for
 from codegen.refusal import BuildFailure
+from codegen.verify import witness
 import compared
+import constructed
 from nodeset import claimed
 
 DOC = "core/probe.json"
@@ -868,16 +870,23 @@ def test_the_accepts_obligation_catches_row_10s_live_narrowing() -> None:
     ).AttestationCapabilities
 
     drawn_from = harness.resolve(record, store={}, referrer=record)
+    # The instance is the construction's own witness for this node, handed rather than
+    # drawn: the sampler that ``examples=1`` drove is gone with its apparatus
+    # (``adcp-client-python-hzio.5``), and the construction's least payload holds the same
+    # short ``https`` URL the draw produced -- the value the class admits and the document
+    # states, which is the premise the paragraph below is about.
+    built = constructed.whole().applied(NARROWED, "")
+    assert built.held, built.reason
     seen: list[Any] = []
     accepts = harness.check_accepts(
-        drawn_from, model.strict_validate, examples=1, seen=seen, ref=SchemaRef(NARROWED, "#")
+        drawn_from, model.strict_validate, witness=[built.value], seen=seen, ref=SchemaRef(NARROWED, "#")
     )
-    assert accepts.outcome == "pass", accepts.detail  # the SAMPLING draw is green
+    assert accepts.outcome == "pass", accepts.detail  # the accepts check is green on the witness
     assert seen, "the measurement needs one instance the document admits"
 
     declaration = approximate(SchemaRef(NARROWED, NARROWED_AT), "format", Position.ELEM, "uri", PROBE)
     res = harness.check_widening(
-        drawn_from, model.strict_validate, (declaration,), instances=seen[:1]
+        drawn_from, model.strict_validate, (declaration,), instances=seen[:1], least=witness.least_instance
     )
     assert res.outcome == "narrowing_wearing_a_declaration", (res.unproved, res.narrowings)
     refused = {line.split(" -- ")[0].split(": ", 1)[1] for line in res.narrowings}

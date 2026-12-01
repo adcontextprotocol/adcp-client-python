@@ -70,7 +70,6 @@ from typing import Annotated, Any, ClassVar, Literal, NamedTuple
 
 import compared
 import constructed
-import corpus
 import fresh
 import jsonschema
 import populations
@@ -485,6 +484,16 @@ def graded() -> list[Graded]:
 #: deleted here is the ``custom_formats`` plumbing -- 17 sites threading an always-empty
 #: mapping into ``_draw``, whose body never reads it -- because that is a signature change
 #: across the harness and belongs in its own commit with its own measurement.
+#:
+#: **THE CACHE IS THE PASS'S AFFORDABILITY, and losing it was collateral damage**
+#: (``adcp-client-python-hiau``).  :func:`pair_of` reads an identity per pair, so an
+#: uncached walk is 6.5 s x 2,670 pairs -- the grading pass measured at 2 h and cut at its
+#: own budget.  ``945054383``'s format-strategy hunk replaced the comment block that stood
+#: above this ``def`` and took the ``@functools.cache`` line with it, while this docstring
+#: kept saying "once per process" -- nothing reddened, because every reader of the pass
+#: died at ``fixtures()`` before the second pair (``hzio.5``).  The construction restored
+#: the pass's readers, so the decorator is restored with them.
+@functools.cache
 def admitted_identities() -> dict[str, str]:
     """``catalogue.admitted_identities(BUNDLE)``, once per process.
 
@@ -532,37 +541,21 @@ def identity_of(ref: SchemaRef) -> dict[str, str]:
 
 
 @functools.cache
-def fixtures() -> harness.Fixtures:
-    """**§8's FIXTURES for this suite's grading pass, over this bundle.**
+def construction() -> witness.Construction:
+    """**The suite's CONSTRUCTION for this grading pass, over this bundle.**
 
-    "A referenced document is graded by its own pair, so at a referring position it is a
-    fixture and not a draw."  ``harness.Fixtures`` holds the derivation and the memo; this
-    supplies the three readers it needs and nothing else, which is the seam
-    ``docs/plan/architecture.md`` §9 draws for the accepts corpus and for the same reason --
-    the verifier reads nothing but its arguments, so WHERE a document lives is the caller's
-    business.
-
-    * ``read`` is the RAW document, because that is the layer that still spells a ``$ref``:
-      ``bundle.record`` inlines a cross-document reference by copying, so the record cannot
-      say that a subtree came from somewhere else.
-    * ``node`` is the document OF RECORD at a pointer -- ``schema_at``, the same accessor
-      ``pair_of`` reads the graded node through, so a fixture is derived from the node its
-      own pair is graded against and not from a second rendering.
-    * ``identity`` is :func:`identity_of`'s answer, which is what the held accepts corpus is
-      keyed on.
-
-    One object per process and memoised inside it: the whole content of "the product
-    becomes a sum" is that one document's fixture is derived once however many referrers
-    ask for it.
+    What stood here built a ``harness.Fixtures`` -- the §8 fixture derivation that pinned
+    a referenced document's node at every referring position so a sampled draw of a
+    multi-megabyte node was affordable.  ``adcp-client-python-hzio.5`` deleted the class
+    with the sampler it served: nothing is drawn, so there is nothing to make affordable,
+    and the payload is CONSTRUCTED from the document's own keywords on every run.  The
+    production entry point (``codegen/__main__.py``) made the same move, and this reads
+    :func:`tests_emit.constructed.whole` rather than building a second object because the
+    memo is on the instance -- ``tests_emit/constructed.py``'s own header states §9's
+    reader rule, and a second construction would pay the walk twice and report two
+    readings of one number.
     """
-    return harness.Fixtures(
-        read=lambda document: bundle.read(BUNDLE, document),
-        node=lambda document, pointer: schema_at(SchemaRef(document, pointer)),
-        identity=lambda document, pointer: identity_of(SchemaRef(document, pointer)),
-        documents=frozenset(bundle.portable(BUNDLE)),
-        corpus=corpus.STORE,
-        custom_formats=harness.FORMAT_STRATEGIES,
-    )
+    return constructed.whole()
 
 
 def pair_of(g: Graded) -> Pair:
@@ -1465,9 +1458,7 @@ def graded_report(g: Graded) -> PairReport:
             return check_pair(
                 pair_of(g),
                 custom_formats=harness.FORMAT_STRATEGIES,
-                corpus=corpus.STORE,
-                widening_corpus=corpus.WIDENING_STORE,
-                fixtures=fixtures(),
+                construction=construction(),
             )
     except harness.OverBudget:
         name = f"{g.ref.document}{g.ref.pointer}"
@@ -6434,7 +6425,12 @@ def test_a_multi_type_property_applies_each_keyword_to_its_own_branch() -> None:
     model, text = _constructed(doc)
     assert "v: float | str" in text, text
     accept = _accept_of(doc, model)
-    assert check_accepts(doc, accept, examples=50).outcome == "pass"
+    # One witness per arm of the document's own type list, handed rather than drawn: the
+    # construction is the production source of instances since the sampler went
+    # (``adcp-client-python-hzio.5``), and a hand-written document has no record to
+    # construct from -- so the two arms of ``["number", "string"]`` are named directly,
+    # which is what ``examples=50`` drew at random and what the check grades either way.
+    assert check_accepts(doc, accept, witness=[{"v": 1}, {"v": "s"}]).outcome == "pass"
 
     # **A CONSTRAINED arm is NAMED, and this is the rendering that forces it to be.**
     # The split needs the bound on the BRANCH; the compiler's ``DataType`` carries no
@@ -7233,37 +7229,69 @@ def test_two_constraints_deriving_one_alias_name_fail_the_build(monkeypatch) -> 
     """Broken on purpose, because the guard cannot otherwise be reached.
 
     An alias's name is DERIVED, so two distinct constraints colliding is possible
-    in principle -- a SHA-256 prefix collision is the realistic way -- and the
-    damage is the worst kind: one alias annotating two fields, stating on one of
-    them a constraint its own document does not. No bundle input can produce the
-    collision, so the digest is forced to a constant and the real emitter is run.
+    in principle -- two shapes whose derivations spell one word is the realistic
+    way -- and the damage is the worst kind: one alias annotating two fields,
+    stating on one of them a constraint its own document does not. No bundle input
+    can produce the collision, so the name derivation is forced to a constant and
+    the real emitter is run.
 
-    The ``_digest`` patch is also the control for the opposite mistake. The
-    collision is caught at the ASSIGNMENT: a dict keyed by name cannot catch it
-    afterwards, because the second write replaces the first and any later check
-    re-derives the survivor and agrees with itself. Before ``record`` existed
-    this run emitted a tree with one alias at two shapes and a GREEN suite.
+    **The seam is ``symbol`` now, and the digest it replaces is RETIRED.**  The
+    patch used to force ``_digest`` -- eight hex digits of a pattern's SHA-256 --
+    until §4's ruling of 2026-11-04 (``docs/plan/rebuild-plan.md``) made a digest
+    a defect in a minted name and the derivation moved to words and numbers
+    (``UNSPELLABLE``'s row on ``constraints`` records the retirement).  Forcing
+    :func:`symbol` to one constant is the same forcing at the CURRENT derivation:
+    every shape gets the same name, the second distinct one reaches
+    :func:`record` under a name the first already took, and the guard is driven
+    exactly as it was through the digest.
+
+    The patch is also the control for the opposite mistake. The collision is
+    caught at the ASSIGNMENT: a dict keyed by name cannot catch it afterwards,
+    because the second write replaces the first and any later check re-derives
+    the survivor and agrees with itself. Before ``record`` existed this run
+    emitted a tree with one alias at two shapes and a GREEN suite.
     """
-    monkeypatch.setattr(constraints_module, "_digest", lambda pattern: "C0111DED")
+    monkeypatch.setattr(
+        constraints_module,
+        "symbol",
+        lambda kind, constraints, *, format=None: "StrMatchingC0111DED",
+    )
     with pytest.raises(constraints_module.AliasCollision) as caught:
-        compiled(BUNDLE, population())
+        #: **THE REAL EMITTER, NOT THE MEMOISED ONE.**  ``compiled()``'s disk store keys
+        #: on the compiler's SOURCE bytes, which a monkeypatch does not move -- so a
+        #: warm store answers the perturbed ask with the unperturbed pickle and the
+        #: guard is never reached (a false green on the raise, a false red on the
+        #: control).  :func:`emit.emit` is the emitter itself; it writes no store, so
+        #: the perturbation lands and the control half pays one cold compile, which
+        #: the per-test budget covers.
+        emit.emit(BUNDLE, list(population()))
     assert "StrMatchingC0111DED" in str(caught.value), str(caught.value)
     assert "two distinct constraints" in str(caught.value)
 
-    # The control: with the real digest, the same run resolves the same shapes and
+    # The control: with the real derivation, the same run resolves the same shapes and
     # does not raise -- so the guard is firing on the collision and not on the run.
     # The run's own artifacts are named rather than COUNTED, because a count here is a
     # count of what the run writes beside the tree and a second such artifact arrived
     # (``codegen/lower/envelope.py``) without changing anything this test is about.
+    # Two more arrived the same way while this test sat broken at its first line
+    # (``_surface/common.py`` with option A's shared namespace, ``_surface/_flat.py``
+    # with the one-name landing's facade) -- the enumeration is the emitter's current
+    # output set, so it follows the landings.
     monkeypatch.undo()
-    control = compiled(BUNDLE, population())
+    control = emit.emit(BUNDLE, list(population()))
     assert sorted(control.beside) == sorted(
         {
             f"{emit.SURFACE}/{emit.module_domain(module)}.py"
             for module, held in control.surface.items()
             if held
         }
-        | {f"{emit.SURFACE}/__init__.py", "constraints.py", "envelopes.py"}
+        | {
+            f"{emit.SURFACE}/__init__.py",
+            f"{emit.SURFACE}/_flat.py",
+            f"{emit.SURFACE}/common.py",
+            "constraints.py",
+            "envelopes.py",
+        }
         | set(compat_mirror.beside())
     ), sorted(control.beside)
 

@@ -83,7 +83,7 @@ A_CHEAP_POPULATION = ("core/pagination-request.json",)
 #: it from what is left over.
 _THE_ASK = """
 import sys
-sys.path.insert(0, "tests")
+sys.path.insert(0, "tests_emit")
 from pathlib import Path
 import compiled
 population = {population!r}

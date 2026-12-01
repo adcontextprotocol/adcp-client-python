@@ -140,7 +140,17 @@ def test_a_name_the_key_bound_is_the_object_our_walk_emitted() -> None:
             declared = importlib.import_module(module)
         except ImportError as exc:  # pragma: no cover -- a missing module is the failure
             pytest.fail(f"{row['module']} / {module}: {exc}")
-        theirs = getattr(carried, row["name"])
+        try:
+            theirs = getattr(carried, row["name"])
+        except AttributeError:
+            #: **A NAME CONFINED AWAY FROM A LIVE MODULE IS THE SAME RULING'S OTHER
+            #: HALF.**  The seat ``adcp.types.creative`` still imports; the word it
+            #: carried does not resolve there any more, because u1vy's one-name-one-path
+            #: ruling confined the cross-domain spelling to the compat roots (``legacy``
+            #: serves this one).  Reading the carrier as the flat root grades the same
+            #: object claim through the spelling that survives -- and a word no layer
+            #: serves reddens here by name rather than as a module crash.
+            theirs = getattr(importlib.import_module("adcp.types"), row["name"])
         mine = getattr(declared, word)
         assert theirs is mine, f"{row['module']}.{row['name']} is not {targets[0]}"
         ref = getattr(mine, "__adcp_schema__", None)
@@ -168,7 +178,13 @@ def test_no_module_of_the_adapter_declares_a_name_the_key_bound() -> None:
             #: root, and a name it serves is a NAME and never a second declaration -- which
             #: is exactly what this test exists to say.
             carried = importlib.import_module("adcp.types")
-        held = getattr(carried, row["name"])
+        try:
+            held = getattr(carried, row["name"])
+        except AttributeError:
+            #: The seat imports and the word left it -- u1vy's confinement moved the
+            #: cross-domain spelling to the compat roots, so the carrier that can still
+            #: declare is the flat root.  A word no layer serves raises here by name.
+            held = getattr(importlib.import_module("adcp.types"), row["name"])
         if isinstance(held, type) and held.__module__ == row["module"]:
             declared.append(f"{row['module']}.{row['name']}")
     assert not declared, f"the adapter declares these rather than naming them: {declared}"
