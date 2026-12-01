@@ -1040,7 +1040,19 @@ and withdraw readiness. Startup, scheduler, and resource cleanup failures are
 terminal: after admitted work settles, `wait()` raises a sanitized
 `ReliableReportingServiceError`. Restart those services with a new instance.
 
-`run_worker()` is also available for an external scheduler. Calls within one
+With `worker_interval`, a `notification_worker` also runs on its own every five
+seconds (or every `worker_interval`, when that is shorter), alongside the
+configuration passes. A pass reads each configuration's source in turn and can
+run for many minutes; a revision's notification is committed with the revision
+and goes out within that interval instead of after the pass. A run that raises
+is reported as `notification` and retried, backing off up to `worker_interval`.
+The pass still runs the notification worker once at its end. Runs within one
+process never overlap. Closing the service lets a notification run in progress
+finish and starts no other; notifications it did not deliver remain in the
+outbox for the next process.
+
+`run_worker()` is also available for an external scheduler. It runs the
+notification worker once, after its pass. Calls within one
 service process are serialized. Ledger writes are convergent, but deployments
 running multiple service schedulers must provide one account/configuration lease
 owner until the account-scoped lease integration is enabled.

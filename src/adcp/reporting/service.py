@@ -27,6 +27,7 @@ from adcp.reporting._errors import (
     ReliableReportingConfigurationError,
     installed_reporting_call,
 )
+from adcp.reporting._settlement import cancel_and_settle, settle_task
 from adcp.reporting._source_authorization import source_turn
 from adcp.reporting.canonical_json import canonical_json_sha256_v1
 from adcp.reporting.definition_versions import (
@@ -132,6 +133,13 @@ __all__ = [
 
 _ROUTE_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 logger = logging.getLogger(__name__)
+
+#: How often the scheduled worker runs the notification worker on its own,
+#: independent of the configuration pass, so a revision's notification goes
+#: out within seconds of commit rather than after every configuration's
+#: source read. A shorter ``worker_interval`` is used instead. A failing run
+#: backs off, doubling up to ``worker_interval``.
+_NOTIFICATION_INTERVAL = timedelta(seconds=5)
 
 
 @runtime_checkable
@@ -967,6 +975,9 @@ class ReliableReportingService:
             raise ReliableReportingConfigurationError("read jitter window must be nonnegative")
         self._materialization_worker = materialization_worker
         self._notification_worker = notification_worker
+        # One notification run at a time in this process: the scheduled
+        # notification loop and a turn's end-of-pass run share this lock.
+        self._notification_lock = asyncio.Lock()
         self._notification_attempt_store = notification_attempt_store
         self._receipt_handler = receipt_handler
         self._reconciled_billing = reconciled_billing
@@ -2314,7 +2325,7 @@ class ReliableReportingService:
         await self._lifecycle.activate(
             self._monitor_production
             if self._production is not None
-            else (self._worker_loop if self._worker_interval is not None else None)
+            else (self._scheduled_workers if self._worker_interval is not None else None)
         )
 
     async def _monitor_production(self) -> None:
@@ -2367,6 +2378,57 @@ class ReliableReportingService:
 
     async def __aexit__(self, *_exc: object) -> None:
         await self.close()
+
+    async def _scheduled_workers(self) -> None:
+        """The ``worker_interval`` schedule: configuration passes and notifications.
+
+        A pass reads every configuration's source in turn and can run far longer
+        than ``worker_interval``. Notifications committed during a pass go out
+        from their own loop instead of waiting for the pass to end.
+        """
+        if self._notification_worker is None:
+            await self._worker_loop()
+            return
+        notifications = asyncio.create_task(
+            self._notification_loop(), name="adcp-reliable-reporting-notifications"
+        )
+        try:
+            await self._worker_loop()
+        except BaseException:
+            await cancel_and_settle(notifications)
+            raise
+        # Shutdown and scheduler failure both set the stop flag: the loop
+        # finishes the run in progress and starts no other. Notifications it
+        # did not deliver stay in the outbox for the next process.
+        await settle_task(notifications)
+
+    async def _notification_loop(self) -> None:
+        worker = self._notification_worker
+        assert worker is not None and self._worker_interval is not None
+        ceiling = self._worker_interval.total_seconds()
+        interval = min(_NOTIFICATION_INTERVAL.total_seconds(), ceiling)
+        delay = interval
+        while not self._lifecycle.stopping:
+            try:
+                await self._run_notifications(worker)
+            except Exception as error:
+                # Isolated and reported like a turn's notification failure. The
+                # worker's outbox keeps each notification's own retry schedule;
+                # this backoff only spaces out runs that fail outright.
+                await self._report_worker_error("notification", error)
+                delay = min(delay * 2, ceiling)
+            else:
+                delay = interval
+            await self._lifecycle.wait_for_stop(delay)
+
+    async def _run_notifications(self, worker: ReportingBackgroundWorker) -> Any:
+        # The notification loop and a turn's end-of-pass run never overlap in
+        # this process; across processes the outbox's leases already fence
+        # each notification to one claimant.
+        async with self._notification_lock:
+            if self._lifecycle.stopping:
+                return None
+            return await worker.run_once()
 
     async def _worker_loop(self) -> None:
         assert self._worker_interval is not None
@@ -2467,7 +2529,11 @@ class ReliableReportingService:
                     break
                 if extension is not None:
                     try:
-                        result = await extension.run_once()
+                        result = await (
+                            self._run_notifications(extension)
+                            if name == "notification"
+                            else extension.run_once()
+                        )
                     except Exception as error:
                         turn.extension_errors[name] = error
                         await self._report_worker_error(name, error)
