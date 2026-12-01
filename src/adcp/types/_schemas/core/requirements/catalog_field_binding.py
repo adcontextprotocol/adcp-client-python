@@ -51,7 +51,7 @@ class CatalogFieldBinding(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class Scalar(CatalogFieldBinding, ScalarBinding):
+class CatalogFieldBindingScalar(CatalogFieldBinding, ScalarBinding):
     """
     Maps an individual format asset to a catalog item field via dot-notation path.
     """
@@ -61,7 +61,7 @@ class Scalar(CatalogFieldBinding, ScalarBinding):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/catalog-field-binding.json', pointer='#/oneOf/0')
 
 
-class AssetPool(CatalogFieldBinding, AssetPoolBinding):
+class CatalogFieldBindingAssetPool(CatalogFieldBinding, AssetPoolBinding):
     """
     Maps an individual format asset to a typed asset pool on the catalog item (e.g., images_landscape, images_vertical, logo). The format slot receives the first item in the pool.
     """
@@ -69,6 +69,40 @@ class AssetPool(CatalogFieldBinding, AssetPoolBinding):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/catalog-field-binding.json', pointer='#/oneOf/1')
+
+
+class Item(BranchDispatchMixin, AdCPBaseModel):
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/catalog-field-binding.json', pointer='#/oneOf/2/properties/per_item_bindings/items')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = "kind"
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "oneOf"
+
+
+class ItemScalar(Item, ScalarBinding):
+    """
+    Maps an individual format asset to a catalog item field via dot-notation path.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/catalog-field-binding.json', pointer='#/oneOf/2/properties/per_item_bindings/items/oneOf/0')
+
+
+class ItemAssetPool(Item, AssetPoolBinding):
+    """
+    Maps an individual format asset to a typed asset pool on the catalog item (e.g., images_landscape, images_vertical, logo). The format slot receives the first item in the pool.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/catalog-field-binding.json', pointer='#/oneOf/2/properties/per_item_bindings/items/oneOf/1')
+
+
+Item._branch_models = (ItemScalar, ItemAssetPool,)
+Item.model_rebuild(force=True)
 
 
 class CatalogGroup(CatalogFieldBinding):
@@ -82,11 +116,11 @@ class CatalogGroup(CatalogFieldBinding):
     kind: Annotated[Literal['catalog_group'], PinnedDefault]
     format_group_id: Annotated[str, Field(description="The asset_group_id of a repeatable_group in the format's assets array.")]
     catalog_item: Annotated[Literal[True], Field(description="Each repetition of the format's repeatable_group maps to one item from the catalog."), PinnedDefault]
-    per_item_bindings: Annotated[list[ScalarBinding | AssetPoolBinding] | None, Field(description='Scalar and asset pool bindings that apply within each repetition of the group. Nested catalog_group bindings are not permitted.', min_length=1)] = None
+    per_item_bindings: Annotated[list[Item] | None, Field(description='Scalar and asset pool bindings that apply within each repetition of the group. Nested catalog_group bindings are not permitted.', min_length=1)] = None
     ext: ExtensionObject | None = None
 
 
-CatalogFieldBinding._branch_models = (Scalar, AssetPool, CatalogGroup,)
+CatalogFieldBinding._branch_models = (CatalogFieldBindingScalar, CatalogFieldBindingAssetPool, CatalogGroup,)
 CatalogFieldBinding.model_rebuild(force=True)
 
 

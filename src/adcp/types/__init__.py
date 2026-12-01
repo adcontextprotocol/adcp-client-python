@@ -481,7 +481,6 @@ __all__ = [
     "AssetInstance",
     "AssetMarkdown",
     "AssetOutsideAcceptedVersionIntersection",
-    "AssetPool",
     "AssetRequirements",
     "AssetRequirementsAudio",
     "AssetRequirementsImage",
@@ -1168,7 +1167,10 @@ __all__ = [
     "CatalogExecutionRequirement",
     "CatalogFieldBinding",
     "CatalogFieldBinding1",
+    "CatalogFieldBindingAssetPool",
     "CatalogFieldBindingAssetPoolBinding",
+    "CatalogFieldBindingCatalogGroupPerItemBindingsItem",
+    "CatalogFieldBindingScalar",
     "CatalogFieldBindingScalarBinding",
     "CatalogFieldMapping",
     "CatalogFieldMappingTransform",
@@ -2449,6 +2451,7 @@ __all__ = [
     "Issue",
     "IssueState",
     "ItemAgent",
+    "ItemAssetPool",
     "ItemAudio",
     "ItemBinary",
     "ItemCategorical",
@@ -2469,6 +2472,7 @@ __all__ = [
     "ItemNumeric",
     "ItemPlacement",
     "ItemPlatformDistribution",
+    "ItemScalar",
     "ItemTime",
     "ItemUrl",
     "ItemVastInline",
@@ -3850,7 +3854,6 @@ __all__ = [
     "SLAWindow",
     "SalesAgentClaim",
     "SalesAssisted",
-    "Scalar",
     "ScalarFloat",
     "ScalarInt",
     "ScalarStr",
@@ -8037,15 +8040,18 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AudioAssetRequirementsFormatsItem",
     ),
     "adcp.types._schemas.core.requirements.catalog_field_binding": (
-        "AssetPool",
         "AssetPoolBinding",
         "CatalogFieldBinding",
         "CatalogFieldBinding1",
+        "CatalogFieldBindingAssetPool",
         "CatalogFieldBindingAssetPoolBinding",
+        "CatalogFieldBindingCatalogGroupPerItemBindingsItem",
+        "CatalogFieldBindingScalar",
         "CatalogFieldBindingScalarBinding",
         "CatalogGroup",
         "CatalogGroupBinding",
-        "Scalar",
+        "ItemAssetPool",
+        "ItemScalar",
         "ScalarBinding",
     ),
     "adcp.types._schemas.core.requirements.catalog_requirements": ("CatalogRequirements",),
@@ -11910,6 +11916,7 @@ _SPELLED: dict[str, str] = {
     "CardAssetMedia": "Media",
     "CatalogFieldBinding1": "CatalogGroup",
     "CatalogFieldBindingAssetPoolBinding": "AssetPoolBinding",
+    "CatalogFieldBindingCatalogGroupPerItemBindingsItem": "Item",
     "CatalogFieldBindingScalarBinding": "ScalarBinding",
     "CatalogFieldMappingTransform": "Transform",
     "CatalogFormatAsset": "IndividualCatalogAsset",
@@ -18046,14 +18053,17 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.requirements.asset_requirements import VAST as VAST
     from adcp.types._schemas.core.requirements.audio_asset_requirements import AudioAssetRequirements as AudioAssetRequirements
     from adcp.types._schemas.core.requirements.audio_asset_requirements import Item as AudioAssetRequirementsFormatsItem
-    from adcp.types._schemas.core.requirements.catalog_field_binding import AssetPool as AssetPool
     from adcp.types._schemas.core.requirements.catalog_field_binding import AssetPoolBinding as AssetPoolBinding
     from adcp.types._schemas.core.requirements.catalog_field_binding import AssetPoolBinding as CatalogFieldBindingAssetPoolBinding
     from adcp.types._schemas.core.requirements.catalog_field_binding import CatalogFieldBinding as CatalogFieldBinding
+    from adcp.types._schemas.core.requirements.catalog_field_binding import CatalogFieldBindingAssetPool as CatalogFieldBindingAssetPool
+    from adcp.types._schemas.core.requirements.catalog_field_binding import CatalogFieldBindingScalar as CatalogFieldBindingScalar
     from adcp.types._schemas.core.requirements.catalog_field_binding import CatalogGroup as CatalogFieldBinding1
     from adcp.types._schemas.core.requirements.catalog_field_binding import CatalogGroup as CatalogGroup
     from adcp.types._schemas.core.requirements.catalog_field_binding import CatalogGroup as CatalogGroupBinding
-    from adcp.types._schemas.core.requirements.catalog_field_binding import Scalar as Scalar
+    from adcp.types._schemas.core.requirements.catalog_field_binding import Item as CatalogFieldBindingCatalogGroupPerItemBindingsItem
+    from adcp.types._schemas.core.requirements.catalog_field_binding import ItemAssetPool as ItemAssetPool
+    from adcp.types._schemas.core.requirements.catalog_field_binding import ItemScalar as ItemScalar
     from adcp.types._schemas.core.requirements.catalog_field_binding import ScalarBinding as CatalogFieldBindingScalarBinding
     from adcp.types._schemas.core.requirements.catalog_field_binding import ScalarBinding as ScalarBinding
     from adcp.types._schemas.core.requirements.catalog_requirements import CatalogRequirements as CatalogRequirements

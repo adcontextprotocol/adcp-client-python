@@ -1,5 +1,5 @@
-# verdicts over 2670 graded pairs: 2670 pass, 0 not pass
-# accepts 2670/0/0  refuses 2666/0/0  dump 2670/0/0  widening 186/0/2484  undeclared 2570/0/100  admits 2670/0/0   (pass/fail/absent)
+# verdicts over 2673 graded pairs: 2673 pass, 0 not pass
+# accepts 2673/0/0  refuses 2669/0/0  dump 2673/0/0  widening 186/0/2487  undeclared 2572/0/101  admits 2673/0/0   (pass/fail/absent)
 # refuses 4 vacuous   (apart from the three figures above: the document asserts nothing, so it refuses nothing and the check is satisfied over an empty set)
 # a cell is pass, fail:<cause> or absent:<cause>; absent is NOT a pass -- it is the check that was never put to this pair
 # a cell may also read vacuous:<cause>, which IS a pass of the obligation and is not a pass of the check: there was no value to put to this pair
@@ -1431,9 +1431,12 @@ core/requirements/audio-asset-requirements.json	#	AudioAssetRequirements	verdict
 core/requirements/catalog-field-binding.json	#	CatalogFieldBinding	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=absent:no_witness	admits=pass	examples=1	evidence=constructed	-
 core/requirements/catalog-field-binding.json	#/definitions/AssetPoolBinding	AssetPoolBinding	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 core/requirements/catalog-field-binding.json	#/definitions/ScalarBinding	ScalarBinding	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
-core/requirements/catalog-field-binding.json	#/oneOf/0	Scalar	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
-core/requirements/catalog-field-binding.json	#/oneOf/1	AssetPool	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
+core/requirements/catalog-field-binding.json	#/oneOf/0	CatalogFieldBindingScalar	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
+core/requirements/catalog-field-binding.json	#/oneOf/1	CatalogFieldBindingAssetPool	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 core/requirements/catalog-field-binding.json	#/oneOf/2	CatalogGroup	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
+core/requirements/catalog-field-binding.json	#/oneOf/2/properties/per_item_bindings/items	Item	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=absent:no_witness	admits=pass	examples=1	evidence=constructed	-
+core/requirements/catalog-field-binding.json	#/oneOf/2/properties/per_item_bindings/items/oneOf/0	ItemScalar	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
+core/requirements/catalog-field-binding.json	#/oneOf/2/properties/per_item_bindings/items/oneOf/1	ItemAssetPool	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 core/requirements/catalog-requirements.json	#	CatalogRequirements	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 core/requirements/css-asset-requirements.json	#	CSSAssetRequirements	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 core/requirements/daast-asset-requirements.json	#	DAASTAssetRequirements	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-

@@ -3093,7 +3093,7 @@ def nested(node: nodes.Union, mod: compiler.Module) -> ir.Decided | Refusal:
     return decided
 
 
-def _targeted(raw: Mapping[str, Any], at: str, mod: compiler.Module) -> Inherited | None:
+def _targeted(raw: Mapping[str, Any], parsed: nodes.Node, mod: compiler.Module) -> Inherited | None:
     """The CLASS a bare ``$ref`` branch names, or ``None`` where it names none.
 
     :func:`_inherited`'s reading without its refusals, for the one caller that is asking
@@ -3107,13 +3107,45 @@ def _targeted(raw: Mapping[str, Any], at: str, mod: compiler.Module) -> Inherite
     (``adcp-client-python-10l.55``), which is the same reading :func:`_inherited` makes,
     one function away: a UNION root is a class whose own ``properties`` carry a pin like
     any other's, so a branch referencing one is separable where that pin is distinct.
+
+    **THE LOCAL ARM READS THE RECORDS AND DECLARES NOTHING
+    (``adcp-client-python-6eek``, measured 2026-12-01).**  ``mod.target`` is the BINDER'S
+    table and a binder resolves a CROSS-DOCUMENT reference -- its own words for a local
+    pointer are "a pointer into this document, which is not a binding at all" -- while the
+    EMISSION path resolves the same branch through :func:`compiler.local_reference`, which
+    DECLARES the entry on demand.  Routing this predicate through that arm would emit a
+    class as a side effect of being asked, which is the exact hazard the walk's own branch
+    loop guards against.  So the local arm is :func:`compiler.local_target`: a pure read
+    of the declaration and the shape :func:`declare_object` already wrote, keyed by the
+    pointer -- the SAME two records the cross-document arm reads off the binder, through
+    the same carrier, with no second shape derivation to disagree with the first.
+
+    **WHERE THE WALK HAS NOT DECLARED THE TARGET YET, the answer is ``None`` and stays
+    one.**  ``local_target`` reads ``mod.at``/``mod.shapes``; an entry nothing has lowered
+    yet has no record there, so the shape is ``None``, the kind is ANNOTATION, and this
+    returns ``None`` -- "this reading does not reach this node", exactly as an unresolved
+    cross-document site reads.  Building the shape off ``mod.local``'s RAW node instead
+    would be a second copy of what a class declares, and §3a's own discipline (one shape,
+    written once by ``declare_object``) exists to keep that from happening.  Measured at
+    the one site that needs this arm -- ``catalog-field-binding.json``'s
+    ``#/oneOf/2/properties/per_item_bindings/items``, whose branches name
+    ``#/definitions/ScalarBinding`` and ``#/definitions/AssetPoolBinding`` -- the ROOT
+    union's own branches reference the same two entries, so ``lower_union`` has declared
+    both before the items node is reached and the records are there to read.
     """
     if set(raw) - {"description", "deprecated"} != {"$ref"}:
         return None
-    target = mod.target(raw["$ref"], at)
-    if isinstance(target, Refusal) or target.kind is compiler.TargetKind.ANNOTATION:
+    if not isinstance(parsed, nodes.Reference):
         return None
-    return Inherited(symbol=target.symbol, shape=target.declares)
+    if parsed.head:
+        target = mod.target(parsed.uri, parsed.pointer)
+        if isinstance(target, Refusal) or target.kind is compiler.TargetKind.ANNOTATION:
+            return None
+        return Inherited(symbol=target.symbol, shape=target.declares)
+    target = compiler.local_target(mod, parsed.into)
+    if target.kind is compiler.TargetKind.ANNOTATION or target.declares is None:
+        return None
+    return Inherited(symbol=parsed.into, shape=target.declares)
 
 
 def _branches_of_shapes(
@@ -3147,13 +3179,15 @@ def _branches_of_shapes(
             parsed=parsed,
             # **A bare ``$ref`` branch's fields are the TARGET's, resolved the way
             # :func:`_inherited` resolves them**, because §4's derivation reads a pin off
-            # a property map and a reference has none of its own.  ``mod.target`` is the
-            # run's finished lookup and this call has no effect of its own -- the import
-            # is ``_arms``'s to record when it lowers the branch -- so the derivation
-            # cannot reorder what the run emits (§6's pure-map rule).  A target with no
-            # :class:`compiler.Shape` is not a class, so ``inherits`` stays ``None`` and
-            # the shape gate below drops the whole union.
-            inherits=_targeted(raw, parsed.pointer, mod),
+            # a property map and a reference has none of its own.  The resolution is a
+            # finished lookup either way -- the binder's table for a cross-document
+            # reference, the records the walk already wrote for a local one -- and this
+            # call has no effect of its own, so the derivation cannot reorder what the
+            # run emits (§6's pure-map rule; the import is ``_arms``'s to record when it
+            # lowers the branch).  A target with no :class:`compiler.Shape` is not a
+            # class, so ``inherits`` stays ``None`` and the shape gate below drops the
+            # whole union.
+            inherits=_targeted(raw, parsed, mod),
             forbids=forbidden_names(parsed, raw),
         )
         for parsed, raw in zip(node.branches, node.branch_raw, strict=True)

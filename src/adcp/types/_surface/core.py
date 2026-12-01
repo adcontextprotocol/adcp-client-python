@@ -1630,11 +1630,18 @@ from .._schemas.core.requirements.asset_requirements import AssetRequirementsWeb
 from .._schemas.core.requirements.asset_requirements import JavaScript as JavaScript
 from .._schemas.core.requirements.audio_asset_requirements import AudioAssetRequirements as AudioAssetRequirements
 from .._schemas.core.requirements.audio_asset_requirements import Item as AudioAssetRequirementsFormatsItem
-from .._schemas.core.requirements.catalog_field_binding import AssetPool as AssetPool
 from .._schemas.core.requirements.catalog_field_binding import AssetPoolBinding as CatalogFieldBindingAssetPoolBinding
 from .._schemas.core.requirements.catalog_field_binding import CatalogFieldBinding as CatalogFieldBinding
+from .._schemas.core.requirements.catalog_field_binding import (
+    CatalogFieldBindingAssetPool as CatalogFieldBindingAssetPool,
+)
+from .._schemas.core.requirements.catalog_field_binding import CatalogFieldBindingScalar as CatalogFieldBindingScalar
 from .._schemas.core.requirements.catalog_field_binding import CatalogGroup as CatalogGroup
-from .._schemas.core.requirements.catalog_field_binding import Scalar as Scalar
+from .._schemas.core.requirements.catalog_field_binding import (
+    Item as CatalogFieldBindingCatalogGroupPerItemBindingsItem,
+)
+from .._schemas.core.requirements.catalog_field_binding import ItemAssetPool as ItemAssetPool
+from .._schemas.core.requirements.catalog_field_binding import ItemScalar as ItemScalar
 from .._schemas.core.requirements.catalog_field_binding import ScalarBinding as CatalogFieldBindingScalarBinding
 from .._schemas.core.requirements.catalog_requirements import CatalogRequirements as CatalogRequirements
 from .._schemas.core.requirements.css_asset_requirements import CSSAssetRequirements as CSSAssetRequirements
@@ -2078,7 +2085,6 @@ __all__ = [
     'AppliesToAccount',
     'AssetImage',
     'AssetMarkdown',
-    'AssetPool',
     'AssetRequirements',
     'AssetRequirementsAudio',
     'AssetRequirementsImage',
@@ -2290,7 +2296,10 @@ __all__ = [
     'CatalogAsset',
     'CatalogExecutionRequirement',
     'CatalogFieldBinding',
+    'CatalogFieldBindingAssetPool',
     'CatalogFieldBindingAssetPoolBinding',
+    'CatalogFieldBindingCatalogGroupPerItemBindingsItem',
+    'CatalogFieldBindingScalar',
     'CatalogFieldBindingScalarBinding',
     'CatalogFieldMapping',
     'CatalogFieldMappingTransform',
@@ -2700,6 +2709,7 @@ __all__ = [
     'IntegerReportingControlTotal',
     'InventoryListApplication',
     'ItemAgent',
+    'ItemAssetPool',
     'ItemAudio',
     'ItemBinary',
     'ItemCategorical',
@@ -2718,6 +2728,7 @@ __all__ = [
     'ItemNumeric',
     'ItemPlacement',
     'ItemPlatformDistribution',
+    'ItemScalar',
     'ItemText',
     'ItemTime',
     'ItemUrl',
@@ -3271,7 +3282,6 @@ __all__ = [
     'SHA256PhysicalChecksum',
     'SHA512PhysicalChecksum',
     'SLAWindow',
-    'Scalar',
     'ScopedCreativeApproval',
     'SegmentId',
     'SelectedCollections',
