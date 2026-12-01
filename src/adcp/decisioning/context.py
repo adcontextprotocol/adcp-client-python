@@ -224,9 +224,14 @@ class AuthInfo:
                 # without it.
                 raw_headers=getattr(request.headers, "raw", None),
             )
-            ctx.metadata["adcp.auth_info"] = AuthInfo.from_verified_signer(
+            auth = AuthInfo.from_verified_signer(
                 signer, max_verified_age_s=300.0,
             )
+
+        Stash the built :class:`AuthInfo` on ``ToolContext.metadata`` under
+        the framework's ``auth_info`` key (the namespaced literal the module's
+        own code spells) — :func:`adcp.server.signed_requests.apply_verified_signer`
+        is the framework's own worked example of that stash.
 
         The signer MUST carry ``signer.agent_url`` for the
         commercial-identity registry to dispatch — without it, the
@@ -316,7 +321,7 @@ class AuthInfo:
         payload without firing the :class:`DeprecationWarning`.
 
         The framework's :func:`_extract_auth_info` translates
-        ``ctx.metadata['adcp.auth_info']`` dicts into typed
+        legacy ``auth_info`` metadata dicts into typed
         ``AuthInfo``. That translation happens once per request and
         the warning's stack would point into framework code — not
         useful for adopters. Pre-synthesize the credential and pass

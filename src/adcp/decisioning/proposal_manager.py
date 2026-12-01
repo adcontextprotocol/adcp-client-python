@@ -25,7 +25,8 @@ v1 surface:
 * :class:`MockProposalManager` — the v1 default forwarder. Symmetric
   with :meth:`DecisioningPlatform.upstream_for`'s mock-mode dispatch.
   Adopters who don't yet have proposal logic point this at a running
-  ``bin/adcp.js mock-server <specialism>``; the mock fixtures provide
+  mock-server (one per specialism — ``docs/proposal-surfaces.md``
+  carries the command that starts one); the mock fixtures provide
   a working catalog with stub recipes. Their first working seller
   agent runs against the mock fixtures with zero adopter code on the
   proposal side.
@@ -574,7 +575,9 @@ class MockProposalManager:
     Symmetric with :meth:`DecisioningPlatform.upstream_for`'s
     mock-mode dispatch (see Phase 2 — ``mock_upstream_url`` on
     ``Account.metadata``). Adopter declares a ``mock_upstream_url``
-    pointing at ``bin/adcp.js mock-server <specialism>``; the
+    pointing at a running mock-server (one per specialism —
+    ``docs/proposal-surfaces.md`` carries the command that starts
+    one); the
     framework forwards ``get_products`` requests verbatim and the
     mock-server returns wire-shaped products carrying stub recipes.
 
@@ -587,8 +590,9 @@ class MockProposalManager:
     assembly logic.
 
     The mock-server lifecycle is **not** managed by the SDK. Adopters
-    or CI start it as needed (``bin/adcp.js mock-server
-    sales-non-guaranteed``) and pass the resulting URL to this
+    or CI start it as needed (the specialism's own mock-server —
+    ``docs/handler-authoring.md`` carries the command, e.g. for
+    ``sales-non-guaranteed``) and pass the resulting URL to this
     class's constructor. Same posture as the
     :meth:`DecisioningPlatform.upstream_for` mock-mode dispatch.
 

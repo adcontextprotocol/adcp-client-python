@@ -139,8 +139,9 @@ def get_mock_upstream_url(account: Account[Any] | None) -> str | None:
     ``mode='mock'`` accounts so the framework's
     :meth:`DecisioningPlatform.upstream_for` knows which mock-server
     fixture URL to point the adapter's :class:`UpstreamHttpClient` at.
-    The mock-server is per-specialism (``bin/adcp.js mock-server
-    <specialism>``); adopters or CI start it and supply the URL on the
+    The mock-server is per-specialism (one per specialism —
+    ``docs/handler-authoring.md`` carries the command that starts
+    one); adopters or CI start it and supply the URL on the
     account.
 
     Returns ``None`` when:

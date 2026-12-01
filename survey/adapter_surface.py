@@ -3142,8 +3142,9 @@ the object reached here IS the object the walk emitted from the document: `isins
 across both spellings and nothing here declares a class, so reading 6's count of
 declarations does not move.{example}
 
-**WHY THIS MODULE EXISTS AT UPSTREAM'S OWN PATH.**  `adcp.types.compat` is reading 10's ONE
-module for a flat spelling, and it is enough for an application that writes
+**WHY THIS MODULE EXISTS AT UPSTREAM'S OWN PATH.**  The flat namespace at `adcp.types`
+itself is reading 10's ONE surface for a flat spelling -- the alias module that carried it
+was deleted at ea2a58cf1 -- and it is enough for an application that writes
 `from adcp.types import <Name>`.  It is not enough for upstream's own kept machinery, which
 writes `from {module} import <Name>` at MODULE SCOPE -- so an absent module takes the whole
 importing file and, through `adcp/__init__.py`, the top-level public API with it.  This

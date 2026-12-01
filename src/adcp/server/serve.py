@@ -1295,7 +1295,7 @@ def serve(
             ``WWW-Authenticate: Signature error="request_signature_required"``,
             presented signatures must verify, and a verified signer
             populates ``ToolContext.caller_identity`` (its agent URL) and
-            ``metadata["adcp.auth_info"]``. Build it with
+            the ``auth_info`` metadata key. Build it with
             :meth:`~adcp.server.RequestSignatureVerification.from_capability`
             from the ``request_signing`` block you advertise. Ignored on
             stdio and legacy SSE. ``adcp.decisioning.serve(signer_keys=...)`` builds it

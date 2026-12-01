@@ -543,7 +543,7 @@ def surviving(
     branch, so they answer into one ``dropped`` set: a branch that is empty by either is
     empty, and the clause drops it once.
 
-    :func:`provably_empty` and :func:`schema.forbidden_and_required` carry why each is a
+    :func:`provably_empty` and :func:`schema.parse.forbidden_and_required` carry why each is a
     PROOF and not a guess; both answer "not provably" for everything they cannot decide,
     so a branch this function cannot prove impossible survives and gets its class.
     """
@@ -1657,7 +1657,7 @@ def lower_composition(
                         # ``CreativeRepresentationFormatKind`` -- stopped importing and
                         # ``import adcp.types`` raised ``ImportError``.  This row removes
                         # the branch no payload can reach and removes nothing else, which
-                        # is the direction :func:`schema.forbidden_and_required` is scoped
+                        # is the direction :func:`schema.parse.forbidden_and_required` is scoped
                         # by; a second class going with it is outside what was asked and
                         # outside what was proved.
                         #

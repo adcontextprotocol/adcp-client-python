@@ -11,14 +11,14 @@ Two kinds of findings:
 
 * **Applied**: direct name rewrites (``AudioAsset`` → ``AudioContent``
   etc). The 9 rename targets are distinctive enough that word-boundary
-  regex is safe; sellers should still review the diff. The
-  ``adcp.types.generated_poc`` → ``adcp.types.domains`` import-path
-  rename is applied the same way (#1417): the generated tree moved
-  there with its module stems unchanged, and the old path returns the
-  same objects, so the rewrite is mechanical. The one stem that split,
-  ``brand``, is resolved per imported name against the two halves it
-  became (``domains.brand_discovery`` for ``brand.json``'s classes,
-  ``domains.brand`` for the task-schema aggregator) and flagged when
+  regex is safe; sellers should still review the diff. The deprecated
+  ``generated_poc`` root's import-path rename to
+  ``adcp.types.domains`` is applied the same way (#1417): the generated tree moved
+  there with its module stems unchanged, so the rewrite is mechanical. No
+  stem splits in this emission — the ``_discovery`` module that was
+  ``brand``'s second half is retired — and a stem that splits again is
+  resolved per imported name against the two halves it
+  becomes and flagged when
   it cannot be.
 * **Flagged**: removed types and numbered ``Assets<N>`` imports.
   These don't rewrite — the seller has to choose the replacement
@@ -142,12 +142,12 @@ REMOVED_ENUM_VALUES: dict[str, tuple[str, str]] = {
 # the rewrite is a prefix rename, with one exception: a root discovery schema
 # whose basename collided with a task-schema directory split into
 # ``<stem>_discovery`` (its own classes) and ``<stem>`` (the aggregator).
-# ``adcp.types._generated_poc_alias`` is the runtime half of the same contract.
+# The deleted ``_generated_poc_alias`` module was the runtime half of the same contract.
 DEPRECATED_TYPES_ROOT = "adcp.types.generated_poc"
 CANONICAL_TYPES_ROOT = "adcp.types.domains"
 ROOT_DISCOVERY_SUFFIX = "_discovery"
 
-# Any ``adcp.types.generated_poc[.a.b]`` reference — an ``import`` statement,
+# Any reference to the deprecated ``generated_poc`` root — an ``import`` statement,
 # a dotted attribute access, the module half of a multi-line ``from`` import.
 _GENERATED_POC_REF = re.compile(r"\badcp\.types\.generated_poc(?P<rest>(?:\.\w+)*)")
 
@@ -161,14 +161,16 @@ PRIVATE_IMPORT_PATHS: dict[str, str] = {
 
 
 def _split_halves(stem: str) -> tuple[str, str] | None:
-    """``("adcp.types.domains.brand_discovery", "adcp.types.domains.brand")`` for a
-    split domain stem, ``None`` for a stem that moved whole.
+    """The ``_discovery``-suffixed half and the plain half of a split domain
+    stem, both under ``adcp.types.domains``, or ``None`` for a stem that
+    moved whole.
 
     Answered by what the installed SDK ships rather than a table here, so a
     schema added to ``scripts/generate_types.py``'s ``ROOT_DISCOVERY_SCHEMAS``
-    tomorrow is resolved without touching this file. The ``_discovery`` suffix is
-    the generator's own, the same one ``adcp.types._generated_poc_alias`` serves
-    at runtime; ``tests/test_migrate_v3_to_v4.py`` pins the two spellings equal.
+    tomorrow is resolved without touching this file. The ``_discovery`` suffix
+    was the retired generator's own — the deleted ``_generated_poc_alias``
+    module served it at runtime — and this emission ships no ``_discovery``
+    module, so no stem splits and the answer is ``None`` for every stem today.
     """
     if not stem or "." in stem:
         return None
@@ -224,7 +226,8 @@ def _import_symbols(symbols_text: str) -> tuple[list[str], list[str]]:
 def _plan_from_import(
     line: str, match: re.Match[str]
 ) -> tuple[dict[str, list[str]] | None, str | None]:
-    """Where a ``from adcp.types.generated_poc.<module> import ...`` line goes.
+    """Where a ``from``-import line rooted at the deprecated ``generated_poc``
+    tree goes.
 
     Returns ``(targets, None)`` — new module path → raw import entries, one key
     for a whole-stem rename, two when a split stem's names resolve to different
@@ -234,7 +237,8 @@ def _plan_from_import(
     module = match.group("module") or ""
     raws, symbols = _import_symbols(match.group("symbols"))
     if not module:
-        # ``from adcp.types.generated_poc import brand`` names subpackages; a
+        # A ``from``-import of the deprecated root itself (``import brand``)
+        # names subpackages; a
         # split stem among them has no single new module.
         split = [symbol for symbol in symbols if _split_halves(symbol) is not None]
         if split:
@@ -370,12 +374,12 @@ def _prefix_rename_line(text_line: str) -> str:
 
 # Per-symbol mapping for the most common ``generated_poc`` reach-ins
 # salesagent surfaced during their v3→v4 experiment (and any other
-# adopter would hit). The codemod scans for ``from
-# adcp.types.generated_poc.<path> import <Symbol>`` lines and emits an
+# adopter would hit). The codemod scans for ``from`` lines rooted at
+# the deprecated ``generated_poc`` tree and emits an
 # explicit "before → after" hint per symbol so adopters don't have to
 # hand-grep the public-API module to find the canonical alias.
 #
-# Mapping shape: ``<symbol-name> → adcp.types.<symbol-name>``. Every
+# Mapping shape: a v3 symbol name → its public spelling at ``adcp.types``. Every
 # symbol listed here is already exported from ``adcp.types``; the
 # ``test_generated_poc_symbol_map_covers_publicly_exported_names`` test
 # guards drift between this map and the SDK's public surface.
@@ -441,7 +445,7 @@ GENERATED_POC_SOURCE_SYMBOL_MAP: dict[tuple[str, str], str] = {
     ),
     # **THIS ROW MAPS NOTHING TO NOTHING AND IS LEFT FOR A PER-NODE READING.** Neither end
     # exists: `signals/get-signals-response.json`'s module carries no `Range` today, and
-    # `adcp.types.SignalCoverageRange` is not a public word -- the nearest live subject,
+    # ``SignalCoverageRange`` is not a public word at ``adcp.types`` -- the nearest live subject,
     # `SignalCoverageForecast`, is declared at `core/signal-coverage-forecast.json` and is a
     # different document. A codemod row whose target is absent would rewrite a consumer's
     # import into one that raises, which is worse than leaving the old spelling, so it is
@@ -460,7 +464,7 @@ GENERATED_POC_SOURCE_SYMBOL_MAP: dict[tuple[str, str], str] = {
 }
 
 
-# ``from adcp.types.generated_poc.<...> import <Symbol[, ...]>`` —
+# ``from`` lines rooted at the deprecated ``generated_poc`` tree —
 # captures the symbol list so we can emit per-symbol replacement hints.
 # Multiline imports (parenthesized) aren't covered by this regex; they
 # fall through to the generic "private module" flag, which still
@@ -480,18 +484,19 @@ def _proposed_generated_symbol_replacement(module: str, symbol: str) -> str | No
 def _replacement_is_identical(module: str, symbol: str, replacement: str) -> bool:
     """Verify that a private class and its proposed public target are identical.
 
-    The spelling this codemod DETECTS is the v3 one,
-    ``adcp.types.generated_poc.<module>``. The module it IMPORTS is where those
+    The spelling this codemod DETECTS is the v3 one — a module under
+    the deprecated ``generated_poc`` root. The module it IMPORTS is where those
     classes live now: the generated tree moved to ``adcp.types.domains`` and
-    almost every module stem came with it unchanged, so the same ``<module>``
+    almost every module stem came with it unchanged, so the same stem
     resolves. Importing the v3 path here would raise ``ModuleNotFoundError``,
     the except clause would swallow it, and every per-symbol rewrite would
     silently degrade to a flag.
 
-    The one stem that split is ``brand``: ``brand.json``'s classes are at
-    ``adcp.types.domains.brand_discovery`` while ``adcp.types.domains.brand``
-    is the domain aggregator. Neither symbol map holds one of those classes
-    today, so nothing degrades — but a symbol added from that schema would
+    No stem splits in this emission: the ``_discovery`` module that was
+    ``brand``'s second half is retired, and ``adcp.types.domains.brand``
+    carries both ``brand.json``'s classes and the domain aggregator. Neither
+    symbol map holds one of those classes
+    today, so nothing degrades — but a symbol added from a split schema would
     take the ``AttributeError`` branch and be flagged rather than rewritten,
     and the fix is to resolve it against the discovery half, not to widen the
     except clause.
@@ -796,11 +801,11 @@ def scan_file(
                     )
                 )
 
-        # adcp.types.generated_poc references (#1417).
+        # References to the deprecated ``generated_poc`` root (#1417).
         #
-        # Under ``--auto-apply``, a single-line
-        #   ``from adcp.types.generated_poc.<path> import <symbols>``
-        # whose every symbol is a known public alias (or a mapped numbered
+        # Under ``--auto-apply``, a single-line ``from``-import rooted at
+        # the deprecated ``generated_poc`` tree whose every symbol is a
+        # known public alias (or a mapped numbered
         # asset) is lifted to ``adcp.types`` — one ``auto_applied`` Finding
         # per symbol. Every other reference is a prefix rename to
         # ``adcp.types.domains`` (``rename_import``, applied by ``--apply``),

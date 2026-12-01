@@ -819,7 +819,7 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "TaskStatus",
         "WebhookMetadata",
     ),
-    # ``adcp.types.guards`` HAS NO GROUP HERE, and the module is why.  It declares
+    # ``guards`` HAS NO GROUP HERE, and the module is why.  It declares
     # ``is_adcp_error`` and ``is_adcp_success`` NOWHERE, and its own
     # ``__adcp_refused__`` records both as ``NO-DOCUMENT-NO-SUBJECT`` alongside
     # fifteen siblings refused identically -- a response-shape predicate is not

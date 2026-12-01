@@ -29,10 +29,10 @@ path", and it is stated over the DOMAIN surface.  The gate that holds it
 (``tests_emit/test_the_domain_surface.py``) derives its population from the compiler's own
 export record (``emit.surface``, keyed on the modules the run wrote under
 ``adcp.types._schemas``), so the paths it counts are the domain surface's and nothing else.
-This module adds none of those.  It is a compatibility surface in the sense
-``adcp.types.compat`` is one -- the spelling an application has already written, resolving
-to the one object -- and the gate is not widened to tolerate it, because the gate never
-ranges over it.
+This module adds none of those.  It is a compatibility surface in the sense the flat
+namespace at ``adcp.types`` is one -- the spelling an application has already written,
+resolving to the one object -- and the gate is not widened to tolerate it, because the gate
+never ranges over it.
 
 **NOTHING HERE IS A DECLARATION, and the identity is structural rather than per name.**  A
 mirror module IS the private module: the import system is handed the object

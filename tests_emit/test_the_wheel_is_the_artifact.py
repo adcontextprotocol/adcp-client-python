@@ -263,40 +263,90 @@ out["undocumented"] = sorted(undocumented)
 # for the same reason, and ``is`` beside it: a flat surface built by COPYING would resolve
 # every name here and hand a consumer an object whose ``isinstance`` is false against
 # every instance the runtime builds.
-# THE OWED SET IS THE ALIAS MODULE'S OWN TWO STATEMENTS OF IT, not a list here: ``__all__``
-# is what that module DECLARES, and ``__adcp_flat_only__`` names the ``PRESENT`` rows, which
-# owe the flat spelling and owe no path there (reading 10, amended 2026-11-06).  Their
-# declaring module is the mapping's value and their name of ours is the upstream word
-# itself, which is what ``PRESENT`` means.
-_compat = importlib.import_module("adcp.types.compat")
-flat_only = dict(_compat.__adcp_flat_only__)
-# **AND UPSTREAM'S OWN STATEMENT DECIDES THE FLAT WORD WHERE THEY MAKE ONE** (`y34k`).  Where
-# their `_eager.py` binds a flat word to one of the RESTORED files, the flat spelling is
-# their hand-written class and the alias table's object keeps the DOMAIN spelling.  (The
-# measured case was `Format = _canonical_creative.Format`, and that file is deleted --
-# `adcp-client-python-2f52`.)  `adcp.types._restored.STATED` is that set, derived from upstream's own
-# statements, and read here off the INSTALLED package so what is graded is still the
-# artifact.  The identity below is then asserted against the module upstream NAMES; nothing
-# is exempted from having to be one object under two spellings.
-stated = {
-    word: "adcp.types." + module
-    for word, module in importlib.import_module("adcp.types._restored").STATED.items()
-}
-out["flat_stated"] = sorted(stated)
-# **AND EACH ONE RESOLVES AT THE FLAT SPELLING, ON THE INSTALLED TREE, AS THE OBJECT THE
-# RESTORED MODULE HOLDS.**  Read in the subprocess with everything else here, because the
-# claim is about the artifact: a wheel that shipped `_restored`'s mapping and not the module
-# it names would resolve nothing and the gate reading it must see that.
-_stated_resolved = []
-for _word, _where in sorted(stated.items()):
+# THE OWED SET IS THE PUBLISHERS' OWN LITERAL STATEMENTS OF IT, not a list here.  The
+# compatibility surface moved onto ``adcp.types`` itself when ``compat.py`` and
+# ``_restored.py`` were deleted (ea2a58cf1): the facade's ``__all__`` is the concatenation
+# of every publisher's own literal ``__all__`` (``codegen/facade.py``'s ``published``), so
+# the same concatenation is read here off the INSTALLED tree -- every module at the
+# package root that states one, plus ``_surface/_flat.py``, less the facade itself and
+# ``legacy_names.py``, which is CONSULTED and never advertised by that generator's own
+# EXCLUDED rule -- and compared below against the facade's own written ``__all__``, which
+# is the boundary the amendment needs.
+
+def _literal_all(path):
+    """One installed file's ``__all__``, read as a literal and never by importing it.
+
+    The same reading ``codegen/facade.py``'s ``published`` makes of the source tree, made
+    here of the artifact: no import, no ``getattr``, so a publisher that cannot import
+    still states its list.
+    """
     try:
-        _held = getattr(importlib.import_module(_where), _word)
+        tree = ast.parse(path.read_text())
+    except (OSError, SyntaxError, ValueError):
+        return None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets
+        ):
+            try:
+                return list(ast.literal_eval(node.value))
+            except (ValueError, SyntaxError):
+                return None
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "__all__"
+        ):
+            try:
+                return list(ast.literal_eval(node.value))
+            except (ValueError, SyntaxError):
+                return None
+    return None
+
+
+_package_root = Path(adcp.types.__file__).parent
+_publishers = [
+    path
+    for path in sorted(_package_root.glob("*.py")) + [_package_root / "_surface" / "_flat.py"]
+    if path.name not in ("__init__.py", "legacy_names.py")
+    and path.is_file()
+    and _literal_all(path) is not None
+]
+flat_owed = sorted({one for path in _publishers for one in _literal_all(path)})
+# **THE FLAT WORD'S DECLARING MODULE IS THE FACADE'S OWNER TABLE**, which is the routing
+# table ``adcp.types.__getattr__`` reads BEFORE the chain: ``_WHERE`` (word -> the module
+# that OWNS the object), ``_SPELLED`` (word -> the attribute under that module where the
+# two disagree) and ``_NAMES_A_MODULE`` (word -> the module it names).  These literals are
+# what the retired alias module's ``__all__`` and ``__adcp_flat_only__`` stated: the words
+# the flat surface serves and the module each one's object is declared at, read here off
+# the INSTALLED package so what is graded is still the artifact.
+where_for = dict(adcp.types._WHERE)
+spelled_for = dict(adcp.types._SPELLED)
+names_a_module = dict(adcp.types._NAMES_A_MODULE)
+# **AND THE FACADE'S OWN TABLE OF RE-POINTED WORDS DECIDES THE FLAT WORD WHERE IT MAKES
+# ONE.**  ``_RENAMED_COUNTERPARTS`` is the successor of the retired ``_restored.STATED``
+# (`y34k`): a vendored word whose object a document's class owns, with the module, the
+# leaf of ours and the evidence beside them.  The identity below is then asserted against
+# the module the TABLE names; nothing is exempted from having to be one object under two
+# spellings.
+renamed = {
+    word: (module, leaf)
+    for word, (module, leaf, _evidence) in adcp.types._RENAMED_COUNTERPARTS.items()
+}
+out["flat_stated"] = sorted(renamed)
+# **AND EACH ONE RESOLVES AT THE FLAT SPELLING, ON THE INSTALLED TREE, AS THE OBJECT THE
+# NAMED MODULE HOLDS.**  Read in the subprocess with everything else here, because the
+# claim is about the artifact: a wheel that shipped the table and not the module it names
+# would resolve nothing and the gate reading it must see that.
+_stated_resolved = []
+for _word, (_where, _leaf) in sorted(renamed.items()):
+    try:
+        _held = getattr(importlib.import_module(_where), _leaf)
     except BaseException:  # noqa: BLE001
         continue
     if getattr(adcp.types, _word, None) is _held:
         _stated_resolved.append(_word)
 out["flat_stated_resolved"] = _stated_resolved
-flat_owed = sorted(set(exported.get("compat", [])) | set(flat_only))
 flat_resolved = []
 flat_failed = {}
 flat_not_identical = {}
@@ -307,49 +357,67 @@ for one in flat_owed:
     except BaseException as error:  # noqa: BLE001 -- the payload is the report
         flat_failed[one] = f"{type(error).__name__}: {error}"
         continue
-    where = stated.get(one) or flat_only.get(one, "adcp.types.compat")
-    declared = {}
+    # The declaring module, with the re-pointed table ahead of the owner row for the same
+    # reason the retired chain read ``STATED`` first: a word the facade re-points is the
+    # document's class, and the owner row names the module the word was FOUND at.
+    if one in renamed:
+        where, attr = renamed[one]
+    elif one in names_a_module:
+        where, attr = names_a_module[one], None
+    else:
+        where, attr = where_for[one], spelled_for.get(one, one)
     try:
-        exec(f"from {where} import {one}", declared)
+        declared_obj = (
+            importlib.import_module(where)
+            if attr is None
+            else getattr(importlib.import_module(where), attr)
+        )
     except BaseException as error:  # noqa: BLE001
-        flat_not_identical[one] = f"{where}.{one} does not import: {type(error).__name__}: {error}"
+        flat_not_identical[one] = (
+            f"{where}.{attr or ''} does not resolve: {type(error).__name__}: {error}"
+        )
         continue
-    if namespace[one] is not declared[one]:
-        flat_not_identical[one] = f"adcp.types.{one} is not {where}.{one}"
+    if namespace[one] is not declared_obj:
+        flat_not_identical[one] = f"adcp.types.{one} is not {where}.{attr or ''}"
         continue
     flat_resolved.append(one)
 out["flat_owed"] = flat_owed
-out["flat_only"] = sorted(flat_only)
+# **THE ROWS THE FLAT NAMESPACE ALONE CARRIES**: owed words no public module of the
+# package exports, so the flat spelling is the only public path a consumer can type for
+# them.  The PRESENT rows of the retired alias module were this set's other half -- words
+# that owed the flat spelling and no path at ``compat`` -- and the claim on the population
+# below is the one that survived the delete.
+out["flat_only"] = sorted(
+    one for one in flat_owed if not any(one in names for names in exported.values())
+)
 out["flat_resolved"] = sorted(flat_resolved)
 out["flat_failed"] = flat_failed
 out["flat_not_identical"] = flat_not_identical
-# **A ``PRESENT`` NAME MUST NOT GAIN A PATH AT THE ALIAS MODULE**, which is the other half of
-# the amendment: it owes the ONE namespace an application imports from and not a second
-# canonical module.
-out["flat_only_also_at_compat"] = sorted(one for one in flat_only if hasattr(_compat, one))
+# **AND THE WORDS THE SURFACE SERVES WITHOUT ADVERTISING**, which the retired alias module
+# used to state in its own ``__all__``: ``legacy_names`` is consulted last and never
+# advertised, so its words resolve at the flat spelling without appearing in the facade's
+# ``__all__``.  The surface clause reads this set, because a word is SHIPPED when it
+# resolves from the install -- and the lookup chain is the mechanism that answers for
+# these now that the module that advertised them is gone.
+out["flat_served"] = sorted(
+    set(flat_owed) | set(importlib.import_module("adcp.types.legacy_names").__all__)
+)
 
 # ``isinstance`` across the three spellings, for the models among them.  Asked of the
 # INSTALLED tree because that is the artifact: a consumer's ``isinstance`` is what the
 # word drop-in means operationally, and a source-tree run cannot see packaging.
 #
-# THE THIRD SPELLING is the domain one, and only the alias module's own ``from
-# adcp.types.<domain> import <OurName> as <UpstreamName>`` statement says which name that
-# is -- a D2 alias reports ``__module__`` as ``typing``, so the re-export statement is the
-# installed artifact's own record of it.  Read here rather than taken from the survey
-# table, because what is being graded is the artifact.
+# THE THIRD SPELLING is the domain one, and only the facade's owner table says which name
+# that is -- ``_WHERE`` with ``_SPELLED``, plus the re-pointed rows of
+# ``_RENAMED_COUNTERPARTS`` -- which is the installed artifact's own record of the module
+# and the attribute a word's object is declared at.  Read here rather than taken from the
+# survey table, because what is being graded is the artifact.
 spellings = {}
-for node in ast.parse(Path(_compat.__file__).read_text()).body:
-    if isinstance(node, ast.ImportFrom):
-        for alias in node.names:
-            spellings[alias.asname or alias.name] = (node.module, alias.name)
-for one, where in flat_only.items():
-    spellings[one] = (where, one)
-# The same re-pointing as above, for the same reason: a word upstream's own `_eager` takes
-# from a restored file is that file's at the flat spelling, so the triple's third member is
-# `adcp.types.<restored module>.<word>` and `isinstance` is asserted against IT.
-for one, where in stated.items():
-    if one in spellings:
-        spellings[one] = (where, one)
+for one in flat_owed:
+    if one in renamed:
+        spellings[one] = renamed[one]
+    elif one not in names_a_module:
+        spellings[one] = (where_for[one], spelled_for.get(one, one))
 
 flat_isinstance = {}
 flat_isinstance_checked = []
@@ -609,9 +677,23 @@ def test_every_upstream_spelling_is_on_the_installed_surface() -> None:
     cannot see.
 
     An alias that resolves only from the source tree is not shipped.  The set difference is
-    both ways, because a name in the table that the wheel does not export is an unshipped
-    alias and a name the wheel exports under this module that the table does not decide is
-    a surface nothing derived.
+    one way here, because a name in the table that the wheel does not carry is an unshipped
+    alias.  The other way -- a name the wheel exports that the table does not decide -- was
+    asked of ``adcp.types.compat``, the module the retirement (ea2a58cf1) deleted: it is
+    asked of the flat surface now, and ``test_what_this_file_does_not_grade``'s boundary
+    between the facade's written ``__all__`` and the publishers' own lists is what guards
+    it there, because the flat surface legitimately carries the publishers' words as well
+    as the alias layer's.
+
+    **``declared_at`` IS WHERE THE SURVEY FOUND THE ALIAS, and 988 of the rows say
+    ``adcp.types.compat``** -- the alias module the retirement deleted.  The surface that
+    answers those spellings now is ``adcp.types`` itself: the facade carries the flat
+    compatibility surface, so a row the table declared at the retired module is asked of
+    the flat spelling here.  A word is on the installed surface when it RESOLVES from the
+    install -- advertised through the facade's ``__all__`` or served through the consulted
+    layer that never advertises -- which is what the retired module's own ``__all__`` used
+    to state for its rows.  The domain-declared rows keep their own path, which is the
+    reading a consumer writes.
     """
     out = _built()
     lines = [
@@ -619,8 +701,11 @@ def test_every_upstream_spelling_is_on_the_installed_surface() -> None:
         for line in (ROOT / "survey" / "alias-surface-9.6.1.tsv").read_text().splitlines(True)
         if not line.startswith("#")
     ]
+    # The retired alias module's rows are asked of the flat surface that answers them now.
+    flat = "adcp.types"
+    retired = "adcp.types.compat"
     owed = {
-        (row["declared_at"], row["name"])
+        (flat if row["declared_at"] == retired else row["declared_at"], row["name"])
         for row in csv.DictReader(lines, delimiter="\t")
         if row["bucket"] in ("PRESENT", "RELOCATED", "RENAMED")
     }
@@ -630,19 +715,21 @@ def test_every_upstream_spelling_is_on_the_installed_surface() -> None:
         for module, exports in out["exported"].items()
         for one in exports
     }
+    installed |= {(flat, one) for one in out["flat_served"]}
     unshipped = owed - installed
     assert unshipped == set(), (
         f"{len(unshipped)} of {len(owed)} upstream spellings are not on the installed "
         f"wheel's own surface, so they are not shipped:\n"
         + "\n".join(f"  {where}.{name}" for where, name in sorted(unshipped))
     )
-    undecided = {
-        (where, name) for where, name in installed if where == "adcp.types.compat"
-    } - owed
-    assert undecided == set(), (
-        f"{sorted(undecided)} are exported by the installed adcp.types.compat and are "
-        "decided by no row of the table, so nothing derived them"
-    )
+    # **THE ``undecided`` CLAUSE RETIRED WITH THE MODULE IT POLICED.**  It asked that
+    # nothing the wheel exported at ``adcp.types.compat`` was decided by no row of the
+    # table; the module is gone (ea2a58cf1), and the flat surface that answers its rows
+    # now carries the publishers' words as well as the alias layer's, so "a flat word the
+    # table does not decide" is true by architecture and not a defect.  The boundary that
+    # guards the same thing on this surface -- the flat namespace declares no name of its
+    # own -- is ``test_what_this_file_does_not_grade``'s ``flat_all`` against
+    # ``flat_owed``, which is the retired module's other half.
 
 
 def test_every_upstream_spelling_imports_from_the_flat_namespace() -> None:
@@ -653,16 +740,18 @@ def test_every_upstream_spelling_imports_from_the_flat_namespace() -> None:
     application actually imports today**, pointing at the generated class", and the
     standing goal calls the layer a DROP-IN for the v9.6 classes.  A drop-in is defined by
     the import an application has already written, so the question
-    :func:`test_every_upstream_spelling_is_on_the_installed_surface` asks of
-    ``adcp.types.compat`` is asked here of ``adcp.types`` itself.
+    :func:`test_every_upstream_spelling_is_on_the_installed_surface` asks of the alias
+    surface is asked here of ``adcp.types`` itself.
 
     **THIS IS THE EXPERIMENT adcp-client-python-2m5.6 ASKS FOR AND NOT A SETTLED
     OBLIGATION.**  The row states three options -- MOVE the aliases here, RE-EXPORT them
-    here, or amend reading 10 to name ``compat`` as the surface -- and the decision is the
-    owner's.  What this grades is option (b): the aliases stay declared at ``compat`` and
-    ``adcp.types.__getattr__`` reaches them, measured from an environment that has never
-    seen this repository, with ``is`` beside the import so that a flat surface built by
-    copying cannot read green.
+    here, or amend reading 10 to name the alias module as the surface -- and the decision
+    is the owner's.  What this grades is the option the retirement landed: the
+    compatibility surface IS ``adcp.types`` itself now, the facade's ``__getattr__``
+    reaches every word the publishers declare, and the measured population is the
+    publishers' own concatenated ``__all__`` lists -- read from an environment that has
+    never seen this repository, with ``is`` beside the import so that a flat surface built
+    by copying cannot read green.
     """
     out = _built()
     owed = claimed("the upstream spellings the flat namespace owes", set(out["flat_owed"]))
@@ -682,21 +771,20 @@ def test_every_upstream_spelling_imports_from_the_flat_namespace() -> None:
         "resolved": len(out["flat_resolved"]),
         "owed": len(owed),
     }
-    # **AND THE WORDS UPSTREAM'S OWN STATEMENT RE-POINTS ARE A REAL SET IN THE ARTIFACT**
+    # **AND THE WORDS THE FACADE'S OWN TABLE RE-POINTS ARE A REAL SET IN THE ARTIFACT**
     # (`y34k`).  Asserted non-empty, and asserted to RESOLVE on the installed flat namespace
-    # at the restored module upstream names -- so the exception the two loops above make for
-    # them cannot go quiet on a wheel that stopped shipping `adcp.types._restored`, which
-    # would read green by having nothing to except.
+    # at the module the table names -- so the exception the two loops above make for them
+    # cannot go quiet on a wheel that stopped binding what the table says, which would read
+    # green by having nothing to except.
     #
     # The overlap `stated & owed` used to be asserted here and is not any more
-    # (`adcp-client-python-2f52`): every stated word that was also a word this alias layer
-    # owes came from `adcp/types/canonical_creative.py`, and with that file deleted the
-    # mapping derives to 8 words none of which this layer owes -- so the overlap is EMPTY
-    # as a fact about the artifact and asserting it non-empty would be asserting the file
-    # back. What replaces it is stronger per word: the resolution and the identity, read off
-    # the installed tree.
+    # (`adcp-client-python-2f52`), and the successor table keeps that property: every row of
+    # ``_RENAMED_COUNTERPARTS`` is a vendored word the survey measured against the alias
+    # layer, and the resolution and the identity are stronger per word than the overlap
+    # would be -- read off the installed tree.
     stated = claimed(
-        "flat words upstream's own _eager takes from a restored file", set(out["flat_stated"])
+        "flat words the facade's renamed-counterpart table re-points at a document class",
+        set(out["flat_stated"]),
     )
     assert stated, "the installed package states no such word"
     assert out["flat_stated_resolved"] == sorted(stated), {
@@ -941,25 +1029,28 @@ def test_what_this_file_does_not_grade() -> None:
     # clause was unmet at 959 names.
     #
     # What it asserts instead is the thing that distinguishes the two: the flat namespace
-    # declares NO name of its own and carries exactly the alias layer's, so a generated
-    # class never acquires a second path while the import an application has already
-    # written resolves.  ``test_every_upstream_spelling_imports_from_the_flat_namespace``
-    # is the obligation; this is the boundary on it.
+    # declares NO name of its own and carries exactly the publishers' own lists -- the
+    # facade's ``__all__`` against the concatenation ``codegen/facade.py``'s ``published``
+    # computes -- so a generated class never acquires a second path while the import an
+    # application has already written resolves.  ``test_every_upstream_spelling_imports_
+    # from_the_flat_namespace`` is the obligation; this is the boundary on it.
+    #
+    # **THE ``flat_only_also_at_compat`` CLAUSE RETIRED WITH THE MODULE IT POLICED.**  It
+    # asked that no PRESENT name had gained a path at ``adcp.types.compat`` as well as the
+    # flat one -- the second path reading 10 refuses.  The retirement (ea2a58cf1) moved the
+    # alias surface onto ``adcp.types`` itself, so the flat spelling and the alias module's
+    # are one namespace now and a word cannot gain a path at the one and not the other;
+    # the boundary that guards the same thing on this surface is the two equalities above.
     flat = set(out["flat_all"])
     owed = set(out["flat_owed"])
     assert flat - owed == set(), (
-        "adcp.types exports a name the alias layer does not decide, so it is a second "
-        f"path to a generated class and not reading 10's alias: {sorted(flat - owed)}"
+        "adcp.types' written __all__ carries a name no publisher declares, so it is a "
+        f"second path to a generated class and not reading 10's alias: {sorted(flat - owed)}"
     )
     assert owed - flat == set(), (
-        "the flat namespace does not carry every spelling the alias layer decides, so "
+        "the flat namespace does not carry every spelling the publishers declare, so "
         f"`from adcp.types import <Name>` raises for {len(owed - flat)} of them: "
         f"{sorted(owed - flat)[:10]}"
-    )
-    assert out["flat_only_also_at_compat"] == [], (
-        "a PRESENT name has gained a path at adcp.types.compat as well as the flat one, "
-        "which is the second path to an already-resolving name reading 10 refuses: "
-        f"{out['flat_only_also_at_compat']}"
     )
     assert without, (
         "every public module now declares __all__, so this docstring's measurement is "

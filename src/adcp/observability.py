@@ -203,8 +203,8 @@ def client_task_span(
             {
                 "rpc.system.name": "adcp",
                 "rpc.method": safe_tool,
-                # `adcp.tool` matches the released JS SDK.  Keep the more
-                # explicit Python key as an additive compatibility alias.
+                # The plain ``tool`` key matches the released JS SDK.  Keep the
+                # more explicit name-suffixed key as an additive compatibility alias.
                 "adcp.tool": safe_tool,
                 "adcp.tool.name": safe_tool,
                 "adcp.agent.id": safe_agent,

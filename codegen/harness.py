@@ -5315,7 +5315,7 @@ def check_widening(
             # can only report ``unproved``: there is nowhere to place a drawn value.  Its
             # instrument is the one §4 names -- "the kind is the one §8's CONSTRUCTION can
             # prove, by handing the class a value the document refuses", which is
-            # :func:`check_refuses`' two-branch draw -- and :func:`emit.stating_site`
+            # :func:`check_refuses`' two-branch draw -- and :func:`emit.stated_where_declared`
             # reads the same spelling for the same reason, one segment up.  Keyed on the
             # kind alone, this skip fired on the mislabelled sites by accident and would
             # have stopped firing the moment they were labelled correctly.
@@ -5603,7 +5603,7 @@ def _names_a_combinator(one: Approximation) -> bool:
     what is approximated, not the node that holds it", so the pointer's last segment IS
     the keyword.  Nothing can be placed at such a pointer -- there is no instance there --
     which is why :func:`check_widening` cannot discharge one and
-    :func:`emit.stating_site` reads the node one segment up.
+    :func:`emit.stated_where_declared` reads the node one segment up.
 
     Read off the pointer and the keyword together, never off the kind: the kind is a claim
     about direction and this is a claim about the ADDRESS, and the two were conflated while

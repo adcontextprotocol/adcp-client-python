@@ -68,7 +68,7 @@ class SellerTestClient:
             assert result.ok
             assert "products" in result.data
 
-    The harness calls :meth:`mcp.call_tool` in-process — it exercises
+    The harness calls the MCP server's ``call_tool`` in-process — it exercises
     the full handler dispatch and error-translation stack without HTTP
     or SSE framing. For HTTP-level tests (auth middleware, CORS, size
     limits), use :func:`adcp.testing.build_test_client` directly.
@@ -230,7 +230,7 @@ class SellerA2AClient:
             assert result.adcp_error.code == "MEDIA_BUY_NOT_FOUND"
 
     The harness constructs an :class:`~adcp.server.a2a_server.ADCPAgentExecutor`,
-    builds a minimal A2A :class:`~a2a.server.agent_execution.context.RequestContext`
+    builds a minimal A2A ``a2a.server.agent_execution.context.RequestContext``
     carrying a ``DataPart`` with ``{"skill": ..., "parameters": ...}``,
     runs the executor against a fresh event queue, and drains the queue
     until a terminal Task arrives. Success payloads come from the Task's
