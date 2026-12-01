@@ -432,7 +432,9 @@ class ReportingStatusHandler:
             reconciliation=reconciliation,
             consumer_status_enabled=self._consumer_status_enabled,
         )
-        result = project_status_scope(value)
+        # A read renders this snapshot and schedules nothing, so no projection
+        # here searches for the next deadline (next_due_at).
+        result = project_status_scope(value, find_next_due_at=False)
         if result.intents:
             raise LedgerConflictError(
                 "STATUS_PROJECTION_UNAVAILABLE", "status lifecycle is pending"
@@ -531,7 +533,8 @@ class ReportingStatusHandler:
                             scope=ReportingStatusScope(
                                 c.account_id, c.generation_key, consumer_id=scope.consumer_id
                             ),
-                        )
+                        ),
+                        find_next_due_at=False,
                     ).health
                     in request["health"]
                 )
@@ -617,10 +620,13 @@ class ReportingStatusHandler:
         taken = 0
         for kind, record in selected[offset : offset + limit]:
             if kind == "obligation":
+                # Shares value.snapshot, so the snapshot's index is built once
+                # per page and this costs the obligation's own records.
                 scoped = project_status_scope(
                     replace(
                         value, scope=ReportingStatusScope.for_obligation(record, scope.consumer_id)
-                    )
+                    ),
+                    find_next_due_at=False,
                 )
                 item = scoped.obligations[0]
                 wire = _obligation_to_wire(
