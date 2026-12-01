@@ -172,6 +172,37 @@ from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgents
 from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItemAuthentication as GovernanceAuthentication
 from adcp.types.account import SyncGovernanceResponse as SyncGovernanceResponse
 from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents14
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents20
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents21
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents22
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents23
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents24
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents25
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents26
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents27
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents28
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents29
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents30
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents31
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents32
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents33
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents34
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents35
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents36
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents37
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents38
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents39
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents40
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents41
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents42
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents43
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents44
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents45
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents46
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents47
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents48
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents7
 from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryContact as Contact
 from adcp.types.adagents import InlineProperties as AuthorizedAgentsByInlineProperties
 from adcp.types.adagents import PropertyIds as AuthorizedAgentsByPropertyId
@@ -931,8 +962,10 @@ from adcp.types.media_buy import PackageCountConstraints as MediaBuyChangeTermCo
 from adcp.types.media_buy import PackageCountConstraints as PackageCountChangeConstraints
 from adcp.types.media_buy import PackageRequest as LegacyPackageRequest
 from adcp.types.media_buy import PackageRequest as PackageRequest
+from adcp.types.media_buy import PackageRequestCommittedMetricsItem as CommittedMetrics
 from adcp.types.media_buy import PackageUpdate as LegacyPackageUpdate
 from adcp.types.media_buy import PackageUpdate as PackageUpdate
+from adcp.types.media_buy import ProductRefinementRequestsItem as ProductRefinementRequests1
 from adcp.types.media_buy import ProvidePerformanceFeedbackError as ProvidePerformanceFeedbackErrorResponse
 from adcp.types.media_buy import ProvidePerformanceFeedbackError as ProvidePerformanceFeedbackResponse2
 from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackByBuyerRefRequest
@@ -1249,11 +1282,42 @@ __all__ = [
     "AuthorizedAgent",
     "AuthorizedAgents",
     "AuthorizedAgents1",
+    "AuthorizedAgents14",
     "AuthorizedAgents2",
+    "AuthorizedAgents20",
+    "AuthorizedAgents21",
+    "AuthorizedAgents22",
+    "AuthorizedAgents23",
+    "AuthorizedAgents24",
+    "AuthorizedAgents25",
+    "AuthorizedAgents26",
+    "AuthorizedAgents27",
+    "AuthorizedAgents28",
+    "AuthorizedAgents29",
     "AuthorizedAgents3",
+    "AuthorizedAgents30",
+    "AuthorizedAgents31",
+    "AuthorizedAgents32",
+    "AuthorizedAgents33",
+    "AuthorizedAgents34",
+    "AuthorizedAgents35",
+    "AuthorizedAgents36",
+    "AuthorizedAgents37",
+    "AuthorizedAgents38",
+    "AuthorizedAgents39",
     "AuthorizedAgents4",
+    "AuthorizedAgents40",
+    "AuthorizedAgents41",
+    "AuthorizedAgents42",
+    "AuthorizedAgents43",
+    "AuthorizedAgents44",
+    "AuthorizedAgents45",
+    "AuthorizedAgents46",
+    "AuthorizedAgents47",
+    "AuthorizedAgents48",
     "AuthorizedAgents5",
     "AuthorizedAgents6",
+    "AuthorizedAgents7",
     "AuthorizedAgentsByInlineProperties",
     "AuthorizedAgentsByPropertyId",
     "AuthorizedAgentsByPropertyTag",
@@ -1350,6 +1414,7 @@ __all__ = [
     "CollectionListFilters",
     "Colors",
     "CommercialTerms",
+    "CommittedMetrics",
     "CompatibilityPurchaseCoordinatorInput",
     "ComplyErrorResponse",
     "ComplyListScenariosResponse",
@@ -1846,6 +1911,7 @@ __all__ = [
     "ProductFormatDeclaration",
     "ProductFormatSellerPreference",
     "ProductId",
+    "ProductRefinementRequests1",
     "ProductSignalTargetingOption",
     "Property",
     "PropertyId",

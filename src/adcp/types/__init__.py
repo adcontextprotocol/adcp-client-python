@@ -690,11 +690,42 @@ __all__ = [
     "AuthorizedAgentBaseFields",
     "AuthorizedAgents",
     "AuthorizedAgents1",
+    "AuthorizedAgents14",
     "AuthorizedAgents2",
+    "AuthorizedAgents20",
+    "AuthorizedAgents21",
+    "AuthorizedAgents22",
+    "AuthorizedAgents23",
+    "AuthorizedAgents24",
+    "AuthorizedAgents25",
+    "AuthorizedAgents26",
+    "AuthorizedAgents27",
+    "AuthorizedAgents28",
+    "AuthorizedAgents29",
     "AuthorizedAgents3",
+    "AuthorizedAgents30",
+    "AuthorizedAgents31",
+    "AuthorizedAgents32",
+    "AuthorizedAgents33",
+    "AuthorizedAgents34",
+    "AuthorizedAgents35",
+    "AuthorizedAgents36",
+    "AuthorizedAgents37",
+    "AuthorizedAgents38",
+    "AuthorizedAgents39",
     "AuthorizedAgents4",
+    "AuthorizedAgents40",
+    "AuthorizedAgents41",
+    "AuthorizedAgents42",
+    "AuthorizedAgents43",
+    "AuthorizedAgents44",
+    "AuthorizedAgents45",
+    "AuthorizedAgents46",
+    "AuthorizedAgents47",
+    "AuthorizedAgents48",
     "AuthorizedAgents5",
     "AuthorizedAgents6",
+    "AuthorizedAgents7",
     "AuthorizedAgentsByInlineProperties",
     "AuthorizedAgentsByPropertyId",
     "AuthorizedAgentsByPropertyTag",
@@ -1283,6 +1314,7 @@ __all__ = [
     "CommittedMetricStandard",
     "CommittedMetricVendor",
     "CommittedMetricVendorQualifier",
+    "CommittedMetrics",
     "CommittedMetrics1",
     "CommittedMetrics2",
     "CommittedProposalExecution",
@@ -3251,6 +3283,7 @@ __all__ = [
     "ProductPurchase",
     "ProductPurchaseInput",
     "ProductRefinementRequests",
+    "ProductRefinementRequests1",
     "ProductRefinementRequests2",
     "ProductRefinementRequests3",
     "ProductRefinementRequests4",
@@ -4962,9 +4995,40 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdcpAgentsAuthorization2",
         "AuthoritativeLocation",
         "AuthorizedAgents",
+        "AuthorizedAgents14",
         "AuthorizedAgents2",
+        "AuthorizedAgents20",
+        "AuthorizedAgents21",
+        "AuthorizedAgents22",
+        "AuthorizedAgents23",
+        "AuthorizedAgents24",
+        "AuthorizedAgents25",
+        "AuthorizedAgents26",
+        "AuthorizedAgents27",
+        "AuthorizedAgents28",
+        "AuthorizedAgents29",
         "AuthorizedAgents3",
+        "AuthorizedAgents30",
+        "AuthorizedAgents31",
+        "AuthorizedAgents32",
+        "AuthorizedAgents33",
+        "AuthorizedAgents34",
+        "AuthorizedAgents35",
+        "AuthorizedAgents36",
+        "AuthorizedAgents37",
+        "AuthorizedAgents38",
+        "AuthorizedAgents39",
+        "AuthorizedAgents40",
+        "AuthorizedAgents41",
+        "AuthorizedAgents42",
+        "AuthorizedAgents43",
+        "AuthorizedAgents44",
+        "AuthorizedAgents45",
+        "AuthorizedAgents46",
+        "AuthorizedAgents47",
+        "AuthorizedAgents48",
         "AuthorizedAgents5",
+        "AuthorizedAgents7",
         "AuthorizedAgentsByInlineProperties",
         "AuthorizedAgentsByPropertyId",
         "AuthorizedAgentsByPropertyTag",
@@ -10111,6 +10175,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.media_buy.package_control": ("PackageControl",),
     "adcp.types._schemas.media_buy.package_request": (
+        "CommittedMetrics",
         "CommittedMetrics1",
         "CommittedMetrics2",
         "LegacyPackageRequest",
@@ -10151,6 +10216,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.media_buy.product_refinement": (
         "Action11",
         "ProductRefinementRequests",
+        "ProductRefinementRequests1",
         "ProductRefinementRequests2",
         "ProductRefinementRequests3",
         "ProductRefinementRequests4",
@@ -11608,16 +11674,47 @@ _SPELLED: dict[str, str] = {
     "AuthorizedAgents11": "VASTAudioFormatDeclaration",
     "AuthorizedAgents12": "DAASTAudioFormatDeclaration",
     "AuthorizedAgents13": "SponsoredPlacementFormatDeclaration",
+    "AuthorizedAgents14": "AuthorizedAgentsItem",
     "AuthorizedAgents15": "ResponsiveCreativeFormatDeclaration",
     "AuthorizedAgents16": "AgentPlacementFormatDeclaration",
     "AuthorizedAgents17": "SellerRenderedStatefulDisplayFormatDeclaration",
     "AuthorizedAgents18": "CoordinatedPlacementsFormatDeclaration",
     "AuthorizedAgents19": "CustomFormatDeclaration",
     "AuthorizedAgents2": "AuthoritativeLocation",
+    "AuthorizedAgents20": "AuthorizedAgentsItem",
+    "AuthorizedAgents21": "AuthorizedAgentsItem",
+    "AuthorizedAgents22": "AuthorizedAgentsItem",
+    "AuthorizedAgents23": "AuthorizedAgentsItem",
+    "AuthorizedAgents24": "AuthorizedAgentsItem",
+    "AuthorizedAgents25": "AuthorizedAgentsItem",
+    "AuthorizedAgents26": "AuthorizedAgentsItem",
+    "AuthorizedAgents27": "AuthorizedAgentsItem",
+    "AuthorizedAgents28": "AuthorizedAgentsItem",
+    "AuthorizedAgents29": "AuthorizedAgentsItem",
     "AuthorizedAgents3": "AuthoritativeLocation",
+    "AuthorizedAgents30": "AuthorizedAgentsItem",
+    "AuthorizedAgents31": "AuthorizedAgentsItem",
+    "AuthorizedAgents32": "AuthorizedAgentsItem",
+    "AuthorizedAgents33": "AuthorizedAgentsItem",
+    "AuthorizedAgents34": "AuthorizedAgentsItem",
+    "AuthorizedAgents35": "AuthorizedAgentsItem",
+    "AuthorizedAgents36": "AuthorizedAgentsItem",
+    "AuthorizedAgents37": "AuthorizedAgentsItem",
+    "AuthorizedAgents38": "AuthorizedAgentsItem",
+    "AuthorizedAgents39": "AuthorizedAgentsItem",
     "AuthorizedAgents4": "HTML5FormatDeclaration",
+    "AuthorizedAgents40": "AuthorizedAgentsItem",
+    "AuthorizedAgents41": "AuthorizedAgentsItem",
+    "AuthorizedAgents42": "AuthorizedAgentsItem",
+    "AuthorizedAgents43": "AuthorizedAgentsItem",
+    "AuthorizedAgents44": "AuthorizedAgentsItem",
+    "AuthorizedAgents45": "AuthorizedAgentsItem",
+    "AuthorizedAgents46": "AuthorizedAgentsItem",
+    "AuthorizedAgents47": "AuthorizedAgentsItem",
+    "AuthorizedAgents48": "AuthorizedAgentsItem",
     "AuthorizedAgents5": "CommunityFormatRegistry",
     "AuthorizedAgents6": "DisplayTagFormatDeclaration",
+    "AuthorizedAgents7": "AuthorizedAgentsItem",
     "AuthorizedAgents8": "HostedVideoFormatDeclaration",
     "AuthorizedAgents9": "VASTVideoFormatDeclaration",
     "AuthorizedAgentsByInlineProperties": "InlineProperties",
@@ -11964,6 +12061,7 @@ _SPELLED: dict[str, str] = {
     "CommittedMetric1": "CommittedMetricStandard",
     "CommittedMetric2": "CommittedMetricVendor",
     "CommittedMetricVendorQualifier": "Qualifier",
+    "CommittedMetrics": "Item",
     "CommittedMetrics1": "Standard",
     "CommittedMetrics2": "Vendor",
     "ComplyErrorResponse": "ForcedDirectiveSuccess",
@@ -13054,6 +13152,7 @@ _SPELLED: dict[str, str] = {
     "ProductProductCard": "ProductCard",
     "ProductProductCardDetailed": "ProductCardDetailed",
     "ProductProductCardDetailedSpecificationsItem": "SpecificationsItem",
+    "ProductRefinementRequests1": "Item",
     "ProductRefinementRequests2": "ProductRefinementRequestsItemRequest",
     "ProductRefinementRequests3": "ProductRefinementRequestsItemProduct",
     "ProductRefinementRequests4": "ProductRefinementRequestsItemProposal",
@@ -15108,6 +15207,37 @@ if TYPE_CHECKING:
     from adcp.types._schemas.adagents import AuthoritativeLocation as AuthorizedAgents3
     from adcp.types._schemas.adagents import AuthorizedAgentsItem as AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem
     from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents14
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents20
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents21
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents22
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents23
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents24
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents25
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents26
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents27
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents28
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents29
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents30
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents31
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents32
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents33
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents34
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents35
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents36
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents37
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents38
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents39
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents40
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents41
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents42
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents43
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents44
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents45
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents46
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents47
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents48
+    from adcp.types._schemas.adagents import AuthorizedAgentsItem as AuthorizedAgents7
     from adcp.types._schemas.adagents import Collections as Collections
     from adcp.types._schemas.adagents import CommunityFormatRegistry as AuthorizedAgents5
     from adcp.types._schemas.adagents import CommunityFormatRegistry as CommunityFormatRegistry
@@ -20020,6 +20150,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.outcome_target import GoalEvent as GoalEvent
     from adcp.types._schemas.media_buy.outcome_target import OutcomeTarget as OutcomeTarget
     from adcp.types._schemas.media_buy.package_control import PackageControl as PackageControl
+    from adcp.types._schemas.media_buy.package_request import Item as CommittedMetrics
     from adcp.types._schemas.media_buy.package_request import Item as PackageRequestCommittedMetricsItem
     from adcp.types._schemas.media_buy.package_request import PackageRequest as LegacyPackageRequest
     from adcp.types._schemas.media_buy.package_request import PackageRequest as PackageRequest
@@ -20050,6 +20181,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.product_purchase_input import ProductId as ProductId
     from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseInput as ProductPurchaseInput
     from adcp.types._schemas.media_buy.product_purchase_input import StartTime as StartTime
+    from adcp.types._schemas.media_buy.product_refinement import Item as ProductRefinementRequests1
     from adcp.types._schemas.media_buy.product_refinement import Item as ProductRefinementRequestsItem
     from adcp.types._schemas.media_buy.product_refinement import ProductAction as ProductRefinementRequestsItemProductAction
     from adcp.types._schemas.media_buy.product_refinement import ProductRefinementRequests as ProductRefinementRequests

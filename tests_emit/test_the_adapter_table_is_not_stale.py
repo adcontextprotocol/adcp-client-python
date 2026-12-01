@@ -570,7 +570,14 @@ DOUBLED_GROUPS: dict[str, list[str]] = {
     "Action": ["ProposalAction"],
     "AdcpAgentsAuthorization": ["AuthoritativeLocation"],
     "Assets": ["RepeatableGroupAsset"],
-    "AuthorizedAgents": ["AuthoritativeLocation"],
+    #: **THE 31 NUMBERED WORDS OF THE AUTHORIZEDAGENTS CLUSTER reach the union parent the
+    #: decision names** (board thread 221, option A): the journal's evidence -- "THE
+    #: MISSING SUBJECT IS THE UNION PARENT" over `adagents.json#…/authorized_agents/items`'s
+    #: 6-arm discriminator -- binds the family's words to the stem base, so they double
+    #: `AuthorizedAgentsItem` beside the `AuthorizedAgents2`/`AuthorizedAgents3` pair that
+    #: was already recorded. The words did not stop reaching a branch of ours; they never
+    #: had one, and the correlation table is the record that says what they reach.
+    "AuthorizedAgents": ["AuthorizedAgentsItem", "AuthoritativeLocation"],
     "CanonicalMediaBuyAction": ["RefineProposals"],
     "CheckGovernanceRequest": ["CheckGovernanceRequest"],
     "Constraints": ["ProposalRefinementConstraints"],

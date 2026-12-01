@@ -1446,6 +1446,16 @@ def _applied() -> dict[str, dict[str, object]]:
     }
 
 
+#: **THE SENTENCE ``survey/apply_cluster_decisions.py`` WRITES FOR A RE-CHECKED
+#: ``EMITTER_DEFECT``**, which is the one marker a STEM row carries: the cluster whose
+#: base the re-emission closed -- `lfir`'s three, measured, and any stem a future
+#: re-emission closes after them.  Read as a PREFIX on the row's own ``why`` and never
+#: re-listed here, which is that file's own discipline for its ``_NODE`` and ``_SPLITS``:
+#: a marker copied out goes stale on its own, while the pattern re-reads the decision each
+#: run, so a stem closed tomorrow joins :func:`stems_owed_flat` with nothing edited.
+_STEM_CLOSED = "EMITTER_DEFECT closed by the re-emission"
+
+
 def target_resolves(target: str) -> bool:
     """Does ``target`` name something this tree binds, OUTSIDE the ``_schemas`` dump?
 
@@ -3448,6 +3458,95 @@ def served_outside(out: Path, owned: set[Path]) -> set[str]:
     return words
 
 
+def stems_owed_flat(
+    owed: dict[tuple[str, str], list[str]],
+    join: Join,
+    surface: Path,
+) -> list[str]:
+    """The CLUSTER-STEM words this run would serve nowhere, which the flat root then owes.
+
+    **THE RULING THIS IMPLEMENTS (the owner, board thread 221): option A, compat-root
+    rows, ADDITIVE.**  The correlation table decides a word and its subject, and 46 of its
+    rows are the cluster stems -- the families whose base the re-emission closed
+    (:data:`_STEM_CLOSED`) -- whose every asking module sits under ``adcp.types.domains.``,
+    a path :func:`owner` refuses because a loader already answers for it out of the
+    ``_schemas`` tree.  The row is true and changes nothing a consumer can import, which is
+    the bead's alias-side defect in one sentence: **the words resolve nowhere.**  The flat
+    root is the one reserved compat root a decided word is always servable at -- the shape
+    ``AuthorizedAgents`` already carries on trunk -- so a stem word this run would serve
+    nowhere is OWED there, and the writer needs no rule of its own to place it:
+    ``adcp.types`` is a compat root the confinement never refuses.
+
+    **ADDITIVE, AND THE TWO HALVES THAT KEEP IT SO.**  Minting a flat row over a word
+    another layer already serves would put a second object at one word -- the shape
+    ``adcp-client-python-u1vy``'s confinement exists to prevent -- so the rule fires only
+    where BOTH hold:
+
+    * **no asking module can serve the word.**  Every module that asks for it is a path
+      :func:`owner` refuses (upstream's own restored file, a module of ours, or a path a
+      loader answers for) or a module the confinement moves the word away from
+      (:func:`_confined`: the row's public path is not that module and the module is no
+      compat root).  Measured on this tree, the stems' askers are ``domains.adagents`` and
+      ``domains.media_buy`` with its nested modules, every one loader-answered.
+    * **no other layer publishes the word.**  :func:`served_outside`'s AST reading of the
+      layers' own ``__all__``, and never the facade, which is the non-circular discipline
+      that function exists for.  Measured: 13 of the 46 stem words are served by
+      ``legacy_names`` branch-precise -- ``AuthorizedAgents10`` is
+      ``HostedAudioFormatDeclaration`` there, and ``CommittedMetrics1`` and
+      ``ProductRefinementRequests2..4`` likewise -- so they keep the object a consumer can
+      already import, and the remaining 33 are the mint.
+
+    **SCOPED TO THE STEMS, which is the ruling's own scope.**  The correlation table also
+    carries 283 non-stem words whose rows sit at loader-answered modules
+    (``AcceptProposalResponse1..7``, ``AdcpAgentsAuthorization21..213``, ...); minting
+    those flat was named "a flat-surface decision of its own" and is NOT this rule.
+    :data:`_STEM_CLOSED` is the screen, so only the defect class the bead measured gains
+    the root.
+
+    **THE READING IS OVER THE TREE THE CENSUS WALKED** (``surface``, this run's ``--src``),
+    which is the tree ``--write`` rewrites in the committed flow -- the same one-tree
+    assumption the ours dump carries.
+    """
+    asking: dict[str, set[str]] = collections.defaultdict(set)
+    for mod, name in owed:
+        asking[name].add(mod)
+    restored = um.restored_paths()
+    adapter = surface / "_adapter.py"
+    #: **THE WRITER'S OWN FLAT FILE IS THE ONE PATH EXCLUDED from the "another layer
+    #: publishes it" reading.**  Every other module under the surface -- ``legacy_names``,
+    #: ``compat``, ``aliases``, the domain modules, ``_flat`` -- counts as a publisher, so
+    #: the mint can never stand a second binding beside one that exists.
+    published_elsewhere = served_outside(surface, {adapter})
+    owed_flat: list[str] = []
+    for word in sorted(_applied()):
+        entry = _applied()[word]
+        if not str(entry.get("why", "")).startswith(_STEM_CLOSED):
+            continue
+        if ("adcp.types", word) in owed or word in published_elsewhere:
+            continue
+        #: The row the join would bind at each asker, reduced to the one column
+        #: :func:`_confined` reads: the subject's own public path.  ``Join.asserted``
+        #: binds every asking module for a decided word -- the entry states no ``at`` --
+        #: so the verdict is not in question here, only where the row may live.
+        public = join.public(entry["ours"])
+        row = {"public": [public] if public else []}
+        for mod in sorted(asking.get(word, ())):
+            rest = mod[len("adcp.types") :].lstrip(".")
+            path = (
+                adapter
+                if not rest
+                else surface.joinpath(*rest.split(".")).with_suffix(".py")
+            )
+            if owner(mod, path, restored) is not None:
+                continue
+            if _confined(mod, row):
+                continue
+            break  # a module that can serve this word does, and no mint is owed
+        else:
+            owed_flat.append(word)
+    return owed_flat
+
+
 #: Where the codemod's generated maps go.  ``src/adcp/migrate/v3_to_v4.py`` imports them.
 CODEMOD = Path("src/adcp/migrate/_generated_maps.py")
 
@@ -3882,6 +3981,16 @@ def main() -> None:
         for mod in declared["modules"]:
             for word in declared["names"]:
                 owed.setdefault((mod, word), [])
+    # **THE CLUSTER STEMS DECIDED BY THE CORRELATION TABLE ARE OWED AT THE FLAT ROOT**
+    # (the owner's ruling, board thread 221: option A, compat-root rows, additive --
+    # :func:`stems_owed_flat`'s own docstring is the ruling's record).  The pairs are owed
+    # BEFORE the rows loop so the join resolves them like any other ask: `Join.asserted`
+    # binds the word to the subject the decision names, the flat root is a compat root the
+    # confinement never refuses, and the writer places the row at `_adapter.py` with no
+    # new rule of its own -- the same statement `AuthorizedAgents` has carried on trunk.
+    stems = stems_owed_flat(owed, join, args.src / "adcp" / "types")
+    for word in stems:
+        owed.setdefault(("adcp.types", word), [])
     rows = []
     for (mod, name), files in sorted(owed.items()):
         row = join.resolve(mod, name)
@@ -3929,6 +4038,15 @@ def main() -> None:
         r.get("identity") for r in rows if r["verdict"] == "BOUND"
     ).most_common():
         print(f"      {i:24} {n:5}")
+    if stems:
+        #: **THE MINT IS REPORTED, because a surface that grew quietly is the failure the
+        #: ``BOUND``-count gate exists to prevent.**  Each word names the ruling that owes
+        #: it, and the count is the one a re-run must reproduce.
+        print(
+            f"  cluster stems owed at the flat root (option A): {len(stems)} words, "
+            "served nowhere else this run"
+        )
+        print(f"      e.g. {', '.join(stems[:3])}")
     private = [r for r in rows if r["verdict"] == "BOUND" and None in (r.get("public") or [1])]
     print(f"  bound to a class our surface DECLARES but does not EXPORT: {len(private)}")
     stated = [r for r in rows if r.get("stated_by")]
