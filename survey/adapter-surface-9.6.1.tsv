@@ -1,5 +1,5 @@
 # survey/adapter_surface.py over upstream adcp 9.6.1
-# joined at 1f217813213a45bb1cc07335143dfc620853211d
+# joined at eb363dfa812ddfb6d44061051aa78484b45838e5
 module	name	verdict	how	identity	method	document	word	their_declaring	target	public	pairs	note	pair_ambiguous	flattened_enum	stated_by	stated_terminal	stated_refused
 adcp.types	A2UiComponent	BOUND	document+word-recased	agrees	model	a2ui.component	A2UiComponent	adcp.types.domains.a2ui.component.A2UiComponent	['adcp.types._schemas.a2ui.component.A2UIComponent']	[['adcp.types.a2ui', 'A2UIComponent']]	1						
 adcp.types	A2UiSurface	BOUND	document+word-recased	agrees	model	a2ui.surface	A2UiSurface	adcp.types.domains.a2ui.surface.A2UiSurface	['adcp.types._schemas.a2ui.surface.A2UISurface']	[['adcp.types.a2ui', 'A2UISurface']]	1						
