@@ -2,12 +2,27 @@
 
 This caller-ownership release requires all reporting readers, admission and workers to stop during upgrade. Earlier additive or rolling procedures below apply only to pre-ownership releases; use the [maintenance and recovery contract](reporting-caller-ownership-migration.md) for retained state.
 
-The producer records every successful scheduled provisional read as a new
-immutable revision, including a read whose rows are unchanged. A durable
-reservation freezes the acquisition before source work starts. Its successful
-observation, revision rows, ledger change, notifications and next checkpoint
-commit together. A retry of the same reserved acquisition returns the existing
-revision instead of appending another observation.
+The producer records every successful scheduled provisional read as an
+immutable observation. Report definitions pin
+`restatement_policy.emit_only_on_content_change` to `true`, so only a read that
+changes the published snapshot creates a new revision:
+
+- A read whose source content fingerprint, rows, row count and control totals
+  match the current snapshot, and whose `data_through` is not later, publishes
+  no revision, ledger change or notification. It still commits its observation
+  and advances the restatement checkpoint (`checked_at`, `next_due_at` and the
+  source manifest) against the current snapshot. The restatement schedule and
+  stabilized finality therefore advance exactly as they do for a changed read.
+- A read with changed content, or with a later `data_through`, publishes a new
+  snapshot revision that supersedes the current one.
+- An official close always publishes, even when its content matches the
+  snapshot, because its finality differs.
+
+A durable reservation freezes the acquisition before source work starts. Its
+successful observation, any new revision rows, ledger change, notifications and
+next checkpoint commit together. A retry of the same reserved acquisition
+returns the revision its observation recorded instead of appending another
+observation.
 
 This is a producer and persistence change. Complete service rollout qualification
 is still pending, including activation of previously retired work, source-object
@@ -123,10 +138,10 @@ production. Notification readiness alone does not establish observation readines
 historical notification-only schemas remain valid for their original operations.
 
 Existing revision tables, exact-read row layout and pinned migration manifests
-are unchanged. Each observation has its own revision ID and revision-specific
-wire content hash. Unchanged source content retains its source content identity;
-it does not mean that the revision ID or wire hash is reused. Historical readers
-can still read rows directly from `reporting_revision_rows` for every revision.
+are unchanged. An observation that changes the snapshot has its own revision ID
+and revision-specific wire content hash. An unchanged observation records the
+current snapshot's revision ID and adds no revision rows. Historical readers can
+still read rows directly from `reporting_revision_rows` for every revision.
 
 This change retains per-revision row payloads. Content-addressed reuse of staged
 source objects is a separate pending change; complete payload deduplication has
