@@ -850,13 +850,31 @@ _BOUND_COMPILES = (
     "`ge` / `le` on the type: a standard Pydantic type where one says exactly this, a "
     "named alias otherwise."
 )
+#: **A BOUND STATES ITSELF AT RULE, LIKE EVERY OTHER CONSTRAINT AND LIKE ITS OWN
+#: SIBLINGS** (``adcp-client-python-4qr``).  ``minimum`` and ``maximum`` alone carried a
+#: ``RULE: _nothing()`` override here, so a numeric BOUND was the one keyword that
+#: "annotates without constraining" at the position every condition is read at --
+#: ``exclusiveMinimum``/``exclusiveMaximum``/``multipleOf`` have no override and the
+#: default cell applies, so the inconsistency was between the two inclusive bounds and
+#: their own family.  Measured at the row: ``intersect.declaring({'minimum': 1},
+#: Position.RULE)`` answered ``[]`` while ``{'contains': …}`` and ``{'not': …}`` answered
+#: themselves, and ``lower.rules._keys`` -- ``declaring`` at RULE -- then GATED on
+#: ``keys <= {required, properties, type}`` with the bound invisible: an ``if`` carrying
+#: a bound beside ``required``/``properties`` passed the gate with the bound DROPPED,
+#: and a ``when`` short of a conjunct holds MORE often than the document's condition, so
+#: the rule required the consequent of instances the document does not.  That is a rule
+#: refusing what the document admits, which §2 forbids outright.  With the override gone
+#: the bound enters ``_keys``, the arm is UNREAD rather than mis-read, and the drop is
+#: reported as a ``no-rule-carries-the-conditional`` WIDENED approximation instead of
+#: being silent.  The reading is latent over today's documents -- no condition the
+#: reduction reads carries a bound at its own level -- which is why the population is
+#: measured by ``tests_emit/test_a_bound_declares_at_rule.py`` and not assumed.
 _BOUND_AT = {
     **_group(
         (Position.ELEM, Position.MAPV),
         Cell(Effect.TYPE, True, None, " → the alias inside the container."),
     ),
     Position.BRANCH: Cell(Effect.TYPE, True, None, " → the alias as the member type."),
-    Position.RULE: _nothing(),
 }
 _EXCLUSIVE_COMPILES = (
     "`gt` / `lt` on the type, **never `ge` / `le`**. The bundle distinguishes "
