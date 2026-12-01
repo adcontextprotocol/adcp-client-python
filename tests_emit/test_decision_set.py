@@ -58,8 +58,10 @@ or an import.
 
 **SHOWN RED.**  ``perturb_the_attribution.sh`` is the banked evidence for the upstream
 half: it plants an attribution naming a non-existent issue, plants a sighting of one,
-removes a sighting a citation needs, adds one nothing cites, and writes a citation of ours
-into an emitted record where the exclusion would hide it.
+removes a sighting a citation needs, adds one nothing cites, writes a citation of ours
+into an emitted record or a patch payload where the exclusion would hide it, strikes the
+manifest entry a payload citation's recorded explanation rests on, and strikes the gate's
+own relaxation to show the divergence it covers comes straight back.
 """
 
 from __future__ import annotations
@@ -74,7 +76,7 @@ import pytest
 from cells import grade, live  # §5's table, graded one cell at a time
 from compiled import compiled  # the run's own declarations
 
-from codegen import attribution, bundle, narrowings
+from codegen import attribution, bundle, narrowings, patch
 from codegen.attribution import Issue, Sighting
 from codegen.keywords import Position
 from codegen.narrowings import ADMITTED, Narrowing, Taken
@@ -308,26 +310,46 @@ CITATION = re.compile(r"adcontextprotocol/adcp(?:#|/(?:issues|pull)/)(\d+)")
 #: **The trees whose text is UPSTREAM's and not ours**, so a reference in them is upstream
 #: citing upstream and no claim of this repository's.
 #:
-#: ``schemas/cache/`` is the bundle.  ``src/adcp/types/_schemas/`` is the same documents
-#: carried through the emitter -- the records, and the generated modules whose docstrings
-#: are the documents' own ``description``s.  **There is no third tree, and ``patches/`` was
-#: wrongly in this list once**: its payload documents are bundle-shaped, but its
-#: ``manifest.json`` and ``judgment.json`` are OURS and name the very issues the patch set
-#: addresses -- #8398, #8525 and #8735, none of which the bundle cites.  The check below is
-#: what caught that, which is the whole reason the exclusion is measured.
+#: ``schemas/cache/`` is the RAW PUBLISHED bundle.  ``src/adcp/types/_schemas/`` is the
+#: same documents carried through the emitter -- the records, and the generated modules
+#: whose docstrings are the documents' own ``description``s.  **``patches/`` was wrongly
+#: in this list once, and the exclusion's own check is what caught it**: the payload
+#: documents are bundle-shaped, but a patch set's ``manifest.json`` and ``judgment.json``
+#: are OURS and name the very issues the patch set addresses -- #8398, #8525 and #8735,
+#: none of which the raw bundle cites.
+#:
+#: **THE AUTHORITY IS THE PATCHED BUNDLE, WIDENED BY NAME AND NOT BY THE WHOLE OF
+#: ``patches/``** (the owner's ruling, board thread #92, 2026-11-30): "the schemas before
+#: and after the patch have exactly the same equivalence -- they admit the same JSON, or
+#: they fix the issue we are expecting is a problem.  So either way the patched JSON
+#: should be the one we test against."  So the PAYLOAD documents of the patch sets the
+#: BUILD applies are carried text: they are laid out at the paths they take in the bundle,
+#: and they are the source of every citation a patched document's ``description`` carries
+#: -- which is how #8398 and #8525 reach the emitted docstrings at all, the defect this
+#: widening closes.  One prefix per set, off :data:`codegen.patch.BUILD` rather than a bare
+#: ``patches/`` prefix, so the census follows the build's own declaration, the manifests
+#: and judgments beside the payloads stay OURS, and a payload tree the BUILD does not
+#: apply is a claim of this repository's and not carried text.
 #:
 #: **THE EXCLUSION IS CHECKED AND IS NOT TAKEN ON TRUST**, which is what stops it being an
-#: allowlist.  The bundle is the AUTHORITY for what upstream's own text says, and the other
-#: two trees are DERIVED from it -- the records by the emitter, the patch payloads by hand
-#: from a bundle document -- so
-#: :func:`test_every_upstream_reference_this_repository_cites_has_a_sighting` requires every
-#: reference the records cite to appear in the bundle as well.  A reference of OURS written
-#: into a record is then not hidden: it is reported, because the bundle does not state it.
-#: Measured: eight references appear only in this text (2511, 3075, 3078, 3666, 3823, 3844,
-#: 3961, 7440) and three appear in both halves.
+#: allowlist.  The RAW published bundle is the authority for what upstream's own text
+#: says; the patch payloads and the emitted records are the patched bundle's own and
+#: derived text -- so
+#: :func:`test_every_upstream_reference_this_repository_cites_has_a_sighting` requires
+#: every reference the records cite to appear in the raw bundle or a patch payload, AND
+#: every reference a patch payload cites that the raw bundle does not to carry a recorded
+#: explanation in the patch set's own manifest (:func:`_explained`), which is the ruling's
+#: own method: "we test against the real document and every time when it does not match we
+#: record the exception or narrowing, with the explanation."  A reference of OURS written
+#: into a record or a payload is then not hidden: it is reported, because neither the raw
+#: bundle nor a manifest names it.  Measured: seven references appear only in the carried
+#: text (2511, 3075, 3078, 3823, 3844, 3961, 4895) and four appear in both halves.
 BUNDLE_TEXT = "schemas/cache/"
 DERIVED_TEXT = ("src/adcp/types/_schemas/",)
-CARRIED = (BUNDLE_TEXT, *DERIVED_TEXT)
+#: The patch payload documents, BY NAME: one prefix per patch set the BUILD applies, so
+#: the widened authority is the PATCHED bundle and never the whole of ``patches/``.
+PATCH_PAYLOADS = tuple(f"{one}/{patch.DOCUMENTS}/" for one in patch.BUILD)
+CARRIED = (BUNDLE_TEXT, *DERIVED_TEXT, *PATCH_PAYLOADS)
 
 #: **The module that DECLARES the registry, which is not a citation of anything.**
 #:
@@ -394,6 +416,36 @@ def _carried(under: tuple[str, ...] | str) -> set[str]:
     return out
 
 
+def _explained() -> set[str]:
+    """Every upstream reference the patch sets' OWN manifests record -- the LEDGER's source.
+
+    The ledger is the ruling's method one level up, applied to the citations instead of the
+    types: every reference the patched bundle cites that the RAW published bundle does not
+    carries a RECORDED EXPLANATION, and the explanation is where the patch set already
+    keeps it -- the ``issue`` the set acts on, the ``ask`` each entry files, and the
+    judgment each entry records in its defect.  Reading the manifest WHOLE rather than
+    field by field is not a convenience: #8398 is explained by the https-url entry's defect
+    prose ("the seven further uri patterns the same omission produced"), so a ledger that
+    read only ``issue`` and ``ask`` would report the very divergence the ruling widened
+    the authority to admit.  ``git ls-files`` for the same reason as :func:`_cited`: the
+    population is what the repository COMMITS, an untracked manifest explains nothing, and
+    a working-tree edit is what the perturbation bank exercises.
+    """
+    ours = {f"{one}/{patch.MANIFEST}" for one in patch.BUILD}
+    out: set[str] = set()
+    for name in subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split(
+        "\n"
+    ):
+        if not name or name not in ours:
+            continue
+        try:
+            text = (ROOT / name).read_text(errors="ignore")
+        except OSError:
+            continue
+        out |= {f"adcontextprotocol/adcp#{n}" for n in CITATION.findall(text)}
+    return out
+
+
 def test_every_upstream_reference_this_repository_cites_has_a_sighting() -> None:
     """**Reading 9's existence clause over the whole population, and it is NOT vacuous.**
 
@@ -415,8 +467,10 @@ def test_every_upstream_reference_this_repository_cites_has_a_sighting() -> None
       is the one that was RED when it was first run: issue number ONE of the
       ``adcontextprotocol/adcp`` tracker was cited
       three times as an injected fixture and does not exist;
-    * **the exclusion is a measurement** -- every reference :data:`CARRIED` hides appears in
-      the bundle, so the rule hides upstream's own citations and nothing else.
+    * **the exclusion is a measurement** -- every reference :data:`CARRIED` hides appears
+      in the raw published bundle or is a divergence a patch set's own manifest records,
+      so the rule hides upstream's own citations and the patch set's recorded divergences
+      and nothing else.
 
     Both populations are named through ``tests/nodeset.py``'s ``claimed``, so a census that
     selected nothing fails rather than passing.
@@ -451,14 +505,39 @@ def test_every_upstream_reference_this_repository_cites_has_a_sighting() -> None
         "exists, and a reference to nothing is not an attribution at all"
     )
     assert sighted <= cited, sorted(sighted - cited)
-    # **THE EXCLUSION, measured.**  The bundle is the authority for upstream's own text and
-    # the other two trees are derived from it, so a reference they cite and the bundle does
-    # not is not upstream's citation -- it is ours, written where this rule would hide it.
-    authored = claimed("references the bundle itself cites", _carried(BUNDLE_TEXT))
+    # **THE EXCLUSION, measured against the PATCHED BUNDLE and relaxed BY NAME rather than
+    # deleted** (the owner's ruling, board thread #92, 2026-11-30: the schemas before and
+    # after a patch have exactly the same equivalence, "so either way the patched JSON
+    # should be the one we test against").  The RAW published bundle is the authority for
+    # upstream's own text and the emitted records are derived from the patched one, whose
+    # patch payloads are carried text by name -- so a reference a record cites that neither
+    # states is not upstream's citation, it is ours, written where this rule would hide it.
+    authored = claimed("references the raw published bundle cites", _carried(BUNDLE_TEXT))
+    payloads = claimed("references the patch payloads cite", _carried(PATCH_PAYLOADS))
     derived = claimed("references the emitted records cite", _carried(DERIVED_TEXT))
-    assert derived <= authored, (
-        f"{sorted(derived - authored)} are cited by an emitted record and NOT by the "
-        "bundle, so CARRIED would hide a citation of ours rather than upstream's own"
+    assert derived <= authored | payloads, (
+        f"{sorted(derived - authored - payloads)} are cited by an emitted record and NOT "
+        "by the patched bundle, so CARRIED would hide a citation of ours rather than "
+        "upstream's own"
+    )
+    # **THE LEDGER, which is the types' own method one level up** -- the same ruling's own
+    # words: "we test against the real document and every time when it does not match we
+    # record the exception or narrowing, with the explanation."  Every reference the
+    # patched bundle cites that the RAW published bundle does not carries a recorded
+    # explanation, and the explanation is where the patch set already keeps it -- the
+    # manifest's ``issue``, each entry's ``ask``, and the defect prose that names what the
+    # ask covers -- which is why :func:`_explained` derives the ledger from the patch
+    # manifests and nobody hand-maintains it.  This is
+    # the clause that keeps the widened authority honest: a payload citation with no
+    # manifest entry behind it is a divergence nobody recorded, and it reddens here rather
+    # than hiding behind the relaxation.  #8735 settles through this same clause the day a
+    # payload citing it appears, because the patch set that would carry it names it in its
+    # own manifest already.
+    explained = claimed("references the patch manifests record", _explained())
+    assert payloads - authored <= explained, (
+        f"{sorted(payloads - authored - explained)} are cited by a patch payload and NOT "
+        "by the raw published bundle, and no patch manifest records them: the authority "
+        "widened to the payloads would hide a divergence with no recorded explanation"
     )
 
 
