@@ -125,7 +125,7 @@ class Handler(ADCPHandler):
 ## Update buyer calls
 
 Request and response models are public from `adcp`, `adcp.types`,
-`adcp.types.buyer`, and `adcp.types.media_buy`:
+and `adcp.types.media_buy`:
 
 ```python
 from adcp import ListProductsRequest, BuyProductsRequest

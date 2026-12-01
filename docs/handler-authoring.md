@@ -277,10 +277,10 @@ class MySeller(ADCPHandler):
 ```
 
 Import request/response types from `adcp.types` (or the top-level `adcp`).
-For a narrower surface, six curated partial modules group types by domain:
-`adcp.types.media_buy`, `adcp.types.creative`, `adcp.types.signals`,
-`adcp.types.protocol`, `adcp.types.buyer`, and `adcp.types.seller`
-(e.g. `from adcp.types.buyer import GetProductsRequest`). Never import
+For a narrower surface, four curated partial modules group types by domain:
+`adcp.types.media_buy`, `adcp.types.creative`, `adcp.types.signals`, and
+`adcp.types.protocol` (e.g. `from adcp.types.media_buy import GetProductsRequest`).
+Never import
 from `adcp.types._generated` — it binds a bare name several schemas
 declare to one sort-order winner. `adcp.types.domains.<domain>.<schema>`
 is public (it is where codegen defines the class); what still changes on

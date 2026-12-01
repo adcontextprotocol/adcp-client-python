@@ -76,6 +76,48 @@ the public-API snapshot records **0 changed resolutions** against 68 moved names
 
 ---
 
+## `buyer`, `seller`, and `domains.brand_discovery`: the partial modules are gone
+
+**If you import a type from `adcp.types` flat, nothing here applies to you** — the flat
+spelling resolves and gives the same object. This section is for code that imports from a
+**partial module path**: `from adcp.types.buyer import BrandIdentity`,
+`from adcp.types.seller import Account`, or `from adcp.types.domains.brand_discovery
+import Brand`. Those three modules do not exist on this package, and the ruling
+(2026-12-01) is that they do not come back: `buyer` and `seller` were upstream's
+hand-written curated partial surfaces — "a stable, narrow alternative to importing the
+whole `adcp.types` namespace" — re-created here as re-export lists, and
+`domains.brand_discovery` served the discovery schema's classes beside the `brand` domain
+that declares them. Every binding the three modules carried was a second spelling of an
+object another module declares, which the one-name rule (one object, one domain path)
+excludes, so the emission confines those words to the compat roots and retires the
+module outright: no stub, no `__adcp_refused__` table, no module at the path. Nothing on
+this tree imports them.
+
+**What to write instead: import the name from the flat `adcp.types`.** Every word the
+modules carried is served there (or at the compat roots `adcp.types.aliases`,
+`adcp.types.legacy_names`, `adcp.types.legacy`) — the emission measured 60 words at
+`buyer`, 48 at `seller` and 110 at `domains.brand_discovery`, and each one still resolves:
+
+```python
+# BEFORE -- the partial module, which raises ModuleNotFoundError now
+from adcp.types.buyer import BrandIdentity
+from adcp.types.seller import Account
+
+# AFTER -- the flat surface, the same objects
+from adcp.types import BrandIdentity, Account
+# BrandIdentity is BrandDiscoveryBrand; one object, both spellings at the flat root
+```
+
+The discovery schema's bare-word names that collide with another domain's are namespaced
+on the `adcp.types.brand` domain surface — the discovery `Brand` is
+`adcp.types.brand.BrandDiscoveryBrand` — and the v3→v4 codemod maps every old
+`brand_discovery` name to its one new path, so `adcp migrate v3-to-v4 --apply` rewrites
+those imports. Upstream's flat `adcp.types.__all__` also published the module names
+themselves, `buyer` and `seller`, as names; there is no replacement for either — they
+named a module this package does not ship, and the names to import are the words above.
+
+---
+
 ## Validate with `strict_validate`, not `model_validate`
 
 **Every class in this package carries `strict_validate`, and it is the call to make.** It

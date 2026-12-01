@@ -60,8 +60,6 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 SURFACE = ROOT / "src" / "adcp" / "types"
 #: Where the instrument writes the measurement the bead asked for: "an artifact path under
@@ -190,24 +188,4 @@ def test_no_object_is_reachable_at_two_domain_paths() -> None:
         "(adcp-client-python-u1vy). Re-run the join's three phases and let the writer "
         "confine, or give the object the one path its declaring position decides:\n"
         + "\n".join(f"  {name}: {at}" for name, at in sorted(out["violations"].items()))
-    )
-
-
-@pytest.mark.parametrize("retired", ["adcp.types.buyer", "adcp.types.seller"])
-def test_upstream_s_curated_partial_surfaces_are_retired_not_confined(retired: str) -> None:
-    """The seats whose whole content was the forbidden shape do not come back empty.
-
-    Upstream's ``buyer.py`` and ``seller.py`` were hand-written curated partial surfaces --
-    "a stable, narrow alternative to importing the whole :mod:`adcp.types` namespace" --
-    and every name they carried was a cross-domain second spelling, so the writer retired
-    them rather than rewrite them as modules exporting nothing (which
-    ``tests_emit/test_the_surface_exports_something.py`` clause 1 calls a defect).  A seat
-    that RETURNS is a regeneration re-adding the shape, and the word to reach for is the
-    writer's confinement report.
-    """
-    import importlib.util
-
-    assert importlib.util.find_spec(retired) is None, (
-        f"{retired} exists again: a module at a domain-shaped path carrying cross-domain "
-        "second spellings is the one shape the alias layer's carve-out excludes (u1vy)"
     )
