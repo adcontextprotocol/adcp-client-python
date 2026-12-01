@@ -238,6 +238,7 @@ from adcp.types.core import SegmentId as ActivationKey1
 from adcp.types.core import SegmentId as PropertyIdActivationKey
 from adcp.types.core import SegmentId as SegmentIdActivationKey
 from adcp.types.core import SignalCoverageForecast as SignalCoverageForecast
+from adcp.types.core import TargetingOverlayInput as TargetingOverlayInput
 from adcp.types.core import VASTAsset as VastAsset
 from adcp.types.core import VASTAssetInline as InlineVastAsset
 from adcp.types.core import VASTAssetUrl as UrlVastAsset
@@ -344,6 +345,9 @@ from adcp.types.media_buy import EffectiveTimingConstraints as MediaBuyChangeTer
 from adcp.types.media_buy import FlightChangeConstraints as FlightChangeConstraints
 from adcp.types.media_buy import FlightChangeConstraints as MediaBuyChangeTermConstraints2
 from adcp.types.media_buy import GetMediaBuysResponseMediaBuysItem as GetMediaBuysMediaBuy
+from adcp.types.media_buy import GetProductsInputRequired as GetProductsInputRequired
+from adcp.types.media_buy import GetProductsInputRequired as GetProductsInputRequiredResponse
+from adcp.types.media_buy import GetProductsInputRequired as _arm3_GetProductsResponseUnion
 from adcp.types.media_buy import GetProductsRequest as GetProductsBriefRequest
 from adcp.types.media_buy import GetProductsRequest as GetProductsRefineRequest
 from adcp.types.media_buy import GetProductsRequest as GetProductsRequest
@@ -352,6 +356,13 @@ from adcp.types.media_buy import GetProductsRequestFieldsItem as FieldModel
 from adcp.types.media_buy import GetProductsRequestFieldsItem as GetProductsField
 from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
 from adcp.types.media_buy import GetProductsResponse as GetProductsSuccessResponse
+from adcp.types.media_buy import GetProductsResponse as _arm0_GetProductsResponseUnion
+from adcp.types.media_buy import GetProductsSubmitted as GetProductsSubmitted
+from adcp.types.media_buy import GetProductsSubmitted as GetProductsSubmittedResponse
+from adcp.types.media_buy import GetProductsSubmitted as _arm1_GetProductsResponseUnion
+from adcp.types.media_buy import GetProductsWorking as GetProductsWorking
+from adcp.types.media_buy import GetProductsWorking as GetProductsWorkingResponse
+from adcp.types.media_buy import GetProductsWorking as _arm2_GetProductsResponseUnion
 from adcp.types.media_buy import LogEventError as LogEventErrorResponse
 from adcp.types.media_buy import LogEventError as LogEventResponse2
 from adcp.types.media_buy import LogEventSuccess as LogEventResponse1
@@ -449,12 +460,21 @@ from adcp.types.signals import GetSignalsRequest as GetSignalsLookupRequest
 from adcp.types.signals import GetSignalsRequest as GetSignalsRequest
 from adcp.types.signals import GetSignalsResponse as GetSignalsResponse
 from adcp.types.signals import GetSignalsResponse as GetSignalsSuccessResponse
+from adcp.types.signals import GetSignalsResponse as _arm0_GetSignalsResponseUnion
 from adcp.types.signals import GetSignalsResponseSignalsItem as GetSignalsSignal
+from adcp.types.signals import GetSignalsSubmitted as GetSignalsSubmitted
+from adcp.types.signals import GetSignalsSubmitted as GetSignalsSubmittedResponse
+from adcp.types.signals import GetSignalsSubmitted as _arm1_GetSignalsResponseUnion
+from adcp.types.signals import GetSignalsWorking as GetSignalsWorking
+from adcp.types.signals import GetSignalsWorking as GetSignalsWorkingResponse
+from adcp.types.signals import GetSignalsWorking as _arm2_GetSignalsResponseUnion
 from adcp.types.sponsored_intelligence import SISendMessageRequest as SiSendActionResponseRequest
 from adcp.types.sponsored_intelligence import SISendMessageRequest as SiSendMessageRequest
 from adcp.types.sponsored_intelligence import SISendMessageRequest as SiSendTextMessageRequest
 from adcp.types.sponsored_intelligence import SISponsoredContextDeclaredBy as SiSponsoredContextDeclaredBy
 
+GetProductsResponseUnion = _arm0_GetProductsResponseUnion | _arm1_GetProductsResponseUnion | _arm2_GetProductsResponseUnion | _arm3_GetProductsResponseUnion
+GetSignalsResponseUnion = _arm0_GetSignalsResponseUnion | _arm1_GetSignalsResponseUnion | _arm2_GetSignalsResponseUnion
 PrincipalReadResult = _arm0_PrincipalReadResult | _arm1_PrincipalReadResult | _arm2_PrincipalReadResult | _arm3_PrincipalReadResult
 PrincipalSyncResult = _arm0_PrincipalSyncResult | _arm1_PrincipalSyncResult | _arm2_PrincipalSyncResult
 
@@ -623,11 +643,18 @@ __all__ = [
     "GetMediaBuysMediaBuy",
     "GetProductsBriefRequest",
     "GetProductsField",
+    "GetProductsInputRequired",
+    "GetProductsInputRequiredResponse",
     "GetProductsRefineRequest",
     "GetProductsRequest",
     "GetProductsResponse",
+    "GetProductsResponseUnion",
+    "GetProductsSubmitted",
+    "GetProductsSubmittedResponse",
     "GetProductsSuccessResponse",
     "GetProductsWholesaleRequest",
+    "GetProductsWorking",
+    "GetProductsWorkingResponse",
     "GetRightsErrorResponse",
     "GetRightsResponse1",
     "GetRightsResponse2",
@@ -636,8 +663,13 @@ __all__ = [
     "GetSignalsLookupRequest",
     "GetSignalsRequest",
     "GetSignalsResponse",
+    "GetSignalsResponseUnion",
     "GetSignalsSignal",
+    "GetSignalsSubmitted",
+    "GetSignalsSubmittedResponse",
     "GetSignalsSuccessResponse",
+    "GetSignalsWorking",
+    "GetSignalsWorkingResponse",
     "GovernanceAgent",
     "GovernanceAuthentication",
     "HtmlPreviewRender",
@@ -830,6 +862,7 @@ __all__ = [
     "SyncEventSourcesSuccessResponse",
     "SyncGovernanceAccount",
     "SyncGovernanceGovernanceAgent",
+    "TargetingOverlayInput",
     "TasksListSort",
     "TotalBudgetGuidance",
     "TrustedMatch",
@@ -883,11 +916,9 @@ __all__ = [
 #: caller asked for.
 __adcp_refused__ = {
     "AssetInstanceType": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: Literal['image', 'video', 'audio', 'text', 'html', 'url', 'css', 'javascript', '",
-    "CanonicalCompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
+    "CanonicalCompositionModel": "DOCUMENT-NOT-IN-OUR-BUNDLE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
     "FormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "GetProductsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetProductsSubmitted' of their union is BOUND-WITHOUT-A-KEY",
-    "GetSignalsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetSignalsSubmitted' of their union is BOUND-WITHOUT-A-KEY",
     "GroupFormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "IdentityMatchTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.identity_match_response.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",

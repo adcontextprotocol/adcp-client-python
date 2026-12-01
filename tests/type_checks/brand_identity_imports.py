@@ -2,10 +2,13 @@
 
 from adcp import BrandIdentity as RootBrandIdentity
 from adcp.types import BrandIdentity
-from adcp.types.buyer import BrandIdentity as BuyerBrandIdentity
+from adcp.types.aliases import BrandIdentity as AliasBrandIdentity
+from adcp.types.brand import BrandDiscoveryBrand
 
 root: RootBrandIdentity = RootBrandIdentity.model_construct()
 typed: BrandIdentity = root
-buyer: BuyerBrandIdentity = typed
+alias: AliasBrandIdentity = typed
+declared: BrandDiscoveryBrand = typed
 
-assert isinstance(buyer, BrandIdentity)
+assert isinstance(alias, BrandIdentity)
+assert isinstance(declared, BrandIdentity)

@@ -102,6 +102,18 @@ BOUND_VERDICTS = ("BOUND", "BOUND-WITHOUT-A-KEY")
 
 ACCOUNTED: dict[str, str] = {
     "DOCUMENT-WE-DO-NOT-COMPILE": EMITTER_DEFECT,
+    #: **A DOCUMENT UPSTREAM'S MODULE NAMES THAT OUR BUNDLE DOES NOT HOLD**
+    #: (``adcp-client-python-5wr6``, the three-way split).  Upstream declared the name at a
+    #: document path this bundle never carried -- ``brand_discovery``, ``manifest_schema``,
+    #: upstream's aggregate ``core``/``media_buy`` modules -- so no document of OURS states
+    #: the subject and the row is CLOSED, exactly the answer CLAUDE.md's table gives for
+    #: "no document states the subject any more".  It was spelled
+    #: ``DOCUMENT-WE-DO-NOT-COMPILE`` before the split, which called 180 such rows emitter
+    #: defects -- a document we cannot compile because we do not HAVE it is not a defect in
+    #: our emitter.  The split is measured in
+    #: ``survey/adapter_surface.py``'s verdict and gated here, so the count can only move by
+    #: a document joining or leaving OUR bundle.
+    "DOCUMENT-NOT-IN-OUR-BUNDLE": CLOSED,
     "NO-DOCUMENT-NO-SUBJECT": CLOSED,
     "MODULE-HAS-NO-BUNDLE-SUBJECT": CLOSED,
     "UPSTREAM-PRIVATE-MODULE-NOT-A-TYPE": OUT_OF_POPULATION,

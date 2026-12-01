@@ -1498,6 +1498,14 @@ class Join:
         self.aliases = aliases
         self._values: dict[str, frozenset[str]] = {}
         self._roots: dict[str, str] = {}
+        #: **The DEDUP TWIN of a document our tree declares nothing at** (the three-way split,
+        #: ``adcp-client-python-5wr6``): dotted doc -> the dotted doc our tree DOES declare
+        #: the equal node at, or ``None``.  Keyed on the BUNDLE (two documents whose ROOTS
+        #: are equal), never on the tree, so the evidence outlives the layer this join writes.
+        self._twin: dict[str, str | None] = {}
+        #: The root node of each document read while answering :func:`declared_twin`, so the
+        #: comparison over the whole bundle costs one read per document however many rows ask.
+        self._root_node: dict[str, object] = {}
         self._shapes: dict[str, tuple] = {}
         self._pools: dict[str, dict[str, str]] = {}
         #: :meth:`restored_declarations`' answer, taken once; see that method for why it is
@@ -1563,6 +1571,50 @@ class Join:
         words = self.in_module.get(OUR_GEN + "." + doc, {})
         self._roots[doc] = next((w for w in words if w.lower() == plain.lower()), "")
         return self._roots[doc]
+
+    def declared_twin(self, doc: str) -> str | None:
+        """The document OUR tree declares ``doc``'s node at, or ``None``.
+
+        **THE DEDUP, READ FROM THE BUNDLE AND NEVER FROM THE TREE** (the three-way split,
+        ``adcp-client-python-5wr6``).  The bundle holds some documents twice -- every
+        ``core/async-response-refs/...`` payload is a byte-identical twin of a
+        ``media-buy/...`` one, measured 33 documents -- and §4's dedup declares the equal
+        node ONCE, at the first document in document order, with the twin's module
+        re-exporting it.  So ``self.by_doc`` holds nothing at the twin, and a row whose
+        upstream declaration sits at the twin answered ``DOCUMENT-WE-DO-NOT-COMPILE`` --
+        "a document states the subject and this tree does not compile it" -- for a subject
+        this tree compiles and publishes under the same word one document over.
+
+        The derivation is the BUNDLE's own equality and nothing else: two documents whose
+        ROOTS are equal are one subject stated twice.  Reading the emitted module to find
+        the re-export would be the circular verdict the ``BOUND-WITHOUT-A-KEY`` rule
+        exists to prevent -- the artifact this join generates justifying the join.
+
+        ``None`` where no other document's root is equal, or where SEVERAL are (a
+        three-way equality this join refuses to guess inside), so the caller's verdict is
+        the honest one rather than a silent pick.  ``doc`` itself is only asked about
+        where the bundle holds it and our tree declares nothing at it, so the documents
+        that DO declare are never re-derived here.
+        """
+        if doc in self._twin:
+            return self._twin[doc]
+        found: list[str] = []
+        if self.bundle_dir is not None and doc in self.documents:
+            from codegen import bundle as _bundle
+
+            ours = self._root_node.setdefault(
+                doc, _bundle.read(self.bundle_dir, self.documents[doc])
+            )
+            for other, path in self.documents.items():
+                if other == doc or not self.by_doc.get(other):
+                    continue
+                theirs = self._root_node.setdefault(
+                    other, _bundle.read(self.bundle_dir, path)
+                )
+                if ours == theirs:
+                    found.append(other)
+        self._twin[doc] = found[0] if len(found) == 1 else None
+        return self._twin[doc]
 
     def declaring(self, key: str) -> str:
         mod = key
@@ -2542,6 +2594,32 @@ class Join:
                 )
         row.update(their_declaring=key, method=their["method"], document=doc, word=word)
         in_doc = self.by_doc.get(doc or "", [])
+        # **THE THREE-WAY SPLIT, asked BEFORE the keys so the keys can use it**
+        # (``adcp-client-python-5wr6``).  A document the bundle holds that our tree
+        # declares nothing at is one of two things, and the 241 rows that carried
+        # ``DOCUMENT-WE-DO-NOT-COMPILE`` for it conflated them:
+        #
+        # * the document is a DEDUP TWIN (``declared_twin``): our tree declares the equal
+        #   node at the twin, so the keys below are asked against THE TWIN'S declarations
+        #   and the row binds to the class it already publishes.  Measured: the 33
+        #   byte-identical ``core/async-response-refs/...`` documents against their
+        #   ``media-buy/...`` twins;
+        # * the document is genuinely uncompilable by our tree -- the one verdict that is
+        #   an EMITTER DEFECT, which is what ``DOCUMENT-WE-DO-NOT-COMPILE`` keeps meaning.
+        #
+        # A document the bundle does not hold at all is neither, and takes its own verdict
+        # at the bottom: upstream's module named a document path OUR bundle never carried
+        # (``brand_discovery``, ``manifest_schema``, upstream's aggregate modules), which is
+        # CLOSED -- no document of ours states the subject -- and not a defect in our
+        # emitter.  The split is what ``0ae14904a`` owed as "the join needs to emit a
+        # three-way split"; the gate that demanded it is
+        # ``tests_emit/test_the_adapter_table_is_not_stale.py``'s clause 4.
+        twin: str | None = None
+        if doc and not in_doc and doc in self.documents:
+            twin = self.declared_twin(doc)
+            if twin is not None:
+                in_doc = self.by_doc.get(twin, [])
+                row["document_via_twin"] = twin
         root_word = self.root_of(doc) if doc else ""
 
         def bind(how: str, target, note: str = "") -> dict:
@@ -2991,6 +3069,15 @@ class Join:
             row["verdict"] = "NOT-A-TYPE"
         elif doc and in_doc:
             row["verdict"] = "DOCUMENT-NO-WORD-NO-IDENTITY"
+        elif doc and doc not in self.documents:
+            #: **THE SECOND WAY OF THE SPLIT** (``adcp-client-python-5wr6``): upstream's
+            #: declaring module names a document path this bundle does not hold, so no
+            #: document of OURS states the subject and the row is CLOSED -- the answer
+            #: ``CLAUDE.md`` gives for "no document states the subject any more" -- and
+            #: not an emitter defect.  Measured over the committed table: 180 rows sat
+            #: here under the old spelling, ``brand_discovery`` 69, ``manifest_schema`` 15
+            #: and upstream's aggregate ``core``/``media_buy`` modules among them.
+            row["verdict"] = "DOCUMENT-NOT-IN-OUR-BUNDLE"
         elif doc:
             row["verdict"] = "DOCUMENT-WE-DO-NOT-COMPILE"
         else:
@@ -3225,6 +3312,65 @@ def owner(module: str, target: Path, restored: frozenset[Path]) -> str | None:
 #: surface is one namespace; the KEYS are measured (:func:`namespaces`) and never listed.
 OUR_NAMESPACE = "adcp.types"
 
+#: **THE RESERVED COMPAT ROOTS, and they are the whole of where a second spelling may
+#: live** (``adcp-client-python-u1vy``, `docs/plan/alias-layer.md` §4's CONFINEMENT:
+#: "the compat module exports the second spelling, and the domain surface does not").
+#: A module path this writer can name that is NOT one of these presents as a DOMAIN
+#: surface to a reader -- ``adcp.types.buyer`` and ``adcp.types.seller`` are upstream's own
+#: hand-written curated partial surfaces, and ``adcp.types.domains.<word>`` is the shape
+#: our own per-document mirror uses -- so a cross-domain binding written there is an
+#: object reachable at two domain paths, which §1 forbids in bold capitals: "**'ONCE'
+#: MEANS ONE NAME ON THE WHOLE SURFACE, NOT ONE PER DOMAIN.**"
+COMPAT_ROOTS = frozenset(
+    {
+        "adcp.types",  # the flat namespace, served from `_adapter.py`
+        "adcp.types.aliases",
+        "adcp.types.legacy",
+        #: upstream's published class names, bound to ours by ``emit_legacy_names`` -- "an
+        #: alias is a second spelling of one object", that generator's own first paragraph.
+        "adcp.types.legacy_names",
+        "adcp.types.capabilities",
+        "adcp.types._generated",
+        "adcp.types.compat",
+    }
+)
+
+
+def _public_pairs(row: dict) -> list:
+    """The ``[module, word]`` pairs a row's ``public`` column holds, parsed and not split.
+
+    A STR in the committed table's shape (a list literal) or the LIST the join hands the
+    writer in memory -- the writer consumes both, and the forged rows of its own tests
+    carry the list.
+    """
+    raw = row.get("public")
+    if isinstance(raw, str):
+        try:
+            return list(ast.literal_eval(raw or "[]"))
+        except (ValueError, SyntaxError):
+            return []
+    return list(raw or [])
+
+
+def _confined(module: str, row: dict) -> bool:
+    """Is this bound row forbidden at ``module`` by the confinement rule (u1vy)?
+
+    A row is confined away from every module that presents as a domain surface unless the
+    row's own public path IS that module -- the word is then the object's one domain path,
+    not a second spelling of an object another domain declares.  ``public`` holds
+    ``[module, word]`` pairs; a union row holds several, and ONE of them naming this
+    module is enough (the union is the object's own declaration in pieces).
+
+    The reserved compat roots are never confined: the whole carve-out they get IS the
+    second spelling, which is what makes the layer a compat layer.
+    """
+    if module in COMPAT_ROOTS:
+        return False
+    return not any(
+        isinstance(p, (list, tuple)) and len(p) == 2 and p[0] == module
+        for p in _public_pairs(row)
+    )
+
 
 def namespaces(oracle: ua.Oracle | None) -> frozenset[str]:
     """Which modules of upstream's are PURE RE-EXPORT NAMESPACES of their generated tree.
@@ -3410,7 +3556,7 @@ def write_modules(
     version: str,
     restored: frozenset[Path] | None = None,
     delegating: frozenset[str] = frozenset(),
-) -> tuple[dict[str, tuple[int, int]], dict[str, str]]:
+) -> tuple[dict[str, tuple[int, int]], dict[str, str], dict[str, dict[str, str]], dict[str, int]]:
     """One module per upstream module the demand names, with its names and its refusals.
 
     **A PATH THIS WRITER DOES NOT OWN IS NEVER WRITTEN, AND A PATH IT OWNS IS REWRITTEN**
@@ -3459,6 +3605,20 @@ def write_modules(
     bound_anywhere |= served_outside(out, _mine)
     written: dict[str, tuple[int, int]] = {}
     refused_paths: dict[str, str] = {}
+    #: **THE ROWS THE CONFINEMENT RULE MOVES** (``adcp-client-python-u1vy``), reported per
+    #: module so the run SAYS what it confined instead of shrinking the surface quietly --
+    #: the same principle the ``BOUND``-count gate holds.  Keyed by module, each entry the
+    #: word and the public path it is still served at (a compat root always binds it).
+    confined_rows: dict[str, dict[str, str]] = collections.defaultdict(dict)
+    #: **THE MODULES THE CONFINEMENT RETIRES** -- a module at a domain-shaped path whose
+    #: every binding was a cross-domain second spelling.  Nothing permitted remains for it
+    #: to serve, and "a module of the surface that exports nothing is a defect" is
+    #: ``tests_emit/test_the_surface_exports_something.py`` clause 1's own sentence, so the
+    #: file is REMOVED rather than rewritten empty.  Measured on the first run of this rule:
+    #: ``adcp.types.buyer`` and ``adcp.types.seller`` (upstream's hand-written curated
+    #: partial surfaces, every name a cross-domain convenience) and
+    #: ``adcp.types.domains.brand_discovery``.
+    retired_modules: dict[str, int] = {}
     for module, group in sorted(by_module.items()):
         # **THE WHOLE MODULE PATH AND NOT ITS LEAF.**  A leaf collapses
         # `adcp.types.domains.core.format` onto `format.py` beside `capabilities.py`, which
@@ -3505,6 +3665,21 @@ def write_modules(
                     continue
                 detail = row.get("flattened_enum") or row.get("stated_refused") or ""
                 refused[row["name"]] = f"{row['verdict']}: {detail}" if detail else row["verdict"]
+                continue
+            # **CONFINEMENT (``adcp-client-python-u1vy``): a second spelling is served at a
+            # reserved compat root and nowhere a reader could take for a domain.**  The row
+            # still binds -- the table's target is unchanged and the flat root carries the
+            # word -- so this is a REPORTED move and not a refusal: ``confined_rows`` names
+            # the word and where it is still served, and the ``BOUND`` count does not move.
+            if _confined(module, row):
+                still = sorted(
+                    {
+                        f"{p[0]}.{p[1]}"
+                        for p in _public_pairs(row)
+                        if isinstance(p, (list, tuple)) and len(p) == 2
+                    }
+                )
+                confined_rows[module][row["name"]] = "; ".join(still[:2])
                 continue
             paths = [
                 tuple(p) if p else tuple(k.rsplit(".", 1))
@@ -3561,6 +3736,31 @@ def write_modules(
                 "module of the surface that exports nothing is a defect of its own"
             )
             continue
+        # **AND A MODULE THE CONFINEMENT EMPTIED IS RETIRED, NOT REWRITTEN EMPTY** (u1vy).
+        # The rule above leaves a file that exists in place, because a refusal-only module
+        # still raises with a reason at each word it refuses.  A module the confinement
+        # rule emptied is worse than that: its every word was a CROSS-DOMAIN second
+        # spelling -- the one shape §1's carve-out excludes -- and a rewrite would leave a
+        # module of the surface exporting nothing, which clause 1 of
+        # `tests_emit/test_the_surface_exports_something.py` calls a defect.  So the file is
+        # REMOVED, and only where it carries this writer's own MARKER (a path of ours to
+        # retire); a hand-written file at that path was never this writer's to delete.  The
+        # run reports it in ``retired_modules`` with the count of names it carried, and the
+        # words themselves stay served at the reserved roots that bind them.
+        if (
+            not names
+            and module not in COMPAT_ROOTS
+            and target.exists()
+            and MARKER in target.read_text()
+        ):
+            target.unlink()
+            retired_modules[module] = len(confined_rows.get(module, {}))
+            refused_paths[module] = (
+                f"{target.name}: retired -- every one of its "
+                f"{len(confined_rows.get(module, {}))} bindings was a cross-domain second "
+                "spelling confined to the compat roots (u1vy)"
+            )
+            continue
         example = ""
         if names:
             first = sorted(names)[0]
@@ -3590,7 +3790,7 @@ def write_modules(
         )
         target.write_text(body)
         written[module] = (len(names), len(refused))
-    return written, refused_paths
+    return written, refused_paths, dict(confined_rows), retired_modules
 
 
 # --------------------------------------------------------------------------- main
@@ -3783,13 +3983,27 @@ def main() -> None:
     if args.write:
         delegating = namespaces(oracle)
         print(f"  modules upstream publishes as a NAMESPACE, measured: {sorted(delegating)}")
-        written, refused_paths = write_modules(
+        written, refused_paths, confined, retired = write_modules(
             rows, args.write, join.version, delegating=delegating
         )
         for module, n in sorted(written.items()):
             print(f"  wrote {module:34} {n[0]:5} names, {n[1]:4} refused")
         for module, why in sorted(refused_paths.items()):
             print(f"  NOT WRITTEN {module:28} {why}")
+        #: **THE CONFINEMENT REPORT, printed because a surface that shrank quietly is the
+        #: failure the ``BOUND``-count gate exists to prevent** (u1vy).  Each line names the
+        #: module a second spelling left and where the word is still served.
+        for module, words in sorted(confined.items()):
+            print(
+                f"  CONFINED {module:31} {len(words):5} cross-domain words, "
+                "served at the compat roots:"
+            )
+            for word, still in sorted(words.items())[:3]:
+                print(f"      {word} -> {still}")
+            if len(words) > 3:
+                print(f"      ... and {len(words) - 3} more")
+        for module, n in sorted(retired.items()):
+            print(f"  RETIRED {module:32} {n:5} cross-domain bindings were its whole content")
     if getattr(args, "write_codemod", None):
         symbols, keyed, unrewritable = write_codemod(rows, args.write_codemod)
         print(f"  codemod {args.write_codemod}")

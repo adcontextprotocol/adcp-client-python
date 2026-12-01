@@ -2242,6 +2242,7 @@ __all__ = [
     "GetProductsResponseIncompleteItem",
     "GetProductsResponseIncompleteItemScope",
     "GetProductsResponseRefinementAppliedItem",
+    "GetProductsResponseUnion",
     "GetProductsSubmitted",
     "GetProductsSubmittedResponse",
     "GetProductsSuccessResponse",
@@ -2276,6 +2277,7 @@ __all__ = [
     "GetSignalsResponseIncompleteItem",
     "GetSignalsResponseIncompleteItemScope",
     "GetSignalsResponseSignalsItem",
+    "GetSignalsResponseUnion",
     "GetSignalsSignal",
     "GetSignalsSubmitted",
     "GetSignalsSubmittedResponse",
@@ -4791,6 +4793,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "is_loopback_http_uri",
     ),
     "adcp.types._adapter": (
+        "GetProductsResponseUnion",
+        "GetSignalsResponseUnion",
         "PrincipalReadResult",
         "PrincipalSyncResult",
     ),
@@ -11093,18 +11097,16 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types.brand": (
         "Agents",
         "BrandDiscoveryFontRole",
-        "LocalizedName",
-        "LocalizedStringListEntry",
-    ),
-    "adcp.types.constraints": ("T",),
-    "adcp.types.domains.brand_discovery": (
         "BrandId",
         "ColorValue",
         "HexColor",
+        "LocalizedName",
         "LocalizedScalar",
         "LocalizedStringList",
+        "LocalizedStringListEntry",
         "LogoId",
     ),
+    "adcp.types.constraints": ("T",),
     "adcp.types.envelopes": ("FailedResponse",),
     "adcp.types.error_narrowing": ("narrow_union_errors",),
     "adcp.types.media_buy_status_helpers": (
@@ -14108,7 +14110,6 @@ _NAMES_A_MODULE: dict[str, str] = {
     "buy_products_async_response_working": "adcp.types._schemas.media_buy.buy_products_async_response_working",  # noqa: E501
     "buy_products_request": "adcp.types._schemas.media_buy.buy_products_request",
     "buy_products_response": "adcp.types._schemas.media_buy.buy_products_response",
-    "buyer": "adcp.types.buyer",
     "c2pa_watermark_action": "adcp.types._schemas.enums.c2pa_watermark_action",
     "canceled_by": "adcp.types._schemas.enums.canceled_by",
     "cancellation_policy": "adcp.types._schemas.core.cancellation_policy",
@@ -14722,7 +14723,6 @@ _NAMES_A_MODULE: dict[str, str] = {
     "scan_type": "adcp.types._schemas.enums.scan_type",
     "search_brands_request": "adcp.types._schemas.brand.search_brands_request",
     "search_brands_response": "adcp.types._schemas.brand.search_brands_response",
-    "seller": "adcp.types.seller",
     "seller_agent_ref": "adcp.types._schemas.core.seller_agent_ref",
     "seller_rendered_stateful_display": "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display",  # noqa: E501
     "si_capabilities": "adcp.types._schemas.sponsored_intelligence.si_capabilities",
@@ -14937,7 +14937,6 @@ if TYPE_CHECKING:
     from adcp.types import aliases as aliases
     from adcp.types import base as base
     from adcp.types import brand as brand
-    from adcp.types import buyer as buyer
     from adcp.types import capabilities as capabilities
     from adcp.types import common as common
     from adcp.types import constraints as constraints
@@ -14953,10 +14952,11 @@ if TYPE_CHECKING:
     from adcp.types import projections as projections
     from adcp.types import registries as registries
     from adcp.types import registry as registry
-    from adcp.types import seller as seller
     from adcp.types import signals as signals
     from adcp.types import trusted_match as trusted_match
     from adcp.types import variants as variants
+    from adcp.types._adapter import GetProductsResponseUnion as GetProductsResponseUnion
+    from adcp.types._adapter import GetSignalsResponseUnion as GetSignalsResponseUnion
     from adcp.types._adapter import PrincipalReadResult as PrincipalReadResult
     from adcp.types._adapter import PrincipalSyncResult as PrincipalSyncResult
     from adcp.types._geo_place_keys import GeoPlaceSystemKey as GeoPlaceSystemKey
@@ -20856,15 +20856,15 @@ if TYPE_CHECKING:
     from adcp.types.base import is_no_explicit_null as is_no_explicit_null
     from adcp.types.brand import Agents as Agents
     from adcp.types.brand import BrandDiscoveryFontRole as BrandDiscoveryFontRole
+    from adcp.types.brand import BrandId as BrandId
+    from adcp.types.brand import ColorValue as ColorValue
+    from adcp.types.brand import HexColor as HexColor
     from adcp.types.brand import LocalizedName as LocalizedName
+    from adcp.types.brand import LocalizedScalar as LocalizedScalar
+    from adcp.types.brand import LocalizedStringList as LocalizedStringList
     from adcp.types.brand import LocalizedStringListEntry as LocalizedStringListEntry
+    from adcp.types.brand import LogoId as LogoId
     from adcp.types.constraints import T as T
-    from adcp.types.domains.brand_discovery import BrandId as BrandId
-    from adcp.types.domains.brand_discovery import ColorValue as ColorValue
-    from adcp.types.domains.brand_discovery import HexColor as HexColor
-    from adcp.types.domains.brand_discovery import LocalizedScalar as LocalizedScalar
-    from adcp.types.domains.brand_discovery import LocalizedStringList as LocalizedStringList
-    from adcp.types.domains.brand_discovery import LogoId as LogoId
     from adcp.types.envelopes import FailedResponse as FailedResponse
     from adcp.types.error_narrowing import narrow_union_errors as narrow_union_errors
     from adcp.types.media_buy_status_helpers import MEDIA_BUY_LEGACY_STATUS_VALUES as MEDIA_BUY_LEGACY_STATUS_VALUES

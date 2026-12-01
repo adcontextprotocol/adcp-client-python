@@ -1190,13 +1190,15 @@ DEEP_IMPORTS_RENAMED = (
     "    Assets81,\n"
     ")\n"
     "import adcp.types.domains.core.error as err\n"
-    # **THE BARE SPLIT STEM IS NOT RENAMED, AND THAT IS THE CONTRACT.**  `brand` split into
-    # `brand_discovery` (its own classes) and `brand` (the aggregator), BOTH of which this
-    # emission ships -- `import adcp.types.domains.brand_discovery` resolves -- so
-    # `_split_halves('brand')` finds two destinations and the codemod cannot know which half
-    # `generated_poc.brand` meant. It emits a `flag_private` finding and leaves the line
-    # alone, which is better than guessing a module for a consumer.
-    "import adcp.types.generated_poc.brand as brand_mod\n"
+    # **THE BARE STEM RENAMES, BECAUSE NO STEM SPLITS ANY MORE** (u1vy's confinement,
+    # 2026-12-01).  The split signal `_split_halves` reads is the presence of a
+    # `domains.<stem>_discovery` module, which was the join's writer serving upstream's own
+    # `brand_discovery` path -- a cross-domain second spelling at a domain-shaped path, the
+    # one shape the alias layer's carve-out excludes.  With that module retired no stem
+    # splits, the codemod has ONE destination for `generated_poc.brand`, and the bare stem
+    # renames like any other: the same contract the retired split tests recorded when this
+    # emission shipped no `_discovery` module at all.
+    "import adcp.types.domains.brand as brand_mod\n"
     "\n"
     "x = adcp.types.domains.core.product.Product\n"
     "y = brand_mod.Brand\n"
@@ -1225,13 +1227,14 @@ def test_apply_renames_deep_generated_poc_imports(
     report = v3_to_v4.run(tmp_path, apply_changes=True)
 
     assert path.read_text() == DEEP_IMPORTS_RENAMED
-    # EXACTLY ONE flagged reference, and it is the bare split stem on the `import ... as`
-    # line. A second would mean the codemod stopped placing something it used to place.
+    # NO flagged reference: the bare stem on the `import ... as` line renames, because no
+    # stem splits any more (the writer's `domains.brand_discovery` module -- the split
+    # signal -- was a cross-domain second spelling and is retired, u1vy's confinement).
+    # A flag here would mean a split came back.
     flagged = [(f.line, f.before) for f in report.flagged if f.kind == "flag_private"]
-    assert flagged == [(10, "adcp.types.generated_poc.brand")], (
-        "the bare split stem `generated_poc.brand` must be FLAGGED and nothing else: both "
-        "halves ship, so the codemod cannot choose between `domains.brand_discovery` and "
-        "`domains.brand`"
+    assert flagged == [], (
+        "a stem splits again: the codemod found a `domains.<stem>_discovery` module, which "
+        "u1vy's confinement retired"
     )
     # A bare-stem FROM import still yields exactly one destination module -- line 3 is
     # `from adcp.types.generated_poc.brand import Brand, LocalizedName`, where the symbols
@@ -1260,15 +1263,14 @@ def test_dry_run_reports_import_path_renames_without_writing(tmp_path: Path) -> 
     assert path.read_text() == DEEP_IMPORTS
     assert report.rewritten_files == 0
     renames = [f for f in report.applied if f.kind == "rename_import"]
-    # EIGHT, not nine: the ninth was the bare split stem on the `import ... as` line, which
-    # is a `flag_private` finding and not a rename. Both halves of `brand` ship, so the
-    # codemod cannot place `generated_poc.brand` -- see
+    # NINE, not eight: the ninth is the bare stem on the `import ... as` line, which is a
+    # RENAME and not a flag -- no stem splits any more, because the writer's
+    # `domains.brand_discovery` module (the split signal) was a cross-domain second
+    # spelling and is retired by u1vy's confinement. See
     # `test_apply_renames_deep_generated_poc_imports` for the measurement.
-    assert len(renames) == 8
+    assert len(renames) == 9
     assert all(f.after is not None and f.after.startswith("adcp.types.domains") for f in renames)
-    assert [f.before for f in report.flagged if f.kind == "flag_private"] == [
-        "adcp.types.generated_poc.brand"
-    ]
+    assert [f.before for f in report.flagged if f.kind == "flag_private"] == []
 
 
 def test_import_path_rename_preserves_crlf(tmp_path: Path) -> None:
