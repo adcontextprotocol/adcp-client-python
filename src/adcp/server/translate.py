@@ -310,9 +310,9 @@ def translate_error(
             raise translate_error(e, protocol="mcp")
 
     For MCP, returns ``ToolError`` (from ``mcp.server.mcpserver``).
-    For A2A, returns an :class:`~a2a.utils.errors.A2AError` subclass:
-    :class:`~a2a.utils.errors.InvalidParamsError` for correctable errors
-    (client can fix) or :class:`~a2a.utils.errors.InternalError` for
+    For A2A, returns an ``a2a.utils.errors.A2AError`` subclass:
+    ``a2a.utils.errors.InvalidParamsError`` for correctable errors
+    (client can fix) or ``a2a.utils.errors.InternalError`` for
     transient/terminal (server-side or unfixable).
 
     The ``data`` field on A2A errors preserves recovery classification,
@@ -324,7 +324,7 @@ def translate_error(
         protocol: Target protocol - ``"mcp"`` or ``"a2a"``.
 
     Returns:
-        ``ToolError`` for MCP, :class:`~a2a.utils.errors.A2AError`
+        ``ToolError`` for MCP, ``a2a.utils.errors.A2AError``
         subclass for A2A. Raise the result.
 
     Raises:

@@ -11,8 +11,8 @@ fatal rather than inconvenient: one absent module takes the whole importing file
 name it carried.  :mod:`codegen.mirror.domains` is the answer and carries the reading; this
 module is where the answer joins the run.
 
-**IT IS A COMPATIBILITY SURFACE AND NOT A SECOND PUBLIC PATH**, in the sense
-``adcp.types.compat`` is one.  ``final-state.md`` reading 6 counts
+**IT IS A COMPATIBILITY SURFACE AND NOT A SECOND PUBLIC PATH**, in the sense the flat
+namespace at ``adcp.types`` is one.  ``final-state.md`` reading 6 counts
 ``adcp.types.<domain>.<Name>`` paths, over a population the gate derives from the
 compiler's own export record (``emit.surface``), so the mirror is outside what that gate
 ranges over and the gate is not widened to tolerate it.  The mirror declares nothing: a

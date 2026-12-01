@@ -10,7 +10,8 @@ domain can be its home without being wrong about the other.
 **THE OWNER'S RULING OF 2026-11-26, OPTION A**: the promotion applies, and an entry
 stated at a document ROOT moves like any other.  *"For the breaking half we have the
 aliasing layer.  The emitted types surface is self-contained so no breaking changes
-are possible there."*  So a word that used to be published from ``adcp.types.<domain>``
+are possible there."*  So a word that used to be published from a domain module
+(``adcp.types.core`` is the shape)
 is published here instead, the compatibility layer answers the old spelling, and the
 object is unmoved: the DECLARATION is still in the private module of the document that
 is the entry's home, and the import below names it.

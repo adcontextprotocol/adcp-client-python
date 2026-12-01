@@ -891,7 +891,7 @@ def auth_context_factory(meta: RequestMetadata) -> ToolContext:
     (e.g. :class:`~adcp.server.AccountAwareToolContext`) should copy
     the three-line body and return their own subclass instead.
 
-    Also sets ``metadata["adcp.auth_info"]`` to a typed
+    Also sets the ``auth_info`` metadata key to a typed
     :class:`~adcp.decisioning.AuthInfo` when the request is
     authenticated, so
     :meth:`~adcp.decisioning.handler.PlatformHandler._extract_auth_info`
@@ -903,7 +903,7 @@ def auth_context_factory(meta: RequestMetadata) -> ToolContext:
     :class:`~adcp.decisioning.BuyerAgentRegistry` dispatch must supply a
     typed credential in a custom ``context_factory`` subclass.
 
-    ``adcp.auth_info`` is server-internal and never wire-echoed by the
+    The ``auth_info`` metadata key is server-internal and never wire-echoed by the
     framework. Do not pass ``ctx.metadata`` wholesale to a JSON serializer
     — the ``AuthInfo`` object is not JSON-serializable.
     """
@@ -1674,7 +1674,7 @@ class A2ABearerAuthMiddleware:
     ``scope['user']`` and the principal into ``scope['auth']``,
     matching Starlette's :class:`AuthenticationMiddleware` contract.
     The default builder reads ``scope['user']`` and adapts it via
-    :class:`a2a.server.routes.common.StarletteUser`, so downstream
+    ``a2a.server.routes.common.StarletteUser``, so downstream
     handlers see ``ServerCallContext.user.user_name`` populated with
     the principal's ``caller_identity`` without a custom builder.
 

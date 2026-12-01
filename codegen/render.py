@@ -2727,7 +2727,8 @@ _SHARED_HEADER = (
     "**THE OWNER'S RULING OF 2026-11-26, OPTION A**: the promotion applies, and an entry",
     "stated at a document ROOT moves like any other.  *\"For the breaking half we have the",
     "aliasing layer.  The emitted types surface is self-contained so no breaking changes",
-    'are possible there."*  So a word that used to be published from ``adcp.types.<domain>``',
+    'are possible there."*  So a word that used to be published from a domain module',
+    '(``adcp.types.core`` is the shape)',
     "is published here instead, the compatibility layer answers the old spelling, and the",
     "object is unmoved: the DECLARATION is still in the private module of the document that",
     "is the entry's home, and the import below names it.",
@@ -2887,7 +2888,8 @@ def flat_surface(
         "application that wrote ``from adcp.types import <Name>`` is owed an answer for every",
         "name this compiler emitted, and the per-domain aggregators cannot give it one",
         "because the flat spelling names no domain.  The PUBLIC path for every name here is",
-        "still ``adcp.types.<domain>``.",
+        "still its domain's own module -- ``adcp.types.core`` is one,",
+        "``adcp.types.media_buy`` another.",
         "",
         "Generated from the compiler's own record of what it exported, so a document added",
         "upstream appears here with nothing edited.  A word more than one domain publishes is",
@@ -2909,7 +2911,8 @@ def flat_surface(
     declined_block = "\n".join(
         [
             "#: The words more than one domain publishes, and the domains that publish each.",
-            "#: Bound nowhere in this module -- the public ``adcp.types.<domain>`` path is the",
+            "#: Bound nowhere in this module -- the public path at the owning domain's own",
+            "#: module (``adcp.types.core`` and its siblings) is the",
             "#: only one that can say which of the two a caller meant.",
             "__adcp_ambiguous__: dict[str, tuple[str, ...]] = {",
             *(
@@ -2925,7 +2928,7 @@ def flat_surface(
             "#: it to the class the schemas name; a word that is NOT resolves nowhere here,",
             "#: because upstream derived it from a property key more than one document uses",
             "#: and the subjects below are distinct classes.  Each is reachable under its",
-            "#: own ``adcp.types.<domain>`` word, which is the name minted from the parent",
+            "#: own word at the domain module that minted it from the parent",
             "#: class and the key together.",
             "__adcp_alias_declined__: dict[str, tuple[str, ...]] = {",
             *(

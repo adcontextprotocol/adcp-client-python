@@ -102,7 +102,7 @@ def _hints(cls: type[Any]) -> Mapping[str, Any]:
     arguments must be ``Hashable``, and ``type[Any]`` does not satisfy that protocol for
     mypy -- the bound ``__hash__`` signatures differ -- so ``_hints(type(record))`` needs a
     ``type: ignore`` for a call that is correct. A dict needs no suppression, and it is the
-    hold ``adcp.types._restored._surface`` uses for the same reason in the same change.
+    hold the deleted ``_restored`` layer used for the same reason in the same change.
 
     **TWO THREADS RESOLVE EQUAL ANSWERS**, so the unsynchronised write is not a race worth
     a lock: the second resolution overwrites the first with the same annotations, and a

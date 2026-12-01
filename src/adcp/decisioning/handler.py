@@ -1621,7 +1621,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         When a :class:`adcp.decisioning.BuyerAgentRegistry` is wired,
         this method ALSO resolves the commercial buyer-agent identity
         BEFORE calling ``AccountStore.resolve`` and stashes the result
-        on ``ctx.metadata['adcp.buyer_agent']`` for :meth:`_build_ctx`
+        on the ``buyer_agent`` metadata key for :meth:`_build_ctx`
         to read into the typed :class:`RequestContext`. Suspended /
         blocked / unrecognized agents are rejected here with the
         dedicated per-agent codes per AdCP 3.1:
@@ -1734,7 +1734,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         The framework's existing auth integrations (BearerTokenAuthMiddleware,
         custom context_factory) populate ``ctx.metadata`` with
         principal/scope info. Adopter conventions vary; this helper checks
-        for an ``adcp.auth_info`` key — Stage 3 ``serve()`` wiring sets
+        for the framework's ``auth_info`` metadata key — Stage 3 ``serve()`` wiring sets
         this from the canonical principal. Returns None when no auth key
         is present (dev / ``'derived'`` fixtures).
         """
@@ -1903,7 +1903,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         scope-key derivation).
 
         Reads the resolved :class:`BuyerAgent` from
-        ``tool_ctx.metadata['adcp.buyer_agent']`` (stashed by
+        the ``buyer_agent`` metadata key (stashed by
         :meth:`_resolve_account` when a registry is wired) and passes
         it through to the typed :class:`RequestContext`. Uses
         ``pop`` so the value is consumed once — protects against
@@ -1913,9 +1913,9 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         the next dispatch.
         """
         auth_info = self._extract_auth_info(tool_ctx)
-        # Pop adcp.auth_info after extraction so the AuthInfo object doesn't
+        # Pop the auth_info metadata key after extraction so the AuthInfo object doesn't
         # survive into RequestContext.metadata, where it would be opaque to
-        # downstream serializers. Mirrors adcp.buyer_agent on the next line.
+        # downstream serializers. Mirrors the buyer_agent key on the next line.
         if tool_ctx.metadata:
             tool_ctx.metadata.pop(_AUTH_INFO_METADATA_KEY, None)
         buyer_agent = (

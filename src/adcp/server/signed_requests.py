@@ -14,7 +14,7 @@ then, for every JSON-RPC POST on the MCP and A2A legs:
   failure with the spec error code (``warn_for`` operations log and continue
   without identity instead, except for a malformed signature pair);
 * on success, populates ``ToolContext.caller_identity`` with the signer's
-  agent URL and ``metadata["adcp.auth_info"]`` with
+  agent URL and the ``auth_info`` metadata key with
   :meth:`AuthInfo.from_verified_signer <adcp.decisioning.AuthInfo.from_verified_signer>`,
   so :class:`~adcp.decisioning.BuyerAgentRegistry` dispatch resolves the
   buyer agent with no seller glue.
@@ -560,7 +560,7 @@ def apply_verified_signer(
 ) -> ToolContext | None:
     """Overlay the verified signer's identity onto a dispatch ``ToolContext``.
 
-    Returns a copy with ``metadata["adcp.auth_info"]`` set to an ``http_sig``
+    Returns a copy with the ``auth_info`` metadata key set to an ``http_sig``
     :class:`AuthInfo` and ``caller_identity`` set to the signer's agent URL,
     so both identity surfaces name the same principal (a bearer principal
     presented alongside the signature is superseded). A context whose factory

@@ -1289,9 +1289,9 @@ def create_a2a_server(
             from ``ServerCallContext.user`` — preserving pre-factory
             behavior. See :data:`~adcp.server.ContextFactory` for the
             recommended contextvars pattern.
-        task_store: Optional a2a-sdk :class:`~a2a.server.tasks.task_store.TaskStore`
+        task_store: Optional a2a-sdk ``a2a.server.tasks.task_store.TaskStore``
             instance for persisting A2A task state. Defaults to
-            :class:`~a2a.server.tasks.inmemory_task_store.InMemoryTaskStore`,
+            ``a2a.server.tasks.inmemory_task_store.InMemoryTaskStore``,
             which is single-process and non-durable — fine for demos and
             local development, but tasks vanish on restart and don't share
             across workers. Production agents pass a durable subclass
@@ -1300,7 +1300,7 @@ def create_a2a_server(
             ``docs/handler-authoring.md`` for the persistence caveats on
             the default store.
         push_config_store: Optional a2a-sdk
-            :class:`~a2a.server.tasks.push_notification_config_store.PushNotificationConfigStore`
+            ``a2a.server.tasks.push_notification_config_store.PushNotificationConfigStore``
             instance for persisting push-notification configs that clients
             register via ``tasks/pushNotificationConfig/set``. **When
             unset, a2a-sdk surfaces push-notif endpoints as
@@ -1317,13 +1317,13 @@ def create_a2a_server(
             for direct or background sender calls that lack a context; the
             reference implementation demonstrates both paths.
         push_sender: Optional a2a-sdk
-            :class:`~a2a.server.tasks.push_notification_sender.PushNotificationSender`
+            ``a2a.server.tasks.push_notification_sender.PushNotificationSender``
             that delivers task updates to registered subscriptions. Pair
             this with ``push_config_store`` to enable built-in delivery;
             a store without a sender accepts subscriptions but cannot send
             notifications and emits a startup warning.
         request_handler: Optional prebuilt a2a-sdk
-            :class:`~a2a.server.request_handlers.RequestHandler`. When
+            ``a2a.server.request_handlers.RequestHandler``. When
             supplied, it is wired directly into the JSON-RPC routes instead
             of constructing a :class:`DefaultRequestHandler`. This supports
             staged migrations from an adopter-owned request layer. The

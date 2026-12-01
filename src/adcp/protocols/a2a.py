@@ -310,10 +310,10 @@ class A2AAdapter(ProtocolAdapter):
     async def _get_a2a_client(self) -> Client:
         """Get or create the A2A client.
 
-        Uses :class:`~a2a.client.ClientFactory` to build a transport-negotiated
-        :class:`~a2a.client.Client` against the resolved
-        :class:`~a2a.types.AgentCard`. The shared ``httpx.AsyncClient`` is
-        passed into the :class:`~a2a.client.ClientConfig` so the signing
+        Uses ``a2a.client.ClientFactory`` to build a transport-negotiated
+        ``a2a.client.Client`` against the resolved
+        ``a2a.types.AgentCard``. The shared ``httpx.AsyncClient`` is
+        passed into the ``a2a.client.ClientConfig`` so the signing
         request hook and connection pool are reused across every outbound
         send.
         """
@@ -397,7 +397,7 @@ class A2AAdapter(ProtocolAdapter):
     ) -> pb.StreamResponse:
         """Send a non-streaming request and return the terminal StreamResponse.
 
-        The 1.0 :meth:`~a2a.client.Client.send_message` is an async
+        The 1.0 ``a2a.client.Client.send_message`` is an async
         generator that yields :class:`StreamResponse` events — with
         ``streaming=False`` it yields a single event carrying the final
         task. Pulls that event out so the ADCP adapter can stay
@@ -1029,7 +1029,7 @@ class A2AAdapter(ProtocolAdapter):
         """
         Get agent information including AdCP extension metadata from A2A agent card.
 
-        Fetches the agent card via :class:`~a2a.client.A2ACardResolver` and
+        Fetches the agent card via ``a2a.client.A2ACardResolver`` and
         extracts:
 
         - Basic agent info (name, description, version)
