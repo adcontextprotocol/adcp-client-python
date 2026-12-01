@@ -240,12 +240,13 @@ async def test_adapter_without_window_rereads_with_sdk_default(make_harness):
     refreshed = await producer.run_worker()
 
     assert fetch.calls == ["PROVISIONAL_SNAPSHOT", "PROVISIONAL_SNAPSHOT"]
-    assert len(refreshed.revisions_committed) == 1
-    assert len(await _revisions(store)) == 2
-    assert all(item.finality == "snapshot" for item in await _revisions(store))
+    # The unchanged re-read is an observation, not a revision.
+    assert refreshed.revisions_committed == []
+    assert [item.finality for item in await _revisions(store)] == ["snapshot"]
+    assert (await latest(store)).acquisition.ordinal == 1
 
 
-async def test_unchanged_scheduled_read_is_a_distinct_immutable_observation(make_harness):
+async def test_unchanged_scheduled_read_is_an_observation_without_a_revision(make_harness):
     producer, store, fetch, clock = await make_harness(
         _capabilities(restatement_window="P3D", restatement_cadence="PT1H")
     )
@@ -259,24 +260,19 @@ async def test_unchanged_scheduled_read_is_a_distinct_immutable_observation(make
     refreshed = await producer.run_worker()
 
     assert fetch.calls == ["PROVISIONAL_SNAPSHOT", "PROVISIONAL_SNAPSHOT"]
-    assert len(refreshed.revisions_committed) == 1
-    history = await _revisions(store)
-    assert len(history) == 2 and history[0] == original
-    assert history[1].reporting_revision_id != original.reporting_revision_id
-    assert history[1].supersedes_reporting_revision_id == original.reporting_revision_id
-    assert history[1].observed_at > original.observed_at
-    assert history[1].source_manifest_sha256 == original.source_manifest_sha256
-    assert history[1].revision_content_sha256 != original.revision_content_sha256
+    # emit_only_on_content_change: identical content publishes no revision.
+    assert refreshed.revisions_committed == []
+    assert await _revisions(store) == (original,)
     second = await latest(store)
     assert second.acquisition.ordinal == first.acquisition.ordinal + 1
+    assert second.acquisition.predecessor_revision_id == original.reporting_revision_id
     assert second.checked_at > first.checked_at
     assert second.next_due_at == clock[0] + timedelta(hours=1)
-    assert second.revision_id == history[1].reporting_revision_id
+    assert second.revision_id == original.reporting_revision_id
     current_rows = await store.read_revision_rows(
         account_id=ACCOUNT, reporting_revision_id=second.revision_id
     )
     assert current_rows.rows == original_rows.rows
-    # The legacy SQL layout retains every new revision's rows as well.
     if isinstance(store, PgReportingLedgerStore):
         async with store._pool.connection() as connection:
             counts = await (
@@ -285,7 +281,7 @@ async def test_unchanged_scheduled_read_is_a_distinct_immutable_observation(make
                     " GROUP BY reporting_revision_id ORDER BY reporting_revision_id"
                 )
             ).fetchall()
-        assert sorted(count for _, count in counts) == [1, 1]
+        assert sorted(count for _, count in counts) == [1]
     await producer.run_worker()
     assert len(fetch.calls) == 2
 
@@ -303,7 +299,9 @@ async def test_source_boundary_shortens_or_extends_fallback(make_harness, offset
     clock[0] = first.next_due_at
     await producer.run_worker()
     assert len(fetch.calls) == 2
-    assert len(await _revisions(store)) == (1 if offset == timedelta(minutes=30) else 2)
+    # Either way the second read is unchanged, so it publishes no revision.
+    assert len(await _revisions(store)) == 1
+    assert (await latest(store)).acquisition.ordinal == 1
 
 
 async def test_final_read_at_boundary_and_overdue_restart_never_promote(make_harness):
@@ -432,7 +430,7 @@ async def test_concurrent_same_acquisition_commits_once(make_harness):
             for _ in range(2)
         ]
     )
-    assert len(await _revisions(store)) == 2
+    assert len(await _revisions(store)) == 1
     assert (await latest(store)).acquisition.ordinal == 1
     checkpoint = await store.get_restatement_checkpoint(
         account_id=ACCOUNT, reporting_obligation_id=obligation.reporting_obligation_id
@@ -916,6 +914,9 @@ async def test_empty_successful_reads_still_append_observations(make_harness):
     clock[0] += timedelta(hours=1)
     await producer.run_worker()
     history = await _revisions(store)
-    assert len(history) == 2
-    assert all(revision.row_count == 0 and revision.readable for revision in history)
-    assert history[1].supersedes_reporting_revision_id == history[0].reporting_revision_id
+    # The unchanged empty read is retained against the explicit-zero snapshot.
+    assert len(history) == 1
+    assert history[0].row_count == 0 and history[0].readable
+    second = await latest(store)
+    assert second.acquisition.ordinal == 1
+    assert second.revision_id == history[0].reporting_revision_id

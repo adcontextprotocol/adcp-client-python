@@ -681,11 +681,12 @@ class ProvisionalSnapshotOfferingV1(_OfferingBase):
     re-read window after period close. ``restatement_cadence`` defaults to the
     configured reporting period (and is never allowed to beat
     ``fastest_safe_cadence``). Every successful scheduled read is a new immutable
-    observation, including unchanged content. A per-slice ``provisional_until``
-    is authoritative over this offering default. ``official_close_lag`` still
-    requires an explicitly declared window and asks a producer with an
-    authoritative offering to publish an official revision after settlement;
-    the SDK fallback does not enable official close.
+    observation, including unchanged content, but only a content change publishes
+    a new snapshot revision (``emit_only_on_content_change``). A per-slice
+    ``provisional_until`` is authoritative over this offering default.
+    ``official_close_lag`` still requires an explicitly declared window and asks
+    a producer with an authoritative offering to publish an official revision
+    after settlement; the SDK fallback does not enable official close.
     """
 
     publication_class: Literal["PROVISIONAL_SNAPSHOT"] = "PROVISIONAL_SNAPSHOT"
