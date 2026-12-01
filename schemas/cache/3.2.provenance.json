@@ -1,0 +1,29 @@
+{
+  "bundle": "schemas/cache/3.2",
+  "documents": 1625,
+  "digest": "sha256:ac0f6b5da368d350eb7306421ef60f99a451e018acd34717e444d6b05e40d958",
+  "digest_over": "Every regular file under `bundle`, in ascending order of its bundle-relative POSIX path compared as UTF-8 bytes, as the lines `<sha256 hex of the file's bytes>  <path>\\n`, themselves hashed with sha256. The sort is explicit so the answer does not depend on the order a filesystem walk returns; the path is in the digest beside the content so a rename moves it; the hex digest is fixed-width and the separator is literal, so a rename and an edit cannot cancel. Reproducible without this repository's code: `cd <bundle> && find . -type f | sed 's|^\\./||' | LC_ALL=C sort | tr '\\n' '\\0' | xargs -0 sha256sum | sha256sum`.",
+  "upstream": {
+    "repository": "https://github.com/KonstantinMirin/adcp.git",
+    "upstream_of_record": "https://github.com/adcontextprotocol/adcp",
+    "commit": "8d1d3244b2ef33e1aeb6cfc0d332dbd79125955e",
+    "commit_subject": "Version Packages (#8456)",
+    "artifact": "dist/schemas/3.2.7",
+    "artifact_is_committed": true
+  },
+  "build_command": "none ran here. `dist/schemas/3.2.7/` is a COMMITTED release artifact of the upstream repository, produced by upstream's own release run for package version 3.2.7 (released as v3.2.7 under the cosign certificate identity `release.yml@refs/heads/3.2.x`, both pinned by this repository's own `schemas/releases/3.2.7.json`, whose `source_commit` is the commit above). The commit above is where the artifact is READ and verified against this bundle under the vendor transform below -- 1,624 of 1,625 documents byte-identical, the one exception named in `reproduction` -- and the artifact is byte-identical at `bf4b7bc3e` (\"chore(release): forward-merge 3.2.7 release records into main\"), so the read does not depend on which of the two commits the clone holds.",
+  "vendor_command": "git -C <upstream> archive 8d1d3244b2ef33e1aeb6cfc0d332dbd79125955e dist/schemas/3.2.7 | tar -x -C <tmp> && python3 -c 'import json,pathlib,sys\nsrc,dst=map(pathlib.Path,sys.argv[1:3])\nstrip=lambda o:{k:strip(v) for k,v in o.items() if k!=\"$id\"} if isinstance(o,dict) else [strip(v) for v in o] if isinstance(o,list) else o\nfor p in sorted(src.rglob(\"*.json\")):\n    q=dst/p.relative_to(src); q.parent.mkdir(parents=True,exist_ok=True)\n    q.write_text(json.dumps(strip(json.loads(p.read_bytes())),indent=2))' <tmp>/dist/schemas/3.2.7 schemas/cache/3.2",
+  "vendor_transform": "Every `$id` key is removed RECURSIVELY -- not only the root one -- and each document is re-serialised by Python `json.dumps(obj, indent=2)`, whose defaults escape every non-ASCII codepoint and write no trailing newline. Measured on the committed directory: 0 of 1,625 files carry a `$id` key, 0 of 1,625 hold a byte outside ASCII, and 0 of 1,625 end in a newline. This bundle is therefore NOT byte-identical to any upstream artifact and cannot be: it is a re-serialisation of one, and the transform is part of its identity. The same transform, at the same upstream commit, is what `reproduction` below measured.",
+  "reproduction": {
+    "measured": "2026-12-01",
+    "documents_byte_identical": 1624,
+    "of": 1625,
+    "exceptions": [
+      {
+        "document": "manifest.json",
+        "reason": "`generated_at` is wall-clock. The committed upstream artifact at 8d1d3244b reads 2026-10-24T17:35:51.774Z and this copy reads 2026-10-24T17:36:23.421Z -- 31.6 s apart, every other byte of the document equal. A build that stamps the clock into its output cannot be byte-reproduced, so this one document is excluded from the reproduction claim and NOT from the digest: the digest answers 'are these the bytes the measurements were taken over', which is a different question from 'can upstream re-emit them'."
+      }
+    ],
+    "nearest_rejected_candidates": "dist/schemas/3.2.4, .5 and .6 each hold exactly 1,625 documents at exactly these 1,625 paths (measured at 8d1d3244b), and reproduce 422, 422 and 453 of them under the same transform. 3.2.7 reproduces 1,624. The others fail on `$ref` values, which carry the version string."
+  }
+}
