@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.0.0-rc.9](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.8...v10.0.0-rc.9) (2026-12-01)
+
+
+### Bug Fixes
+
+* **reporting:** deliver notifications while a scheduled worker pass runs ([#1999](https://github.com/adcontextprotocol/adcp-client-python/issues/1999)) ([0c8a775](https://github.com/adcontextprotocol/adcp-client-python/commit/0c8a7753d7e203754f17f3e434388794a3fdf755))
+
 ## [10.0.0-rc.8](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.7...v10.0.0-rc.8) (2026-12-01)
 
 
