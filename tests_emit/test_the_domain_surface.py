@@ -467,17 +467,18 @@ def test_a_caller_can_name_the_branch_a_union_handed_it() -> None:
     branch it got.  This is the whole reason for the rewrite".
 
     ``core/requirements/asset-requirements.json`` is the document that measurement was
-    taken on: its module declares the union base and twelve branches and writes
-    ``__all__ = ["AssetRequirements"]``, so twelve of its thirteen classes are reachable
-    by no public path today.  The branch a dispatch hands back is
-    ``AssetRequirementsJavaScript`` and ``JavaScriptAssetRequirements`` is the separate
+    taken on: its module declares the union base and its branches and writes
+    ``__all__ = ["AssetRequirements"]``.  The branch a dispatch hands back was named
+    ``AssetRequirementsJavaScript`` until the 2026-11-23 short-name ruling named the six
+    branches ``CSS``, ``DAAST``, ``HTML``, ``JavaScript``, ``URL`` and ``VAST`` --
+    ``JavaScript`` is that branch now -- and ``JavaScriptAssetRequirements`` is the separate
     document it composes -- both are names a caller who holds the branch may want, and
     the two are not interchangeable: only the branch is an ``AssetRequirements``.
     """
     core = importlib.import_module("adcp.types.core")
     enums = importlib.import_module("adcp.types.enums")
     base = core.AssetRequirements
-    branch = core.AssetRequirementsJavaScript
+    branch = core.JavaScript
     composed = core.JavaScriptAssetRequirements
     assert enums.MatchType("broad")
     held = branch.model_construct()

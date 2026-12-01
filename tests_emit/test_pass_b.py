@@ -168,16 +168,17 @@ def test_a_converted_site_of_the_tree_states_the_documents_own_const() -> None:
     through ``model_json_schema()`` rather than off the text: the question is what pydantic
     states, and only pydantic answers it.
     """
-    from adcp.types._schemas.core.registry_event import (
-        RegistryEventPropertyCreatedProperty,
-    )
+    from adcp.types._schemas.core.registry_event import PropertyCreatedProperty
 
-    schema = RegistryEventPropertyCreatedProperty.model_json_schema()
+    #: The emitted name of the branch: the short-name ruling renamed
+    #: ``RegistryEventPropertyCreatedProperty`` to ``PropertyCreatedProperty`` -- the same
+    #: class, at the same module, pinning the same ``const``.
+    schema = PropertyCreatedProperty.model_json_schema()
     pinned = schema["properties"]["event_type"]
     assert pinned.get("const") == "property.created", pinned
     assert pinned.get("type") == "string", pinned
     assert "enum" not in pinned, pinned
-    assert RegistryEventPropertyCreatedProperty.model_fields["event_type"].is_required()
+    assert PropertyCreatedProperty.model_fields["event_type"].is_required()
 
 
 def test_the_row_declines_where_no_member_can_be_named() -> None:
