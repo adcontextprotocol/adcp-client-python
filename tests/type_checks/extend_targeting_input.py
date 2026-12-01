@@ -7,11 +7,11 @@ from typing_extensions import assert_type
 
 from adcp import TargetingOverlayInput as RootInput
 from adcp.types import PackageRequest, PackageUpdate, TargetingOverlay, TargetingOverlayInput
-from adcp.types.buyer import TargetingOverlayInput as BuyerInput
+from adcp.types.aliases import TargetingOverlayInput as AliasInput
 from adcp.types.media_buy import TargetingOverlayInput as MediaBuyInput
 
 root_type: type[TargetingOverlayInput] = RootInput
-buyer_type: type[TargetingOverlayInput] = BuyerInput
+alias_type: type[TargetingOverlayInput] = AliasInput
 media_buy_type: type[TargetingOverlayInput] = MediaBuyInput
 
 

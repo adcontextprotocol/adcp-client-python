@@ -1528,8 +1528,12 @@ another spelling look identical from the export list alone.
 ### 4.4.6 What is not a domain surface
 
 `adcp.types.buyer` and `adcp.types.seller` are **not** domains. No bundle path produces them —
-they are compatibility modules at upstream's own import paths, generated from the name-mapping
-join, and every statement in them is a re-export rather than a declaration. See
+they were compatibility modules at upstream's own import paths, generated from the name-mapping
+join, and every statement in them was a re-export rather than a declaration. Every binding they
+carried was a cross-domain second spelling at a path a reader could take for a domain, which the
+one-name rule excludes, so the modules are retired outright: the paths answer nothing, and the
+words they carried resolve at the flat `adcp.types` and the other compat roots (see
+`docs/migration-from-upstream.md` for the per-name mapping). See
 [§6.5 Compatibility](./6-the-package.mdx#65-compatibility) for the compatibility layer,
 [§6.3.2](./6-the-package.mdx#632-the-mirror-carries-pyi-stubs-because-a-sysmodules-write-is-invisible-to-a-checker)
 for the `.pyi` mirror that declares these types to a consumer's type checker, and

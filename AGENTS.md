@@ -232,7 +232,7 @@ from adcp import ADCPClient, ADCPMultiAgentClient, AgentConfig
 from adcp.types import GetProductsRequest, CreateMediaBuyRequest, Product, Package
 
 # Or import from a curated partial module for a narrower surface:
-#   adcp.types.media_buy / creative / signals / protocol / buyer / seller
+#   adcp.types.media_buy / creative / signals / protocol
 from adcp.types.media_buy import CreateMediaBuyRequest
 # adcp.types.domains.<domain>[.<schema>] is public — it is where codegen defines
 # every class. Reach for it when a name several schemas declare is not bound flat.

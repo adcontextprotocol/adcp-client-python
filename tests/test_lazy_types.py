@@ -27,8 +27,13 @@ import pytest
 SRC_TYPES = Path(__file__).parent.parent / "src" / "adcp" / "types"
 # Upstream's own module paths, served from our surface by `survey/adapter_surface.py`.
 # The set is derived from what upstream's kept machinery imports at module scope, and
-# upstream carries no `adcp.types.seller` -- the word named no module to serve.
-PARTIAL_MODULES = ("media_buy", "creative", "signals", "protocol", "buyer")
+# upstream carries no `adcp.types.seller` -- the word named no module to serve.  `buyer`
+# went the same way (u1vy's confinement, 2026-12-01): it was upstream's hand-written
+# curated partial surface, every name a cross-domain second spelling, so the writer
+# retired it rather than keep a module at a domain-shaped path -- its words are served at
+# the reserved compat roots, `adcp.types` and `adcp.types.aliases`, which
+# `test_partial_module_names_all_resolve_via_adcp_types` grades directly.
+PARTIAL_MODULES = ("media_buy", "creative", "signals", "protocol")
 
 
 def _run(code: str) -> str:

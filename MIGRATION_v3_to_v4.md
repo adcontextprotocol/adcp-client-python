@@ -334,13 +334,17 @@ manifest = result.brand  # Only `.brand`
 `brand.json` shares its basename with the `brand/*.json` task schemas, so the
 pre-9.0 `adcp.types.generated_poc.brand` module *was* that discovery schema
 (`Brand`, `LocalizedName`, 138 more), while `adcp.types.domains.brand` is the
-aggregator over `domains/brand/<schema>.py`. The discovery classes are at
-`adcp.types.domains.brand_discovery`. `adcp migrate v3-to-v4 --apply` resolves
-each imported name to its half — a line that mixes the two becomes two import
-statements — and flags what it cannot place: a bare module reference such as
-`import adcp.types.generated_poc.brand as b` or a name neither half binds.
-Rewrite those by hand with the two module paths above. The deprecated name
-keeps serving both halves through 9.x; see `docs/types-9-migration.md`.
+aggregator over `domains/brand/<schema>.py`. The compat module that once held
+the discovery classes at `adcp.types.domains.brand_discovery` is retired —
+every binding it carried was a cross-domain second spelling — so the stem
+renames whole: `adcp migrate v3-to-v4 --apply` rewrites
+`adcp.types.generated_poc.brand` to `adcp.types.domains.brand`, which serves
+the discovery classes (`Brand`, `LocalizedName`) alongside the task schemas',
+and maps each old `brand_discovery` name to its one new path (the per-name
+rows are in `docs/migration-from-upstream.md`). What it still flags: a bare
+module reference such as `import adcp.types.generated_poc.brand as b`, or a
+name no module binds. Rewrite those by hand with the module path above. See
+`docs/types-9-migration.md` for the healed split.
 
 ## Numbered discriminated-union classes shifted
 
@@ -507,9 +511,9 @@ from adcp.types import ContextObject, TargetingOverlay
 top-level surface, check `from adcp.types import X` first — most generated
 types are re-exported there.
 
-For a narrower import surface, six curated partial modules group types by
+For a narrower import surface, four curated partial modules group types by
 domain: `adcp.types.media_buy`, `adcp.types.creative`, `adcp.types.signals`,
-`adcp.types.protocol`, `adcp.types.buyer`, and `adcp.types.seller`. Each is
+and `adcp.types.protocol`. Each is
 lazy and re-exports only the types relevant to that area
 (`from adcp.types.media_buy import CreateMediaBuyRequest`). These and
 `adcp.types` are the supported surfaces — never import from

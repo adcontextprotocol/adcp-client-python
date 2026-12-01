@@ -130,9 +130,6 @@ from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaB
 from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuyResponse1
 from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuySuccessResponse
 from adcp.types._schemas.media_buy.get_media_buy_delivery_response import MediaBuyDeliveriesItemByPackageItem as ByPackageItem
-from adcp.types._schemas.media_buy.get_products_async_response_input_required import GetProductsInputRequired as GetProductsInputRequiredResponse
-from adcp.types._schemas.media_buy.get_products_async_response_submitted import GetProductsSubmitted as GetProductsSubmittedResponse
-from adcp.types._schemas.media_buy.get_products_async_response_working import GetProductsWorking as GetProductsWorkingResponse
 from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemProduct as RefinementApplied2
 from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemProposal as RefinementApplied3
 from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemRequest as RefinementApplied1
@@ -145,8 +142,6 @@ from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaB
 from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponseSubmitted as UpdateMediaBuySubmittedResponse
 from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuySuccess as UpdateMediaBuyResponse1
 from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuySuccess as UpdateMediaBuySuccessResponse
-from adcp.types._schemas.signals.get_signals_async_response_submitted import GetSignalsSubmitted as GetSignalsSubmittedResponse
-from adcp.types._schemas.signals.get_signals_async_response_working import GetSignalsWorking as GetSignalsWorkingResponse
 from adcp.types.a2ui import A2UIComponent as A2UiComponent
 from adcp.types.a2ui import A2UISurface as A2UiSurface
 from adcp.types.account import GetAccountFinancialsError as GetAccountFinancialsErrorResponse
@@ -891,6 +886,8 @@ from adcp.types.media_buy import GetMediaBuysResponseMediaBuysItem as GetMediaBu
 from adcp.types.media_buy import GetMediaBuysResponseMediaBuysItemPackagesItem as MediaBuyPackage
 from adcp.types.media_buy import GetMediaBuysResponseMediaBuysItemPackagesItemCreativeApprovalsItem as CreativeApproval
 from adcp.types.media_buy import GetProductsInputRequired as GetProductsInputRequired
+from adcp.types.media_buy import GetProductsInputRequired as GetProductsInputRequiredResponse
+from adcp.types.media_buy import GetProductsInputRequired as _arm3_GetProductsResponseUnion
 from adcp.types.media_buy import GetProductsRequest as GetProductsBriefRequest
 from adcp.types.media_buy import GetProductsRequest as GetProductsRefineRequest
 from adcp.types.media_buy import GetProductsRequest as GetProductsRequest
@@ -902,8 +899,13 @@ from adcp.types.media_buy import GetProductsRequestRefineItem as Refine
 from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
 from adcp.types.media_buy import GetProductsResponse as GetProductsSuccessResponse
 from adcp.types.media_buy import GetProductsResponse as LegacyGetProductsResponse
+from adcp.types.media_buy import GetProductsResponse as _arm0_GetProductsResponseUnion
 from adcp.types.media_buy import GetProductsSubmitted as GetProductsSubmitted
+from adcp.types.media_buy import GetProductsSubmitted as GetProductsSubmittedResponse
+from adcp.types.media_buy import GetProductsSubmitted as _arm1_GetProductsResponseUnion
 from adcp.types.media_buy import GetProductsWorking as GetProductsWorking
+from adcp.types.media_buy import GetProductsWorking as GetProductsWorkingResponse
+from adcp.types.media_buy import GetProductsWorking as _arm2_GetProductsResponseUnion
 from adcp.types.media_buy import GetReportingStatusRequest as GetReportingStatusRequest
 from adcp.types.media_buy import GetReportingStatusResponse as GetReportingStatusResponse
 from adcp.types.media_buy import ListCreativeFormatsRequest as LegacyListCreativeFormatsRequest
@@ -1088,9 +1090,14 @@ from adcp.types.signals import GetSignalsRequest as GetSignalsLookupRequest
 from adcp.types.signals import GetSignalsRequest as GetSignalsRequest
 from adcp.types.signals import GetSignalsResponse as GetSignalsResponse
 from adcp.types.signals import GetSignalsResponse as GetSignalsSuccessResponse
+from adcp.types.signals import GetSignalsResponse as _arm0_GetSignalsResponseUnion
 from adcp.types.signals import GetSignalsResponseSignalsItem as GetSignalsSignal
 from adcp.types.signals import GetSignalsSubmitted as GetSignalsSubmitted
+from adcp.types.signals import GetSignalsSubmitted as GetSignalsSubmittedResponse
+from adcp.types.signals import GetSignalsSubmitted as _arm1_GetSignalsResponseUnion
 from adcp.types.signals import GetSignalsWorking as GetSignalsWorking
+from adcp.types.signals import GetSignalsWorking as GetSignalsWorkingResponse
+from adcp.types.signals import GetSignalsWorking as _arm2_GetSignalsResponseUnion
 from adcp.types.sponsored_intelligence import SICapabilities as SiCapabilities
 from adcp.types.sponsored_intelligence import SIGetOfferingRequest as SiGetOfferingRequest
 from adcp.types.sponsored_intelligence import SIGetOfferingResponse as SiGetOfferingResponse
@@ -1118,6 +1125,8 @@ from adcp.types.trusted_match import OfferPrice as OfferPrice
 from adcp.types.trusted_match import TMPError as TmpError
 from adcp.types.variants import SchemaVariant as SchemaVariant
 
+GetProductsResponseUnion = _arm0_GetProductsResponseUnion | _arm1_GetProductsResponseUnion | _arm2_GetProductsResponseUnion | _arm3_GetProductsResponseUnion
+GetSignalsResponseUnion = _arm0_GetSignalsResponseUnion | _arm1_GetSignalsResponseUnion | _arm2_GetSignalsResponseUnion
 PrincipalReadResult = _arm0_PrincipalReadResult | _arm1_PrincipalReadResult | _arm2_PrincipalReadResult | _arm3_PrincipalReadResult
 PrincipalSyncResult = _arm0_PrincipalSyncResult | _arm1_PrincipalSyncResult | _arm2_PrincipalSyncResult
 
@@ -1550,6 +1559,7 @@ __all__ = [
     "GetProductsRefineRequest",
     "GetProductsRequest",
     "GetProductsResponse",
+    "GetProductsResponseUnion",
     "GetProductsSubmitted",
     "GetProductsSubmittedResponse",
     "GetProductsSuccessResponse",
@@ -1570,6 +1580,7 @@ __all__ = [
     "GetSignalsLookupRequest",
     "GetSignalsRequest",
     "GetSignalsResponse",
+    "GetSignalsResponseUnion",
     "GetSignalsSignal",
     "GetSignalsSubmitted",
     "GetSignalsSubmittedResponse",
@@ -2209,14 +2220,12 @@ __all__ = [
 #: caller asked for.
 __adcp_refused__ = {
     "AssetInstanceType": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: Literal['image', 'video', 'audio', 'text', 'html', 'url', 'css', 'javascript', '",
-    "CanonicalCompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
+    "CanonicalCompositionModel": "DOCUMENT-NOT-IN-OUR-BUNDLE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "CanonicalFormatKindStr": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
-    "Disclaimer": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.brand_discovery.Disclaimer, which is DOCUMENT-WE-DO-NOT-COMPILE",
+    "Disclaimer": "DOCUMENT-NOT-IN-OUR-BUNDLE: upstream's own tree carried it at adcp.types.domains.brand_discovery.Disclaimer, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is DOCUMENT-NOT-IN-OUR-BUNDLE",
     "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
     "FormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "GeoRegion": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.targeting.GeoRegion, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "GetProductsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetProductsSubmittedResponse' of their union is BOUND-WITHOUT-A-KEY",
-    "GetSignalsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetSignalsSubmitted' of their union is BOUND-WITHOUT-A-KEY",
     "GroupFormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "IdentityMatchTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.identity_match_response.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
@@ -2227,8 +2236,10 @@ __adcp_refused__ = {
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "VendorPricingOptionUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "ViewThreshold": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.pricing_options.cpv_option.ViewThreshold, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "buyer": "NOT-A-TYPE",
     "is_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream's own tree carried it at adcp.types.canonical_creative.is_canonical_format_kind, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is NO-DOCUMENT-NO-SUBJECT; the rule it asked for lives at adcp.types._base._refuse_at",
     "require_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream's own tree carried it at adcp.types.canonical_creative.require_canonical_format_kind, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is NO-DOCUMENT-NO-SUBJECT; the rule it asked for lives at adcp.types._base._refuse_at",
+    "seller": "NOT-A-TYPE",
     "validate_union": "NO-DOCUMENT-NO-SUBJECT: upstream's own tree carried it at adcp.types.validation.validate_union, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is NO-DOCUMENT-NO-SUBJECT; the rule it asked for lives at adcp.types._base._refuse_at",
 }
 

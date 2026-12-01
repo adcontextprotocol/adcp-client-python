@@ -94,17 +94,14 @@ for profile in profiles.root:
     process_profile(profile)
 ```
 
-The bundled generated surface currently declares 33 pure list roots. Domain
-module paths distinguish repeated names; numbered generated names can change
-when schemas are regenerated.
+The bundled generated surface's pure list roots live at domain module paths,
+which distinguish repeated names; numbered generated names can change when
+schemas are regenerated. The brand-discovery rows this table once carried
+moved with their module when `adcp.types.domains.brand_discovery` was
+retired; the per-name mapping is in `docs/migration-from-upstream.md`.
 
 | Class | Public module |
 | --- | --- |
-| `LocalizedScalar1` | `adcp.types.domains.brand_discovery` |
-| `LocalizedStringList1` | `adcp.types.domains.brand_discovery` |
-| `ColorValue2` | `adcp.types.domains.brand_discovery` |
-| `Tagline` | `adcp.types.domains.brand_discovery` |
-| `Agents` | `adcp.types.domains.brand_discovery` |
 | `AcceptancePolicyProfileIds` | `adcp.types.domains.core.acceptance_policy_profile_ids` |
 | `NonblockingImpacts` | `adcp.types.domains.core.account_identity_change_preview` |
 | `BlockedImpacts` | `adcp.types.domains.core.account_identity_change_preview` |
@@ -489,29 +486,30 @@ deleted and the generated models go back to agreeing with their schema.
   old name. Prefer the flat `adcp.types` surface where the name you need is
   bound there, as `docs/type-surface.md` describes.
 
-  **One stem split in two, and it is the one exception to the prefix rename.**
+  **The split stem is healed: the compat module that held it is retired.**
   `brand.json` shares its basename with the `brand/*.json` task schemas, so the
   old `generated_poc.brand` was that discovery schema — `Brand`,
   `BrandDiscovery*`, `LocalizedName` and 137 more — while the new
   `domains.brand` is the generated domain aggregator over
-  `domains/brand/<schema>.py`. The discovery schema's classes are at
-  `adcp.types.domains.brand_discovery`:
+  `domains/brand/<schema>.py`. The discovery classes were served at
+  `adcp.types.domains.brand_discovery`, a compat module — and every binding it
+  carried was a cross-domain second spelling at a domain-shaped path, which
+  the one-name rule excludes — so the module is gone and the stem renames
+  whole:
 
   ```python
   -from adcp.types.generated_poc.brand import Brand, LocalizedName
-  +from adcp.types.domains.brand_discovery import Brand, LocalizedName
+  +from adcp.types.domains.brand import Brand, LocalizedName
   ```
 
-  The codemod resolves this split per imported name — a line that mixes the
-  two halves becomes two import statements — and flags a bare
-  `adcp.types.generated_poc.brand` module reference it cannot place.
-  The deprecated name keeps serving both halves for the 9.x line, so an
-  unmigrated `from adcp.types.generated_poc.brand import Brand` still works and
-  still returns the canonical class. It is the one deprecated name that is a
-  compatibility module rather than the canonical module itself, so `is` against
-  `adcp.types.domains.brand` is False for it where every other deprecated name
-  compares True. Class identity is unaffected, which is what `isinstance`
-  reads.
+  The discovery classes are also on the `adcp.types.brand` domain surface,
+  namespaced where the bare word collides with another domain's — the
+  discovery `Brand` is `adcp.types.brand.BrandDiscoveryBrand`, and the flat
+  `adcp.types` binds that same object as `BrandDiscoveryBrand` and
+  `BrandIdentity`. The codemod renames the stem whole and maps each old
+  `brand_discovery` name to its one new path; the per-name rows are in
+  `docs/migration-from-upstream.md`. Class identity is unaffected, which is
+  what `isinstance` reads.
 * `scripts/generate_types.py --check` runs in CI, grades every post-generation
   fix against `scripts/post_generation_manifest.json`, and the generator's
   input order is total, so a regeneration is byte-identical on every

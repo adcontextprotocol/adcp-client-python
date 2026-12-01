@@ -229,8 +229,8 @@ cleared dimensions are omitted, and null commands do not belong on that wire
 shape. The variants also have different Python field types, including input
 dimensions that use Pydantic `RootModel` wrappers.
 
-Both classes are available from `adcp`, `adcp.types`, `adcp.types.media_buy`, and
-`adcp.types.buyer`. For request mutations, extend the input variant:
+Both classes are available from `adcp`, `adcp.types`, and
+`adcp.types.media_buy`. For request mutations, extend the input variant:
 
 ```python
 from pydantic import Field

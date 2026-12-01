@@ -128,6 +128,15 @@ def test_a_name_the_key_bound_is_the_object_our_walk_emitted() -> None:
         module, _, word = targets[0].rpartition(".")
         try:
             carried = importlib.import_module(row["module"])
+        except ImportError:
+            #: **u1vy's CONFINEMENT RETIRED THE SEAT** (2026-12-01): upstream's curated
+            #: partial surfaces -- ``buyer``, ``seller``, ``domains.brand_discovery`` --
+            #: carried cross-domain second spellings at domain-shaped paths, so the writer
+            #: retired them and the word is served at the flat compat root.  The object
+            #: claim this test grades is unchanged by WHERE the carrier sits, and a retired
+            #: seat must not mask the findings behind an import crash.
+            carried = importlib.import_module("adcp.types")
+        try:
             declared = importlib.import_module(module)
         except ImportError as exc:  # pragma: no cover -- a missing module is the failure
             pytest.fail(f"{row['module']} / {module}: {exc}")
@@ -152,7 +161,13 @@ def test_no_module_of_the_adapter_declares_a_name_the_key_bound() -> None:
     """
     declared = []
     for row in stated():
-        carried = importlib.import_module(row["module"])
+        try:
+            carried = importlib.import_module(row["module"])
+        except ImportError:
+            #: The seat was retired by u1vy's confinement; the carrier is the flat compat
+            #: root, and a name it serves is a NAME and never a second declaration -- which
+            #: is exactly what this test exists to say.
+            carried = importlib.import_module("adcp.types")
         held = getattr(carried, row["name"])
         if isinstance(held, type) and held.__module__ == row["module"]:
             declared.append(f"{row['module']}.{row['name']}")

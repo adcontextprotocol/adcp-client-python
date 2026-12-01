@@ -526,13 +526,12 @@ from adcp.types.media_buy import CreateMediaBuyRequest, MediaBuyStatus
 from adcp.types.creative import Format, SyncCreativesRequest
 from adcp.types.signals import GetSignalsRequest, SignalTargeting
 from adcp.types.protocol import Error, Pagination, GetTaskStatusRequest
-from adcp.types.buyer import GetProductsRequest, CpmPricingOption
-from adcp.types.seller import Offering, PropertyList, ContentStandards
+from adcp.types import GetProductsRequest, CpmPricingOption, Offering, PropertyList, ContentStandards
 ```
 
 If a type you need isn't in `adcp.types`, open an issue — we'll add an alias. Every generated class is exported on a domain surface (`adcp.types.<domain>`), so one of them always has it. Class names are derived from the schema document rather than from a position, so they are stable across unrelated bundle changes; see [Type generation](docs/design/type-generation.md).
 
-The six partial modules (`media_buy`, `creative`, `signals`, `protocol`, `buyer`, `seller`) are for curation and discoverability — they group types by domain and give you a smaller import surface. They are **not** a per-domain performance tier: the first AdCP type you touch through any of them builds the same single Pydantic graph.
+The four partial modules (`media_buy`, `creative`, `signals`, `protocol`) are for curation and discoverability — they group types by domain and give you a smaller import surface. They are **not** a per-domain performance tier: the first AdCP type you touch through any of them builds the same single Pydantic graph.
 
 #### Cold start / import performance
 
