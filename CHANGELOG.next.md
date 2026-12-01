@@ -1,5 +1,14 @@
 # Changelog
 
+## [10.0.0-rc.6](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.5...v10.0.0-rc.6) (2026-12-01)
+
+
+### Bug Fixes
+
+* **reporting:** boot beside running workers without deadlocks, and optionally set aside an unrecoverable generation ([#1993](https://github.com/adcontextprotocol/adcp-client-python/issues/1993)) ([120c985](https://github.com/adcontextprotocol/adcp-client-python/commit/120c985354d64c6c2d9a2c5a5724804ed46e70c6))
+* **reporting:** hold a status read at a period close still in progress ([#1990](https://github.com/adcontextprotocol/adcp-client-python/issues/1990)) ([49788c3](https://github.com/adcontextprotocol/adcp-client-python/commit/49788c32dfaf4368e2a3b57b2340a6b86accbedf))
+* **reporting:** raise REVISION_UNREADABLE for owed content that cannot be served ([#1991](https://github.com/adcontextprotocol/adcp-client-python/issues/1991)) ([0f28e04](https://github.com/adcontextprotocol/adcp-client-python/commit/0f28e041f843d9a2dbfbfa57a863687bdc5d40aa))
+
 ## [10.0.0-rc.5](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.4...v10.0.0-rc.5) (2026-11-30)
 
 
