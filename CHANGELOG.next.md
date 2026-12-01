@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.0.0-rc.8](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.7...v10.0.0-rc.8) (2026-12-01)
+
+
+### Bug Fixes
+
+* **reporting:** publish a snapshot only when its content changes ([#1997](https://github.com/adcontextprotocol/adcp-client-python/issues/1997)) ([f19dab4](https://github.com/adcontextprotocol/adcp-client-python/commit/f19dab4b6ad67d001000c4f6b2a9dd0fab35cc74))
+
 ## [10.0.0-rc.7](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.6...v10.0.0-rc.7) (2026-12-01)
 
 
