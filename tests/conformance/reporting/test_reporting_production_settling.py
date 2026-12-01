@@ -99,7 +99,8 @@ async def test_progress_retains_policy_until_terminal_publication(
         assert len(source.requests) == 1
         h.source_clock.now = END + timedelta(hours=1)
         unchanged = await source_turn(h.production)
-        assert len(unchanged.revisions_committed) == (0 if close_officially else 1)
+        # emit_only_on_content_change: an unchanged read publishes no revision.
+        assert unchanged.revisions_committed == []
         assert len(source.requests) == 2
         checkpoint = await h.store.get_restatement_checkpoint(
             account_id=h.item.config.account_id,
@@ -114,10 +115,8 @@ async def test_progress_retains_policy_until_terminal_publication(
         changed = await source_turn(h.production)
         assert len(changed.revisions_committed) == 1
         history = await revisions(h)
-        assert len(history) == (2 if close_officially else 3)
+        assert len(history) == 2
         assert history[1].supersedes_reporting_revision_id == history[0].reporting_revision_id
-        if not close_officially:
-            assert history[2].supersedes_reporting_revision_id == history[1].reporting_revision_id
 
         h.source_clock.now = END + timedelta(hours=3)
         await source_turn(h.production)

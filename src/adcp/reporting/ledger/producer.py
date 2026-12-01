@@ -4239,6 +4239,14 @@ class ReportingProducer:
                     rows = await self._verify_supplied_rows(
                         request, manifest, rows, retained=prior is not None
                     )
+                elif not verified_source_rows and acquisition.predecessor_revision_id is not None:
+                    # An unchanged read retained its predecessor rather than
+                    # publishing, so its replay checks against that revision.
+                    replay = await self._retained_snapshot_replay(
+                        obligation, manifest, rows, acquisition, None, now, origin_store
+                    )
+                    if replay is not None:
+                        return replay
         elif prior is not None and retained_official and finality_proof is None:
             # A retained immutable publication may be checked or replayed while
             # another acquisition is reserved. Its replay cannot advance that work.
@@ -4361,27 +4369,20 @@ class ReportingProducer:
         # never inside it, so a slow store cannot hold the account lock.
         staging = self._store if isinstance(self._store, ReportingRowStagingStore) else None
         retained = None
-        default_terminal_read = False
+        # Every Reliable Reporting definition pins
+        # ``restatement_policy.emit_only_on_content_change`` to true: a source
+        # re-read that matches the snapshot it would supersede publishes nothing.
+        # A tracked read still commits its observation against the retained
+        # revision, so the restatement schedule and stabilization evidence advance
+        # exactly as they would for a changed read. An official revision never
+        # takes this path: its finality differs from every snapshot. A replay of
+        # an already-committed publication (``prior``) keeps its own identity, and
+        # a direct publication without an acquisition is the caller's explicit act.
         if (
             finality == "snapshot"
             and supersedes
-            and acquisition is not None
-            and selected_policy is None
-        ):
-            source_offering = self._source.capabilities.offering(manifest.offering_id)
-            default_terminal_read = (
-                isinstance(source_offering, ProvisionalSnapshotOfferingV1)
-                and source_offering.restatement_window is None
-                and acquisition.observation_deadlines(now, manifest)[1] is None
-            )
-        if (
-            finality == "snapshot"
-            and supersedes
-            and (
-                suppress_untracked_unchanged
-                or (acquisition is not None and selected_policy is not None)
-                or default_terminal_read
-            )
+            and prior is None
+            and (acquisition is not None or suppress_untracked_unchanged)
         ):
             predecessor = await self._store.get_revision(
                 account_id=obligation.account_id,
@@ -4405,6 +4406,7 @@ class ReportingProducer:
                 and predecessor.source_manifest_sha256
                 == manifest.content_fingerprint.split(":", 1)[-1]
                 and predecessor.revision_content_sha256 == predecessor_content_sha256
+                and not _watermark_advanced(predecessor, manifest)
             ):
                 retained = predecessor
                 if acquisition is None:
@@ -4747,6 +4749,21 @@ class ReportingProducer:
         if managed_revision_metadata(replay) != managed_revision_metadata(retained):
             raise LedgerConflictError("REVISION_IMMUTABLE", "official revision evidence differs")
         return replay
+
+
+def _watermark_advanced(
+    predecessor: ReportingRevisionRecord, manifest: SourceBatchManifestV1
+) -> bool:
+    """Whether a re-read moves ``data_through`` past the revision it would supersede.
+
+    The content fingerprint leaves the watermark out, but ``get_reporting_status``
+    reports ``data_through`` from the current revision only. Retaining the
+    predecessor here would leave that watermark behind the source, so the read
+    publishes even though its rows and totals are unchanged.
+    """
+    return predecessor.data_through is None or _utc(manifest.data_through) > _utc(
+        predecessor.data_through
+    )
 
 
 def _source_media_buy_ids(
