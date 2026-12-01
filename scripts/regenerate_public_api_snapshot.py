@@ -20,6 +20,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -32,11 +33,22 @@ SNAPSHOT_PATH = Path(__file__).parent.parent / "tests" / "fixtures" / "public_ap
 
 def main() -> None:
     snapshot = {name: snapshot_entry(module) for name, module in snapshot_modules()}
+    # **THE STAMP THAT MAKES A RE-DERIVATION ALWAYS A DIFF**: the snapshot's bound is 0
+    # (re-derive in the same change that touches its inputs), but a byte-identical
+    # re-derivation leaves nothing to commit and the staleness gate reads git-log.
+    # Recording the head the re-derivation verified over gives every regeneration a real
+    # diff -- the reservation is tolerated by the readers (``_recorded_at``).
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+    ).stdout.strip()
+    snapshot["_recorded_at"] = head or "uncommitted"
     SNAPSHOT_PATH.write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n")
     print(f"Wrote {SNAPSHOT_PATH}")
     for name, entry in snapshot.items():
+        if name == "_recorded_at":
+            continue
         print(f"  {name}: {len(entry['resolves'])} names")
-    print(f"  total: {sum(len(e['resolves']) for e in snapshot.values())}")
+    print(f"  total: {sum(len(e['resolves']) for k, e in snapshot.items() if k != '_recorded_at')}")
 
 
 if __name__ == "__main__":

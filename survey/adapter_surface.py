@@ -3975,6 +3975,15 @@ def main() -> None:
         )
         with args.table.open("w") as fh:
             fh.write(f"# survey/adapter_surface.py over upstream adcp {join.version}\n")
+            # **THE RECORDED ASK, LANDED: one header line that records the join's head**
+            # (test_the_adapter_table_is_not_stale's own docstring names it: "the stronger
+            # fix is one header line in survey/adapter_surface.py").  A re-join that binds
+            # identically still moves this line, so a regeneration always leaves a commit
+            # the staleness gate can read -- a byte-identical join is no longer invisible.
+            head = subprocess.run(
+                ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+            ).stdout.strip()
+            fh.write(f"# joined at {head or 'uncommitted'}\n")
             fh.write("\t".join(cols) + "\n")
             for row in rows:
                 fh.write("\t".join(str(row.get(c, "")).replace("\t", " ") for c in cols) + "\n")

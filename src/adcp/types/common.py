@@ -12,9 +12,8 @@ would be wrong about the other.
 the promotion applies, and an entry stated at a document ROOT moves like any other.
 A word this module publishes was published from a domain module such as
 ``adcp.types.core`` before the ruling; the compatibility layer answers the old flat
-spelling, and the object is
-unmoved -- the DECLARATION is still in the private module of the document that is
-the entry's home.
+spelling, and the object is unmoved -- the DECLARATION is still in the private module
+of the document that is the entry's home.
 
 The names are the compiler's, re-exported in one line from the aggregator it owns
 outright and compares byte for byte, ``adcp.types._surface.common``.  This file is the
