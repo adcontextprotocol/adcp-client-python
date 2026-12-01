@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedUrl, StrMinLen1
@@ -67,17 +67,17 @@ class ResourceRef(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/post_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/post_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/post_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/post_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    platform_account_id: Annotated[str | None, Field(description='Provider-native advertiser or business account id, when safe to disclose.'), OmittedNotNull] = None
-    identity_id: Annotated[str | None, Field(description='Provider-native creator, page, channel, organization, or profile id, when safe to disclose.'), OmittedNotNull] = None
-    handle: Annotated[str | None, Field(description='Provider-native public handle for the owning identity, when available.'), OmittedNotNull] = None
-    profile_url: Annotated[HostedUrl | None, Field(description='Public URL for the owning identity, when available.'), OmittedNotNull] = None
-    post_id: Annotated[str | None, Field(description='Provider-native post id, when the grant is post-scoped or the failed request referenced a specific post.'), OmittedNotNull] = None
-    post_url: Annotated[HostedUrl | None, Field(description='Public URL for the referenced post, when available.'), OmittedNotNull] = None
+    platform_account_id: Annotated[str | None, Field(description='Provider-native advertiser or business account id, when safe to disclose.')] = None
+    identity_id: Annotated[str | None, Field(description='Provider-native creator, page, channel, organization, or profile id, when safe to disclose.')] = None
+    handle: Annotated[str | None, Field(description='Provider-native public handle for the owning identity, when available.')] = None
+    profile_url: Annotated[HostedUrl | None, Field(description='Public URL for the owning identity, when available.')] = None
+    post_id: Annotated[str | None, Field(description='Provider-native post id, when the grant is post-scoped or the failed request referenced a specific post.')] = None
+    post_url: Annotated[HostedUrl | None, Field(description='Public URL for the referenced post, when available.')] = None
 
 
 class DownstreamConnectionRequirement(AdCPBaseModel):
@@ -92,24 +92,24 @@ class DownstreamConnectionRequirement(AdCPBaseModel):
         UniqueItems('required_for'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/post_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/post_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/authorization_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/downstream-connection-requirement.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'enum': ['missing', 'pending', 'expired', 'revoked']}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/profile_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/profile_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/post_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/resource_ref/properties/post_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/authorization_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/downstream-connection-requirement.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'enum': ['missing', 'pending', 'expired', 'revoked']}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
     )
-    provider: Annotated[str | None, Field(description='Stable provider or platform namespace, preferably lowercase. Examples: `social.example`, `shortvideo.example`, or a seller-defined namespace. Omit only when the requirement is provider-agnostic, or when an `authorization_url` fully routes the human to the correct provider-specific connection flow.'), OmittedNotNull] = None
+    provider: Annotated[str | None, Field(description='Stable provider or platform namespace, preferably lowercase. Examples: `social.example`, `shortvideo.example`, or a seller-defined namespace. Omit only when the requirement is provider-agnostic, or when an `authorization_url` fully routes the human to the correct provider-specific connection flow.')] = None
     connection_type: Annotated[ConnectionType, Field(description='Kind of downstream connection required. `advertiser_account` is the platform account used to buy/manage ads. `publisher_identity` is the creator, page, channel, organization, or profile that owns source posts. `post_authorization` is a post-scoped grant when the platform authorizes individual posts instead of, or in addition to, the owning identity.')]
-    required_for: Annotated[list[StrMinLen1] | None, Field(description='Concrete AdCP protocol operation names that require this downstream connection. Sellers SHOULD include this in product declarations when the requirement is known ahead of time, and in AUTHORIZATION_REQUIRED details when it explains the failed operation. Prefer specific operation names such as `list_creatives`, `sync_creatives`, `create_media_buy`, `get_media_buy_delivery`, or `get_creative_delivery` over broad category labels such as `reporting`.', json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    scope: Annotated[Scope | None, Field(description='Granularity of the downstream grant.'), OmittedNotNull] = None
-    status: Annotated[Status | None, Field(description='Current seller-observed state for this downstream connection when known. Product declarations MAY omit status or use `unknown`; AUTHORIZATION_REQUIRED details SHOULD use `missing`, `expired`, or `revoked` for the connection that blocked the call.'), OmittedNotNull] = None
-    connection_id: Annotated[str | None, Field(description='Seller-defined identifier for an already-created downstream connection. Omit when no connection exists yet or when exposing it would leak platform/account state.'), OmittedNotNull] = None
-    resource_ref: Annotated[ResourceRef | None, Field(description='Optional opaque provider-native resource hint, such as a platform account id, profile URL, handle, channel id, post id, or post URL. This is a hint for routing authorization, not proof that authorization exists.'), OmittedNotNull] = None
-    authorization_url: Annotated[HostedUrl | None, Field(description='Seller-hosted or provider-hosted URL where a human can complete or restore this downstream connection.'), OmittedNotNull] = None
-    authorization_instructions: Annotated[str | None, Field(description='Human-readable instructions for completing or restoring this downstream connection.'), OmittedNotNull] = None
-    expires_at: Annotated[WireDatetime | None, Field(description='Expiration time for the downstream grant, when known.'), OmittedNotNull] = None
+    required_for: Annotated[list[StrMinLen1] | None, Field(description='Concrete AdCP protocol operation names that require this downstream connection. Sellers SHOULD include this in product declarations when the requirement is known ahead of time, and in AUTHORIZATION_REQUIRED details when it explains the failed operation. Prefer specific operation names such as `list_creatives`, `sync_creatives`, `create_media_buy`, `get_media_buy_delivery`, or `get_creative_delivery` over broad category labels such as `reporting`.', json_schema_extra={'uniqueItems': True})] = None
+    scope: Annotated[Scope | None, Field(description='Granularity of the downstream grant.')] = None
+    status: Annotated[Status | None, Field(description='Current seller-observed state for this downstream connection when known. Product declarations MAY omit status or use `unknown`; AUTHORIZATION_REQUIRED details SHOULD use `missing`, `expired`, or `revoked` for the connection that blocked the call.')] = None
+    connection_id: Annotated[str | None, Field(description='Seller-defined identifier for an already-created downstream connection. Omit when no connection exists yet or when exposing it would leak platform/account state.')] = None
+    resource_ref: Annotated[ResourceRef | None, Field(description='Optional opaque provider-native resource hint, such as a platform account id, profile URL, handle, channel id, post id, or post URL. This is a hint for routing authorization, not proof that authorization exists.')] = None
+    authorization_url: Annotated[HostedUrl | None, Field(description='Seller-hosted or provider-hosted URL where a human can complete or restore this downstream connection.')] = None
+    authorization_instructions: Annotated[str | None, Field(description='Human-readable instructions for completing or restoring this downstream connection.')] = None
+    expires_at: Annotated[WireDatetime | None, Field(description='Expiration time for the downstream grant, when known.')] = None
 
 
 __all__ = ["DownstreamConnectionRequirement"]

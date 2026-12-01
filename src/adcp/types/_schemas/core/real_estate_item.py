@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictInt
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types.constraints import HostedUrl, SchemaIntegral
 
 from .destination_item import ObjLatLng
@@ -75,29 +75,29 @@ class RealEstateItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/real-estate-item.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/real-estate-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/real-estate-item.json', pointer='#/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/real-estate-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/real-estate-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/real-estate-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/real-estate-item.json', pointer='#/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/real-estate-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/real-estate-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     listing_id: Annotated[str, Field(description='Unique identifier for this property listing.')]
     title: Annotated[str, Field(description="Listing title (e.g., 'Spacious 3BR Apartment in Jordaan').")]
     address: Annotated[Address, Field(description='Property address.')]
-    price: Annotated[Price | None, Field(description="Property price or rental rate. Use period 'month' for rentals."), OmittedNotNull] = None
-    property_type: Annotated[RealEstateItemPropertyType | None, Field(description='Type of property.'), OmittedNotNull] = None
-    listing_type: Annotated[ListingType | None, Field(description='Whether the property is for sale or rent.'), OmittedNotNull] = None
-    bedrooms: Annotated[NonNegativeInt | None, Field(description='Number of bedrooms.'), OmittedNotNull] = None
-    bathrooms: Annotated[NonNegativeFloat | None, Field(description='Number of bathrooms (e.g., 2.5 for two full and one half bath).'), OmittedNotNull] = None
-    area: Annotated[Area | None, Field(description='Property size.'), OmittedNotNull] = None
-    description: Annotated[str | None, Field(description='Property description.'), OmittedNotNull] = None
-    location: Annotated[ObjLatLng | None, Field(description='Geographic coordinates of the property.'), OmittedNotNull] = None
-    image_url: Annotated[HostedUrl | None, Field(description='Primary property image URL.'), OmittedNotNull] = None
-    url: Annotated[HostedUrl | None, Field(description='Listing page URL.'), OmittedNotNull] = None
-    neighborhood: Annotated[str | None, Field(description='Neighborhood or area name.'), OmittedNotNull] = None
-    year_built: Annotated[StrictInt | None, Field(description='Year the property was built.'), OmittedNotNull, SchemaIntegral] = None
-    tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'garden', 'parking', 'renovated', 'waterfront').", min_length=1), OmittedNotNull] = None
-    assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this property listing. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (exterior/interior hero), 'images_vertical' (9:16 for Stories), 'images_square' (1:1). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    price: Annotated[Price | None, Field(description="Property price or rental rate. Use period 'month' for rentals.")] = None
+    property_type: Annotated[RealEstateItemPropertyType | None, Field(description='Type of property.')] = None
+    listing_type: Annotated[ListingType | None, Field(description='Whether the property is for sale or rent.')] = None
+    bedrooms: Annotated[NonNegativeInt | None, Field(description='Number of bedrooms.')] = None
+    bathrooms: Annotated[NonNegativeFloat | None, Field(description='Number of bathrooms (e.g., 2.5 for two full and one half bath).')] = None
+    area: Annotated[Area | None, Field(description='Property size.')] = None
+    description: Annotated[str | None, Field(description='Property description.')] = None
+    location: Annotated[ObjLatLng | None, Field(description='Geographic coordinates of the property.')] = None
+    image_url: Annotated[HostedUrl | None, Field(description='Primary property image URL.')] = None
+    url: Annotated[HostedUrl | None, Field(description='Listing page URL.')] = None
+    neighborhood: Annotated[str | None, Field(description='Neighborhood or area name.')] = None
+    year_built: Annotated[StrictInt | None, Field(description='Year the property was built.'), SchemaIntegral] = None
+    tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'garden', 'parking', 'renovated', 'waterfront').", min_length=1)] = None
+    assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this property listing. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (exterior/interior hero), 'images_vertical' (9:16 for Stories), 'images_square' (1:1). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 PropertyType = RealEstateItemPropertyType

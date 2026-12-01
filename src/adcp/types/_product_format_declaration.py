@@ -25,6 +25,16 @@ from pydantic_core import PydanticCustomError
 
 from adcp.validation.schema_loader import get_named_validator
 
+#: **WHAT THIS MODULE PUBLISHES, AS A LITERAL** -- ``codegen/facade.producers`` enumerates a
+#: publisher by this declaration and nothing else, so a module that binds public names and
+#: states no ``__all__`` is advertised by no one.  ``_restored.py`` derived this list at
+#: RUNTIME until 2026-11-22; with that module deleted the derivation had to become a
+#: declaration, which is the owner's own "generate, don't derive" one level down.
+__all__ = [
+    "PRODUCT_FORMAT_DECLARATION_SCHEMA",
+    "check_declaration_rules",
+]
+
 PRODUCT_FORMAT_DECLARATION_SCHEMA = "core/product-format-declaration.json"
 
 

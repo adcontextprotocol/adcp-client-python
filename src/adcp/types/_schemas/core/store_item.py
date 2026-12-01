@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types.constraints import HostedUrl
 
 from .catchment import Catchment
@@ -13,7 +13,7 @@ from .destination_item import ObjLatLng
 from .ext import ExtensionObject
 from .hotel_item import Address
 
-HoursValue = Annotated[str, Field(description="Time range in HH:MM-HH:MM format (e.g., '09:00-21:00'). Use 'closed' for days the store is not open.")]
+Value = Annotated[str, Field(description="Time range in HH:MM-HH:MM format (e.g., '09:00-21:00'). Use 'closed' for days the store is not open.")]
 
 
 class StoreItem(AdCPBaseModel):
@@ -25,19 +25,19 @@ class StoreItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/store-item.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/store-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/store-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/store-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/store-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     store_id: Annotated[str, Field(description='Unique identifier for this store. Used to reference specific stores in targeting, inventory feeds, and creative templates.')]
     name: Annotated[str, Field(description="Human-readable store name (e.g., 'Amsterdam Flagship', 'Brooklyn Heights').")]
     location: Annotated[ObjLatLng, Field(description='Geographic coordinates of the store.')]
-    address: Annotated[Address | None, Field(description='Structured address for display and geocoding fallback.'), OmittedNotNull] = None
-    catchments: Annotated[list[Catchment] | None, Field(description='Catchment areas for this store. Each defines a reachable area using travel time (isochrone), simple radius, or pre-computed GeoJSON. Multiple catchments allow different modes — e.g., 15-minute drive AND 10-minute walk.', min_length=1), OmittedNotNull] = None
-    phone: Annotated[str | None, Field(description="Store phone number in E.164 format (e.g., '+31201234567')."), OmittedNotNull] = None
-    url: Annotated[HostedUrl | None, Field(description='Store-specific page URL (e.g., store locator detail page).'), OmittedNotNull] = None
-    hours: Annotated[dict[Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], HoursValue] | None, Field(description='Operating hours. Keys are ISO day names (monday–sunday), values are time ranges.'), OmittedNotNull] = None
-    tags: Annotated[list[str] | None, Field(description="Tags for filtering stores in targeting and creative selection (e.g., 'flagship', 'pickup', 'pharmacy').", min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    address: Annotated[Address | None, Field(description='Structured address for display and geocoding fallback.')] = None
+    catchments: Annotated[list[Catchment] | None, Field(description='Catchment areas for this store. Each defines a reachable area using travel time (isochrone), simple radius, or pre-computed GeoJSON. Multiple catchments allow different modes — e.g., 15-minute drive AND 10-minute walk.', min_length=1)] = None
+    phone: Annotated[str | None, Field(description="Store phone number in E.164 format (e.g., '+31201234567').")] = None
+    url: Annotated[HostedUrl | None, Field(description='Store-specific page URL (e.g., store locator detail page).')] = None
+    hours: Annotated[dict[Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], Value] | None, Field(description='Operating hours. Keys are ISO day names (monday–sunday), values are time ranges.')] = None
+    tags: Annotated[list[str] | None, Field(description="Tags for filtering stores in targeting and creative selection (e.g., 'flagship', 'pickup', 'pharmacy').", min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["StoreItem"]

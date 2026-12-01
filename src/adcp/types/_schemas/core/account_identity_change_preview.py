@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import AfterValidator, ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import AtLeastOne
 from adcp.types.constraints import StrMinLen1MaxLen1000
 
@@ -61,10 +61,10 @@ class Impact(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#/definitions/impact')
     area: Area
     effect: ImpactEffect
-    reason: Annotated[StrMinLen1MaxLen1000 | None, OmittedNotNull] = None
+    reason: StrMinLen1MaxLen1000 | None = None
 
 
-class NonblockingImpactsItemEffect(StrEnum):
+class ItemEffect(StrEnum):
     PRESERVED = 'preserved'
     preserved = MemberAlias('PRESERVED')
     REVALIDATION_REQUIRED = 'revalidation_required'
@@ -73,15 +73,15 @@ class NonblockingImpactsItemEffect(StrEnum):
     revoke_and_regrant = MemberAlias('REVOKE_AND_REGRANT')
 
 
-class NonblockingImpactsItem(Impact):
+class Item(Impact):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#/definitions/nonblocking_impacts/items')
-    effect: NonblockingImpactsItemEffect
+    effect: ItemEffect
 
 
-NonblockingImpacts = Annotated[list[NonblockingImpactsItem], Field(description='Account areas the seller evaluated for continuity or reauthorization. Non-blocked outcomes cannot carry a blocked effect.', max_length=16, min_length=1)]
+NonblockingImpacts = Annotated[list[Item], Field(description='Account areas the seller evaluated for continuity or reauthorization. Non-blocked outcomes cannot carry a blocked effect.', max_length=16, min_length=1)]
 
 
 class AccountIdentityChangeWouldApply(AccountIdentityChangePreview):
@@ -134,7 +134,7 @@ AccountIdentityChangePreview3 = AccountIdentityChangeBlocked
 Effect = ImpactEffect
 
 
-Effect1 = NonblockingImpactsItemEffect
+Effect1 = ItemEffect
 
 
 __all__ = ["AccountIdentityChangePreview", "BlockedImpacts", "Impact", "NonblockingImpacts"]

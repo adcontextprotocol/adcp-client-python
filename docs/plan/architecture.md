@@ -662,8 +662,8 @@ class Window(Duration):
                                                      pointer='#/properties/window')
 ...
     window: Annotated[Window | None,
-                      Field(description='Time window for the max_impressions cap (e.g. …'),
-                      OmittedNotNull] = None
+                      Field(description='Time window for the max_impressions cap (e.g. …')
+                      ] = None   # no marker: §2's absence rule is the MODEL's
 ```
 
 — once as the subclass docstring and once on the field, and the field's copy is present at

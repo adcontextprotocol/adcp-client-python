@@ -219,19 +219,226 @@ def test_star_import_from_adcp_types_resolves_all() -> None:
     assert not missing, f"star-import did not resolve: {missing}"
 
 
-def test_partial_module_names_all_resolve_via_adcp_types() -> None:
-    """Each partial module exposes exactly its ``__all__``, sourced from adcp.types."""
+#: **WORDS TWO DOCUMENTS DECLARE, where the flat namespace binds one and the domain path
+#: reaches the other.  BY NAME, so a NEW divergence reddens.**
+#:
+#: The owner's ruling of 2026-11-25, asked whether a colliding word may differ between the
+#: two: *"Correct as emitted."*  `CLAUDE.md`'s import architecture is why -- a domain path
+#: exists precisely for this: *"reach for it when the flat ``adcp.types`` namespace cannot
+#: bind the name you need, because several schemas declare it."*  The flat namespace can bind
+#: one word once, and making it bind both would be two classes under one word, which is the
+#: duplication the rebuild removed.
+#:
+#: Each row names the two documents, so the pair is re-derivable without this file:
+#: **WORDS REACHABLE ONLY AT A DOMAIN PATH, which is the same ruling one step further.**
+#:
+#: The flat namespace binds NOTHING for these words -- not a different object, no object --
+#: and five of the six are collisions the flat surface cannot resolve: `Completed` is
+#: declared by THREE document modules (`account.list_account_changes_response`,
+#: `creative.get_creative_features_response`, `media_buy.refine_proposals_response`), and
+#: `Url`, `Custom` and `ControlMediaBuy` by two each.  A word several documents declare
+#: cannot be bound once, so the domain path is the only honest answer and the partial
+#: module's `__all__` is right to advertise it.
+#:
+#: **EACH ROW RECORDS WHETHER THE OBJECT HAS ANY FLAT SPELLING AT ALL**, because that is the
+#: question a consumer actually asks, and the answers differ:
+DOMAIN_ONLY: dict[tuple[str, str], str] = {
+    ("media_buy", "AccountSetup"): (
+        "media-buy/acceptance-policy-requirement.json#/oneOf/7, declared by ONE module, so "
+        "this is not a collision -- the flat surface reaches the same object as "
+        "`AcceptancePolicyRequirement8`, the lengthened spelling an untitled inner node "
+        "gets, and never as the short word"
+    ),
+    ("media_buy", "Completed"): (
+        "media-buy/refine-proposals-response.json; `Completed` is declared by THREE document "
+        "modules and the object has NO flat spelling at all"
+    ),
+    ("creative", "Completed"): (
+        "creative/get-creative-features-response.json; the same three-way collision, and "
+        "this object too has no flat spelling"
+    ),
+    ("creative", "Url"): (
+        "creative/preview-render.json; `Url` is declared by two modules and this object is "
+        "reachable flat as `PreviewRender1` and `UrlPreviewRender`"
+    ),
+    ("media_buy", "Custom"): (
+        "media-buy/acceptance-policy-requirement.json; `Custom` is declared by two modules "
+        "and this object is reachable flat as `AcceptancePolicyRequirement17`"
+    ),
+    ("protocol", "ControlMediaBuy"): (
+        "protocol/get-adcp-capabilities-response.json; declared by two modules and reachable "
+        "flat as `Tasks5`"
+    ),
+}
+
+COLLIDING: dict[tuple[str, str], str] = {
+    ("media_buy", "Metric"): (
+        "media-buy/outcome-target.json#/properties/goal/oneOf/0 against "
+        "protocol/get-adcp-capabilities-response.json"
+        "#/properties/measurement/properties/metrics/items"
+    ),
+    ("media_buy", "Results"): (
+        "media-buy/decline-proposals-response.json#/anyOf/0 against "
+        "media-buy/get-media-buy-delivery-response.json#"
+    ),
+    ("creative", "FormatKind"): (
+        "creative/sync-creatives-request.json#/properties/creatives/items/allOf/0 against "
+        "core/canonical-format-option.json -- the flat side is an alias and carries no stamp"
+    ),
+    ("media_buy", "BuyProductsResponse"): (
+        "an Annotated alias on the domain side, which reports no schema stamp, against "
+        "media-buy/media-buy-commitment-response.json# flat"
+    ),
+}
+
+
+#: **PRE-LEAF-SCOPED WORDS, EACH MAPPED TO THE NODE'S CLASS TODAY -- BY NAME, so the mapping
+#: outlives the test edits that applied it.**
+#:
+#: `docs/plan/the-pre-leaf-scoped-imports.md` names these as CLAUDE.md's **MAP IT**: the
+#: subject IS emitted, a WORD moved, and restoring the old spelling is not one of the four
+#: answers.  What was missing is the thing CLAUDE.md says is always missing -- *"nothing fails
+#: when a `target` stops resolving"* -- so each row is graded below against the LIVE objects.
+#:
+#: Keyed by the old spelling.  The value is ``(module, leaf, pointer, flat spellings)``:
+#:
+#: * ``module``/``leaf`` -- where the node's class is TODAY.  The leaf-scoped naming drops the
+#:   property prefix, so all three are ``Item``-family words at a module path;
+#: * ``pointer`` -- the node the OLD word was derived from, which is what makes the row
+#:   checkable by hand and is the reading the plan document asks for per name;
+#: * ``flat`` -- every ``adcp.types`` word that reaches the same object, possibly none.  A
+#:   consumer who had the old spelling needs one of these or the module path.
+PRE_LEAF_SCOPED: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+    "SlotsItem": (
+        "adcp.types.domains.formats.canonical._base",
+        "Item",
+        "formats/canonical/_base.json#/properties/slots/items",
+        ("CanonicalFormatBaseSlotsItem", "Slot"),
+    ),
+    "AssetsItemIndividual": (
+        "adcp.types.domains.core.format",
+        "Individual",
+        "core/format.json#/properties/assets/items/oneOf/0",
+        ("Individual",),
+    ),
+    "PackagesItem": (
+        "adcp.types.domains.media_buy.create_media_buy_request",
+        "Item",
+        "media-buy/create-media-buy-request.json#/anyOf/0/properties/packages/items",
+        ("ExplicitPackagesWithFixedAllocationPackagesItem",),
+    ),
+}
+
+
+@pytest.mark.parametrize("old", sorted(PRE_LEAF_SCOPED))
+def test_a_pre_leaf_scoped_word_maps_to_the_class_at_its_own_node(old: str) -> None:
+    """The row's target resolves, sits at the pointer the row names, and the old word is gone.
+
+    Three clauses, because three different things rot:
+
+    1. **the target resolves and is a class** -- a row whose module or leaf has moved again
+       would otherwise be discovered by the next caller, as an ``ImportError``, which is
+       exactly how these three arrived;
+    2. **it is at the pointer the row claims** -- the part that stops a counterpart being
+       picked by spelling similarity.  `docs/plan/the-pre-leaf-scoped-imports.md` filed
+       ``PackagesItem`` as one-to-many onto ``ExplicitPackagesWithFixedAllocation`` and
+       ``ExplicitPackagesWithSellerOptimizedAllocation``; those are the REQUEST's branches at
+       ``#/anyOf/0`` and ``#/anyOf/1``, and the packages item is one class at one node.  A
+       stamp is the only thing that tells the two apart;
+    3. **the old spelling is NOT reachable** -- neither at the module nor flat.  CLAUDE.md:
+       *"a public word that changes meaning while staying importable is the worst available
+       outcome."*  If the word comes back, this row is a decision nobody took.
+
+    The flat spellings are asserted to reach the SAME object where the row names any, and the
+    tuple may be empty: a node several documents declare has no flat answer, and
+    :data:`DOMAIN_ONLY` above is where that case is recorded.
+    """
     import importlib
 
     import adcp.types
 
+    where, leaf, pointer, flat = PRE_LEAF_SCOPED[old]
+    module = importlib.import_module(where)
+    target = getattr(module, leaf, None)
+    assert isinstance(target, type), (
+        f"PRE_LEAF_SCOPED[{old!r}] names {where}.{leaf}, which is {target!r}. The mapping has "
+        "stopped resolving, so the next caller of the old word gets an ImportError again."
+    )
+    stamp = target.__adcp_schema__
+    assert f"{stamp.document}{stamp.pointer}" == pointer, (
+        f"PRE_LEAF_SCOPED[{old!r}] claims {pointer} and {where}.{leaf} is stamped "
+        f"{stamp.document}{stamp.pointer}. The counterpart is at a DIFFERENT node, which is a "
+        "name-similarity match and not a mapping."
+    )
+    assert not hasattr(module, old), (
+        f"{where} binds {old!r} again. The leaf-scoped word is {leaf}; a tree that answers to "
+        "both has two spellings for one node and no statement of which is meant."
+    )
+    assert not hasattr(adcp.types, old), f"adcp.types binds the pre-leaf-scoped word {old!r}"
+    for word in flat:
+        assert getattr(adcp.types, word, None) is target, (
+            f"PRE_LEAF_SCOPED[{old!r}] names adcp.types.{word} as a flat spelling of "
+            f"{where}.{leaf} and it reaches something else, so a consumer following the row "
+            "lands on another class."
+        )
+
+
+def test_partial_module_names_all_resolve_via_adcp_types() -> None:
+    """Each partial module's ``__all__`` resolves flat, and a colliding word may DIFFER.
+
+    **THREE OUTCOMES AND NOT TWO, which is the owner's ruling of 2026-11-25.**  This asserted
+    that every word of a partial module's ``__all__`` ``is`` the flat word, and that cannot
+    hold where two documents declare the word: the flat namespace binds one of them and the
+    domain path is how a consumer reaches the other.  So:
+
+    * the word RAISES flat -- the only real defect, and the clause says which;
+    * same object -- the ordinary case;
+    * a different object, for a pair named in :data:`COLLIDING` with both documents recorded.
+
+    The set may only SHRINK: a pair that has become one object is reported so the row comes
+    out, which is what stops it drifting into an allowlist.
+    """
+    import importlib
+
+    import adcp.types
+
+    raises: list[tuple[str, str]] = []
+    diverged: list[tuple[str, str]] = []
     for mod_name in PARTIAL_MODULES:
         module = importlib.import_module(f"adcp.types.{mod_name}")
         assert module.__all__, f"{mod_name} has empty __all__"
         for name in module.__all__:
-            assert getattr(module, name) is getattr(
-                adcp.types, name
-            ), f"adcp.types.{mod_name}.{name} is not the same object as adcp.types.{name}"
+            try:
+                flat = getattr(adcp.types, name)
+            except AttributeError:
+                raises.append((mod_name, name))
+                continue
+            if getattr(module, name) is not flat:
+                diverged.append((mod_name, name))
+
+    unbound = [pair for pair in raises if pair not in DOMAIN_ONLY]
+    assert not unbound, (
+        "a partial module advertises a word `adcp.types` does not bind and that is not "
+        "recorded in DOMAIN_ONLY. Either several documents declare it -- then add the row "
+        "naming them and whether the object has any flat spelling -- or the flat surface is "
+        f"missing a binding it could make: {sorted(unbound)}"
+    )
+    bound_now = [pair for pair in DOMAIN_ONLY if pair not in raises]
+    assert not bound_now, (
+        "DOMAIN_ONLY records a word the flat namespace now binds, so the row has stopped "
+        f"describing the tree and must be deleted -- the set may only shrink: {sorted(bound_now)}"
+    )
+    unexpected = [pair for pair in diverged if pair not in COLLIDING]
+    assert not unexpected, (
+        "a word resolves to a DIFFERENT object at its domain path and flat, and is not "
+        "recorded in COLLIDING. Either two documents declare it -- then add the row naming "
+        f"both -- or one of the two bindings is wrong: {sorted(unexpected)}"
+    )
+    closed = [pair for pair in COLLIDING if pair not in diverged]
+    assert not closed, (
+        "COLLIDING records a pair that now resolves to ONE object, so the row has stopped "
+        f"describing the tree and must be deleted -- the set may only shrink: {sorted(closed)}"
+    )
 
 
 @pytest.mark.parametrize("mod_name", PARTIAL_MODULES)

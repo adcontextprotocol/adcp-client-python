@@ -146,6 +146,11 @@ END = "<!-- END GENERATED -->"
 #: it is a word whose destination is not a class compiled from a document, so the triple a
 #: row states -- word, emitted class, node -- has no third element to state.  The sections
 #: named here are where its subject already lives, so this one does not answer it twice.
+#: Where this writes, beside every other instrument's artifacts.  Never a scratch
+#: directory: a figure with no artifact cannot be re-read or diffed against the next run.
+OUT = Path("test-results/alias-destinations")
+
+
 WITHHELD_REASONS: dict[str, str] = {
     "declared by a restored module of upstream's, no document": (
         "upstream's own hand-written declaration, served from the file restored at "
@@ -215,17 +220,72 @@ def domain_surface() -> dict[int, list[str]]:
     return out
 
 
+#: The attribute whose keys are the words, where a layer advertises a MAPPING rather than a
+#: list.  ``compat.__adcp_flat_only__`` is word -> the module that already carries it, and
+#: the table a reader wants is its key set under its own name.
+_MAPPING_TABLES = {"__adcp_flat_only__": "flat_only"}
+
+
+def layers() -> list[tuple[str, tuple[str, ...]]]:
+    """The layers ``adcp.types.__getattr__`` consults, IN ITS ORDER, as they exist today.
+
+    **DERIVED FROM ``codegen.facade.layers()`` AND NOT LISTED HERE, which is the repair.**
+    That function reads ``adcp.types._lookup.CONSULTED``, which is the chain's own tuple and
+    the only statement of the order -- so this reading is now two derivations from the walk
+    itself rather than from a list beside it.  It was ``facade.LAYERS``, a module constant,
+    until the chain moved out of the generator's template; the same lesson one level deeper.
+    This file named four layers -- ``compat``, ``flat_only``, ``_adapter``, ``_restored`` --
+    and ``ec18c267f`` deleted two of them, so the instrument could not run at all in a
+    worktree carrying that change and NOTHING REDDENED: it was the tool that answers "which
+    layer serves this word", and it had become unable to answer anything. Replacing four
+    hard-coded names with six would repeat the defect one bundle later, so the list is the
+    facade's own declaration of its chain, which is also the authority for the ORDER
+    :func:`answered_by` must walk.
+
+    A layer that does not import is dropped and NAMED (:func:`missing`), never skipped
+    silently: "the layer is gone" and "the layer holds no word" are different answers and a
+    reader of a count cannot tell them apart.
+    """
+    from codegen import facade
+
+    out: list[tuple[str, tuple[str, ...]]] = []
+    _missing.clear()
+    for module in facade.layers():
+        try:
+            importlib.import_module(module)
+        except Exception as exc:  # noqa: BLE001 - the name and the cause are the finding
+            _missing[module] = f"{type(exc).__name__}: {exc}"
+            continue
+        out.append((module, (facade.ADVERTISEMENT,)))
+    return out
+
+
+#: Layers :func:`layers` could not import, so a figure missing them says which and why.
+_missing: dict[str, str] = {}
+
+
+def missing() -> dict[str, str]:
+    return dict(_missing)
+
+
 def tables() -> dict[str, set[str]]:
-    """The four alias tables, by the name a reader of the precedence order sees."""
-    compat = importlib.import_module("adcp.types.compat")
-    adapter = importlib.import_module("adcp.types._adapter")
-    restored = importlib.import_module("adcp.types._restored")
-    return {
-        "compat": set(compat.__all__),
-        "flat_only": set(compat.__adcp_flat_only__),
-        "_adapter": set(adapter.__all__),
-        "_restored": set(restored.__all__),
-    }
+    """Every layer's table, by the name a reader of the precedence order sees.
+
+    Keyed on the layer's own last path segment -- ``compat``, ``_adapter``, ``aliases`` --
+    plus the mapping tables under their own names, so a row's ``layer`` and a count's label
+    are the same word.
+    """
+    out: dict[str, set[str]] = {}
+    for module, attributes in layers():
+        held = importlib.import_module(module)
+        short = module.rsplit(".", 1)[-1]
+        for attribute in attributes:
+            value = getattr(held, attribute, None)
+            if value is None:
+                continue
+            label = _MAPPING_TABLES.get(attribute, short)
+            out.setdefault(label, set()).update(set(value))
+    return out
 
 
 def answered_by(word: str, obj: object) -> str:
@@ -241,21 +301,36 @@ def answered_by(word: str, obj: object) -> str:
     Each step confirms by IDENTITY before claiming the layer, so a word two layers hold is
     attributed to the one holding the object the facade actually returned.
     """
-    compat = importlib.import_module("adcp.types.compat")
-    adapter = importlib.import_module("adcp.types._adapter")
-    restored = importlib.import_module("adcp.types._restored")
-    if word in restored.STATED and getattr(restored, word, None) is obj:
-        return "restored.STATED"
-    if getattr(compat, word, None) is obj:
-        return "compat"
-    where = compat.__adcp_flat_only__.get(word)
-    if where is not None and getattr(importlib.import_module(where), word, None) is obj:
-        return "flat_only"
-    if getattr(adapter, word, None) is obj:
-        return "_adapter"
-    if getattr(restored, word, None) is obj:
-        return "_restored"
-    flat = importlib.import_module("adcp.types._surface._flat")
+    for module, attributes in layers():
+        held = importlib.import_module(module)
+        short = module.rsplit(".", 1)[-1]
+        #: **UPSTREAM'S OWN STATEMENT IS ASKED FIRST WHERE THE LAYER HOLDING IT EXISTS.**
+        #: ``_restored.STATED`` is the one table that outranks the precedence order, because
+        #: upstream's flat ``Format`` is their hand-written `canonical_creative.Format` and
+        #: not `core/format.json`'s root. It is asked here rather than before the walk so
+        #: that deleting `_restored.py` removes the question with the layer instead of
+        #: raising -- which is what happened when four layer names were hard-coded.
+        if "STATED" in attributes:
+            stated = getattr(held, "STATED", ())
+            if word in stated and getattr(held, word, None) is obj:
+                return f"{short}.STATED"
+        for attribute in attributes:
+            value = getattr(held, attribute, None)
+            if value is None:
+                continue
+            if attribute in _MAPPING_TABLES:
+                where = value.get(word)
+                if where is not None and getattr(importlib.import_module(where), word, None) is obj:
+                    return _MAPPING_TABLES[attribute]
+                continue
+            if word in set(value) and getattr(held, word, None) is obj:
+                return short
+    #: `_flat` is not one of the layers above on every revision, and it is the last consult
+    #: either way, so it is asked here rather than left to the derived list.
+    try:
+        flat = importlib.import_module("adcp.types._surface._flat")
+    except Exception:  # noqa: BLE001
+        return "unattributed"
     if getattr(flat, word, None) is obj:
         return "_flat"
     return "unattributed"
@@ -358,8 +433,13 @@ def decide() -> dict[str, object]:
     bases = {id(base): node for node, base in presence["bases"].items()}  # type: ignore[union-attr]
     children = {id(child) for child in presence["children"]}  # type: ignore[union-attr]
 
+    #: **THE POPULATION IS WHATEVER LAYERS EXIST, in the precedence order, so a deleted
+    #: layer narrows the set instead of raising a ``KeyError`` here.**  ``setdefault`` keeps
+    #: the FIRST layer to hold a word, which is the order's own answer -- and
+    #: :func:`answered_by` then confirms it by identity, because membership and service are
+    #: different claims.
     words: dict[str, str] = {}
-    for layer in ("compat", "flat_only", "_adapter", "_restored"):
+    for layer in table:
         for word in sorted(table[layer]):
             words.setdefault(word, layer)
 
@@ -399,6 +479,7 @@ def decide() -> dict[str, object]:
             }
         )
     return {
+        "missing_layers": missing(),
         "rows": rows,
         "withheld": dict(withheld),
         "tables": {layer: len(names) for layer, names in table.items()},
@@ -614,7 +695,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--write", action="store_true")
-    parser.add_argument("--json", type=Path)
+    #: **DEFAULTED, BECAUSE AN INSTRUMENT THAT WRITES NOTHING LEAVES NOTHING TO CHECK.**
+    #: Every other instrument writes under ``test-results/`` without being asked, and this
+    #: one wrote only when handed ``--json`` -- so no run of it ever left an artifact a
+    #: later reader could diff, which is why its figures were re-derived by hand instead.
+    parser.add_argument("--json", type=Path, default=OUT / "destinations.json")
     args = parser.parse_args()
 
     report = decide()
@@ -659,8 +744,12 @@ def main() -> None:
     found = len(report["presence_nodes"])  # type: ignore[arg-type]
     print(f"presence XOR nodes         {found} of {len(PRESENCE_XOR_NODES)} claimed")
     print(f"dispatching elsewhere      {report['dispatching_elsewhere']}")
+    for module, why in sorted(report["missing_layers"].items()):  # type: ignore[union-attr]
+        print(f"LAYER GONE                 {module}: {why}")
     if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(report, indent=1, default=str))
+        print(f"written: {args.json}")
     if args.report:
         for reason, names in sorted(report["withheld"].items()):  # type: ignore[union-attr]
             for name in names:

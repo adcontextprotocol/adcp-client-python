@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 import fresh
+import required_bundle
 import pytest
 from compiled import compiled
 from nodeset import claimed, partitions
@@ -102,6 +103,15 @@ _ROOT = {
 def _fixture(root: dict, targets: dict[str, dict]) -> Path:
     """A bundle directory holding ``root.json`` and its targets."""
     at = Path(tempfile.mkdtemp())
+    #: **THE FIXTURE CARRIES THE CLOSURE** (the owner, 2026-11-25).  ``codegen/bundle.py``
+    #: and ``codegen/overrides.py`` each read part of the bundle UNCONDITIONALLY -- the task
+    #: registry and the override documents -- so a synthetic bundle without them is a
+    #: ``BuildFailure`` and not an empty answer.  ``required_bundle.prepare`` computes that
+    #: set rather than listing it (``core/format.json`` alone reaches 87 documents) and
+    #: writes a one-tool ``manifest.json``; it is idempotent, so calling it per fixture is
+    #: safe.  The two registry slots name documents of the copied closure, which is what
+    #: lets a probe with a SINGLE document of its own satisfy a registry needing two.
+    required_bundle.prepare(at, BUNDLE)
     (at / "root.json").write_text(json.dumps(root))
     for name, doc in targets.items():
         (at / name).write_text(json.dumps(doc))
@@ -184,7 +194,9 @@ def test_a_ref_branch_is_a_class_with_two_bases_and_the_dispatch_is_derived() ->
         with pytest.raises(ValidationError) as caught:
             base.model_validate({"kind": "dog", "lives": 9})
         kinds = {(e["type"], e["loc"]) for e in caught.value.errors()}
-        assert kinds == {("missing", ("dog", "breed")), ("extra_forbidden", ("dog", "lives"))}, kinds
+        assert kinds == {("missing", ("dog", "breed")), ("extra_forbidden", ("dog", "lives"))}, (
+            kinds
+        )
 
         # And a key naming NO branch is the combinator, because the error pydantic raises
         # there is about the key rather than about a branch.
@@ -234,13 +246,19 @@ def test_a_ref_branch_root_with_no_derivable_dispatch_names_its_branches_by_inde
     declaration itself is graded, on a root whose branches CAN be named.
     """
     unpinned = {
-        name: {**doc, "properties": {k: v for k, v in doc["properties"].items() if k != "kind"},
-               "required": [r for r in doc["required"] if r != "kind"]}
+        name: {
+            **doc,
+            "properties": {k: v for k, v in doc["properties"].items() if k != "kind"},
+            "required": [r for r in doc["required"] if r != "kind"],
+        }
         for name, doc in _PINNED.items()
     }
     one_sided = {"cat.json": _PINNED["cat.json"], "dog.json": unpinned["dog.json"]}
     repeated = {
-        name: {**doc, "properties": {**doc["properties"], "kind": {"type": "string", "const": "pet"}}}
+        name: {
+            **doc,
+            "properties": {**doc["properties"], "kind": {"type": "string", "const": "pet"}},
+        }
         for name, doc in _PINNED.items()
     }
     #: The one ``$ref``-branch shape that reaches the INDEX: the first target's derived
@@ -256,9 +274,11 @@ def test_a_ref_branch_root_with_no_derivable_dispatch_names_its_branches_by_inde
     # branch has a pin (that one takes candidate 2, which spells the same chain here), and the
     # third from a COLLISION -- candidate 2 derives one name for both, so neither is
     # identified and both fall.
-    for targets, want in ((unpinned, ["AnimalCat", "AnimalDog"]),
-                          (one_sided, ["AnimalCat", "AnimalDog"]),
-                          (repeated, ["AnimalCat", "AnimalDog"])):
+    for targets, want in (
+        (unpinned, ["AnimalCat", "AnimalDog"]),
+        (one_sided, ["AnimalCat", "AnimalDog"]),
+        (repeated, ["AnimalCat", "AnimalDog"]),
+    ):
         at = _fixture(_ROOT, targets)
         try:
             out = emit.emit(at, ["root.json"])
@@ -451,7 +471,9 @@ def test_the_bundles_ref_branch_roots_are_claimed_by_name_and_wait_on_their_targ
     # dead gate ``a-frozen-set-can-be-the-only-thing-stopping-a-loop-from-running``
     # measured, so the fact is asserted instead of iterated: a root that stops emitting
     # lands here by NAME, which is what the skipped loop could not do.
-    refusing = sorted(document for document in roots - before_the_branches if document not in out.emitted)
+    refusing = sorted(
+        document for document in roots - before_the_branches if document not in out.emitted
+    )
     assert refusing == [], (
         "a ref-branch union root that emits today stopped emitting, so this clause's own "
         "sentence and the pinned population above are both out of date about it; re-measure "
@@ -487,9 +509,7 @@ def test_the_dispatch_mixin_is_named_only_where_no_base_already_carries_it() -> 
     assert composition.dispatching_bases(plain, mod) == plain
     # A base this module declares whose own bases carry it -- the union base, and then a
     # class descending from that base, which is the transitive hop.
-    mod.declarations.append(
-        compiler.ir.ClassDecl(name="", ref=None, fields=(), bases=plain)
-    )
+    mod.declarations.append(compiler.ir.ClassDecl(name="", ref=None, fields=(), bases=plain))
     base = compiler.ir.TypeRef("", local=True)
     assert [b.path for b in composition.dispatching_bases((base,), mod)] == [""], (
         "a union base already carries the mixin"
@@ -559,3 +579,89 @@ def test_the_nested_union_base_of_postal_area_imports_and_dispatches() -> None:
         for name in [m for m in sys.modules if m.startswith(package)]:
             del sys.modules[name]
         shutil.rmtree(at)
+
+
+def test_no_ref_arm_takes_a_union_root_as_a_base_and_declares_no_branches() -> None:
+    """§4's distribution, gated over the COMMITTED TREE: an arm onto a union root has
+    branches of its own or does not exist.
+
+    **THE COLUMN NOBODY READ IS THE GATE** (``docs/plan/the-nine-undeclared-widenings.md``).
+    ``survey/union_census.py`` has computed ``other_children`` all along -- "a class that
+    subclasses a union base without being one of its branches" -- and 25 of its 657 rows
+    carried one while nothing asserted on the column.  That is how six graded pairs stayed
+    red and six more stayed latent: ``AdCPAsyncResponseDataUpdateMediaBuyResponse`` took
+    ``UpdateMediaBuyResponse`` as a base, declared **no** ``_branch_models`` of its own, and
+    so admitted ``{"errors": [], "media_buy_id": "", "revision": 1, "status": "completed"}``
+    -- a payload the very same node REFUSES through the target, with five errors naming its
+    arms.  ``CLAUDE.md``'s union contract is categorical about this: *"A UNION IS A PARENT
+    AND ITS BRANCHES ARE SUBCLASSES -- AT EVERY UNION, NOT MOST"*, and obligation 1 is not
+    merely unmet at such a class but impossible.
+
+    **THE ASSERTION IS THE SHAPE AND NOT A COUNT**, for the reason ``CLAUDE.md`` records
+    about ``BOUND`` holding at 8,203 across a regression: a total cannot see one row leaving
+    as another arrives.  So this does not count ``other_children``; it asks every class of
+    the tree whether it is the shape, and names each offender.
+
+    A class is the shape when it composes a SECOND base that declares ``_branch_models``
+    -- i.e. its target is a union root -- while declaring none itself.  §4's distribution
+    makes such a class unrepresentable: a ``$ref`` arm onto a dispatch root is replaced by
+    one product per branch of the target, each product taking that branch as its base, so
+    the arm's own pointer declares no class at all (``lower.union._declare_products``).
+    A class reaching this therefore means the distribution did not fire where it must.
+
+    Read off the emitted classes and not off the census, because the census needs a bundle
+    and a three-minute walk while the tree is already importable: the fact being gated is a
+    property of the CLASSES, and ``_branch_models`` is where §7 puts it.
+
+    **AND IT IS REFUTED, because a gate nobody has seen fail is not a gate** (``CLAUDE.md``:
+    *"a column that cannot fail is not a column"*).  Run over a tree emitted BEFORE the
+    distribution's condition moved, this predicate names **13 offenders** -- the three
+    ``core/assets/asset-union.json`` arms and ten of ``core/async-response-data.json``'s,
+    each composing a base that declares 2 to 6 branches while declaring none itself:
+
+        AssetVariantDisplayTag                       composes DisplayTagAsset       (3 branches)
+        AdCPAsyncResponseDataUpdateMediaBuyResponse   composes UpdateMediaBuyResponse (3 branches)
+        AdCPAsyncResponseDataBuildCreativeResponse    composes BuildCreativeResponse  (6 branches)
+        ... 10 more
+
+    13 and not 15 only because that tree was emitted over two documents and their closure,
+    so ``core/offering-asset-group.json``'s ``ItemVast`` and ``ItemDaast`` are not in it.
+    """
+    import adcp.types._schemas as schemas
+    from adcp.types._base import AdCPBaseModel
+
+    seen: dict[str, type] = {}
+    for path in sorted(Path(schemas.__path__[0]).rglob("*.py")):
+        rel = path.relative_to(Path(schemas.__path__[0])).with_suffix("")
+        name = ".".join(part for part in rel.parts if part != "__init__")
+        module = importlib.import_module(f"adcp.types._schemas.{name}" if name else "adcp.types._schemas")
+        for attribute in vars(module).values():
+            if isinstance(attribute, type) and issubclass(attribute, AdCPBaseModel):
+                seen.setdefault(f"{attribute.__module__}.{attribute.__qualname__}", attribute)
+
+    def dispatches(cls: type) -> bool:
+        """Whether ``cls`` DECLARES a branch list of its own -- §7's fourth union slot.
+
+        ``vars`` and not ``getattr``: ``_branch_models`` is inherited by every branch of
+        every union, so an attribute read answers True for classes that declare nothing
+        and the question here is what a class declares.
+        """
+        return bool(vars(cls).get("_branch_models"))
+
+    offenders = []
+    for where, cls in sorted(seen.items()):
+        bases = cls.__bases__
+        if len(bases) < 2 or dispatches(cls):
+            continue
+        for base in bases[1:]:
+            if dispatches(base):
+                offenders.append(
+                    f"{where} composes {base.__name__}, which declares "
+                    f"{len(vars(base)['_branch_models'])} branches, and declares none itself"
+                )
+    assert not offenders, (
+        f"{len(offenders)} $ref arm(s) take a union root as a base and declare no branches, "
+        "so a payload matching none of the target's branches is admitted by the arm and "
+        "refused by the target -- section 4 distributes such an arm into one product per "
+        "branch and declares no class at its own pointer:\n  " + "\n  ".join(offenders[:20])
+    )

@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import OmittedNotNull, SchemaRef
+from adcp.types._base import SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 
 from ..enums.media_buy_frequency_cap_control_mode import MediaBuyFrequencyCapControlMode
@@ -24,7 +24,7 @@ class MediaBuyFrequencyCapRequirement(FrequencyCapRequirements):
         ForbiddenGroups((('supported_suppression_units',),)),
         UniqueItems('supported_control_modes'),
     )
-    supported_control_modes: Annotated[list[MediaBuyFrequencyCapControlMode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    supported_control_modes: Annotated[list[MediaBuyFrequencyCapControlMode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
 __all__ = ["MediaBuyFrequencyCapRequirement"]

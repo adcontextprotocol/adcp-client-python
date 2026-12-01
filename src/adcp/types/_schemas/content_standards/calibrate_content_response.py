@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, SchemaRef
 from adcp.types.constraints import FloatMin0Max1
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
@@ -33,20 +33,20 @@ class CalibrateContentResponse(BranchDispatchMixin, AdCPVersionEnvelope, Protoco
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/calibrate-content-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response with detailed calibration feedback', 'properties': {'verdict': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/binary-verdict.json'}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Model confidence in the verdict (0-1)'}, 'explanation': {'type': 'string', 'description': 'Detailed natural language explanation of the decision'}, 'features': {'type': 'array', 'description': 'Per-feature breakdown with explanations. Mirrors validate_content_delivery feature shape so calibration loops can correlate against production verdicts by policy_id.', 'items': {'type': 'object', 'properties': {'feature_id': {'type': 'string', 'description': "Which feature was evaluated. Data features come from the content-standards feature catalog (e.g., 'brand_safety', 'brand_suitability', 'competitor_adjacency'). Record-level structural checks use reserved namespaces: 'record:malformed_artifact'. Reserved prefixes: 'record:', 'delivery:'."}, 'status': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/feature-check-status.json'}, 'policy_id': {'type': 'string', 'description': 'Policy ID that triggered this result. Enables the calibration loop to iterate on specific policies by correlating sample outcomes to policy ids.', 'x-entity': 'governance_registry_policy'}, 'explanation': {'type': 'string', 'description': 'Human-readable explanation of why this feature passed or failed'}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.'}}, 'required': ['feature_id', 'status']}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['verdict']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), attribution='docs/plan/rebuild-plan.md §5 combinators/oneOf'),
+        Approximation(document='content-standards/calibrate-content-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response with detailed calibration feedback', 'properties': {'verdict': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/binary-verdict.json'}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Model confidence in the verdict (0-1)'}, 'explanation': {'type': 'string', 'description': 'Detailed natural language explanation of the decision'}, 'features': {'type': 'array', 'description': 'Per-feature breakdown with explanations. Mirrors validate_content_delivery feature shape so calibration loops can correlate against production verdicts by policy_id.', 'items': {'type': 'object', 'properties': {'feature_id': {'type': 'string', 'description': "Which feature was evaluated. Data features come from the content-standards feature catalog (e.g., 'brand_safety', 'brand_suitability', 'competitor_adjacency'). Record-level structural checks use reserved namespaces: 'record:malformed_artifact'. Reserved prefixes: 'record:', 'delivery:'."}, 'status': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/feature-check-status.json'}, 'policy_id': {'type': 'string', 'description': 'Policy ID that triggered this result. Enables the calibration loop to iterate on specific policies by correlating sample outcomes to policy ids.', 'x-entity': 'governance_registry_policy'}, 'explanation': {'type': 'string', 'description': 'Human-readable explanation of why this feature passed or failed'}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.'}}, 'required': ['feature_id', 'status']}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['verdict']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
     )
 
 
-class FeaturesItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/calibrate-content-response.json', pointer='#/oneOf/0/properties/features/items')
     feature_id: Annotated[str, Field(description="Which feature was evaluated. Data features come from the content-standards feature catalog (e.g., 'brand_safety', 'brand_suitability', 'competitor_adjacency'). Record-level structural checks use reserved namespaces: 'record:malformed_artifact'. Reserved prefixes: 'record:', 'delivery:'.")]
     status: FeatureCheckStatus
-    policy_id: Annotated[str | None, Field(description='Policy ID that triggered this result. Enables the calibration loop to iterate on specific policies by correlating sample outcomes to policy ids.'), OmittedNotNull] = None
-    explanation: Annotated[str | None, Field(description='Human-readable explanation of why this feature passed or failed'), OmittedNotNull] = None
-    confidence: Annotated[FloatMin0Max1 | None, Field(description='Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.'), OmittedNotNull] = None
+    policy_id: Annotated[str | None, Field(description='Policy ID that triggered this result. Enables the calibration loop to iterate on specific policies by correlating sample outcomes to policy ids.')] = None
+    explanation: Annotated[str | None, Field(description='Human-readable explanation of why this feature passed or failed')] = None
+    confidence: Annotated[FloatMin0Max1 | None, Field(description='Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.')] = None
 
 
-class CalibrateContentResponseVerdict(CalibrateContentResponse):
+class Verdict(CalibrateContentResponse):
     """
     Success response with detailed calibration feedback
     """
@@ -55,11 +55,11 @@ class CalibrateContentResponseVerdict(CalibrateContentResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/calibrate-content-response.json', pointer='#/oneOf/0')
     verdict: BinaryVerdict
-    confidence: Annotated[FloatMin0Max1 | None, Field(description='Model confidence in the verdict (0-1)'), OmittedNotNull] = None
-    explanation: Annotated[str | None, Field(description='Detailed natural language explanation of the decision'), OmittedNotNull] = None
-    features: Annotated[list[FeaturesItem] | None, Field(description='Per-feature breakdown with explanations. Mirrors validate_content_delivery feature shape so calibration loops can correlate against production verdicts by policy_id.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    confidence: Annotated[FloatMin0Max1 | None, Field(description='Model confidence in the verdict (0-1)')] = None
+    explanation: Annotated[str | None, Field(description='Detailed natural language explanation of the decision')] = None
+    features: Annotated[list[Item] | None, Field(description='Per-feature breakdown with explanations. Mirrors validate_content_delivery feature shape so calibration loops can correlate against production verdicts by policy_id.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class ObjErrorsContextExt(CalibrateContentResponse, FailedResponse):
@@ -71,21 +71,21 @@ class ObjErrorsContextExt(CalibrateContentResponse, FailedResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/calibrate-content-response.json', pointer='#/oneOf/1')
     errors: list[Error]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
-CalibrateContentResponse._branch_models = (CalibrateContentResponseVerdict, ObjErrorsContextExt,)
+CalibrateContentResponse._branch_models = (Verdict, ObjErrorsContextExt,)
 CalibrateContentResponse.model_rebuild(force=True)
 
 
-CalibrateContentResponse1 = CalibrateContentResponseVerdict
+CalibrateContentResponse1 = Verdict
 
 
 CalibrateContentResponse2 = ObjErrorsContextExt
 
 
-Feature = FeaturesItem
+Feature = Item
 
 
 __all__ = ["CalibrateContentResponse"]

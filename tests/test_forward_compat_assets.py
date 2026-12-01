@@ -143,9 +143,17 @@ class TestTheSlotIsAClosedUnion:
                 }
             )
         # A group slot's branches pin `asset_type` with a `const`, and the group
-        # list is not itself a `oneOf` node, so the refusal arrives as the
-        # literal error from the branch rather than as a `oneOf` error.
-        assert "literal_error" in {error["type"] for error in refused.value.errors()}
+        # list IS a `oneOf` node with a parent of its own, so the refusal arrives
+        # as a `oneOf` error exactly as the individual case above does.
+        #
+        # It was `literal_error` until 2026-11-22 (`adcp-client-python-lfir`),
+        # because `core/format.json#/properties/assets/items/oneOf/1/properties`
+        # `/assets/items` states a `discriminator` beside its `oneOf` and the
+        # emission gave it children with no base -- so there was no union to
+        # refuse from and the branch's own `const` answered instead. The node has
+        # a parent now and both cases read the same way. What is unchanged is the
+        # subject: an undeclared group asset type is REFUSED.
+        assert "oneOf" in {error["type"] for error in refused.value.errors()}
 
     def test_extra_keys_do_not_buy_an_undeclared_type_a_way_in(self):
         """The fallback used to keep unknown keys in ``__pydantic_extra__``."""

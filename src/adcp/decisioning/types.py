@@ -49,11 +49,18 @@ if TYPE_CHECKING:
         AccountReference,
         AccountScope,
         BusinessEntity,
-        CreditLimit,
         Error,
         GovernanceAgent,
         PaymentTerms,
         ReportingBucket,
+    )
+
+    # The flat surface spells one class three ways -- `AccountCreditLimit`,
+    # `CoreCreditLimit` and `SyncAccountsCreditLimit` all bind
+    # `adcp.types._schemas.core.account.CreditLimit` -- and binds the bare word to nothing,
+    # so the account spelling is the one this module means.
+    from adcp.types import (
+        AccountCreditLimit as CreditLimit,
     )
     from adcp.types import (
         Setup as AccountSetup,

@@ -254,10 +254,55 @@ decision nobody can find is a decision that gets rediscovered as a bug.
 | **An UNTITLED INNER node is exported under its whole chain, ALWAYS — never only when the key collides.** | `docs/plan/final-state.md` reading 6 (2026-11-07) → `codegen.lower.names.THE_INNER_EXPORT`, applied at `names.assign` (`published[pointer] = spelling(chain, len(chain))`) | a property, element, mapping-value or `definitions` entry the bundle gives no `title` is exported as `<Parent><Key>` and not as `<Key>` — `media-buy/outcome-target.json#/properties/goal` is `OutcomeTargetGoal`, not `Goal`. **This is NOT §4's collision rule** (`names.spell`/`_lengthened`, which needs two claimants): no claimant count is consulted, so the discriminating axis is the absent `title` and a single-claimant name lengthens too. The reason is stability under the bundle's own growth — a document arriving later with a colliding key would otherwise RENAME an export an application already imports — and reading 6 measured the alternative: the short word leaves **18 words two positions of one domain both want over 38 positions, plus 3 colliding with a name the surface already exports**, against **0 of either** for the chain. A short name wanted back is a MAPPING row, not a predicate change. |
 | **One class per SUBJECT, not per position.** | [§4 What becomes what](#what-becomes-what) | several of upstream's names resolve to one class of ours, and `isinstance` holds across all of them. |
 | **A positional index is a declared placeholder, not a name.** | [§4](#a-positional-index-is-a-declared-placeholder-not-a-name--and-not-a-licence-either) | no public name carries `Branch<N>`. |
+| **`adcp.types.domains.<rest>` IS `adcp.types._schemas.<rest>`, bound by a finder and never a second module — and the checker is told so by a STUB.** | `src/adcp/types/domains/__init__.py` (the mirror, emitted by `codegen/mirror/`), gated by `tests_emit/test_the_domain_surface.py` — `test_every_name_a_stub_advertises_is_a_name_the_runtime_binds` and `test_a_stub_never_shadows_the_mirror_at_runtime` | v9.6's module layout keeps importing: `from adcp.types.domains.core.account import Account` gives the same object the private path gives, and `isinstance` holds across both spellings. Because the binding is a `sys.modules` write a type checker cannot see, the mirror carries `.pyi` stubs that re-export the `_schemas` counterpart — so a mirrored import is typed, not `Any`. **111 of the shipped package's 432 mypy errors were this decision reported as `import-not-found`.** |
+| **The decided key is an INTRA-BUNDLE admission key, and its enum ORDER member is deliberate — so a CROSS-SOURCE join compares enums on the member SET.** | `codegen.catalogue.value_list`'s docstring, and `survey/openapi_decided_key.py` → "kind-aware" | within the bundle, `value_list: ["closed","open"]` is not `["open","closed"]`, because the key decides what a node ADMITS and two orders are two admission sets to the digest. Across sources it means nothing: `schemas/registry-openapi.yaml` lists `discovery_method` as `[direct, authoritative_location, ads_txt_managerdomain, adagents_authoritative]` and the bundle lists the same four with the last two swapped. So a key-only join answers "no core node has this exact key" and never "no core document states the subject" — reading it as the latter demotes four of the seven words `codegen.facade._RENAMED_COUNTERPARTS` correctly retargets. **A model node joins on the decided key; an enum node joins on the member set.** `tests/test_the_renamed_counterparts_resolve.py::test_an_enum_targets_member_sets_are_equal_and_order_is_not_read` is the gate, and it declines to assert order in those words so a later key-based run cannot be read as refuting a row. |
+
+| **A CROSS-DOMAIN ENTRY IS PROMOTED TO `adcp.types.common`, AND A ROOT IS NOT AN EXCEPTION** (the owner, 2026-11-26). | [§3a's three-way rule](#what-becomes-what), implemented at `codegen.catalogue.home` → `namespace(entry.documents)` → `SHARED = "common"` | §3a already said it — *"an entry lives in the NARROWEST namespace that contains every position referencing it … from more than one domain → the shared namespace"* — and `home()` already computes it. Two things stopped it taking effect and both are now closed: **`adcp.types.common` did not exist**, so the third branch had no destination, and `catalogue.py`'s own docstring deferred the rooted case to the owner (*"`home` answers by §3a's rule, so a caller can read both and the decision is the owner's"*). **The ruling is OPTION A: the promotion applies, and an entry stated at a document ROOT moves like any other.** The owner's reason is the one that makes it safe: *"for the breaking half we have the aliasing layer. The emitted types surface is self-contained so no breaking changes are possible there."* Every import inside the emitted tree is written by the walk from the home it computed, so moving a declaration between modules cannot break the tree; only PUBLIC spellings move, and those are served from the generated adapter table, which cannot drift from the emission because the same run produces both. **Measured over L0 on 2026-11-26: 104 entries, 37 cross-domain — 31 spanning two domains and 6 spanning three — of which 13 are rooted and were the contested set, 24 were unopposed by any rule. L0 is a FLOOR and not the population**: the shape layers (L2/L2A) were not measured, and the one duplicate found by object identity (`Annotated[str, MinLen(1)]`, published as `core.ReportingMediaBuyId`, `core.ReportingPackageId`, `media_buy.PricingOptionId` and `media_buy.ProductId` — one object, four names, two domains) is not in L0 at all. **§4's 2026-10-30 clause is NOT amended, because it answers a different question**: *"a root keeps the name … an imported symbol is fixed more firmly still"* is a COLLISION tie-break about which claimant keeps a SPELLING inside one module, not a rule about which module an entry lives in. `catalogue.py`'s docstring read it as the latter, and that reading is what is corrected. |
+| **A difference the WALK created is REPAIRED, never declared.** | [§8 A declaration earns its place by a value](#the-schema-decides-acceptance) — *"a count keyword withheld from a class whose extra policy drops the keys it counts is not answered by declaring the count — it is answered by the class KEEPING the keys the document counts. **Declaring it would be declaring a difference the walk created.**"* | a widening the DOCUMENT forces is declared and `strict_validate` carries the rule; a widening the EMITTER introduced is a defect in the emitter and no declaration excuses it. The test is whether the walk gives two answers to one document: `media-buy/update-media-buy-response.json#` refuses `{"errors": [], "media_buy_id": "", "revision": 1, "status": "completed"}` and `core/async-response-data.json#/anyOf/22`, restating the same node, admits it — so the difference is the walk's and the repair is the emission. **This row exists because the sentence decided nine graded pairs while being reachable only from inside §8's prose**, which a reader following `CLAUDE.md`'s order (the index, then the document, then the code) does not reach: see `docs/plan/the-nine-undeclared-widenings.md`. |
 
 **THREE OF THESE ARE NOT STATED IN THIS FILE, and that is a defect of the index rather than of the
 decision**: the pinned default lives in a verdict, and the two format rules live in `CLAUDE.md`.
 They are cited here so the table is complete, and moving them in is owed.
+
+**AND ONE ROW ABOVE IS THE INDEX CATCHING UP WITH §8 RATHER THAN A NEW DECISION.** The
+walk-difference rule is §8's own sentence and has been since it was written; what it lacked was a
+row here. The cost of that is measured in `docs/plan/the-nine-undeclared-widenings.md`: nine
+`undeclared=fail` pairs were briefed twice as §8's inseparable `oneOf` and once as owing a
+`WIDENED` declaration, and the sentence that actually disposes of them was quoted from §8 only
+after the second re-measure. §4's own condition for distributing a `$ref` arm is a live instance of
+the same hazard and is NOT yet reconciled with it — the arms section below is unchanged, on purpose,
+because the code is unchanged; see that document's §10 for the measurement and the blocker.
+
+**AND THE SAME ROW DISPOSES OF THE LAST THREE `admits=fail` PAIRS, WHICH IS ITS SECOND MEASURED
+INSTANCE AND THE ONE WHERE THE WALK GAVE TWO ANSWERS AT THE SAME NODE.** `compliance/task-completion-data.json#`
+and the two `compliance/comply-test-controller-request.json` nodes that reference it graded
+`admits=fail:model_refused_admitted` on a cause spelled `anyOf` — no keyword, no declaration that
+could match it. The witness the construction builds there:
+
+```json
+{"cache_scope": "public", "products": [], "status": "submitted",
+ "targeting_resolution": {"brief_targeting":
+     {"property_list": {"agent_url": "urn:ietf:rfc:3986", "list_id": "a"}}}}
+```
+
+The document ADMITS it (`format: uri` admits a URN) and admits it **at `#/anyOf/0`**, whose class
+refuses the URN on the URL types' accepted narrowing — DECLARED, and `#/anyOf/0`'s own pair grades
+`admits=pass` on that declaration. So the union's refusal and its branch's refusal are one
+narrowing, and the two pairs read it two ways: a decision at the branch, an undeclared defect at the
+parent. That is the row's own test ("whether the walk gives two answers to one document") and the
+answer it gives is REPAIR — **nothing here was ever a narrowing nobody decided, and no third
+declaration was owed.**
+
+The difference the walk created was in `adcp.types._base.BranchDispatchMixin._admitted`, which
+skipped the admitting branch, discarded its error, and fell through to `_undetermined` — whose
+sentence then told a caller *"no branch's document admits this payload; the branch that matched is
+`#/anyOf/1` (GetSignalsCompletion), which the document refuses: `'signals'` is a required
+property"*. Every clause of that is about a branch the payload was never selected into, at
+`loc=()`, with `anyOf` as the error `type`; one clause of it is false. `_narrowed_branch` reports
+the admitting branch's own row instead, so the cause is `url_parsing` at
+`('targeting_resolution', 'brief_targeting', 'property_list', 'agent_url')` and the declaration
+matches. The refusal COUNTS did not move — 19, 19 and 5 witnesses refused before and after — which
+is the signature of a reading repaired rather than an acceptance changed.
 
 ### Where the `oneOf` entailment is derived
 
@@ -448,18 +493,36 @@ wrong was the INPUT, because pydantic reads `| None` as a type that also admits 
 so the model half admitted a value the document refuses at every optional non-nullable property in
 the tree, undeclared.
 
-**SO THE TWO ROUTES ARE SPLIT, and upstream states the same contract in its own tests.**
-`adcp.types._base.OmittedNotNull` carries it, and the four halves are:
+**SO THE SCREEN IS `strict_validate`'s AND THE CLASS TAKES THE ERGONOMIC SHAPE**, which is the
+owner's ruling of 2026-11-26, verbatim: *"we should not use omitted not null because it degrades the
+developer experience and instead we are using strict validate for these and similar purposes."*
 
 | route | `None` / `null` |
 | --- | --- |
 | `Model(field=None)` and `model_validate({"field": None})` — the PYTHON route | **absence.** The attribute reads `None`, identical to an omitted key. |
-| `model_validate_json('{"field": null}')` — the JSON route | **refused**, with the TYPE's own error (`string_type`, `list_type`, `model_type`) — the error the document's own `type` keyword refuses it on. |
-| `strict_validate` — the DOCUMENT'S screen | **refused** either way, because that entry point grades a payload against the schema. |
+| `model_validate_json('{"field": null}')` — the JSON route | **accepted**, and read as absence. The class is the convenient Python layer; it states no refusal the document's own screen does not. |
+| `strict_validate` — the DOCUMENT'S screen | **refused**, on the document's own `type` keyword (`None is not of type 'array'`, `[type=type]`). This is the accepted set over DOCUMENTS and it has not moved. |
 | `model_dump()` — plain, no `exclude_none` | the key is **absent**. A `None` is never written, so a round trip cannot invent a `null`. |
 
-`ADCP_STRICT_VALIDATION` makes the Python route refuse as well, for a suite that wants to catch a
-caller spelling absence as an explicit `None`.
+**WHAT THIS REPLACED WAS 7,720 PER-FIELD MARKERS, AND BOTH REASONS FOR REMOVING THEM WERE
+MEASURED.** `adcp.types._base.OmittedNotNull` sat beside the generated `Field(...)` at every optional
+non-nullable property — 7,720 occurrences across 663 modules — and carried a `json_or_python` core
+schema whose JSON branch struck the null arm, plus `exclude_if=<a Python callable>`:
+
+1. **the refusal was redundant.** `strict_validate` refuses a `null` at these properties on the
+   document's own `type` keyword, independently of the annotation. Measured on
+   `core/frequency-cap-requirements.json` with `{'mutable_fields': None}`: `model_validate` ACCEPTED
+   (the Python side), `strict_validate` REFUSED — *"None is not of type 'array'"*, `[type=type]`.
+2. **the omission was slow for nothing.** `exclude_if` is invoked by pydantic-core PER FIELD PER
+   DUMP. Measured on `get_media_buy_delivery_response.MediaBuyDeliveriesItemByPackageItem` — 134
+   fields, 129 marked, 15,000 dumps — **6.95 µs** against **4.33 µs** for the model-level rule at
+   equal output, with pydantic's own native floor at 3.91 µs.
+3. **and it read backwards against §0.** A wire rule had leaked into the annotation a developer
+   reads, where the first principle is that the class takes the ERGONOMIC shape and `strict_validate`
+   carries the rule.
+
+`ADCP_STRICT_VALIDATION` no longer has anything to say about a `None`; it still chooses
+`extra='forbid'`.
 
 **AND THE DUMP ROW HAS ONE EXCEPTION: A REQUIRED PROPERTY KEEPS ITS `null`.** The rule above is
 "`None` is never written"; the addition is *unless the document REQUIRES the property*. A required
@@ -474,22 +537,65 @@ Measured before the addition, on three of the eight pairs it reddened:
 | `WarningsItem` | `{"rule": "", "field": null}` | `{"rule": ""}` | `field`, `required: ["rule", "field"]` |
 | `ReplaceTargetingValue` | `{"operation": "replace", "path": "/", "applied": null, "reason": "a"}` | `{"operation": "replace", "path": "/", "reason": "a"}` | `applied` |
 
-**SO THE MARKER KEYS ON REQUIREDNESS AND THE VALIDATION HALF STILL KEYS ON NULLABILITY**, which is
-the one place the two halves of `OmittedNotNull` come apart:
+**SO THE OMISSION KEYS ON REQUIREDNESS AND THE NULLABILITY IS A SEPARATE FACT**, and the two live
+in different places because one is about the MODEL and the other about a NODE:
 
 * **serialisation** — omit `None` at every property the document does NOT require, whatever its type
-  admits. Keyed on `required` alone.
-* **validation** — refuse an explicit JSON `null` only where the document's `type` refuses one
-  (`codegen.ir.admits_null`). Unchanged.
+  admits. Keyed on `required` alone, which is a fact every model already knows about its own fields,
+  so it is stated ONCE PER MODEL by `adcp.types.base._the_absence_rule`.
+* **nullability** — whether the document admits an explicit `null` at this property
+  (`codegen.ir.admits_null`). Nothing about a model states it, so it stays PER FIELD, declared by
+  `adcp.types._base.OmittedWhenNone` at the positions whose documents admit one — an inert marker
+  with no `exclude_if` and no core schema, read only when a predicate asks.
 
-An optional property whose document ADMITS `null` therefore takes the serialisation half without the
-validation half: it accepts an explicit `null` on input, because the document does, and still omits
-a `None` on output, because the document does not require it.
+An optional property whose document ADMITS `null` therefore accepts an explicit `null` on input,
+because the document does, and still omits a `None` on output, because the document does not require
+it. `core/targeting-input.json` is why the distinction cannot be dropped: *"Each known dimension has
+three states: omission inherits the product default on create or leaves the stored dimension
+unchanged on update; null explicitly suppresses"* — three states, and only the document tells the
+second from the third.
 
-`AdCPBaseModel.model_dump`'s blanket `exclude_none=True` default is what broke this: it drops a
-`None` by MODEL and not by FIELD, so a required property had no way to keep one. The field-level
-marker is the whole mechanism, and `model_dump_as_received` already named the same defect from the
-digest side (#1613 — *"an explicit `null` the schema admits is dropped by `exclude_none`"*).
+**`_the_absence_rule` IS NOT `exclude_none=True`, WHICH IS THE WHOLE OF THE EXCEPTION ABOVE.**
+`AdCPBaseModel.model_dump` defaults `exclude_none=True` so the common dump takes pydantic's native
+Rust path, and the rule then FIXES UP in whichever direction pydantic went: it puts back the `null`
+at a property the document REQUIRES, and under an explicit `exclude_none=False` it takes off the
+`None` at the ones it does not. Both branches state the same rule, so the output does not depend on
+which path the dump took and only the speed does. `model_dump_as_received` named the same defect from
+the digest side (#1613 — *"an explicit `null` the schema admits is dropped by `exclude_none`"*).
+
+**AND THE PUBLISHED TYPE IS A THIRD SURFACE, kept where the refusal was delegated.** The marker's
+validation half also decided `model_json_schema()`, because pydantic renders it from the `json`
+branch of a `json_or_python` schema. Removing it would have republished every optional non-nullable
+property as `anyOf: [T, null]` — measured, 13,717 fields over 1,834 models, +98,356 bytes — which
+`adcp.server.mcp_tools` puts on the MCP wire as tool definitions, telling an agent it may send a
+value the document refuses. So that half was kept and moved to ONE hook per model,
+`AdCPBaseModel.__get_pydantic_json_schema__`: measured after, **0 null arms over 13,718
+null-refusing properties in 2,270 models**.
+
+**THE PUBLISHED SCHEMA'S METADATA DID MOVE, AND THIS IS THE RECORD OF IT SO IT IS NOT REDISCOVERED
+AS A BUG.** Removing the wrapper changed how pydantic treats a field node's siblings, and a null-arm
+count cannot see that. Measured by dumping every model's published schema in both trees and diffing
+them (`python -m survey absence_rule --dump`, the comparison a byte total could not make — that
+total moved 3.67 MB on POPULATION alone and reported nothing):
+
+| what moved | properties | is it the document's? |
+| --- | --- | --- |
+| `title` no longer published | 2,384 | **No.** Pydantic's `field_title_should_be_set` humanises the PYTHON FIELD NAME into a title when the field's core schema is not a plain reference; the marker's wrapper made it one such. No document states a title at these properties, and §4 forbids minting a public word no document states. |
+| `description` now published | 900 | **Yes** — the property's own, which was not reaching the rendering before. |
+| `deprecated` now published | 21 | **Yes** — §6's `deprecated` row, likewise. |
+
+So the net direction is MORE document-faithful, not less, and no accepted set moved:
+`src/adcp/types/verdicts.tsv` is byte-identical across the change. One clause pinned the humanised
+title (`tests/test_targeting_overlay_schema.py`, `"Targeting Overlay"` for `targeting_overlay`) and
+now pins the referenced object's own.
+
+**One defect of the hook was found this way and is worth keeping in view**: it first merged the
+surviving branch OVER the node's siblings, so at a property that references an object and states its
+own `description` the TYPE's generic text replaced the PROPERTY's — `GetAccountFinancialsResponse.context`
+published `"Opaque correlation data that is echoed unchanged in responses"` for its own
+`"Per-request opaque caller-supplied correlation object echoed unchanged in the response"`, at 462
+properties. The siblings are the property's annotations and the branch is the type's, so the siblings
+win.
 
 **WHY A PYTHON `None` IS NOT A JSON `null`, which is the whole of the reading.** A JSON document
 carrying `null` is a payload the document refuses, and it is refused. A Python `None` is the
@@ -1086,9 +1192,60 @@ one respect only: the other side contributes the dispatch rather than a field se
 from §4's branch candidates with the enclosing conjunction as the parent, so each product is named
 for what distinguishes it and not for its position.
 
-**The condition is the target's own field set, not whether it dispatches**: a target root that
-dispatches AND declares properties of its own is the ordinary case and the two-base rule is right
-for it.
+**The condition is WHETHER THE TARGET DISPATCHES, not its own field set** — and this sentence used
+to say the opposite, so the reversal is recorded rather than quietly swapped. It read: *"The
+condition is the target's own field set, not whether it dispatches: a target root that dispatches
+AND declares properties of its own is the ordinary case and the two-base rule is right for it."*
+
+**It was under-determined by its own reason.** The paragraph above names THREE defects of a
+two-base class over a dispatch root — an empty field set, *"dispatches nothing — the union is
+carried by the class that declares `_branch_models` and this derived class does not"*, and
+`extra: ignore` dropping the payload. The first and third are facts about the FIELD SET and the old
+condition fixed both. **The second is not, and it survived the condition unchanged**: a two-base
+class over a dispatching target declares no `_branch_models` whether or not the target declares
+fields, so it dispatches nothing either way. `CLAUDE.md`'s *"A UNION IS A PARENT AND ITS BRANCHES
+ARE SUBCLASSES — AT EVERY UNION, NOT MOST"* is categorical, and at such an arm obligation 1 is not
+merely unmet but impossible.
+
+**Measured, and the artifacts are named in `docs/plan/the-nine-undeclared-widenings.md`.** 15 arms
+were the surviving case — 10 of `core/async-response-data.json`'s, three of
+`core/assets/asset-union.json`'s, and `ItemVast`/`ItemDaast` of
+`core/offering-asset-group.json`. Each had 0 subclasses, an empty `_BRANCH_DISCRIMINATOR`, and
+admitted a payload its own TARGET refuses: `UpdateMediaBuyResponse` refuses
+`{"errors": [], "media_buy_id": "", "revision": 1, "status": "completed"}` with five errors naming
+its arms, and `AdCPAsyncResponseDataUpdateMediaBuyResponse`, restating the same node, took it. Six
+were red at `test_the_grade_is_green`'s `undeclared` column and nine were green by **witness
+coverage alone** — the check starts from the accepted instance drawn at each pair, so whether the
+perturbation lands outside every arm is an accident of the draw and not a fact about the class.
+
+So a `$ref` arm onto a dispatch root DISTRIBUTES whatever the target's own field set holds, and the
+field-set test is kept as what it always was — a sufficient reason — and is no longer the necessary
+one. **The two-base rule is still right for a target that is not a union root at all**, which is
+the ordinary case and the overwhelming majority: 410 single-base branches of this tree have a
+dispatching base and are untouched by this, because a union's own branch never reaches
+`lower.union._inherited`.
+
+**Three things the reversal needed that the sentence did not say**, each a defect of its own and
+each now closed:
+
+- **the key the document's branches earned is not a function of the CLASSES.** Distribution replaces
+  one branch with several, so `AssetVariant`'s 21 distinct `asset_type` pins stop determining the
+  branch the moment `/oneOf/3` becomes two products that both pin `vast`. `discriminator`'s DISTINCT
+  clause already said so and is derived over `planned` because this section requires that ordering;
+  what was missing is that the ANSWER is re-checked after `_distributing`, which drops the key and
+  hands the question to the third source. Unfixed it was `TypeError: Value 'vast' for discriminator
+  'asset_type' mapped to multiple choices`, propagated to every document referencing the asset union
+  — 13 narrowings, which §2 forbids outright.
+- **two documents can derive ONE symbol.** `creative/get-creative-features-response.json` and
+  `media-buy/refine-proposals-response.json` are both untitled at `#/oneOf/0` and both pin
+  `status: "completed"`, so §4's `const` candidate derives `Completed` for both. A module importing
+  both products' bases bound one of them twice, and `compiler.Module.importing` now aliases rather
+  than rebinding.
+- **the products are named from the branch candidates with the ARM as parent**, and a product's
+  `title` is the one spelling it can never take bare — it is the symbol the module imports as the
+  product's own second base. It is spelled through `_distinguishing` so the name does not stutter,
+  and it sits BELOW the pin candidate so the products of a target whose branches pin a `const` keep
+  the `const`-derived names this section already gives them.
 
 **THE PRODUCTS ARE NAMED FROM §4's BRANCH CANDIDATES WITH THE BRANCH AS PARENT**, and the first
 candidate falls past the symbol the product's own base import already holds — so a product whose
@@ -2071,6 +2228,47 @@ the widening set they prove does not belong in this section.**
     with the fact already re-points it to the referring pointer**, which is a `properties`
     segment the construction already places. The two settlements compose: one gives the declaration a
     pointer the declaration names, and that same pointer is one the construction can reach.
+
+  **AND "UNPROVABLE" MEANS THE POINTER HAS NO LOCATION — NEVER THAT THE BUILDER COULD NOT GET A
+  WITNESS TO IT.** The sentence above is about a position the document gives no instance location,
+  which is a claim with no instrument on it and is correctly a failure. A position that HAS a
+  location and whose witness this instrument failed to assemble is a different thing entirely, and
+  reporting the two under one word is the conflation this check exists to refuse: an unprovable cell
+  is being graded as a failing cell, and the row then reads as a statement about the CLASS when it
+  is a statement about the harness.
+
+  Measured on the two cells that said so. `media-buy/buy-products-request.json#` and
+  `media-buy/request-proposals-request.json#` both carried
+  `widening=fail:unproved_widening` at `#/anyOf/1/properties/account/required`, reading *"every
+  required name present placed at `['account']` makes a payload the document refuses, so it says
+  nothing about the class"* — and it was **three defects in the witness builder**, none of them the
+  class's and none of them the declaration's:
+
+  1. **The value was drawn from the branch alone.** The node at an instance location is everything
+     the document says about that location, and the walk read only the same-instance hops taken
+     AFTER the instance segment. These pointers take their hops BEFORE it (`anyOf/1`, then
+     `properties/account`), so the root's own `properties/account` — a `canonical-account-ref.json`
+     where `brand` is an OBJECT — was never read, and `brand` was drawn as a bare string. This is
+     §2's "requiredness is a conjunction, never read a `oneOf` arm in isolation" stated of the whole
+     node rather than of one keyword.
+  2. **The base was chosen without reference to the value.** Every candidate either came from the
+     accepts draw or was drawn from a demand that the LOCATION EXIST, and both are free to answer
+     with an instance carrying the sibling the value contradicts — here the top-level `brand` the
+     document forbids beside a natural-key `account`. So the obligation owes a last candidate drawn
+     from the document CONJOINED WITH THE VALUE: that conjunction is satisfiable exactly when the
+     document admits the value at the location, which is the question the check is for, and a
+     satisfying instance is a conformant witness by construction.
+  3. **A branch choice was never reconsidered because of a `not`.** The construction consults a
+     conjoined `not` when it picks an `enum` member and nowhere else, so an object built key-by-key
+     was never asked whether the conjunction forbids it. "The first branch that answers" is the rule,
+     and a branch whose value the conjunction's own `not` refuses has not answered.
+
+  **So the obligation is: make the question ASKABLE, and only then report the answer.** Where the
+  conjunction with the value is genuinely unsatisfiable the cell stays `unproved_widening` and must
+  carry WHICH keyword position refused and whether the candidate was never BUILT or built and
+  refused — the two halves that used to be reported as one shrug. A marker that says "cannot be
+  proved" over a witness that was merely awkward to assemble is an allowlist wearing a different
+  word, and §9's rule about declarations applies to verdicts too.
 - **Dump.** Serialize the instance and validate the dump against the document. A failure means we
   emit something our own schema refuses.
 ### THE THREE CHECKS ARE APPLIED COMPOSITIONALLY, AND CERTAINTY COMES FROM THE TABLE

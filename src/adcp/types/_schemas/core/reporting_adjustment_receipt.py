@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
@@ -45,12 +45,12 @@ class ReportingAdjustmentReceipt(AdCPBaseModel):
     reporting_receipt_id: StrIdempotencyKey
     reporting_adjustment_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
     adjusts_reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
-    supersedes_reporting_receipt_id: Annotated[StrIdempotencyKey | None, Field(description='Optional immutable rejected receipt replaced by this new receipt for the same adjustment. Accepted current receipts are terminal.'), OmittedNotNull] = None
+    supersedes_reporting_receipt_id: Annotated[StrIdempotencyKey | None, Field(description='Optional immutable rejected receipt replaced by this new receipt for the same adjustment. Accepted current receipts are terminal.')] = None
     status: Status
     observed_adjustment_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256, Field(description='Digest recomputed from the adjustment using its canonical evidence rule.')]
-    rejection_codes: Annotated[list[ReportingAdjustmentRejectionCode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    rejection_codes: Annotated[list[ReportingAdjustmentRejectionCode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     observed_at: WireDatetime
-    received_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    received_at: WireDatetime | None = None
 
 
 __all__ = ["ReportingAdjustmentReceipt", "ReportingAdjustmentRejectionCode"]

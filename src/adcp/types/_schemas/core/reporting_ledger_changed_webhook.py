@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
@@ -46,12 +46,12 @@ class ReportingLedgerChangedWebhook(AdCPBaseModel):
     subscriber_id: AccountChangeRecordedWebhookSubscriberId
     account_id: StrMinLen1
     change_kind: ChangeKind
-    reporting_revision_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, OmittedNotNull] = None
-    supersedes_reporting_revision_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, OmittedNotNull] = None
-    finality: Annotated[ReportingFinality | None, OmittedNotNull] = None
-    reporting_adjustment_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, OmittedNotNull] = None
-    adjusts_reporting_revision_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
+    supersedes_reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
+    finality: ReportingFinality | None = None
+    reporting_adjustment_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
+    adjusts_reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["ReportingLedgerChangedWebhook"]

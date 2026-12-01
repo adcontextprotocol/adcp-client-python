@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types.constraints import StrMaxLen2000, StrMinLen1, UnpublishedDefault
 from adcp.types.envelopes import AdcpResponse
@@ -24,7 +24,7 @@ class Outcome(StrEnum):
     unable = MemberAlias('UNABLE')
 
 
-class ResultsItem(BranchDispatchMixin, AdCPBaseModel):
+class Item(BranchDispatchMixin, AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -37,10 +37,10 @@ class ResultsItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
     proposal_id: StrMinLen1
     outcome: Outcome
-    reason: Annotated[StrMinLen1 | None, Field(description='Why the seller could not apply a decline. Present only for outcome unable.'), OmittedNotNull] = None
+    reason: Annotated[StrMinLen1 | None, Field(description='Why the seller could not apply a decline. Present only for outcome unable.')] = None
 
 
-class ResultsItemDeclined(ResultsItem):
+class Declined(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -51,7 +51,7 @@ class ResultsItemDeclined(ResultsItem):
     outcome: Annotated[Literal[Outcome.DECLINED], PinnedDefault]
 
 
-class DeclineProposalsResponseResultsItemUnable(ResultsItem):
+class DeclineProposalsResponseResultsItemUnable(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -60,8 +60,8 @@ class DeclineProposalsResponseResultsItemUnable(ResultsItem):
     reason: Annotated[StrMinLen1, Field(description='Why the seller could not apply a decline. Present only for outcome unable.')]
 
 
-ResultsItem._branch_models = (ResultsItemDeclined, DeclineProposalsResponseResultsItemUnable,)
-ResultsItem.model_rebuild(force=True)
+Item._branch_models = (Declined, DeclineProposalsResponseResultsItemUnable,)
+Item.model_rebuild(force=True)
 
 
 class DeclineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
@@ -78,17 +78,17 @@ class DeclineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "anyOf"
-    results: Annotated[list[ResultsItem] | None, Field(min_length=1), OmittedNotNull] = None
-    status: Annotated[Literal['submitted'] | None, OmittedNotNull, UnpublishedDefault] = None
-    task_id: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    message: Annotated[StrMaxLen2000 | None, OmittedNotNull] = None
-    errors: Annotated[list[Error] | None, OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
+    results: Annotated[list[Item] | None, Field(min_length=1)] = None
+    status: Annotated[Literal['submitted'] | None, UnpublishedDefault] = None
+    task_id: StrMinLen1 | None = None
+    message: StrMaxLen2000 | None = None
+    errors: list[Error] | None = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
-class DeclineProposalsResponseResults(DeclineProposalsResponse):
+class Results(DeclineProposalsResponse):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -96,7 +96,7 @@ class DeclineProposalsResponseResults(DeclineProposalsResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('status',), ('task_id',))),
     )
-    results: Annotated[list[ResultsItem], Field(min_length=1)]
+    results: Annotated[list[Item], Field(min_length=1)]
 
 
 class DeclineProposalsResponseSubmitted(DeclineProposalsResponse, CompactTaskSubmitted):
@@ -111,11 +111,11 @@ class DeclineProposalsResponseSubmitted(DeclineProposalsResponse, CompactTaskSub
     status: Annotated[Literal['submitted'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-DeclineProposalsResponse._branch_models = (DeclineProposalsResponseResults, DeclineProposalsResponseSubmitted,)
+DeclineProposalsResponse._branch_models = (Results, DeclineProposalsResponseSubmitted,)
 DeclineProposalsResponse.model_rebuild(force=True)
 
 
-DeclineProposalsResponse1 = DeclineProposalsResponseResults
+DeclineProposalsResponse1 = Results
 
 
 __all__ = ["DeclineProposalsResponse"]

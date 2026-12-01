@@ -52,9 +52,11 @@ from typing import Any
 from adcp.types._base import (
     KINDS,
     NARROWED,
+    REASONS,
     UNDERDETERMINED,
     WIDENED,
     Approximation,
+    Reason,
     SchemaRef,
 )
 from adcp.types._runtime import Presence, Rule, ValueRule
@@ -79,7 +81,22 @@ from codegen.refusal import BuildFailure
 #: ``adcp.types._base.Approximation``'s own docstring carries the reasoning.  The two
 #: kind words travel with it, for the reason the class does: the emitted module spells
 #: one of them and both halves read it.
-_SECTION_7_APPROXIMATION = (Approximation, WIDENED, NARROWED, UNDERDETERMINED, KINDS)
+#:
+#: **:class:`Reason` TRAVELS WITH THEM FOR THE SAME REASON, and it is what the section's
+#: "attribution" became.**  The section's table named a free-text attribution; what ships
+#: is a typed category of obstruction, declared beside ``Approximation`` in the artifact's
+#: own package so a CONSUMER can compare against it, and bound here so a handler reaches
+#: it the way it reaches the kind words.  ``REASONS`` is the values alone, for a grader
+#: asking membership of a string it read off an artifact.
+_SECTION_7_APPROXIMATION = (
+    Approximation,
+    WIDENED,
+    NARROWED,
+    UNDERDETERMINED,
+    KINDS,
+    Reason,
+    REASONS,
+)
 
 #: Absent is not the same as ``None``: a property whose schema declares
 #: ``default: null`` has a default and it is ``None``.
@@ -1147,7 +1164,8 @@ def admits_null(decided: TypeRef) -> bool:
     arrangement §4 of the architecture document refuses throughout.
 
     ``codegen.render._field`` is the reader: a field that is OPTIONAL and whose type does
-    not already admit ``null`` is emitted with ``adcp.types._base.OmittedNotNull`` beside
+    not already admit ``null`` is emitted as a plain ``T | None``, its ``None`` read as
+    absence by ``adcp.types.base._the_absence_rule`` beside
     its ``Field(...)``, so absence stays spelled by omission and an explicit ``null`` is
     refused -- ``docs/plan/final-state.md`` reading 1 at the 13,790 optional fields whose
     document refuses one (``adcp-client-python-4yhb``).
@@ -1157,7 +1175,7 @@ def admits_null(decided: TypeRef) -> bool:
     "null"]`` reached by a ``$ref``), and nothing at the referring position says so.  It
     costs nothing, because the marker strikes exactly ONE null arm -- the one the optional
     rendering added -- so a type that admits ``null`` on its own account still admits it:
-    ``Annotated[Alias | None, …, OmittedNotNull]`` where ``Alias`` is ``str | None`` reads
+    ``Annotated[Alias | None, …]`` where ``Alias`` is ``str | None`` reads
     back as ``str | None`` and takes a ``null`` (measured, ``adcp.types._base
     ._omitting_null``).  So the reading is wrong only in the direction that loses a
     refusal, never in the one that manufactures one.

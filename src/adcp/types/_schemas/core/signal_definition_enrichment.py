@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedUrl, StrMaxLen500
@@ -53,30 +53,30 @@ class SignalDefinitionEnrichment(AdCPBaseModel):
         ConditionalRequired((Match('demographic_predicate', True, None),), require=('restricted_attributes',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-definition-enrichment.json', pointer='#/properties/criteria_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/signal-definition-enrichment.json', pointer='#/properties/criteria_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/signal-definition-enrichment.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['demographic_predicate']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/signal-definition-enrichment.json', pointer='#/properties/criteria_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-definition-enrichment.json', pointer='#/properties/criteria_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-definition-enrichment.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
     )
-    restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(description='Restricted attribute categories this signal touches.', min_length=1), OmittedNotNull] = None
-    demographic_predicate: Annotated[DemographicPredicate | None, Field(description="Projected authoritative demographic meaning for the signal. When projected from another provider, this MUST match the provider's definition exactly. Signal names alone never establish demographic semantics."), OmittedNotNull] = None
-    policy_categories: Annotated[list[str] | None, Field(description='Policy categories this signal is sensitive for.', min_length=1), OmittedNotNull] = None
-    taxonomy: Annotated[Taxonomy | None, Field(description='Optional taxonomy metadata describing what this signal means in an external audience, content, retail-media, or provider-owned taxonomy.'), OmittedNotNull] = None
-    segmentation_criteria: Annotated[StrMaxLen500 | None, OmittedNotNull] = None
-    criteria_url: Annotated[HostedUrl | None, OmittedNotNull] = None
-    data_sources: Annotated[list[DataSourcesItem] | None, Field(min_length=1), OmittedNotNull] = None
-    methodology: Annotated[Methodology | None, OmittedNotNull] = None
-    audience_expansion: Annotated[StrictBool | None, OmittedNotNull] = None
-    device_expansion: Annotated[StrictBool | None, OmittedNotNull] = None
-    refresh_cadence: Annotated[RefreshCadence | None, OmittedNotNull] = None
-    lookback_window: Annotated[LookbackWindow | None, OmittedNotNull] = None
-    onboarder: Annotated[Onboarder | None, OmittedNotNull] = None
-    countries: Annotated[list[CountryCode] | None, Field(min_length=1), OmittedNotNull] = None
-    consent_basis: Annotated[list[ConsentBasis] | None, Field(description="Data provider's declared GDPR Article 6 lawful basis or consent basis for the underlying signal definition, projected into this get_signals response row when requested. Sellers and federating agents that pass through another provider's signal MUST NOT substitute their own processing basis for the provider-declared basis.", min_length=1), OmittedNotNull] = None
-    art9_basis: Annotated[Art9Basis | None, Field(description="Data provider's declared GDPR Article 9 basis for the underlying signal definition when special-category data is involved and Article 9 applies, projected into this get_signals response row when requested. Sellers and federating agents that pass through another provider's signal MUST NOT substitute their own Article 9 basis for the provider-declared basis."), OmittedNotNull] = None
-    modeling: Annotated[Modeling | None, OmittedNotNull] = None
-    data_subject_rights: Annotated[DataSubjectRights | None, Field(description='Per-signal data-subject-rights routing. This is a contact/routing reference, not a machine-callable AdCP API.'), OmittedNotNull] = None
-    last_updated: Annotated[WireDatetime | None, Field(description='When this definition record was last updated. This indicates freshness of the definition record, not an attestation that the underlying data or model was refreshed at that time.'), OmittedNotNull] = None
-    dts_compliant_version: Annotated[str | None, OmittedNotNull] = None
+    restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(description='Restricted attribute categories this signal touches.', min_length=1)] = None
+    demographic_predicate: Annotated[DemographicPredicate | None, Field(description="Projected authoritative demographic meaning for the signal. When projected from another provider, this MUST match the provider's definition exactly. Signal names alone never establish demographic semantics.")] = None
+    policy_categories: Annotated[list[str] | None, Field(description='Policy categories this signal is sensitive for.', min_length=1)] = None
+    taxonomy: Annotated[Taxonomy | None, Field(description='Optional taxonomy metadata describing what this signal means in an external audience, content, retail-media, or provider-owned taxonomy.')] = None
+    segmentation_criteria: StrMaxLen500 | None = None
+    criteria_url: HostedUrl | None = None
+    data_sources: Annotated[list[DataSourcesItem] | None, Field(min_length=1)] = None
+    methodology: Methodology | None = None
+    audience_expansion: StrictBool | None = None
+    device_expansion: StrictBool | None = None
+    refresh_cadence: RefreshCadence | None = None
+    lookback_window: LookbackWindow | None = None
+    onboarder: Onboarder | None = None
+    countries: Annotated[list[CountryCode] | None, Field(min_length=1)] = None
+    consent_basis: Annotated[list[ConsentBasis] | None, Field(description="Data provider's declared GDPR Article 6 lawful basis or consent basis for the underlying signal definition, projected into this get_signals response row when requested. Sellers and federating agents that pass through another provider's signal MUST NOT substitute their own processing basis for the provider-declared basis.", min_length=1)] = None
+    art9_basis: Annotated[Art9Basis | None, Field(description="Data provider's declared GDPR Article 9 basis for the underlying signal definition when special-category data is involved and Article 9 applies, projected into this get_signals response row when requested. Sellers and federating agents that pass through another provider's signal MUST NOT substitute their own Article 9 basis for the provider-declared basis.")] = None
+    modeling: Modeling | None = None
+    data_subject_rights: Annotated[DataSubjectRights | None, Field(description='Per-signal data-subject-rights routing. This is a contact/routing reference, not a machine-callable AdCP API.')] = None
+    last_updated: Annotated[WireDatetime | None, Field(description='When this definition record was last updated. This indicates freshness of the definition record, not an attestation that the underlying data or model was refreshed at that time.')] = None
+    dts_compliant_version: str | None = None
 
 
 __all__ = ["SignalDefinitionEnrichment"]

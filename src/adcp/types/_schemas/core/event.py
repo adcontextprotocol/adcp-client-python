@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedUrl, StrMinLen1MaxLen256
@@ -30,20 +30,20 @@ class Event(AdCPBaseModel):
         ConditionalRequired((Match('event_type', True, ('watch_milestone',)),), require=('custom_data',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/event.json', pointer='#/properties/event_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/event.json', pointer='#/properties/event_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/event.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'event_type': {'const': 'watch_milestone'}}, 'required': ['event_type']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/event.json', pointer='#/properties/event_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/event.json', pointer='#/properties/event_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/event.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'event_type': {'const': 'watch_milestone'}}, 'required': ['event_type']}, reason='no-rule-carries-the-conditional'),
     )
     event_id: Annotated[StrMinLen1MaxLen256, Field(description='Unique identifier for deduplication (scoped to event_type + event_source_id)')]
     event_type: Annotated[EventType, Field(description='Standard event type')]
     event_time: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the event occurred')]
-    user_match: Annotated[UserMatch | None, Field(description='User identifiers for attribution matching'), OmittedNotNull] = None
-    custom_data: Annotated[EventCustomData | None, Field(description='Event-specific data (value, currency, items, etc.)'), OmittedNotNull] = None
-    action_source: Annotated[ActionSource | None, Field(description='Where the event originated'), OmittedNotNull] = None
-    surface: Annotated[EventSurface | None, Field(description='Optional structured surface context for the event, such as an owned channel, profile, feed, podcast, newsletter list, website, app, or store. Complements `action_source`; use it when optimization-relevant meaning would otherwise live only in platform-specific `ext` metadata.'), OmittedNotNull] = None
-    event_source_url: Annotated[HostedUrl | None, Field(description="URL where the event occurred (required when action_source is 'website')"), OmittedNotNull] = None
-    custom_event_name: Annotated[str | None, Field(description="Name for custom events (used when event_type is 'custom')"), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    user_match: Annotated[UserMatch | None, Field(description='User identifiers for attribution matching')] = None
+    custom_data: Annotated[EventCustomData | None, Field(description='Event-specific data (value, currency, items, etc.)')] = None
+    action_source: Annotated[ActionSource | None, Field(description='Where the event originated')] = None
+    surface: Annotated[EventSurface | None, Field(description='Optional structured surface context for the event, such as an owned channel, profile, feed, podcast, newsletter list, website, app, or store. Complements `action_source`; use it when optimization-relevant meaning would otherwise live only in platform-specific `ext` metadata.')] = None
+    event_source_url: Annotated[HostedUrl | None, Field(description="URL where the event occurred (required when action_source is 'website')")] = None
+    custom_event_name: Annotated[str | None, Field(description="Name for custom events (used when event_type is 'custom')")] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["Event"]

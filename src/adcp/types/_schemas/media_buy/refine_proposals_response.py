@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrMaxLen2000, StrMinLen1, StrMinLen1MaxLen255, UnpublishedDefault
@@ -58,21 +50,21 @@ class ResultsItem(BranchDispatchMixin, AdCPBaseModel):
         UniqueItems('unsatisfied_constraints'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, reason='no-rule-carries-the-conditional'),
     )
     source_proposal_id: StrMinLen1
     outcome: Outcome
-    proposal: Annotated[CanonicalProposal | None, OmittedNotNull] = None
-    proposals: Annotated[list[CanonicalProposal] | None, Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1), OmittedNotNull] = None
-    reason_code: Annotated[ProposalRefinementReason | None, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.'), OmittedNotNull] = None
-    reason: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    unsatisfied_constraints: Annotated[list[StrMinLen1] | None, Field(description='Stable keys from the request constraints object that were not satisfied by every returned draft. A result carrying any key here MUST use outcome partial or unable, never revised.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    unsatisfied_product_changes: Annotated[ProductChangeMap | None, Field(description='Requested product actions not satisfied by every returned draft. This is a subset of the request product_changes map and is valid only on partial or unable results.'), OmittedNotNull] = None
-    suggestions: Annotated[list[StrMinLen1] | None, Field(min_length=1), OmittedNotNull] = None
-    targeting_resolution: Annotated[ProductDiscoveryTargetingResolution | None, Field(description="Confirmation of structured targeting interpreted from this refinement's explicit hard prose instructions. Required when that interpretation materially affects the revised proposal's eligibility, pricing, or forecast; otherwise a best practice."), OmittedNotNull] = None
+    proposal: CanonicalProposal | None = None
+    proposals: Annotated[list[CanonicalProposal] | None, Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)] = None
+    reason_code: Annotated[ProposalRefinementReason | None, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.')] = None
+    reason: StrMinLen1 | None = None
+    unsatisfied_constraints: Annotated[list[StrMinLen1] | None, Field(description='Stable keys from the request constraints object that were not satisfied by every returned draft. A result carrying any key here MUST use outcome partial or unable, never revised.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    unsatisfied_product_changes: Annotated[ProductChangeMap | None, Field(description='Requested product actions not satisfied by every returned draft. This is a subset of the request product_changes map and is valid only on partial or unable results.')] = None
+    suggestions: Annotated[list[StrMinLen1] | None, Field(min_length=1)] = None
+    targeting_resolution: Annotated[ProductDiscoveryTargetingResolution | None, Field(description="Confirmation of structured targeting interpreted from this refinement's explicit hard prose instructions. Required when that interpretation materially affects the revised proposal's eligibility, pricing, or forecast; otherwise a best practice.")] = None
 
 
-class ResultsItemRevisedProposalsItem(CanonicalProposal):
+class RevisedProposalsItem(CanonicalProposal):
     """
     Compact immutable proposal for the AdCP 3.2 lifecycle. commercial_terms is the sole authoritative commercial envelope; narrative fields do not duplicate legacy allocation or creative graphs.
     """
@@ -84,7 +76,7 @@ class ResultsItemRevisedProposalsItem(CanonicalProposal):
     parent_proposal_id: Annotated[StrMinLen1MaxLen255, Field(description="Immediate predecessor this snapshot was forked from. Every proposal produced by refine_proposals carries it, equal to the request's source proposal_id, so negotiation lineage is reconstructible from proposals alone.")]
 
 
-class ResultsItemRevised(ResultsItem):
+class Revised(ResultsItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -93,13 +85,13 @@ class ResultsItemRevised(ResultsItem):
         ForbiddenGroups((('proposal',), ('reason_code',), ('reason',), ('unsatisfied_constraints',), ('unsatisfied_product_changes',))),
     )
     outcome: Annotated[Literal[Outcome.REVISED], PinnedDefault]
-    proposals: Annotated[list[ResultsItemRevisedProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
+    proposals: Annotated[list[RevisedProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
 
 
-ResultsItemPartialProposalsItem = ResultsItemRevisedProposalsItem
+PartialProposalsItem = RevisedProposalsItem
 
 
-class ResultsItemPartial(ResultsItem):
+class Partial(ResultsItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -108,12 +100,12 @@ class ResultsItemPartial(ResultsItem):
         ForbiddenGroups((('proposal',),)),
     )
     outcome: Annotated[Literal[Outcome.PARTIAL], PinnedDefault]
-    proposals: Annotated[list[ResultsItemPartialProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
+    proposals: Annotated[list[PartialProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
     reason: StrMinLen1
     reason_code: Annotated[ProposalRefinementReason, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.')]
 
 
-class ResultsItemFinalizedProposal(CanonicalProposal):
+class FinalizedProposal(CanonicalProposal):
     """
     Compact immutable proposal for the AdCP 3.2 lifecycle. commercial_terms is the sole authoritative commercial envelope; narrative fields do not duplicate legacy allocation or creative graphs.
     """
@@ -126,7 +118,7 @@ class ResultsItemFinalizedProposal(CanonicalProposal):
     parent_proposal_id: Annotated[StrMinLen1MaxLen255, Field(description="Immediate predecessor this snapshot was forked from. Every proposal produced by refine_proposals carries it, equal to the request's source proposal_id, so negotiation lineage is reconstructible from proposals alone.")]
 
 
-class ResultsItemFinalized(ResultsItem):
+class Finalized(ResultsItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -135,7 +127,7 @@ class ResultsItemFinalized(ResultsItem):
         ForbiddenGroups((('proposals',), ('reason_code',), ('reason',), ('unsatisfied_constraints',), ('unsatisfied_product_changes',))),
     )
     outcome: Annotated[Literal[Outcome.FINALIZED], PinnedDefault]
-    proposal: ResultsItemFinalizedProposal
+    proposal: FinalizedProposal
 
 
 class RefineProposalsResponseResultsItemUnable(ResultsItem):
@@ -151,7 +143,7 @@ class RefineProposalsResponseResultsItemUnable(ResultsItem):
     reason_code: Annotated[ProposalRefinementReason, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.')]
 
 
-ResultsItem._branch_models = (ResultsItemRevised, ResultsItemPartial, ResultsItemFinalized, RefineProposalsResponseResultsItemUnable,)
+ResultsItem._branch_models = (Revised, Partial, Finalized, RefineProposalsResponseResultsItemUnable,)
 ResultsItem.model_rebuild(force=True)
 
 
@@ -180,21 +172,21 @@ class RefineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
         ForbiddenGroups((('proposals',), ('refinement_applied',), ('pagination',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, reason='no-rule-carries-the-conditional'),
     )
-    adcp_version: Annotated[AdcpVersion | None, OmittedNotNull] = None
-    results: Annotated[list[ResultsItem] | None, Field(description="Ordered results. If any result is finalized, every result MUST be finalized; a finalize batch either creates every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1), OmittedNotNull] = None
-    products: Annotated[list[CanonicalProduct] | None, Field(description="Canonical products needed to evaluate the resulting terms. For revised or partial results whose effective criteria contain property or collection lists, each affected product MUST carry fresh list_applications receipts from the revision's product reevaluation. Finalization changes no terms and MAY repeat the receipts already bound to the source proposal rather than reevaluating them."), OmittedNotNull] = None
-    status: Annotated[Status | None, OmittedNotNull] = None
-    task_id: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    message: Annotated[StrMaxLen2000 | None, OmittedNotNull] = None
-    errors: Annotated[list[Error] | None, OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
+    adcp_version: AdcpVersion | None = None
+    results: Annotated[list[ResultsItem] | None, Field(description="Ordered results. If any result is finalized, every result MUST be finalized; a finalize batch either creates every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1)] = None
+    products: Annotated[list[CanonicalProduct] | None, Field(description="Canonical products needed to evaluate the resulting terms. For revised or partial results whose effective criteria contain property or collection lists, each affected product MUST carry fresh list_applications receipts from the revision's product reevaluation. Finalization changes no terms and MAY repeat the receipts already bound to the source proposal rather than reevaluating them.")] = None
+    status: Status | None = None
+    task_id: StrMinLen1 | None = None
+    message: StrMaxLen2000 | None = None
+    errors: list[Error] | None = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
-class RefineProposalsResponseCompleted(RefineProposalsResponse):
+class Completed(RefineProposalsResponse):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -202,7 +194,7 @@ class RefineProposalsResponseCompleted(RefineProposalsResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('task_id',),)),
     )
-    status: Annotated[Literal[Status.COMPLETED] | None, OmittedNotNull, UnpublishedDefault] = None
+    status: Annotated[Literal[Status.COMPLETED] | None, UnpublishedDefault] = None
     products: Annotated[list[CanonicalProduct], Field(description="Canonical products needed to evaluate the resulting terms. For revised or partial results whose effective criteria contain property or collection lists, each affected product MUST carry fresh list_applications receipts from the revision's product reevaluation. Finalization changes no terms and MAY repeat the receipts already bound to the source proposal rather than reevaluating them.")]
     results: Annotated[list[ResultsItem], Field(description="Ordered results. If any result is finalized, every result MUST be finalized; a finalize batch either creates every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1)]
 
@@ -219,7 +211,7 @@ class RefineProposalsResponseSubmitted(RefineProposalsResponse, CompactTaskSubmi
     status: Annotated[Literal['submitted'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-RefineProposalsResponse._branch_models = (RefineProposalsResponseCompleted, RefineProposalsResponseSubmitted,)
+RefineProposalsResponse._branch_models = (Completed, RefineProposalsResponseSubmitted,)
 RefineProposalsResponse.model_rebuild(force=True)
 
 

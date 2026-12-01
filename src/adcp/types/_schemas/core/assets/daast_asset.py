@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types.constraints import HostedUrl
 
 from ...enums.daast_tracking_event import DAASTTrackingEvent
@@ -14,7 +14,7 @@ from ...enums.macro_value_context import MacroValueContext
 from ..macro_bearing_url import MacroBearingURL
 from ..macro_declaration import MacroDeclaration
 from ..provenance import Provenance
-from .url_asset import MacroDeclarationsItem
+from .url_asset import Item
 
 
 class DAASTAsset(BranchDispatchMixin, AdCPBaseModel):
@@ -32,17 +32,17 @@ class DAASTAsset(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/assets/daast-asset.json', pointer='#/properties/transcript_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/assets/daast-asset.json', pointer='#/properties/transcript_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/assets/daast-asset.json', pointer='#/properties/transcript_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/daast-asset.json', pointer='#/properties/transcript_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_type: Annotated[Literal['daast'], Field(description='Discriminator identifying this as a DAAST asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
-    daast_version: Annotated[DAASTVersion | None, Field(description='DAAST specification version'), OmittedNotNull] = None
-    duration_ms: Annotated[NonNegativeInt | None, Field(description='Expected audio duration in milliseconds (if known)'), OmittedNotNull] = None
-    tracking_events: Annotated[list[DAASTTrackingEvent] | None, Field(description='Tracking events supported by this DAAST tag'), OmittedNotNull] = None
-    companion_ads: Annotated[StrictBool | None, Field(description='Whether companion display ads are included'), OmittedNotNull] = None
-    transcript_url: Annotated[HostedUrl | None, Field(description='URL to text transcript of the audio content'), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance'), OmittedNotNull] = None
-    macro_declarations: Annotated[list[MacroDeclaration] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1), OmittedNotNull] = None
+    daast_version: Annotated[DAASTVersion | None, Field(description='DAAST specification version')] = None
+    duration_ms: Annotated[NonNegativeInt | None, Field(description='Expected audio duration in milliseconds (if known)')] = None
+    tracking_events: Annotated[list[DAASTTrackingEvent] | None, Field(description='Tracking events supported by this DAAST tag')] = None
+    companion_ads: Annotated[StrictBool | None, Field(description='Whether companion display ads are included')] = None
+    transcript_url: Annotated[HostedUrl | None, Field(description='URL to text transcript of the audio content')] = None
+    provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance')] = None
+    macro_declarations: Annotated[list[MacroDeclaration] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1)] = None
 
 
 class DAASTAssetUrl(DAASTAsset):
@@ -52,7 +52,7 @@ class DAASTAssetUrl(DAASTAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/daast-asset.json', pointer='#/oneOf/0')
     delivery_type: Annotated[Literal['url'], Field(description='Discriminator indicating DAAST is delivered via URL endpoint'), PinnedDefault]
     url: Annotated[MacroBearingURL, Field(description='URL endpoint returning DAAST XML. Macro delimiters remain byte-preserved and are processed only under attached occurrence declarations.')]
-    macro_declarations: Annotated[list[MacroDeclarationsItem] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1), OmittedNotNull] = None
+    macro_declarations: Annotated[list[Item] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1)] = None
 
 
 class Location(AdCPBaseModel):
@@ -83,7 +83,7 @@ class DAASTAssetInline(DAASTAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/daast-asset.json', pointer='#/oneOf/1')
     delivery_type: Annotated[Literal['inline'], Field(description='Discriminator indicating DAAST is delivered as inline XML content'), PinnedDefault]
     content: Annotated[str, Field(description='Inline DAAST XML content')]
-    macro_declarations: Annotated[list[ObjLocation] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1), OmittedNotNull] = None
+    macro_declarations: Annotated[list[ObjLocation] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1)] = None
 
 
 DAASTAsset._branch_models = (DAASTAssetUrl, DAASTAssetInline,)

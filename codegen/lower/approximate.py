@@ -16,9 +16,26 @@ Section 3 states the four readings this function makes, and it makes no fifth:
   would be a declaration with nothing to declare";
 * "a key with no row takes TOP, because an unrowed keyword's reach is unknown and TOP is
   the one rung that is safe without knowing it";
-* "the attribution is ``Ours`` at the cell's own address unless ``attribution.py`` holds
-  an entry for this document, pointer and keyword, in which case it is that entry's
-  issue.  One lookup, no precedence to get wrong."
+* the fourth reading was the ATTRIBUTION -- "``Ours`` at the cell's own address unless
+  ``attribution.py`` holds an entry ... one lookup, no precedence to get wrong" -- and
+  **it is gone, replaced by a typed :class:`adcp.types._base.Reason` the HANDLER passes.**
+
+**WHY THE REASON IS THE HANDLER'S AND THE RUNG IS NOT, which looks like a contradiction of
+the sentence above and is not.**  A rung is a fact about a KEYWORD: how far the annotation
+falls when that keyword is dropped, which the cell already states, so a handler choosing
+one could only choose the flattering answer.  A reason is a fact about the OBSTRUCTION, and
+the obstruction is not a property of the keyword at all -- measured over the 1,223
+declarations this tree carries, ``additionalProperties`` reaches two reasons and
+``maxLength`` two, while ``minLength`` and ``maxLength`` share one.  So there is no table
+for the reason to be read off: the site that could not carry the fact is the only thing
+that knows WHY, and the enumeration is what keeps that from being prose.  What a handler
+still may not do is INVENT one -- :func:`approximate` refuses a value off
+:class:`adcp.types._base.Reason`, and the guide carries one section per member.
+
+*The attribution's own registry (``codegen/attribution.py``) is untouched and still graded
+by ``tests_emit/test_decision_set.py``: an upstream ISSUE reference keyed by site is a
+different subject from why an annotation could not carry a fact, and it was only ever
+reaching the artifact through the field this change deleted.*
 
 **Why derived** (section 3 again): "a handler that chose its own rung would choose the one
 that makes its own output look best, and nothing could audit it against the table that was
@@ -49,8 +66,8 @@ append stays in one function beside it, so no handler spells either.
 
 from __future__ import annotations
 
-from adcp.types._base import SchemaRef
-from codegen import attribution, ir, keywords
+from adcp.types._base import Reason, SchemaRef
+from codegen import ir, keywords
 from codegen.compiler import Module, schema_ref
 from codegen.keywords import Position, Rung
 from codegen.refusal import BuildFailure
@@ -85,31 +102,12 @@ def rung_for(keyword: str, position: Position) -> Rung:
     return answer.widens_to
 
 
-def attribution_for(document: str, pointer: str, keyword: str) -> str:
-    """OURS or UPSTREAM's, by section 2's choice of two -- in ONE lookup.
-
-    Section 2 of the semantics document: "**Ours.**  The design decided this widening; the
-    sentence is the keyword's own row in section 5, 6 or 7.  The attribution is therefore
-    the **cell's own address** and is derived, not stored ... **Upstream.**  The document
-    could state the fact and does not, or states something no draft-07 reading can carry.
-    The attribution is an **issue reference**, and it is a property of a document and a
-    pointer rather than of a keyword."
-
-    Section 3 of the architecture document settles the precedence in one sentence: "a
-    site-level entry is more specific than a keyword-level one", so the registry is asked
-    first and the cell's address is the answer where it holds nothing.
-    """
-    issue = attribution.issue_for(document, pointer, keyword)
-    if issue is not None:
-        return issue.attribution
-    return keywords.address(keyword)
-
-
 def approximate(
     ref: SchemaRef,
     keyword: str,
     position: Position,
     fact: object,
+    reason: Reason,
     *,
     kind: str = ir.WIDENED,
 ) -> ir.Approximation:
@@ -148,6 +146,12 @@ def approximate(
             f"{kind!r} is not one of the kinds of approximation, {ir.KINDS}: "
             "a kind nothing in section 8 grades would be a figure with no reader"
         )
+    if reason not in Reason.__members__.values():
+        raise BuildFailure(
+            f"{reason!r} is not one of the reasons an approximation can have, "
+            f"{[r.value for r in Reason]}: a reason off the enumeration is the free-text "
+            "note the enumeration replaced, and the guide has no section naming it"
+        )
     return ir.Approximation(
         document=ref.document,
         pointer=ref.pointer,
@@ -155,7 +159,7 @@ def approximate(
         kind=kind,
         rung=rung_for(keyword, position).value,
         fact=fact,
-        attribution=attribution_for(ref.document, ref.pointer, keyword),
+        reason=reason.value,
     )
 
 
@@ -165,6 +169,7 @@ def declare(
     keyword: str,
     position: Position,
     fact: object,
+    reason: Reason,
     *,
     kind: str = ir.WIDENED,
 ) -> None:
@@ -187,5 +192,7 @@ def declare(
     value for a caller to propagate and a handler goes on to answer for its node.
     """
     mod.approximations.append(
-        approximate(schema_ref(mod.document, pointer), keyword, position, fact, kind=kind)
+        approximate(
+            schema_ref(mod.document, pointer), keyword, position, fact, reason, kind=kind
+        )
     )

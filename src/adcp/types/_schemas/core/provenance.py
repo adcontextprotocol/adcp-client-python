@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import PropertyCount, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import FloatMin0Max1, HostedUrl, IntMin1
@@ -27,8 +27,8 @@ class AiTool(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/ai_tool')
     name: Annotated[str, Field(description="Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')")]
-    version: Annotated[str | None, Field(description="Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version."), OmittedNotNull] = None
-    provider: Annotated[str | None, Field(description="Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')"), OmittedNotNull] = None
+    version: Annotated[str | None, Field(description="Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.")] = None
+    provider: Annotated[str | None, Field(description="Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')")] = None
 
 
 class HumanOversight(StrEnum):
@@ -99,10 +99,10 @@ class DeclaredBy(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/declared_by')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedUrl | None, Field(description='URL of the agent or service that declared this provenance'), OmittedNotNull] = None
+    agent_url: Annotated[HostedUrl | None, Field(description='URL of the agent or service that declared this provenance')] = None
     role: Annotated[Role, Field(description='Role of the declaring party in the supply chain')]
 
 
@@ -112,8 +112,8 @@ class C2pa(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/c2pa')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     manifest_url: Annotated[HostedUrl, Field(description='URL to the C2PA manifest store for this content')]
 
@@ -127,16 +127,16 @@ class ObjAgentUrlFeatureId(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/embedded_provenance/items/properties/verify_agent')
     agent_url: Annotated[HTTPSURL, Field(description="URL of the governance agent the buyer represents was used to embed/verify this layer. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.")]
-    feature_id: Annotated[str | None, Field(description="Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog."), OmittedNotNull] = None
+    feature_id: Annotated[str | None, Field(description="Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.")] = None
 
 
 class EmbeddedProvenanceItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/embedded_provenance/items')
     method: Annotated[EmbeddedProvenanceMethod, Field(description='How provenance data is carried within the content')]
-    standard: Annotated[str | None, Field(description="Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)"), OmittedNotNull] = None
+    standard: Annotated[str | None, Field(description="Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)")] = None
     provider: Annotated[str, Field(description="Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context — not a wire identifier.")]
-    verify_agent: Annotated[ObjAgentUrlFeatureId | None, Field(description="Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing — the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts)."), OmittedNotNull] = None
-    embedded_at: Annotated[WireDatetime | None, Field(description='When the provenance data was embedded (ISO 8601)'), OmittedNotNull] = None
+    verify_agent: Annotated[ObjAgentUrlFeatureId | None, Field(description="Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing — the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).")] = None
+    embedded_at: Annotated[WireDatetime | None, Field(description='When the provenance data was embedded (ISO 8601)')] = None
 
 
 class VerifyAgent(AdCPBaseModel):
@@ -148,16 +148,16 @@ class VerifyAgent(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/watermarks/items/properties/verify_agent')
     agent_url: Annotated[HTTPSURL, Field(description="URL of the governance agent the buyer represents was used to apply/detect this watermark. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.")]
-    feature_id: Annotated[str | None, Field(description="Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog."), OmittedNotNull] = None
+    feature_id: Annotated[str | None, Field(description="Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.")] = None
 
 
 class WatermarksItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/watermarks/items')
     media_type: Annotated[WatermarkMediaType, Field(description='Media category of the watermarked content')]
     provider: Annotated[str, Field(description="Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context — not a wire identifier.")]
-    verify_agent: Annotated[VerifyAgent | None, Field(description="Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing — the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist)."), OmittedNotNull] = None
-    c2pa_action: Annotated[C2PAWatermarkAction | None, Field(description='C2PA action classification for this watermark'), OmittedNotNull] = None
-    embedded_at: Annotated[WireDatetime | None, Field(description='When the watermark was applied (ISO 8601)'), OmittedNotNull] = None
+    verify_agent: Annotated[VerifyAgent | None, Field(description="Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing — the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).")] = None
+    c2pa_action: Annotated[C2PAWatermarkAction | None, Field(description='C2PA action classification for this watermark')] = None
+    embedded_at: Annotated[WireDatetime | None, Field(description='When the watermark was applied (ISO 8601)')] = None
 
 
 class RenderGuidance(AdCPBaseModel):
@@ -172,19 +172,19 @@ class RenderGuidance(AdCPBaseModel):
         PropertyCount(minimum=1, maximum=None),
         UniqueItems('positions'),
     )
-    persistence: Annotated[DisclosurePersistence | None, Field(description='How long the disclosure must persist during content playback or display'), OmittedNotNull] = None
-    min_duration_ms: Annotated[IntMin1 | None, Field(description="Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial — without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available."), OmittedNotNull] = None
-    positions: Annotated[list[DisclosurePosition] | None, Field(description='Preferred disclosure positions in priority order. The first position a format supports should be used.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    persistence: Annotated[DisclosurePersistence | None, Field(description='How long the disclosure must persist during content playback or display')] = None
+    min_duration_ms: Annotated[IntMin1 | None, Field(description="Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial — without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.")] = None
+    positions: Annotated[list[DisclosurePosition] | None, Field(description='Preferred disclosure positions in priority order. The first position a format supports should be used.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 class JurisdictionsItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/disclosure/properties/jurisdictions/items')
     country: Annotated[str, Field(description="ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')")]
-    region: Annotated[str | None, Field(description="Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)"), OmittedNotNull] = None
+    region: Annotated[str | None, Field(description="Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)")] = None
     regulation: Annotated[str, Field(description="Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')")]
-    label_text: Annotated[str | None, Field(description='Required disclosure label text for this jurisdiction, in the local language'), OmittedNotNull] = None
-    render_guidance: Annotated[RenderGuidance | None, Field(description="How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed."), OmittedNotNull] = None
+    label_text: Annotated[str | None, Field(description='Required disclosure label text for this jurisdiction, in the local language')] = None
+    render_guidance: Annotated[RenderGuidance | None, Field(description="How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.")] = None
 
 
 class Disclosure(AdCPBaseModel):
@@ -193,7 +193,7 @@ class Disclosure(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/disclosure')
     required: Annotated[StrictBool, Field(description="The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain — useful as a routing and audit input — not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.")]
-    jurisdictions: Annotated[list[JurisdictionsItem] | None, Field(description='Jurisdictions where disclosure obligations apply', min_length=1), OmittedNotNull] = None
+    jurisdictions: Annotated[list[JurisdictionsItem] | None, Field(description='Jurisdictions where disclosure obligations apply', min_length=1)] = None
 
 
 class Result(StrEnum):
@@ -213,14 +213,14 @@ class Result(StrEnum):
 class VerificationItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/verification/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     verified_by: Annotated[str, Field(description="Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')")]
-    verified_time: Annotated[WireDatetime | None, Field(description='When the verification was performed (ISO 8601)'), OmittedNotNull] = None
+    verified_time: Annotated[WireDatetime | None, Field(description='When the verification was performed (ISO 8601)')] = None
     result: Annotated[Result, Field(description='Verification outcome')]
-    confidence: Annotated[FloatMin0Max1 | None, Field(description='Confidence score of the verification result (0.0 to 1.0)'), OmittedNotNull] = None
-    details_url: Annotated[HostedUrl | None, Field(description='URL to the full verification report'), OmittedNotNull] = None
+    confidence: Annotated[FloatMin0Max1 | None, Field(description='Confidence score of the verification result (0.0 to 1.0)')] = None
+    details_url: Annotated[HostedUrl | None, Field(description='URL to the full verification report')] = None
 
 
 class Provenance(AdCPBaseModel):
@@ -229,26 +229,26 @@ class Provenance(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    digital_source_type: Annotated[DigitalSourceType | None, Field(description='IPTC-aligned classification of AI involvement in producing this content'), OmittedNotNull] = None
-    synthetic_depiction: Annotated[StrictBool | None, Field(description='Assessed declaration of whether the content synthetically depicts a real or fictional person performing or appearing in a way that was generated or materially manipulated rather than captured as depicted. `true` covers both a fully synthetic performer and material manipulation of a real performer; `false` is an assessed declaration that the content does not contain such a depiction. Absence means the content has not been assessed for synthetic depiction. This field does not claim consent, legality, or independent verification, and receivers MUST NOT derive it solely from `digital_source_type`.'), OmittedNotNull] = None
-    ai_tool: Annotated[AiTool | None, Field(description='AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.'), OmittedNotNull] = None
-    human_oversight: Annotated[HumanOversight | None, Field(description='Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` — the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.'), OmittedNotNull] = None
-    declared_by: Annotated[DeclaredBy | None, Field(description='Party declaring this provenance. Identifies who attached the provenance claim, enabling receiving parties to assess trust.'), OmittedNotNull] = None
-    declared_at: Annotated[WireDatetime | None, Field(description='When this provenance claim was made (ISO 8601). Distinct from created_time, which records when the content itself was produced. A provenance claim may be attached well after content creation, for example when retroactively declaring AI involvement for regulatory compliance.'), OmittedNotNull] = None
-    created_time: Annotated[WireDatetime | None, Field(description='When this content was created or generated (ISO 8601)'), OmittedNotNull] = None
-    c2pa: Annotated[C2pa | None, Field(description='C2PA sidecar manifest reference. Links to a detached cryptographic provenance manifest for this content. Note: file-level C2PA bindings break when ad servers transcode, resize, or re-encode assets. For pipelines with intermediaries, consider embedded_provenance as the primary provenance mechanism.'), OmittedNotNull] = None
-    embedded_provenance: Annotated[list[EmbeddedProvenanceItem] | None, Field(description='Provenance metadata embedded within the content stream. Each entry declares one embedding layer: structured provenance data carried inside the content itself, as distinct from sidecar references (c2pa.manifest_url). Embedded provenance survives operations that break sidecar and file-level bindings: ad-server transcoding, CMS ingestion, copy-paste, reformatting, and CDN re-encoding. For ad-tech pipelines where content passes through multiple intermediaries, embedded provenance is the reliable path for provenance that persists from declaration through delivery. This is a declaration by the embedding party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).', min_length=1), OmittedNotNull] = None
-    watermarks: Annotated[list[WatermarksItem] | None, Field(description='Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).', min_length=1), OmittedNotNull] = None
-    disclosure: Annotated[Disclosure | None, Field(description='Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.'), OmittedNotNull] = None
-    verification: Annotated[list[VerificationItem] | None, Field(description='Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim — verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.', min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    digital_source_type: Annotated[DigitalSourceType | None, Field(description='IPTC-aligned classification of AI involvement in producing this content')] = None
+    synthetic_depiction: Annotated[StrictBool | None, Field(description='Assessed declaration of whether the content synthetically depicts a real or fictional person performing or appearing in a way that was generated or materially manipulated rather than captured as depicted. `true` covers both a fully synthetic performer and material manipulation of a real performer; `false` is an assessed declaration that the content does not contain such a depiction. Absence means the content has not been assessed for synthetic depiction. This field does not claim consent, legality, or independent verification, and receivers MUST NOT derive it solely from `digital_source_type`.')] = None
+    ai_tool: Annotated[AiTool | None, Field(description='AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.')] = None
+    human_oversight: Annotated[HumanOversight | None, Field(description='Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` — the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.')] = None
+    declared_by: Annotated[DeclaredBy | None, Field(description='Party declaring this provenance. Identifies who attached the provenance claim, enabling receiving parties to assess trust.')] = None
+    declared_at: Annotated[WireDatetime | None, Field(description='When this provenance claim was made (ISO 8601). Distinct from created_time, which records when the content itself was produced. A provenance claim may be attached well after content creation, for example when retroactively declaring AI involvement for regulatory compliance.')] = None
+    created_time: Annotated[WireDatetime | None, Field(description='When this content was created or generated (ISO 8601)')] = None
+    c2pa: Annotated[C2pa | None, Field(description='C2PA sidecar manifest reference. Links to a detached cryptographic provenance manifest for this content. Note: file-level C2PA bindings break when ad servers transcode, resize, or re-encode assets. For pipelines with intermediaries, consider embedded_provenance as the primary provenance mechanism.')] = None
+    embedded_provenance: Annotated[list[EmbeddedProvenanceItem] | None, Field(description='Provenance metadata embedded within the content stream. Each entry declares one embedding layer: structured provenance data carried inside the content itself, as distinct from sidecar references (c2pa.manifest_url). Embedded provenance survives operations that break sidecar and file-level bindings: ad-server transcoding, CMS ingestion, copy-paste, reformatting, and CDN re-encoding. For ad-tech pipelines where content passes through multiple intermediaries, embedded provenance is the reliable path for provenance that persists from declaration through delivery. This is a declaration by the embedding party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).', min_length=1)] = None
+    watermarks: Annotated[list[WatermarksItem] | None, Field(description='Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).', min_length=1)] = None
+    disclosure: Annotated[Disclosure | None, Field(description='Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.')] = None
+    verification: Annotated[list[VerificationItem] | None, Field(description='Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim — verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.', min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 Jurisdiction = JurisdictionsItem

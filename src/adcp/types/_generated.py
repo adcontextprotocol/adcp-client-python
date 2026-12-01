@@ -48,7 +48,7 @@ from adcp.types.creative import PreviewCreativeSingleResponse as PreviewCreative
 from adcp.types.creative import SyncCreativesError as SyncCreativesResponse2
 from adcp.types.creative import SyncCreativesResponseSubmitted as SyncCreativesResponse3
 from adcp.types.creative import SyncCreativesSuccess as SyncCreativesResponse1
-from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeError as BuildCreativeResponse2
 from adcp.types.media_buy import BuildCreativeResponseSubmitted as BuildCreativeResponse6
 from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
 from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse2

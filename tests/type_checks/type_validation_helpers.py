@@ -7,7 +7,7 @@ from typing_extensions import assert_type
 
 from adcp.types import (
     CanonicalFormatKindStr,
-    Format,
+    ImageFormatDeclaration,
     VendorPricingOption,
     VendorPricingOptionUnion,
     require_canonical_format_kind,
@@ -15,7 +15,15 @@ from adcp.types import (
 )
 
 
-class StrictFormat(Format):
+#: **THE BRANCH AND NOT THE UNION PARENT** (``adcp-client-python-nuai``, category (a)).
+#: This read ``class StrictFormat(Format)``, and ``adcp.types.Format`` is
+#: ``ProductFormatDeclaration`` -- the union PARENT, whose 16 branches declare
+#: ``format_kind`` and ``params`` and which declares neither itself.  A subclass of a
+#: dispatching parent also never dispatches (``_dispatching()`` reads ``cls.__dict__``), so
+#: the construction below produced an object with no ``params`` at all: measured, it
+#: SUCCEEDED and ``params`` was dropped silently, because ``Format`` carries
+#: ``extra="ignore"``.  Subclassing the branch gives the narrowing a field to narrow.
+class StrictFormat(ImageFormatDeclaration):
     format_kind: CanonicalFormatKindStr
 
 
@@ -33,7 +41,11 @@ class SellerKinds(BaseModel):
     format_kind: SupportedKind
 
 
-strict = StrictFormat(format_kind="image", params={})
+#: ``model_validate`` and not a keyword call, because ``params`` is a MODEL on the branch
+#: and ``{}`` is a payload: the runtime fills the branch's defaults from it, and handing a
+#: payload to the model is the documented path for one.  A keyword call would owe a
+#: constructed ``ImageFormatParams`` here, which is a different fixture's subject.
+strict = StrictFormat.model_validate({"format_kind": "image", "params": {}})
 assert_type(strict.format_kind, str)
 kinds = StrictKinds(format_kinds=["image"])
 assert_type(kinds.format_kind, str | None)

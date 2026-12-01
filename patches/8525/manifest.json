@@ -1,5 +1,6 @@
 {
   "issue": "https://github.com/adcontextprotocol/adcp/issues/8525",
+  "issue_state": "filed",
   "against": "adcontextprotocol/adcp schemas bundle 3.2",
   "summary": "Extract five repeated subschemas into their own titled documents and $ref them. Acceptance-preserving: resolve every $ref this adds and the published document comes back, which codegen.patch.differing checks over all 1,054 portable documents.",
   "extractions": [
@@ -105,5 +106,6 @@
         }
       ]
     }
-  ]
+  ],
+  "issue_note": "A REAL UPSTREAM NUMBER, and this patch acts on it.  THE FIELD IS `issue_state` AND IT TAKES ONE OF THREE VALUES, because a URL alone cannot say which state a patch is in -- patches/8525 and patches/9200 both carry a real adcontextprotocol/adcp link and mean different things by it. `filed`: a real upstream number exists and this patch ACTS on the defect it names. `filed-and-this-patch-waits-on-the-answer`: the ask is filed and unanswered, and the manifest deliberately carries no entry until upstream rules. `no-upstream-ask`: a local-only repair with nothing to cite, whose `issue` is therefore null."
 }

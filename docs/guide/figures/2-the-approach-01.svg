@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 932" role="img" aria-label="The four compiler stages - bundle, catalogue, lower, emit - each followed by the artifact it hands on, and one grader that reads only the documents and the emitted tree.">
+<title>The four compiler stages, the artifact each one hands on, and the one grader.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/></marker>
+</defs>
+
+<!-- legend -->
+<rect x="10" y="14" width="26" height="18" rx="3" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<circle cx="23" cy="23" r="6" fill="#1a1a1a"/>
+<text x="44" y="28" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">a STAGE — one function, one immutable value in, one out</text>
+<rect x="388" y="14" width="26" height="18" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="389.5" y="15.5" width="5" height="15" fill="#1a1a1a"/>
+<text x="422" y="28" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">an ARTIFACT — what it hands on</text>
+
+<!-- A: the input -->
+<rect x="10" y="42" width="650" height="72" rx="3" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<rect x="11.5" y="43.5" width="5" height="69" fill="#0b5fa5"/>
+<text x="32" y="66" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#1a1a1a">the bundle directory</text>
+<text x="32" y="86" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">schemas/&lt;spec version&gt;/**.json  ·  manifest.json</text>
+<text x="32" y="105" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">JSON Schema draft-07, pinned to one spec version. Possibly patched — and the directory says which.</text>
+
+<path d="M120,114 V140" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<path d="M550,114 V140" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<text x="133" y="131" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">the portable documents</text>
+<text x="537" y="131" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">the WHOLE bundle, never the run's list</text>
+
+<!-- B: stages 1 and 2, in parallel -->
+<rect x="10" y="142" width="314" height="92" rx="3" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<circle cx="38" cy="162" r="13" fill="#1a1a1a"/>
+<text x="38" y="167" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">1</text>
+<text x="62" y="167" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#1a1a1a">bundle</text>
+<text x="32" y="188" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">codegen/bundle.py</text>
+<text x="32" y="208" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">what the documents say</text>
+<text x="32" y="225" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">resolution inlines; it does not rewrite</text>
+
+<rect x="346" y="142" width="314" height="92" rx="3" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<circle cx="374" cy="162" r="13" fill="#1a1a1a"/>
+<text x="374" y="167" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">2</text>
+<text x="398" y="167" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#1a1a1a">catalogue</text>
+<text x="368" y="188" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">codegen/catalogue.py</text>
+<text x="368" y="208" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">which positions state one subject</text>
+<text x="368" y="225" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">identity is structural, not textual</text>
+
+<path d="M120,234 V258" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<path d="M550,234 V258" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+
+<!-- C: the two artifacts stage 3 reads -->
+<rect x="10" y="258" width="314" height="87" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="11.5" y="259.5" width="5" height="84" fill="#0b5fa5"/>
+<text x="32" y="282" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#1a1a1a">documents of record</text>
+<text x="32" y="302" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">every cross-document $ref inlined and</text>
+<text x="32" y="319" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">nothing else changed. Each distinct</text>
+<text x="32" y="336" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">subtree stated once, under definitions.</text>
+
+<rect x="346" y="258" width="314" height="87" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="347.5" y="259.5" width="5" height="84" fill="#0b5fa5"/>
+<text x="368" y="282" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#1a1a1a">catalogue entries</text>
+<text x="368" y="302" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">value sets, scalars, objects — grouped,</text>
+<text x="368" y="319" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">each with the narrowest namespace</text>
+<text x="368" y="336" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">containing every position that uses it.</text>
+
+<path d="M120,345 V373" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<path d="M550,345 V373" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<text x="133" y="364" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">the text to lower</text>
+<text x="537" y="364" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">where each subject is declared</text>
+
+<!-- D: stage 3 -->
+<rect x="10" y="373" width="650" height="92" rx="3" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<circle cx="38" cy="392" r="13" fill="#1a1a1a"/>
+<text x="38" y="397" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">3</text>
+<text x="62" y="397" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#1a1a1a">lower — a node becomes a declaration</text>
+<text x="32" y="418" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">codegen/schema/parse.py  ·  codegen/lower/  ·  codegen/lower/names.py</text>
+<text x="32" y="438" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">One traversal of a raw mapping, one exhaustive dispatch over twelve node kinds, one naming pass.</text>
+<text x="32" y="456" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">The seam is total: a keyword a handler cannot render widens the annotation and declares the widening.</text>
+
+<path d="M335,465 V489" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+
+<!-- E: the IR -->
+<rect x="10" y="489" width="650" height="72" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="11.5" y="490.5" width="5" height="69" fill="#1a1a1a"/>
+<text x="32" y="513" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">codegen/ir.py :: Module</text>
+<text x="32" y="534" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">a complete intermediate representation of one module, holding no Python text at all</text>
+<text x="32" y="552" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">rules travel as the runtime's own frozen dataclasses — declared once, in adcp.types._runtime</text>
+
+<path d="M335,561 V585" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+
+<!-- F: stage 4 -->
+<rect x="10" y="585" width="650" height="92" rx="3" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<circle cx="38" cy="604" r="13" fill="#1a1a1a"/>
+<text x="38" y="609" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#ffffff">4</text>
+<text x="62" y="609" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#1a1a1a">emit — modules, imports and __all__</text>
+<text x="32" y="630" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">codegen/emit.py  ·  codegen/render.py</text>
+<text x="32" y="650" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">The dependency closure of the IMPORT relation, the per-document fold, the files and the report.</text>
+<text x="32" y="668" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">render.py is the only module under codegen/ that imports pydantic; the generator's parser never runs.</text>
+
+<path d="M335,677 V701" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+
+<!-- G: the emitted tree -->
+<rect x="10" y="701" width="650" height="72" rx="3" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.6"/>
+<rect x="11.5" y="702.5" width="5" height="69" fill="#157f5f"/>
+<text x="32" y="725" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#1a1a1a">src/adcp/types/_schemas/**.py</text>
+<text x="32" y="746" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">the emitted tree. No file in it is written by hand, and none is edited after a run.</text>
+<text x="32" y="764" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">Every class carries __adcp_schema__ — the document and the pointer it answers for.</text>
+
+<path d="M335,773 V803" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<text x="347" y="792" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">each class names its own document</text>
+
+<!-- the grader, off the spine: it reads the two ends and nothing between them -->
+<path d="M660,78 H668 Q676,78 676,86 V837 Q676,845 668,845 H662" stroke="#1a1a1a" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+<text x="690" y="461" text-anchor="middle" transform="rotate(-90 690 461)" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">the documents themselves, read directly</text>
+
+<rect x="10" y="803" width="650" height="92" rx="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="32" y="827" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#1a1a1a">verify — the one grader</text>
+<text x="646" y="827" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">NOT A STAGE</text>
+<text x="32" y="848" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">codegen/harness.py</text>
+<text x="32" y="868" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">Grades every emitted class against the document it names for itself, pair by pair.</text>
+<text x="32" y="886" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">Reads the documents and the emitted tree — and nothing in between.</text>
+
+<text x="10" y="915" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#555555">No edge from any compiler stage reaches the grader: its verdict is evidence, not the compiler's intent restated.</text>
+</svg>

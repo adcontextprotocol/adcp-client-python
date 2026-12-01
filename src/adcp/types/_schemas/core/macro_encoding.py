@@ -27,9 +27,9 @@ class MacroEncoding(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/macro-encoding.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/macro-encoding.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'kind': {'const': 'none'}}, 'required': ['kind']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-encoding.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'kind': {'const': 'rfc3986'}}, 'required': ['kind']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-encoding.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'kind': {'const': 'iab_vast_uri'}}, 'required': ['kind']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/macro-encoding.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'kind': {'const': 'none'}}, 'required': ['kind']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-encoding.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'kind': {'const': 'rfc3986'}}, 'required': ['kind']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-encoding.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'kind': {'const': 'iab_vast_uri'}}, 'required': ['kind']}, reason='no-rule-carries-the-conditional'),
     )
     kind: Kind
     depth: NonNegativeInt

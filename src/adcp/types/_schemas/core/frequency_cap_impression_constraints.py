@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Presence, Rule, UniqueItems
 from adcp.types.constraints import IntMin1
 
@@ -23,20 +23,20 @@ class FrequencyCapImpressionConstraints(BranchDispatchMixin, AdCPBaseModel):
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
     _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
-    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('FrequencyCapImpressionConstraintsAllowedValues', Presence(require=(('allowed_values',),), forbid=(('minimum',), ('maximum',)))), ('FrequencyCapImpressionConstraintsMaximumMinimum', Presence(require=(('minimum', 'maximum'),), forbid=(('allowed_values',),))),)
+    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('AllowedValues', Presence(require=(('allowed_values',),), forbid=(('minimum',), ('maximum',)))), ('MaximumMinimum', Presence(require=(('minimum', 'maximum'),), forbid=(('allowed_values',),))),)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('allowed_values'),
     )
-    minimum: Annotated[IntMin1 | None, OmittedNotNull] = None
-    maximum: Annotated[IntMin1 | None, OmittedNotNull] = None
-    allowed_values: Annotated[list[IntMin1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    minimum: IntMin1 | None = None
+    maximum: IntMin1 | None = None
+    allowed_values: Annotated[list[IntMin1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
-class FrequencyCapImpressionConstraintsAllowedValues(FrequencyCapImpressionConstraints):
+class AllowedValues(FrequencyCapImpressionConstraints):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -47,7 +47,7 @@ class FrequencyCapImpressionConstraintsAllowedValues(FrequencyCapImpressionConst
     allowed_values: Annotated[list[IntMin1], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-class FrequencyCapImpressionConstraintsMaximumMinimum(FrequencyCapImpressionConstraints):
+class MaximumMinimum(FrequencyCapImpressionConstraints):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -59,7 +59,7 @@ class FrequencyCapImpressionConstraintsMaximumMinimum(FrequencyCapImpressionCons
     minimum: IntMin1
 
 
-FrequencyCapImpressionConstraints._branch_models = (FrequencyCapImpressionConstraintsAllowedValues, FrequencyCapImpressionConstraintsMaximumMinimum,)
+FrequencyCapImpressionConstraints._branch_models = (AllowedValues, MaximumMinimum,)
 FrequencyCapImpressionConstraints.model_rebuild(force=True)
 
 

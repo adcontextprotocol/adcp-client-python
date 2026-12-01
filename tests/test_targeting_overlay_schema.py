@@ -78,10 +78,22 @@ def test_advertised_targeting_mutations_keep_input_only_schema(tool: str) -> Non
             "title",
             "type",
         }, (tool, path)
-        # Inlining the reference merges the input object into the field node;
-        # the field keeps its own title and description. Pin the keys rather
+        # Inlining the reference merges the input object into the field node; the field
+        # keeps its own DESCRIPTION, which is the document's statement at this property,
+        # and the title that lands is the referenced object's own. Pin the keys rather
         # than permitting an arbitrary amount of metadata around the object.
-        assert node["title"] == "Targeting Overlay", (tool, path)
+        #
+        # **THE TITLE USED TO BE ``"Targeting Overlay"`` AND THAT WAS PYDANTIC'S, NOT THE
+        # DOCUMENT'S.**  ``adcp.types._base.OmittedNotNull`` wrapped this field's core
+        # schema in a ``json_or_python``, which made pydantic's
+        # ``field_title_should_be_set`` see a non-reference and humanise the FIELD NAME into
+        # a title.  The owner removed that marker on 2026-11-26; the field's schema is a
+        # plain nullable reference again, pydantic generates no field title for one, and
+        # what inlining brings is the referenced object's. The document states no title at
+        # this property, so pinning the humanised field name here pinned an artefact of the
+        # marker -- measured over the whole surface, 2,384 properties published such a title
+        # and now do not (``python -m survey absence_rule --dump``, diffed against trunk).
+        assert node["title"] == expected["title"], (tool, path)
         assert node["type"] == "object", (tool, path)
         assert node["properties"] == expected["properties"], (tool, path)
         assert node["additionalProperties"] == expected["additionalProperties"], (tool, path)

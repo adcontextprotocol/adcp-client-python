@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import Approximation, SchemaRef
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.agent_notification_config import AgentNotificationConfig
@@ -15,7 +15,7 @@ from ..core.idempotency_key import IdempotencyKey
 from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class NotificationConfigsItem(AgentNotificationConfig):
+class Item(AgentNotificationConfig):
     """
     Caller-scoped agent-level webhook subscription. Caller-anchored event types (capabilities.changed, principal.changed) always fire principal-wide; account-anchored event types may also be listed here with the explicit all_authorized_accounts acknowledgment and fire with per-delivery-attempt authorization scoping over the caller's currently authorized accounts. Registration goes through the task declared by get_adcp_capabilities.adcp.capability_changes.notifications.registration_task: sync_principal when the broader principal surface is supported, or the specialized sync_agent_notification_configs compatibility task. Both tasks operate on one underlying caller-scoped subscriber set. This surface is intentionally separate from account-level notification_configs[]: a registry or buyer can subscribe before it has an account, and one fire invalidates the agent-wide get_adcp_capabilities cache. The persisted set is scoped to the authenticated caller or registry identity, so one caller's declarative replacement cannot clear another caller's subscribers. As with other AdCP webhooks, the default signing scheme is the RFC 9421 webhook profile against the seller's brand.json agents[] JWKS; the optional authentication block opts into the deprecated Bearer / HMAC-SHA256 fallback for compatibility. Credentials and shared secrets in authentication.credentials are write-only and MUST NOT be echoed on reads. Sellers MUST verify endpoint control before activating a new or changed active agent-level notification config; delivery-time SSRF validation still applies to every fire.
     """
@@ -24,7 +24,7 @@ class NotificationConfigsItem(AgentNotificationConfig):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/sync-agent-notification-configs-request.json', pointer='#/properties/notification_configs/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='protocol/sync-agent-notification-configs-request.json', pointer='#/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='protocol/sync-agent-notification-configs-request.json', pointer='#/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, reason='no-rule-carries-the-conditional'),
     )
 
 
@@ -37,13 +37,13 @@ class SyncAgentNotificationConfigsRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/sync-agent-notification-configs-request.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='protocol/sync-agent-notification-configs-request.json', pointer='#/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='protocol/sync-agent-notification-configs-request.json', pointer='#/properties/notification_configs/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['authentication']}, reason='no-rule-carries-the-conditional'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description="Client-generated unique key for at-most-once execution. The task mutates the authenticated caller's persistent agent-level subscriber set and may trigger endpoint proof-of-control challenges, so retries MUST reuse the same key and same payload. Use a fresh UUID v4 for each logical replacement.")]
-    notification_configs: Annotated[list[NotificationConfigsItem], Field(description="Complete desired set of agent-level notification subscribers for the authenticated caller or registry identity. Omit is invalid; send an empty array to remove every subscriber owned by this caller. Each entry registers a URL, the agent-level event types the subscriber wants, and optional legacy auth. Duplicate `subscriber_id` values are rejected within this caller-scoped array. If any entry fails validation or activation proof, the seller rejects the replacement and leaves this caller's previous set unchanged.", max_length=16)]
-    dry_run: Annotated[StrictBool | None, Field(description='When true, validate the replacement and report what would be persisted without applying it or sending endpoint proof-of-control challenges.'), OmittedNotNull] = False
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    notification_configs: Annotated[list[Item], Field(description="Complete desired set of agent-level notification subscribers for the authenticated caller or registry identity. Omit is invalid; send an empty array to remove every subscriber owned by this caller. Each entry registers a URL, the agent-level event types the subscriber wants, and optional legacy auth. Duplicate `subscriber_id` values are rejected within this caller-scoped array. If any entry fails validation or activation proof, the seller rejects the replacement and leaves this caller's previous set unchanged.", max_length=16)]
+    dry_run: Annotated[StrictBool | None, Field(description='When true, validate the replacement and report what would be persisted without applying it or sending endpoint proof-of-control challenges.')] = False
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["SyncAgentNotificationConfigsRequest"]

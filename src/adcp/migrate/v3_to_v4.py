@@ -415,7 +415,12 @@ GENERATED_POC_SOURCE_SYMBOL_MAP: dict[tuple[str, str], str] = {
         "adcp.types.LegacyProductFormatDeclaration"
     ),
     ("core.property", "Identifier"): "adcp.types.PropertyIdentifier",
-    ("core.vendor_pricing_option", "VendorPricingOption"): ("adcp.types.VendorPricingOptionUnion"),
+    # `VendorPricingOptionUnion` IS NOT A PUBLIC WORD and the union's parent is
+    # `VendorPricingOption` -- the same word the v3 key uses, carrying five branches
+    # (`FlatFee`, `PerUnit`, `PercentOfMedia`, `VendorPricingOptionCpm`,
+    # `VendorPricingOptionCustom`). So the row retargets to the word that exists; it is an
+    # identity row now, which `_replacement_is_identical` is there to notice.
+    ("core.vendor_pricing_option", "VendorPricingOption"): "adcp.types.VendorPricingOption",
     ("core.vendor_pricing_option", "VendorPricingOption1"): ("adcp.types.CpmVendorPricingOption"),
     ("core.vendor_pricing_option", "VendorPricingOption2"): (
         "adcp.types.PercentOfMediaVendorPricingOption"
@@ -434,6 +439,14 @@ GENERATED_POC_SOURCE_SYMBOL_MAP: dict[tuple[str, str], str] = {
     ("core.signal_coverage_forecast", "SignalCoverageForecast"): (
         "adcp.types.SignalCoverageForecast"
     ),
+    # **THIS ROW MAPS NOTHING TO NOTHING AND IS LEFT FOR A PER-NODE READING.** Neither end
+    # exists: `signals/get-signals-response.json`'s module carries no `Range` today, and
+    # `adcp.types.SignalCoverageRange` is not a public word -- the nearest live subject,
+    # `SignalCoverageForecast`, is declared at `core/signal-coverage-forecast.json` and is a
+    # different document. A codemod row whose target is absent would rewrite a consumer's
+    # import into one that raises, which is worse than leaving the old spelling, so it is
+    # NOT guessed at `SignalCoverageForecast`. What it needs is the node the v3 `Range`
+    # was derived from; until then it is the one declared gap in this map.
     ("signals.get_signals_response", "Range"): "adcp.types.SignalCoverageRange",
     ("core.missing_metric", "MissingMetric"): "adcp.types.MissingMetric",
     ("media_buy.update_media_buy_response", "UpdateMediaBuyResponse2"): (

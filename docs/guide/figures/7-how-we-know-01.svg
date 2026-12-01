@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 952" role="img" aria-label="The induction's two halves. At the bottom, a finite base: a 105-keyword by 9-position decision table of 945 cells of which 289 are live, proved one cell at a time, beside three composition rules proved on probe documents. Above it an arbitrary document tree whose leaves are discharged by cells and whose composing nodes are discharged by rules, so coverage propagates upward to the root, and from the root to every document the protocol will ever state. At the foot, the contrast: 289 cells plus 3 rules is 292 finite proofs, where a draw over whole documents must enumerate 262,143 subsets at a single eighteen-branch composite root.">
+<title>The induction's two halves.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/>
+</marker>
+<pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse">
+<rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="#d8d8d8" stroke-width="1"/>
+</pattern>
+</defs>
+
+<g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif">
+
+<text x="24" y="22" font-size="12" fill="#555555" letter-spacing="1.4">WHAT IS PROVED</text>
+<rect x="24" y="32" width="652" height="118" rx="8" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="42" y="58" font-size="16" font-weight="600" fill="#0b5fa5">Every document the protocol will ever state</text>
+<text x="42" y="78" font-size="16" font-weight="600" fill="#0b5fa5">is faithful to its classes</text>
+<text x="42" y="100" font-size="13" fill="#1a1a1a">including the documents it has not written yet, and no document is ever enumerated</text>
+<rect x="42" y="112" width="146" height="26" rx="5" fill="#ffffff" stroke="#0b5fa5" stroke-width="1"/>
+<text x="54" y="129" font-size="11.5" fill="#0b5fa5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">core/product.json</text>
+<rect x="198" y="112" width="224" height="26" rx="5" fill="#ffffff" stroke="#0b5fa5" stroke-width="1"/>
+<text x="210" y="129" font-size="11.5" fill="#0b5fa5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">create-media-buy-request.json</text>
+<rect x="432" y="112" width="216" height="26" rx="5" fill="#ffffff" stroke="#0b5fa5" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="444" y="129" font-size="11.5" fill="#555555">a document 3.3 has not stated yet</text>
+
+<path d="M335 182 L335 154" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="351" y="176" font-size="12" fill="#1a1a1a">therefore, by structural induction</text>
+
+<text x="24" y="182" font-size="12" fill="#555555" letter-spacing="1.4">ANY DOCUMENT — ARBITRARY DEPTH</text>
+<rect x="24" y="190" width="652" height="236" rx="8" fill="#ffffff" stroke="#d8d8d8" stroke-width="1.2" stroke-dasharray="6 4"/>
+
+<path d="M200 262 L320 242" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M470 262 L350 242" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M110 320 L186 300" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M250 320 L214 300" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M420 320 L456 300" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M530 320 L484 300" stroke="#1a1a1a" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<path d="M78 378 L96 358" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M158 378 L124 358" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M250 378 L250 358" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M390 378 L406 358" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M462 378 L434 358" stroke="#1a1a1a" stroke-width="1.3" marker-end="url(#a)"/>
+
+<rect x="245" y="204" width="180" height="34" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.4"/>
+<text x="335" y="226" font-size="13.5" fill="#1a1a1a" text-anchor="middle">document root</text>
+<text x="440" y="218" font-size="12" font-weight="600" fill="#0b5fa5">4 · the root follows</text>
+<text x="440" y="234" font-size="11.5" fill="#555555">for this document and for any other</text>
+
+<rect x="150" y="262" width="100" height="34" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="200" y="284" font-size="13" fill="#0b5fa5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">oneOf</text>
+<rect x="420" y="262" width="100" height="34" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="470" y="284" font-size="13" fill="#0b5fa5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">allOf</text>
+<text x="532" y="276" font-size="11.5" font-weight="600" fill="#0b5fa5">3 · a composing</text>
+<text x="532" y="292" font-size="11.5" fill="#555555">node: one rule</text>
+
+<rect x="66" y="320" width="88" height="34" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="110" y="342" font-size="12.5" fill="#0b5fa5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">properties</text>
+<rect x="194" y="320" width="112" height="34" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="250" y="342" font-size="12.5" fill="#0b5fa5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">$ref restated</text>
+<rect x="376" y="320" width="88" height="34" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="420" y="342" font-size="12.5" fill="#0b5fa5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">properties</text>
+<rect x="497" y="320" width="66" height="34" rx="5" fill="#ffffff" stroke="#555555" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="530" y="342" font-size="12.5" fill="#555555" text-anchor="middle">deeper…</text>
+
+<rect x="36" y="378" width="84" height="34" rx="5" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="78" y="400" font-size="12.5" fill="#1a1a1a" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">maxLength</text>
+<rect x="132" y="378" width="52" height="34" rx="5" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="158" y="400" font-size="12.5" fill="#1a1a1a" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">enum</text>
+<rect x="214" y="378" width="72" height="34" rx="5" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="250" y="400" font-size="12.5" fill="#1a1a1a" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">pattern</text>
+<rect x="358" y="378" width="64" height="34" rx="5" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="390" y="400" font-size="12.5" fill="#1a1a1a" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">format</text>
+<rect x="438" y="378" width="48" height="34" rx="5" fill="#f6f8fa" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="462" y="400" font-size="12.5" fill="#1a1a1a" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">type</text>
+<text x="500" y="392" font-size="11.5" font-weight="600" fill="#1a1a1a">2 · a leaf: one cell</text>
+<text x="500" y="408" font-size="11.5" fill="#555555">of the table</text>
+
+<path d="M190 456 L190 432" stroke="#555555" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="206" y="450" font-size="11.5" fill="#555555">discharges every leaf</text>
+<path d="M560 456 L560 432" stroke="#0b5fa5" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="544" y="450" font-size="11.5" fill="#555555" text-anchor="end">discharges every composing node</text>
+
+<rect x="24" y="462" width="652" height="250" rx="8" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.4"/>
+<text x="40" y="488" font-size="12" fill="#555555" letter-spacing="1.4">1 · THE FINITE BASE — PROVED ONCE, AND IT TERMINATES</text>
+<line x1="348" y1="500" x2="348" y2="704" stroke="#d8d8d8" stroke-width="1" stroke-dasharray="5 4"/>
+
+<text x="40" y="512" font-size="13.5" font-weight="600" fill="#1a1a1a">one proof per CELL</text>
+<text x="40" y="530" font-size="11.5" fill="#555555">a decision table keyed (keyword, position)</text>
+<text x="40" y="546" font-size="11.5" fill="#555555">105 keyword rows × 9 positions = 945 cells</text>
+<g fill="#0b5fa5" fill-opacity="0.82">
+<rect x="120" y="590" width="10" height="60"/>
+<rect x="130" y="600" width="10" height="50"/>
+<rect x="140" y="610" width="10" height="40"/>
+<rect x="150" y="620" width="10" height="30"/>
+<rect x="160" y="630" width="10" height="20"/>
+<rect x="170" y="630" width="10" height="20"/>
+<rect x="180" y="640" width="10" height="10"/>
+<rect x="190" y="640" width="10" height="10"/>
+<rect x="200" y="640" width="10" height="10"/>
+</g>
+<rect x="120" y="560" width="90" height="90" fill="url(#g)" stroke="#555555" stroke-width="1.2"/>
+<text x="40" y="668" font-size="11.5" fill="#1a1a1a">289 are live — the cell selects a type,</text>
+<text x="40" y="684" font-size="11.5" fill="#1a1a1a">renders a constraint or states a rule.</text>
+<text x="40" y="700" font-size="11.5" fill="#1a1a1a">All 289 are ranged over, unfiltered.</text>
+
+<text x="360" y="512" font-size="13.5" font-weight="600" fill="#1a1a1a">one proof per COMPOSITION RULE</text>
+<text x="360" y="530" font-size="11.5" fill="#555555">put to probe documents, not bundle nodes —</text>
+<text x="360" y="546" font-size="11.5" fill="#555555">the rule, not one node that states it</text>
+<rect x="360" y="556" width="304" height="46" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="374" y="576" font-size="13" fill="#0b5fa5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">allOf</text>
+<text x="424" y="576" font-size="13" fill="#1a1a1a">intersects</text>
+<text x="374" y="595" font-size="11.5" fill="#555555">4 witnesses: a · ab · abc · abcd — both ends</text>
+<rect x="360" y="608" width="304" height="46" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="374" y="628" font-size="13" fill="#0b5fa5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">anyOf</text>
+<text x="424" y="628" font-size="13" fill="#1a1a1a">unions</text>
+<text x="374" y="647" font-size="11.5" fill="#555555">one per branch, one both admit, one neither</text>
+<rect x="360" y="660" width="304" height="46" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="374" y="680" font-size="13" fill="#1a1a1a">a restatement <tspan font-weight="600">merges</tspan></text>
+<text x="374" y="699" font-size="11.5" fill="#555555">maxLength twice at a property; the tighter wins</text>
+
+<text x="24" y="736" font-size="12" fill="#555555" letter-spacing="1.4">WHY A DRAW ALONE CANNOT DO THIS — NOT SLOW BUT IMPOSSIBLE</text>
+
+<rect x="24" y="746" width="312" height="126" rx="8" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.2"/>
+<text x="40" y="770" font-size="14" font-weight="600" fill="#0b5fa5">The induction's whole obligation</text>
+<text x="40" y="796" font-size="15" fill="#1a1a1a">289 cells + 3 rules = <tspan font-weight="600">292 proofs</tspan></text>
+<text x="40" y="820" font-size="11.5" fill="#555555">Each one finite, and the set is finished.</text>
+<text x="40" y="840" font-size="11.5" fill="#555555">A document added in a later release is</text>
+<text x="40" y="856" font-size="11.5" fill="#555555">covered by the cells it uses, ungraded.</text>
+
+<rect x="364" y="746" width="312" height="126" rx="8" fill="#fdf0f0" stroke="#a33333" stroke-width="1.2"/>
+<text x="380" y="770" font-size="14" font-weight="600" fill="#a33333">What a draw must enumerate</text>
+<text x="380" y="796" font-size="15" fill="#1a1a1a">one 18-branch composite root</text>
+<text x="380" y="824" font-size="19" font-weight="600" fill="#a33333">2¹⁸ − 1 = 262,143</text>
+<text x="380" y="842" font-size="11.5" fill="#555555">subsets to merge</text>
+<text x="380" y="862" font-size="11.5" fill="#555555">No constant factor reaches it.</text>
+
+<circle cx="350" cy="809" r="14" fill="#ffffff" stroke="#d8d8d8" stroke-width="1.2"/>
+<text x="350" y="813" font-size="11.5" fill="#555555" text-anchor="middle">vs</text>
+
+<text x="350" y="898" font-size="12.5" fill="#1a1a1a" text-anchor="middle">The conjunction is covered instead by one greedy pass: each group built from its own</text>
+<text x="350" y="916" font-size="12.5" fill="#1a1a1a" text-anchor="middle">intersection and screened by every statement — n² intersections, never 2ⁿ.</text>
+
+<text x="350" y="940" font-size="11" fill="#555555" text-anchor="middle">Sound and incomplete, and reported that way: complete only up to the co-occurrence each probe selects.</text>
+
+</g>
+</svg>

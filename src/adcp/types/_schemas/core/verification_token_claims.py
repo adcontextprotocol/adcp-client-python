@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeInt
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import AdcpVersion, HostedUrl, StrMinLen1
@@ -52,10 +52,10 @@ class AgenticAdvertisingOrgVerificationTokenClaims(AdCPBaseModel):
         UniqueItems('verification_modes'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/verification-token-claims.json', pointer='#/properties/sub', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/verification-token-claims.json', pointer='#/properties/sub', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/verification-token-claims.json', pointer='#/properties/sub', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/verification-token-claims.json', pointer='#/properties/sub', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     iss: Annotated[Literal['https://aao.org'], PinnedDefault]
     sub: HostedUrl
@@ -67,10 +67,10 @@ class AgenticAdvertisingOrgVerificationTokenClaims(AdCPBaseModel):
     role: Role
     verified_specialisms: Annotated[list[str], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     verification_modes: Annotated[list[VerificationMode], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
-    grading_profile: Annotated[VerificationTokenGradingProfile | None, Field(description='Grading policy that produced the badge. Absence on a historical token means Legacy; verification_modes remains an independent evidence axis.'), OmittedNotNull] = None
-    first_failing_spec_at: Annotated[WireDatetime | None, Field(description='Start of the current Strict Spec failure episode. Omitted when no Strict Spec failure clock is active. The registry remains authoritative for real-time status.'), OmittedNotNull] = None
-    adcp_version: Annotated[AdcpVersion | None, OmittedNotNull] = None
-    protocol_version: Annotated[str | None, OmittedNotNull] = None
+    grading_profile: Annotated[VerificationTokenGradingProfile | None, Field(description='Grading policy that produced the badge. Absence on a historical token means Legacy; verification_modes remains an independent evidence axis.')] = None
+    first_failing_spec_at: Annotated[WireDatetime | None, Field(description='Start of the current Strict Spec failure episode. Omitted when no Strict Spec failure clock is active. The registry remains authoritative for real-time status.')] = None
+    adcp_version: AdcpVersion | None = None
+    protocol_version: str | None = None
 
 
 AgenticadvertisingOrgVerificationTokenClaims = AgenticAdvertisingOrgVerificationTokenClaims

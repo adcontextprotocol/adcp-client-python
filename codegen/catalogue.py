@@ -93,22 +93,71 @@ WHERE AN ENTRY LIVES
 it ... referenced from one document → that document's module; from one domain → that
 domain; from more than one domain → the shared namespace", which is ``adcp.types.common``.
 
-:func:`home` computes that, and it reports the case §3a does not settle rather than
-choosing in it.  **13 of the 15 nameable entries are stated at a document ROOT**, and for
-those two decided rules give two homes: §3a's three-way rule says the shared namespace
-(their positions cross domains), and §4's own clause of 2026-10-30 says the opposite --
-"a root keeps the name because D5 fixes its symbol, and an imported symbol is fixed more
-firmly still: it is ANOTHER document's name, which this module has no standing to move".
-Moving such an entry to the shared namespace moves a name ``adcp.types.<domain>`` exports
-today.  :attr:`Entry.rooted` carries the fact and :func:`home` answers by §3a's rule, so a
-caller can read both and the decision is the owner's.
+:func:`home` computes that, and **the case it used to defer is now DECIDED: the owner's
+ruling of 2026-11-26 is OPTION A -- a cross-domain entry is promoted to
+``adcp.types.common``, and an entry stated at a document ROOT is not an exception**
+(``docs/plan/rebuild-plan.md`` §2's decision index).  Verbatim: *"For the breaking half we
+have the aliasing layer.  The emitted types surface is self-contained so no breaking
+changes are possible there."*
+
+**THE MEASUREMENT THAT MADE IT A QUESTION IS KEPT, because it is the record of why one was
+asked.**  **13 of the 15 nameable entries are stated at a document ROOT**, and for those
+two decided rules appeared to give two homes: §3a's three-way rule says the shared
+namespace (their positions cross domains), and §4's own clause of 2026-10-30 appeared to
+say the opposite -- "a root keeps the name because D5 fixes its symbol, and an imported
+symbol is fixed more firmly still: it is ANOTHER document's name, which this module has no
+standing to move".  Moving such an entry to the shared namespace moves a name
+``adcp.types.<domain>`` exports today, and that is what was brought to the owner.
+
+**AND §4's CLAUSE IS NOT AMENDED, BECAUSE THE CONFLICT WAS A READING OF IT AND NOT A
+CONFLICT.**  Read in its own context -- §4's *"A branch colliding with its own document
+ROOT"* -- that sentence is a COLLISION TIE-BREAK: it answers which of two claimants keeps a
+SPELLING inside one module.  It is not a rule about which module an entry lives in.  This
+docstring read it as the latter, and that reading is what the ruling corrects; §4's
+sentence stands untouched.
+
+**WHAT THE PROMOTION MOVES IS THE PUBLIC WORD AND NEVER THE DECLARATION**, which is the
+owner's own reason for it being safe.  Every import inside the emitted tree is written by
+the walk from the home this layer computed (``emit.vocabularies``, ``emit.objects``), so
+moving a name between NAMESPACES cannot break the tree -- the surface is self-contained by
+construction.  The declaration stays in the module of :attr:`Entry.naming`'s document and
+§1's DOMAIN SURFACE is where the move happens (``emit.promoted_symbols``,
+:attr:`emit.Emitted.promoted`); the old spelling is served from the generated adapter
+table, which cannot drift from the emission because one run produces both.
+
+:attr:`Entry.rooted` therefore stays as a FACT and is no longer a flag: nothing branches on
+it here, and :func:`home` answers by §3a's rule at every entry alike.
+
+**THE FULL POPULATION, measured 2026-11-26 by ``python -m survey catalogue_homes`` over
+both bundles** -- because the figure that reached the owner ranged over L0 alone and §2's
+row says so in its own words ("L0 is a FLOOR and not the population"):
+
+=====  =======  ============  ======  =======  ======
+layer  entries  cross-domain  2 dom   3+ dom   ROOTED
+=====  =======  ============  ======  =======  ======
+L0         104            37      31        6      13
+L2         103            31      26        5       5
+L2C          4             0       0        0       0
+L2A          1             0       0        0       0
+=====  =======  ============  ======  =======  ======
+
+**68 declarations move and all 68 carry a public word today**, 18 of them rooted.  L1 and
+L3 are not in the table and neither absence is an omission: a constrained scalar is
+declared in ``adcp.types.constraints``, a module with no document and no per-domain
+counterpart, so there is no namespace to promote it out of (:func:`_home_name` writes the
+document into the NAME instead, which is why :attr:`ScalarEntry.name` is never ``None``);
+and the array layer collects nothing by derivation (:class:`Shapes`), so a cross-domain
+count over it could only ever be 0.  **L2C reads 0 entries on the PUBLISHED bundle and 4 on
+the patched one, and L2A 0 against 1**, so a census over the published bundle alone would
+have reported those two layers as structurally empty for a reason that is the input's.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections import Counter
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -826,10 +875,13 @@ def namespace(documents: Collection[str]) -> str:
 def home(entry: Entry) -> str:
     """The NARROWEST namespace containing every position that states ``entry`` (§3a).
 
-    **It answers by §3a's rule even where :attr:`Entry.rooted` is non-empty**, and the
-    module docstring states why that is reported rather than resolved here: for 13 of the
-    15 entries §3a's rule and §4's root rule give different homes, and choosing between
-    them moves -- or declines to move -- a name the domain surface exports today.
+    **It answers by §3a's rule even where :attr:`Entry.rooted` is non-empty, and that is
+    now the DECISION rather than one of two readings** -- the owner's ruling of 2026-11-26,
+    Option A: a cross-domain entry is promoted to ``adcp.types.common`` and a root is not an
+    exception.  The module docstring carries the measurement that made it a question, and
+    ``emit.promoted_symbols`` is the destination that was missing: before it, this
+    function's third branch was computed and then discarded, because
+    ``adcp.types.common`` did not exist.
     """
     return namespace(entry.documents)
 
@@ -880,6 +932,86 @@ CYCLE = "<cycle>"
 #: :meth:`Admitted.key` renders one, for the single reader that needs BYTES rather than a
 #: key -- :func:`admitted_identities`, which feeds ``sha256``.
 DecidedKey = tuple[tuple[str, object], ...] | tuple[str, tuple[object, ...]] | str
+
+
+class Branches:
+    """An UNORDERED list's branch keys as a MULTISET -- which has no order to hold.
+
+    The value :meth:`Admitted.of` records for ``allOf``, ``anyOf`` and ``oneOf``
+    (:data:`UNORDERED`).  **§3a's rule is unchanged and is now held by CONSTRUCTION**: "no
+    payload can see which branch the document wrote first", so two documents differing only
+    in branch order are one key -- and a set of counted branches cannot distinguish an order
+    it does not store, where a sorted tuple is blind to order only for as long as the sort
+    is right.  A branch stated TWICE is two members, which is why this is a multiset and not
+    a set: ``anyOf: [X, X]`` and ``anyOf: [X]`` are different keys, and ``frozenset(keys)``
+    would merge them.
+
+    **WHAT THIS REPLACED, AND WHAT IT COST** (``docs/plan/catalogue-1068.md``).  The value
+    used to be ``tuple(sorted(repr(k) for k in keys))`` -- each branch's full nested key
+    RENDERED TO TEXT, sorted as text, and the tuple of STRINGS kept as part of the parent's
+    key.  The ``repr`` was never serialisation: ``sorted()`` needs a total order and a
+    decided key is heterogeneous -- ``str`` beside ``tuple`` beside ``int`` -- which Python
+    refuses to compare, so the text existed to make the branches comparable.  **A multiset
+    needs no order at all**, which is why the cost goes away rather than moving: equality,
+    not comparison, is what an order-insensitive key actually needs.
+
+    Measured by ``memray`` over one document's compile (``survey/suite_memory.py``), that
+    expression held **1.018 GiB of a 1.33 GiB peak, 68,452 allocations averaging 15.6 kB**
+    -- 76 % of a worker's peak in one generator expression.  It compounded with depth: the
+    parent stored strings, so an enclosing ``UNORDERED`` level took ``repr`` of a tuple
+    CONTAINING those strings and re-serialised everything below it, adding quoting at every
+    level.  ``python -m survey decided_key`` prices the text at **343,043,642 bytes of
+    rendered root keys over 1,059 documents**; under the old spelling that text was
+    RETAINED inside the keys, and it is now built only where bytes are asked for.
+
+    **:meth:`__repr__` IS THE OLD BYTES, EXACTLY, AND THAT IS NOT A COURTESY.**
+    :meth:`Admitted.key` renders a key for ``sha256``, and those digests NAME committed
+    artifacts: ``admitted_identities`` is ``harness.corpus_key``'s argument and the accepts
+    corpus is read "by DEFAULT, with no environment variable and no flag"
+    (``codegen/held.py``), while ``tests_emit/judgment.py``'s ``digest`` hashes the same
+    bytes to name the checked-in verdict rows of ``patches/8735/judgment.json`` -- **353 of
+    them, re-derived and compared row by row across this change** (its own docstring says
+    109 and is stale by 244).  So this method renders the branches the way
+    the old expression did -- each key's ``repr``, sorted as text, in a tuple -- and the
+    enclosing ``repr`` of the parent tuple then calls it and reproduces the old rendering
+    character for character.  ``test_a_decided_key_renders_the_bytes_the_corpus_is_named_on``
+    is that as a gate, over every one of the 1,059 documents and against the old expression
+    spelled out, not against a stored digest.
+
+    **NO ORDER IS DERIVED FROM A HASH, AND PYTHONHASHSEED CANNOT REACH THE KEY.**  A digest
+    or a structural comparator was the alternative and neither is needed, but the trap is
+    worth naming because this object holds a ``frozenset``: set EQUALITY is salt-free, set
+    ITERATION ORDER is not, and the one reader of that order is :meth:`__repr__`, which
+    sorts the rendered text before it returns.  So nothing a run emits is a function of
+    ``hash()``, and two processes give the same key and the same bytes.
+
+    **The hash is the ``frozenset``'s and is cached BY IT**, which is what keeps grouping
+    cheap: a decided key is a plain tuple whose hash Python recomputes on every dict lookup,
+    and the old spelling stopped that walk at strings (whose hashes ARE cached).  Delegating
+    here restores the boundary -- CPython caches a frozenset's hash on first use -- without
+    storing a salted value that a pickle could carry into another process.
+    """
+
+    __slots__ = ("held",)
+
+    #: ``(a branch's decided key, how many times the list states it)``, as a set -- so
+    #: equality is order-insensitive and nothing has to be sorted to make it so.
+    held: frozenset[tuple[DecidedKey, int]]
+
+    def __init__(self, keys: Iterable[DecidedKey]) -> None:
+        self.held = frozenset(Counter(keys).items())
+
+    def __eq__(self, other: object) -> bool:
+        return self.held == other.held if isinstance(other, Branches) else NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(self.held)
+
+    def __repr__(self) -> str:
+        """The branch list as :meth:`Admitted.key`'s bytes have always spelled it."""
+        return repr(
+            tuple(sorted(text for key, count in self.held for text in (repr(key),) * count))
+        )
 
 
 class Admitted:
@@ -1065,7 +1197,10 @@ class Admitted:
                     (word, tuple(sorted((k, self.of(document, v, stack)) for k, v in held.items())))
                 )
             elif word in UNORDERED and isinstance(held, list):
-                out.append((word, tuple(sorted(repr(self.of(document, e, stack)) for e in held))))
+                #: A MULTISET and not a sorted tuple of renderings (:class:`Branches`): the
+                #: order rule is §3a's and is kept, the 1.018 GiB of retained text that
+                #: bought the sort's total order is not.
+                out.append((word, Branches(self.of(document, e, stack) for e in held)))
             elif word in bundle.DESCENDS:
                 out.append((word, self.of(document, held, stack)))
             elif word == "required" and isinstance(held, list):
@@ -1090,12 +1225,22 @@ class Admitted:
         unread.  With it off that path the four structural collections take 4.9 s against
         7.4 s, and every entry, every group and every home is identical.
 
-        **What is NOT removed, and why it cannot be here**: :meth:`decide`'s ``UNORDERED``
-        arm renders each branch to sort a list of heterogeneous members, and that rendering
-        is a MEMBER OF THE KEY's value rather than a step on the way to one.  Taking it out
-        moves what the key equals -- which moves the digest this method feeds and the
-        groups the emitted tree is formed from -- so it is a decision about the key and not
-        a cost to be optimised away.  ``adcp-client-python-hzio.4`` carries it.
+        **AND THE LAST RENDERING INSIDE THE KEY IS GONE TOO, WHICH THIS PARAGRAPH USED TO
+        SAY COULD NOT HAPPEN.**  What stood here was: *"the ``UNORDERED`` arm renders each
+        branch to sort a list of heterogeneous members, and that rendering is a MEMBER OF
+        THE KEY's value rather than a step on the way to one.  Taking it out moves what the
+        key equals -- which moves the digest this method feeds and the groups the emitted
+        tree is formed from."*  The premise was right and the conclusion did not follow: it
+        is true of a repair that keeps the branch STRUCTURES in the key, which is what was
+        proposed (``docs/plan/catalogue-1068.md``, repair B) and would have renamed every
+        committed corpus entry.  :class:`Branches` is neither that nor a cache of the text:
+        the member becomes a MULTISET, whose ``repr`` is the old rendering, so **the key's
+        equality classes and this method's bytes are both unmoved** and the 1.018 GiB of
+        retained text is gone.  Measured over the bundle a run reads: 1,059 of 1,059
+        document identities and all three structural layers' partitions byte-identical
+        (``python -m survey decided_key --against``), which is the same verification the
+        paragraph above reports for the ``repr`` that left this layer.
+        ``adcp-client-python-hzio.4`` carries the row.
         """
         return repr(self.of(document, node))
 

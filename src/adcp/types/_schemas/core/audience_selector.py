@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictBool, StrictFloat
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule
 from adcp.types.constraints import StrMinLen1MaxLen2000
 
@@ -26,7 +26,7 @@ class AudienceSelector(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AudienceSelectorSignalBinary(AudienceSelector):
+class SignalBinary(AudienceSelector):
     """
     Signal-based selector for binary signals — user either matches or doesn't. The governance agent can resolve published signal definitions for structural validation.
     """
@@ -38,13 +38,13 @@ class AudienceSelectorSignalBinary(AudienceSelector):
         RequiredGroups((('signal_ref',), ('signal_id',)), 'anyOf'),
     )
     type: Annotated[Literal['signal'], Field(description='Discriminator for signal-based selectors'), PinnedDefault]
-    signal_ref: Annotated[SignalRef | None, Field(description='The signal to target. New selectors SHOULD use signal_ref.'), OmittedNotNull] = None
-    signal_id: Annotated[SignalID | None, Field(deprecated=True, description='DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.'), OmittedNotNull] = None
+    signal_ref: Annotated[SignalRef | None, Field(description='The signal to target. New selectors SHOULD use signal_ref.')] = None
+    signal_id: Annotated[SignalID | None, Field(deprecated=True, description='DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.')] = None
     value_type: Annotated[Literal['binary'], Field(description='Discriminator for binary signals'), PinnedDefault]
     value: Annotated[StrictBool, Field(description='Whether to include (true) or exclude (false) users matching this signal')]
 
 
-class AudienceSelectorSignalCategorical(AudienceSelector):
+class SignalCategorical(AudienceSelector):
     """
     Signal-based selector for categorical signals — target users with specific values.
     """
@@ -56,13 +56,13 @@ class AudienceSelectorSignalCategorical(AudienceSelector):
         RequiredGroups((('signal_ref',), ('signal_id',)), 'anyOf'),
     )
     type: Annotated[Literal['signal'], Field(description='Discriminator for signal-based selectors'), PinnedDefault]
-    signal_ref: Annotated[SignalRef | None, Field(description='The signal to target. New selectors SHOULD use signal_ref.'), OmittedNotNull] = None
-    signal_id: Annotated[SignalID | None, Field(deprecated=True, description='DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.'), OmittedNotNull] = None
+    signal_ref: Annotated[SignalRef | None, Field(description='The signal to target. New selectors SHOULD use signal_ref.')] = None
+    signal_id: Annotated[SignalID | None, Field(deprecated=True, description='DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.')] = None
     value_type: Annotated[Literal['categorical'], Field(description='Discriminator for categorical signals'), PinnedDefault]
     values: Annotated[list[str], Field(description='Values to target. Users with any of these values will be included.', min_length=1)]
 
 
-class AudienceSelectorSignalNumeric(AudienceSelector):
+class SignalNumeric(AudienceSelector):
     """
     Signal-based selector for numeric signals — target users within a value range.
     """
@@ -74,14 +74,14 @@ class AudienceSelectorSignalNumeric(AudienceSelector):
         RequiredGroups((('signal_ref',), ('signal_id',)), 'anyOf'),
     )
     type: Annotated[Literal['signal'], Field(description='Discriminator for signal-based selectors'), PinnedDefault]
-    signal_ref: Annotated[SignalRef | None, Field(description='The signal to target. New selectors SHOULD use signal_ref.'), OmittedNotNull] = None
-    signal_id: Annotated[SignalID | None, Field(deprecated=True, description='DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.'), OmittedNotNull] = None
+    signal_ref: Annotated[SignalRef | None, Field(description='The signal to target. New selectors SHOULD use signal_ref.')] = None
+    signal_id: Annotated[SignalID | None, Field(deprecated=True, description='DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.')] = None
     value_type: Annotated[Literal['numeric'], Field(description='Discriminator for numeric signals'), PinnedDefault]
-    min_value: Annotated[StrictFloat | None, Field(description='Minimum value (inclusive). Omit for no minimum. Must be <= max_value when both are provided.'), OmittedNotNull] = None
-    max_value: Annotated[StrictFloat | None, Field(description='Maximum value (inclusive). Omit for no maximum. Must be >= min_value when both are provided.'), OmittedNotNull] = None
+    min_value: Annotated[StrictFloat | None, Field(description='Minimum value (inclusive). Omit for no minimum. Must be <= max_value when both are provided.')] = None
+    max_value: Annotated[StrictFloat | None, Field(description='Maximum value (inclusive). Omit for no maximum. Must be >= min_value when both are provided.')] = None
 
 
-class AudienceSelectorDescription(AudienceSelector):
+class Description(AudienceSelector):
     """
     Description-based selector — natural language audience description. Used when the caller doesn't have a specific signal reference (e.g., buyer setting plan-level goals, or seller using proprietary segments without public catalog entries).
     """
@@ -91,23 +91,23 @@ class AudienceSelectorDescription(AudienceSelector):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-selector.json', pointer='#/oneOf/3')
     type: Annotated[Literal['description'], Field(description='Discriminator for description-based selectors'), PinnedDefault]
     description: Annotated[StrMinLen1MaxLen2000, Field(description="Natural language description of the audience (e.g., 'likely EV buyers', 'high net worth individuals', 'vulnerable communities')")]
-    category: Annotated[str | None, Field(description="Optional grouping hint for the governance agent (e.g., 'demographic', 'behavioral', 'contextual', 'financial')"), OmittedNotNull] = None
+    category: Annotated[str | None, Field(description="Optional grouping hint for the governance agent (e.g., 'demographic', 'behavioral', 'contextual', 'financial')")] = None
 
 
-AudienceSelector._branch_models = (AudienceSelectorSignalBinary, AudienceSelectorSignalCategorical, AudienceSelectorSignalNumeric, AudienceSelectorDescription,)
+AudienceSelector._branch_models = (SignalBinary, SignalCategorical, SignalNumeric, Description,)
 AudienceSelector.model_rebuild(force=True)
 
 
-AudienceSelector1 = AudienceSelectorSignalBinary
+AudienceSelector1 = SignalBinary
 
 
-AudienceSelector2 = AudienceSelectorSignalCategorical
+AudienceSelector2 = SignalCategorical
 
 
-AudienceSelector3 = AudienceSelectorSignalNumeric
+AudienceSelector3 = SignalNumeric
 
 
-AudienceSelector4 = AudienceSelectorDescription
+AudienceSelector4 = Description
 
 
 __all__ = ["AudienceSelector"]

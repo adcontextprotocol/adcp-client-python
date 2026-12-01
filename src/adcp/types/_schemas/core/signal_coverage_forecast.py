@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import AfterValidator, ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import AtLeastOne, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 
@@ -29,26 +29,26 @@ class Metrics(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-coverage-forecast.json', pointer='#/properties/points/items/allOf/1/properties/metrics')
     __pydantic_extra__: dict[str, ForecastRange] = Field(init=False)
-    audience_size: Annotated[ForecastRange | None, OmittedNotNull] = None
-    reach: Annotated[ForecastRange | None, OmittedNotNull] = None
-    frequency: Annotated[ForecastRange | None, OmittedNotNull] = None
-    impressions: Annotated[ForecastRange | None, OmittedNotNull] = None
-    clicks: Annotated[ForecastRange | None, OmittedNotNull] = None
-    spend: Annotated[ForecastRange | None, OmittedNotNull] = None
-    views: Annotated[ForecastRange | None, OmittedNotNull] = None
-    completed_views: Annotated[ForecastRange | None, OmittedNotNull] = None
-    grps: Annotated[ForecastRange | None, OmittedNotNull] = None
-    engagements: Annotated[ForecastRange | None, OmittedNotNull] = None
-    follows: Annotated[ForecastRange | None, OmittedNotNull] = None
-    saves: Annotated[ForecastRange | None, OmittedNotNull] = None
-    profile_visits: Annotated[ForecastRange | None, OmittedNotNull] = None
-    measured_impressions: Annotated[ForecastRange | None, OmittedNotNull] = None
-    downloads: Annotated[ForecastRange | None, OmittedNotNull] = None
-    plays: Annotated[ForecastRange | None, OmittedNotNull] = None
+    audience_size: ForecastRange | None = None
+    reach: ForecastRange | None = None
+    frequency: ForecastRange | None = None
+    impressions: ForecastRange | None = None
+    clicks: ForecastRange | None = None
+    spend: ForecastRange | None = None
+    views: ForecastRange | None = None
+    completed_views: ForecastRange | None = None
+    grps: ForecastRange | None = None
+    engagements: ForecastRange | None = None
+    follows: ForecastRange | None = None
+    saves: ForecastRange | None = None
+    profile_visits: ForecastRange | None = None
+    measured_impressions: ForecastRange | None = None
+    downloads: ForecastRange | None = None
+    plays: ForecastRange | None = None
     coverage_rate: Annotated[ForecastRateRange, Field(description="Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0.")]
 
 
-class PointsItem(ForecastPoint):
+class Item(ForecastPoint):
     """
     A forecast data point. When budget is present, the point pairs a spend level with expected delivery — multiple points at ascending budgets form a curve. When budget is omitted, the point represents total available inventory for the requested targeting and dates, independent of spend.
     """
@@ -88,10 +88,10 @@ class Scope(AdCPBaseModel):
     )
     kind: Annotated[Kind, Field(description='Denominator family for the coverage forecast.')]
     label: Annotated[str, Field(description="Human-readable denominator label, such as 'network price-priority inventory'.")]
-    product_id: Annotated[str | None, Field(description="Product denominator when kind is 'product'."), OmittedNotNull] = None
-    countries: Annotated[list[CountryCode] | None, Field(description='Countries included in the denominator, as ISO 3166-1 alpha-2 codes.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    line_item_types: Annotated[list[str] | None, Field(description='Seller or ad-server line item types included in the denominator.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    date_range: Annotated[DateRange | None, Field(description='Historical or planned date window used to compute the denominator.'), OmittedNotNull] = None
+    product_id: Annotated[str | None, Field(description="Product denominator when kind is 'product'.")] = None
+    countries: Annotated[list[CountryCode] | None, Field(description='Countries included in the denominator, as ISO 3166-1 alpha-2 codes.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    line_item_types: Annotated[list[str] | None, Field(description='Seller or ad-server line item types included in the denominator.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    date_range: Annotated[DateRange | None, Field(description='Historical or planned date window used to compute the denominator.')] = None
 
 
 class BucketSemantics(StrEnum):
@@ -123,20 +123,20 @@ class SignalCoverageForecast(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-coverage-forecast.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-coverage-forecast.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'type': 'object', 'properties': {'kind': {'const': 'product'}}, 'required': ['kind']}}, 'required': ['scope']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/signal-coverage-forecast.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'type': 'object', 'properties': {'kind': {'const': 'product'}}, 'required': ['kind']}}, 'required': ['scope']}, reason='no-rule-carries-the-conditional'),
     )
-    points: Annotated[list[PointsItem], Field(description='Coverage or availability points. Each point reuses the standard ForecastPoint shape, MUST include a signal dimension, and MUST include metrics.coverage_rate. Use metrics.impressions for count denominators and metrics.coverage_rate for the fraction of the declared scope represented by the point.', min_length=1)]
+    points: Annotated[list[Item], Field(description='Coverage or availability points. Each point reuses the standard ForecastPoint shape, MUST include a signal dimension, and MUST include metrics.coverage_rate. Use metrics.impressions for count denominators and metrics.coverage_rate for the fraction of the declared scope represented by the point.', min_length=1)]
     forecast_range_unit: Annotated[Literal['availability'], Field(description="How to interpret the points array. Signal coverage forecasts always use 'availability' because the points describe available inventory or population coverage, not spend curves or temporal pacing."), PinnedDefault]
     method: Annotated[ForecastMethod, Field(description='Method used to produce this coverage forecast.')]
     scope: Annotated[Scope, Field(description='Explicit denominator for the coverage forecast. This identifies the inventory, product, account, or custom universe that coverage_rate values are relative to. Additional seller-specific qualifiers are allowed for scopes such as line item type, ad server, inventory class, country, or flight window.')]
     bucket_semantics: Annotated[BucketSemantics, Field(description="'exclusive' means the returned signal-value buckets do not overlap with each other. 'overlapping' means one impression or user can appear in multiple returned buckets, so coverage_rate values may sum above 1.0. This field describes overlap among returned buckets; bucket_completeness declares whether the returned buckets cover the full denominator.")]
     bucket_completeness: Annotated[BucketCompleteness, Field(description="'complete' means the returned buckets cover the declared denominator. For complete + exclusive forecasts, count metrics and coverage_rate values can be treated as a full partition, subject to metric additivity rules. 'partial' means omitted denominator share represents undisclosed, other, or unsupported buckets; buyers MUST NOT infer totals by summing returned points.")]
-    generated_at: Annotated[WireDatetime | None, Field(description='When this coverage forecast was computed.'), OmittedNotNull] = None
-    valid_until: Annotated[WireDatetime | None, Field(description='When this coverage forecast expires.'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    generated_at: Annotated[WireDatetime | None, Field(description='When this coverage forecast was computed.')] = None
+    valid_until: Annotated[WireDatetime | None, Field(description='When this coverage forecast expires.')] = None
+    ext: ExtensionObject | None = None
 
 
-Point = PointsItem
+Point = Item
 
 
 __all__ = ["SignalCoverageForecast"]

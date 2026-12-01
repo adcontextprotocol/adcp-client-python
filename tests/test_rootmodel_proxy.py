@@ -18,8 +18,8 @@ import pytest
 # file sits at this path on disk and ruff's isort grades it third-party. Kept
 # in its own block for that reason, as `test_account_v3_wire.py` does.
 from adcp.types.domains.core.pricing_option import (
+    FlatRate,
     PricingOptionCpm,
-    PricingOptionFlatRate,
 )
 
 from adcp.types import (
@@ -58,7 +58,7 @@ def product_with_pricing() -> Product:
             timezone="UTC",
         ),
         pricing_options=[
-            PricingOptionFlatRate(
+            FlatRate(
                 pricing_option_id="flat_1",
                 pricing_model="flat_rate",
                 fixed_price=100.0,
@@ -97,7 +97,7 @@ def test_pricing_option_is_the_branch_itself(product_with_pricing: Product):
     """A union root publishes its branches, so an element has no wrapper to unwrap."""
     po = product_with_pricing.pricing_options[0]
 
-    assert type(po) is PricingOptionFlatRate
+    assert type(po) is FlatRate
     assert not hasattr(po, "root")
 
 
@@ -146,12 +146,24 @@ def test_a_union_another_union_discriminates_against_keeps_no_wrapper_either():
     is no ``root`` to unwrap, attribute access needs no ``__getattr__``, and
     ``isinstance`` holds against the union base.
     """
-    from adcp.types.domains.core.assets.asset_union import AssetVariant, AssetVariantVast
+    from adcp.types.domains.core.assets.asset_union import AssetVariant, AssetVariantVastUrl
 
-    branch = AssetVariantVast(
+    # **``AssetVariantVastUrl`` AND NOT ``AssetVariantVast``, because the arm DISTRIBUTES.**
+    # ``core/assets/asset-union.json#/oneOf/3`` references the union root
+    # ``core/assets/vast-asset.json``, whose own ``oneOf`` splits on ``delivery_type``, so §4
+    # emits one class per target branch and the ``url`` payload below is the ``Url`` product's
+    # (``docs/plan/the-nine-undeclared-widenings.md`` §29). The old single class took the
+    # target's ROOT as a base and declared no branches, which is why it admitted a payload its
+    # own target refuses.
+    #
+    # The POINTER is asserted so this clause does not go stale on the next correct rename:
+    # what it is about is the class at ``#/oneOf/3``, not the word for it.
+    branch = AssetVariantVastUrl(
         asset_type="vast", delivery_type="url", asset_id="a-1", url="https://cdn.test/v.xml"
     )
 
+    assert AssetVariantVastUrl.__adcp_schema__.document == "core/assets/asset-union.json"
+    assert AssetVariantVastUrl.__adcp_schema__.pointer == "#/oneOf/3"
     assert isinstance(branch, AssetVariant)
     assert not hasattr(branch, "root")
     assert branch.asset_type == "vast"
@@ -168,4 +180,4 @@ def test_a_union_another_union_discriminates_against_keeps_no_wrapper_either():
             "url": "https://cdn.test/v.xml",
         }
     )
-    assert isinstance(dispatched, AssetVariantVast)
+    assert isinstance(dispatched, AssetVariantVastUrl)

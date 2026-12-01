@@ -79,18 +79,25 @@ def test_display_tag_key_is_inferred_as_display_tag():
 
 def test_key_inference_covers_every_asset_type_the_schema_declares():
     from adcp.types._legacy_assets import discriminator_values
-    from adcp.types.core import AssetsItemIndividual
+    from adcp.types.core import Individual
 
     # The format slot union derives its own vocabulary from the same pin; the
     # creative-asset vocabulary key inference uses must not lag behind it.
     #
     # `_KNOWN_BASE_INDIVIDUAL_ASSET_TYPES` was the previous generator's list of
     # that vocabulary. This emission makes `core/format.json`'s individual-slot
-    # `oneOf` a base (`AssetsItemIndividual`) plus one branch per asset type, so
-    # the vocabulary IS the branches' `asset_type` consts -- read with the same
-    # derivation the helpers themselves read, which is what keeps the two sides
-    # from drifting apart rather than a second list.
-    declared = discriminator_values(AssetsItemIndividual)
+    # `oneOf` a base plus one branch per asset type, so the vocabulary IS the
+    # branches' `asset_type` consts -- read with the same derivation the helpers
+    # themselves read, which is what keeps the two sides from drifting apart
+    # rather than a second list.
+    #
+    # That base is `Individual`, at `core/format.json`
+    # `#/properties/assets/items/oneOf/0`. It was spelled `AssetsItemIndividual`
+    # before the leaf-scoped naming, and `tests/test_lazy_types.py`'s
+    # PRE_LEAF_SCOPED row is where that mapping is recorded and gated -- the word
+    # is reachable here AND flat as `adcp.types.Individual`, so the import path
+    # this test always used is still the right one.
+    declared = discriminator_values(Individual)
     assert "display_tag" in declared
     for asset_type in declared:
         assert infer_asset_type(asset_type, {"content": "x"}) == asset_type
@@ -129,8 +136,16 @@ def test_strict_construction_stays_default():
     # makes the asset union a base plus one branch per `asset_type`, and an
     # un-normalised asset satisfies no branch -- so the refusal is the union's
     # own `oneOf`, still naming `asset_type` as the keyword that routes it.
+    # The regex itself has been re-pinned twice, each time to the sentence the
+    # emission in force actually writes: "is not valid under any of the N
+    # branches" was pydantic's tagged-union phrasing, and the union is KEYLESS
+    # now -- the document states no discriminator the dispatch can key on
+    # (`asset_type` 'vast' names two classes), so the branch is selected by
+    # structure and the refusal is the mixin's own: no branch the document
+    # ADMITS takes the payload. That sentence is the contract this test grades;
+    # the `asset_type` membership below it is what keeps the refusal honest.
     with pytest.raises(
-        ValidationError, match=r"is not valid under any of the \d+ branches"
+        ValidationError, match=r"no branch's document admits this payload"
     ) as refusal:
         LegacyCreativeAsset(**data, assets=assets)
     assert "asset_type" in str(refusal.value)

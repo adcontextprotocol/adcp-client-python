@@ -80,6 +80,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from adcp.types._base import Reason
 from adcp.types._runtime import UniqueItems
 from codegen import bundle, compiler, ir
 from codegen.compiler import Module
@@ -668,6 +669,7 @@ def mapping(node: nodes.Mapping_, mod: Module) -> ir.Decided | Refusal:
                 "additionalProperties",
                 position,
                 stated_extra,
+                Reason.ONE_MAPPING_CANNOT_HOLD_TWO_VALUE_SETS,
                 kind=ir.NARROWED,
             )
             return ir.Decided(

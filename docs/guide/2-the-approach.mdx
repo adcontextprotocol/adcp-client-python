@@ -1,0 +1,770 @@
+← [1 The task](./1-the-task.mdx) · [Home](./index.mdx) · [3 Reading a document](./3-reading-a-document.mdx) →
+
+# 2 The approach
+
+[[_TOC_]]
+
+The AdCP schema bundle is a directory of JSON Schema draft-07 documents. Every Pydantic class
+this SDK ships is **compiled** from one of those documents by `codegen/`. No type in
+`src/adcp/types/_schemas/` is written by hand, and none is edited after a run.
+
+## In brief
+
+A hand-written type is a second copy of a decision the schema already states. The moment the
+schema moves, the copy is wrong, and nothing says so: the class still imports, still validates
+payloads, and silently accepts or refuses a value the protocol does not. A compiler cannot hold
+a stale copy, because the copy does not exist. Regenerate, and the types say what the documents
+say.
+
+Read a document, then read the class the compiler emitted for it. This is
+`core/pagination-request.json`:
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pagination Request",
+  "description": "Standard cursor-based pagination parameters for list operations",
+  "type": "object",
+  "properties": {
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 50,
+      "description": "Maximum number of items to return per page"
+    },
+    "cursor": {
+      "type": "string",
+      "description": "Opaque cursor from a previous response to fetch the next page"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+and this is the whole of the class in `src/adcp/types/_schemas/core/pagination_request.py` —
+every line of it, below the generated import header:
+
+```python
+class PaginationRequest(AdCPBaseModel):
+    """
+    Standard cursor-based pagination parameters for list operations
+    """
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pagination-request.json', pointer='#')
+    max_results: Annotated[IntMin1Max100 | None, Field(description='Maximum number of items to return per page'), OmittedNotNull] = 50
+    cursor: Annotated[str | None, Field(description='Opaque cursor from a previous response to fetch the next page'), OmittedNotNull] = None
+```
+
+Every piece of that class is traceable to a keyword: the title names it, the description is its
+docstring, `additionalProperties: false` is `extra='forbid'`, the bounds are a named constraint
+reused everywhere the bundle states them, and `__adcp_schema__` records which document and which
+pointer the class answers for — so the verifier can grade the class against its own document
+without consulting the compiler. `OmittedNotNull` is an implementation marker being withdrawn and
+not part of the model a developer works with; the rule it records is the tri-state,
+[§0.2](./1-key-ideas.mdx#02-the-tri-state).
+
+Now change one thing. Each row of the table below edits the document above, or the payload handed
+to the class, and nothing else.
+
+*Table 2.1: Six single edits to `core/pagination-request.json` or to a payload, and what each one
+moves. Read it to see which parts of a class are decided by a keyword — which is all of them — and
+which half of the system answers when a payload is wrong.*
+
+| # | The one change | What moves | What a developer sees |
+|---:|---|---|---|
+| 1 | `additionalProperties` becomes `true` | `model_config` becomes `extra='allow'` | an unknown key survives the round trip instead of being refused. As the document stands, the schema half refuses it with `type='additionalProperties'` and the class with `type='extra_forbidden'` |
+| 2 | `default: 50` is dropped | the field keeps `\| None` and defaults to `None`, as `cursor` already does | `PaginationRequest().model_dump()` is `{}` rather than `{'max_results': 50}`; the key is absent, not zero |
+| 3 | `required: ["max_results"]` is added | the annotation loses `\| None` and the default, as `DateRange.start` shows in [§1.2](./1-the-task.mdx#12-consequence-1-validation-is-strict_validates-job) | `PaginationRequest()` stops constructing: a required field has no value to fall back on |
+| 4 | `maximum` becomes 200 | the named alias changes to `IntMin1Max200`, which `adcp.types.constraints` already holds | nothing is minted: the alias is named for the constraint and shared by every node stating that bound |
+| 5 | the payload is `{"max_results": 0}` | nothing — both halves already carry the bound | `strict_validate` refuses with `type='minimum'`, *0 is less than the minimum of 1*; the class refuses with `type='greater_than_equal'` |
+| 6 | the payload is `{"max_results": null}` | nothing | the class reads `None` as absence and the dump omits it; `strict_validate` refuses it on the document's own `type` keyword — *None is not of type 'integer'*. The three states are [§0.2](./1-key-ideas.mdx#02-the-tri-state) |
+
+### The pipeline, in one picture
+
+*Figure 2.1: The four compiler stages, the artifact each one hands on, and the one grader. Read it
+to place any question about the emission at the stage that answers it — and to see that the grader
+reads the documents and the emitted tree, with no edge from any stage of the compiler.*
+
+```mermaid
+flowchart TD
+    DOCS["bundle directory<br/>JSON Schema draft-07 documents"]
+    BUNDLE["bundle<br/>codegen/bundle.py"]
+    CAT["catalogue<br/>codegen/catalogue.py"]
+    LOWER["lower<br/>codegen/schema/parse.py + codegen/lower/"]
+    EMIT["emit<br/>codegen/emit.py + codegen/render.py"]
+    TREE["src/adcp/types/_schemas/**.py"]
+    VERIFY["verify<br/>codegen/harness.py"]
+
+    DOCS --> BUNDLE
+    DOCS -->|"the whole bundle,<br/>never the run's document list"| CAT
+    BUNDLE -->|"documents of record"| LOWER
+    CAT -->|"one subject, one home"| LOWER
+    LOWER -->|"intermediate representation,<br/>no Python text in it"| EMIT
+    EMIT --> TREE
+    TREE -->|"each class names its own document"| VERIFY
+    DOCS --> VERIFY
+```
+
+Four stages and one grader. The bundle stage decides what the documents say; the catalogue
+stage decides which positions state one subject and where that subject lives; the lower stage
+decides what each node becomes; the emit stage writes the modules. The grader reads the emitted
+classes and the documents and nothing in between, which is what makes its verdict evidence
+rather than a restatement of the compiler's intent. See [The six checks
+(§7.4)](./7-how-we-know.mdx#74-the-six-checks) for what it grades and [What a declaration carries
+(§5.2.5)](./5-faithfulness.mdx#525-what-a-declaration-carries) for how a difference is declared.
+
+That is the overview. Everything below is detail.
+
+## In detail
+
+## 2.1 Why a compiler, and what it costs
+
+What compiling buys:
+
+- **No drift.** There is no second statement of a constraint to fall out of step with the first.
+  A schema bump is a regeneration and a diff, not a sweep through hundreds of classes.
+- **Uniformity.** One rule decides every instance of a case, so a reader who learns the rule can
+  predict the class for a document they have never opened.
+- **Coverage without triage.** Every document the bundle publishes gets a type, so nobody decides
+  which parts of the protocol are worth typing and no part is quietly missing.
+- **Gradeable output.** Each class carries the document and pointer it came from, so "is this
+  class right" has a mechanical answer.
+
+What compiling costs, and it is one thing: **every surprise becomes a question about a rule.**
+A hand-written class that looks wrong is argued about and edited. A compiled class that looks
+wrong cannot be edited — the edit is overwritten by the next run — so the question is always
+*which rule produced this, and is the rule right*. That only works if the rules are findable
+and each one carries its reason. Where they were not, readers rediscovered settled decisions as
+defects, because a rule whose reason lives elsewhere gets rediscovered as a bug — the measurement
+is [§1's opening](./1-the-task.mdx#1-the-task). **This guide exists to pay that cost.**
+
+A second consequence of the same kind: the compiler is not allowed to be clever in private. Each
+stage is a function from one immutable value to the next, the node kinds are a closed set, and
+there is exactly one dispatch over them (`codegen/lower/decide.py`, an exhaustive `match` the
+type checker proves total). A decision that lives in one place can be read; a decision spread
+over a class hierarchy cannot.
+
+### 2.1.1 The pipeline is `f(schemas, pinned compiler)`, and both arguments are ours
+
+The emitted tree is a function of two inputs: the bundle, and this compiler at its pin. Both are
+ours to change, so **a defect is fixed in the schema we hand it or in the compiler itself, and
+never worked around at the call site.** A workaround has to be understood by everyone who later
+reads the output and cannot find the rule that produced it — which is the one cost of compiling,
+paid in the worst place. Where the fix belongs to a library we depend on, we carry it and offer it
+upstream as a pull request; a fork exists only once something needs one.
+
+**Nothing rewrites emitted output.** There is no post-processing pass over generated files,
+because a rewriting pass is a second source of truth for the output's structure and it hides which
+input produced which line — the first question anyone asks of a surprising class is "which rule
+wrote this", and a rewriter makes that unanswerable. The post-generate fixer the package document
+describes is not such a pass: it runs **inside** the run that writes the module, before the bytes
+are written, and the byte-compare gate grades its output like any other part of the emission.
+
+## 2.2 Stage 1: bundle — what the documents say
+
+`codegen/bundle.py` owns the input. It answers three things.
+
+**Which documents count.** `bundle.portable` is the set: every document the bundle
+publishes under its own identity. The `bundled/` and `mcp/` directories are **projections** of
+those documents — the same nodes re-cut for one transport — and `index.json`,
+`manifest.json` and `manifest.schema.json` describe the bundle rather than a message. None of
+them emits. Compiling a projection would type the same subject twice from two sources that can
+disagree, and the core document is the one that decides.
+
+**What a reference means.** The stage builds the **document of record**: the bundle's document
+with every cross-document `$ref` replaced by a copy of its target, and *nothing else changed*.
+Resolution inlines; it does not rewrite. No keyword is dropped, derived, reordered or restated
+in another spelling — not on the referring node and not on the inlined target.
+
+*Why inline at all, when the emitted module **imports** the target's symbol instead of copying
+it?* Because the record is not the emission: it is the one artifact that answers "what does this
+document accept", and `strict_validate`, the grader and the walk all read that one answer. A
+resolver that canonicalises while it inlines — collapsing an `enum` of both booleans into a
+`bool`, deriving a bound from a sibling, dropping an annotation — writes a document the bundle
+does not state, and every reader downstream then grades the class against that invention instead
+of against the protocol.
+
+**A check may canonicalise its own copy of a node in order to read it.** That copy is an
+instrument of one check and it is **not the document**: nothing downstream may grade a class
+against it, and nothing may quote it back as what the bundle states.
+
+**Whether the document has an accepted set at all.** This stage mints the compiler's only
+refusal, and `Refusal` is a value rather than an exception so a run reports every refused
+document instead of stopping at the first. Three cases reach it, and they share one principle —
+*the document has no defined accepted set*, so there is nothing for anything downstream to be
+faithful to:
+
+*Table 2.2: The three documents the compiler refuses. Read it to confirm that a refusal is always
+a statement about the document and never about a keyword the compiler has not implemented.*
+
+| # | Case | Why there is no answer |
+|---:|---|---|
+| 1 | a `$ref` whose target is not a bundle document | the reference cannot be inlined, so no record exists |
+| 2 | a cross-document reference cycle | the inliner cannot terminate. A **local** `#/…` cycle is not one of these: it is never inlined and renders as a forward reference |
+| 3 | a document that fails its own declared draft's meta-schema | it is not a schema, so it has no accepted set |
+
+**A fault of the compiler's is not a refusal.** A `Refusal` names a fact about the *document* — a
+keyword no row reads yet, or something the document itself says that admits nothing. Where the
+compiler cannot proceed for a reason that is not a fact about the document at all, it raises
+`BuildFailure`, which no layer catches, because the run has to stop on it:
+
+*Table 2.3: The four contradictions that raise `BuildFailure` instead of refusing a document. Read
+it to decide, from a report line, whether to open the schema or `codegen/` — row numbering
+continues from Table 2.2 because both tables partition one section's subject.*
+
+| # | The contradiction | Whose fact it is |
+|---:|---|---|
+| 4 | two selectors claiming one node | the dispatch's |
+| 5 | two constraints deriving one alias name | `codegen/constraints.py`'s |
+| 6 | two nodes of one document deriving one class name | `codegen/lower/names.py`'s |
+| 7 | a base list naming one class twice | the MRO this compiler builds. The chokepoint is `ir.ClassDecl`, because not every base list reaches the dispatching-bases helper |
+
+*Why the division is worth the second mechanism.* The practical test is the report line: if a
+reader of the message would go to the schema it is a refusal, and if they would go to `codegen/`
+it is ours. An exception at the pointer is both louder and honest, where a refusal in its place
+is quiet and wrong twice over — it charges a document for a defect in the compiler, and it lands
+in the figure that is supposed to be the bundle's.
+
+### 2.2.1 The record's text is a graph; its pointers are not
+
+The record **states each distinct subtree once**, under its own `definitions`, and replaces every
+further occurrence with a local reference to it. The whole node is replaced and no sibling is left
+beside the reference, which is what keeps the replacement an identity: draft-07 ignores every key
+beside a `$ref`, and the occurrence's own keys are part of the content that decides whether two
+occurrences are one subtree.
+
+*Why, and this is the one measurement that is the rule's reason.* Inlining a reference graph
+structurally produces duplication the bundle never had: 5.4 MB of source documents became 835 MB
+of record, one subtree placed 1,957 times in a single document. The record was a **tree** where
+the document is a **graph**.
+
+**It is a storage representation and never a renaming. Every pointer any reader spells keeps the
+spelling it has today**, because a declared pointer is part of the identity a witness, an
+approximation and a graded pair are all keyed on — respell it and every one of them moves. So a
+reader whose question is semantic dereferences through the storage, and a reader that walks the
+stored text raw is answering a different question and says which. A declared pointer that stops
+resolving is a defect **of** the storage and never a consequence of it.
+
+What decides the reading is the record's **own size**: no record exceeds its source by more than
+the references it resolves, plus the bookkeeping that storing-once itself requires. The allowance
+is arithmetic and not a concession — a stored reference costs more bytes than the shortest
+subtrees contain, so a storage that paid for itself at every node would be larger than the copies
+— and the bound is derived from the raw bundle rather than from a record, because a bound read off
+the artifact it grades passes when nothing happens.
+
+**And every key over the record is a node's identity, never its text.** A text key re-serialises
+each ancestor's descendants, so it costs the text times the depth where an identity key costs the
+graph. The rule constrains what a reader may *do* and not only which key it computes: a reader
+**walks** the record and never re-derives it, because one that rebuilds hands its callees fresh
+objects that share identity with nothing, and every memo above it stops hitting.
+
+## 2.3 Stage 2: catalogue — one subject, one declaration
+
+The bundle states one subject at many positions. Compiling each position independently turns one
+protocol concept into several Python types that are not interchangeable, and `isinstance` then
+fails on two classes that mean the same thing.
+
+`codegen/catalogue.py` groups the positions that state the same subject and decides where the
+one declaration lives. **This stage is the only thing that reaches across documents**, and it may
+because it ranges over the pinned BUNDLE rather than over the set of documents a given run was
+asked for — so a subject it names derives the same class whether one document is compiled or all
+of them. Content-equal nodes in two *documents* are two classes for that reason, which is
+[§4.1.10](./4-what-we-emit.mdx#4110-one-class-per-subject-and-never-one-per-position)'s scope
+clause.
+
+Two properties make the grouping safe:
+
+- **Identity is structural.** Two nodes are the same subject when they say the same thing about
+  an instance. Annotations — `title`, `description`, `examples`, `default`, `$comment`,
+  `deprecated` — are excluded, because an annotation does not change what a node admits.
+- **Member order is part of the identity for a value set.** `["closed", "open"]` and
+  `["open", "closed"]` stay two entries. Order does not change what a node admits, so merging
+  them looks harmless — and it would hand a reporting-period field the name of a
+  video-encoding vocabulary, because one of the two carries the only `title` between them. The
+  cost of keeping order is that a vocabulary restated in a different order is two entries, and
+  that is the cheaper mistake.
+
+**The layers are collected bottom-up, because an object's identity is the identity of its
+property types.** Value sets first, then constrained scalars, then object types, then array
+types — each layer's identity computed over the entries beneath it rather than over raw JSON,
+because the same object spelled with an inline scalar in one document and a `$ref` to that scalar
+in another is one type only once the scalar has been collapsed. The layers sit **beneath every
+document module**, so the dependency arrows point one way and a cycle is unrepresentable rather
+than avoided by care.
+
+The **array layer collects nothing.** `list[X]` is written once in Python by construction, so the
+only thing an array position can write twice is its element, which a lower layer owns. The array
+layer's obligation is therefore a check rather than a collection: it reddens if a repeated array
+type ever appears whose element belongs to no layer.
+
+**Grouping is two passes, and the second is where the bundle's own inconsistency is absorbed.**
+Pass A is deterministic — structural identity, reproducible, needing no judgement. Pass B
+normalises the cases Pass A cannot see because the two spellings are genuinely different JSON: a
+`const` against an `enum` of the same one member, a `format` against a `pattern` constraining
+overlapping sets. **Pass B runs after Pass A and only over what Pass A left distinct**, so a
+normalisation can never merge two types structural identity already told apart — and a bundle that
+spells one vocabulary two ways is a defect worth filing upstream, not only a difficulty in our
+reading.
+
+Where an entry lives follows from where it is used: **the narrowest namespace containing every
+position that references it.** The naming and placement rules are [Placement
+(§4.4)](./4-what-we-emit.mdx#44-placement)'s subject; this stage is where they are computed.
+
+It reads the **bundle** and never the run's document list. A census over the run would give one
+document a different answer in a one-document command than in a whole-bundle emission, and the
+tree would depend on which arguments the last run happened to carry.
+
+**The run is not the bundle, and only one of the two may be read.** What is forbidden is a census
+over the run's document set, which varies between a one-document command and a whole-bundle
+emission. The bundle is pinned and is an input to every run alike, so a reading of the bundle
+gives the same answer in both — which is the property this rule protects, not a general ban on
+looking past the document in hand.
+
+## 2.4 Stage 3: lower — a node becomes a declaration
+
+Two modules and one rule each.
+
+`codegen/schema/parse.py` is the **one** traversal of a raw mapping. It reads a document's root
+mapping once and returns a tree of frozen nodes, each carrying its JSON Pointer, its
+[position (§2.7)](#27-the-nine-positions), the type word an enclosing node asserts about the same
+instance, and every admitted key its kind does not consume. The kind is decided here and
+nowhere else — `Object`, `Array`, `Mapping_`, `Scalar`, `MultiType`, `Enumeration`, `Constant`,
+`Union`, `Composition`, `Reference`, `Null`, `Typeless`. After this module, **no layer walks a
+mapping**: a handler reads node fields, so two handlers cannot disagree about what a document
+says.
+
+`codegen/lower/decide.py` is the **one** dispatch: an exhaustive `match` over those kinds, one
+handler module per kind under `codegen/lower/`. A handler returns a `Lowering` — a type
+reference plus the declarations, imports, approximations and reports it needed — and nothing
+else. The seam is **total**: a keyword a handler cannot render widens the annotation and declares
+the widening, so no node is left without a lowering.
+
+**So a crash is not an outcome, and totality is enforced rather than intended.** Every node
+reaches a lowering and every document reaches emission or the one refusal; `approximate` is the
+single function a handler calls when it cannot render, reached by the handler's own final case.
+**A handler that raises instead is the defect this rule is about**, because an unhandled type
+error names nothing, stops the run and is reported as neither a refusal nor a widening — so
+`tests_emit/test_import_rule.py` refuses a `raise` of anything but the compiler's own
+`BuildFailure` under `codegen/schema/` and `codegen/lower/`. That ban is what replaces the
+guarantee the type checker gave up: with one inhabitant at the seam nothing can force a handler to
+answer for a second branch, so the thing that guarantee prevented — a node reaching no outcome at
+all — is prevented by closing the only other way out.
+
+**One handler module per kind means that module holds the row's decision whole.** A reader opening
+`codegen/lower/composition.py` to learn what an `allOf` lowers to finds the answer there, because
+a module whose body delegates to another module is a *name* for a module and not one. A
+collaborator several rows share lives with its primary subject and is imported; a pure function
+over two declarations lives in a module of its own, because purity is what makes it gradeable
+alone; and the one thing belonging to no row is the `Context` the handlers share. **A limit on a
+module's length or a function's complexity is set after such a decomposition and never before
+it:** set before, the number is today's debt frozen and is satisfiable by moving statements
+around; set after, it is a tripwire against the next drift. It is the one place this project
+admits a count, and it is admitted as a regression guard and never as the instrument that reaches
+the structure.
+
+`codegen/lower/names.py` then assigns every
+symbol in one pass over the finished module, which is why a handler is never handed a name — it
+declares at a pointer, and naming is a decision over the whole module rather than over one node.
+
+What crosses out of this stage is `codegen/ir.py`'s `Module`: a complete intermediate
+representation holding **no Python text at all**. Validation rules travel as instances of the
+runtime's own frozen dataclasses — `RequiredGroups`, `ConditionalRequired`, `Dependencies` and
+the rest — so a rule is declared once, in `adcp.types._runtime`, and the walk composes values
+instead of formatting strings.
+
+## 2.5 Stage 4: emit — modules, imports and `__all__`
+
+`codegen/emit.py` owns the **run**: the dependency closure, the per-document fold, the files and
+the report.
+
+**A run writes every module that any module it writes imports from.** That is the transitive
+closure of the **import** relation the lowering produces, of which `$ref` is one contributor and
+not the whole: a catalogue entry's home is an *import* of a symbol the source document never
+references, so a closure taken over `$ref` alone writes a module that imports from a module it did
+not write, and the package does not import. That defect is **green over the whole bundle and false
+over every subset** — which is what a defect looks like when the only instrument for it ranges
+over the full set. The `$ref` graph is still what the dependency **order** is computed over.
+
+The closure also ranges over the edges the walk actually **lowers** something from, which is
+narrower than every edge in the text: a `RULE` position lowers no type, so a reference under a
+conditional emits no import and its target is legitimately not written, and a `definitions` entry
+nothing names is at a position no class names. Taking every edge instead emits modules nothing
+imports.
+
+**No module of the compiler is ever bound as `__main__`.** `main` lives in `codegen/__main__.py`,
+so `python -m codegen` is the command. The reason is structural rather than tidy: `runpy` binds
+the file it executes under the name `__main__`, so a module with an entry point in it is
+importable under two names and its module-level objects exist twice. That double binding is the
+one thing that would force a compiler to carry `decide` and `bind` as callables on a dataclass
+and an import rule onto its lowerings; with an entry point no lowering can name, a lowering
+imports `decide` directly, the context carries data and not functions, and the import rule shrinks
+to the two boundaries that are about design.
+
+`codegen/render.py` is the **only** module under `codegen/` outside the verifier that imports
+`pydantic` or `datamodel_code_generator`. It takes declarations and returns text.
+
+**The code generator's parser never runs.** That half decides names and structure from a schema,
+and that is exactly where every judgement about this bundle lives — no library has that
+knowledge. What the generator does have is the *rendering*: annotated constraints, defaults,
+descriptions, aliases, `ConfigDict`, the `| None` branch of an optional, and the import set each
+of those needs. Rewriting that by hand is not free work: a hand-rolled text emitter dropped
+three of three schema defaults and all 142 property descriptions in the set of documents it covered,
+not because anyone decided to, but because carrying them is rendering work and rendering work
+was being rewritten.
+
+## 2.6 What runs beside the compiler
+
+Three generators read the emitted tree rather than the bundle, and they are not part of the
+walk: the compatibility mirror (`codegen/mirror/domains.py`), the lazy facade's written
+`__all__` (`codegen/facade.py`), and the alias layer. They own the public spellings, the
+`.pyi` stubs that declare the package's types to a consumer's type checker, and the mapping from
+every name that ever existed to the object that holds its meaning today. See [What a consumer
+imports (§6.1)](./6-the-package.mdx#61-what-a-consumer-imports).
+
+## 2.7 The nine positions
+
+A document is walked once, and **every node is reached at exactly one position**. A keyword's
+compilation depends on the position as much as on the keyword: `minLength` at `PROP` is a bound
+on a field, at `ELEM` it is a bound inside a named alias, and under `if` it is part of what a
+rule *tests* and compiles to nothing. This is the index for every keyword rule in [The normative
+table (§A.1)](./appendix-keywords.mdx#a1-the-normative-table), and the nine are **defined here and
+only here** — every other page that needs one links to this section.
+
+*Table 2.4: The nine positions, each with the keywords that reach it. Read it to name the position
+a node sits at, which is the second half of every key in the keyword table — the first half being
+the keyword itself.*
+
+| # | Position | The node is | Reached through |
+|---:|---|---|---|
+| 1 | `ROOT` | the document root | nothing — the walk starts here |
+| 2 | `PROP` | a value of `properties` | `properties` |
+| 3 | `ELEM` | an array's element schema | `items`, `contains` |
+| 4 | `MAPV` | a mapping's value schema | `additionalProperties`, `patternProperties` |
+| 5 | `KEY` | a mapping's key schema | `propertyNames` |
+| 6 | `BRANCH` | a branch of `oneOf` / `anyOf` | `oneOf`, `anyOf` |
+| 7 | `CONJ` | a conjunct of `allOf` | `allOf` |
+| 8 | `RULE` | inside `not`, `if`, `then` or `else` | `not`, `if`, `then`, `else` |
+| 9 | `DEF` | an entry of `definitions` / `$defs` | `definitions`, `$defs` |
+
+The fourth column is the **descent column**, declared per keyword per position in
+`codegen/keywords.py`. It is a property of the table rather than of a handler, so a keyword
+cannot be silently dropped by one handler's private copy of the rules, and no handler recovers a
+position by parsing a pointer string — the parser assigned it from the keyword it descended
+through.
+
+**And where a lowering needs to know something about the node *enclosing* it, the enclosing
+handler passes it down; a child never reconstructs its parent.** `node.position is BRANCH` says
+"this node is a branch of some union", where a rule may need "a branch of a **root** union" — and
+that is a statement about the enclosing union, which the union knows about itself and the branch
+can only guess at. So the enumeration handler reads a fact it is handed, the union handler reads
+its own position, and no node parses a pointer to find out where it is.
+
+*Figure 2.2: How the walk reaches each position, and which positions descend again. Read it to
+see that a position is a property of the keyword descended through, that `ROOT` has no inbound
+edge, and that `KEY`, `RULE` and `DEF` are where the descent stops.*
+
+```mermaid
+flowchart TD
+    ROOT["1 ROOT<br/>the document root — NO INBOUND EDGE<br/>the walk starts here, and nothing ever<br/>descends to ROOT"]
+    NODE["one schema node<br/>at any of the nine positions"]
+
+    ROOT --> NODE
+
+    NODE -->|"properties †"| PROP["2 PROP<br/>one named property's value"]
+    NODE -->|"items · contains †"| ELEM["3 ELEM<br/>an array element"]
+    NODE -->|"additionalProperties †<br/>patternProperties"| MAPV["4 MAPV<br/>a mapping value"]
+    NODE -->|"propertyNames"| KEY["5 KEY<br/>a mapping key<br/>the descent stops here"]
+    NODE -->|"oneOf · anyOf"| BRANCH["6 BRANCH<br/>one branch of a union"]
+    NODE -->|"allOf"| CONJ["7 CONJ<br/>one conjunct"]
+    NODE -->|"not · if · then · else"| RULE["8 RULE<br/>what a rule tests<br/>the descent stops here"]
+    NODE -->|"definitions · $defs"| DEF["9 DEF<br/>a named subschema<br/>the descent stops here"]
+
+    PROP -.->|"descends again"| NODE
+    ELEM -.->|"descends again"| NODE
+    MAPV -.->|"descends again"| NODE
+    BRANCH -.->|"descends again"| NODE
+    CONJ -.->|"descends again"| NODE
+
+    OWN["† the keyword OWNS the instance location it descends to:<br/>properties at its own key, single-schema items at every element,<br/>schema-form additionalProperties at the keys no other keyword names.<br/>patternProperties, contains and propertyNames reach the same<br/>positions and own nothing."]
+    REF["$ref is on no edge, because it descends nowhere:<br/>it is a lookup, and the target's root content is read<br/>at the REFERRING position, never at ROOT."]
+```
+
+`$ref` is not on this diagram, and that is deliberate: it descends nowhere. It is a **lookup** —
+an import of the target's symbol in the emitted module, and an inlined copy in the document of
+record — so the target's root content is read at the *referring* position, not at `ROOT`.
+Nothing descends to `ROOT`.
+
+This real document reaches four of them. It is `core/geo-breakdown-support.json`, trimmed to the
+one property that matters:
+
+```json
+{
+  "title": "Geographic Breakdown Support",
+  "type": "object",
+  "properties": {
+    "metro": {
+      "type": "object",
+      "description": "Metro area breakdown support. Keys are metro-system enum values; true means supported.",
+      "propertyNames": {
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/metro-system.json"
+      },
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+`metro` is at `PROP`. Its `propertyNames` is at `KEY` and its `additionalProperties` is at
+`MAPV`, and the `$ref` at `KEY` is an import rather than a copy. The three answers compose into
+one annotation:
+
+```python
+metro: Annotated[dict[MetroAreaSystem, StrictBool] | None, Field(description='Metro area breakdown support. Keys are metro-system enum values; true means supported.')] = None
+```
+
+Now move one node to a different position and read the result. Rows 10 to 12 are the document
+above; rows 13 to 15 are the same two keywords at positions that document does not use, each at a
+real site in the bundle.
+
+*Table 2.5: The same keyword at six positions, with a real node at each. Read it to see that the
+position decides whether a keyword becomes a field, a container's parameter, a key type, a rule, or
+nothing at all — row numbering continues from Table 2.4.*
+
+| # | Position | A real node at it | What the compiler writes |
+|---:|---|---|---|
+| 10 | `PROP` | `core/geo-breakdown-support.json#/properties/country`, stating `{"type": "boolean"}` | a field of its own: `country: StrictBool \| None = None` |
+| 11 | `MAPV` | `#/properties/metro/additionalProperties`, stating the same `{"type": "boolean"}` | the mapping's **value** parameter, `dict[…, StrictBool]`. No field is named for it, because no instance key is named for it |
+| 12 | `KEY` | `#/properties/metro/propertyNames`, a `$ref` to the metro-system enumeration | the mapping's **key** parameter, `dict[MetroAreaSystem, StrictBool]` |
+| 13 | `ELEM` | `media-buy/sync-audiences-request.json#/properties/audiences/items/properties/tags/items`, stating `{"type": "string", "minLength": 1}` | the element parameter, and the bound rides on the named alias: `list[StrMinLen1]` |
+| 14 | `RULE` | `governance/report-plan-adjustment-request.json#/allOf/1/if`, stating `{"properties": {"action": {"const": "report"}}, "required": ["action"]}` | **no type at all**: `ConditionalRequired((Match('action', True, ('report',)),), require=(…))` in the class's `_adcp_rules`. Nothing is named from that node |
+| 15 | a `$ref`, at no position of its own | `core/geo-breakdown-support.json#/properties/postal_area` | an import, read at the referring position: `postal_area: PostalAreaSupport \| None = None` |
+
+### 2.7.1 Two positions that produce no type
+
+`RULE` changes a keyword's meaning more than any other position. Under a conditional, a keyword
+describes what a rule *tests*, not what an instance must be — so **no type is lowered from a node
+at `RULE`.** The parser keeps it on the enclosing node as a rule source, `codegen/lower/rules.py`
+is its only reader, and it is never handed to `decide`. A compiler that lowered a type from
+`if` would type a field by the condition that selects its requirement. Row 14 of Table 2.5 is that
+case at a real node.
+
+**A combinator branch that declares no member is the same case reached through a different
+keyword.** A node states a *type* when it declares a member an instance can carry, and a *rule*
+when every keyword it states only restricts members declared elsewhere — and the test is
+recursive, not a keyword list. `governance/report-plan-adjustment-request.json#/allOf/1` states
+only `if` and `then`, so it is a rule and no class is minted at that conjunct; row 14 of Table 2.5
+is what the compiler writes instead. So is
+`protocol/get-adcp-capabilities-response.json#/allOf/5/if`, which states
+`{"properties": {"adcp": {"required": ["principal"]}}, "required": ["adcp"]}` — it names a key and
+declares nothing at it, so it narrows `adcp` rather than declaring it, and a test that stopped at
+the `properties` keyword would call that a declaration and get it wrong in the other direction. A
+class minted for a non-declaring branch admits a set no wire position is ever checked against —
+strictly narrower than every position the branch participates in — which is a class refusing a
+payload the document accepts through a sibling.
+
+`DEF` is a bag of named subschemas and is nothing by itself. An entry is parsed and declared
+**on demand**, when a `$ref` names it; an entry nothing references is never traversed at all. A
+`DEF` entry is then decided as its own kind, so its answer is the answer its own content implies.
+
+### 2.7.2 Ownership qualifies the descent column
+
+Three keywords **own** the instance location they descend to, and ownership is what decides
+whether a subschema can become a field: `properties` applies to the instance at its own key and
+nowhere else, single-schema `items` applies to every element, and schema-form
+`additionalProperties` applies to the keys no other keyword names. One value answers for each.
+
+Three keywords descend to the same positions and own nothing: `patternProperties` (one entry
+reaches several keys), `contains` (an existential claim about *some* element) and
+`propertyNames` (a key, not a value a child holds). A handler that pinned one of these to a
+field would answer a question the document asked of something else — which is why `contains`
+becomes a predicate the schema half enforces and not an element type.
+
+## 2.8 The compiler is total
+
+**No keyword's presence refuses a document.** There is no `Effect.REFUSE`, so "refuse on a
+keyword" is a name error rather than a path the compiler can take. Two groups of keywords are
+**admitted and compile to nothing**, and in both cases the drop is reported rather than hidden:
+
+- keywords that constrain no instance — `errorMessage` customises a validator's message, and
+  draft-07 ignores unknown keys, so an annotation that omits them omits no fact;
+- a registry's own instance data sitting at a schema root (`version`, `lastUpdated`, `baseUrl`
+  and their kin). Admitting a key by name says it carries no acceptance meaning, which for
+  instance data is simply true.
+
+**An annotation is admitted BY NAME and never by silence**, and the reason is that silence cannot
+tell two readings apart: *this keyword carries no acceptance meaning* and *this keyword constrains
+instances and we have not implemented it*. The first is correct and the second is a model looser
+than its document, and a compiler that says nothing about either produces identical output for
+both. Naming each admitted key makes the first auditable — a reader can check the claim against
+the draft — and leaves the second loud, because a keyword in no section widens its node and
+declares.
+
+*Why not refuse the second group, when a document that is not really a schema is worth
+flagging?* **A refusal is the wrong instrument for a signal**, because it costs the document its
+type to carry it. The signal lives in the approximation record instead, with an attribution
+asking the registry either to drop its `$schema` or to declare a schema — and the document still
+gets a usable class. The per-keyword cells are in [The normative table
+(§A.1)](./appendix-keywords.mdx#a1-the-normative-table).
+
+## 2.9 Why we patch the bundle
+
+The bundle is sometimes internally inconsistent: it states one constraint at eighty sites and
+titles it at none, or it states a `title` on one branch of a union and not on its sibling.
+Upstream repairs land on upstream's schedule. So the bundle handed to the compiler may be a
+**patched** copy of the published one, and `patches/` holds the patch sets.
+
+*Why patch the document rather than work around the hole in the compiler?* Because a patch is
+one statement in one place that disappears when upstream takes it, and a type workaround is
+permanent. Every patch set is also the upstream pull request, so carrying one ships the fix early
+instead of living without it. Every entry names the defect it compensates for **in the document's
+own words** plus the upstream ask it was filed under, and an entry whose reason is not a
+quotation from the live bundle is refused at load — so the table cannot come to hold a
+preference, and the day upstream rewrites the sentence an entry cites, the build breaks and names
+the entry. **An override cannot outlive the defect it compensates for.**
+
+What this buys is **naming**. The bundle states `{"type": "string", "pattern": "^[A-Z]{3}$"}` at
+eighty-odd sites and titles it nowhere, so a consumer reading the schemas cannot tell a currency
+code from an airport code. The patch extracts it, and this is the whole of the document it adds:
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Currency Code",
+  "description": "ISO 4217 alphabetic currency code. Extracted unchanged from the 83 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+  "type": "string",
+  "pattern": "^[A-Z]{3}$"
+}
+```
+
+Every site then `$ref`s it, and the `$ref` rule turns those sites into an import of one named
+type instead of a fresh anonymous constraint at each. No instance changes validity.
+
+The other kind is **additive**: one published document, one pointer, one keyword. A `oneOf`
+branch of `core/format.json` states no `title`, so the naming rule has nothing to rank and the
+name falls to the branch's path key — which collides exactly with a sibling property's chain,
+with no segment left to spend. The document refuses on that collision and takes with it the two
+documents that `$ref` it. The patch adds one keyword:
+
+```json
+{
+  "document": "core/format.json",
+  "pointer": "/properties/renders/items/oneOf/0",
+  "keyword": "title",
+  "value": "Render With Dimensions"
+}
+```
+
+A missing title is patched, not argued about.
+
+### 2.9.1 What a patch may not do
+
+**A patch is admissible exactly when no patched document's record differs from the published
+document's record at a key that decides acceptance.** The predicate is the keyword table's own —
+the same one the record already reads to settle a `$ref`'s sibling — so the line is the table's
+and not a second judgement.
+
+Byte-identity is deliberately **not** the instrument. The record inlines a reference's target
+whole, so a site that comes to reference a newly *titled* document takes that document's `title`
+and `$schema` into the record where the published site had neither — a difference no validator can
+act on. What the condition protects is the accepted set, so it is written in terms of the keys
+that decide acceptance: every difference a patch introduces is a gain of `$schema`, `title` or
+`description`, and nothing a validator can act on is lost or changed at any pointer.
+
+Adding a `minItems: 1` a document omits fails that check and must go upstream, because
+`strict_validate` would then accept or refuse differently from the protocol. **A patch that
+changes acceptance is not a patch, it is a fork of the protocol.** One narrow exception exists for
+an entry that deliberately **narrows**, and it buys its way in with evidence rather than with
+identity: it may only remove values the emitted class already refuses, and it carries a value the
+published document admits and the patched one refuses. A widening assertion is refused outright,
+and the refusal names the value that proves it widens — because a compiler that cannot represent
+a constraint could otherwise delete the constraint and report agreement.
+
+Three further properties hold the mechanism up, and each one closes a way for a patch to stop
+being checkable.
+
+* **A patch is an addition, never a replacement.** It adds a document holding the subschema and
+  rewrites each matching site to `$ref` it, and `load` refuses an entry naming a document the
+  published bundle already holds — *"the published bundle already holds it"*. Replacing a
+  published document is a different operation, and the record check cannot tell replacement from
+  extraction, so it would grade a rewrite as an extraction and pass.
+* **An exclusion cannot rot.** Where a site matches by structure and differs in meaning, the
+  exclusion is written down with the reason a reviewer needs — `^[A-Z]{3}$` is a currency code at
+  83 sites and an airport code at two — and the load fails if an exclusion stops matching
+  anything. An exclusion that excludes nothing silently widens the patch the day its site moves,
+  and it would assert at that site something the bundle never said.
+* **A non-empty patch set with no effect on the emitted tree is red**, not a warning. The patch
+  machinery can be complete, carry its extractions and be graded against the published bundle,
+  and still move nothing — if no entry point hands the patched directory to the emitter, no class
+  moves and every check that could have caught it is asking the manifest a question about the
+  bundle. The acceptance test for any patch is therefore the **tree**: the tree a run emits from
+  the patched bundle is not the tree it emits from the published one, and each patch set accounts
+  for part of the difference. "Prepared", "ready" and "applies cleanly" name the gap between a
+  mechanism and a deliverable.
+
+### 2.9.2 Fix the machinery before you patch the hole
+
+A patch is the first move at a hole in a document. It is the wrong move at a hole in the
+compiler, and the two look alike from the failure. The test is whether **the walk gives two
+answers to one document**: if it does, the compiler is wrong, and a patch that makes the symptom
+go away leaves the defect in place and takes the evidence with it. The same applies to the
+machinery around the compiler — a missing fixture or an unwalkable pointer in a grader reports
+as a defect in the types, and patching the document to satisfy a broken grader buys a green
+check and nothing else. **A patch that hides a defect is worse than the hole**, because the hole
+is at least visible. Repair the machinery, confirm the hole is still there, then patch it.
+
+## 2.10 What the compiler reads whether or not you ask for it
+
+Two unconditional reads surprise everyone who builds a small bundle for a test.
+
+**`codegen/bundle.py` requires `manifest.json`.** It is the bundle's own task registry, and it is
+what decides whether a document is a request or a response — which decides the envelope base the
+class carries. The registry and never the filename: a name ending `-request.json` is a spelling
+that reaches more documents than the registry does, among them pagination and package
+*components* no task ever sends. This is a function of the bundle and not of the run, so a
+one-document emission and a whole-bundle emission give one document the same bases.
+
+**`codegen/overrides.py` reads every document its table names**, whether or not the run touches
+it and whether or not the bundle holds it. The table is small, and it has to be checked in full
+on every load, because that check *is* the expiry clause: each entry's stated defect must appear
+in its document's own `title` or `description`. A load that skipped the documents a run does not
+need would let an entry outlive its defect for as long as nobody emitted that document.
+
+So a bundle directory handed to the compiler is not just the documents under test. It needs the
+manifest, and it needs every document the override table cites.
+
+**A bundle directory says whether it is patched, and which upstream it came from.** A published
+bundle and a patched one are both *a directory of documents*, and nothing inside either
+distinguishes them — so the patched directory carries its own record, beside it, of what was
+applied, and applying the same set again is a no-op that says so rather than a refusal about the
+wrong thing. Without that record, the two readings of an override's expiry refusal — *the fix
+landed upstream* and *this copy is old* — are indistinguishable, and they carry opposite
+instructions. The record names the upstream state the directory came from as well, because the
+expiry clause is a comparison and a comparison needs a second operand that is stated; it is
+compared against the published bundle's own record rather than a literal, so the forwarding is
+graded and no commit identifier is written down.
+
+**A derived reading of the bundle is an argument too, not something a callee recomputes.** The
+bundle directory is an argument and nothing reads a hard-coded path — and the rule extends one
+level: a callee that needs the bundle's document set, or its dependency order, is **told** it.
+Finding either is a walk of the directory, and a callee reached once per node performs that walk
+once per node. A cache is not the answer: one keyed on the path is wrong the moment a test adds a
+document to a temporary bundle, and one keyed on the contents has to read the contents, which is
+the cost. The set is computed once by the caller that knows the run, and threaded — which is also
+why the collection takes the dependency order positionally, so a caller cannot forget it and read
+a different order than the run does.
+
+**And no spec version is written as a literal.** The bundle directory is not equal to the spec
+version the wheel reports, so the directory is **derived** from the version the wheel ships: a
+patch component collapses where the directory is release-precision, a prerelease is kept exact
+because a prerelease ships its own contract, and the derivation **raises** where the string is not
+a release identifier at all. A literal keeps resolving the old bundle after a pin bump while the
+SDK reports the new version, and nothing fails; a symlink standing in for one is the same literal
+written in the filesystem.
+
+← [1 The task](./1-the-task.mdx) · [Home](./index.mdx) · [3 Reading a document](./3-reading-a-document.mdx) →

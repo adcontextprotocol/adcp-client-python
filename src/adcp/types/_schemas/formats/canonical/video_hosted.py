@@ -6,12 +6,12 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool, StrictFloat, TypeAdapter
 
-from adcp.types._base import Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import Approximation, MemberAlias, SchemaRef
 from adcp.types.constraints import CanonicalFormatImageAspectRatio, IntMin1
 
 from ...common._vocabularies import _VALUES_ACCEPTED_REJECTED
 from ...enums.ctv_ad_experience import CTVAdExperience
-from ._base import CanonicalFormatBase, SlotsItem
+from ._base import CanonicalFormatBase, Item
 from .audio_hosted import AssetSource
 from .seller_rendered_stateful_display import ContainersItem
 
@@ -82,35 +82,35 @@ class CanonicalFormatHostedVideo(CanonicalFormatBase):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='formats/canonical/video_hosted.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='formats/canonical/video_hosted.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['ctv_ad_experience']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='formats/canonical/video_hosted.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['ctv_ad_experience']}, reason='no-rule-carries-the-conditional'),
     )
-    slots: Annotated[list[SlotsItem] | None, Field(description='Default slots for video_hosted canonical. Buyer ships a video asset (file or hosted URL); optional headline, primary text (long-form caption), CTA (typically constrained via `cta_values`), brand_name (typical for vertical short-form), companion_banner (typical for horizontal instream), and clickthrough URL. Products MAY override or extend the default — e.g., remove `companion_banner` for short-form vertical, narrow `cta` to a value enum, mark `landing_page_url` as required.', json_schema_extra={'default': [{'asset_group_id': 'video_main', 'asset_type': 'video', 'required': True}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'primary_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'brand_name', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'companion_banner', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(list[SlotsItem]).validate_python([{'asset_group_id': 'video_main', 'asset_type': 'video', 'required': True}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'primary_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'brand_name', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'companion_banner', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]))
-    orientation: Annotated[Orientation | None, Field(description='Video orientation. Vertical = 9:16 (Reels, Stories, Shorts). Horizontal = 16:9 (instream, CTV). Square = 1:1 (in-feed).'), OmittedNotNull] = None
-    aspect_ratio: Annotated[CanonicalFormatImageAspectRatio | None, Field(description='Aspect ratio. Inferred from orientation if omitted.'), OmittedNotNull] = None
-    min_width: Annotated[IntMin1 | None, OmittedNotNull] = None
-    min_height: Annotated[IntMin1 | None, OmittedNotNull] = None
-    max_width: Annotated[IntMin1 | None, OmittedNotNull] = None
-    max_height: Annotated[IntMin1 | None, OmittedNotNull] = None
-    duration_ms_range: Annotated[list[NonNegativeInt | None] | None, Field(description='[min, max] duration in milliseconds. Either endpoint MAY be null to express an unbounded side: [null, 60000] means up to 60s; [15000, null] means at least 15s. [null, null] is invalid because at least one endpoint must be bounded. **Precedence**: when both `duration_ms_exact` and `duration_ms_range` ship on the same product, `duration_ms_exact` takes precedence — buyers MUST validate against the exact value and ignore the range. SDKs SHOULD lint a warning when both fields ship; producers SHOULD pick one.', max_length=2, min_length=2), OmittedNotNull] = None
-    duration_ms_exact: Annotated[IntMin1 | None, Field(description='When set, duration must equal exactly this value. Takes precedence over `duration_ms_range` when both ship (see `duration_ms_range` description).'), OmittedNotNull] = None
-    video_codecs: Annotated[list[VideoCodec] | None, OmittedNotNull] = None
-    audio_codecs: Annotated[list[AudioCodecsItem] | None, OmittedNotNull] = None
-    containers: Annotated[list[ContainersItem] | None, OmittedNotNull] = None
-    min_bitrate_kbps: Annotated[IntMin1 | None, OmittedNotNull] = None
-    max_bitrate_kbps: Annotated[IntMin1 | None, OmittedNotNull] = None
-    max_file_size_mb: Annotated[IntMin1 | None, Field(description='Maximum file size, where 1 MB is exactly 1,000,000 bytes.'), OmittedNotNull] = None
-    frame_rates: Annotated[list[StrictFloat] | None, OmittedNotNull] = None
-    captions: Annotated[Captions | None, OmittedNotNull] = None
-    om_sdk_required: Annotated[StrictBool | None, OmittedNotNull] = None
-    headline_max_chars: Annotated[IntMin1 | None, OmittedNotNull] = None
-    primary_text_max_chars: Annotated[IntMin1 | None, OmittedNotNull] = None
-    brand_name_max_chars: Annotated[IntMin1 | None, OmittedNotNull] = None
-    cta_values: Annotated[list[str] | None, OmittedNotNull] = None
-    companion_banner_widths: Annotated[list[IntMin1] | None, Field(description='Permitted companion banner widths (instream video).'), OmittedNotNull] = None
-    companion_banner_heights: Annotated[list[IntMin1] | None, OmittedNotNull] = None
-    asset_source: Annotated[AssetSource | None, Field(description='Where the rendered asset bytes come from. Single shared enum across canonicals. See `image.json#asset_source` for the full semantics. `publisher_host_recorded` is audio-specific and has no defined behavior on video. `publisher_owned_reference` is valid when the product accepts an existing post reference via a `published_post` slot instead of uploaded video bytes. Adopters MUST select a value appropriate to the canonical.'), OmittedNotNull] = 'buyer_uploaded'
-    buyer_asset_acceptance: Annotated[BuyerAssetAcceptance | None, Field(description='Whether the product accepts buyer-uploaded video. When `rejected`, the buyer cannot ship a video asset directly — they must use build_creative, sync_creatives with brief inputs, or sync_creatives with an accepted reference asset so the seller produces or resolves the video.', json_schema_extra={'default': 'accepted'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(BuyerAssetAcceptance).validate_python('accepted'))
-    ctv_ad_experience: Annotated[CTVAdExperience | None, Field(description='CTV experience this option serves. On `video_hosted` only `screensaver` is valid (ambient looping video the platform plays on idle). Other experiences route per the matrix in docs/creative/ctv-experiences.mdx; linear CTV video declares no experience.'), OmittedNotNull] = None
+    slots: Annotated[list[Item] | None, Field(description='Default slots for video_hosted canonical. Buyer ships a video asset (file or hosted URL); optional headline, primary text (long-form caption), CTA (typically constrained via `cta_values`), brand_name (typical for vertical short-form), companion_banner (typical for horizontal instream), and clickthrough URL. Products MAY override or extend the default — e.g., remove `companion_banner` for short-form vertical, narrow `cta` to a value enum, mark `landing_page_url` as required.', json_schema_extra={'default': [{'asset_group_id': 'video_main', 'asset_type': 'video', 'required': True}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'primary_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'brand_name', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'companion_banner', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]})] = Field(default_factory=lambda: TypeAdapter(list[Item]).validate_python([{'asset_group_id': 'video_main', 'asset_type': 'video', 'required': True}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'primary_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'brand_name', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'companion_banner', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]))
+    orientation: Annotated[Orientation | None, Field(description='Video orientation. Vertical = 9:16 (Reels, Stories, Shorts). Horizontal = 16:9 (instream, CTV). Square = 1:1 (in-feed).')] = None
+    aspect_ratio: Annotated[CanonicalFormatImageAspectRatio | None, Field(description='Aspect ratio. Inferred from orientation if omitted.')] = None
+    min_width: IntMin1 | None = None
+    min_height: IntMin1 | None = None
+    max_width: IntMin1 | None = None
+    max_height: IntMin1 | None = None
+    duration_ms_range: Annotated[list[NonNegativeInt | None] | None, Field(description='[min, max] duration in milliseconds. Either endpoint MAY be null to express an unbounded side: [null, 60000] means up to 60s; [15000, null] means at least 15s. [null, null] is invalid because at least one endpoint must be bounded. **Precedence**: when both `duration_ms_exact` and `duration_ms_range` ship on the same product, `duration_ms_exact` takes precedence — buyers MUST validate against the exact value and ignore the range. SDKs SHOULD lint a warning when both fields ship; producers SHOULD pick one.', max_length=2, min_length=2)] = None
+    duration_ms_exact: Annotated[IntMin1 | None, Field(description='When set, duration must equal exactly this value. Takes precedence over `duration_ms_range` when both ship (see `duration_ms_range` description).')] = None
+    video_codecs: list[VideoCodec] | None = None
+    audio_codecs: list[AudioCodecsItem] | None = None
+    containers: list[ContainersItem] | None = None
+    min_bitrate_kbps: IntMin1 | None = None
+    max_bitrate_kbps: IntMin1 | None = None
+    max_file_size_mb: Annotated[IntMin1 | None, Field(description='Maximum file size, where 1 MB is exactly 1,000,000 bytes.')] = None
+    frame_rates: list[StrictFloat] | None = None
+    captions: Captions | None = None
+    om_sdk_required: StrictBool | None = None
+    headline_max_chars: IntMin1 | None = None
+    primary_text_max_chars: IntMin1 | None = None
+    brand_name_max_chars: IntMin1 | None = None
+    cta_values: list[str] | None = None
+    companion_banner_widths: Annotated[list[IntMin1] | None, Field(description='Permitted companion banner widths (instream video).')] = None
+    companion_banner_heights: list[IntMin1] | None = None
+    asset_source: Annotated[AssetSource | None, Field(description='Where the rendered asset bytes come from. Single shared enum across canonicals. See `image.json#asset_source` for the full semantics. `publisher_host_recorded` is audio-specific and has no defined behavior on video. `publisher_owned_reference` is valid when the product accepts an existing post reference via a `published_post` slot instead of uploaded video bytes. Adopters MUST select a value appropriate to the canonical.')] = 'buyer_uploaded'
+    buyer_asset_acceptance: Annotated[BuyerAssetAcceptance | None, Field(description='Whether the product accepts buyer-uploaded video. When `rejected`, the buyer cannot ship a video asset directly — they must use build_creative, sync_creatives with brief inputs, or sync_creatives with an accepted reference asset so the seller produces or resolves the video.', json_schema_extra={'default': 'accepted'})] = Field(default_factory=lambda: TypeAdapter(BuyerAssetAcceptance).validate_python('accepted'))
+    ctv_ad_experience: Annotated[CTVAdExperience | None, Field(description='CTV experience this option serves. On `video_hosted` only `screensaver` is valid (ambient looping video the platform plays on idle). Other experiences route per the matrix in docs/creative/ctv-experiences.mdx; linear CTV video declares no experience.')] = None
 
 
 AudioCodec = AudioCodecsItem

@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types.constraints import StrMinLen1, ZipAssetDigest
 
@@ -33,7 +33,7 @@ from .product_format_declaration import (
 )
 
 
-class PlacementRefsItem(PlacementReference):
+class Item(PlacementReference):
     """
     Legacy-compatible product-context reference to a placement. For publisher-catalog placements, publisher_domain plus placement_id resolves the declaration in that publisher's adagents.json. For seller-inline placements, the enclosing seller and product supply scope. When publisher_domain is omitted on legacy inputs, receivers MAY interpret the ID relative to the enclosing single-publisher product. Use placement-identity.json when a self-contained cross-document identity is required.
     """
@@ -64,12 +64,12 @@ class PackageFormatSnapshot(BranchDispatchMixin, AdCPBaseModel):
         NegatedConditional((Match('tracker_execution_contract', True, None),), require=(), forbid=('tracker_execution_contract_digest',)),
         ConditionalRequired((Match('product_snapshot_digest', True, None),), require=('product_id',), forbid=()),
     )
-    product_id: Annotated[StrMinLen1 | None, Field(description='Product whose effective selected format was snapshotted. Required whenever tracker_execution_contract is present.'), OmittedNotNull] = None
-    placement_refs: Annotated[list[PlacementRefsItem] | None, Field(description='Nonempty, duplicate-free effective placement set, sorted by publisher_domain then placement_id using ascending UTF-8 bytes without Unicode normalization. Omission binds the product-wide common effective contract; it never means an inferred list of all current placements.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    execution_vast_version: Annotated[VASTVersion | None, Field(description='Exact VAST execution version selected for first-class VAST tracker matching when no sibling delivery document supplies one. The value is immutable for the package.'), OmittedNotNull] = None
-    execution_daast_version: Annotated[DAASTVersion | None, Field(description='Exact DAAST execution version selected for first-class DAAST tracker matching when no sibling delivery document supplies one. The value is immutable for the package.'), OmittedNotNull] = None
-    tracker_execution_contract_digest: Annotated[ZipAssetDigest | None, Field(description='SHA-256 of RFC 8785 canonical JSON for tracker_execution_contract alone. Required if and only if the snapshot contains that contract.'), OmittedNotNull] = None
-    product_snapshot_digest: Annotated[ZipAssetDigest | None, Field(description="Immutable SHA-256 digest of the package format snapshot's closed product-binding preimage. Required for every contract-bearing snapshot and paired with product_id whenever present."), OmittedNotNull] = None
+    product_id: Annotated[StrMinLen1 | None, Field(description='Product whose effective selected format was snapshotted. Required whenever tracker_execution_contract is present.')] = None
+    placement_refs: Annotated[list[Item] | None, Field(description='Nonempty, duplicate-free effective placement set, sorted by publisher_domain then placement_id using ascending UTF-8 bytes without Unicode normalization. Omission binds the product-wide common effective contract; it never means an inferred list of all current placements.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    execution_vast_version: Annotated[VASTVersion | None, Field(description='Exact VAST execution version selected for first-class VAST tracker matching when no sibling delivery document supplies one. The value is immutable for the package.')] = None
+    execution_daast_version: Annotated[DAASTVersion | None, Field(description='Exact DAAST execution version selected for first-class DAAST tracker matching when no sibling delivery document supplies one. The value is immutable for the package.')] = None
+    tracker_execution_contract_digest: Annotated[ZipAssetDigest | None, Field(description='SHA-256 of RFC 8785 canonical JSON for tracker_execution_contract alone. Required if and only if the snapshot contains that contract.')] = None
+    product_snapshot_digest: Annotated[ZipAssetDigest | None, Field(description="Immutable SHA-256 digest of the package format snapshot's closed product-binding preimage. Required for every contract-bearing snapshot and paired with product_id whenever present.")] = None
 
 
 class PackageFormatSnapshotImage(PackageFormatSnapshot, ImageFormatDeclaration):
@@ -79,98 +79,98 @@ class PackageFormatSnapshotImage(PackageFormatSnapshot, ImageFormatDeclaration):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotHtml5(PackageFormatSnapshot, HTML5FormatDeclaration):
+class Html5(PackageFormatSnapshot, HTML5FormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotDisplayTag(PackageFormatSnapshot, DisplayTagFormatDeclaration):
+class DisplayTag(PackageFormatSnapshot, DisplayTagFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotImageCarousel(PackageFormatSnapshot, ImageCarouselFormatDeclaration):
+class ImageCarousel(PackageFormatSnapshot, ImageCarouselFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotVideoHosted(PackageFormatSnapshot, HostedVideoFormatDeclaration):
+class VideoHosted(PackageFormatSnapshot, HostedVideoFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotVideoVast(PackageFormatSnapshot, VASTVideoFormatDeclaration):
+class VideoVast(PackageFormatSnapshot, VASTVideoFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotAudioHosted(PackageFormatSnapshot, HostedAudioFormatDeclaration):
+class AudioHosted(PackageFormatSnapshot, HostedAudioFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotAudioVast(PackageFormatSnapshot, VASTAudioFormatDeclaration):
+class AudioVast(PackageFormatSnapshot, VASTAudioFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotAudioDaast(PackageFormatSnapshot, DAASTAudioFormatDeclaration):
+class AudioDaast(PackageFormatSnapshot, DAASTAudioFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotSponsoredPlacement(PackageFormatSnapshot, SponsoredPlacementFormatDeclaration):
+class SponsoredPlacement(PackageFormatSnapshot, SponsoredPlacementFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotNativeInFeed(PackageFormatSnapshot, NativeInFeedFormatDeclaration):
+class NativeInFeed(PackageFormatSnapshot, NativeInFeedFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotResponsiveCreative(PackageFormatSnapshot, ResponsiveCreativeFormatDeclaration):
+class ResponsiveCreative(PackageFormatSnapshot, ResponsiveCreativeFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotAgentPlacement(PackageFormatSnapshot, AgentPlacementFormatDeclaration):
+class AgentPlacement(PackageFormatSnapshot, AgentPlacementFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotSellerRenderedStatefulDisplay(PackageFormatSnapshot, SellerRenderedStatefulDisplayFormatDeclaration):
+class SellerRenderedStatefulDisplay(PackageFormatSnapshot, SellerRenderedStatefulDisplayFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-class PackageFormatSnapshotCoordinatedPlacements(PackageFormatSnapshot, CoordinatedPlacementsFormatDeclaration):
+class CoordinatedPlacements(PackageFormatSnapshot, CoordinatedPlacementsFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -187,7 +187,7 @@ class PackageFormatSnapshotCustom(PackageFormatSnapshot, CustomFormatDeclaration
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
 
 
-PackageFormatSnapshot._branch_models = (PackageFormatSnapshotImage, PackageFormatSnapshotHtml5, PackageFormatSnapshotDisplayTag, PackageFormatSnapshotImageCarousel, PackageFormatSnapshotVideoHosted, PackageFormatSnapshotVideoVast, PackageFormatSnapshotAudioHosted, PackageFormatSnapshotAudioVast, PackageFormatSnapshotAudioDaast, PackageFormatSnapshotSponsoredPlacement, PackageFormatSnapshotNativeInFeed, PackageFormatSnapshotResponsiveCreative, PackageFormatSnapshotAgentPlacement, PackageFormatSnapshotSellerRenderedStatefulDisplay, PackageFormatSnapshotCoordinatedPlacements, PackageFormatSnapshotCustom,)
+PackageFormatSnapshot._branch_models = (PackageFormatSnapshotImage, Html5, DisplayTag, ImageCarousel, VideoHosted, VideoVast, AudioHosted, AudioVast, AudioDaast, SponsoredPlacement, NativeInFeed, ResponsiveCreative, AgentPlacement, SellerRenderedStatefulDisplay, CoordinatedPlacements, PackageFormatSnapshotCustom,)
 PackageFormatSnapshot.model_rebuild(force=True)
 
 

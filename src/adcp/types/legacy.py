@@ -10,9 +10,9 @@ declarations does not move.
 
 The triple, read off this module's own table::
 
-    adcp.types.legacy.FormatReferenceStructuredObject is adcp.types.core.FormatReferenceStructuredObject
+    adcp.types.legacy.BuildCreativeRequest is adcp.types.media_buy.BuildCreativeRequest
 
-so `from adcp.types.legacy import FormatReferenceStructuredObject` and `from adcp.types.core import FormatReferenceStructuredObject` are two spellings of one
+so `from adcp.types.legacy import BuildCreativeRequest` and `from adcp.types.media_buy import BuildCreativeRequest` are two spellings of one
 object, and `isinstance` holds against either.
 
 **WHY THIS MODULE EXISTS AT UPSTREAM'S OWN PATH.**  `adcp.types.compat` is reading 10's ONE
@@ -35,42 +35,126 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
+from adcp.types.core import CreativeAsset as CreativeAsset
 from adcp.types.core import CreativeAsset as LegacyCreativeAsset
+from adcp.types.core import CreativeFilters as CreativeFilters
+from adcp.types.core import CreativeFilters as LegacyCreativeFilters
 from adcp.types.core import FormatReferenceStructuredObject as FormatReferenceStructuredObject
 from adcp.types.core import FormatReferenceStructuredObject as LegacyFormatId
+from adcp.types.core import FormatReferenceStructuredObject as LegacyFormatReferenceStructuredObject
+from adcp.types.core import Package as LegacyPackage
+from adcp.types.core import Package as Package
+from adcp.types.core import Placement as LegacyPlacement
+from adcp.types.core import Placement as Placement
 from adcp.types.core import Product as LegacyProduct
+from adcp.types.core import Product as Product
+from adcp.types.core import ProductFilters as LegacyProductFilters
+from adcp.types.core import ProductFilters as ProductFilters
+from adcp.types.core import ProductFormatDeclaration as LegacyProductFormatDeclaration
+from adcp.types.creative import GetCreativeDeliveryResponse as GetCreativeDeliveryResponse
 from adcp.types.creative import GetCreativeDeliveryResponse as LegacyGetCreativeDeliveryResponse
 from adcp.types.creative import ListCreativesRequest as LegacyListCreativesRequest
+from adcp.types.creative import ListCreativesRequest as ListCreativesRequest
 from adcp.types.creative import ListCreativesResponse as LegacyListCreativesResponse
+from adcp.types.creative import ListCreativesResponse as ListCreativesResponse
 from adcp.types.creative import PreviewCreativeBatchResponse as LegacyPreviewCreativeBatchResponse
 from adcp.types.creative import PreviewCreativeBatchResponse as LegacyPreviewCreativeResponse2
+from adcp.types.creative import PreviewCreativeBatchResponse as PreviewCreativeResponse2
 from adcp.types.creative import PreviewCreativeRequest as LegacyPreviewCreativeRequest
+from adcp.types.creative import PreviewCreativeRequest as PreviewCreativeRequest
 from adcp.types.creative import PreviewCreativeResponse as LegacyPreviewCreativeResponse
 from adcp.types.creative import PreviewCreativeSingleResponse as LegacyPreviewCreativeResponse1
+from adcp.types.creative import PreviewCreativeSingleResponse as LegacyPreviewCreativeSingleResponse
+from adcp.types.creative import PreviewCreativeSingleResponse as PreviewCreativeResponse1
+from adcp.types.creative import PreviewCreativeSubmitted as LegacyPreviewCreativeResponse4
+from adcp.types.creative import PreviewCreativeSubmitted as LegacyPreviewCreativeSubmittedResponse
+from adcp.types.creative import PreviewCreativeSubmitted as PreviewCreativeResponse4
 from adcp.types.creative import PreviewCreativeVariantResponse as LegacyPreviewCreativeResponse3
+from adcp.types.creative import PreviewCreativeVariantResponse as LegacyPreviewCreativeVariantResponse
+from adcp.types.creative import PreviewCreativeVariantResponse as PreviewCreativeResponse3
 from adcp.types.creative import SyncCreativesRequest as LegacySyncCreativesRequest
+from adcp.types.creative import SyncCreativesRequest as SyncCreativesRequest
 from adcp.types.creative import SyncCreativesResponse as LegacySyncCreativesResponse
-from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeResponse5
-from adcp.types.media_buy import BuildCreativeEstimate as LegacyBuildCreativeResponse4
-from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeError as BuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeErrorResponse
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeEstimate as BuildCreativeResponse5
+from adcp.types.media_buy import BuildCreativeEstimate as LegacyBuildCreativeResponse5
+from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeResponse3
+from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse3
+from adcp.types.media_buy import BuildCreativeRequest as BuildCreativeRequest
 from adcp.types.media_buy import BuildCreativeRequest as LegacyBuildCreativeRequest
 from adcp.types.media_buy import BuildCreativeResponse as LegacyBuildCreativeResponse
+from adcp.types.media_buy import BuildCreativeResponseSubmitted as BuildCreativeResponse6
+from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeResponse6
+from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeSubmittedResponse
+from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeResponse1
-from adcp.types.media_buy import BuildCreativeVariantSuccess as LegacyBuildCreativeResponse3
+from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSuccessResponse
+from adcp.types.media_buy import BuildCreativeVariantSuccess as BuildCreativeResponse4
+from adcp.types.media_buy import BuildCreativeVariantSuccess as LegacyBuildCreativeResponse4
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse2
+from adcp.types.media_buy import CreateMediaBuyError as LegacyCreateMediaBuyErrorResponse
+from adcp.types.media_buy import CreateMediaBuyError as LegacyCreateMediaBuyResponse2
+from adcp.types.media_buy import CreateMediaBuyRequest as CreateMediaBuyRequest
 from adcp.types.media_buy import CreateMediaBuyRequest as LegacyCreateMediaBuyRequest
 from adcp.types.media_buy import CreateMediaBuyResponse as LegacyCreateMediaBuyResponse
+from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as CreateMediaBuyResponse3
+from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as LegacyCreateMediaBuyResponse3
+from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as LegacyCreateMediaBuySubmittedResponse
+from adcp.types.media_buy import CreateMediaBuySuccess as CreateMediaBuyResponse1
 from adcp.types.media_buy import CreateMediaBuySuccess as LegacyCreateMediaBuyResponse1
+from adcp.types.media_buy import CreateMediaBuySuccess as LegacyCreateMediaBuySuccessResponse
+from adcp.types.media_buy import GetMediaBuyDeliveryResponse as GetMediaBuyDeliveryResponse
 from adcp.types.media_buy import GetMediaBuyDeliveryResponse as LegacyGetMediaBuyDeliveryResponse
+from adcp.types.media_buy import GetMediaBuysResponse as GetMediaBuysResponse
 from adcp.types.media_buy import GetMediaBuysResponse as LegacyGetMediaBuysResponse
+from adcp.types.media_buy import GetProductsRequest as GetProductsRequest
 from adcp.types.media_buy import GetProductsRequest as LegacyGetProductsRequest
+from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
 from adcp.types.media_buy import GetProductsResponse as LegacyGetProductsResponse
 from adcp.types.media_buy import ListCreativeFormatsRequest as LegacyListCreativeFormatsRequest
+from adcp.types.media_buy import ListCreativeFormatsRequest as ListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsResponse as LegacyListCreativeFormatsResponse
+from adcp.types.media_buy import ListCreativeFormatsResponse as ListCreativeFormatsResponse
+from adcp.types.media_buy import PackageRequest as LegacyPackageRequest
+from adcp.types.media_buy import PackageRequest as PackageRequest
+from adcp.types.media_buy import PackageUpdate as LegacyPackageUpdate
+from adcp.types.media_buy import PackageUpdate as PackageUpdate
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyErrorResponse
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyResponse2
+from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuyRequest as LegacyUpdateMediaBuyRequest
+from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyRequest
 from adcp.types.media_buy import UpdateMediaBuyResponse as LegacyUpdateMediaBuyResponse
+from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as LegacyUpdateMediaBuyResponse3
+from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as LegacyUpdateMediaBuySubmittedResponse
+from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as UpdateMediaBuyResponse3
+from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuyResponse1
+from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuySuccessResponse
+from adcp.types.media_buy import UpdateMediaBuySuccess as UpdateMediaBuyResponse1
 
 __all__ = [
+    "BuildCreativeRequest",
+    "BuildCreativeResponse1",
+    "BuildCreativeResponse2",
+    "BuildCreativeResponse3",
+    "BuildCreativeResponse4",
+    "BuildCreativeResponse5",
+    "BuildCreativeResponse6",
+    "CreateMediaBuyRequest",
+    "CreateMediaBuyResponse1",
+    "CreateMediaBuyResponse2",
+    "CreateMediaBuyResponse3",
+    "CreativeAsset",
+    "CreativeFilters",
     "FormatReferenceStructuredObject",
+    "GetCreativeDeliveryResponse",
+    "GetMediaBuyDeliveryResponse",
+    "GetMediaBuysResponse",
+    "GetProductsRequest",
+    "GetProductsResponse",
+    "LegacyBuildCreativeErrorResponse",
     "LegacyBuildCreativeRequest",
     "LegacyBuildCreativeResponse",
     "LegacyBuildCreativeResponse1",
@@ -78,11 +162,21 @@ __all__ = [
     "LegacyBuildCreativeResponse3",
     "LegacyBuildCreativeResponse4",
     "LegacyBuildCreativeResponse5",
+    "LegacyBuildCreativeResponse6",
+    "LegacyBuildCreativeSubmittedResponse",
+    "LegacyBuildCreativeSuccessResponse",
+    "LegacyCreateMediaBuyErrorResponse",
     "LegacyCreateMediaBuyRequest",
     "LegacyCreateMediaBuyResponse",
     "LegacyCreateMediaBuyResponse1",
+    "LegacyCreateMediaBuyResponse2",
+    "LegacyCreateMediaBuyResponse3",
+    "LegacyCreateMediaBuySubmittedResponse",
+    "LegacyCreateMediaBuySuccessResponse",
     "LegacyCreativeAsset",
+    "LegacyCreativeFilters",
     "LegacyFormatId",
+    "LegacyFormatReferenceStructuredObject",
     "LegacyGetCreativeDeliveryResponse",
     "LegacyGetMediaBuyDeliveryResponse",
     "LegacyGetMediaBuysResponse",
@@ -92,17 +186,53 @@ __all__ = [
     "LegacyListCreativeFormatsResponse",
     "LegacyListCreativesRequest",
     "LegacyListCreativesResponse",
+    "LegacyPackage",
+    "LegacyPackageRequest",
+    "LegacyPackageUpdate",
+    "LegacyPlacement",
     "LegacyPreviewCreativeBatchResponse",
     "LegacyPreviewCreativeRequest",
     "LegacyPreviewCreativeResponse",
     "LegacyPreviewCreativeResponse1",
     "LegacyPreviewCreativeResponse2",
     "LegacyPreviewCreativeResponse3",
+    "LegacyPreviewCreativeResponse4",
+    "LegacyPreviewCreativeSingleResponse",
+    "LegacyPreviewCreativeSubmittedResponse",
+    "LegacyPreviewCreativeVariantResponse",
     "LegacyProduct",
+    "LegacyProductFilters",
+    "LegacyProductFormatDeclaration",
     "LegacySyncCreativesRequest",
     "LegacySyncCreativesResponse",
+    "LegacyUpdateMediaBuyErrorResponse",
     "LegacyUpdateMediaBuyRequest",
     "LegacyUpdateMediaBuyResponse",
+    "LegacyUpdateMediaBuyResponse1",
+    "LegacyUpdateMediaBuyResponse2",
+    "LegacyUpdateMediaBuyResponse3",
+    "LegacyUpdateMediaBuySubmittedResponse",
+    "LegacyUpdateMediaBuySuccessResponse",
+    "ListCreativeFormatsRequest",
+    "ListCreativeFormatsResponse",
+    "ListCreativesRequest",
+    "ListCreativesResponse",
+    "Package",
+    "PackageRequest",
+    "PackageUpdate",
+    "Placement",
+    "PreviewCreativeRequest",
+    "PreviewCreativeResponse1",
+    "PreviewCreativeResponse2",
+    "PreviewCreativeResponse3",
+    "PreviewCreativeResponse4",
+    "Product",
+    "ProductFilters",
+    "SyncCreativesRequest",
+    "UpdateMediaBuyRequest",
+    "UpdateMediaBuyResponse1",
+    "UpdateMediaBuyResponse2",
+    "UpdateMediaBuyResponse3",
 ]
 
 
@@ -112,8 +242,6 @@ __all__ = [
 #: no subject and says WHY, rather than resolving to something that silently is not what the
 #: caller asked for.
 __adcp_refused__ = {
-    "coerce_legacy_assets": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types._legacy_assets.coerce_legacy_assets, which is BOUND-WITHOUT-A-KEY",
-    "infer_asset_type": "NO-DOCUMENT-NO-SUBJECT: upstream declares it at adcp.types._legacy_assets.infer_asset_type, which is BOUND-WITHOUT-A-KEY",
 }
 
 #: **THE MODULE UPSTREAM PUBLISHES AS A NAMESPACE IS SERVED BY OURS**, or `None` where

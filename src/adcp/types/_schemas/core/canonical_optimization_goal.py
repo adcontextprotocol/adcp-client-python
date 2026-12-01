@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictFloat
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, RequiredGroups, Rule
 from adcp.types.constraints import FloatGt0, IntMin1, StrMinLen1
 
@@ -39,11 +31,11 @@ class CanonicalOptimizationGoal(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canonical-optimization-goal.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'metric': {'const': 'viewable_rate'}}, 'required': ['metric']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/canonical-optimization-goal.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'metric': {'const': 'viewable_rate'}}, 'required': ['metric']}, reason='no-rule-carries-the-conditional'),
     )
 
 
-class Metric(StrEnum):
+class MetricMetric(StrEnum):
     CLICKS = 'clicks'
     clicks = MemberAlias('CLICKS')
     VIEWS = 'views'
@@ -74,12 +66,12 @@ class TargetFrequency(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         RequiredGroups((('min',), ('max',)), 'anyOf'),
     )
-    min: Annotated[IntMin1 | None, OmittedNotNull] = None
-    max: Annotated[IntMin1 | None, OmittedNotNull] = None
+    min: IntMin1 | None = None
+    max: IntMin1 | None = None
     window: Duration
 
 
-class CanonicalOptimizationGoalMetricTarget(AdCPBaseModel):
+class MetricTarget(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -98,32 +90,32 @@ class CanonicalOptimizationGoalMetric(CanonicalOptimizationGoal):
         NegatedConditional((Match('metric', True, ('viewable_rate', 'viewed_seconds')),), require=(), forbid=('standard', 'vendor')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canonical-optimization-goal.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'metric': {'const': 'viewable_rate'}}, 'required': ['metric']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/canonical-optimization-goal.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'metric': {'const': 'viewable_rate'}}, 'required': ['metric']}, reason='no-rule-carries-the-conditional'),
     )
     kind: Annotated[Literal['metric'], PinnedDefault]
-    metric: Metric
-    standard: Annotated[ViewabilityStandard | None, OmittedNotNull] = None
-    vendor: Annotated[BrandKey | None, OmittedNotNull] = None
-    reach_unit: Annotated[ReachUnit | None, OmittedNotNull] = None
-    target_frequency: Annotated[TargetFrequency | None, OmittedNotNull] = None
-    view_duration_seconds: Annotated[FloatGt0 | None, OmittedNotNull] = None
-    target: Annotated[CanonicalOptimizationGoalMetricTarget | None, OmittedNotNull] = None
-    priority: Annotated[IntMin1 | None, OmittedNotNull] = None
+    metric: MetricMetric
+    standard: ViewabilityStandard | None = None
+    vendor: BrandKey | None = None
+    reach_unit: ReachUnit | None = None
+    target_frequency: TargetFrequency | None = None
+    view_duration_seconds: FloatGt0 | None = None
+    target: MetricTarget | None = None
+    priority: IntMin1 | None = None
 
 
-class EventSourcesItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/1/properties/event_sources/items')
     event_source_id: StrMinLen1
     event_type: EventType
-    custom_event_name: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    value_field: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    value_factor: Annotated[StrictFloat | None, OmittedNotNull] = 1
+    custom_event_name: StrMinLen1 | None = None
+    value_field: StrMinLen1 | None = None
+    value_factor: StrictFloat | None = 1
 
 
-class CanonicalOptimizationGoalEventTarget(AdCPBaseModel):
+class EventTarget(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -137,13 +129,13 @@ class CanonicalOptimizationGoalEvent(CanonicalOptimizationGoal):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/1')
     kind: Annotated[Literal['event'], PinnedDefault]
-    event_sources: Annotated[list[EventSourcesItem], Field(min_length=1)]
-    target: Annotated[CanonicalOptimizationGoalEventTarget | None, OmittedNotNull] = None
-    attribution_window: Annotated[AttributionWindow | None, OmittedNotNull] = None
-    priority: Annotated[IntMin1 | None, OmittedNotNull] = None
+    event_sources: Annotated[list[Item], Field(min_length=1)]
+    target: EventTarget | None = None
+    attribution_window: AttributionWindow | None = None
+    priority: IntMin1 | None = None
 
 
-CanonicalOptimizationGoalVendorMetricTarget = CanonicalOptimizationGoalMetricTarget
+VendorMetricTarget = MetricTarget
 
 
 class CanonicalOptimizationGoalVendorMetric(CanonicalOptimizationGoal):
@@ -154,8 +146,8 @@ class CanonicalOptimizationGoalVendorMetric(CanonicalOptimizationGoal):
     kind: Annotated[Literal['vendor_metric'], PinnedDefault]
     vendor: BrandKey
     metric_id: VendorMetricID
-    target: Annotated[CanonicalOptimizationGoalVendorMetricTarget | None, OmittedNotNull] = None
-    priority: Annotated[IntMin1 | None, OmittedNotNull] = None
+    target: VendorMetricTarget | None = None
+    priority: IntMin1 | None = None
 
 
 CanonicalOptimizationGoal._branch_models = (CanonicalOptimizationGoalMetric, CanonicalOptimizationGoalEvent, CanonicalOptimizationGoalVendorMetric,)
@@ -171,10 +163,13 @@ CanonicalOptimizationGoal2 = CanonicalOptimizationGoalEvent
 CanonicalOptimizationGoal3 = CanonicalOptimizationGoalVendorMetric
 
 
-EventSource = EventSourcesItem
+EventSource = Item
 
 
-Target10 = CanonicalOptimizationGoalEventTarget
+Metric = MetricMetric
+
+
+Target10 = EventTarget
 
 
 __all__ = ["CanonicalOptimizationGoal"]

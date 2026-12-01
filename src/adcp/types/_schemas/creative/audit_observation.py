@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictBool, StrictFloat
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    MemberAlias,
-    OmittedNotNull,
-    OmittedWhenNone,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedWhenNone, PinnedDefault, SchemaRef
 from adcp.types.constraints import FloatMin0Max1, HostedUrl
 
 from ..core.ext import ExtensionObject
@@ -74,17 +66,17 @@ class Details(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/audit-observation.json', pointer='#/properties/details')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/substituted_for', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/substituted_for', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/substituted_for', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/substituted_for', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: Annotated[HostedUrl, Field(description='Governance agent URL that produced the observation.')]
-    feature_id: Annotated[str | None, Field(description='Feature or policy check that produced the observation.'), OmittedNotNull] = None
+    feature_id: Annotated[str | None, Field(description='Feature or policy check that produced the observation.')] = None
     claimed_value: Annotated[ClaimedValue, Field(description='Compact object of claimed provenance values that triggered the observation.')]
     observed_value: Annotated[StrictBool | StrictFloat | str | None, Field(description='Verifier observation relevant to the claim, when applicable.'), OmittedWhenNone] = None
-    confidence: Annotated[FloatMin0Max1 | None, Field(description='Confidence score for the observation, when applicable.'), OmittedNotNull] = None
-    substituted_for: Annotated[HostedUrl | None, Field(description='Buyer-nominated verifier URL when the seller or orchestrator used a different on-list governance agent.'), OmittedNotNull] = None
+    confidence: Annotated[FloatMin0Max1 | None, Field(description='Confidence score for the observation, when applicable.')] = None
+    substituted_for: Annotated[HostedUrl | None, Field(description='Buyer-nominated verifier URL when the seller or orchestrator used a different on-list governance agent.')] = None
 
 
 class CreativeAuditObservation(AdCPBaseModel):
@@ -96,10 +88,10 @@ class CreativeAuditObservation(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/audit-observation.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/substituted_for', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/substituted_for', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/substituted_for', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/audit-observation.json', pointer='#/properties/details/properties/substituted_for', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     code: Annotated[Code, Field(description='Machine-readable observation code. `OVERSIGHT_DISCLOSURE_CARVEOUT_CLAIMED` means provenance declares `human_oversight` as `edited` or `directed` while also declaring `disclosure.required: false`; the verifier is surfacing the carve-out claim for audit, not adjudicating it.')]
     severity: Annotated[Severity, Field(description='Routing severity. `audit-worthy` means the observation should be retained and may be routed to human or downstream audit review, but it is not a protocol rejection signal.')]
@@ -107,7 +99,7 @@ class CreativeAuditObservation(AdCPBaseModel):
     field: Annotated[str, Field(description='Resolved creative manifest path for the risky claim side of the observation, for example `creative_manifest.provenance.disclosure.required`. Some observations are triggered by a combination of fields; `field` anchors the primary claim, not necessarily every field in the trigger condition.')]
     message: Annotated[str, Field(description='Human-readable summary suitable for an audit queue. Do not include PII, cross-tenant data, or vendor-only report details.')]
     details: Annotated[Details, Field(description='Audit-safe structured details. Mirrors the safe allowlist keys used for `PROVENANCE_CLAIM_CONTRADICTED`; value shapes remain observation-specific. Top-level `ext` remains the standard protocol extension point, but details do not allow arbitrary verifier response fields.')]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["CreativeAuditObservation"]

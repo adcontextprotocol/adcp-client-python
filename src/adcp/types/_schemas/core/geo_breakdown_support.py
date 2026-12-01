@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 
 from ..enums.metro_system import MetroAreaSystem
 from .postal_area_support import PostalAreaSupport
@@ -19,10 +19,10 @@ class GeographicBreakdownSupport(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-breakdown-support.json', pointer='#')
-    country: Annotated[StrictBool | None, Field(description='Supports country-level geo breakdown (ISO 3166-1 alpha-2)'), OmittedNotNull] = None
-    region: Annotated[StrictBool | None, Field(description='Supports region/state-level geo breakdown (ISO 3166-2)'), OmittedNotNull] = None
-    metro: Annotated[dict[MetroAreaSystem, StrictBool] | None, Field(description='Metro area breakdown support. Keys are metro-system enum values; true means supported.'), OmittedNotNull] = None
-    postal_area: Annotated[PostalAreaSupport | None, Field(description='Postal area breakdown support. Prefer the native country-keyed map where each ISO 3166-1 alpha-2 country lists supported country-local postal systems. Deprecated legacy country-fused postal-system boolean maps remain accepted for compatibility.'), OmittedNotNull] = None
+    country: Annotated[StrictBool | None, Field(description='Supports country-level geo breakdown (ISO 3166-1 alpha-2)')] = None
+    region: Annotated[StrictBool | None, Field(description='Supports region/state-level geo breakdown (ISO 3166-2)')] = None
+    metro: Annotated[dict[MetroAreaSystem, StrictBool] | None, Field(description='Metro area breakdown support. Keys are metro-system enum values; true means supported.')] = None
+    postal_area: Annotated[PostalAreaSupport | None, Field(description='Postal area breakdown support. Prefer the native country-keyed map where each ISO 3166-1 alpha-2 country lists supported country-local postal systems. Deprecated legacy country-fused postal-system boolean maps remain accepted for compatibility.')] = None
 
 
 __all__ = ["GeographicBreakdownSupport"]

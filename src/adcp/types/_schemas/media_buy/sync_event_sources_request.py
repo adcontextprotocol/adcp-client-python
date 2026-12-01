@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types.envelopes import AdcpRequest
 
@@ -20,7 +20,7 @@ from ..enums.action_source import ActionSource
 from ..enums.event_type import EventType
 
 
-class EventSourcesItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -29,12 +29,12 @@ class EventSourcesItem(AdCPBaseModel):
         UniqueItems('value_currencies'),
     )
     event_source_id: Annotated[str, Field(description='Unique identifier for this event source')]
-    name: Annotated[str | None, Field(description='Human-readable name for this event source'), OmittedNotNull] = None
-    event_types: Annotated[list[EventType] | None, Field(description='Event types this source handles (e.g. purchase, lead). If omitted, accepts all event types.', min_length=1), OmittedNotNull] = None
-    value_currencies: Annotated[list[CurrencyCode] | None, Field(description='ISO 4217 currencies this source accepts for monetary custom_data values. Required for a source used by canonical ROAS. Once declared, log_event monetary records for this source MUST include a currency from this list. Sources omitting the field retain legacy event compatibility but are ineligible for canonical ROAS. One source may list multiple currencies; each media buy consumes only records matching its own currency and no conversion occurs.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    action_source: Annotated[ActionSource | None, Field(description='Flat action-source category for this event source, such as website, app, in_store, system_generated, or other. Producers SHOULD also populate `surface` when the flat value is too coarse, and SHOULD keep this field aligned with `surface.category` when the category is also an ActionSource value.'), OmittedNotNull] = None
-    allowed_domains: Annotated[list[str] | None, Field(description='Domains authorized to send events for this event source', min_length=1), OmittedNotNull] = None
-    surface: Annotated[EventSurface | None, Field(description='Optional structured surface this source represents, such as an owned channel, profile, feed, podcast, newsletter list, website, app, or store. Complements the flat `action_source` returned by sellers and avoids putting optimization-relevant surface meaning only in `ext`.'), OmittedNotNull] = None
+    name: Annotated[str | None, Field(description='Human-readable name for this event source')] = None
+    event_types: Annotated[list[EventType] | None, Field(description='Event types this source handles (e.g. purchase, lead). If omitted, accepts all event types.', min_length=1)] = None
+    value_currencies: Annotated[list[CurrencyCode] | None, Field(description='ISO 4217 currencies this source accepts for monetary custom_data values. Required for a source used by canonical ROAS. Once declared, log_event monetary records for this source MUST include a currency from this list. Sources omitting the field retain legacy event compatibility but are ineligible for canonical ROAS. One source may list multiple currencies; each media buy consumes only records matching its own currency and no conversion occurs.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    action_source: Annotated[ActionSource | None, Field(description='Flat action-source category for this event source, such as website, app, in_store, system_generated, or other. Producers SHOULD also populate `surface` when the flat value is too coarse, and SHOULD keep this field aligned with `surface.category` when the category is also an ActionSource value.')] = None
+    allowed_domains: Annotated[list[str] | None, Field(description='Domains authorized to send events for this event source', min_length=1)] = None
+    surface: Annotated[EventSurface | None, Field(description='Optional structured surface this source represents, such as an owned channel, profile, feed, podcast, newsletter list, website, app, or store. Complements the flat `action_source` returned by sellers and avoids putting optimization-relevant surface meaning only in `ext`.')] = None
 
 
 class SyncEventSourcesRequest(AdCPVersionEnvelope, AdcpRequest):
@@ -47,13 +47,13 @@ class SyncEventSourcesRequest(AdCPVersionEnvelope, AdcpRequest):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-event-sources-request.json', pointer='#')
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. `event_source_id` gives resource-level dedup per source, but the sync envelope emits audit events and can trigger downstream pixel provisioning — this key prevents those side effects from firing twice on retry. Also serves as a request ID on discovery-only calls (when `event_sources` is omitted). MUST be unique per (seller, request) pair. Use a fresh UUID v4 for each request.')]
     account: Annotated[AccountReference, Field(description='Account to configure event sources for.')]
-    event_sources: Annotated[list[EventSourcesItem] | None, Field(description='Event sources to sync (create or update). When omitted, the call is discovery-only and returns all existing event sources on the account without modification.', min_length=1), OmittedNotNull] = None
-    delete_missing: Annotated[StrictBool | None, Field(description='When true, event sources not included in this sync will be removed'), OmittedNotNull] = False
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    event_sources: Annotated[list[Item] | None, Field(description='Event sources to sync (create or update). When omitted, the call is discovery-only and returns all existing event sources on the account without modification.', min_length=1)] = None
+    delete_missing: Annotated[StrictBool | None, Field(description='When true, event sources not included in this sync will be removed')] = False
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
-EventSource = EventSourcesItem
+EventSource = Item
 
 
 __all__ = ["SyncEventSourcesRequest"]

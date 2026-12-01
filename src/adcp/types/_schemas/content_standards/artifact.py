@@ -6,15 +6,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictInt, TypeAdapter
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AssetsItemContent,
@@ -29,7 +21,7 @@ from ..core.format_id import FormatReferenceStructuredObject
 from ..core.provenance import Provenance
 
 
-class AssetsItem(BranchDispatchMixin, AdCPBaseModel):
+class Item(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -38,14 +30,14 @@ class AssetsItem(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -82,18 +74,18 @@ class ContentFormat(StrEnum):
     application_json = MemberAlias('APPLICATION_JSON')
 
 
-class AssetsItemText(AssetsItem):
+class ItemText(Item):
     """
     Text block (paragraph, heading, etc.)
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/0')
     type: Annotated[Literal['text'], PinnedDefault]
-    role: Annotated[Role | None, Field(description="Role of this text in the document. Use 'title' for the main artifact title, 'description' for summaries."), OmittedNotNull] = None
+    role: Annotated[Role | None, Field(description="Role of this text in the document. Use 'title' for the main artifact title, 'description' for summaries.")] = None
     content: Annotated[AssetsItemContent, Field(description='Text content. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.')]
-    content_format: Annotated[ContentFormat | None, Field(description='MIME type indicating how to parse the content field. Default: text/plain.', json_schema_extra={'default': 'text/plain'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(ContentFormat).validate_python('text/plain'))
-    language: Annotated[str | None, Field(description="BCP 47 language tag for this text (e.g., 'en', 'es-MX'). Useful when artifact contains mixed-language content."), OmittedNotNull] = None
-    heading_level: Annotated[AssetsItemHeadingLevel | None, Field(description='Heading level (1-6), only for role=heading'), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, Field(description='Provenance for this text block, overrides artifact-level provenance'), OmittedNotNull] = None
+    content_format: Annotated[ContentFormat | None, Field(description='MIME type indicating how to parse the content field. Default: text/plain.', json_schema_extra={'default': 'text/plain'})] = Field(default_factory=lambda: TypeAdapter(ContentFormat).validate_python('text/plain'))
+    language: Annotated[str | None, Field(description="BCP 47 language tag for this text (e.g., 'en', 'es-MX'). Useful when artifact contains mixed-language content.")] = None
+    heading_level: Annotated[AssetsItemHeadingLevel | None, Field(description='Heading level (1-6), only for role=heading')] = None
+    provenance: Annotated[Provenance | None, Field(description='Provenance for this text block, overrides artifact-level provenance')] = None
 
 
 class AssetAccess(BranchDispatchMixin, AdCPBaseModel):
@@ -109,7 +101,7 @@ class AssetAccess(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AssetAccessBearerToken(AssetAccess):
+class BearerToken(AssetAccess):
     """
     Short-lived bearer-token access for origins that cannot use signed URLs or pre-configured workload identity. The token is a live secret and must be scoped to the asset. Consumers MUST send it only to the HTTPS origin authorized for that asset and MUST NOT forward the Authorization header across redirects.
     """
@@ -128,17 +120,17 @@ class Provider(StrEnum):
     aws = MemberAlias('AWS')
 
 
-class AssetAccessServiceAccount(AssetAccess):
+class ServiceAccount(AssetAccess):
     """
     Credential-free workload-identity access. The asset origin authorizes an identity already controlled by the component that performs the asset fetch, such as a GCP service account or AWS IAM role, through authenticated out-of-band onboarding. The consumer MUST use workload credentials only for the pre-authorized HTTPS origin and resource prefix; the payload's method, provider, and URL are not authorization. No provider key or access secret crosses the AdCP payload.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/$defs/asset_access/oneOf/1')
     method: Annotated[Literal['service_account'], PinnedDefault]
     provider: Annotated[Provider, Field(description='Cloud provider')]
-    credentials: Annotated[dict[str, Any] | None, Field(deprecated=True, description="Deprecated in AdCP 3.2 and eligible for removal in 4.0 or later only after the deprecation-policy notice and release-cycle gates are satisfied. Presence denotes the legacy inline-credential form, not workload-identity authorization. New producers MUST omit this field. Consumers MUST NOT activate received credentials automatically; they may process them only for an explicitly allowlisted legacy peer and otherwise MUST reject or quarantine them. Consumers MUST redact the complete value from logs, traces, errors, metrics, analytics, model context, and durable storage. Use the consumer's pre-authorized workload identity or `signed_url` instead."), OmittedNotNull] = None
+    credentials: Annotated[dict[str, Any] | None, Field(deprecated=True, description="Deprecated in AdCP 3.2 and eligible for removal in 4.0 or later only after the deprecation-policy notice and release-cycle gates are satisfied. Presence denotes the legacy inline-credential form, not workload-identity authorization. New producers MUST omit this field. Consumers MUST NOT activate received credentials automatically; they may process them only for an explicitly allowlisted legacy peer and otherwise MUST reject or quarantine them. Consumers MUST redact the complete value from logs, traces, errors, metrics, analytics, model context, and durable storage. Use the consumer's pre-authorized workload identity or `signed_url` instead.")] = None
 
 
-class AssetAccessSignedUrl(AssetAccess):
+class SignedUrl(AssetAccess):
     """
     Recommended default for one-off access. The asset `url` is a time-limited bearer capability and requires no additional authentication. Producers SHOULD scope it to one asset and the shortest practical access window under their documented maximum TTL. Consumers MUST redact the complete URL from logs, traces, errors, metrics, analytics, model context, and durable storage, and MUST NOT forward it outside the intended recipient trust boundary.
     """
@@ -146,30 +138,30 @@ class AssetAccessSignedUrl(AssetAccess):
     method: Annotated[Literal['signed_url'], PinnedDefault]
 
 
-AssetAccess._branch_models = (AssetAccessBearerToken, AssetAccessServiceAccount, AssetAccessSignedUrl,)
+AssetAccess._branch_models = (BearerToken, ServiceAccount, SignedUrl,)
 AssetAccess.model_rebuild(force=True)
 
 
-class AssetsItemImage(AssetsItem):
+class Image(Item):
     """
     Image asset
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['image'], PinnedDefault]
     url: Annotated[HostedUrl, Field(description='Image URL')]
-    access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs'), OmittedNotNull] = None
-    alt_text: Annotated[str | None, Field(description='Alt text or image description'), OmittedNotNull] = None
-    caption: Annotated[str | None, Field(description='Image caption'), OmittedNotNull] = None
-    width: Annotated[StrictInt | None, Field(description='Image width in pixels'), OmittedNotNull, SchemaIntegral] = None
-    height: Annotated[StrictInt | None, Field(description='Image height in pixels'), OmittedNotNull, SchemaIntegral] = None
-    provenance: Annotated[Provenance | None, Field(description='Provenance for this image, overrides artifact-level provenance'), OmittedNotNull] = None
+    access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs')] = None
+    alt_text: Annotated[str | None, Field(description='Alt text or image description')] = None
+    caption: Annotated[str | None, Field(description='Image caption')] = None
+    width: Annotated[StrictInt | None, Field(description='Image width in pixels'), SchemaIntegral] = None
+    height: Annotated[StrictInt | None, Field(description='Image height in pixels'), SchemaIntegral] = None
+    provenance: Annotated[Provenance | None, Field(description='Provenance for this image, overrides artifact-level provenance')] = None
 
 
-class AssetsItemVideoTranscriptFormat(StrEnum):
+class VideoTranscriptFormat(StrEnum):
     """
     MIME type indicating how to parse the transcript field. Default: text/plain.
     """
@@ -181,7 +173,7 @@ class AssetsItemVideoTranscriptFormat(StrEnum):
     application_json = MemberAlias('APPLICATION_JSON')
 
 
-class AssetsItemVideoTranscriptSource(StrEnum):
+class VideoTranscriptSource(StrEnum):
     """
     How the transcript was generated
     """
@@ -197,32 +189,32 @@ class AssetsItemVideoTranscriptSource(StrEnum):
     generated = MemberAlias('GENERATED')
 
 
-class AssetsItemVideo(AssetsItem):
+class Video(Item):
     """
     Video asset
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['video'], PinnedDefault]
     url: Annotated[HostedUrl, Field(description='Video URL')]
-    access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs'), OmittedNotNull] = None
-    duration_ms: Annotated[StrictInt | None, Field(description='Video duration in milliseconds'), OmittedNotNull, SchemaIntegral] = None
-    transcript: Annotated[AssetsItemTranscript | None, Field(description='Video transcript. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.'), OmittedNotNull] = None
-    transcript_format: Annotated[AssetsItemVideoTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(AssetsItemVideoTranscriptFormat).validate_python('text/plain'))
-    transcript_source: Annotated[AssetsItemVideoTranscriptSource | None, Field(description='How the transcript was generated'), OmittedNotNull] = None
-    thumbnail_url: Annotated[HostedUrl | None, Field(description='Video thumbnail URL'), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, Field(description='Provenance for this video, overrides artifact-level provenance'), OmittedNotNull] = None
+    access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs')] = None
+    duration_ms: Annotated[StrictInt | None, Field(description='Video duration in milliseconds'), SchemaIntegral] = None
+    transcript: Annotated[AssetsItemTranscript | None, Field(description='Video transcript. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.')] = None
+    transcript_format: Annotated[VideoTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'})] = Field(default_factory=lambda: TypeAdapter(VideoTranscriptFormat).validate_python('text/plain'))
+    transcript_source: Annotated[VideoTranscriptSource | None, Field(description='How the transcript was generated')] = None
+    thumbnail_url: Annotated[HostedUrl | None, Field(description='Video thumbnail URL')] = None
+    provenance: Annotated[Provenance | None, Field(description='Provenance for this video, overrides artifact-level provenance')] = None
 
 
-AssetsItemAudioTranscriptFormat = AssetsItemVideoTranscriptFormat
+AudioTranscriptFormat = VideoTranscriptFormat
 
 
-class AssetsItemAudioTranscriptSource(StrEnum):
+class AudioTranscriptSource(StrEnum):
     """
     How the transcript was generated
     """
@@ -234,27 +226,27 @@ class AssetsItemAudioTranscriptSource(StrEnum):
     generated = MemberAlias('GENERATED')
 
 
-class AssetsItemAudio(AssetsItem):
+class Audio(Item):
     """
     Audio asset
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['audio'], PinnedDefault]
     url: Annotated[HostedUrl, Field(description='Audio URL')]
-    access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs'), OmittedNotNull] = None
-    duration_ms: Annotated[StrictInt | None, Field(description='Audio duration in milliseconds'), OmittedNotNull, SchemaIntegral] = None
-    transcript: Annotated[AssetsItemTranscript | None, Field(description='Audio transcript. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.'), OmittedNotNull] = None
-    transcript_format: Annotated[AssetsItemAudioTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(AssetsItemAudioTranscriptFormat).validate_python('text/plain'))
-    transcript_source: Annotated[AssetsItemAudioTranscriptSource | None, Field(description='How the transcript was generated'), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, Field(description='Provenance for this audio, overrides artifact-level provenance'), OmittedNotNull] = None
+    access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs')] = None
+    duration_ms: Annotated[StrictInt | None, Field(description='Audio duration in milliseconds'), SchemaIntegral] = None
+    transcript: Annotated[AssetsItemTranscript | None, Field(description='Audio transcript. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.')] = None
+    transcript_format: Annotated[AudioTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'})] = Field(default_factory=lambda: TypeAdapter(AudioTranscriptFormat).validate_python('text/plain'))
+    transcript_source: Annotated[AudioTranscriptSource | None, Field(description='How the transcript was generated')] = None
+    provenance: Annotated[Provenance | None, Field(description='Provenance for this audio, overrides artifact-level provenance')] = None
 
 
-AssetsItem._branch_models = (AssetsItemText, AssetsItemImage, AssetsItemVideo, AssetsItemAudio,)
-AssetsItem.model_rebuild(force=True)
+Item._branch_models = (ItemText, Image, Video, Audio,)
+Item.model_rebuild(force=True)
 
 
 class Metadata(AdCPBaseModel):
@@ -266,15 +258,15 @@ class Metadata(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/metadata')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    canonical: Annotated[HostedUrl | None, Field(description='Canonical URL'), OmittedNotNull] = None
-    author: Annotated[str | None, Field(description='Artifact author name'), OmittedNotNull] = None
-    keywords: Annotated[str | None, Field(description='Artifact keywords'), OmittedNotNull] = None
-    open_graph: Annotated[dict[str, Any] | None, Field(description='Open Graph protocol metadata'), OmittedNotNull] = None
-    twitter_card: Annotated[dict[str, Any] | None, Field(description='Twitter Card metadata'), OmittedNotNull] = None
-    json_ld: Annotated[list[dict[str, Any]] | None, Field(description='JSON-LD structured data (schema.org)'), OmittedNotNull] = None
+    canonical: Annotated[HostedUrl | None, Field(description='Canonical URL')] = None
+    author: Annotated[str | None, Field(description='Artifact author name')] = None
+    keywords: Annotated[str | None, Field(description='Artifact keywords')] = None
+    open_graph: Annotated[dict[str, Any] | None, Field(description='Open Graph protocol metadata')] = None
+    twitter_card: Annotated[dict[str, Any] | None, Field(description='Twitter Card metadata')] = None
+    json_ld: Annotated[list[dict[str, Any]] | None, Field(description='JSON-LD structured data (schema.org)')] = None
 
 
 class Identifiers(AdCPBaseModel):
@@ -286,14 +278,14 @@ class Identifiers(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#/properties/identifiers')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    apple_podcast_id: Annotated[str | None, Field(description='Apple Podcasts ID'), OmittedNotNull] = None
-    spotify_collection_id: Annotated[str | None, Field(description='Spotify collection ID'), OmittedNotNull] = None
-    podcast_guid: Annotated[str | None, Field(description='Podcast GUID (from RSS feed)'), OmittedNotNull] = None
-    youtube_video_id: Annotated[str | None, Field(description='YouTube video ID'), OmittedNotNull] = None
-    rss_url: Annotated[HostedUrl | None, Field(description='RSS feed URL'), OmittedNotNull] = None
+    apple_podcast_id: Annotated[str | None, Field(description='Apple Podcasts ID')] = None
+    spotify_collection_id: Annotated[str | None, Field(description='Spotify collection ID')] = None
+    podcast_guid: Annotated[str | None, Field(description='Podcast GUID (from RSS feed)')] = None
+    youtube_video_id: Annotated[str | None, Field(description='YouTube video ID')] = None
+    rss_url: Annotated[HostedUrl | None, Field(description='RSS feed URL')] = None
 
 
 class Artifact(AdCPBaseModel):
@@ -305,63 +297,63 @@ class Artifact(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/artifact.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/1/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/2/properties/thumbnail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/assets/items/oneOf/3/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/metadata/properties/canonical', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='content-standards/artifact.json', pointer='#/properties/identifiers/properties/rss_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     property_rid: Annotated[str, Field(description='Stable property identifier from the property catalog. Globally unique across the ecosystem.')]
     artifact_id: Annotated[str, Field(description="Identifier for this artifact within the property. The property owner defines the scheme (e.g., 'article_12345', 'episode_42_segment_3', 'post_abc123').")]
-    variant_id: Annotated[str | None, Field(description="Identifies a specific variant of this artifact. Use for A/B tests, translations, or temporal versions. Examples: 'en', 'es-MX', 'v2', 'headline_test_b'. The combination of artifact_id + variant_id must be unique."), OmittedNotNull] = None
-    format_id: Annotated[FormatReferenceStructuredObject | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Legacy named-format reference. Use `format_kind` for canonical artifact media classification.'), OmittedNotNull] = None
-    format_kind: Annotated[CanonicalFormatKind | None, Field(description='Optional canonical media/creative kind associated with this artifact.'), OmittedNotNull] = None
-    url: Annotated[HostedUrl | None, Field(description='Optional URL for this artifact (web page, podcast feed, video page). Not all artifacts have URLs (e.g., Instagram content, podcast segments, TV scenes).'), OmittedNotNull] = None
-    published_time: Annotated[WireDatetime | None, Field(description='When the artifact was published (ISO 8601 format)'), OmittedNotNull] = None
-    last_update_time: Annotated[WireDatetime | None, Field(description='When the artifact was last modified (ISO 8601 format)'), OmittedNotNull] = None
-    assets: Annotated[list[AssetsItem], Field(description='Artifact assets in document flow order - text blocks, images, video, audio', max_length=200)]
-    metadata: Annotated[Metadata | None, Field(description='Rich metadata extracted from the artifact'), OmittedNotNull] = None
-    provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this artifact. Serves as the default provenance for all assets within this artifact — individual assets can override with their own provenance.'), OmittedNotNull] = None
-    identifiers: Annotated[Identifiers | None, Field(description='Platform-specific identifiers for this artifact'), OmittedNotNull] = None
+    variant_id: Annotated[str | None, Field(description="Identifies a specific variant of this artifact. Use for A/B tests, translations, or temporal versions. Examples: 'en', 'es-MX', 'v2', 'headline_test_b'. The combination of artifact_id + variant_id must be unique.")] = None
+    format_id: Annotated[FormatReferenceStructuredObject | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Legacy named-format reference. Use `format_kind` for canonical artifact media classification.')] = None
+    format_kind: Annotated[CanonicalFormatKind | None, Field(description='Optional canonical media/creative kind associated with this artifact.')] = None
+    url: Annotated[HostedUrl | None, Field(description='Optional URL for this artifact (web page, podcast feed, video page). Not all artifacts have URLs (e.g., Instagram content, podcast segments, TV scenes).')] = None
+    published_time: Annotated[WireDatetime | None, Field(description='When the artifact was published (ISO 8601 format)')] = None
+    last_update_time: Annotated[WireDatetime | None, Field(description='When the artifact was last modified (ISO 8601 format)')] = None
+    assets: Annotated[list[Item], Field(description='Artifact assets in document flow order - text blocks, images, video, audio', max_length=200)]
+    metadata: Annotated[Metadata | None, Field(description='Rich metadata extracted from the artifact')] = None
+    provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this artifact. Serves as the default provenance for all assets within this artifact — individual assets can override with their own provenance.')] = None
+    identifiers: Annotated[Identifiers | None, Field(description='Platform-specific identifiers for this artifact')] = None
 
 
-AssetAccess1 = AssetAccessBearerToken
+AssetAccess1 = BearerToken
 
 
-AssetAccess2 = AssetAccessServiceAccount
+AssetAccess2 = ServiceAccount
 
 
-AssetAccess3 = AssetAccessSignedUrl
+AssetAccess3 = SignedUrl
 
 
-Assets1 = AssetsItemText
+Assets1 = ItemText
 
 
-Assets2 = AssetsItemImage
+Assets2 = Image
 
 
-Assets3 = AssetsItemVideo
+Assets3 = Video
 
 
-Assets4 = AssetsItemAudio
+Assets4 = Audio
 
 
-TranscriptFormat = AssetsItemVideoTranscriptFormat
+TranscriptFormat = VideoTranscriptFormat
 
 
-TranscriptSource = AssetsItemVideoTranscriptSource
+TranscriptSource = VideoTranscriptSource
 
 
-TranscriptSource1 = AssetsItemAudioTranscriptSource
+TranscriptSource1 = AudioTranscriptSource
 
 
 __all__ = ["Artifact", "AssetAccess"]

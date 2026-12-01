@@ -24,7 +24,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+#: **``tests_emit`` AND NOT ``tests``, which is why this instrument has not run since the
+#: split.**  ``duplicates.py``, ``fresh.py`` and ``test_one_node_is_one_declaration.py`` all
+#: live in ``tests_emit/``; this line named ``tests/`` and so every import below raised
+#: ``ModuleNotFoundError``.  The gate those modules implement went on failing and the census
+#: that says WHAT it found could not be run at all -- the third instrument this week broken by
+#: a module that moved with nothing to redden it.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests_emit"))
 
 import duplicates  # the sys.path line above is what makes these three resolve
 import fresh  # noqa: F401  -- binds the generated half of adcp.types to a fresh run

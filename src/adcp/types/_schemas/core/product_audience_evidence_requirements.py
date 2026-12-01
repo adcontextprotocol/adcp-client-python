@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types.constraints import (
     AttestationCapabilitiesAcceptedIssuersItemCredentialOriginsItem,
@@ -71,7 +63,7 @@ class MaximumAge(Duration):
     unit: Annotated[Unit, Field(description="Time unit. 'seconds' for sub-minute precision. 'campaign' spans the full campaign flight.")]
 
 
-class AcceptedAttestationIssuersItem(BranchDispatchMixin, AdCPBaseModel):
+class Item(BranchDispatchMixin, AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_issuers/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -81,38 +73,38 @@ class AcceptedAttestationIssuersItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AcceptedAttestationIssuersItemBrand(AcceptedAttestationIssuersItem):
+class Brand(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_issuers/items/oneOf/0')
     type: Annotated[Literal['brand'], PinnedDefault]
     brand: BrandKey
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
-class AcceptedAttestationIssuersItemAgent(AcceptedAttestationIssuersItem):
+class ItemAgent(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_issuers/items/oneOf/1')
     type: Annotated[Literal['agent'], PinnedDefault]
     agent_url: AttestationCapabilitiesAcceptedIssuersItemResolversItemUrl
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
-class AcceptedAttestationIssuersItemOrigin(AcceptedAttestationIssuersItem):
+class Origin(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_issuers/items/oneOf/2')
     type: Annotated[Literal['origin'], PinnedDefault]
     origin: AttestationCapabilitiesAcceptedIssuersItemCredentialOriginsItem
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
-AcceptedAttestationIssuersItem._branch_models = (AcceptedAttestationIssuersItemBrand, AcceptedAttestationIssuersItemAgent, AcceptedAttestationIssuersItemOrigin,)
-AcceptedAttestationIssuersItem.model_rebuild(force=True)
+Item._branch_models = (Brand, ItemAgent, Origin,)
+Item.model_rebuild(force=True)
 
 
 class ProductAudienceEvidenceRequirements(AdCPBaseModel):
@@ -134,34 +126,34 @@ class ProductAudienceEvidenceRequirements(AdCPBaseModel):
         ConditionalRequired((Match('independent_attestation_required', True, (True,)),), require=('accepted_attestation_issuers',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_claim_types/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_claim_types/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_claim_types/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_claim_types/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     requirement_mode: RequirementMode
     evidence_presence: EvidencePresence
-    accepted_methodologies: Annotated[list[AudienceEvidenceMethodology] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    excluded_methodologies: Annotated[list[AudienceEvidenceMethodology] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    accepted_evidence_types: Annotated[list[EvidenceType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    accepted_providers: Annotated[list[BrandKey] | None, Field(min_length=1), OmittedNotNull] = None
-    excluded_providers: Annotated[list[BrandKey] | None, Field(min_length=1), OmittedNotNull] = None
-    accepted_subject_types: Annotated[list[AudienceSubjectType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    accepted_resolution_methods: Annotated[list[AudienceResolutionMethod] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    minimum_confidence: Annotated[FloatMin0Max1 | None, OmittedNotNull] = None
-    maximum_age: Annotated[MaximumAge | None, OmittedNotNull] = None
-    methodology_documentation_required: Annotated[StrictBool | None, OmittedNotNull] = False
-    independent_attestation_required: Annotated[StrictBool | None, OmittedNotNull] = False
-    accepted_attestation_issuers: Annotated[list[AcceptedAttestationIssuersItem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    accepted_attestation_claim_types: Annotated[list[HostedUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    accepted_methodologies: Annotated[list[AudienceEvidenceMethodology] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    excluded_methodologies: Annotated[list[AudienceEvidenceMethodology] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    accepted_evidence_types: Annotated[list[EvidenceType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    accepted_providers: Annotated[list[BrandKey] | None, Field(min_length=1)] = None
+    excluded_providers: Annotated[list[BrandKey] | None, Field(min_length=1)] = None
+    accepted_subject_types: Annotated[list[AudienceSubjectType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    accepted_resolution_methods: Annotated[list[AudienceResolutionMethod] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    minimum_confidence: FloatMin0Max1 | None = None
+    maximum_age: MaximumAge | None = None
+    methodology_documentation_required: StrictBool | None = False
+    independent_attestation_required: StrictBool | None = False
+    accepted_attestation_issuers: Annotated[list[Item] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    accepted_attestation_claim_types: Annotated[list[HostedUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
-AcceptedAttestationIssuers1 = AcceptedAttestationIssuersItemBrand
+AcceptedAttestationIssuers1 = Brand
 
 
-AcceptedAttestationIssuers2 = AcceptedAttestationIssuersItemAgent
+AcceptedAttestationIssuers2 = ItemAgent
 
 
-AcceptedAttestationIssuers3 = AcceptedAttestationIssuersItemOrigin
+AcceptedAttestationIssuers3 = Origin
 
 
 __all__ = ["ProductAudienceEvidenceRequirements"]

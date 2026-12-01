@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types.constraints import AttemptedAgentOrigin, RejectionRef
 
 from ..governance.accepted_governance_agents import AcceptedGovernanceAgents
@@ -24,7 +24,7 @@ class GovernanceAgentNotAcceptedDetails(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class GovernanceAgentNotAcceptedDetailsDisclosed(GovernanceAgentNotAcceptedDetails):
+class Disclosed(GovernanceAgentNotAcceptedDetails):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -34,23 +34,23 @@ class GovernanceAgentNotAcceptedDetailsDisclosed(GovernanceAgentNotAcceptedDetai
     accepted_governance_agents: AcceptedGovernanceAgents
 
 
-class GovernanceAgentNotAcceptedDetailsOpaque(GovernanceAgentNotAcceptedDetails):
+class Opaque(GovernanceAgentNotAcceptedDetails):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/1')
     disclosure: Annotated[Literal['opaque'], PinnedDefault]
-    rejection_ref: Annotated[RejectionRef | None, Field(description='Optional seller-local correlation reference. It does not identify or reveal an acceptance rule.'), OmittedNotNull] = None
+    rejection_ref: Annotated[RejectionRef | None, Field(description='Optional seller-local correlation reference. It does not identify or reveal an acceptance rule.')] = None
 
 
-GovernanceAgentNotAcceptedDetails._branch_models = (GovernanceAgentNotAcceptedDetailsDisclosed, GovernanceAgentNotAcceptedDetailsOpaque,)
+GovernanceAgentNotAcceptedDetails._branch_models = (Disclosed, Opaque,)
 GovernanceAgentNotAcceptedDetails.model_rebuild(force=True)
 
 
-GovernanceAgentNotAcceptedDetails1 = GovernanceAgentNotAcceptedDetailsDisclosed
+GovernanceAgentNotAcceptedDetails1 = Disclosed
 
 
-GovernanceAgentNotAcceptedDetails2 = GovernanceAgentNotAcceptedDetailsOpaque
+GovernanceAgentNotAcceptedDetails2 = Opaque
 
 
 __all__ = ["GovernanceAgentNotAcceptedDetails"]

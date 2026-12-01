@@ -106,6 +106,7 @@ from adcp.types._base import (
     APPROXIMATIONS,
     KINDS,
     NARROWED,
+    REASONS,
     UNDERDETERMINED,
     WIDENED,
     Approximation,
@@ -114,7 +115,7 @@ from adcp.types._base import (
     omits_null,
     pins_default,
 )
-from codegen import attribution, bundle, dump_exemptions, keywords
+from codegen import bundle, dump_exemptions, keywords
 from codegen.keywords import Position, Rung
 
 # --------------------------------------------------------------------------- #
@@ -397,9 +398,7 @@ def resolve(
     return _inlined(doc, resolver)
 
 
-_OWN_INSTANCE = frozenset(
-    {Position.PROP, Position.ELEM, Position.MAPV, Position.KEY, Position.DEF}
-)
+_OWN_INSTANCE = frozenset({Position.PROP, Position.ELEM, Position.MAPV, Position.KEY, Position.DEF})
 
 #: "There is no fixture for this position", told apart from a fixture that IS JSON
 #: ``null`` -- which a document can admit, so ``None`` cannot carry both answers.
@@ -783,9 +782,7 @@ def locations(node: Any) -> tuple[Location, ...]:
             #: answer: that consequent or that branch is one the enclosing conjunction can
             #: never take, and it is left standing exactly as the document states it.
             beside = found.get((token, ""), ([], []))[1]
-            children.append(
-                Location(token, tuple(pointers), tuple(nodes) + tuple(beside), "const")
-            )
+            children.append(Location(token, tuple(pointers), tuple(nodes) + tuple(beside), "const"))
         else:
             children.append(Location(token, tuple(pointers), tuple(nodes), "const"))
     return tuple(children)
@@ -872,9 +869,7 @@ def _content_key(nodes: Sequence[Mapping[str, Any]], *, kind: bytes = b"") -> by
         return hashlib.sha256(
             kind
             + b"\0"
-            + json.dumps(
-                _admitting(list(nodes)), sort_keys=True, separators=(",", ":")
-            ).encode()
+            + json.dumps(_admitting(list(nodes)), sort_keys=True, separators=(",", ":")).encode()
         ).digest()
     except (TypeError, ValueError):
         return None
@@ -1826,7 +1821,7 @@ def _wire_dump(value: Any) -> Any:
     **THE ``null`` HALF OF THAT SENTENCE IS NO LONGER LOAD-BEARING, AND THE REMAINING HALF
     IS MEASURED** (``adcp-client-python-4yhb``).  It used to end "dumping the model's
     rendering of absence instead would charge the class for a ``null`` the instance never
-    had", and that was true: before :data:`adcp.types._base.OmittedNotNull`, a plain
+    had", and that was true: before §2's dump row was implemented at all, a plain
     ``model_dump`` of ``AdjustmentsItem`` wrote four explicit nulls its own document
     refuses on ``type``, so the dump check passed only because this call is narrowed.  The
     marker's serialisation half now leaves every such ``None`` off the output BY THE FIELD,
@@ -2030,9 +2025,7 @@ def declared_keys(schema: Any) -> tuple[str, ...]:
     return tuple(property_declarations(schema))
 
 
-def property_declarations(
-    schema: Any, *, branches: bool = False
-) -> dict[str, tuple[Any, ...]]:
+def property_declarations(schema: Any, *, branches: bool = False) -> dict[str, tuple[Any, ...]]:
     """``key -> every subschema this node states about the value at that key``.
 
     **THE WALK, of which :func:`declared_keys` is a projection**, so the two readers
@@ -2093,9 +2086,7 @@ def property_declarations(
         for key in dict.fromkeys(k for one in per_arm for k in one):
             stated = [one[key] for one in per_arm if key in one]
             disjunction = {
-                "anyOf": [
-                    arm[0] if len(arm) == 1 else {"allOf": list(arm)} for arm in stated
-                ]
+                "anyOf": [arm[0] if len(arm) == 1 else {"allOf": list(arm)} for arm in stated]
             }
             out[key] = (*out.get(key, ()), disjunction)
     return out
@@ -2149,13 +2140,15 @@ def _far_side(facts: Mapping[str, Any], instance: Any) -> Iterator[tuple[Any, st
     if isinstance(instance, dict):
         for key in facts.get("required") or []:
             if isinstance(key, str) and key in instance:
-                yield ({k: v for k, v in instance.items() if k != key}, "required",
-                       f"drops the required key {key!r}")
+                yield (
+                    {k: v for k, v in instance.items() if k != key},
+                    "required",
+                    f"drops the required key {key!r}",
+                )
         low = whole(facts.get("minProperties"))
         if low is not None:
             short = dict(list(instance.items())[: max(int(low) - 1, 0)])
-            yield (short, "minProperties",
-                   f"{len(short)} keys, one short of minProperties {low}")
+            yield (short, "minProperties", f"{len(short)} keys, one short of minProperties {low}")
         high = whole(facts.get("maxProperties"))
         if high is not None:
             over = dict(instance)
@@ -2179,8 +2172,11 @@ def _far_side(facts: Mapping[str, Any], instance: Any) -> Iterator[tuple[Any, st
             # derivation is the same reading, and the keyword that does refuse keeps the
             # witness instead.
             if keyword in facts and facts[keyword] is not True:
-                yield ({**instance, _ALIEN_KEY: 1}, keyword,
-                       f"adds the undeclared key {_ALIEN_KEY!r}")
+                yield (
+                    {**instance, _ALIEN_KEY: 1},
+                    keyword,
+                    f"adds the undeclared key {_ALIEN_KEY!r}",
+                )
         #: **TWO ARMS AT ONCE, which is the one thing a per-keyword draw cannot reach.**
         #: ``oneOf`` admits an instance satisfying EXACTLY ONE arm, so a payload matching
         #: two is refused by the combinator -- and that is not any keyword's boundary, so
@@ -2212,38 +2208,48 @@ def _far_side(facts: Mapping[str, Any], instance: Any) -> Iterator[tuple[Any, st
                     continue
                 declared = other.get("properties")
                 added = {
-                    key: _least_for(
-                        declared.get(key) if isinstance(declared, dict) else None
-                    )
+                    key: _least_for(declared.get(key) if isinstance(declared, dict) else None)
                     for key in needs
                     if key not in instance
                 }
                 if not added:
                     continue
-                yield ({**instance, **added}, "oneOf",
-                       f"adds arm {index}'s required keys, so two arms match at once")
+                yield (
+                    {**instance, **added},
+                    "oneOf",
+                    f"adds arm {index}'s required keys, so two arms match at once",
+                )
         depends = facts.get("dependencies")
         if isinstance(depends, dict):
             for trigger, needs in depends.items():
                 if not isinstance(needs, list):
                     continue
                 dropped = {k: v for k, v in instance.items() if k not in needs}
-                yield ({**dropped, trigger: instance.get(trigger, 1)}, "dependencies",
-                       f"keeps {trigger!r} and drops what it depends on")
+                yield (
+                    {**dropped, trigger: instance.get(trigger, 1)},
+                    "dependencies",
+                    f"keeps {trigger!r} and drops what it depends on",
+                )
     # ---- the string's LENGTH and its PATTERN ----
     if isinstance(instance, str):
         low = whole(facts.get("minLength"))
         if low is not None:
-            yield (instance[: max(int(low) - 1, 0)], "minLength",
-                   f"one character short of minLength {low}")
+            yield (
+                instance[: max(int(low) - 1, 0)],
+                "minLength",
+                f"one character short of minLength {low}",
+            )
         high = whole(facts.get("maxLength"))
         if high is not None:
             # EXACTLY one past the bound, built by padding the accepted instance and
             # truncating: the witness §8 names is "both sides of each bound and the bound
             # itself", so the far side is the bound plus one and not an arbitrarily longer
             # string -- a reader of a failure has to see which boundary was crossed.
-            yield ((instance + "x" * (int(high) + 1))[: int(high) + 1], "maxLength",
-                   f"one character past maxLength {high}")
+            yield (
+                (instance + "x" * (int(high) + 1))[: int(high) + 1],
+                "maxLength",
+                f"one character past maxLength {high}",
+            )
         if "pattern" in facts:
             yield _ALIEN_KEY, "pattern", "a string the pattern does not match"
     # ---- the number's BOUNDS ----
@@ -2258,19 +2264,28 @@ def _far_side(facts: Mapping[str, Any], instance: Any) -> Iterator[tuple[Any, st
                 yield bound, keyword, f"the excluded bound {bound} itself"
         factor = whole(facts.get("multipleOf"))
         if factor:
-            yield (factor + factor / 2 if isinstance(factor, float) else factor * 2 + 1,
-                   "multipleOf", f"not a multiple of {factor}")
+            yield (
+                factor + factor / 2 if isinstance(factor, float) else factor * 2 + 1,
+                "multipleOf",
+                f"not a multiple of {factor}",
+            )
     # ---- the array's LENGTH and its DISTINCTNESS ----
     if isinstance(instance, list):
         low = whole(facts.get("minItems"))
         if low is not None:
-            yield (instance[: max(int(low) - 1, 0)], "minItems",
-                   f"one element short of minItems {low}")
+            yield (
+                instance[: max(int(low) - 1, 0)],
+                "minItems",
+                f"one element short of minItems {low}",
+            )
         high = whole(facts.get("maxItems"))
         if high is not None:
             filler = instance[0] if instance else None
-            yield ([*instance, *([filler] * (int(high) + 1 - len(instance)))], "maxItems",
-                   f"one element past maxItems {high}")
+            yield (
+                [*instance, *([filler] * (int(high) + 1 - len(instance)))],
+                "maxItems",
+                f"one element past maxItems {high}",
+            )
         if facts.get("uniqueItems") is True and instance:
             yield [*instance, instance[0]], "uniqueItems", "repeats an element"
         if "contains" in facts:
@@ -2952,8 +2967,7 @@ def check_admits(
             f"the class is NARROWER than its document: it refused {res.refused} of "
             f"{res.offered} values the document admits, on {', '.join(undeclared)}"
             + (
-                f" (and on {', '.join(res.declared_causes)}, which a NARROWED "
-                "declaration admits)"
+                f" (and on {', '.join(res.declared_causes)}, which a NARROWED declaration admits)"
                 if res.declared_causes
                 else ""
             )
@@ -3087,7 +3101,7 @@ def check_refuses(
 
     **AND A DECLARATION IS NOT ONLY AN ``Approximation``: THE MARKER AT THE FIELD IS ONE.**
     :func:`the_marker_declares` is the second reading of ``declared``, for the one decision
-    that is stated per FIELD rather than per pointer -- ``OmittedNotNull``, which
+    that is stated per MODEL rather than per pointer -- the absence rule, which
     ``docs/plan/rebuild-plan.md`` §2 states and which sits at every site it applies to.  A
     row whose witness is an explicit ``null`` at a field carrying it is DECLARED, once, by
     the marker; a ``null`` at a field without one, and any other value at a field with one,
@@ -3182,8 +3196,9 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
     **TWO MARKERS AND TWO WITNESS SHAPES, one per route-split decision**, and the shape of
     the witness says which marker could ever answer for it:
 
-    * the witness carries an explicit ``null`` at one key -> :data:`OmittedNotNull`, §2's
-      *"``None`` is absence and ``null`` is a value"*;
+    * the witness carries an explicit ``null`` at one key ->
+      :func:`adcp.types._base.omits_null`, §2's *"``None`` is absence and ``null`` is a
+      value"*;
     * the witness DROPS one required key -> :data:`adcp.types._base.PinnedDefault`, and
       only where the document pins that property to one value
       (``verdicts/a-pinned-default-is-the-documents-own.md``).
@@ -3192,7 +3207,8 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
     *"``key not in candidate`` is the DROPPED-REQUIRED-KEY witness, whose one difference is
     a key the candidate does not carry at all -- a widening about ``required`` and not
     about this property's type, so the marker says nothing about it."*  That is still true
-    of ``OmittedNotNull``, which is about a TYPE's null arm.  It is not true of the tree:
+    of :func:`adcp.types._base.omits_null`, which is about a TYPE's null arm.  It is not
+    true of the tree:
     a pinned required property is supplied on the Python route BY DECISION, so the
     constructor admits exactly this witness at every such field, and the fact is declared
     at the field by the marker the emitter writes there.  Reported instead, it would be
@@ -3207,9 +3223,18 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
     last paragraph says the widening *"is declared"*.  Measured, that one decision is
     almost the whole of this column's failure -- so emitting an ``Approximation`` per
     property would write one identical record a thousand times for a fact already recorded
-    at every one of those sites by :data:`adcp.types._base.OmittedNotNull`, which is the
-    shape §8 forbids.  ``adcp.types._base.omits_null`` is the public predicate for it and
-    this asks that and nothing else.
+    at every one of those sites, which is the shape §8 forbids.
+    ``adcp.types._base.omits_null`` is the public predicate for it and this asks that and
+    nothing else.
+
+    **AND IT IS A PREDICATE AND NOT AN ANNOTATION, WHICH IS WHY THE REMOVAL OF
+    ``OmittedNotNull`` COST THIS COLUMN NOTHING.**  The declaration used to be readable two
+    ways -- a marker in the emitted annotation, and ``omits_null`` asked of the field -- and
+    this function has always asked the second.  With the marker gone (its dump rule is
+    ``adcp.types.base._the_absence_rule``'s, its published type
+    ``AdCPBaseModel.__get_pydantic_json_schema__``'s and its refusal ``strict_validate``'s)
+    the predicate DERIVES the same answer from requiredness and nullability, so every row it
+    declared before it declares now.
 
     **IT IS PRECISE AND NOT BROAD, which is the whole risk of exempting anything.**  Three
     conditions, each of which has to hold:
@@ -3222,10 +3247,11 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
        a marked field is a widening neither marker says anything about and stays
        undeclared;
     3. the field the admitting class binds that key to **carries the marker for that
-       shape** -- :data:`adcp.types._base.OmittedNotNull` for the ``None``,
+       shape** -- :func:`adcp.types._base.omits_null` for the ``None``,
        :data:`adcp.types._base.PinnedDefault` for the absence.  A ``None`` at a field
-       WITHOUT the first stays undeclared, which is the direction that matters: the marker
-       is on the fields whose document refuses ``null``, so a field without one either
+       WITHOUT the first stays undeclared, which is the direction that matters: the
+       predicate holds of the fields whose document refuses ``null``, so a field without it
+       either
        admits ``null`` (and the document refuses nothing, so there is no witness) or is a
        real undeclared widening.  A dropped key at a field without the second is the same
        reading one case over: the second marker is on the fields whose node admits exactly
@@ -3263,7 +3289,7 @@ def the_marker_declares(instance: Any, candidate: Any, built: Any) -> bool:
         return False
     # The witness shape decides which marker is asked: a key the candidate does not carry
     # at all is the DROPPED-REQUIRED-KEY witness and a pinned property's own; a key
-    # carrying ``null`` is the explicit-null witness and an ``OmittedNotNull`` property's.
+    # carrying ``null`` is the explicit-null witness and a null-REFUSING property's.
     if key not in candidate:
         return pins_default(field)
     return candidate[key] is None and omits_null(field)
@@ -3383,9 +3409,7 @@ def _outside_the_arm(arm: Any, instance: Any) -> Iterator[tuple[Any, str, str]]:
             yield {**here, key: candidate}, keyword, f"at {key!r}, {how}"
 
 
-def _conditionally_refused(
-    schema: dict, *, validator_cls: Any = None
-) -> tuple[Any, str] | None:
+def _conditionally_refused(schema: dict, *, validator_cls: Any = None) -> tuple[Any, str] | None:
     """One payload a CONDITIONAL of this node refuses: inside the ``if``, outside the ``then``.
 
     **The instrument gap this closes, stated as the gap it was** (``adcp-client-python-8cz3``).
@@ -3463,8 +3487,7 @@ def _conditionally_refused(
         for candidate, keyword, how in _outside_the_arm(arm, entered.value):
             if refused(candidate):
                 return candidate, (
-                    f"satisfies the if {shown}, and the {which} refuses it "
-                    f"on {keyword}: {how}"
+                    f"satisfies the if {shown}, and the {which} refuses it on {keyword}: {how}"
                 )
     return None
 
@@ -4246,9 +4269,7 @@ _BOUNDS: Mapping[str, tuple[str, str]] = {
 #: ``dependencies`` all hold a LIST of names rather than a schema (``tests/test_keywords.py``
 #: records the measurement), so neither holds a subschema at a position of its own. Both
 #: constrain the same instance, which is the arm they take.
-_A_KEY = frozenset(
-    k for k, p in bundle.DESCENDS.items() if p in (Position.MAPV, Position.KEY)
-)
+_A_KEY = frozenset(k for k, p in bundle.DESCENDS.items() if p in (Position.MAPV, Position.KEY))
 _A_MEMBER = frozenset(k for k, p in bundle.DESCENDS.items() if p is Position.ELEM)
 _SAME_INSTANCE = frozenset(
     {k for k, p in bundle.DESCENDS.items() if p in (Position.CONJ, Position.BRANCH, Position.RULE)}
@@ -4285,8 +4306,7 @@ def value_classes(keyword: str, node: Mapping[str, Any]) -> tuple[tuple[str, dic
     """
     if keyword == "enum" and isinstance(node.get("enum"), list):
         return tuple(
-            (f"enum member {member!r}", _restricted(node, enum=[member]))
-            for member in node["enum"]
+            (f"enum member {member!r}", _restricted(node, enum=[member])) for member in node["enum"]
         )
     if keyword == "const":
         return (("the pinned const", dict(node)),)
@@ -4312,7 +4332,10 @@ def value_classes(keyword: str, node: Mapping[str, Any]) -> tuple[tuple[str, dic
         # nothing about, because the schema half refuses it first.
         if (floor is None or inside >= floor) and (ceiling is None or inside <= ceiling):
             out.append(
-                (f"{keyword} one step inside ({inside})", _restricted(node, **{low: inside, high: inside}))
+                (
+                    f"{keyword} one step inside ({inside})",
+                    _restricted(node, **{low: inside, high: inside}),
+                )
             )
         return tuple(out)
     if keyword == "uniqueItems" and node.get("uniqueItems") is True:
@@ -4492,6 +4515,78 @@ def _written_and_settled(node: Any, root: Any) -> tuple[Any, Any]:
     return written, (_composed(written, root) if isinstance(written, Mapping) else written)
 
 
+def _beside(at_location: Any, hops: int, root: Any, *down: str) -> Any:
+    """What the ENCLOSING instance location says about the key this segment names, or ``None``.
+
+    **THE OTHER HALF OF ``host``, and the half that was missing.**  :func:`_steps`'
+    ``host`` paragraph has always said the right thing -- the value at an instance location
+    must satisfy *everything the document says about that location* -- and read it in one
+    direction only: the same-instance hops taken AFTER the instance segment.  A pointer
+    that takes its hops BEFORE the segment has its siblings somewhere else, and they were
+    being dropped.
+
+    Measured, that is both ``widening=fail:unproved_widening`` cells of the grade.
+    ``media-buy/request-proposals-request.json#/anyOf/1/properties/account/required``
+    reaches instance location ``account`` through ``anyOf/1``, so the node the walk lands
+    on is the BRANCH's ``{"required": ["brand", "operator"]}`` and the root's own
+    ``properties/account`` -- ``{"allOf": [{"$ref": ".../core/canonical-account-ref.json"}]}``
+    -- is never read.  The value class then drew ``brand`` and ``operator`` as bare
+    strings, and the document refused the placement at
+    ``properties/account/allOf/0/anyOf/1/properties/brand/type``: ``brand`` is a
+    ``brand-key.json`` OBJECT and ``operator`` a dotted-hostname string.  The cell reported
+    that as "it says nothing about the class", which was true and was the harness's own
+    doing.
+
+    **``properties``/``items`` APPLY UNCONDITIONALLY, which is why conjoining is sound
+    whatever the hop was.**  A hop through ``anyOf``/``oneOf``/``then`` reaches a
+    CONDITIONAL statement about the instance, but the enclosing node's ``properties/<k>``
+    is not conditional on which branch holds -- it constrains ``k`` whenever ``k`` is
+    present, and the declaration's own location IS ``k``, so it is present by construction.
+    This is ``CLAUDE.md``'s "requiredness is a conjunction -- never read a ``oneOf`` arm in
+    isolation" for the whole node rather than for one keyword.
+
+    **Only where a hop was taken** (``hops``), which keeps :func:`_steps`' stated promise
+    that a caller "cannot conjoin a node with itself": with no hop the walk descends from
+    the enclosing location's own node and this would re-derive what ``node`` already is.
+
+    The WRITTEN half, for ``at_location``'s own reason one level up -- :func:`_composed`
+    folds ``FOLDED_FACTS`` and then removes the conjunct list, and ``anyOf`` is not a
+    folded fact, so the composed reading of ``{"allOf": [canonical-account-ref]}`` would
+    drop exactly the ``anyOf`` that refused the value.
+    """
+    if not hops:
+        return None
+    child = _down(at_location, *down)
+    return None if child is None else _written_and_settled(child, root)[0]
+
+
+def _about(statements: Sequence[Any], root: Any) -> Any:
+    """The statements about one instance location, as ONE node -- or ``None`` where none.
+
+    ``host``'s shape is a free choice (:func:`_conjoined` takes any mapping) and the two
+    sources are independent, so this is an ``allOf`` of whichever of them exist rather than
+    a merge: folding them would be :func:`_composed`'s job and :func:`_beside` carries why
+    the fold is the wrong reading here.  One statement is handed back AS ITSELF, so every
+    declaration the check already proved is drawn from exactly the node it was drawn from.
+
+    ``definitions``/``$defs`` are carried for :func:`_conjoined`'s reason: a local pointer
+    inside a conjunct resolves against the keys of the node it travels in, so a wrapper
+    that drops them breaks the references it was built to preserve.  The root's win where
+    two statements spell one key -- they are two readings of ONE document, so a name they
+    share is that document's name.
+    """
+    held = [one for one in statements if isinstance(one, Mapping)]
+    if not held:
+        return None
+    if len(held) == 1:
+        return held[0]
+    carried: dict[str, Any] = {}
+    for one in (*held, root):  # the root LAST, so where two spell one key the root's wins
+        if isinstance(one, Mapping):
+            carried.update({k: one[k] for k in ("definitions", "$defs") if k in one})
+    return {"allOf": held, **carried}
+
+
 def _steps(
     pointer: str, schema: Any, stated: Any = None, least: Any = None
 ) -> tuple[list[tuple[Any, Any]], Any, Any] | None:
@@ -4568,18 +4663,20 @@ def _steps(
     segments = [s for s in pointer.lstrip("#").split("/") if s]
     out: list[tuple[Any, Any]] = []
     written, node = _written_and_settled(schema, schema)
-    at_location, hops = written, 0
+    at_location, hops, outer = written, 0, None
     i = 0
     while i < len(segments):
         word = segments[i]
         if word == "properties" and i + 1 < len(segments):
+            beside = _beside(at_location, hops, schema, word, segments[i + 1])
             written, node = _written_and_settled(_down(node, word, segments[i + 1]), schema)
-            at_location, hops = written, 0
+            at_location, hops, outer = written, 0, beside
             out.append((bundle.unescape_key(segments[i + 1]), node))
             i += 2
         elif word == "items":
+            beside = _beside(at_location, hops, schema, word)
             written, node = _written_and_settled(_down(node, word), schema)
-            at_location, hops = written, 0
+            at_location, hops, outer = written, 0, beside
             out.append((0, node))
             i += 1
         elif word in _MAPPING_VALUE and i + _MAPPING_VALUE[word] <= len(segments):
@@ -4588,10 +4685,9 @@ def _steps(
             key = _mapping_key(node, expression, least)
             if key is None:
                 return None
-            written, node = _written_and_settled(
-                _down(node, *segments[i : i + spent]), schema
-            )
-            at_location, hops = written, 0
+            beside = _beside(at_location, hops, schema, *segments[i : i + spent])
+            written, node = _written_and_settled(_down(node, *segments[i : i + spent]), schema)
+            at_location, hops, outer = written, 0, beside
             out.append((key, node))
             i += spent
         elif word in _DESCEND_LIST and i + 1 < len(segments):
@@ -4635,7 +4731,7 @@ def _steps(
             i += 1  # a same-instance hop
         else:
             return None
-    return out, node, (at_location if hops else None)
+    return out, node, _about([at_location if hops else None, outer], schema)
 
 
 def _reached(
@@ -4842,8 +4938,13 @@ def _on_the_demanded_path(at: str, demanded: Sequence[str]) -> bool:
     return any(one == at or one.startswith(at + "/") for one in demanded)
 
 
-def _demanding(path: Sequence[Any]) -> dict:
+def _demanding(path: Sequence[Any], value: Sequence[Any] = ()) -> dict:
     """The schema that DEMANDS an instance location, derived from the path alone.
+
+    **AND OPTIONALLY THE VALUE AT IT**, which is the difference between "the document can
+    carry something here" and "the document can carry THIS here" -- the second being the
+    question :func:`check_widening` actually has to put, and the one the location-only
+    demand could not ask.  :func:`_bases` carries the measurement that forced it.
 
     §8: "every position a widening can land at has an instance location."  A borrowed
     payload may not HAVE it -- :func:`_reached` creates an intermediate node the draw
@@ -4870,12 +4971,28 @@ def _demanding(path: Sequence[Any]) -> dict:
     it, and only because of that ``not``.
     """
     if not path:
-        return {}
+        #: **ONE ELEMENT MEANS "AND THE VALUE IS THIS", and the LENGTH says so rather than
+        #: the value** -- :class:`_Draws`' own idiom, for its own reason: a document can
+        #: admit ``null``, so a sentinel could not tell "demand ``null`` here" from "demand
+        #: nothing".  Empty is the location-only demand this function has always built.
+        return {"const": value[0]} if value else {}
     segment, rest = path[0], path[1:]
-    inner = _demanding(rest)
+    inner = _demanding(rest, value)
     if isinstance(segment, int):
         demand: dict[str, Any] = {"type": "array", "minItems": segment + 1}
         if inner:
+            #: **AN INDEX SEGMENT AT THE LEAF OVER-DEMANDS, which is stated because it is
+            #: a real bound on what this can prove and not a detail.**  Draft-07 has no
+            #: ``prefixItems`` (:data:`_DESCEND_LIST`'s comment carries that the bundle
+            #: declares draft-07 at all 1,054 portable documents), so the only way to say
+            #: "the value is at index *n*" is ``items``, which says it of EVERY member.
+            #: Over-demanding is SOUND -- an instance satisfying it carries the value at
+            #: the index, which is all the witness has to do -- and it is not complete: a
+            #: document pairing the path with ``uniqueItems`` admits a witness this
+            #: conjunction refuses, and the cell then reports unproved under the honest
+            #: reason rather than passing on evidence nobody has.  Measured over the
+            #: declaring population, no declaration this candidate is reached for has an
+            #: index segment at all, so the bound costs nothing today.
             demand["items"] = inner
         return demand
     demand = {"type": "object", "required": [segment]}
@@ -4891,6 +5008,8 @@ def _bases(
     cf: Mapping[str, Any],
     memo: list[Any],
     draws: _Draws,
+    value: Sequence[Any] = (),
+    why: list[str] | None = None,
 ) -> Iterator[Any]:
     """The base payloads §8's obligation may place a drawn value into, cheapest first.
 
@@ -4898,6 +5017,37 @@ def _bases(
     the location -- one drawn from the document CONJOINED with :func:`_demanding`, whose
     docstring carries why that last one exists and what it costs.  A generator, so the
     extra draw is not paid for at all where a borrowed instance answers.
+
+    **AND THEN ONE MORE, CONJOINED WITH THE VALUE, because a candidate that HOSTS the
+    location is not the same thing as a candidate that ADMITS the value there -- and the
+    difference was being reported as the class's problem.**  ``adcp-client-python``'s
+    ``widening`` column carried two ``fail:unproved_widening`` cells reading *"every
+    required name present placed at ['account'] makes a payload the document refuses, so
+    it says nothing about the class"*, at ``media-buy/buy-products-request.json#`` and
+    ``media-buy/request-proposals-request.json#``.  Both documents state, at their root:
+
+        "anyOf": [{"required": ["brand"]},
+                  {"properties": {"account": {"required": ["brand", "operator"]}}}]
+        "allOf": [..., {"not": {"properties":
+                                  {"account": {"required": ["brand", "operator"]}},
+                                "required": ["account", "brand"]}}]
+
+    -- in the document's own words at ``properties/account``, *"A natural-key account is
+    the single brand source and MUST NOT be combined with top-level brand."*  So the
+    declared widening at ``#/anyOf/1/properties/account/required`` is provable **only on a
+    base that carries no top-level ``brand``**, every candidate above is chosen without
+    reference to the value, and the location-only demand is free to answer with a
+    brand-carrying instance again -- it was asked whether ``account`` can EXIST, which was
+    never the question.  The value class is not at fault and neither is the class: the
+    witness builder was placing a correct value beside a sibling that contradicts it.
+
+    **THAT IS WHY THIS IS NOT AN ALLOWLIST AND THE CELL IS NOT ``absent``.**  The
+    conjunction ``{"allOf": [schema, _demanding(path, value)]}`` is satisfiable exactly
+    when the document admits that value at that location, which is the question the check
+    exists to ask; a satisfying instance is a conformant witness BY CONSTRUCTION, so no
+    placement can break it, and an UNSATISFIABLE conjunction is a genuine "the document
+    refuses this value here" rather than "this instrument chose the wrong base".  The two
+    cells had to be told apart before either could be reported, and only one of them is.
 
     ``memo`` is the caller's one-slot store for that draw, held across the value classes
     of ONE declaration: the demand is a function of the pointer alone, so every class of
@@ -4920,6 +5070,19 @@ def _bases(
     The two stay side by side rather than one replacing the other: the memo answers within
     a declaration without a file read, and a declaration whose store is ``None`` -- every
     caller in ``tests/test_approximation.py`` -- keeps exactly the behaviour it had.
+
+    ``value`` is the one-element list idiom :class:`_Draws` uses throughout and for its
+    reason -- a document can admit ``null``, so the LENGTH and never the value says
+    whether there is one.  Empty is this function exactly as it was, which is what keeps
+    every existing caller's behaviour unchanged.
+
+    **``why`` IS WHY A CANDIDATE THIS FUNCTION COULD NOT PRODUCE DOES NOT EXIST, and it is
+    an out-parameter because a generator that yields bases has nowhere else to put it.**
+    :meth:`_Draws.one` already answers ``[None, reason]`` rather than ``[None]`` so that
+    "this position cannot be drawn" travels with its sentence; this function was then
+    dropping the sentence on the floor and simply not yielding, which is the same
+    conflation one level down -- a reader of the cell saw the reasons the PLACED payloads
+    were refused and no trace at all of the candidate that was never built.
     """
     yield from instances or (None,)
     if not path:
@@ -4928,6 +5091,23 @@ def _bases(
         memo.extend(draws.one({"allOf": [schema, _demanding(path)]}, ("demand", list(path)), cf))
     if len(memo) == 1:
         yield memo[0]
+    elif why is not None:
+        why.append(f"no instance of the document carries the location at all: {memo[1]}")
+    #: **THE LAST CANDIDATE, AND THE ONLY ONE THAT ASKS THE QUESTION THE CHECK IS FOR.**
+    #: Not memoised, because unlike the two above it is a function of the pointer AND the
+    #: value, so there is one per value class rather than one per declaration -- and it is
+    #: reached only where every candidate above was placed and REFUSED, which over the
+    #: declaring population is two declarations.
+    if value:
+        held = draws.one(
+            {"allOf": [schema, _demanding(path, value)]},
+            ("demand", list(path), "carrying the value"),
+            cf,
+        )
+        if len(held) == 1:  # by LENGTH, never by the value: a document can admit null
+            yield held[0]
+        elif why is not None:
+            why.append(f"no instance of the document carries this value there: {held[1]}")
 
 
 @dataclass
@@ -5183,9 +5363,7 @@ def check_widening(
         #: :meth:`_Draws.one` carries the measurement that forced it -- a same-instance
         #: class at a root-located pointer is a whole-document draw the accepts check has
         #: already paid for and committed.
-        at_the_location = [
-            found for base in instances for found in _value_at(base, path)
-        ]
+        at_the_location = [found for base in instances for found in _value_at(base, path)]
         for label, restriction in classes:
             # Held like the other two, and for the same reading: a value class is a
             # RESTRICTION of the pair's node, so for the nodes that cost anything it is a
@@ -5223,25 +5401,39 @@ def check_widening(
             # the location.  Two reasons are reported apart: nowhere to put the value, or
             # a placed payload the document refuses.
             payload = None
-            refused = False
-            for base in _bases(schema, path, instances, cf, demanded, draws):
+            #: **WHICH KEYWORD POSITION REFUSED EACH PLACED PAYLOAD**, accumulated rather
+            #: than counted, because the bare ``refused = True`` this replaces could not
+            #: tell a reader whether the value was unplaceable or merely placed next to a
+            #: sibling that contradicts it.  :func:`violated_at` and not
+            #: :func:`violated_keywords`, for that function's own stated reason: a keyword
+            #: NAME does not identify the node, and the whole use of this sentence is to
+            #: point at the position a repair has to read.
+            refused_at: list[str] = []
+            #: Why a candidate base was never BUILT, which is a different sentence from
+            #: why a built one was refused -- :func:`_bases`' ``why`` carries both halves
+            #: of that distinction and why it is an out-parameter.
+            unbuilt: list[str] = []
+            for base in _bases(schema, path, instances, cf, demanded, draws, [value], unbuilt):
                 attempt = _placed(
                     _reached(schema, relative, base, cf, draws, stated, least), path, value
                 )
                 if attempt is None:
                     continue
                 if conforms(schema, attempt, validator_cls=validator_cls) is False:
-                    refused = True
+                    refused_at.extend(violated_at(schema, attempt, validator_cls=validator_cls))
                     continue
                 payload = attempt
                 break
             if payload is None:
+                said = "; ".join(unbuilt)
                 res.unproved.append(
                     f"{one.pointer}/{one.keyword}: {label} placed at {list(path)} makes a "
-                    "payload the document refuses, so it says nothing about the class"
-                    if refused
+                    "payload the document refuses on "
+                    f"{', '.join(sorted(set(refused_at))) or 'the document'}, so it says "
+                    f"nothing about the class{f' -- and {said}' if said else ''}"
+                    if refused_at
                     else f"{one.pointer}/{one.keyword}: {label} has nowhere to go in the "
-                    f"drawn instance at {list(path)}"
+                    f"drawn instance at {list(path)}{f' -- {said}' if said else ''}"
                 )
                 continue
             try:
@@ -5252,13 +5444,12 @@ def check_widening(
                     f"{one.pointer}/{one.keyword}: {label} -- the document admits "
                     f"{_dump(value)} and the class refuses it "
                     f"({err['type']} at {err['loc']}: {err['msg']}); declared "
-                    f"approximated at rung {one.rung}, {one.attribution}"
+                    f"approximated at rung {one.rung}, {one.reason}"
                 )
                 continue
             except Exception as e:
                 res.unproved.append(
-                    f"{one.pointer}/{one.keyword}: {label} raised "
-                    f"{type(e).__name__}: {e}"[:300]
+                    f"{one.pointer}/{one.keyword}: {label} raised {type(e).__name__}: {e}"[:300]
                 )
                 continue
             res.accepted += 1
@@ -5339,9 +5530,7 @@ def _padded_string(schema: Mapping[str, Any]) -> str | None:
     if _PAD_FORBIDS & set(schema):
         return None
     word = schema.get("type")
-    if word is not None and word != "string" and not (
-        isinstance(word, list) and "string" in word
-    ):
+    if word is not None and word != "string" and not (isinstance(word, list) and "string" in word):
         return None
     ceiling = schema.get("maxLength")
     if isinstance(ceiling, int) and ceiling < floor:
@@ -5518,8 +5707,6 @@ def composed_declarations(subject: Any) -> tuple[Approximation, ...]:
     return tuple(out)
 
 
-
-
 @functools.cache
 def narrowed_in_subtree(subject: Any) -> tuple[Approximation, ...]:
     """Every ``NARROWED`` declaration reachable from ``subject`` through a FIELD'S TYPE.
@@ -5562,16 +5749,39 @@ def narrowed_in_subtree(subject: Any) -> tuple[Approximation, ...]:
     """
     seen: set[int] = set()
     out: list[Approximation] = []
-    queue = [subject]
+    #: **THE SIXTH REACH: A PAIR WHOSE MODEL IS AN ``Annotated`` ALIAS, and the walk died on
+    #: its first hop.**  ``emit`` gives a document whose root is a bare ``$ref`` an alias
+    #: rather than a class -- ``media-buy/accept-proposal-response.json#`` is
+    #: ``Annotated[MediaBuyCommitmentResponse, FieldInfo(...)]`` -- and the graded pair's
+    #: ``model`` is that alias, which is why the parametrised node id reads ``# Annotated``.
+    #:
+    #: An ``Annotated`` alias proxies ATTRIBUTE access to the type it wraps, so
+    #: ``alias.model_fields`` answers and the guard below passes.  It does NOT proxy
+    #: ``vars()``: ``vars(alias)`` is the alias's own ``__dict__`` (``__origin__``,
+    #: ``__metadata__``) and carries no ``_branch_models``, and ``alias.__mro__`` answers
+    #: ``()``.  So at a union parent -- whose ``model_fields`` is EMPTY because the fields
+    #: live on the branches -- every one of the three reaches below found nothing and the
+    #: walk stopped after a single step with ``visited=1``.
+    #:
+    #: Measured on that pair: the walk returned **0** declarations, while the same walk
+    #: started at the unwrapped ``MediaBuyCommitmentResponse`` returns **16** -- including
+    #: the ``format`` fact whose cause is ``url_parsing``.  The declaration was never
+    #: missing; it is minted at ``core/audience-evidence-requirements.json``
+    #: ``#/properties/accepted_attestation_claim_types/items`` and at 126 other modules.
+    #: What was missing was a reader that could get to it from an alias.
+    #:
+    #: Seeded rather than unwrapped inside the loop so the alias itself is still visited:
+    #: §5's "with no type selected -> a named alias carries it" puts declarations BESIDE an
+    #: alias, which :func:`_alias_declarations` reads off ``here`` -- so dropping the alias
+    #: from the queue would trade this gap for that one.
+    queue = [subject, *_model_types(subject)]
     while queue:
         here = queue.pop()
         if id(here) in seen:
             continue
         seen.add(id(here))
         out += [
-            one
-            for one in composed_declarations(here)
-            if one.kind == NARROWED and one not in out
+            one for one in composed_declarations(here) if one.kind == NARROWED and one not in out
         ]
         fields = getattr(here, "model_fields", None)
         if not isinstance(fields, Mapping):
@@ -5605,11 +5815,7 @@ def narrowed_in_subtree(subject: Any) -> tuple[Approximation, ...]:
         #: ``HTTPSURL = Annotated[AdCPUrl, Field(...)]`` with its three ``NARROWED`` facts
         #: beside it, and the 57 pairs whose URL field is typed by that alias reached none
         #: of them.
-        out += [
-            one
-            for one in _alias_declarations(here)
-            if one.kind == NARROWED and one not in out
-        ]
+        out += [one for one in _alias_declarations(here) if one.kind == NARROWED and one not in out]
     return tuple(out)
 
 
@@ -5741,8 +5947,6 @@ def _silent_about_extras(node: Any) -> Any:
     if node.get("additionalProperties") is not True:
         return node
     return {k: v for k, v in node.items() if k != "additionalProperties"}
-
-
 
 
 #: The two combinators a union of types is spelled with, and BOTH are read,
@@ -6730,14 +6934,10 @@ def _composed(doc: Any, root: Any, followed: frozenset[str] = frozenset()) -> An
     # bundle's 54 local-``$ref`` conjuncts does
     # (``core/registry-event.json#/$defs/publisherAdagentsPayload``), and before the hop
     # it was invisible to this clause as well as to the fold.
-    kept = [
-        c for c in conjuncts if isinstance(c, dict) and ("oneOf" in c or "anyOf" in c)
-    ]
+    kept = [c for c in conjuncts if isinstance(c, dict) and ("oneOf" in c or "anyOf" in c)]
     if kept:
         out["allOf"] = kept
     return out
-
-
 
 
 # --------------------------------------------------------------------------- #
@@ -7070,30 +7270,41 @@ class PairReport:
 # --------------------------------------------------------------------------- #
 # section 8's declaration audit, over the run
 # --------------------------------------------------------------------------- #
-def unattributed(declared: Sequence[Approximation] | Any) -> list[str]:
-    """Every declaration whose attribution names neither a cell nor a live issue.
+def off_vocabulary(declared: Sequence[Approximation] | Any) -> list[str]:
+    """Every declaration naming a REASON, a RUNG or a KIND that no table states.
 
-    Section 2's attribution "is a choice of two and not a free-text note", and this is
-    where that bites on the artifact: an ``Ours`` attribution is the cell's own address, so
-    it is ``keywords.address`` of the keyword and nothing else; an ``Upstream`` one is an
-    entry of ``codegen.attribution``'s registry, so the site has to be in it.  A string
-    that is neither is a free-text note wearing an attribution.
+    **This was ``unattributed`` and it graded a STRING AGAINST A RECOMPUTATION OF ITSELF.**
+    The old clause asked whether ``one.attribution`` equalled
+    ``keywords.address(one.keyword)`` -- a pure function of a field in the same tuple -- so
+    the only thing it could catch was an artifact whose declaration had been hand-edited.
+    It could not catch the thing worth catching, because there was nothing to catch: every
+    value the expression admitted was a markdown section number, and a markdown section
+    number is true or false in a way no test can reach.  CLAUDE.md's own rule for this
+    shape is that a verdict whose evidence is the generated artifact survives until the
+    next regeneration and then fails as something else.
 
-    This is the verifier's half of section 9's grader row.  ``attribution.py``'s own test
-    holds the other half -- that an entry with no issue cannot exist -- and the two are
-    different claims: that one is about the REGISTRY, this is about what an artifact says
-    it read out of it.
+    So the clause now grades the three fields that name a VOCABULARY, and all three ask the
+    same question of a different table: is this value one the declaration admits?
+
+    * ``reason`` against :class:`adcp.types._base.Reason` -- the categories of obstruction,
+      each with a section in ``docs/guide/5-faithfulness.mdx``;
+    * ``rung`` against :class:`codegen.keywords.Rung` -- section 2's ladder;
+    * ``kind`` against ``KINDS`` -- WIDENED, NARROWED, UNDERDETERMINED, never summed.
+
+    ``codegen.attribution``'s registry is NOT consulted here any more and is not gone: an
+    upstream issue reference keyed by site is a different subject from why an annotation
+    could not carry a fact, and ``tests_emit/test_decision_set.py`` is what grades it --
+    that its references are real and its sightings recorded, which is a claim about the
+    REGISTRY rather than about what an artifact says it read out of one.
     """
     out: list[str] = []
     for one in declared:
-        issue = attribution.issue_for(one.document, one.pointer, one.keyword)
-        expected = issue.attribution if issue is not None else keywords.address(one.keyword)
-        if one.attribution != expected:
+        if one.reason not in REASONS:
             out.append(
-                f"{one.document}{one.pointer}/{one.keyword}: the artifact says "
-                f"{one.attribution!r} and the declaration says {expected!r}; section 2 "
-                "makes the attribution a choice of two -- the cell's own address, or an "
-                "entry of codegen.attribution -- and never a free-text note"
+                f"{one.document}{one.pointer}/{one.keyword}: reason {one.reason!r} is not "
+                f"one of the categories of obstruction, {sorted(REASONS)}; a reason off "
+                "the enumeration is the free-text note the enumeration replaced, and the "
+                "guide has no section naming it"
             )
         if one.rung not in set(Rung):
             out.append(
@@ -7515,8 +7726,7 @@ def separates(
         for group in sorted(_demands(one), key=sorted):
             if group <= _forbids(other):
                 return (
-                    f"one branch requires one of {sorted(group)} and the other forbids "
-                    "each by name"
+                    f"one branch requires one of {sorted(group)} and the other forbids each by name"
                 )
     for one, other in ((a, b), (b, a)):
         # **§4's FOURTH separator (2026-10-27): one branch forbids a VALUE another pins.**
@@ -7632,9 +7842,7 @@ def inseparable_unions(record: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(sorted(at for at, _, _ in _inseparable(record)))
 
 
-def inseparable_sites(
-    record: Mapping[str, Any], origins: bundle.Origins
-) -> set[tuple[str, str]]:
+def inseparable_sites(record: Mapping[str, Any], origins: bundle.Origins) -> set[tuple[str, str]]:
     """:func:`inseparable_unions` as §8's identity: ``(stating document, stating pointer)``.
 
     **§8 sentence 2: "An approximation's identity is ``(stating document, stating pointer,
@@ -7740,10 +7948,7 @@ def _inseparable(
             #: answers and the measurement behind each: the composed view of a branch that
             #: states its object-ness in an ``allOf`` conjunct, and the ``required``-only
             #: branch of a MIXED union, which §4 lowers to a branch class like any other.
-            if not all(
-                _branch_is_a_shape(t, b)
-                for t, b in zip(applied, branches, strict=True)
-            ):
+            if not all(_branch_is_a_shape(t, b) for t, b in zip(applied, branches, strict=True)):
                 continue
             base = "" if pointer == "/" else pointer
             # The ROOT's own ``required`` is handed to every pair, because section 4
@@ -7852,8 +8057,14 @@ def underdetermined_census(
         )
     }
     return (
-        sorted(f"{d}{p}: declared at a combinator and the derivation separates it" for d, p in declared_at - inseparable),
-        sorted(f"{d}{p}: the derivation cannot separate these branches and nothing declares it" for d, p in inseparable - declared_at),
+        sorted(
+            f"{d}{p}: declared at a combinator and the derivation separates it"
+            for d, p in declared_at - inseparable
+        ),
+        sorted(
+            f"{d}{p}: the derivation cannot separate these branches and nothing declares it"
+            for d, p in inseparable - declared_at
+        ),
     )
 
 
@@ -7884,7 +8095,7 @@ def check_pair(
             custom_formats=custom_formats,
             corpus=corpus,
             widening_corpus=widening_corpus,
-                construction=construction,
+            construction=construction,
         )
 
 
@@ -8068,8 +8279,18 @@ def _check_pair(
     #: the view set states, which is not reliably the one being distributed over.  So it
     #: lost measurement at 56 pairs instead of 17.  Kept at the base's ref because that is
     #: the best MEASURED state and not the most elegant one; the 17 absent pairs are the
-    #: two-conjunction split ``adcp-client-python-01p4`` owns, and the repair is that work
+    #: two-conjunction split ``adcp-client-python-eveb`` owns, and the repair is that work
     #: rather than a third guess at this line.
+    #:
+    #: **THE FOURTH STATE SPLITS THE TWO HALVES, and that is the repair ``eveb`` landed.**
+    #: The table above moved the single value and the set TOGETHER, so every state paid
+    #: for the other's defect: at the base's ref the SET lost the referring conjunction
+    #: (16 pairs ``absent:no_witness``, the check never put), and at the pair's own
+    #: pointer the VALUE was the union's first branch.  With the value witnessed from the
+    #: substituted node (:func:`least_instance`, below) and the set asked at the BRANCH'S
+    #: OWN POINTER under the referring conjunct (the ``admits`` call below), each half
+    #: takes the route its own measurement keeps: ``admits`` 2654/0/16 -> 2670/0/0, and
+    #: the artifact moved by exactly those 16 rows.
     witness_ref = distributed[0] if distributed is not None else pair.ref
     if distributed is not None:
         drawn_from = distributed[1]
@@ -8139,14 +8360,36 @@ def _check_pair(
     from codegen.verify import witness as _witness
 
     admits_absent = "no construction was supplied, so there is no witness set"
-    #: **A DISTRIBUTED BRANCH IS CONSULTED AT ITS BASE'S REF** (``adcp-client-python-jt6r``),
-    #: and the branch is TOLD rather than the pointer redirected (``witness_branch``
-    #: above), so the conjunction stays this pair's: the pair's own pointer is the REFERRING
-    #: node, whose construction entry is the 16-arm union's, so the witness set offered to
-    #: a branch was the whole union's and the value built for it was the FIRST branch's.
-    #: The base's ref names the branch itself -- ``core/product-format-declaration.json#/oneOf/12``
-    #: -- and is a pointer in the record's own space, because the target document is in
-    #: the bundle and its branches are its nodes.
+    #: **A DISTRIBUTED BRANCH'S WITNESS SET IS ASKED AT THE BRANCH'S OWN POINTER, SPELLED
+    #: UNDER THE REFERRING CONJUNCT -- the LIFT the base's ref could not give**
+    #: (``adcp-client-python-eveb``).  ``admits`` at the base's ref builds the branch's
+    #: subtree under the TARGET document's conjunction alone -- ``{country, system}`` at
+    #: ``core/postal-area.json#/anyOf/0/allOf/0``'s base -- while the screen the set is
+    #: offered to is the whole conjunction (the arm's ``required: [country, system,
+    #: values]`` rode into ``drawn_from`` as ``allOf/0``), so the soundness screen dropped
+    #: every candidate and 16 pairs read ``absent:no_witness``.
+    #:
+    #: The record holds the branch under the conjunct's own inlined node -- the conjunct
+    #: IS the target's content, inlined, and ``_distributed_branch`` walks the base's
+    #: pointer from that same node read resolved -- so ``witness_pointer(pair.ref.pointer)``
+    #: spliced with the base's own path (``/anyOf/0/allOf/0`` + ``/anyOf/5``) names the
+    #: branch in the REFERRING document's space: :attr:`Subject.picks` spells the branch,
+    #: the subject conjoins the arm, and every witness over the branch's subtree arrives
+    #: as a whole-conjunction value.  Every base pointer in this bundle names a UNION
+    #: BRANCH (``oneOf`` 91, ``anyOf`` 18 of 109) -- a base path that began ``allOf`` or
+    #: ``properties`` would splice against the composed node rather than the record's, and
+    #: the fail-safe direction is the screen: a set named wrong reads ``no_witness``, never
+    #: a false pass.
+    #:
+    #: **MEASURED, offered to the screen over all 109 distributed pairs:** the base's ref
+    #: 32,674 with 16 absent; the branch's pointer 33,954 with 0 absent; the pair's own
+    #: pointer 12,754 with 0 absent.  The pair's own pointer was measured too and is the
+    #: WEAKER set -- it carries the branch VALUES but never descends a branch's own fields,
+    #: because the slots walk the views' ``properties`` and the branches are not views --
+    #: so the branch's pointer keeps the old route's depth and adds the conjunction, and
+    #: the committed artifact moved by exactly the 16 rows: every other distributed row is
+    #: byte-identical, the refusals the same declared ``url_parsing`` narrowings on the
+    #: same first witnesses.
     if construction is not None and witness_ref is not None:
         pointer = witness_pointer(witness_ref.pointer)
         admits_absent = (
@@ -8208,9 +8451,24 @@ def _check_pair(
             except Exception as e:  # noqa: BLE001 -- a pointer the record does not hold
                 rep.witness_absent = f"{type(e).__name__}: {e}"[:300]
             try:
+                #: The splice itself: the pair's own pointer in the record's space, with
+                #: the base's path -- relative to the target's content, which the record
+                #: inlined at exactly that pointer -- appended.  ``own`` is ``None`` for a
+                #: pair whose own pointer is not in the record's space, and the FAIL-SAFE
+                #: is the base's ref the enclosing block already validated.
+                own = (
+                    witness_pointer(pair.ref.pointer)
+                    if distributed is not None and pair.ref is not None
+                    else None
+                )
+                set_document, set_pointer = (
+                    (pair.ref.document, own + witness_ref.pointer.lstrip("#"))
+                    if own is not None
+                    else (witness_ref.document, pointer)
+                )
                 admitted = tuple(
                     (case.value, case.keyword or "the admitted value", case.label)
-                    for case in construction.admits(witness_ref.document, pointer)
+                    for case in construction.admits(set_document, set_pointer)
                 )
                 admits_absent = (
                     "the construction builds no class over this node's subtree"
@@ -8451,7 +8709,7 @@ def _check_pair(
             custom_formats=custom_formats,
             corpus=widening_corpus,
             identity=pair.identity,
-                #: **The scope a DECLARED POINTER's ``allOf`` index is read in**, and the same
+            #: **The scope a DECLARED POINTER's ``allOf`` index is read in**, and the same
             #: object ``resolve`` above is handed for the neighbouring reason.  The
             #: obligation walks a declaration's pointer from ``drawn_from``, which is the
             #: ACCESSOR's node; at a union branch the accessor splices the enclosing node's
@@ -8549,6 +8807,7 @@ def satisfies(verdict: str) -> bool:
     answers about one verdict.
     """
     return str(verdict).split(":", 1)[0] in SATISFYING
+
 
 #: The checks a row carries, in the order the table's columns are written, and the
 #: order is the order a defect is read in: the class took the value, the class refused what
@@ -8871,9 +9130,7 @@ def _cell(text: Any) -> str:
     would each need the quoting rule.  A field is therefore guaranteed free of the two
     characters that carry structure, and the format needs no escape at all.
     """
-    return (
-        str(text).replace("\t", " ").replace("\r", " ").replace("\n", " ").strip() or "-"
-    )
+    return str(text).replace("\t", " ").replace("\r", " ").replace("\n", " ").strip() or "-"
 
 
 #: The table's column names, in order.  ``class`` is the model's own name, which is what a
@@ -9140,8 +9397,7 @@ def verdict_table(rows: Sequence[str]) -> str:
         f"{pair_states['pass']} pass, {pair_states['not_pass']} not pass",
         "# "
         + "  ".join(
-            f"{check} {per_check[check][PASS]}/{per_check[check][FAIL]}/"
-            f"{per_check[check][ABSENT]}"
+            f"{check} {per_check[check][PASS]}/{per_check[check][FAIL]}/{per_check[check][ABSENT]}"
             for check in CHECKS
         )
         + "   (pass/fail/absent)",
@@ -9267,9 +9523,7 @@ def pairs(package: Any, path: Sequence[str] | None = None) -> tuple[list[Paired]
                 and id(value) not in taken
             ):
                 taken.add(id(value))
-                out.append(
-                    Paired(value.__adcp_schema__, value, value.strict_validate, info.name)
-                )
+                out.append(Paired(value.__adcp_schema__, value, value.strict_validate, info.name))
         ref = vars(module).get("__adcp_schema__")
         if isinstance(ref, SchemaRef) and callable(vars(module).get("strict_validate")):
             (symbol,) = module.__all__
@@ -9423,9 +9677,7 @@ def budget_expired() -> bool:
     return _FIRED[0]
 
 
-def _entered_conditionals(
-    schema: dict, instance: Any, *, validator_cls: Any = None
-) -> set[str]:
+def _entered_conditionals(schema: dict, instance: Any, *, validator_cls: Any = None) -> set[str]:
     """The conditionals of ``schema`` a purpose-built value can put in force.
 
     Returned as the set of condition texts, keyed the same way

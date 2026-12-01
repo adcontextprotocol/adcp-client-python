@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from .._schemas.collection.base_collection_source import BaseCollectionSource as BaseCollectionSource
 from .._schemas.collection.base_collection_source import DistributionIDsSource as DistributionIDsSource
-from .._schemas.collection.base_collection_source import IdentifiersItem as DistributionIDsSourceIdentifiersItem
+from .._schemas.collection.base_collection_source import Item as DistributionIDsSourceIdentifiersItem
 from .._schemas.collection.base_collection_source import PublisherCollectionsSource as PublisherCollectionsSource
 from .._schemas.collection.base_collection_source import PublisherGenresSource as PublisherGenresSource
 from .._schemas.collection.collection_list import CollectionList as CollectionList
@@ -44,7 +44,6 @@ from .._schemas.collection.delete_collection_list_response import (
     DeleteCollectionListResponse as DeleteCollectionListResponse,
 )
 from .._schemas.collection.get_collection_list_request import GetCollectionListRequest as GetCollectionListRequest
-from .._schemas.collection.get_collection_list_request import ObjMaxResultsCursor as GetCollectionListRequestPagination
 from .._schemas.collection.get_collection_list_response import (
     CollectionsItem as GetCollectionListResponseCollectionsItem,
 )
@@ -73,7 +72,6 @@ __all__ = [
     'DistributionIDsSource',
     'DistributionIDsSourceIdentifiersItem',
     'GetCollectionListRequest',
-    'GetCollectionListRequestPagination',
     'GetCollectionListResponse',
     'GetCollectionListResponseCollectionsItem',
     'ListCollectionListsRequest',

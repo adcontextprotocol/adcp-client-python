@@ -315,10 +315,18 @@ def test_reporting_operation_id_json_null_is_admitted_as_an_extra() -> None:
     assert nulled.model_extra == {"operation_id": None}
     assert ReportingWebhook.strict_validate({**base, "operation_id": None}) is not None
 
-    # The push document DOES state the field, and there a JSON null is refused.
+    # The push document DOES state the field, and there a `null` is refused -- by
+    # ``strict_validate``, which is where the refusal moved when ``OmittedNotNull`` was
+    # removed (the owner, 2026-11-26).  The class reads the `None` as absence, which is the
+    # ergonomic surface, and the key is left off its dump.
+    pushed = PushNotificationConfig.model_validate_json(
+        json.dumps({"url": "https://buyer.example/push", "operation_id": None})
+    )
+    assert pushed.operation_id is None
+    assert "operation_id" not in pushed.model_dump()
     with pytest.raises(ValidationError):
-        PushNotificationConfig.model_validate_json(
-            json.dumps({"url": "https://buyer.example/push", "operation_id": None})
+        PushNotificationConfig.strict_validate(
+            {"url": "https://buyer.example/push", "operation_id": None}
         )
 
 

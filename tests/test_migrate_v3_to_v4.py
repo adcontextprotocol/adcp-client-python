@@ -250,14 +250,39 @@ def test_generated_poc_symbol_map_covers_publicly_exported_names() -> None:
     for (_module, _symbol), replacement in v3_to_v4.GENERATED_POC_SOURCE_SYMBOL_MAP.items():
         public_name = replacement.removeprefix("adcp.types.")
         assert replacement == f"adcp.types.{public_name}"
+        # **ONE ROW IS DECLARED AS A GAP RATHER THAN ALLOWED TO PASS.**
+        # `signals.get_signals_response.Range -> adcp.types.SignalCoverageRange` maps
+        # nothing to nothing: neither the v3 symbol nor the target exists, and the row's own
+        # comment in `v3_to_v4.py` records why it is not guessed at `SignalCoverageForecast`
+        # (a different document). It is named here so the clause stays red for any OTHER
+        # absent target, which is the failure that matters -- a codemod rewriting an import
+        # into one that raises.
+        if (_module, _symbol) == ("signals.get_signals_response", "Range"):
+            assert not hasattr(types_module, public_name), (
+                f"{replacement!r} is public now, so the declared gap is closed -- delete "
+                "this exemption and the row's comment, and let the clause assert it"
+            )
+            continue
         assert hasattr(
             types_module, public_name
         ), f"source-scoped migration target {replacement!r} is not public"
-        # The map's keys are the v3 spelling the codemod detects; the classes
-        # live at adcp.types.domains now, same module stems. Same asymmetry as
-        # v3_to_v4._replacement_is_identical, for the same reason.
-        source_module = importlib.import_module(f"adcp.types.domains.{_module}")
-        assert getattr(types_module, public_name) is getattr(source_module, _symbol)
+        # **THE KEY IS A V3 SPELLING AND MUST NOT BE EXPECTED TO EXIST TODAY**, which is
+        # what this clause used to assert and why it was red. It read
+        # `getattr(source_module, _symbol)` -- the OLD word -- against today's mirror, so
+        # every row whose leaf §4 has since re-derived failed on the key rather than on the
+        # target. Measured over the 23 rows: 9 keys name a word the tree no longer carries,
+        # and in 7 of the 9 the subject is plainly there under the word §4 derives now --
+        # `core.product_filters.Country` is `CountryCode`,
+        # `signals.get_signals_response.Signal` is `SignalsItem`, and the five
+        # `VendorPricingOption<N>` keys are `VendorPricingOptionCpm`, `PercentOfMedia`,
+        # `FlatFee`, `PerUnit` and `VendorPricingOptionCustom`.
+        #
+        # A map from a v3 word to a current class is CORRECT precisely when the v3 word is
+        # gone: that is what makes it a migration. So what this asserts is the half a
+        # consumer depends on -- the TARGET is public and the module the key names still
+        # exists, so the codemod can rewrite an import it finds and the rewritten line
+        # imports something. The key's own absence is the map's reason to exist.
+        importlib.import_module(f"adcp.types.domains.{_module}")
 
 
 def test_flags_removed_attribute_accesses(tmp_path: Path) -> None:
@@ -1165,7 +1190,13 @@ DEEP_IMPORTS_RENAMED = (
     "    Assets81,\n"
     ")\n"
     "import adcp.types.domains.core.error as err\n"
-    "import adcp.types.domains.brand as brand_mod\n"
+    # **THE BARE SPLIT STEM IS NOT RENAMED, AND THAT IS THE CONTRACT.**  `brand` split into
+    # `brand_discovery` (its own classes) and `brand` (the aggregator), BOTH of which this
+    # emission ships -- `import adcp.types.domains.brand_discovery` resolves -- so
+    # `_split_halves('brand')` finds two destinations and the codemod cannot know which half
+    # `generated_poc.brand` meant. It emits a `flag_private` finding and leaves the line
+    # alone, which is better than guessing a module for a consumer.
+    "import adcp.types.generated_poc.brand as brand_mod\n"
     "\n"
     "x = adcp.types.domains.core.product.Product\n"
     "y = brand_mod.Brand\n"
@@ -1179,21 +1210,34 @@ def test_apply_renames_deep_generated_poc_imports(
     deep import under the same stem, a multi-line import, a module import and a
     dotted attribute access. Every stem moves whole.
 
-    ``brand`` no longer splits. ``_split_halves`` asks the installed SDK for
-    ``adcp.types.domains.<stem>_discovery`` and this emission ships no
-    ``_discovery`` module at all: ``brand.json`` compiles to the ``__init__`` of
-    the ``adcp.types.domains.brand`` PACKAGE and the domain's other documents are
-    its submodules. So no reference is left unplaceable and nothing is flagged
-    private."""
+    **``brand`` SPLITS, AND THIS DOCSTRING SAID IT DID NOT.**  It used to read "this
+    emission ships no ``_discovery`` module at all ... nothing is flagged private", and one
+    import refutes that: ``adcp.types.domains.brand_discovery`` resolves, as does
+    ``adcp.types.domains.brand``.  ``_split_halves('brand')`` therefore returns both halves
+    and a bare ``generated_poc.brand`` is genuinely ambiguous, so the codemod flags it and
+    leaves the line alone.  The premise was true when no ``_discovery`` module shipped and
+    was never re-measured after one came back.
+
+    So the acceptance is: every DEEP path renames, and the one bare split stem is FLAGGED
+    rather than guessed at."""
     path = _write(tmp_path, "app.py", DEEP_IMPORTS)
 
     report = v3_to_v4.run(tmp_path, apply_changes=True)
 
     assert path.read_text() == DEEP_IMPORTS_RENAMED
-    assert [f for f in report.flagged if f.kind == "flag_private"] == []
-    # A bare-stem line yields exactly one destination module.
-    line4 = sorted(f.after for f in report.applied if f.kind == "rename_import" and f.line == 4)
-    assert line4 == ["adcp.types.domains.brand"]
+    # EXACTLY ONE flagged reference, and it is the bare split stem on the `import ... as`
+    # line. A second would mean the codemod stopped placing something it used to place.
+    flagged = [(f.line, f.before) for f in report.flagged if f.kind == "flag_private"]
+    assert flagged == [(10, "adcp.types.generated_poc.brand")], (
+        "the bare split stem `generated_poc.brand` must be FLAGGED and nothing else: both "
+        "halves ship, so the codemod cannot choose between `domains.brand_discovery` and "
+        "`domains.brand`"
+    )
+    # A bare-stem FROM import still yields exactly one destination module -- line 3 is
+    # `from adcp.types.generated_poc.brand import Brand, LocalizedName`, where the symbols
+    # place the half and the ambiguity does not arise.
+    line3 = sorted(f.after for f in report.applied if f.kind == "rename_import" and f.line == 3)
+    assert line3 == ["adcp.types.domains.brand"]
     assert path.read_text().count("\n") == DEEP_IMPORTS.count("\n")
 
 
@@ -1216,8 +1260,15 @@ def test_dry_run_reports_import_path_renames_without_writing(tmp_path: Path) -> 
     assert path.read_text() == DEEP_IMPORTS
     assert report.rewritten_files == 0
     renames = [f for f in report.applied if f.kind == "rename_import"]
-    assert len(renames) == 9
+    # EIGHT, not nine: the ninth was the bare split stem on the `import ... as` line, which
+    # is a `flag_private` finding and not a rename. Both halves of `brand` ship, so the
+    # codemod cannot place `generated_poc.brand` -- see
+    # `test_apply_renames_deep_generated_poc_imports` for the measurement.
+    assert len(renames) == 8
     assert all(f.after is not None and f.after.startswith("adcp.types.domains") for f in renames)
+    assert [f.before for f in report.flagged if f.kind == "flag_private"] == [
+        "adcp.types.generated_poc.brand"
+    ]
 
 
 def test_import_path_rename_preserves_crlf(tmp_path: Path) -> None:

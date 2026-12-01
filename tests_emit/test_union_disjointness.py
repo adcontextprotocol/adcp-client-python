@@ -26,6 +26,7 @@ assertions below are on the dispatch and not on the emitted set.
 
 from __future__ import annotations
 
+import functools
 import json
 import shutil
 import tempfile
@@ -33,10 +34,11 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import fresh
+import required_bundle
 from jsonschema import Draft7Validator
 from nodeset import claimed, partitions
 
-from adcp.types._base import UNDERDETERMINED
+from adcp.types._base import UNDERDETERMINED, Reason
 from codegen import bundle, compiler, emit, harness, keywords, store
 from codegen.keywords import Rung
 from codegen.lower import composition
@@ -98,9 +100,7 @@ def _pinned(value: Any, **extra: Any) -> lower_union.Branch:
     :func:`test_disjoint_value_sets_do_not_separate_a_pair_that_need_not_carry_the_key`
     is the half that holds the gate.
     """
-    return _branch(
-        type="object", properties={"kind": value}, required=["kind"], **extra
-    )
+    return _branch(type="object", properties={"kind": value}, required=["kind"], **extra)
 
 
 def test_a_property_constrained_to_disjoint_value_sets_separates_a_pair() -> None:
@@ -151,9 +151,7 @@ def test_a_property_constrained_to_disjoint_value_sets_separates_a_pair() -> Non
         assert lower_union.separates(two, one, None, None) is None, (one, two)
 
 
-def test_disjoint_value_sets_do_not_separate_a_pair_that_need_not_carry_the_key() -> (
-    None
-):
+def test_disjoint_value_sets_do_not_separate_a_pair_that_need_not_carry_the_key() -> None:
     """The PRESENCE gate, which the single-value reading never had and needed.
 
     A ``properties`` entry constrains the value a key carries and says nothing about an
@@ -202,17 +200,13 @@ def test_a_required_name_the_other_branch_forbids_separates_a_pair() -> None:
     """
 
     def pair(mine: str, theirs: str, **extra: Any) -> lower_union.Branch:
-        declared = {
-            name: {"type": "string"} for name in (mine, *([theirs] if theirs else []))
-        }
+        declared = {name: {"type": "string"} for name in (mine, *([theirs] if theirs else []))}
         return _branch(type="object", properties=declared, required=[mine], **extra)
 
     closed = {"additionalProperties": False}
     separated = (pair("account_id", "", **closed), pair("brand", "", **closed))
     assert FORBIDDEN in (lower_union.separates(*separated, None, None) or ""), separated
-    assert FORBIDDEN in (lower_union.separates(*separated[::-1], None, None) or ""), (
-        separated
-    )
+    assert FORBIDDEN in (lower_union.separates(*separated[::-1], None, None) or ""), separated
 
     for one, other in (
         (pair("account_id", "brand", **closed), pair("brand", "account_id", **closed)),
@@ -224,18 +218,14 @@ def test_a_required_name_the_other_branch_forbids_separates_a_pair() -> None:
                 additionalProperties=False,
                 patternProperties={"^x_": {}},
             ),
-            pair(
-                "brand", "", additionalProperties=False, patternProperties={"^x_": {}}
-            ),
+            pair("brand", "", additionalProperties=False, patternProperties={"^x_": {}}),
         ),
     ):
         assert lower_union.separates(one, other, None, None) is None, (one, other)
         assert lower_union.separates(other, one, None, None) is None, (one, other)
 
 
-def test_scalar_branches_of_different_type_separate_a_pair_and_the_walk_delivers_none() -> (
-    None
-):
+def test_scalar_branches_of_different_type_separate_a_pair_and_the_walk_delivers_none() -> None:
     """§4's third separator, graded on a constructed pair BECAUSE its set in the bundle
     is empty -- and the emptiness is derived here rather than asserted as a count.
 
@@ -278,14 +268,10 @@ def test_scalar_branches_of_different_type_separate_a_pair_and_the_walk_delivers
             if isinstance(branch, dict) and branch.get("type") in (None, "object")
         ],
     )
-    assert applied <= {None, "object"}, sorted(
-        t for t in applied if t not in (None, "object")
-    )
+    assert applied <= {None, "object"}, sorted(t for t in applied if t not in (None, "object"))
 
 
-def test_the_derivation_decides_the_roots_that_reach_it_and_the_refusal_takes_the_rest() -> (
-    None
-):
+def test_the_derivation_decides_the_roots_that_reach_it_and_the_refusal_takes_the_rest() -> None:
     """§4's hand-off, DERIVED on both sides: every root reaching the derivation is either
     separated by it or declared UNDERDETERMINED, and an independent reading of the same
     document agrees about which.
@@ -350,9 +336,7 @@ def test_the_derivation_decides_the_roots_that_reach_it_and_the_refusal_takes_th
         },
         inside=reached,
     )
-    disjoint = claimed(
-        "roots the third source dispatches", reached - overlapping, inside=reached
-    )
+    disjoint = claimed("roots the third source dispatches", reached - overlapping, inside=reached)
     partitions(reached, overlapping=overlapping, disjoint=disjoint)
 
     # **THE SECOND READING, and this is the assertion the hand-written set was standing
@@ -385,9 +369,7 @@ def test_the_derivation_decides_the_roots_that_reach_it_and_the_refusal_takes_th
     # And never on the overlap: §4's answer REPLACED that refusal, so a reached root
     # refusing with that sentence is the old behaviour coming back.
     overlap_refusals = sorted(
-        d
-        for d in reached
-        if "branches OVERLAP" in out.refusals.get(d, {}).get("detail", "")
+        d for d in reached if "branches OVERLAP" in out.refusals.get(d, {}).get("detail", "")
     )
     assert overlap_refusals == [], overlap_refusals
     # The disjoint half is not "the emitted half" -- a root can separate and still refuse
@@ -424,10 +406,12 @@ def test_a_root_whose_branches_overlap_declares_underdetermined_and_emits() -> N
         (one,) = out.approximations["root.json"]
         assert (one.document, one.pointer, one.keyword) == ("root.json", "#/oneOf", "oneOf")
         assert one.kind == UNDERDETERMINED, one
-        # The rung is the cell's and the attribution the cell's own address: §2 gives a
-        # handler neither to choose.
+        # The rung is the CELL's, which §2 gives a handler no choice about.  The REASON is
+        # the handler's and is typed: an inseparable union's obstruction is that ``A | B``
+        # cannot count how many branches an instance satisfies, which is a fact about this
+        # site and not about the ``oneOf`` keyword -- so no table could hold it.
         assert one.rung == Rung.JOIN.value, one
-        assert one.attribution == keywords.address("oneOf"), one
+        assert one.reason == Reason.THE_UNION_CANNOT_COUNT_ITS_BRANCHES, one
         # The FACT is the document's own branch declarations, so §8 can look for it in
         # the document and find it (§9: never approximate on a keyword the walk inserted).
         assert list(one.fact) == _OVERLAPPING["oneOf"], one.fact
@@ -450,9 +434,9 @@ def test_closing_the_same_two_branches_separates_them_and_the_root_emits() -> No
     try:
         out = emit.emit(at, ["root.json"])
         assert not out.refusals, out.refusals
-        assert '_BRANCH_DISCRIMINATOR: ClassVar[str] = ""' in out.files["root.py"], (
-            out.files["root.py"]
-        )
+        assert '_BRANCH_DISCRIMINATOR: ClassVar[str] = ""' in out.files["root.py"], out.files[
+            "root.py"
+        ]
     finally:
         shutil.rmtree(at)
 
@@ -483,12 +467,64 @@ _OVERLAPPING: dict[str, Any] = {
 def _fixture(document: dict) -> Path:
     """A bundle directory holding one ``root.json``."""
     at = Path(tempfile.mkdtemp())
+    #: **THE FIXTURE CARRIES THE CLOSURE** (the owner, 2026-11-25).  ``codegen/bundle.py``
+    #: and ``codegen/overrides.py`` each read part of the bundle UNCONDITIONALLY -- the task
+    #: registry and the override documents -- so a synthetic bundle without them is a
+    #: ``BuildFailure`` and not an empty answer.  ``required_bundle.prepare`` computes that
+    #: set rather than listing it (``core/format.json`` alone reaches 87 documents) and
+    #: writes a one-tool ``manifest.json``; it is idempotent, so calling it per fixture is
+    #: safe.  The two registry slots name documents of the copied closure, which is what
+    #: lets a probe with a SINGLE document of its own satisfy a registry needing two.
+    required_bundle.prepare(at, BUNDLE)
     (at / "root.json").write_text(json.dumps(document))
     return at
 
 
 def _reaching(population: list[str]) -> tuple[Any, set[str]]:
+    """:func:`_reaching_once` over a hashable population, ONCE PER PROCESS.
+
+    **THE SAME TWO-LAYER SHAPE ``tests_emit/compiled.py`` USES, deliberately, so a reader
+    sees one pattern and not two**: a public function that takes the population as the
+    caller spells it, and a ``functools.cache``d inner keyed on a tuple.
+
+    **Measured, 2026-11-23**: this file calls ``_reaching(sorted(bundle.portable(BUNDLE)))``
+    at two tests and ``_borne(...)`` at two more, each with an IDENTICAL population and
+    neither memoised, so the second of each pair re-ran a full traced walk over work the
+    same process had already done.  ``survey/emit_calls.py`` over one suite run priced the
+    two repeats at **137.1 s and 85.0 s of wall** -- 222.1 s of 2,919 s, the largest
+    saving available at the test layer.
+
+    **AND IT IS NOT THE CACHE ``_reaching_once`` REFUSES, which is the whole argument.**
+    ``adcp-client-python-10l.58`` forbids this function reading ``compiled``: a compile
+    cache returns a RESULT and not a run, so the trace records nothing and the derived set
+    comes back EMPTY.  What is held here is the result OF A REAL TRACED WALK -- the walk
+    ran, the tracer saw it, and the memo holds what the tracer produced.  A hit therefore
+    returns a non-empty set derived by this process's own walk, which is the opposite of
+    the defect that row describes.  The tracer's output is a function of (population,
+    compiler) exactly as ``compiled``'s is, and ``functools.cache`` does not cross a
+    process, so nothing is shared between workers either.
+
+    **THE RETURNED VALUE IS SHARED. READ IT; DO NOT MUTATE IT** -- ``compiled``'s own
+    words, and they apply for the same reason: both callers now receive the same
+    :class:`emit.Emitted` and the same ``set``, so a mutating caller would corrupt the
+    other's reading.  Checked over both call sites before this landed: line 328 hands the
+    set to ``claimed`` and reads ``out.approximations``, line 716 discards the set and
+    reads ``out.approximations`` and ``out.refusals``.  Both are reads.
+    """
+    return _reaching_once(tuple(population))
+
+
+@functools.cache
+def _reaching_once(population: tuple[str, ...]) -> tuple[Any, set[str]]:
     """Emit, and record which roots reached :func:`union.overlapping`, BY DOCUMENT.
+
+    **THE PERTURBATION AND THE WALK STAY IN ONE FUNCTION, and that is load-bearing for a
+    GATE and not a style choice.**  ``tests_emit/test_no_cached_compile_under_a_perturbation.py``
+    scopes an ``Assign`` perturbation to ``_function_holding`` -- the function that
+    contains it -- and then requires every ``emit.emit`` in that scope to sit inside a
+    ``store.perturbed()`` line range.  Splitting the assignment from the call across two
+    functions would take the call out of the perturbing scope and the guard would stop
+    grading it silently, which is a loss of coverage dressed as a refactor.
 
     Recorded AT THE CALL, so the set is what the walk produced rather than what a reader
     believes it produces.
@@ -561,7 +597,7 @@ def _reaching(population: list[str]) -> tuple[Any, set[str]]:
         # alias for ``codegen.lower.union``.  The ``emit.`` patch is spelled with a name
         # the guard knows, so adding it is what made the omission visible.
         with store.perturbed():
-            return emit.emit(BUNDLE, population), seen
+            return emit.emit(BUNDLE, list(population)), seen
     finally:
         lower_union.overlapping = real  # type: ignore[assignment]
         emit.lower_document = real_document  # type: ignore[assignment]
@@ -701,7 +737,11 @@ def test_the_manifests_dispatch_source_has_no_union_to_dispatch_in_this_bundle()
         # A combinator ANYWHERE in the document, read off the text: the claim is that
         # there is no union here at any pointer, and a walk that descended only the
         # positions a union root can sit at would be making the weaker claim.
-        stated = [kw for kw in ("oneOf", "anyOf") if f'"{kw}"' in json.dumps(bundle.read(BUNDLE, document))]
+        stated = [
+            kw
+            for kw in ("oneOf", "anyOf")
+            if f'"{kw}"' in json.dumps(bundle.read(BUNDLE, document))
+        ]
         assert stated == [], (document, stated)
 
     # 2 and 3. The overlapping set, and what the manifest says about each one.
@@ -779,9 +819,7 @@ def test_the_manifests_dispatch_source_has_no_union_to_dispatch_in_this_bundle()
         # **Resolved by DOCUMENT and not by basename**: ``bundle.document_for`` is the
         # one reading of a reference's document half, and a basename match would report
         # a collision between two domains as a resolution.
-        carries_the_key += [
-            document for b in branches if field in (b.get("properties") or {})
-        ]
+        carries_the_key += [document for b in branches if field in (b.get("properties") or {})]
         for i, b in enumerate(branches):
             if "$ref" not in b:
                 continue
@@ -792,9 +830,7 @@ def test_the_manifests_dispatch_source_has_no_union_to_dispatch_in_this_bundle()
     assert carries_the_key == [], sorted(set(carries_the_key))
     assert branches_the_manifest_resolves == [], {
         "§4's second source names these roots and no code dispatches them "
-        "(adcp-client-python-82m.44)": sorted(
-            {d for d, _, _ in branches_the_manifest_resolves}
-        ),
+        "(adcp-client-python-82m.44)": sorted({d for d, _, _ in branches_the_manifest_resolves}),
         "branch -> the resolved document it references": branches_the_manifest_resolves,
     }
 
@@ -854,9 +890,7 @@ PINNED_VALUE_SITES_IGNORING_ANNOTATIONS = PINNED_VALUE_SITES | {
 def constraining(declaration: dict) -> dict:
     """``declaration`` without the keys that annotate rather than constrain."""
     return {
-        k: v
-        for k, v in declaration.items()
-        if k not in _ANNOTATIONS and not k.startswith("x-")
+        k: v for k, v in declaration.items() if k not in _ANNOTATIONS and not k.startswith("x-")
     }
 
 
@@ -920,9 +954,7 @@ def _union_sites(document: str) -> list[tuple[str, str, list[Any]]]:
     return sites
 
 
-def test_the_pinned_value_clauses_population_is_one_site_and_the_exclusion_is_measured() -> (
-    None
-):
+def test_the_pinned_value_clauses_population_is_one_site_and_the_exclusion_is_measured() -> None:
     """§5's pinned-value clause, measured at ``adcp-client-python-10l.20``'s close-out.
 
     "A union whose branches declare the same properties with the same ``required``, and
@@ -963,9 +995,9 @@ def test_the_pinned_value_clauses_population_is_one_site_and_the_exclusion_is_me
     assert strict == set(PINNED_VALUE_SITES), sorted(strict)
     # Each exclusion, with the annotation that makes it one -- named, so the three are
     # not a residue.
-    assert excluded == set(PINNED_VALUE_SITES_IGNORING_ANNOTATIONS) - set(
-        PINNED_VALUE_SITES
-    ), sorted(excluded)
+    assert excluded == set(PINNED_VALUE_SITES_IGNORING_ANNOTATIONS) - set(PINNED_VALUE_SITES), (
+        sorted(excluded)
+    )
     for site in sorted(excluded):
         document, _, pointer = site.partition("#")
         branches = next(b for p, _, b in _union_sites(document) if p == f"#{pointer}")
@@ -1013,8 +1045,7 @@ def _branches(document: str, pointer: str, keyword: str) -> list[lower_union.Bra
     node = bundle.node_at(bundle.read(BUNDLE, document), pointer)
     assert isinstance(node, dict), (document, pointer)
     return [
-        _planned(document, f"{pointer}/{keyword}/{i}", raw)
-        for i, raw in enumerate(node[keyword])
+        _planned(document, f"{pointer}/{keyword}/{i}", raw) for i, raw in enumerate(node[keyword])
     ]
 
 
@@ -1080,9 +1111,7 @@ def test_a_presence_group_counts_toward_what_a_branch_requires() -> None:
         planned = _branches(document, "/allOf/1", "oneOf")
         titles = [plan.node.get("title") for plan in planned]
         responsive, none = (planned[titles.index(t)] for t in ("responsive", "none"))
-        assert GROUPED in (lower_union.separates(responsive, none, None, None) or ""), (
-            document
-        )
+        assert GROUPED in (lower_union.separates(responsive, none, None, None) or ""), document
         bare = _planned(
             document,
             responsive.pointer,
@@ -1197,7 +1226,7 @@ def test_two_array_branches_separate_on_their_element_type() -> None:
     assert lower_union.separates(strings, empty_too, "array", "array") is None
     assert lower_union.separates(strings, objects, "array", "object") is None
 
-    reference, = [
+    (reference,) = [
         raw
         for raw in bundle.node_at(
             bundle.read(BUNDLE, "brand.json"), "/definitions/localized_string_list"
@@ -1425,9 +1454,10 @@ def test_the_two_readings_of_separability_agree_over_every_authored_union() -> N
     Asserted on the PAIRS and not on a count, so a reading that separated a different
     pair of the same union reddens.
     """
-    unions = claimed("authored unions of 3.2 whose branches are all shapes", {
-        at for at, _, _, _, _ in _authored_unions()
-    })
+    unions = claimed(
+        "authored unions of 3.2 whose branches are all shapes",
+        {at for at, _, _, _, _ in _authored_unions()},
+    )
     assert len(unions) == len(_authored_unions()), "two unions at one pointer"
     disagreed = []
     for at, _, branches, applied, root_required in _authored_unions():
@@ -1548,6 +1578,20 @@ class Borne(NamedTuple):
 
 
 def _borne(population: list[str]) -> list[Borne]:
+    """:func:`_borne_once` over a hashable population, ONCE PER PROCESS.
+
+    :func:`_reaching`'s reasoning applies unchanged and is not restated: the two callers
+    at lines 1616 and 1709 pass an identical population, the second repeat was measured at
+    **85.0 s of wall**, and what is memoised is the output of a real traced walk rather
+    than a compile.  The returned list is SHARED -- read it; do not mutate it.  Checked
+    over both callers: each iterates it and reads ``one.at``, ``one.branches`` and
+    ``one.conjuncts``.
+    """
+    return _borne_once(tuple(population))
+
+
+@functools.cache
+def _borne_once(population: tuple[str, ...]) -> list[Borne]:
     """Every union the WALK built whose combinator is borne by a conjunct, recorded at
     the parse.
 
@@ -1586,15 +1630,13 @@ def _borne(population: list[str]) -> list[Borne]:
 
     schema_parse.parse = traced  # type: ignore[assignment]
     try:
-        emit.emit(BUNDLE, population)
+        emit.emit(BUNDLE, list(population))
     finally:
         schema_parse.parse = real  # type: ignore[assignment]
     return sorted(seen.values())
 
 
-def test_a_conjuncts_combinator_of_shapes_is_a_union_at_the_pointer_it_is_written_at() -> (
-    None
-):
+def test_a_conjuncts_combinator_of_shapes_is_a_union_at_the_pointer_it_is_written_at() -> None:
     """§5's ``oneOf``/``anyOf`` row at CONJ: "one class per branch over the composed
     bases".
 
@@ -1639,15 +1681,12 @@ def test_a_conjuncts_combinator_of_shapes_is_a_union_at_the_pointer_it_is_writte
         assert not schema_parse.presence_only(conjunct, keywords.Position.CONJ), one
         # THE BRANCHES: at the conjunct's own pointer, one per branch, in order.
         assert one.branches == tuple(
-            f"{one.stated_at}/{one.combinator}/{i}"
-            for i in range(len(conjunct[one.combinator]))
+            f"{one.stated_at}/{one.combinator}/{i}" for i in range(len(conjunct[one.combinator]))
         ), one
         # THE OTHER CONJUNCTS: the document's own indices, with the carrier removed and
         # nothing re-pointed -- which is what a list rebuilt by ``enumerate`` would do.
         assert one.conjuncts == tuple(
-            f"{one.pointer}/allOf/{i}"
-            for i in range(len(enclosing["allOf"]))
-            if i != int(index)
+            f"{one.pointer}/allOf/{i}" for i in range(len(enclosing["allOf"])) if i != int(index)
         ), one
 
 
@@ -1659,6 +1698,7 @@ def test_the_classification_declines_rather_than_guessing(tmp_path) -> None:
     bundle states none of the three -- which is the measurement, and a decline arm with
     no population is still an arm a reader has to be able to see work.
     """
+
     def classify(raw: dict) -> Any:
         return schema_parse.parse(
             raw,
@@ -1682,9 +1722,7 @@ def test_the_classification_declines_rather_than_guessing(tmp_path) -> None:
     assert isinstance(beside, nodes.Union) and beside.stated_at == "", beside
     # 3. The conjunct states something ELSE beside the combinator, so it contributes to
     #    the composed class as well and the conjunction of the two has no pointer.
-    alongside = classify(
-        {"type": "object", "allOf": [{**shapes, "required": ["c"]}]}
-    )
+    alongside = classify({"type": "object", "allOf": [{**shapes, "required": ["c"]}]})
     assert isinstance(alongside, nodes.Composition), alongside
 
 
@@ -1719,9 +1757,7 @@ def test_the_conjunct_borne_combinator_separates_or_names_the_pair() -> None:
         node = schema_parse.parse(
             enclosing,
             pointer=one.pointer,
-            position=(
-                keywords.Position.ROOT if one.pointer == "" else keywords.Position.BRANCH
-            ),
+            position=(keywords.Position.ROOT if one.pointer == "" else keywords.Position.BRANCH),
             source=schema_parse.Source(
                 document=one.document, applied_at=bundle.constrained_to_object(raw)
             ),
@@ -1765,8 +1801,7 @@ def test_the_conjunct_borne_combinator_separates_or_names_the_pair() -> None:
         # Asserted of the branches rather than of the document, so a site joining or
         # leaving this half carries its own reason.
         assert any(not lower_union.demands(plan) for plan in planned_at[at]) or any(
-            not plan.forbids and not lower_union.closures_of(plan)
-            for plan in planned_at[at]
+            not plan.forbids and not lower_union.closures_of(plan) for plan in planned_at[at]
         ), (at, pairs)
 
 

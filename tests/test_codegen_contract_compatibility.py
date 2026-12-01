@@ -92,9 +92,17 @@ def test_creative_representation_keeps_canonical_format_contract() -> None:
     from adcp.types import CanonicalFormatKind
     from adcp.types._runtime import ForbiddenGroups
 
+    # **THE BRANCH IS `FormatKind`, NOT `CreativeRepresentationFormatKind`.**  This looked
+    # the branch up under its pre-leaf-scoped spelling and raised `KeyError`.  The
+    # DISTRIBUTION the docstring above describes did happen -- the one branch sits at
+    # `#/allOf/0`, its bases are `CreativeRepresentation`, `CanonicalFormatManifest` and
+    # `CreativeManifest`, and it carries `format_kind` -- so only the word moved.  Looking
+    # it up inside `_branch_models` is unambiguous even though `FormatKind` collides across
+    # documents (`creative/sync-creatives-request.json` and
+    # `core/canonical-format-option.json` state it too): the dict is scoped to this union.
     canonical_branch = {
         branch.__name__: branch for branch in CreativeRepresentation._branch_models
-    }["CreativeRepresentationFormatKind"]
+    }["FormatKind"]
     assert canonical_branch.model_fields["format_kind"].annotation is CanonicalFormatKind
     assert "format_kind" in CreativeRepresentation._ROOT_REQUIRED
     assert "image" in {kind.value for kind in CanonicalFormatKind}

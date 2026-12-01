@@ -1,0 +1,1034 @@
+← [6 The package](./6-the-package.mdx) · [Home](./index.mdx) · [A The keyword table](./appendix-keywords.mdx) →
+
+# 7 How we know it is right
+
+[[_TOC_]]
+
+This SDK is generated. Nobody reads the bundle's schema documents against the classes emitted from
+them to confirm the two agree, so the agreement has to be *measured* — and measured in a way that
+says which document, which node, and which class disagreed.
+
+This page describes that measurement: the unit it ranges over, the six questions it puts to each
+unit, and the argument that makes six questions enough rather than merely a lot.
+
+## The short version
+
+**The unit is a pair:** one node of one schema document, and the class the compiler emitted at that
+node. Not a document, not a class — a pair, because a defect is always a disagreement between those
+two things and anything coarser cannot name it.
+
+**Only what the artifact shows is graded.** A reading is a property a consumer holding the installed
+wheel and the pinned bundle can check for themselves. A property of `codegen/`'s internal structure
+is not a reading, and it is not gated: there are unboundedly many wrong internal structures, so
+enumerating a few proves nothing, and pinning them freezes the structure against the refactor the
+pin was meant to encourage. That is why the harness grades `(class, document)` pairs and never the
+compiler's own structure.
+
+**Six checks are put to every pair.** Each is a payload question: a value is built, the document is
+asked about it, and the class is asked about the same value.
+
+*Table 7.1: The six checks, each a question put to a value. This is the whole of what is graded at
+a pair; [§7.4](#74-the-six-checks) gives each one its own section.*
+
+| # | check | the question |
+|---:|---|---|
+| 1 | `accepts` | the class admits a value its document admits |
+| 2 | `dump` | what the class built, dumped, is a value its document admits |
+| 3 | `refuses` | the class refuses a value its document refuses |
+| 4 | `undeclared` | wherever the class is wider than its document, the module says so |
+| 5 | `admits` | the class admits every witness its node's whole subtree admits |
+| 6 | `widening` | every declared widening is demonstrated by a value |
+
+**The six are a finer cut of three obligations and one declared set, and there is no seventh.**
+`accepts` and `admits` are the accepts construction put to one value and to the whole subtree;
+`refuses` and `undeclared` are the refuses direction asked of the entry point and of the bare
+constructor; `dump` is the round trip; `widening` is the declared set proving itself. The three
+obligations are: the class is no narrower than its document, it is no wider, and what it emits is
+what the document admits. No check ranges over more than one node's own statements, and a question
+that is not one of the three obligations or the declared set they prove does not belong in the
+harness.
+
+**A reading holds or it does not — never M of N.** A fraction is a statement about the instrument
+and not about the artifact, so "all but five pairs pass" is a defect list with five entries on it and
+never a score. Read the rows that do not pass; the ratio says nothing a reader can act on.
+
+**A check the harness could not put to a pair is `absent`, never a pass and never a failure.**
+Reporting "I could not ask" as "no" manufactures a defect; reporting it as a pass hides one.
+
+**The checks are a cross-check, not the proof.** The proof is structural induction over the
+document: the compiler is a decision table of keyword × position, each cell is proved once against
+the boundary values the keyword itself names, each composition rule is proved once, and
+faithfulness over any document follows. That obligation is finite and terminates. A random draw
+cannot replace it, because the canonicaliser enumerates every subset of a union's branches and an
+eighteen-branch site is 262,143 subsets.
+
+**Beyond the pairs there are package-level gates**, each of which exists because something got past
+the pairs: the public surfaces must import with nothing raising, a regenerated table must be diffed
+rather than stamped, and a generated table must be compared by verdict transitions rather than by
+totals.
+
+**Every measurement about this codebase comes from an instrument, never an ad-hoc script.** One
+question, one command, one artifact: [§3.16 The reading
+checklist](./3-reading-a-document.mdx#316-the-reading-checklist).
+
+If you need only the outline of the argument, stop here.
+
+---
+
+## The detailed path
+
+## 7.1 What may be graded, and what a check owes
+
+The rules below decide whether something belongs in the harness at all. Each one exists because a
+check that breaks it reports green while saying nothing.
+
+**A reading is observable in the artifact.** The subject is the installed wheel and the pinned
+bundle, because those are what a consumer has. A property of the compiler's internal structure is
+not a reading and is not pinned: wrong internal structures are unbounded in number, so a pin over a
+handful of them proves nothing about the rest, and it freezes the structure against exactly the
+refactor it was written to encourage.
+
+**A reading names what decides it, and that thing fails when the reading fails.** A check that
+passes when nothing happens decides nothing — which is why the surface gate carries a fire probe
+and the flat-alias rule is perturbed deliberately. If no edit can turn a check red, the check is
+documentation with a test's name on it.
+
+**No check is marked expected-to-fail, skipped, or scoped away from the code it is about.** The
+three are one evasion in three spellings, and each has its own failure:
+
+*Table 7.2: Three ways a check stops grading without being deleted, and what each one costs. Read
+it as the three forms a reviewer should recognise on sight.*
+
+| # | the form | why it is refused |
+|---:|---|---|
+| 1 | an `xfail` marker | legitimate only as a strict gate written **before** the work it gates, and removed in the same change as the work; otherwise it is a red reclassified as expected |
+| 2 | a skip when a tool is missing | a gate that disappears with its own instrument reports green from an environment that cannot grade anything — absent tooling is an error, not a reason to pass |
+| 3 | a scope that omits the code the check is about | the check still runs, still passes, and no longer ranges over the thing it claims |
+
+**The shipped package is in scope by definition.** A gate whose scope excludes the wheel is grading
+a source tree nobody installs.
+
+**A check is exhaustive over the set it claims, or it does not exist.** A check that enumerates a
+subset reports on that subset and says so in its own report — `tests_emit/test_cells.py` ranges over
+every live cell of the keyword table with no predicate narrowing the set, and that is the form, not
+an exception.
+
+**Never hand-write the set a generic check ranges over.** Derive it from the declaration the check
+reads. A hand-written set is complete with respect to itself, so what it omits passes in both
+directions and nothing says so — which is the same argument that forbids a hand-written dispatch map
+in [§4.2.4 Four mechanics make the dispatch
+work](./4-what-we-emit.mdx#424-four-mechanics-make-the-dispatch-work) and a name mapping graded
+against its own rows in [§6.5.7 The gate on the surface is a word that raises, not a
+count](./6-the-package.mdx#657-the-gate-on-the-surface-is-a-word-that-raises-not-a-count).
+
+**An invariant over the code is not a structural assertion, and invariants are required.** The rule
+above bars pinning a *structure*; it does not bar asserting a *property*. Five are owed, and their
+absence is an unmeasured surface rather than neutrality:
+
+*Table 7.3: The invariants over the compiler's own code, and the defect each one catches. They are
+what stands between "no structural assertions" and no checks over the code at all.*
+
+| # | invariant | what it catches |
+|---:|---|---|
+| 4 | every producer reaches a consumer | a layer that writes something nothing reads |
+| 5 | a claimed funnel is the only path | a second entry point past the one place a decision is made |
+| 6 | a derived reading has one owner | two spellings of one derivation, which diverge silently |
+| 7 | a figure in a comment or a docstring is derived, never written | a number that was true once and is quoted forever |
+| 8 | a name a layer mints is a name and not an index | a public word that moves when a sibling is inserted — [§4.3.4](./4-what-we-emit.mdx#434-no-public-name-a-document-does-not-state-and-no-positional-index) |
+
+The ordinary linter rules — an unused import, a shadowed name, a mutable default, dead code — count
+as invariants on the same ground, so switching them off is not a neutral choice about style.
+
+**A figure in this guide is the reason for a rule, never the state of the tree.** A count that
+describes today's emission is false after the next merge and gets believed anyway, so the current
+tallies live in the artifact — `src/adcp/types/verdicts.tsv`, `src/adcp/types/verify.json`, and the
+instrument outputs under `test-results/` — and this page names the artifact rather than quoting it.
+A measurement appears here only where it *is* the reason something is a rule.
+
+## 7.2 The unit is a pair
+
+A pair is `(document, pointer) -> class`. `core/pagination-request.json#` paired with
+`PaginationRequest` is one; `core/pagination-request.json#/properties/max_results` is not a pair,
+because no class is emitted there — that node becomes a field annotation on the enclosing class and
+is graded as part of its subtree.
+
+The pair is the unit for three reasons, and each one rules out a coarser choice.
+
+1. **A defect is a disagreement, so it needs both halves.** "The class is wrong" has no repair
+   address; "`FailedLookup` admits a payload `media-buy/get-reporting-status-response.json#/oneOf/1`
+   refuses" names the document to re-read, the class to re-emit, and the compiler cell that decided
+   it.
+2. **Attribution would otherwise land on the wrong document.** Every referenced document is graded
+   by its own pair. At a referring position the referenced document is a *fixture* — one instance it
+   admits — so a defect inside it reddens its own row and not the row of everything that points at
+   it. A red carrying the wrong subject says less than no red.
+3. **The cost becomes a sum instead of a product.** Three properties over a reference holding
+   fifteen branches is three plus fifteen, never three times fifteen, because nothing is re-derived
+   that is already decided elsewhere.
+
+**Every portable document of the bundle is in scope**, and every class, root model and alias the
+tree carries is paired with the node it names. A document absent from the pairing is a **defect in
+the run** and not a smaller denominator — a check that silently narrows what it ranges over reports a
+ratio over a scope nobody chose.
+
+**The payload at a pair is complete at the subject and minimal at every enclosure.** It states every
+member the class's own document states, in a valid and an invalid variant, and at each enclosed
+document it states the minimal instance that document admits, and stops. The boundary is structural
+— a function of the document — and carries no number, which is why the cost of a pair is the cost of
+its own subject and there is nothing here for a clock, an example count or a depth bound to contain.
+It is also what retires any stored corpus: a fixture that is derived from its document cannot be
+stale, and one that is remembered can.
+
+**Two costs come with that boundary, and they are stated rather than discovered.** A defect
+reachable only through an unusual value *inside* a referenced subtree is found by that subtree's own
+pair or not at all — so a late finding there is the rule working as designed, not evidence against
+it. And the fixture is **derived** from the referenced document and never hand-written: a
+hand-written one is a thousand files to maintain and a silent exemption the first time a document
+changes underneath it.
+
+**What is graded is the tree a fresh run emits.** The committed tree is an artifact, verified by one
+byte-compare, and never the subject: a census over it grades a mixture of two compilers, and
+importing it at parametrize time makes a single unimportable module error every test in its file.
+Regenerate, then grade — so a stale tree cannot be graded, and a tree that does not build fails one
+named test instead of disabling a file.
+
+**A node's identity is its `(document, pointer)` pair and never its text.** Serialising a node in
+order to key, hash or compare it re-derives what the walk already carries, and it is wrong twice
+over: the cost reads as O(1) at the call site and is O(subtree) underneath, so keying every node on
+its own serialisation is quadratic in the document and worse with depth; and the text is a different
+string for one node reached twice and the same string for two nodes that merely look alike. The
+checks are stated at the document's own nodes precisely so that a pointer always exists to key on.
+
+The live artifact is `src/adcp/types/verdicts.tsv`, one row per pair, written by `./verify` beside
+`src/adcp/types/verify.json`. Read the rows that do not pass; the totals are the artifact's and not
+this page's.
+
+## 7.3 One pair, start to finish
+
+`schemas/cache/3.2/core/pagination-request.json`, in full:
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pagination Request",
+  "description": "Standard cursor-based pagination parameters for list operations",
+  "type": "object",
+  "properties": {
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 50,
+      "description": "Maximum number of items to return per page"
+    },
+    "cursor": {
+      "type": "string",
+      "description": "Opaque cursor from a previous response to fetch the next page"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+The class emitted at `#`, from `src/adcp/types/_schemas/core/pagination_request.py`:
+
+```python
+class PaginationRequest(AdCPBaseModel):
+    """Standard cursor-based pagination parameters for list operations"""
+
+    model_config = ConfigDict(extra='forbid')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(
+        document='core/pagination-request.json', pointer='#'
+    )
+    max_results: Annotated[IntMin1Max100 | None, Field(...), OmittedNotNull] = 50
+    cursor: Annotated[str | None, Field(...), OmittedNotNull] = None
+```
+
+`Field(...)` stands for the `description` the document states; the rest is verbatim, including
+`OmittedNotNull` — an implementation marker being withdrawn, whose rule is the tri-state at [§5.5
+`None` is absence; a JSON `null` is a
+value](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value).
+
+`__adcp_schema__` is what makes the pair addressable: the class carries the document and pointer it
+was emitted from, so the harness does not have to guess the pairing and neither do you. The row this
+pair gets:
+
+```
+core/pagination-request.json  #  PaginationRequest  verdict=pass
+  accepts=pass  refuses=pass  dump=pass
+  widening=absent:no_declarations  undeclared=pass  admits=pass
+  examples=1  evidence=constructed
+```
+
+Read the cells, not the verdict: `widening=absent:no_declarations` says this pair claims no
+widening, which is a different fact from proving one.
+
+## 7.4 The six checks
+
+**The grader reads the emitted classes, the documents of record, the keyword table and the
+attribution registry — and never the walk, the intermediate representation or the renderer.**
+`tests_emit/test_import_rule.py` is that sentence as a test. So the intersection rule exists twice on
+purpose, once in `codegen/lower/composition.py` for the model and once in the verifier for the
+document: one body of code deciding both what the model states and what the document states agrees
+with itself by construction, and a defect in it is green on both sides. Sharing the declared **data**
+— the keyword table — is a different matter from sharing a **reading**.
+
+*Table 7.4: What a failure in each check means, and who repairs it. The live tallies are
+`verdicts.tsv`'s, not this table's.*
+
+| # | check | a failure means | whose repair |
+|---:|---|---|---|
+| 1 | `accepts` | the class is **narrower** than its document | the compiler cell that chose the annotation |
+| 2 | `dump` | the class **lost or renamed a fact** | the field lowering or a serialization alias |
+| 3 | `refuses` | the entry point is not wired to the schema half | the pair's wiring, not the class |
+| 4 | `undeclared` | an **undeclared widening** | either the cell, or a missing declaration |
+| 5 | `admits` | a **narrowing inside the subtree** | usually a scalar substitution in `codegen/lower/scalars.py` |
+| 6 | `widening` | a declaration about **nothing** | delete the declaration or fix the pointer |
+
+**Why six and not one: each check is the only one that can see its own defect.** Change one thing
+about the emission for `PaginationRequest` and exactly one column moves. The last row is the gap,
+and it is in the table because a reader who knows what the six catch should also know what they do
+not.
+
+*Table 7.5: Change one thing in the emission, and read which check is the only one that fails. A
+reader who has seen the six fail separately knows why there are six rather than one.*
+
+| # | change one thing | the only check that fails | what the reader sees |
+|---:|---|---|---|
+| 7 | the field's named type tightens — `IntMin1Max100` becomes `IntMin1Max10` | `accepts` | `{"max_results": 50}` is admitted by the document and raises on the class: our error on the caller's legitimate payload |
+| 8 | the serialization alias is misspelled, so the dump emits `maxResults` | `dump` | the class admits every instance there is, so nothing is refused that should not be; the round trip emits an object `additionalProperties: false` forbids |
+| 9 | the entry point stops resolving `__adcp_schema__`, so the schema half validates against nothing | `refuses` | a payload the document refuses is accepted, while the class itself is unchanged and `undeclared` still grades the bare constructor |
+| 10 | a keyword drops at its cell and no declaration is written at the node | `undeclared` | the class admits a payload the document refuses; `accepts` passes because wider is not narrower, and `widening` has no declaration to iterate |
+| 11 | the narrowing is two levels down, in a node this node reaches | `admits` | `accepts` offered one value and that value was fine; the subtree's own witness finds the node that refuses |
+| 12 | the declaration stays after the keyword stops dropping, or its pointer is the wrong spelling | `widening` | `unproved_widening`: no value demonstrates the difference, so the claim has no instrument on it |
+| 13 | a node takes `Any` where a type was derivable | **none** | all six pass, because a wider model is permitted and no payload moves — [§7.8](#78-why-the-checks-are-sufficient) owns this gap and the reading that closes it |
+
+**An annotation is not a fact these checks grade, at any pointer.** Reporting a `description`,
+`$comment` or `title` as added, missing or different reports a difference that cannot change what a
+payload is accepted as, and a check mixing acceptance with ergonomics reports a defect in one as a
+defect in the other. Annotation **coverage** is its own obligation and is graded separately: every
+`description` the document states reaches some emitted class, where a class, a field, an alias or an
+enumeration member can carry it.
+
+### 7.4.1 `accepts` — the class is not narrower than its document
+
+Construct a value the document admits, hand it to the pair's entry point, and the class must build.
+This is where a `maxLength` the annotation invented, or a required field the class does not declare,
+is caught: the schema half passes an instance it admits and then the constructor runs on it.
+
+A failure here is the defect that costs a user most, because it is *our* error raised on *their*
+legitimate payload. [§5.2.1 Narrower than the document is forbidden unless
+declared](./5-faithfulness.mdx#521-narrower-than-the-document-is-forbidden-unless-declared) is why
+"never narrower" is the reading that admits no exception, while "wider" is permitted when declared.
+
+### 7.4.2 `dump` — the round trip loses nothing
+
+Instantiate from the accepted value, dump, and validate the dump against the same document.
+
+This is its own column because it is the only check that reads what the class *did* with the value.
+A class that takes an instance and drops a key, renames one, or coerces it to a value the document
+refuses **accepts every instance there is** — so `accepts` cannot see it and only the round trip
+can. The dump is the pydantic reading of what the value looks like on the wire: `mode="json"`, by
+alias, and only the fields the payload actually set, because a field the instance never carried is
+not a fact the document stated about it.
+
+One cause reaches the dump as a keyword no correct class can satisfy: a `uri` `pattern` anchoring
+`$` immediately after the authority, which RFC 3986 §6.2.3 makes unsatisfiable because
+`https://host/` is the normalized form of `https://host`, so the pattern refuses the canonical
+spelling of a value it accepts. `codegen/dump_exemptions.py` strikes those positions for the dump
+validation and for nothing else, the row's note says so, and the accepts direction is untouched, so
+a class narrower than its document still fails.
+
+**This is the one exemption in the harness, and it is held to the form the rules above demand of
+it.** An exemption is otherwise a scope that omits the code the check is about, and a hand-written
+set is complete with respect to itself — so this one is bounded four ways: it names each position by
+document and pointer rather than by a predicate; it strikes **one** check at that pointer and never a
+scope; every entry carries the upstream ask that would retire it (`adcontextprotocol/adcp#8398`),
+because a position only reaches the list by the document contradicting itself; and the list's length
+is a debt figure that must fall, so an entry whose ask lands is deleted rather than kept. An entry
+with no named ask is a preference, and it does not belong in the file.
+
+**And an entry whose cause turns out to be ours is retracted, not kept.** A `minProperties` the
+class appeared to break was an entry here until the count was traced to our own `extra` policy
+dropping the keys the document counts — which is [§5.2.3 A difference the walk created is repaired,
+never declared](./5-faithfulness.mdx#523-a-difference-the-walk-created-is-repaired-never-declared),
+and the repair is the class keeping those keys. The file holds positions where the **document**
+contradicts itself, and nothing else.
+
+### 7.4.3 `refuses` — the entry point still consults the document
+
+Take the accepted instance, violate one keyword the node states, and offer the result to the pair's
+entry point. The refusal is read **at the location the violation was made**: a class refusing for
+some other reason has not been shown to carry the keyword.
+
+**This check grades wiring, not the class**, and keeps the entry point deliberately: an acceptance
+here means the schema half is missing. The *class-only* question belongs to the column below. An
+earlier form drew its instance from the *mutated* schema and offered it to a function that validates
+against the document first, so it asserted that `jsonschema` rejects a payload violating the schema
+it was handed — and a model with `Any` on every field scored identically to a faithful one.
+
+`vacuous:the_document_refuses_nothing` is its own state and not a pass: a document that asserts
+nothing refuses nothing, the obligation holds over an empty set, and a reader meeting a satisfied
+cell is told on sight why it is not a pass.
+
+### 7.4.4 `undeclared` — nowhere wider than the document without saying so
+
+The same refused witnesses, offered to `model_validate` and to nothing else. This is the question a
+consumer who *constructs* rather than validates actually faces: pydantic is deliberately looser than
+JSON Schema, so a bare constructor may admit things the document refuses. [§5.2.2 Wider than the
+document is permitted when
+declared](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared) permits that
+**only where the module declares it at the pointer**, and this column is that rule read as a check.
+
+A declaration is an `Approximation` the compiler recorded at or under this pointer, naming the
+keyword. It is evidence rather than permission: the compiler wrote it because a fact dropped there,
+and the `widening` column below then owes a value that proves it.
+
+**One decision reaches this column without being a dropped keyword, and it is the tri-state.** At an
+optional, non-nullable property the class admits an explicit `null`, because `None` is Python's only
+spelling of "not supplied" and a class that refused it would make the ergonomic reading impossible.
+That is a widening the class takes on purpose, and `undeclared` exists so that a taken decision is
+not reported as a failure. The wire rule is unaffected: `strict_validate` refuses the explicit
+`null` on the document's own `type` keyword, independently of anything the annotation says. [§5.5
+`None` is absence; a JSON `null` is a
+value](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value) is the rule, and the per-field
+marker that records the decision in the emitted source today is an implementation detail being
+withdrawn.
+
+The witnesses the harness derives for `PaginationRequest` show why the column needs that reading —
+two of the eight are explicit nulls:
+
+```
+{"max_results": 50, "cursor": "abc", "__adcp_harness_not_a_property__": 1}  additionalProperties
+None                                                                        type
+"__adcp_harness__"                                                          type
+-1                                                                          type
+[]                                                                          type
+True                                                                        type
+{"max_results": null, "cursor": "abc"}                                      properties
+{"max_results": 50,   "cursor": null}                                       properties
+```
+
+The last two are admitted by the class and refused by the document, and they are the tri-state
+decision rather than a gap in the emission.
+
+`undeclared` is also the column that catches a widening **nobody declared**, which `widening`
+cannot see by construction: `widening` iterates the declarations that exist, so a pair declaring
+nothing owes it nothing — exactly the cell a dropped fact produces.
+
+The live failures are branches of `media-buy/get-reporting-status-response.json#/oneOf/1`, each
+admitting a payload the document refuses with no declaration naming it.
+
+### 7.4.5 `admits` — no narrowing anywhere in the subtree
+
+`accepts` puts "the class admits every value its document admits" to **one** value. `admits` puts it
+to the constructed witness set of the node's whole subtree: one value per node the node reaches,
+each node contributing its own, and no node contributing a combination.
+
+**It carries no cap of any kind.** A sampler here would take three numbers — rows kept, string
+leaves visited, probe length — and each is a parameter whose setting can turn the check off. The
+witness set is a function of `(document, pointer)` and of nothing else: re-graded with an empty
+cache, every pair returns the same verdict, the same witness count and the same causes, so no store
+decides a verdict.
+
+**Nor a clock.** A wall-clock bound on a walk is a statement that the walk's cost is not understood,
+and it is unreliable in a way that is easy to miss: a signal can land where the exception it raises
+is discarded, and the bound then reports a guarantee it does not have. A phase that cannot be
+preempted is made to terminate instead — one visit per node, and a memo that closes every cycle — so
+there is nothing for a timer to protect and no interval to choose.
+
+Each witness is screened by the document *as the document applies it at this node* — the conjunction
+the class's own `strict_validate` validates against — before the class is offered anything. So the
+failure direction here is "finds fewer narrowings than it should" and never "reports a narrowing
+that is not one". A typical `admits` failure is a pydantic type substituted for a document's
+`format` whose own rules are tighter, which is a decision in `codegen/lower/scalars.py` and not a
+defect at the pair.
+
+The dump is deliberately **not** run over these witnesses: a witness carried through it would report
+a lost fact for a value whose own acceptance is the finding, so one cause would arrive wearing two
+names and a re-grade could not attribute it.
+
+### 7.4.6 `widening` — every declaration is earned by a value
+
+For each declaration at this pair, build a value that *demonstrates* the difference, place it at the
+instance location the declaration's pointer names, and offer it to the entry point.
+
+A declaration is not a thing the module asserts and a reader believes. It earns its place in one of
+two directions:
+
+- a payload the document **admits** and the class now admits — the dropped-constraint case;
+- a payload the document **refuses** and the class admits — the dropped-conditional case.
+
+A declaration no value can prove is deleted, not graded. **This is what keeps the declared set from
+becoming an allowlist**: an approximation that still refuses a value the document admits is a
+narrowing wearing a declaration, and it fails here by value and by pointer.
+
+`absent:no_declarations` dominates the column, and that is correct, not a hole. A
+pair that claims nothing owes nothing, and a table where "claims nothing" and "proved every claim"
+shared a cell could not be used to count either. The live failures are `unproved_widening`: the
+derived proving value turns out to be a payload the document refuses for an unrelated reason, so it
+says nothing about the class.
+
+**Every position a declaration can sit at has an instance location, and a position with no location
+makes the declaration unprovable — which this check counts as a failure.** That is correct rather
+than harsh: an unproved widening is a claim with no instrument on it. Two positions have no obvious
+location and are answered rather than excused. A mapping value's location is the key the construction
+chooses. A `definitions` entry has none of its own, and is proved at the **referring** pointer — a
+`properties` segment the construction already places — by the rule that a declaration travels with
+the fact.
+
+**A declaration in a `definitions` section is proved by that entry's own class and by nothing that
+references it: containment stops at a reference boundary.** A carrying rule that walked such a
+declaration out to the referring root would claim an obligation nothing can satisfy, which is worse
+than claiming none, because it reads as coverage.
+
+**The demand is over facts, proved at the innermost position that carries one.** A fact stated at a
+node and re-declared at every composing position is **one** fact: the innermost carrier proves it,
+every carrying position above inherits that proof, and the only condition is that the innermost
+carrier is itself graded and passing. Without that clause the check demands a payload that cannot
+exist — a presence-triggered conditional at a carrying position admits no value at all, because the
+document there refuses the pair (value, siblings) rather than the value, and a reading that asks for
+an impossible value is not strict, it is wrong.
+
+**The proving value is a property of the declaration and not of the pair that asked**, so the held
+answer is keyed on `(document, declared pointer, keyword, class label)`. Keying it on the asking pair
+gives one subject several keys and pays the construction once per key; keyed on the declaration, a
+value constructed once at the cheapest position is the proof for every position containing it. Both
+memos in the harness are keyed on a pointer, neither on text, and neither is held between runs.
+
+**And the declared set is decided by set equality in both directions** — the declarations the
+modules carry against the facts a run mints — with a proving value per fact constructed on the run
+that reports it. One direction alone leaves a gap at each end: `undeclared` finds a widening no
+module declares, `widening` finds a declaration no value proves, and neither finds a fact the
+compiler minted that no module wrote down.
+
+## 7.5 Which node a class is graded against
+
+A class is paired with a node, and at three structures the node a reader would reach for is the
+wrong one. Each of the three, read wrongly, reports a **faithful** model as the defect — which is
+the single most expensive class of false report this harness can produce.
+
+*Table 7.6: Three structures where the pairing is not the pointer's own text, and what grading the
+obvious node reports instead. Every row's wrong reading is a false defect, which is why the pairing
+rule travels with the check.*
+
+| # | the class was cut out at | it is graded against | what the obvious reading reports |
+|---:|---|---|---|
+| 1 | a branch of a union, `…/oneOf/N` | the branch node read **under the union's siblings** | a field the branch inherits from the base reads as one the branch added |
+| 2 | one word of a `type` list | its node read **at its own type word**, not at the whole list | the other words are carried by the field holding it, so one fact is counted twice and reported once |
+| 3 | a conjunct, `…/allOf/N` | the node read **as the composition** — every conjunct intersected, taken with the keywords beside the `allOf` | a sibling conjunct's fact reads as one this class added |
+
+Row 1 is draft-07's own rule: every keyword beside the combinator applies to the same instance, so
+a base field *is* a fact the branch's node states. It holds at a union in **any** position, not only
+at a root, and [§A.1.6 Structure](./appendix-keywords.mdx#a16-structure) states it on the
+`properties` row.
+
+Row 3 is what makes the `properties` cell at `CONJ` gradable at all, and it has a corollary: **a
+fact a sibling conjunct states is never declarable.** There is no widening to declare, because the
+composition states the fact and the composed class carries it.
+
+## 7.6 A cell the harness could not ask is `absent`, never a failure
+
+`verdicts.tsv` states this in its own header: *"absent is NOT a pass — it is the check that was
+never put to this pair."* There are four states, not two.
+
+*Table 7.7: The four states a check cell can hold, and which of them discharge the obligation. Two
+of the four are not verdicts about the class at all.*
+
+| # | state | meaning | satisfies the obligation |
+|---:|---|---|---|
+| 1 | `pass` | the question was put and the class answered correctly | yes |
+| 2 | `fail:<cause>` | the question was put and the class answered wrongly | no |
+| 3 | `absent:<cause>` | the question was never put to this pair | **unknown** |
+| 4 | `vacuous:<cause>` | there was no value to put — the document asserts nothing here | yes, over an empty set |
+
+A `pass` carries no cause and the other three always do, which is deliberate: the states a reader
+acts on are the ones that say why.
+
+**Why the distinction is load-bearing.** Collapsing `absent` into `fail` manufactures defects, and a
+manufactured defect gets reported to the person who owns the schema, who reads the document, finds
+nothing wrong, and loses trust in the whole table. Collapsing `absent` into `pass` is worse: a pair
+that offered **nothing** then reads identically to one that was offered every witness and handled
+each.
+
+So the causes are specific enough to act on:
+
+- `absent:no_witness` — the document refuses nothing this reduction can build. An open typeless
+  object is admitted by every instance draft-07 allows, so there is nothing for the class to refuse.
+- `absent:N_of_M_conditionals_unreached` — the node states `M` `if`/`then`/`else` triples and the
+  one instance in hand satisfies the condition of only `M - N` of them. A conditional's boundary
+  lies *inside* the region its `if` selects, so where the instance sits outside, no consequent is in
+  force and the class was never asked about it. A `pass` there would claim a green on the one fact
+  the row is about. A **failure** still wins over this: a widening found is a verdict about the
+  class, and an unreached boundary is a fact about the draw.
+- `absent:stopped_at_the_dump` — the accepts half ran and the dump refused, so later instances were
+  never offered. Reporting this as an accepts failure would name the wrong check; reporting it as an
+  accepts pass would claim an obligation the run abandoned.
+- `absent:no_declarations` — the pair claims no widening.
+- `fail:strategy_error` — the construction's own reduction emptied the node, so there was no value
+  to put. Two fixtures can still meet on one instance through `uniqueItems` or a tuple-valued
+  `items`, and that residual emptiness is **reported** and attributed to its pair rather than
+  swallowed: a pair the instrument cannot grade is not a pair that passes.
+
+**A reduction that comes back empty is a defect reported loudly, never a lost saving.** The fail-safe
+then pays the unreduced construction the reduction exists to avoid, and an empty reduction is
+indistinguishable from one that found nothing to do — so the cost it adds reads as the work being
+inherently large. A pair whose reduction came back empty is a defect report and not a slow pair.
+
+`tests_emit/test_the_verdicts_are_green.py::test_every_check_was_put_to_every_pair` ratchets this in
+the one honest direction — the `absent` count may fall and may not rise — and demands `admits` be
+absent at **zero** pairs.
+
+## 7.7 Where the witnesses come from
+
+The witnesses are not a sample. **The keyword names its own witnesses.**
+
+For each keyword the node states, the construction takes the classes that keyword *distinguishes*.
+
+*Table 7.8: What each keyword's own boundary values are. This is the whole of the derivation — a
+witness is read off the keyword and never drawn.*
+
+| # | the node states | the witnesses |
+|---:|---|---|
+| 1 | `enum: [a, b, c]` | `a`, `b`, `c`, and one value no member is |
+| 2 | `maxLength: 3` | `""`, `"abc"`, `"abcd"` |
+| 3 | `minimum: 1`, `maximum: 100` | `1`, `100`, `0`, `101` |
+| 4 | `additionalProperties: false` | the admitted instance plus one key no property declares |
+| 5 | `required: [k]` | the instance with `k`, and the instance without it |
+| 6 | `if` / `then` / `else` | one instance matching the condition, one not matching it |
+| 7 | `format: <f>` | every case the format's own checker admits, not the case a generator finds likely |
+
+Two properties follow, and both are what make the obligation finite:
+
+**A node stating _k_ keywords owes _k_+1 payloads** — one admitted value, and one violation per
+keyword stated. A document owes the sum over its nodes. Never a product, and never a count chosen by
+a parameter.
+
+**A `$ref` contributes its target's witness**, reused from the pointer it names, so no subtree is
+constructed twice. A reference reaching a pointer whose construction is in progress is a back edge:
+omitted where the document makes it optional, taken at the target's minimal value where it does not.
+The memo that makes the walk linear is the memo that closes the cycle, so **no depth parameter
+exists to be chosen.**
+
+A conditional gets two classes rather than one because an instance that fails an `if` satisfies the
+conditional *vacuously*: a single value proves nothing about what a dropped `then` was constraining.
+Only the matching instance exercises the fact; the other shows the vacuous case is still admitted.
+
+And the bundle states instances of its own. `examples` is JSON Schema's keyword for *this is a valid
+instance of this schema* — the author's declaration, living in the schema and maintained with it.
+**The construction comes first and `examples` is what a node FALLS TO.** The construction reads the
+node's own keywords — a stated `const` is the value, else the first `enum` member, else the scalar
+or container the `type` names, at the bounds stated for it. Where the node's own screen then refuses
+that value, the walk tries the node's **other stated cases** before it leaves the keywords: the next
+case the `format` names, another member of the `enum`, the `pattern`'s own reading, and that same
+reading at a key a decider names. Only when all of those are refused is `examples` asked.
+
+That order is what makes the fallback a **measurement** rather than a guess — the number of nodes
+that reach it is the number whose own keywords state no value the node admits, and a fallback
+nobody can count is an allowlist. Reading it the other way round would also discard the keyword
+reading at every node that happens to carry an example, which is most of them.
+
+An `examples` member the document refuses is an upstream defect to file rather than a reason to
+bypass the mechanism, so a member is screened exactly as a constructed value is. Where no stated
+case and no `examples` member is admitted, the node's own exit is an **approximated** fact carrying
+the reason the construction failed — never a silent absence. And where a construction cannot
+terminate at all, the answer is a **patch to the schema sent upstream**: a patch is reviewed by the
+people who own the schema and useful to every other implementation, while an instance in a store of
+ours is ours alone to maintain.
+
+**Where a construction cannot produce an instance at all, a hand-written instance is admissible for
+that document** — screened by the document like any other witness, counted, and named as
+hand-written in the change that adds it, so no reader mistakes it for a constructed one. It is the
+generator's defect being worked around, and it is replaced the moment a construction can produce
+one. This is not an exemption: the pair is graded by the same three obligations against the same
+document, and only the *provenance* of the value changes. An exemption would be the pair passing
+without being graded.
+
+### 7.7.1 How a witness is reduced at a referring position
+
+Constructing the whole of a referenced subtree at every referring position is the cost the fixture
+rule removes, and the reduction that removes it has five rules. Each one, broken, produces a wrong
+answer rather than a slow one.
+
+**A referenced document is a fixture only where it describes an instance of its own** — a property,
+an element, a mapping value, a key, a `definitions` entry, or a whole union branch. At a
+**co-describing** position — an `allOf` conjunct, inside `if` / `then` / `else`, under `not` — two
+documents each state part of what **one** value must satisfy, so a fixture per conjunct is two
+documents answering one question and the intersection is empty: the construction then yields nothing
+rather than too much. There the reference is **transparent** and the walk reads through it, looking
+further down.
+
+**A fixture position is every instance location the node decides, and the key is the instance
+location and never the pointer that states it.** A consequent, a union branch and the conjuncts
+beside them can all decide one location, so they are one group with one value, constructed from the
+conjunction of every statement about it. Grouping by pointer hands one location two independent pins,
+and two pins on one location do not narrow the node — **they empty it**.
+
+**A consequent is a scope and not a conjunct; a branch is an alternative; nothing under `not` or `if`
+is substituted at all.** The four clauses have four different failures, which is why they travel with
+their reasons:
+
+*Table 7.9: What the reduction does at each structure it meets, and what reading it the other way
+costs. Each row's wrong reading has its own failure, so the reasons travel with the clauses.*
+
+| # | the structure | what is substituted | read wrongly it |
+|---:|---|---|---|
+| 1 | a `then` / `else` consequent | the consequent is a **scope** — its own value, inside the region its `if` selects | demands one value satisfying thirty mutually exclusive scenarios, and none exists |
+| 2 | a union branch | the branch's **own** reduction, because a branch is an alternative | conjoins alternatives and empties the node |
+| 3 | a node under `not` or inside `if` | nothing | pins a value where a restriction **widens**, which narrows the node — the one direction [§5.2.1](./5-faithfulness.mdx#521-narrower-than-the-document-is-forbidden-unless-declared) forbids |
+| 4 | `patternProperties`, `contains` | nothing — they are conjoined, never replaced | answers for the instance the document asked about something else |
+
+**Where there is no one value, the unconditional position is left exactly as the document states
+it** — not restricted, not reordered, not constructed against a narrowing of itself. A statement left
+standing cannot contradict a value constructed from a conjunction that contains it, while no
+restriction of that position and no ordering of two independent constructs preserves satisfiability.
+
+**The substitution is a statement about generation only.** Every instance a substitution produced is
+screened against the pair's own node before the class sees it, so no pair is ever graded on a value
+its document does not admit. And **a change to generation is sound when pairs gain a verdict and none
+loses or changes one**, over every pair — because a generator change that moves an existing verdict
+has changed *what* is being graded and not how well.
+
+**The memo is the design and not a later optimisation.** One answer per node per document, keyed on
+the pointer, is what makes the cost linear, the budget unnecessary and the cycle closed — so a memo
+that is dead, keyed on something the answer does not depend on, or shadowed by a second uncached
+entry point is a defect in the cost model rather than a missed saving. Every memo and every claimed
+funnel therefore carries a counter the gate reads: a hit rate, a maximum observed depth and a pass
+count are part of the verifier's output, because a figure stated about the cost is asserted by the
+gate that reports it, and a pass stated to run once that runs twice is silent in the artifact and
+loud in a counter.
+
+**And one validator per document.** The reference registry and its resolver are properties of the
+document rather than of a visit, so they are built where the document is read and outlive every node
+in it. A validator constructed per call rebuilds the registry, re-resolves every reference and
+discards what it learned — the pointer memo and the validator's lifetime are one rule applied to the
+two halves of a check.
+
+## 7.8 Why the checks are sufficient
+
+Six checks over every pair of the bundle is a large number of observations, and a large number of
+observations is not a proof. **Sampling names a defect; it never establishes the absence of one.**
+"The class is faithful to its document" is a claim about every value the document admits, and no
+sample delivers it at any budget. How many pairs there are and how each one graded is `verdicts.tsv`'s
+answer; what makes the result more than a tally is the argument below.
+
+The sufficiency argument is structural induction over the document, and it rests on one fact about
+the compiler: **the emission is a decision table.** A cell is `(keyword, position)` — it says what
+one keyword at one position compiles to — and the nine positions are [§2.7 The nine
+positions](./2-the-approach.mdx#27-the-nine-positions). The cells themselves are [§A.1 The normative
+table](./appendix-keywords.mdx#a1-the-normative-table)'s subject; the positions matter here because
+the induction discharges one *column* at each hop of a document.
+
+The argument has two steps:
+
+1. **Prove each cell once.** The annotation the cell emits admits exactly the values that keyword
+   admits at that position, against the boundary values the keyword itself names.
+2. **Prove each composition rule once.** `allOf` intersects, `anyOf` unions, a restatement merges.
+
+Faithfulness over *any* document follows by induction on the document's structure.
+
+*Figure 7.1: The induction's two halves. The base is a set somebody can finish — one proof per cell
+and one per composition rule; the top is every document the protocol will ever state, including the
+ones it has not stated yet, and no document is ever enumerated.*
+
+```mermaid
+flowchart BT
+  subgraph base["Proved once — finite, terminating"]
+    C1["cell: maxLength × PROP"]
+    C2["cell: enum × PROP"]
+    C3["cell: oneOf × ROOT"]
+    K["composition: allOf intersects"]
+    K2["composition: anyOf unions"]
+    K3["composition: a restatement merges"]
+  end
+  subgraph doc["Any document — arbitrary depth, never enumerated"]
+    L1["leaf: type + maxLength"]
+    L2["leaf: enum"]
+    P["properties node"]
+    AL["allOf node"]
+    OO["oneOf node"]
+    R["document root"]
+  end
+  C1 --> L1
+  C2 --> L2
+  L1 --> P
+  L2 --> P
+  K --> AL
+  K2 --> AL
+  K3 --> AL
+  P --> AL
+  AL --> OO
+  C3 --> OO
+  OO --> R
+```
+
+**What the induction buys.** Three things, and they are the reason it is the proof and the
+construction is the cross-check:
+
+- **The obligation is finite and terminates.** The table is 105 keyword rows over 9 positions — 945
+  cells — of which **289 are live**, meaning the cell selects a type, renders a constraint or states
+  a rule. A cell no document states is a cell no document's faithfulness depends on.
+  `tests_emit/test_cells.py` ranges over all 289 with no predicate narrowing the set.
+- **It covers documents no draw will reach.** The induction is over structure, so a document added
+  in a later release is covered by the cells it uses before anybody grades it.
+- **A disagreement is located.** A constructed value contradicting the table means a cell is wrong
+  or the walk applied the wrong cell. Both are addresses.
+
+**What the six checks cannot see, by construction: an `Any` where a type was derivable.** A model
+wider than its document is permitted, so such a node **passes all six** — no verdict moves when the
+type was droppable, because every payload the document admits is admitted and nothing is refused that
+should be. It is a widening nobody declared, and the only thing that reports it is a reading over the
+annotations themselves. So a dropped conjunct is invisible to the construction at exactly the
+positions where it costs the most, and that reading is owed separately rather than assumed; the same
+gap appears for a `patternProperties` node whose key typing is recorded nowhere, in [§3.12 An
+approximation is recorded, never
+inferred](./3-reading-a-document.mdx#312-an-approximation-is-recorded-never-inferred).
+
+The composition rules are proved by payload over small probe documents rather than bundle documents,
+so the proof is about the rule and not about one node that states it. Each witness set must
+*discriminate* — the document must admit some witnesses and refuse others — or a class that admits
+everything would pass:
+
+```json
+{
+  "title": "Probe",
+  "allOf": [
+    {"type": "object", "properties": {"a": {"type": "string", "minLength": 2}}},
+    {"type": "object", "properties": {"a": {"type": "string", "maxLength": 3}}}
+  ]
+}
+```
+
+Witnesses `{"a": "a"}`, `{"a": "ab"}`, `{"a": "abc"}`, `{"a": "abcd"}` — four, because the
+intersection has two ends and a rule that kept one conjunct would be green on three of them. The
+restatement probe states `maxLength` twice at one property and demands the tighter value. The
+`anyOf` probe offers one instance per branch, one that **both** branches admit, and one that neither
+admits; the instance both admit is the whole difference between the `anyOf` cell and the `oneOf`
+cell, which widens there and declares it.
+
+### 7.8.1 Why a draw alone cannot do this
+
+Not "would be slow": cannot, at any constant factor.
+
+A `oneOf` root is already a sum — its branches each emit a class, each carry a pair, and a generator
+takes one branch at a time. What explodes is generating what a composite root admits, because the
+canonicaliser must merge each **combination** of statements to know the admitted set. That is
+**2^n**: an eighteen-branch site is 2^18 − 1 = **262,143 subsets**, and a generous budget completes
+a fraction of one percent of them. So no constant factor reaches it. The conjunction is covered
+instead by one greedy pass — each group constructed from its own intersection and screened by every
+statement, n² intersections and never 2^n — and a composite root is discharged by three finite
+obligations:
+
+1. every branch pair green, which is the check that already exists;
+2. the dispatch resolves — a root that cannot name the branch a payload is fails that check already;
+3. disjointness proved or declared — an inseparable `oneOf`'s declaration is exactly this
+   obligation's negative answer.
+
+And removing a restriction to make a node constructible is forbidden, because removing one *widens*
+the admissible set: instances built from the stripped node are not instances the document admits,
+nearly every one is refused by the pair's own entry point, and the result is a check that reports
+almost every root as refusing a valid value.
+
+**Four keywords are not a per-branch copy onto a union base, so the "strip the combinator and grade
+what is left" obligation cannot be stated for them:** `additionalProperties`, which is scoped to the
+node's own `properties`; `not`; `if` / `then` / `else`; and `dependencies`, each of which is a
+condition over the whole instance rather than a fact a branch can inherit. **And these facts do reach
+the class** — the extra policy arrives on the model, and a root-level `not` is enforced by offering
+the forbidden instance beside a control. So the four are a reason an obligation cannot be *written*,
+never evidence of a fact dropped, and a claim that any of them is dropped needs the payload that
+shows it. Read the other way they would read as four undeclared widenings on every union base in the
+bundle, none of which exists.
+
+### 7.8.2 What the induction does not yet close
+
+The induction has four premises. Three are checked: the positions are closed under descent; nothing
+outside the table reaches the output, which is *why* the refused keyword set is empty; and the walk
+applies the cell the table names.
+
+**The fourth is that a cell is a function of `(keyword, position)`, and it is not.** It is a function
+of `(keyword, position, co-occurrence)` — what else the node states. `const` reads the same field's
+enclosing declaration. `additionalProperties` is read after the document-side fold. One position's
+annotation can depend on every other position stating the same value set, because vocabularies are
+collected before emission.
+
+So "prove each cell once" has no denominator: a probe proves **one answer** per cell, the one its
+own co-occurrence selects, and nothing says how many answers a cell has.
+
+**Where the repair goes is an open question and is stated as one.** Today a co-occurrence that is not
+a position belongs to the *sentence* of the cell it qualifies, because the table is keyed by keyword
+and position and a co-occurrence is neither — and that is a decision, not a gap awaiting one. The
+available alternative is a change to the table's form rather than to the proof — a cell that
+conditions states its conditions as **data**, after which each cell's answers are a finite enumerable
+set and the induction's step is local again. Nothing has decided between them, so this page does not
+announce the second as settled.
+
+Until it is, the cell proofs are sound and incomplete, and they are reported that way: **complete
+only up to the co-occurrence each probe selects**, never as coverage of the table. Saying so is part
+of the argument, because a sufficiency claim that overstates its own premises is not one.
+
+## 7.9 The package-level gates
+
+The pairs grade classes against documents. They say nothing about whether the package a consumer
+installs actually works, and each gate below exists because something got past the pairs.
+
+**The emission counts are not a result.** `./check` prints what the compiler *did* — documents
+emitted, refused, approximated — in a fraction of a second. It is the fast loop, not evidence: those
+three figures held still while `format: email` dropped a `maxLength` at 53 nodes and three shipped
+fields accepted `'!!NOT-VALID!!'`, and while 101 bare-`$ref` positions re-emitted their target
+without its branch classes. All of that is invisible there by construction, because the compiler
+emitted exactly what it was told and being told the wrong thing is not a refusal. The gate is
+`./verify`, read by `tests_emit/test_the_grade_is_green.py::test_this_pair_meets_the_contract` and
+`tests_emit/test_the_verdicts_are_green.py`.
+
+**Both public surfaces import, with nothing raising.** `__all__` is a module's own promise and the
+thing `from adcp.types import *` reads, so a name in it that `getattr` cannot deliver is an
+`AttributeError` the module published about itself. Asked of the built package:
+
+```python
+>>> [n for n in adcp.__all__ if not hasattr(adcp, n)]
+[]
+>>> [n for n in adcp.types.__all__ if not hasattr(adcp.types, n)]
+[]
+```
+
+A count cannot replace this gate, for the same reason a generated table is diffed by transitions and
+not by totals: a sum holds still while one row leaves a verdict and another arrives.
+[§6.5.7](./6-the-package.mdx#657-the-gate-on-the-surface-is-a-word-that-raises-not-a-count) works
+that instance through the alias table. `tests_emit/test_the_surface_exports_something.py` asks the
+surface instead, and carries a fire probe — a scratch package with an empty module and a module
+advertising a name it does not carry — so the clause cannot pass by doing nothing.
+
+**A changed clause runs by node id before the suite runs.** `pytest <path>::<test> -q` answers in
+seconds what `make test` answers in tens of minutes, and its artifacts land in this worktree's
+`test-results/` because the suites pass relative paths. Run both: `tests_emit/` grades the compiler
+and the emitted tree, `tests/` grades the surface a consumer uses.
+
+**A check compares the output to the inputs, never to a previous output.** A blessed value — a
+committed name snapshot, a hand-listed expectation per alias — records whatever the tree held the day
+somebody committed it, so it detects *change* rather than *wrongness* and cannot tell a fix from a
+regression without a human who already knows the answer. Every check here that has held a real defect
+green carried one; every check that has found one was derived.
+
+**Determinism is a precondition of grading, not a repair.** The byte compare asserts a property —
+the committed tree equals `f(bundle, compiler)` — and that is a *function* only because the emitter's
+input order is total. Without it, the compare and every diff below it compare two orderings of one
+answer. *Which* order was chosen is cosmetic; that there is one is not.
+
+**A regenerated snapshot or table is diffed, never stamped.** Accepting a regenerated artifact
+because it is newer destroys the only evidence that the regeneration was correct. The diff is
+reported both ways with every leaver and every arrival named, because a delta of `+27` across a
+change that moved names can be three things with three owners: a **re-pin** (a clause states an old
+spelling, the subject is unchanged), **correctly red** (the clause was passing for the wrong reason
+and now grades what it claims to), or a **regression**. A sum cannot separate them.
+`survey/emit_suite_delta.py` reports at two granularities — exact node id, which is what "fixed" and
+"new" mean literally, and `file::function`, which is the clause, and where a rename moves a count
+between ids without moving it between clauses. The collected count is part of the answer: fewer
+tests collected is not neutral, because a parametrisation over emitted classes shrinks correctly
+when classes are deleted and identically when a class stops being emitted by mistake.
+
+**A generated table is compared by verdict transitions, never by totals.** A total holds still while
+one row leaves a verdict and another arrives, so the transition names the row and the total cannot.
+
+**A guard asserts over the parsed AST or over the imported objects, never over generated text.** A
+text anchor dies to a rename or to the formatter, and when it does the guard goes quietly green —
+reporting the defect as *absent*, which is the failure it was written to remove. State a dormant
+obligation as an assertion of absence — "no class declares a `Literal['reuse']` discriminator member"
+— because that form is testable by introducing the structure deliberately, costs nothing while the
+structure is gone, and cannot report success while doing nothing. **A guard that has never been red
+grades nothing**, so the red-proof is repeated after any change that moves names.
+
+**A test that fails while the accepted set, the wire format and the public bindings are unchanged is
+grading a spelling**, and it is deleted rather than re-grounded against the new spelling. The *count*
+of tests a change breaks is evidence about the tests, not about the change, so each failure is
+classified as one of three things and the classification is stated per file:
+
+*Table 7.10: How a wave of failures is classified after a change, and what each verdict costs. An
+unclassified fixup is how a change becomes conformance work.*
+
+| # | the failure is | established from | what happens |
+|---:|---|---|---|
+| 1 | the change is wrong | the schema, the wire format or the accepted set — never from the count | the change is repaired |
+| 2 | the test asserts the defect | the same three | the test is deleted |
+| 3 | the test asserts a true thing through an incidental spelling | the same three | the fixture moves; the assertion does not |
+
+**A check may not be downstream of its own precondition.** The obligation that an emitted tree builds
+ranges over the tree a fresh run emits rather than the committed one, and it lives outside the module
+whose collection it would otherwise gate. The same rule reached another way: a check builds nothing in
+a first loop that can raise before the loop holding its assertion — because a red that died in setup
+and a red that found a defect are spelled identically in the failure summary, and are told apart only
+by reading which line raised.
+
+**The grading artifact must describe the tree in front of you.** `verify.json` records the head it
+graded and the inputs the grade reads: the emitted tree, the compiler, and the modules under
+`src/adcp/types/` the tree imports — derived from the tree's own import lines, because a module the
+generator starts importing has to join the set with nothing edited by hand. A commit after that head
+touching any of them makes the artifact stale, and `test_the_artifact_graded_this_tree` says so.
+
+### 7.9.1 Three figures, three denominators, and they are never summed
+
+*Table 7.11: What each reported figure is over, and what pinning it would mean. A reader who adds any
+two of these has invented a figure.*
+
+| # | figure | denominator | pinned? |
+|---:|---|---|---|
+| 1 | **emitted** | the portable set | yes, by its complement: every portable document emits, and the complement is the one irreducible refusal. This is a partition and it is the exit condition, so `refused` is **zero** |
+| 2 | **round-trip failures** | the graded pairs | **at zero**, in both directions, because none of them moves with emission: a class refusing a value its document admits and a dump the document refuses are both the defect that matters |
+| 3 | **approximations** | the declared set, split by attribution | **no** — the figure rises whenever the emitted set grows, so it is reported with its denominator and never pinned; the *ours* half ratchets down |
+
+`emitted / refused` is a **kind** split and not a partition — the kind is what names who owns a
+refusal — and "approximated K facts in D documents" is two counts over two denominators. The
+approximation count is not a partition the way `emitted / refused` is: one document carries many and
+most carry none, so the number of documents carrying at least one is a different figure over a
+different denominator, and the two are never added. A carries-nothing line says a keyword constrained
+nothing; an approximation says a keyword constrained something the annotation does not carry.
+Printing them in one list sums two different things.
+
+**The attribution split is necessary rather than tidy.** Without it, one keyword's gap moves the
+*ours* figure by every site that keyword occupies, and the first wave of such sites forces the pin to
+be abandoned — [§5.2.5 What a declaration
+carries](./5-faithfulness.mdx#525-what-a-declaration-carries) states what `attribution` holds and why
+an unfiled gap counts as ours.
+
+**The verdict count is not pinned, and a ceiling on it is the wrong instrument**, because it is not
+monotone under progress in either direction: a row that clears unwritten code moves it down and a row
+that unblocks a document moves it up, and both are progress. What is pinned is the **set**, named by
+document, so a verdict arriving is attributable and a verdict arriving **for a new reason** reddens.
+
+**A pin with no denominator is not a ratchet.** A count that rises whenever the emitted set grows
+obliges every later change to loosen it, which teaches a reader that loosening a pin is routine. Pin
+what does not move with emission and derive the rest.
+
+**A per-pair reading cannot see an edit to an admission set**, which is the one blind spot the pins
+above leave. Removing a keyword from an admission set moves no verdict, because every pair grades
+exactly as it did. So the guard measures **reach**: it switches each admission mechanism off in turn
+and pins which keywords reappear (`tests_emit/test_decision_set.py`), with both sides derived rather
+than written down.
+
+## 7.10 How to measure anything about this codebase
+
+One question, one command, one artifact: [§3.16 The reading
+checklist](./3-reading-a-document.mdx#316-the-reading-checklist) is the index, the rule that a figure
+with no artifact is not a measurement, and where an artifact may live. What follows is what that
+checklist does not carry.
+
+**Read the artifact, not a summary of it — including your own summary one step earlier.** A derived
+column read as a measured one, a serialiser that dropped the field the question needed, an RFC 6901
+pointer token left unescaped, and a count of *bindings* read as a count of *classes* are all the same
+mistake. The lowest-level instance is worth memorising because it reads as a catastrophe:
+`emit.emit(...).emitted` is keyed by **document** and its values are the JSON sidecars, not module
+source, so counting `^class ` in it answers 0 for every document in the bundle. To count emitted
+classes, write the output with `emit.write` into a temporary tree and read `_schemas/<module>.py`,
+which is what `tests_emit/test_emit.py::test_the_committed_tree_is_what_a_fresh_run_emits` does.
+
+**The suite's scratch, unlike an artifact, goes on disk.** Each worker materialises a fresh package
+under `tmp_path`, almost all of it resolved JSON, so with `TMPDIR` on a memory-backed filesystem ten
+workers can take a box to the edge of its RAM. `TMPDIR` and pytest's `--basetemp` therefore point at
+disk: the scratch is large, write-once and read back by a child process, and the one property RAM
+buys is irrelevant beside a run that cannot finish. An orphaned lane's scratch under such a path is a
+resource somebody owns — check that nothing holds it, then remove it.
+
+And for reading the *document* rather than the artifact, the rule that costs most often is [§3.1
+Requiredness is a conjunction](./3-reading-a-document.mdx#31-requiredness-is-a-conjunction): never
+read a `oneOf` branch in isolation.
+
+← [6 The package](./6-the-package.mdx) · [Home](./index.mdx) · [A The keyword table](./appendix-keywords.mdx) →

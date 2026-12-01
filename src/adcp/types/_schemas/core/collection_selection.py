@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 
 from .collection_selector import CollectionSelector
@@ -25,7 +25,7 @@ class CollectionSelection(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class CollectionsItem(CollectionSelector):
+class Item(CollectionSelector):
     """
     References collections declared in an adagents.json. Buyers resolve full collection objects by fetching the adagents.json at the given domain and matching collection_ids against its collections array. When collection_ids is omitted, the selector references every collection declared in that adagents.json — the bulk-grant form for authorization scoping (e.g., a host authorizing a channel owner's sales agent for all of the owner's collections without tracking owner-assigned IDs).
     """
@@ -45,8 +45,8 @@ class SelectedCollections(CollectionSelection):
         UniqueItems('collections'),
     )
     mode: Annotated[Literal['selected'], PinnedDefault]
-    collections: Annotated[list[CollectionsItem], Field(description="Complete required collection set as domain-qualified selectors with explicit collection_ids; the domain-only bulk-grant form is authorization scoping, not selection. publisher_domain may be an external channel owner's domain.", json_schema_extra={'uniqueItems': True}, min_length=1)]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    collections: Annotated[list[Item], Field(description="Complete required collection set as domain-qualified selectors with explicit collection_ids; the domain-only bulk-grant form is authorization scoping, not selection. publisher_domain may be an external channel owner's domain.", json_schema_extra={'uniqueItems': True}, min_length=1)]
+    ext: ExtensionObject | None = None
 
 
 class ProductDefaultCollections(CollectionSelection):
@@ -55,7 +55,7 @@ class ProductDefaultCollections(CollectionSelection):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/collection-selection.json', pointer='#/oneOf/1')
     mode: Annotated[Literal['default'], PinnedDefault]
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    ext: ExtensionObject | None = None
 
 
 CollectionSelection._branch_models = (SelectedCollections, ProductDefaultCollections,)

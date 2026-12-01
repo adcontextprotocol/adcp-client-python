@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 956" role="img" aria-label="The package layering as a downward stack. Schema documents are compiled into the private tree adcp.types._schemas, which the aggregator adcp.types._surface composes, which the public domain path adcp.types.domain re-exports with one star import. The domain surface feeds the flat namespace and the compatibility modules, and both feed the lazy facade adcp.types. An application imports the domain path, and the facade only when porting. The mirror adcp.types.domains is a sys.modules alias of the private module. No arrow points upward and no module of ours imports a compatibility module.">
+<title>Every allowed import in the package, and there are no others.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/></marker></defs>
+<rect x="0" y="0" width="700" height="956" fill="#ffffff"/>
+
+<text x="44" y="24" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555" letter-spacing="1">BUNDLE</text>
+<rect x="44" y="30" width="400" height="58" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.5"/>
+<text x="58" y="56" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#0b5fa5">Schema documents</text>
+<text x="58" y="78" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#555555">schemas/cache/3.2/**</text>
+
+<line x1="244" y1="88" x2="244" y2="114" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="254" y="106" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">codegen</text>
+
+<text x="44" y="112" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555" letter-spacing="1">PRIVATE</text>
+<rect x="44" y="118" width="400" height="82" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.5"/>
+<text x="58" y="146" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" fill="#1a1a1a">adcp.types._schemas.&lt;path&gt;</text>
+<text x="58" y="170" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">one module per document, where every class is declared</text>
+<text x="58" y="190" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">reached only by the aggregators and the mirror&#8217;s finder</text>
+
+<line x1="448" y1="160" x2="456" y2="160" stroke="#157f5f" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="460" y="118" width="226" height="118" rx="4" fill="#ffffff" stroke="#157f5f" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="472" y="142" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">adcp.types.domains.&lt;rest&gt;</text>
+<text x="472" y="164" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#157f5f">IS the _schemas module object</text>
+<text x="472" y="186" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">one name bound into sys.modules by a</text>
+<text x="472" y="204" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">meta_path finder, in front of PathFinder.</text>
+<text x="472" y="224" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">Not a re-export, and not a second class.</text>
+
+<line x1="244" y1="200" x2="244" y2="240" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+
+<text x="44" y="244" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555" letter-spacing="1">COMPOSED</text>
+<rect x="44" y="250" width="608" height="82" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.5"/>
+<text x="58" y="278" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" fill="#1a1a1a">adcp.types._surface.&lt;domain&gt;</text>
+<text x="58" y="302" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">the compiler&#8217;s aggregator</text>
+<text x="58" y="322" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">byte-compared against a fresh emit</text>
+
+<line x1="244" y1="332" x2="244" y2="362" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="254" y="354" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">one star import</text>
+
+<text x="44" y="360" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555" letter-spacing="1">PUBLIC</text>
+<text x="652" y="358" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#157f5f">new code imports this one</text>
+<rect x="44" y="366" width="608" height="72" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="2.5"/>
+<text x="58" y="396" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#1a1a1a">adcp.types.&lt;domain&gt;</text>
+<text x="58" y="420" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#157f5f">PUBLIC &#8212; the one import path</text>
+
+<path d="M652 402 H662 V799 H658" fill="none" stroke="#157f5f" stroke-width="2" marker-end="url(#a)"/>
+
+<path d="M348 438 V464" fill="none" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M192 464 H504" fill="none" stroke="#1a1a1a" stroke-width="1.6"/>
+<line x1="192" y1="464" x2="192" y2="492" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="504" y1="464" x2="504" y2="492" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+
+<text x="44" y="490" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555" letter-spacing="1">SURFACES</text>
+<rect x="44" y="496" width="296" height="110" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.5"/>
+<text x="58" y="524" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">adcp.types._surface._flat</text>
+<text x="58" y="548" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">every emitted word, one namespace</text>
+<text x="58" y="570" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">the document&#8217;s own spellings</text>
+
+<rect x="356" y="496" width="296" height="110" rx="4" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="370" y="520" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">legacy_names &#183; _adapter &#183; aliases</text>
+<text x="370" y="538" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">capabilities &#183; buyer &#183; seller &#183;</text>
+<text x="370" y="556" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">_generated</text>
+<text x="370" y="578" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">upstream&#8217;s own spellings</text>
+<text x="370" y="596" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">generated, confined, and each declares nothing</text>
+
+<line x1="192" y1="606" x2="192" y2="636" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="504" y1="606" x2="504" y2="636" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+
+<text x="44" y="634" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555" letter-spacing="1">FACADE</text>
+<rect x="44" y="640" width="608" height="72" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.5"/>
+<text x="348" y="672" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#1a1a1a">adcp.types</text>
+<text x="348" y="696" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">PEP 562 lazy facade &#183; a literal <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">__all__</tspan></text>
+
+<path d="M348 712 V762" fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="360" y="744" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">porting only</text>
+
+<text x="44" y="760" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555" letter-spacing="1">CONSUMER</text>
+<rect x="44" y="766" width="608" height="66" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+<text x="348" y="794" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#1a1a1a">your application</text>
+<text x="348" y="816" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">the domain path for new code, the facade only when porting &#183; one object behind every spelling</text>
+
+<rect x="44" y="864" width="642" height="78" rx="4" fill="#fdf0f0" stroke="#a33" stroke-width="1.5"/>
+<text x="60" y="890" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#a33">Read it for what is ABSENT</text>
+<text x="60" y="912" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">Nothing points upward: no layer imports the one below it. No module of ours imports a</text>
+<text x="60" y="930" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">compatibility module, and the private tree is reached only by the aggregators and the finder.</text>
+</svg>

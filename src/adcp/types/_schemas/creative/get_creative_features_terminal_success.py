@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeFloat
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types.constraints import HostedUrl, StrMinLen1, UnpublishedDefault
 
@@ -29,20 +29,20 @@ class GetCreativeFeaturesSuccess(AdCPBaseModel):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/get-creative-features-terminal-success.json', pointer='#/properties/detail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/get-creative-features-terminal-success.json', pointer='#/properties/detail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/get-creative-features-terminal-success.json', pointer='#/properties/detail_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/get-creative-features-terminal-success.json', pointer='#/properties/detail_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    evaluation_id: Annotated[StrMinLen1 | None, Field(description='Provider-generated identity for this evaluation. Optional in AdCP 3.x and required in AdCP 4.0. Providers SHOULD emit it in 3.x. When present, it MUST be stable across exact response replays and, for async work whose submitted acknowledgement included evaluation_id, MUST be identical to that value. Used for result provenance, consumption and provider-cost reconciliation, and support; it is not an idempotency key or task identity.'), OmittedNotNull] = None
+    evaluation_id: Annotated[StrMinLen1 | None, Field(description='Provider-generated identity for this evaluation. Optional in AdCP 3.x and required in AdCP 4.0. Providers SHOULD emit it in 3.x. When present, it MUST be stable across exact response replays and, for async work whose submitted acknowledgement included evaluation_id, MUST be identical to that value. Used for result provenance, consumption and provider-cost reconciliation, and support; it is not an idempotency key or task identity.')] = None
     results: Annotated[list[CreativeFeatureResult], Field(description='Feature values for the evaluated creative')]
-    detail_url: Annotated[HostedUrl | None, Field(description="URL to the vendor's full assessment report. The vendor controls what information is disclosed and access control."), OmittedNotNull] = None
-    audit_observations: Annotated[list[CreativeAuditObservation] | None, Field(description='Non-blocking audit observations from the governance agent. Observations surface audit-worthy claims that are not verifier refutations and are not rejection grounds by themselves.'), OmittedNotNull] = None
-    pricing_option_id: Annotated[str | None, Field(description='Which rate card pricing option was applied for this evaluation. Present when the governance agent charges for evaluations and account was provided in the request.'), OmittedNotNull] = None
-    vendor_cost: Annotated[NonNegativeFloat | None, Field(description='Cost incurred for this evaluation, denominated in currency.'), OmittedNotNull] = None
-    currency: Annotated[CurrencyCode | None, Field(description='ISO 4217 currency code for vendor_cost.'), OmittedNotNull] = None
-    consumption: Annotated[CreativeConsumption | None, Field(description='Structured consumption details for this evaluation. Informational — lets the buyer verify that vendor_cost is consistent with the rate card. vendor_cost is the billing source of truth.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    status: Annotated[Literal['completed'] | None, OmittedNotNull, UnpublishedDefault] = None
+    detail_url: Annotated[HostedUrl | None, Field(description="URL to the vendor's full assessment report. The vendor controls what information is disclosed and access control.")] = None
+    audit_observations: Annotated[list[CreativeAuditObservation] | None, Field(description='Non-blocking audit observations from the governance agent. Observations surface audit-worthy claims that are not verifier refutations and are not rejection grounds by themselves.')] = None
+    pricing_option_id: Annotated[str | None, Field(description='Which rate card pricing option was applied for this evaluation. Present when the governance agent charges for evaluations and account was provided in the request.')] = None
+    vendor_cost: Annotated[NonNegativeFloat | None, Field(description='Cost incurred for this evaluation, denominated in currency.')] = None
+    currency: Annotated[CurrencyCode | None, Field(description='ISO 4217 currency code for vendor_cost.')] = None
+    consumption: Annotated[CreativeConsumption | None, Field(description='Structured consumption details for this evaluation. Informational — lets the buyer verify that vendor_cost is consistent with the rate card. vendor_cost is the billing source of truth.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    status: Annotated[Literal['completed'] | None, UnpublishedDefault] = None
 
 
 __all__ = ["GetCreativeFeaturesSuccess"]

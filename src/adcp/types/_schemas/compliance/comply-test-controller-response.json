@@ -1454,6 +1454,16 @@
     },
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "failed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "description": "The scenario failed or could not produce a conformant response \u2014 invalid transition, unknown entity, unsupported scenario, invalid params, forbidden sandbox access, non-finite JCS canonicalization, or internal failure",
       "not": {
         "anyOf": [

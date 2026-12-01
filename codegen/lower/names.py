@@ -394,20 +394,31 @@ def upstream_class_name(title: str) -> str | None:
 
 
 def _suffixed(chain: tuple[str, ...], suffix: str) -> tuple[str, ...]:
-    """``chain`` with ``suffix`` spelled onto its LAST segment rather than appended as a
-    segment of its own.
+    """``chain`` with ``suffix`` as a SEGMENT OF ITS OWN, so depth 1 is the leaf word.
 
-    §4 names three positions off their container -- ``<Property>Item`` for an element,
-    ``<Property>Value`` for a mapping value, ``<Base><Const>`` for a pinned branch -- and
-    each of the three is ONE segment, because ``Item``, ``Value`` and a pinned value name
-    no position on their own: a collision between two elements has to lengthen past the
-    container to say anything at all.
+    **THE OWNER'S DX RULING, 2026-11-23: "YES, D. Short and easy. Good DX."**  This used to
+    spell the suffix ONTO the chain's last segment, on §4's reading that ``Item``, ``Value``
+    and a pinned ``const`` name no position on their own -- so an element was
+    ``<Property>Item`` as one segment and the shortest name a position could have was its
+    container's plus its own. That is overruled for the EMITTED surface: the module carries
+    the context (``CLAUDE.md``: "A domain path is a supported import"), so the leaf word
+    alone is the name and ``adcp.types.adagents.PublisherProperties`` says what
+    ``AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties``
+    said.
+
+    **WHY HERE AND NOT AT THE DEPTH CHOICE.**  ``survey/spell_depth.py`` measured that
+    1,475 of 1,693 positions ALREADY spell at depth 1, so depth was never the problem: a
+    39-character depth-1 name was a single segment folded from three hops. Finer segments are
+    what make depth 1 short, and :func:`_lengthened` is unchanged -- it still starts at depth
+    1 and grows only a group that still shares a name, so a leaf word that genuinely collides
+    earns ``Item`` or its property back, which is the minimum that separates the two.
+    Nothing is special-cased: the loop decides.
 
     An empty chain is the position under a mapping's KEY, which derives no name
-    (:class:`Unnamed`), and the suffix is then the whole chain -- which is what the fold
-    produced there before this pass had segments.
+    (:class:`Unnamed`), and the suffix is then the whole chain -- unchanged, because
+    ``(*(), suffix)`` is ``(suffix,)``.
     """
-    return (*chain[:-1], chain[-1] + suffix) if chain else (suffix,)
+    return (*chain, suffix)
 
 
 #: One WORD of a derived symbol: an acronym run, a capitalised word, or a lowercase run.
@@ -694,6 +705,33 @@ class Branch:
     #: fact: it is the fact that the branch is a class needing a name of its own at all,
     #: which is what distinguishes a root union's branch from a nested union's member type.
     index: int | None = None
+    #: Whether this hop is a DISTRIBUTED PRODUCT -- a class §4's distribution clause
+    #: declares for one branch of a ``$ref`` branch's target, which
+    #: ``lower.union._declare_products`` builds and whose hop is the TARGET BRANCH's own,
+    #: re-parented onto the arm (``lower.union.lower_union``:
+    #: ``mod.hops[at] = replace(product.naming, parent=plan.pointer)``).
+    #:
+    #: **IT IS READ BY CANDIDATE 1 ALONE, AND IT IS THE INPUT TO §2's CHAIN RULE RATHER
+    #: THAN A RULE OF ITS OWN.**  §2's DECISIONS INDEXED row reads *"An UNTITLED INNER node
+    #: is exported under its whole chain, ALWAYS"* and the export is ``<Parent><Key>``; a
+    #: product's parent is the arm and its key is the TARGET BRANCH'S OWN WORD, which its
+    #: ``title`` already states.  Candidate 1 spells a title BARE, because an ordinary
+    #: titled branch keeps its own word -- and for a product that bare word is the symbol
+    #: this module has just IMPORTED as the product's own second base, so it is taken, the
+    #: candidate falls, and what answers instead is the property-set candidate.
+    #:
+    #: **MEASURED over the 44 products the distribution declares** (``delta.txt`` and
+    #: ``gained-titles.txt`` under ``docs/plan/the-nine-undeclared-widenings.md``'s
+    #: artifacts): **31 of the 44 target branches ALREADY STATE a ``title``** and every one
+    #: of the bad spellings is in that 31 -- ``CreateMediaBuySuccess`` (titled) got
+    #: ``ConfirmedAtMediaBuyIdPackagesRevision`` from its required set,
+    #: ``UpdateMediaBuySuccess`` got ``MediaBuyIdRevision``, ``PreviewCreativeSubmitted``
+    #: got ``SubmittedSubmitted`` and ``PreviewCreativeBatchResponse`` got ``Batch``.  The
+    #: 13 UNTITLED ones spell correctly already (``AssetVariantVastUrl``,
+    #: ``RequestProposalsResponseProposedCompleted``) because their pins answer candidate 2.
+    #: So the defect was never the chain rule and never a missing title -- it was the INPUT
+    #: to the chain rule, which is why this is one flag and not a naming clause.
+    distributed: bool = False
 
 
 @dataclass(frozen=True)
@@ -781,8 +819,9 @@ def branch_identity(hop: Branch, parent: tuple[str, ...]) -> tuple[str, ...] | N
     class.  §4 has no such rule, and its fourth candidate is not that rule either: an index is
     a fact of the branch's OWN position, so what it reads is where this branch is and
     never what its siblings happen to state.  Inserting a branch AFTER this one moves no
-    name, which is the property :data:`INDEX_IS_THE_LAST_CANDIDATE` states and
-    ``tests/test_names_collision.py`` grades.
+    name -- which was the argument for an index candidate and is no longer one:
+    :data:`NO_ORDINAL_NAMES` is the ruling, and insertion-stability does not make an ordinal
+    a name.
 
     **The index is the LAST candidate and only the last.**  It is tried after all FOUR identity
     candidates have answered nothing, because a positional name says nothing about
@@ -832,11 +871,41 @@ def branch_candidates(hop: Branch, parent: tuple[str, ...]) -> tuple[tuple[str, 
     the root has none, so it cannot move, and the branch beside it is the side that does.
     """
     out: list[tuple[str, ...]] = []
-    if hop.title:
-        out.append((class_name(hop.title),))
+    #: **A DISTRIBUTED PRODUCT'S TITLE IS NOT CANDIDATE 1, AND IT IS NOT SPELLED BARE**
+    #: (:attr:`Branch.distributed`, which carries the measurement).  Two separate facts,
+    #: and §4 states both -- what was missing is that the title candidate reads them.
+    #:
+    #: * **NOT BARE.** The bare word is right for an ordinary titled branch, which keeps
+    #:   its own name, and is the one spelling a product can never have: the title is the
+    #:   symbol the module imports as the product's SECOND BASE, so ``class
+    #:   CreateMediaBuySuccess(AdCPAsyncResponseData, CreateMediaBuySuccess)`` is what it
+    #:   asks for.  §4 says the first candidate *"falls past the symbol the product's own
+    #:   base import already holds"* and :func:`_distinguishing` is its own answer to the
+    #:   same problem one candidate down -- *"where the root's name and the target's share
+    #:   a leading run, the branch takes the root's name plus the target's distinguishing
+    #:   remainder"*, whose docstring names this very pair, ``GetCreativeFeaturesResponse``
+    #:   beside ``GetCreativeFeaturesSuccess``.  Spelled as a whole segment instead the
+    #:   name stutters: ``CreateMediaBuyResponseCreateMediaBuySuccess``, measured.
+    #: * **NOT CANDIDATE 1.** §4's distribution paragraph says a product *"whose target
+    #:   branch is titled is named by the ``const`` it pins"* -- the pin is the sharper
+    #:   fact at this position, because it is what separates a product from its SIBLING
+    #:   products rather than what separates the target branch from its own siblings.  So
+    #:   the product's title sits BELOW the pin candidate and above the required-set one.
+    #:   Measured: placed first it renamed the 6 products the two pre-existing distributing
+    #:   sites already declare -- ``MediaBuyCommitmentResponseCompleted`` became
+    #:   ``MediaBuyCommitmentResponseCommittedMediaBuy`` -- which is 6 public words moved
+    #:   for nothing.  Placed here, those 6 keep their ``const``-derived names and the 31
+    #:   titled products that pin no ``const`` stop falling to their property set.
+    title_word = class_name(hop.title) if hop.title else None
+    if title_word and not hop.distributed:
+        out.append((title_word,))
     identifying = identifying_pins(hop.pins)
     if identifying:
         out.append(_suffixed(parent, "".join(class_name(str(p)) for p in identifying)))
+    if title_word and hop.distributed and parent:
+        remainder = _distinguishing(title_word, parent[-1])
+        if remainder:
+            out.append(_suffixed(parent, remainder))
     if hop.required:
         out.append(
             _suffixed(parent, "".join(class_name(str(k)) for k in sorted(hop.required)))
@@ -911,20 +980,38 @@ REF_TARGET_CANDIDATE = (
 )
 
 #: §4's fifth branch rule and the one ground it stands on, in the section's own terms.
-#: QUOTED by the check that grades it (``tests/test_names_collision.py``), so the sentence
-#: the code states and the sentence a check reports against are one string.
+#: **THE OWNER'S RULING OF 2026-11-23: "NO ordinal names, period."**  This constant used to
+#: say the opposite, and the repository stating §4 twice in two directions is what cost two
+#: cycles -- so the losing sentence is REPLACED rather than kept with a note.
 #:
-#: **The clause that says the name is PRIVATE is the second half of this rule and not a
-#: rider on it** (:data:`A_POSITIONAL_NAME_IS_PRIVATE`, the owner's ruling of 2026-11-10).
-#: The candidate still answers -- a branch has to be DECLARED or the union loses a branch and the
-#: model refuses a payload the document admits -- and what the ruling removes is the
-#: PUBLICATION of the name, which is the half a consumer meets.
-INDEX_IS_THE_LAST_CANDIDATE = (
-    "a branch with no title, no pinned const and no required set takes its index among "
-    "the branches, <Base>Branch<i>, as a PRIVATE declaration name pending an upstream "
-    "title; a name is not an acceptance fact, so the fallback neither widens nor narrows, "
-    "and the index is a fact of the branch's own position, so inserting a branch after it "
-    "moves no name (section 4)"
+#: What it said: *"a branch with no title, no pinned const and no required set takes its
+#: index among the branches, ``<Base>Branch<i>``, as a PRIVATE declaration name pending an
+#: upstream title"*. ``tests_emit/test_no_positional_name_is_public.py`` says no DECLARED
+#: name may carry an index at all, privately or otherwise, and it is correct as written.
+#: Both were in this tree; a positional fall was wired into :func:`candidate_names` on the
+#: strength of the losing one and minted ``core/format.py::Branch0``, which those two clauses
+#: caught.
+#:
+#: **SO THE FALL IS GONE AND THE REPAIR AT AN UNNAMEABLE BRANCH IS A PATCH.**  Where no
+#: candidate names a branch, the document is missing a ``title`` and ``CLAUDE.md`` already
+#: names the first move: *"a missing title is patched, not argued about ... after which the
+#: emission is correct and nothing needs an override."*  Measured, that is what
+#: ``core/format.json#/properties/renders/items/oneOf/0`` needed --
+#: ``patches/renders-untitled-branch`` states ``title: "Render With Dimensions"`` and ONE name
+#: moved in the whole bundle, ``Branch0`` to ``RenderWithDimensions``, with ``BOUND`` flat at
+#: 8,205 and zero verdict transitions.
+#:
+#: The BAN below (:data:`A_POSITIONAL_NAME_IS_PRIVATE`, :func:`the_positional_names`) stays
+#: and is now a backstop rather than a rider: nothing mints an ordinal, and the ban is what
+#: says so if anything ever does.  :func:`positional_chain` stays because the ban is derived
+#: from it -- one expression, so the namer and the ban cannot disagree about which chain is
+#: positional -- and it is read by no candidate list.
+NO_ORDINAL_NAMES = (
+    "no name a position settles on may carry its ordinal: not publicly, and not as a "
+    "private declaration name pending an upstream title. A branch no candidate of section "
+    "4 identifies is a document missing a `title`, and the repair is a patch that states it "
+    "(the owner's ruling, 2026-11-23; CLAUDE.md, 'a missing title is patched, not argued "
+    "about')"
 )
 
 #: **THE OWNER'S RULING OF 2026-11-10: A POSITIONAL NAME MAY EXIST, AND MAY NEVER BE
@@ -1442,6 +1529,21 @@ def candidate_names(
     moment the candidates above it answer nothing -- and §4's identity list is closed.  Appended
     to the CANDIDATE LIST it is a name available to a position that collides and nothing else, which
     is the one circumstance in which a branch needs a name beyond the one §4 derives for it.
+
+    **THE POSITIONAL CHAIN IS NOT A CANDIDATE, and this paragraph used to say it was.**
+    :func:`positional_chain` was appended here as a second fall, on the strength of a
+    sentence of §4 the owner's ruling of 2026-11-23 has since overruled -- "NO ordinal names,
+    period" (:data:`NO_ORDINAL_NAMES`). It minted ``core/format.py::Branch0``, which
+    ``tests_emit/test_no_positional_name_is_public.py`` caught in both of its clauses.
+
+    **WHAT A BRANCH NO CANDIDATE NAMES ACTUALLY NEEDS IS A ``title``.**  Measured over the one
+    node that reached it: ``core/format.json#/properties/renders/items/oneOf/0`` is a presence
+    branch stating no ``title``, so §4 named it by its required key `dimensions` -- the IDENTICAL
+    chain to the sibling property of that name, with no depth left to separate them and no
+    requirement one level down to fall to. ``patches/renders-untitled-branch`` states the title
+    the document lacks and the collision dissolves: ONE name moved in the whole bundle,
+    ``BOUND`` held at 8,205, every verdict count identical, and the two clauses went green.
+    That is ``CLAUDE.md``'s first move at an untitled node and now its only one.
 
     **It serves a MEMBER TYPE above all, and that position is why the candidate exists.**  A
     branch §4 names after the union's own derived name has a candidate list of ONE -- no identity
@@ -2469,7 +2571,7 @@ def assign(
         published[pointer] = spelling(chain, len(chain))
     spelled = spell_the_candidates(
         candidates,
-        carriers | {symbol for _, symbol in mod.imports},
+        carriers | {one[-1] for one in mod.imports},
         surface,
         # **The RELOCATED pointers are in §1's domain scope and the dropped ones are not**,
         # because :data:`COLLISION_SCOPE` is stated over "a position the surface exports"
@@ -2549,7 +2651,7 @@ def assign(
     occupied = (
         frozenset(symbols.values())
         | carriers
-        | {symbol for _, symbol in mod.imports}
+        | {one[-1] for one in mod.imports}
         | {symbols.get("", mod.root)}
     )
     recased = the_published_spellings(mod.hops, symbols, mod.root, occupied)

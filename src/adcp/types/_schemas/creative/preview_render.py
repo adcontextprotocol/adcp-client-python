@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types.constraints import HostedUrl, UnpublishedDefault
 
 from ..core.preview_renderer_metadata import PreviewRendererMetadata
@@ -23,14 +23,14 @@ class PreviewRender(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-render.json', pointer='#/oneOf/0/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-render.json', pointer='#/oneOf/0/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='creative/preview-render.json', pointer='#/oneOf/2/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-render.json', pointer='#/oneOf/2/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/preview-render.json', pointer='#/oneOf/0/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-render.json', pointer='#/oneOf/0/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-render.json', pointer='#/oneOf/2/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-render.json', pointer='#/oneOf/2/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
-class PreviewRenderUrlDimensions(AdCPBaseModel):
+class UrlDimensions(AdCPBaseModel):
     """
     Dimensions for this rendered piece
     """
@@ -39,18 +39,18 @@ class PreviewRenderUrlDimensions(AdCPBaseModel):
     height: NonNegativeFloat
 
 
-class PreviewRenderUrlEmbedding(AdCPBaseModel):
+class UrlEmbedding(AdCPBaseModel):
     """
     Optional security and embedding metadata for safe iframe integration
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-render.json', pointer='#/oneOf/0/properties/embedding')
-    recommended_sandbox: Annotated[Literal[''] | None, Field(description='Empty iframe sandbox token set. Provider metadata MUST NOT grant scripts, same-origin, navigation, popups, forms, downloads, or other capabilities.'), OmittedNotNull, UnpublishedDefault] = None
-    requires_https: Annotated[StrictBool | None, Field(description='Whether this output requires HTTPS for secure embedding'), OmittedNotNull] = None
-    supports_fullscreen: Annotated[StrictBool | None, Field(description='Whether this output supports fullscreen mode'), OmittedNotNull] = None
-    csp_policy: Annotated[str | None, Field(description='Content Security Policy requirements for embedding'), OmittedNotNull] = None
+    recommended_sandbox: Annotated[Literal[''] | None, Field(description='Empty iframe sandbox token set. Provider metadata MUST NOT grant scripts, same-origin, navigation, popups, forms, downloads, or other capabilities.'), UnpublishedDefault] = None
+    requires_https: Annotated[StrictBool | None, Field(description='Whether this output requires HTTPS for secure embedding')] = None
+    supports_fullscreen: Annotated[StrictBool | None, Field(description='Whether this output supports fullscreen mode')] = None
+    csp_policy: Annotated[str | None, Field(description='Content Security Policy requirements for embedding')] = None
 
 
-class PreviewRenderUrl(PreviewRender):
+class Url(PreviewRender):
     """
     URL-only preview format
     """
@@ -59,33 +59,33 @@ class PreviewRenderUrl(PreviewRender):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-render.json', pointer='#/oneOf/0')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-render.json', pointer='#/oneOf/0/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-render.json', pointer='#/oneOf/0/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/preview-render.json', pointer='#/oneOf/0/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-render.json', pointer='#/oneOf/0/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     render_id: Annotated[str, Field(description='Unique identifier for this rendered piece within the variant')]
     output_format: Annotated[Literal['url'], Field(description='Discriminator indicating preview_url is provided'), PinnedDefault]
     preview_url: Annotated[HostedUrl, Field(description='Untrusted URL to an HTML page that renders this piece. Consumers MUST load it only in a cross-origin iframe with an empty sandbox token set and a caller-enforced restrictive CSP. Provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     role: Annotated[str, Field(description="Semantic role of this rendered piece. Use 'primary' for main content, 'companion' for associated banners, descriptive strings for device variants or custom roles.")]
-    dimensions: Annotated[PreviewRenderUrlDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
-    embedding: Annotated[PreviewRenderUrlEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration'), OmittedNotNull] = None
-    renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.'), OmittedNotNull] = None
+    dimensions: Annotated[UrlDimensions | None, Field(description='Dimensions for this rendered piece')] = None
+    embedding: Annotated[UrlEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration')] = None
+    renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.')] = None
 
 
-PreviewRenderHtmlDimensions = PreviewRenderUrlDimensions
+HtmlDimensions = UrlDimensions
 
 
-class PreviewRenderHtmlEmbedding(AdCPBaseModel):
+class HtmlEmbedding(AdCPBaseModel):
     """
     Optional security and embedding metadata
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-render.json', pointer='#/oneOf/1/properties/embedding')
-    recommended_sandbox: Annotated[Literal[''] | None, Field(description='Empty iframe sandbox token set. Provider metadata MUST NOT grant scripts, same-origin, navigation, popups, forms, downloads, or other capabilities.'), OmittedNotNull, UnpublishedDefault] = None
-    requires_https: Annotated[StrictBool | None, Field(description='Whether this output requires HTTPS for secure embedding'), OmittedNotNull] = None
-    supports_fullscreen: Annotated[StrictBool | None, Field(description='Whether this output supports fullscreen mode'), OmittedNotNull] = None
-    csp_policy: Annotated[str | None, Field(description='Content Security Policy requirements for embedding'), OmittedNotNull] = None
+    recommended_sandbox: Annotated[Literal[''] | None, Field(description='Empty iframe sandbox token set. Provider metadata MUST NOT grant scripts, same-origin, navigation, popups, forms, downloads, or other capabilities.'), UnpublishedDefault] = None
+    requires_https: Annotated[StrictBool | None, Field(description='Whether this output requires HTTPS for secure embedding')] = None
+    supports_fullscreen: Annotated[StrictBool | None, Field(description='Whether this output supports fullscreen mode')] = None
+    csp_policy: Annotated[str | None, Field(description='Content Security Policy requirements for embedding')] = None
 
 
-class PreviewRenderHtml(PreviewRender):
+class Html(PreviewRender):
     """
     HTML-only preview format
     """
@@ -97,18 +97,18 @@ class PreviewRenderHtml(PreviewRender):
     output_format: Annotated[Literal['html'], Field(description='Discriminator indicating preview_html is provided'), PinnedDefault]
     preview_html: Annotated[str, Field(description='Untrusted HTML. Consumers MUST NOT inject it into the host DOM. Render only as iframe srcdoc with an empty sandbox token set and a caller-enforced restrictive CSP; provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     role: Annotated[str, Field(description="Semantic role of this rendered piece. Use 'primary' for main content, 'companion' for associated banners, descriptive strings for device variants or custom roles.")]
-    dimensions: Annotated[PreviewRenderHtmlDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
-    embedding: Annotated[PreviewRenderHtmlEmbedding | None, Field(description='Optional security and embedding metadata'), OmittedNotNull] = None
-    renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.'), OmittedNotNull] = None
+    dimensions: Annotated[HtmlDimensions | None, Field(description='Dimensions for this rendered piece')] = None
+    embedding: Annotated[HtmlEmbedding | None, Field(description='Optional security and embedding metadata')] = None
+    renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.')] = None
 
 
-PreviewRenderBothDimensions = PreviewRenderUrlDimensions
+BothDimensions = UrlDimensions
 
 
-PreviewRenderBothEmbedding = PreviewRenderUrlEmbedding
+BothEmbedding = UrlEmbedding
 
 
-class PreviewRenderBoth(PreviewRender):
+class Both(PreviewRender):
     """
     Both URL and HTML preview format
     """
@@ -117,33 +117,33 @@ class PreviewRenderBoth(PreviewRender):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-render.json', pointer='#/oneOf/2')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/preview-render.json', pointer='#/oneOf/2/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='creative/preview-render.json', pointer='#/oneOf/2/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='creative/preview-render.json', pointer='#/oneOf/2/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/preview-render.json', pointer='#/oneOf/2/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     render_id: Annotated[str, Field(description='Unique identifier for this rendered piece within the variant')]
     output_format: Annotated[Literal['both'], Field(description='Discriminator indicating both preview_url and preview_html are provided'), PinnedDefault]
     preview_url: Annotated[HostedUrl, Field(description='Untrusted URL to an HTML page that renders this piece. Consumers MUST load it only in a cross-origin iframe with an empty sandbox token set and a caller-enforced restrictive CSP. Provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     preview_html: Annotated[str, Field(description='Untrusted HTML. Consumers MUST NOT inject it into the host DOM. Render only as iframe srcdoc with an empty sandbox token set and a caller-enforced restrictive CSP; provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     role: Annotated[str, Field(description="Semantic role of this rendered piece. Use 'primary' for main content, 'companion' for associated banners, descriptive strings for device variants or custom roles.")]
-    dimensions: Annotated[PreviewRenderBothDimensions | None, Field(description='Dimensions for this rendered piece'), OmittedNotNull] = None
-    embedding: Annotated[PreviewRenderBothEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration'), OmittedNotNull] = None
-    renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.'), OmittedNotNull] = None
+    dimensions: Annotated[BothDimensions | None, Field(description='Dimensions for this rendered piece')] = None
+    embedding: Annotated[BothEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration')] = None
+    renderer: Annotated[PreviewRendererMetadata | None, Field(description='Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation.')] = None
 
 
-PreviewRender._branch_models = (PreviewRenderUrl, PreviewRenderHtml, PreviewRenderBoth,)
+PreviewRender._branch_models = (Url, Html, Both,)
 PreviewRender.model_rebuild(force=True)
 
 
-Dimensions = PreviewRenderUrlDimensions
+Dimensions = UrlDimensions
 
 
-PreviewRender1 = PreviewRenderUrl
+PreviewRender1 = Url
 
 
-PreviewRender2 = PreviewRenderHtml
+PreviewRender2 = Html
 
 
-PreviewRender3 = PreviewRenderBoth
+PreviewRender3 = Both
 
 
 __all__ = ["PreviewRender"]

@@ -21,6 +21,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any
 
+from adcp.types._base import Reason
 from codegen import compiler, ir, keywords
 from codegen import constraints as constraints_module
 from codegen.compiler import SCALAR, Module, check_keywords
@@ -446,6 +447,7 @@ def lower(node: nodes.Scalar, mod: Module) -> ir.Decided | Refusal:
                 "format",
                 node.position,
                 {"format": fmt},
+                Reason.THE_TYPE_CHECKS_AN_UNCHECKED_FORMAT,
                 kind=ir.NARROWED,
             )
         if fmt in URL_FORMATS:
@@ -502,6 +504,7 @@ def lower(node: nodes.Scalar, mod: Module) -> ir.Decided | Refusal:
                     keyword,
                     node.position,
                     {keyword: value},
+                    Reason.THE_SELECTED_TYPE_REFUSES_MORE_THAN_THE_NODE,
                     kind=ir.NARROWED,
                 )
             return ir.Decided(ir.TypeRef(selected, validators=bound))
@@ -791,7 +794,14 @@ def typeless(node: nodes.Typeless, mod: Module) -> ir.Decided | Refusal:
     # the attribution is OURS at the cell's own address because the document states its
     # fact plainly -- there is nothing upstream to file.
     for keyword, fact in node.facts.items():
-        approximate.declare(mod, node.pointer, keyword, node.position, fact)
+        approximate.declare(
+            mod,
+            node.pointer,
+            keyword,
+            node.position,
+            fact,
+            Reason.NO_TYPE_TO_CARRY_THE_FACT,
+        )
     # **THE ANCESTOR'S TYPE IS NOT DECLARED HERE, AND THE REASON IS WHAT ``applied``
     # MEANS** (``adcp-client-python-s4bd``; §2 "A branch's property keeps ``Any``").  §2
     # accepts that widening and §2's own rule is that an accepted widening is DECLARED, so

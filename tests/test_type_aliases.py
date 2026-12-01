@@ -255,16 +255,17 @@ def test_discriminated_union_aliases_point_to_correct_types():
     """
     from adcp.types.domains.core.assets.daast_asset import DAASTAssetInline, DAASTAssetUrl
     from adcp.types.domains.core.assets.vast_asset import VASTAssetInline, VASTAssetUrl
-    from adcp.types.domains.creative.preview_render import (
-        PreviewRenderBoth,
-        PreviewRenderHtml,
-        PreviewRenderUrl,
-    )
+    # LEAF-SCOPED, so the branch words are the `const` each one pins and nothing more:
+    # `creative/preview-render.json`'s three branches are `Url`, `Html` and `Both` on that
+    # document's own module.  None of the three collides -- `Both` is declared only there --
+    # so section 4 had no reason to lengthen any of them, and the aliases below are what
+    # carry the longer public spelling.
+    from adcp.types.domains.creative.preview_render import Both, Html, Url
 
     # Preview renders - point to specific branches discriminated by output_format
-    assert UrlPreviewRender is PreviewRenderUrl  # output_format='url'
-    assert HtmlPreviewRender is PreviewRenderHtml  # output_format='html'
-    assert BothPreviewRender is PreviewRenderBoth  # output_format='both'
+    assert UrlPreviewRender is Url  # output_format='url'
+    assert HtmlPreviewRender is Html  # output_format='html'
+    assert BothPreviewRender is Both  # output_format='both'
 
     # VAST assets
     assert UrlVastAsset is VASTAssetUrl
@@ -657,17 +658,24 @@ def test_pricing_option_union_contains_all_variants():
     branch's second base rather than the branch itself. The list that stood
     here named nine of the document's TEN branches, omitting revenue share.
     """
+    # EIGHT OF THE TEN BRANCHES ARE LEAF-SCOPED AND TWO ARE NOT, and the asymmetry is the
+    # speller working rather than a defect.  `PricingOptionCpm` keeps the long form because
+    # `Cpm` IS declared elsewhere -- `media_buy.proposal_refinement.Cpm` -- so section 4's
+    # collision rule lengthened it.  `PricingOptionTime` keeps it with no class collision at
+    # all; `Time` is declared nowhere in the tree, and the likeliest reason is that it
+    # shadows the `time` stdlib module.  That one is a QUESTION recorded beside the import
+    # and not a thing this test asserts: it names what section 4 derives today.
     from adcp.types.domains.core.pricing_option import (
-        PricingOptionCpa,
-        PricingOptionCpc,
-        PricingOptionCpcv,
+        Cpa,
+        Cpc,
+        Cpcv,
+        Cpp,
+        Cpv,
+        FlatRate,
         PricingOptionCpm,
-        PricingOptionCpp,
-        PricingOptionCpv,
-        PricingOptionFlatRate,
-        PricingOptionRevenueShare,
         PricingOptionTime,
-        PricingOptionVcpm,
+        RevenueShare,
+        Vcpm,
     )
 
     from adcp import PricingOption
@@ -675,14 +683,14 @@ def test_pricing_option_union_contains_all_variants():
     # Verify all pricing option branches are branches of the base
     expected_branches = {
         PricingOptionCpm,
-        PricingOptionVcpm,
-        PricingOptionCpc,
-        PricingOptionCpcv,
-        PricingOptionCpv,
-        PricingOptionCpp,
-        PricingOptionCpa,
-        PricingOptionRevenueShare,
-        PricingOptionFlatRate,
+        Vcpm,
+        Cpc,
+        Cpcv,
+        Cpv,
+        Cpp,
+        Cpa,
+        RevenueShare,
+        FlatRate,
         PricingOptionTime,
     }
 
@@ -744,20 +752,45 @@ def test_publisher_properties_union_import():
     assert PublisherProperties is AliasPublisherProperties
 
 
-def test_publisher_properties_union_is_union_type():
-    """Test that PublisherProperties is a union type, not a RootModel."""
-    import types
+def test_publisher_properties_union_is_a_parent_class_and_not_a_bare_union():
+    """The union is a PARENT CLASS, which is the contract and not an accident.
+
+    This clause asserted ``isinstance(PublisherProperties, types.UnionType)`` -- that the
+    word named a bare ``A | B``. That is the shape the rebuild deliberately replaced, so the
+    assertion is inverted here rather than the emission being bent back to satisfy it.
+    ``CLAUDE.md`` states the contract as four obligations, in the owner's words: *"We are
+    expected to have a union with a parent and children where each child represents one
+    branch. We want to be able to throw a payload at the pydantic model instantiation and get
+    the class for the right branch, which would pass isinstance both for the branch and the
+    parent union, and then be able to construct the corresponding branch."*
+
+    A bare ``A | B`` meets none of those: it has no parent to be an instance of, and
+    ``isinstance`` against it is a ``TypeError`` on older interpreters and a shape question on
+    newer ones. So a class is the right answer and this test says so.
+    """
+    import adcp.types._base
 
     from adcp import PublisherProperties
 
-    # Should be a Union type, not a class
-    assert isinstance(PublisherProperties, types.UnionType)
+    assert isinstance(PublisherProperties, type), (
+        "PublisherProperties should name the union's PARENT CLASS. A bare union cannot carry "
+        "a discriminator, cannot be isinstance-checked against, and cannot dispatch a payload."
+    )
+    assert issubclass(PublisherProperties, adcp.types._base.AdCPBaseModel)
+    assert PublisherProperties._BRANCH_DISCRIMINATOR == "selection_type", (
+        "the parent must say which field decides the branch, or handing it a payload is a "
+        "guess rather than a dispatch"
+    )
 
 
-def test_publisher_properties_union_contains_all_variants():
-    """Test that PublisherProperties union contains all property selector variants."""
-    from typing import get_args
+def test_publisher_properties_parent_dispatches_a_payload_to_its_branch():
+    """All four obligations at one node, which is what a ``get_args`` check could not see.
 
+    The clause this replaces read ``set(get_args(PublisherProperties))`` against three
+    branches -- a check on the union's *spelling*. These are the obligations themselves:
+    hand the payload to the PARENT and get the BRANCH, ``isinstance`` holds against both, and
+    the branch is constructible on its own.
+    """
     from adcp import (
         PublisherProperties,
         PublisherPropertiesAll,
@@ -765,17 +798,21 @@ def test_publisher_properties_union_contains_all_variants():
         PublisherPropertiesByTag,
     )
 
-    # Get all types in the union
-    union_args = set(get_args(PublisherProperties))
-
-    # Verify all publisher properties variants are in the union
-    expected_variants = {
+    assert set(PublisherProperties.__subclasses__()) == {
         PublisherPropertiesAll,
         PublisherPropertiesById,
         PublisherPropertiesByTag,
     }
 
-    assert union_args == expected_variants
+    # `publisher_domain` is required by the node a level up, so a bare `{"selection_type":
+    # "all"}` is refused for the missing group and not for the discriminator -- requiredness
+    # is a conjunction, which is why the payload carries it.
+    payload = {"selection_type": "all", "publisher_domain": "example.com"}
+
+    built = PublisherProperties.model_validate(payload)
+    assert isinstance(built, PublisherPropertiesAll)
+    assert isinstance(built, PublisherProperties)
+    assert isinstance(PublisherPropertiesAll.model_validate(payload), PublisherPropertiesAll)
 
 
 def test_publisher_properties_union_exported():

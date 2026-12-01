@@ -19,11 +19,18 @@ skip is counted and reported.
 from __future__ import annotations
 
 import collections
+import functools
 import json
 import pathlib
 import sys
 
-import name_table
+#: ``survey/`` on the path, because ``name_table`` is a SIBLING imported by a bare name.
+#: That resolves under ``runpy`` -- which puts the script's own directory on ``sys.path[0]``
+#: -- and not when this module is imported as ``survey.emit_legacy_names``. The import-smoke
+#: clause is what found it.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import name_table  # noqa: E402
 import read_our_tree
 
 TABLE = pathlib.Path("survey/name-table-9.6.1.json")
@@ -60,6 +67,39 @@ the canonical declaration and is REFUSED at validation by the document's own sch
 the first value that distinguishes the two subjects. ``docs/migration-from-upstream.md`` says
 why and what to import instead -- the v1 definition is ``LegacyFormat``.
 """'''
+
+
+@functools.cache
+def _is_module(module: str, symbol: str) -> bool:
+    """Is ``module.symbol`` a MODULE of the tree rather than a name a module binds?
+
+    **THE HALF A BINDING INDEX CANNOT ANSWER, and leaving it out refused 877 true rows.**
+    ``from adcp.types._schemas import adagents as adagents`` imports a SUBMODULE, and
+    ``read_our_tree.names_of("adcp.types._schemas")`` reads what ``_schemas/__init__.py``
+    binds -- which is not its submodules.  So the screen above, asked about a submodule
+    target, truthfully answers "that module binds no such name" about something that imports
+    perfectly.  Measured over HEAD's own ``legacy_names.py``: of 962 targets the binding
+    index does not hold, **877 are modules on disk and 85 are genuinely gone** -- so a screen
+    without this clause reports a 962-name loss, 91% of it invented, and that was the first
+    number this change produced.
+
+    Asked of the FILESYSTEM and not of an import, for the screen's own reason: a package that
+    does not import is exactly when the question has to be answerable.  A module is a
+    ``<path>.py`` or a ``<path>/__init__.py``, which is the whole of what ``from X import Y``
+    needs to resolve ``Y`` as a submodule.
+    """
+    rel = pathlib.Path("src") / pathlib.Path(f"{module}.{symbol}".replace(".", "/"))
+    return rel.with_suffix(".py").exists() or (rel / "__init__.py").exists()
+
+
+@functools.cache
+def _bound_in(module: str) -> frozenset[str]:
+    """What ``module``'s own source binds, read off its TEXT and cached.
+
+    Cached because one target module serves hundreds of rows and ``read_our_tree.bindings``
+    walks the whole tree per call.
+    """
+    return frozenset(read_our_tree.names_of(module))
 
 
 def main() -> int:
@@ -137,6 +177,7 @@ def main() -> int:
     imports: list[str] = []
     bound: list[str] = []
     unimportable: list[str] = []
+    unbound_target: list[str] = []
     for target in sorted(by_target):
         module, _, symbol = target.rpartition(".")
         # **A TARGET THAT IS NOT AN IMPORTABLE NAME IS NOT AN ALIAS.**  `points_at` is read off
@@ -144,9 +185,7 @@ def main() -> int:
         # `AdCPRootModel[Any]` -- a type expression, not a binding.  `from ... import
         # AdCPRootModel[Any]` is a SyntaxError that takes the whole module with it, so such a
         # target is skipped and counted rather than written.
-        if not symbol.isidentifier() or not all(
-            part.isidentifier() for part in module.split(".")
-        ):
+        if not symbol.isidentifier() or not all(part.isidentifier() for part in module.split(".")):
             unimportable.extend(by_target[target])
             continue
         # **AND NEVER A TARGET INSIDE THIS MODULE.**  The binding dump the table is built from
@@ -157,6 +196,39 @@ def main() -> int:
         # module's own output, one layer along.
         if module == "adcp.types.legacy_names":
             unimportable.extend(by_target[target])
+            continue
+        # **AND NEVER A TARGET THE MODULE'S OWN TEXT DOES NOT BIND** (the owner's directive
+        # of 2026-11-22, one layer out from "step 1 publishes its own list").  This table is
+        # a SECOND table -- `survey/name-table-9.6.1.json`, not the adapter surface -- and
+        # its rows name targets in the alias layer, which `survey/adapter_surface.py`
+        # rewrites from the OTHER table.  When a name stops binding there the row goes on
+        # naming it, and the statement raises `ImportError` at module scope: measured on the
+        # fresh adapter table, four rows named `adcp.types.aliases.CreateMediaBuyErrorResponse`
+        # and three `...Sync{Audiences,Catalogs,Creatives}ErrorResponse`, every one of them a
+        # `<Root>2` branch the adapter now refuses -- and that raise reached the facade
+        # through `_searched`'s own consult, so NO word of the package resolved and the
+        # generator that would have published the repaired surface could not run.
+        #
+        # Asked of the TEXT (`read_our_tree.names_of`, which is already how the
+        # already-served question is asked) and not of an import, so the screen needs no
+        # working package -- which is the point, because a broken package is exactly when it
+        # has to answer.
+        #
+        # **`_schemas` WAS EXEMPT AND THE EXEMPTION WAS THE HOLE, measured 2026-11-23.**  The
+        # reason given for it was that "`_schemas` is a per-document tree whose modules bind
+        # their classes without stating `__all__`" -- and `read_our_tree.names_of` does not
+        # read `__all__`, it reads MODULE-SCOPE BINDINGS by AST, so it answers for a
+        # `_schemas` module exactly as it answers for a hand-written one: asked about
+        # `adcp.types._schemas.adagents` it returns 115 names and says `InlineProperties` is
+        # bound and `AdCPAgentsAuthorizationAuthoritativeLocation` is not.  So the screen
+        # could always have covered them and the exemption let through the one shape it
+        # exists to stop: the option D re-emission renamed two `_schemas` classes this table
+        # still named, the renderer wrote `from adcp.types._schemas.adagents import
+        # AdCPAgentsAuthorizationAuthoritativeLocation as ...`, and that `ImportError` at
+        # module scope took the whole facade regeneration down -- the same failure the
+        # paragraph above describes for `adcp.types.aliases`, one tree over.
+        if symbol not in _bound_in(module) and not _is_module(module, symbol):
+            unbound_target.extend(by_target[target])
             continue
         for name in sorted(set(by_target[target])):
             stmt = f"from {module} import {symbol} as {name}"
@@ -182,9 +254,7 @@ def main() -> int:
             #: but the subject the word now DENOTES.
             if name in said:
                 stmt += (
-                    ""
-                    if "# noqa" in stmt
-                    else "  #"
+                    "" if "# noqa" in stmt else "  #"
                 ) + f"  {name}: the subject this word now denotes (name_table.ASSERTED)"
             imports.append(stmt)
             bound.append(name)
@@ -211,6 +281,14 @@ def main() -> int:
         OUT.write_text("\n".join(lines))
     if unimportable:
         print(f"  target not importable: {len(set(unimportable))} (a type expression, not a name)")
+    if unbound_target:
+        print(
+            f"  TARGET NOT BOUND BY ITS MODULE: {len(set(unbound_target))} -- a row of this "
+            "table names a word the alias layer no longer binds, and emitting it would "
+            "raise ImportError at module scope"
+        )
+        for name in sorted(set(unbound_target)):
+            print(f"      {name}")
     print(f"table rows            : {len(rows)}")
     print(f"  distinct words      : {len(targets)}")
     print(f"  AMBIGUOUS, declined : {ambiguous}")

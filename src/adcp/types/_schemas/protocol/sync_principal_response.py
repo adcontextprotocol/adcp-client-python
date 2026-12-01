@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types.constraints import StrMinLen1MaxLen255
 from adcp.types.envelopes import AdcpResponse
 
@@ -61,7 +53,7 @@ class AppliedPrincipalConfiguration(Result):
     principal_kind: Annotated[PrincipalKind, Field(description="Seller-resolved party kind of the authenticated principal: a buyer-agent workload, or an operator-side identity such as a person at the operator. Resolved solely from the seller's authorization system, never from request content, so per-party policy such as billing gates can rely on it.")]
     configuration_version: Annotated[StrMinLen1MaxLen255, Field(description='Opaque version of the persisted configuration. Compare only for equality and return it as expected_configuration_version on a later guarded replacement.')]
     configuration: PrincipalState
-    warnings: Annotated[list[Error] | None, Field(max_length=16), OmittedNotNull] = None
+    warnings: Annotated[list[Error] | None, Field(max_length=16)] = None
 
 
 class ValidatedPrincipalDryRunAction(StrEnum):
@@ -81,7 +73,7 @@ class ValidatedPrincipalDryRun(Result):
     kind: Annotated[Literal['validated'], PinnedDefault]
     action: ValidatedPrincipalDryRunAction
     dry_run: Annotated[Literal[True], PinnedDefault]
-    warnings: Annotated[list[Error] | None, Field(max_length=16), OmittedNotNull] = None
+    warnings: Annotated[list[Error] | None, Field(max_length=16)] = None
 
 
 class FailedPrincipalSync(Result):
@@ -106,11 +98,11 @@ class SyncPrincipalResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse)
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/sync-principal-response.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='protocol/sync-principal-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'result': {'properties': {'kind': {'const': 'failed'}}, 'required': ['kind']}}, 'required': ['result']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='protocol/sync-principal-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'result': {'properties': {'kind': {'const': 'failed'}}, 'required': ['kind']}}, 'required': ['result']}, reason='no-rule-carries-the-conditional'),
     )
     result: Result
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 Action = AppliedPrincipalConfigurationAction

@@ -938,6 +938,16 @@
     },
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "failed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "not": {
         "required": [
           "brands"

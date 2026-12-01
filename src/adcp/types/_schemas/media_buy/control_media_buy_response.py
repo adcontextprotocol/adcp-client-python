@@ -5,14 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    BranchDispatchMixin,
-    OmittedNotNull,
-    OmittedWhenNone,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedWhenNone, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import IntMin1, StrMaxLen2000, StrMinLen1, UnpublishedDefault
@@ -39,7 +32,7 @@ class ControlMediaBuyResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
         return "oneOf"
 
 
-class WarningsItem(Warning):
+class Item(Warning):
     """
     A non-blocking observation returned with a successful operation. The operation succeeded exactly as its success arm states. Warnings are immediate receipts, not durable lifecycle state; a continuing condition MUST also appear on its authoritative read surface as an indicator, defect, delivery issue, approval state, or other applicable resource state.
     """
@@ -63,14 +56,14 @@ class ControlApplied(ControlMediaBuyResponse):
     status: Annotated[Literal['completed'], PinnedDefault]
     media_buy_id: StrMinLen1
     revision: IntMin1
-    media_buy_status: Annotated[MediaBuyStatus | None, OmittedNotNull] = None
+    media_buy_status: MediaBuyStatus | None = None
     implementation_date: Annotated[WireDatetime | None, OmittedWhenNone] = None
-    affected_package_ids: Annotated[list[StrMinLen1] | None, Field(json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    available_actions: Annotated[list[CanonicalMediaBuyAction] | None, Field(json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations about this completed control. The control was still applied exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
+    affected_package_ids: Annotated[list[StrMinLen1] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    available_actions: Annotated[list[CanonicalMediaBuyAction] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    warnings: Annotated[list[Item] | None, Field(description='Non-blocking observations about this completed control. The control was still applied exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1)] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 class ControlError(ControlMediaBuyResponse):
@@ -83,9 +76,9 @@ class ControlError(ControlMediaBuyResponse):
     )
     status: Annotated[Literal['failed'], PinnedDefault]
     errors: Annotated[list[Error], Field(min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 class ControlSubmitted(ControlMediaBuyResponse):
@@ -98,11 +91,11 @@ class ControlSubmitted(ControlMediaBuyResponse):
     )
     status: Annotated[Literal['submitted'], PinnedDefault]
     task_id: StrMinLen1
-    message: Annotated[StrMaxLen2000 | None, OmittedNotNull] = None
-    errors: Annotated[list[Error] | None, OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
-    replayed: Annotated[Literal[True] | None, OmittedNotNull, UnpublishedDefault] = None
+    message: StrMaxLen2000 | None = None
+    errors: list[Error] | None = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 ControlMediaBuyResponse._branch_models = (ControlApplied, ControlError, ControlSubmitted,)

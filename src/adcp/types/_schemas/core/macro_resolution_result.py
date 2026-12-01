@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
 from adcp.types.constraints import AssetPath, HostedUrl, StrMinLen1
 
@@ -51,36 +51,36 @@ class MacroResolutionResult(AdCPBaseModel):
         ConditionalRequired((Match('status', True, ('preserved_for_downstream',)),), require=(), forbid=('performed_by',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/macro-resolution-result.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/properties/dialect_namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'enum': ['iab_vast', 'iab_daast']}, 'operation': {'const': 'resolve_value'}}, 'required': ['dialect', 'operation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'adcp'}}, 'required': ['dialect']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'unknown'}}, 'required': ['dialect']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'operation': {'const': 'preserve'}}, 'required': ['operation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'required': {'const': True}}, 'required': ['required']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'resolvable'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'preserved_for_downstream'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/11', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'unsupported'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/12', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'ambiguous'}}, 'required': ['status']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/properties/dialect_namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'enum': ['iab_vast', 'iab_daast']}, 'operation': {'const': 'resolve_value'}}, 'required': ['dialect', 'operation']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'adcp'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'unknown'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'operation': {'const': 'preserve'}}, 'required': ['operation']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'required': {'const': True}}, 'required': ['required']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'resolvable'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'preserved_for_downstream'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/11', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'unsupported'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-resolution-result.json', pointer='#/allOf/12', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'ambiguous'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
     )
     declaration_id: StrMinLen1
     asset_path: Annotated[AssetPath, Field(description='JSON Pointer to the asset carrying the declaration.')]
     token: StrMinLen1
     dialect: MacroDialectFamily
-    dialect_namespace: Annotated[HostedUrl | None, OmittedNotNull] = None
-    dialect_revision: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    dialect_namespace: HostedUrl | None = None
+    dialect_revision: StrMinLen1 | None = None
     dialect_semantic: StrMinLen1
     mapping_status: MacroMappingStatus
-    universal_semantic: Annotated[UniversalMacro | None, OmittedNotNull] = None
+    universal_semantic: UniversalMacro | None = None
     operation: MacroProcessingOperation
-    performed_by: Annotated[MacroProcessingActor | None, OmittedNotNull] = None
+    performed_by: MacroProcessingActor | None = None
     requested_encoding: MacroEncoding
     required: StrictBool
     unavailable_behavior: UnavailableBehavior
     status: Status
     reason: MacroResolutionReason
-    matched_encodings: Annotated[list[MacroEncoding] | None, Field(description='Exact advertised profiles considered for this match, when relevant.'), OmittedNotNull] = None
-    message: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    matched_encodings: Annotated[list[MacroEncoding] | None, Field(description='Exact advertised profiles considered for this match, when relevant.')] = None
+    message: StrMinLen1 | None = None
 
 
 __all__ = ["MacroResolutionResult"]

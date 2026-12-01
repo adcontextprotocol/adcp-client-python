@@ -76,6 +76,7 @@ from pathlib import Path
 from typing import Any
 
 import fresh
+import required_bundle
 from compiled import compiled
 from nodeset import claimed, partitions
 
@@ -108,10 +109,7 @@ def _sites(document: dict) -> list[str]:
 
     def walk(node: Any, pointer: str) -> None:
         if isinstance(node, dict):
-            if (
-                any(isinstance(node.get(kw), list) for kw in UNION)
-                and "discriminator" in node
-            ):
+            if any(isinstance(node.get(kw), list) for kw in UNION) and "discriminator" in node:
                 found.append(pointer or "/")
             for key, value in node.items():
                 walk(value, f"{pointer}/{key}")
@@ -148,9 +146,7 @@ def test_the_position_this_row_is_about_is_a_real_population() -> None:
     """
     sites = _nested_sites()
     documents = claimed("documents carrying a nested discriminator", set(sites))
-    claimed(
-        "nested discriminator sites", [(d, p) for d, ps in sites.items() for p in ps]
-    )
+    claimed("nested discriminator sites", [(d, p) for d, ps in sites.items() for p in ps])
     out = compiled(BUNDLE, sorted(bundle.portable(BUNDLE)))
     partitions(
         documents,
@@ -161,9 +157,7 @@ def test_the_position_this_row_is_about_is_a_real_population() -> None:
     # what the admission changes about the report.
     assert [d for d, r in out.refusals.items() if r["keyword"] == "discriminator"] == []
     assert [
-        d
-        for d, r in out.refusals.items()
-        if "discriminator: a sibling of a nested" in r["detail"]
+        d for d, r in out.refusals.items() if "discriminator: a sibling of a nested" in r["detail"]
     ] == []
 
 
@@ -191,9 +185,7 @@ def test_a_constraining_sibling_of_a_nested_union_still_refuses() -> None:
         blocked = emit.emit(refused, ["root.json"])
         assert "root.json" in blocked.refusals, blocked.emitted
         row = blocked.refusals["root.json"]
-        assert (row["keyword"], row["pointer"]) == ("minLength", "/properties/goal"), (
-            row
-        )
+        assert (row["keyword"], row["pointer"]) == ("minLength", "/properties/goal"), row
         assert _CARRIER in row["detail"], row
     finally:
         shutil.rmtree(admitted)
@@ -240,6 +232,7 @@ def test_the_keyword_is_read_at_this_position_and_not_merely_tolerated() -> None
     bare = _union_node({"oneOf": branches})
     assert lower_union.dispatch_key(keyed) == "kind"
     assert lower_union.dispatch_key(bare) is None
+
     # §4 "Names"'s rules are ``lower/names.py``'s and the DECLARATION reading that feeds
     # them is this module's (``_naming_facts``), which is the seam §14 step 7 drew: the
     # walk extracts the three facts and the pass decides which one wins.
@@ -332,6 +325,13 @@ def _constrained(document: dict) -> dict:
 def _fixture(document: dict) -> Path:
     """A bundle directory holding one ``root.json``."""
     at = Path(tempfile.mkdtemp())
+    #: **THE FIXTURE CARRIES THE CLOSURE** (the owner, 2026-11-25): ``codegen/bundle.py`` and
+    #: ``codegen/overrides.py`` each read part of the bundle UNCONDITIONALLY, so a synthetic
+    #: bundle without the task registry and the override documents is a ``BuildFailure`` and
+    #: not an empty answer.  ``required_bundle.prepare`` computes that set rather than listing
+    #: it and writes a one-tool ``manifest.json``, naming two documents of the copied closure
+    #: in the registry so a probe with a SINGLE document of its own still satisfies it.
+    required_bundle.prepare(at, BUNDLE)
     (at / "root.json").write_text(json.dumps(document))
     return at
 
@@ -349,9 +349,7 @@ def _declared(out: emit.Emitted, document: str) -> list[Any]:
         try:
             for name in [n for n in sys.modules if n == "pkg" or n.startswith("pkg.")]:
                 del sys.modules[name]
-            module = importlib.import_module(
-                "pkg." + emit.module_path(document).replace("/", ".")
-            )
+            module = importlib.import_module("pkg." + emit.module_path(document).replace("/", "."))
         finally:
             sys.path.remove(str(at))
         return [
@@ -375,9 +373,7 @@ def test_the_refusal_sentence_names_no_owner_for_the_position() -> None:
     """
     assert "needs a row" not in lower_union._NESTED_SIBLING
     assert "ROOT_CONJUNCTS" not in lower_union._NESTED_SIBLING
-    assert lower_union._NESTED_SIBLING.endswith(
-        "no declaration can carry the widening there"
-    )
+    assert lower_union._NESTED_SIBLING.endswith("no declaration can carry the widening there")
 
 
 # --------------------------------------------------------------------------- #
@@ -435,9 +431,7 @@ def test_the_type_word_beside_a_nested_union_reaches_every_branch() -> None:
     """
     sites = _typed_nested_sites()
     claimed("documents with a worded nested union", set(sites), inside=set(bundle.portable(BUNDLE)))
-    pairs = claimed(
-        "worded nested union sites", [(d, p) for d, ps in sites.items() for p in ps]
-    )
+    pairs = claimed("worded nested union sites", [(d, p) for d, ps in sites.items() for p in ps])
     told: list[tuple[str, str]] = []
     kept: list[tuple[str, str]] = []
     unions: list[tuple[str, str]] = []
@@ -638,9 +632,7 @@ def _composing_nested_sites() -> dict[str, list[str]]:
                     position=keywords.Position.PROP,
                     source=schema_parse.Source(document=document),
                 )
-                if isinstance(parsed, nodes.Union) and lower_union.composes_its_siblings(
-                    parsed
-                ):
+                if isinstance(parsed, nodes.Union) and lower_union.composes_its_siblings(parsed):
                     found.append(pointer)
             for key, value in node.items():
                 if key in _A_RULE_POSITION:
@@ -687,9 +679,7 @@ def test_the_population_the_widening_is_about_is_derived_off_the_bundle() -> Non
         f"measured over: {unmeasured}.  COMPOSING_SITES may SHRINK and may not GROW; a "
         "new site needs its own reading, not an entry."
     )
-    assert THE_CARRIERS_OWN_DOCUMENTS <= documents, sorted(
-        THE_CARRIERS_OWN_DOCUMENTS - documents
-    )
+    assert THE_CARRIERS_OWN_DOCUMENTS <= documents, sorted(THE_CARRIERS_OWN_DOCUMENTS - documents)
     out = compiled(BUNDLE, sorted(bundle.portable(BUNDLE)))
     assert [d for d, r in out.refusals.items() if _CARRIER in r["detail"]] == []
     # Partitioned rather than summed: one of the nine emits and the other eight report a
@@ -697,8 +687,7 @@ def test_the_population_the_widening_is_about_is_derived_off_the_bundle() -> Non
     partitions(
         THE_CARRIERS_OWN_DOCUMENTS,
         emits=THE_CARRIERS_OWN_DOCUMENTS & set(out.emitted),
-        refuses_on_its_own_next_obstruction=THE_CARRIERS_OWN_DOCUMENTS
-        - set(out.emitted),
+        refuses_on_its_own_next_obstruction=THE_CARRIERS_OWN_DOCUMENTS - set(out.emitted),
     )
     assert MEASURED_CASE in out.emitted, out.refusals.get(MEASURED_CASE)
     # And each of the eight is refused on something OTHER than the sibling carrier, which
@@ -750,9 +739,7 @@ def test_the_selector_is_derived_from_two_declarations_and_not_listed_here() -> 
     # beside the combinator: the predicate says no, so such a node keeps the one type.
     bare = _union_node({"oneOf": [{"$ref": "#/definitions/a"}, {"$ref": "#/definitions/b"}]})
     assert isinstance(bare, nodes.Union)
-    assert not lower_union.composes_its_siblings(bare), sorted(
-        lower_union.carried_by_a_class(bare)
-    )
+    assert not lower_union.composes_its_siblings(bare), sorted(lower_union.carried_by_a_class(bare))
 
 
 #: The clause §8 WITHDREW, pinned as ABSENT (``adcp-client-python-10l.47``).  §5's cell

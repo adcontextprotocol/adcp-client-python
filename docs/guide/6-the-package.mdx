@@ -1,0 +1,1080 @@
+← [5 Faithfulness](./5-faithfulness.mdx) · [Home](./index.mdx) · [7 How we know](./7-how-we-know.mdx) →
+
+# 6 The package
+
+[[_TOC_]]
+
+This page explains what you import from `adcp`, how the package is assembled behind that import,
+and how every type spelling that has ever existed still resolves to an object of ours — or raises
+with a reason.
+
+The compiler's job is to turn schema documents into classes. The package's job is to put those
+classes where a developer can reach them, declare them to a type checker, and keep an application
+that was written against an older spelling importing. Those are three different obligations, and
+each one shapes a layer.
+
+## At a glance
+
+Three import paths matter, and only two of them are for new code.
+
+*Table 6.1: The three import paths, and which one to write. Read the middle column as a claim about
+one object, not three: all three spellings are the same class.*
+
+| # | you write | you get | reach for it when |
+|---:|---|---|---|
+| 1 | `from adcp.types.core import PaginationRequest` | the class, at its one public path | always, in new code — the domain in the import tells a reader which document the class came from |
+| 2 | `from adcp.types import PaginationRequest` | the same object, through a flat namespace | you are porting code that already wrote this, or the word you need is upstream's rather than the document's |
+| 3 | `from adcp.types.domains.core.pagination_request import PaginationRequest` | the same object again | upstream's kept machinery writes this; new code does not |
+
+All three are one object. `isinstance` holds across every spelling, there is one
+`__adcp_schema__` per class, and nothing in the package declares a second class for a
+document node:
+
+```python
+from adcp.types import PaginationRequest as flat
+from adcp.types.core import PaginationRequest as domain
+from adcp.types._schemas.core.pagination_request import PaginationRequest as private  # noqa
+
+assert flat is domain is private
+```
+
+`core/pagination-request.json` is the document behind those three lines. The anatomy of the class it
+compiles to — the class statement, the schema reference, the field, the annotation, the constrained
+alias, the default — is [§0.1](./1-key-ideas.mdx#01-pydantic-mechanics); what matters here is the
+import path it is reached at, which is `adcp.types.core.PaginationRequest`.
+
+Two things in that class are decided elsewhere and are worth placing before you read on:
+`extra='forbid'` follows the document's `additionalProperties`
+([§5.6](./5-faithfulness.mdx#56-extra-follows-the-schema-and-nothing-else)), and `IntMin1Max100` is a
+named constrained type reused by every node that states the same bounds
+([§5.4.1](./5-faithfulness.mdx#541-constraints-bind-to-the-type-not-the-field)). And where an
+optional field reads `None`, that is absence rather than a JSON `null` — three states, not two:
+[§0.2](./1-key-ideas.mdx#02-the-tri-state) is the primer and
+[§5.5](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value) is the rule.
+
+Two structural facts follow from the layering and are worth knowing before you read further:
+
+* **`import adcp.types` is cheap and binds nothing.** After it, not one private schema
+  module is in `sys.modules`. The pydantic graph builds when you ask for your first type.
+* **`adcp.types.domains.<rest>` *is* `adcp.types._schemas.<rest>`.** A finder binds the one
+  module object under the second name. It is not a re-export module and not a second class.
+
+If you only need to know where to import from, stop here. The rest of this page is why each of
+those layers exists and what breaks when one of them is bypassed.
+
+---
+
+## The detail
+
+## 6.1 What a consumer imports
+
+### 6.1.1 The domain surface is the one public path
+
+A document compiles to a module at the document's own path under a private tree, and its
+classes are re-exported from a module named for the document's **domain** — the first
+segment of the document's path. `core/pagination-request.json` becomes
+`adcp.types._schemas.core.pagination_request`, and its classes are published at
+`adcp.types.core`.
+
+**Why a domain and not a flat root for new code:** the domain in the import is what tells a
+reader of application code which document a class came from without looking it up, and it is
+what keeps one word from meaning several things. The bundle titles fourteen different nodes
+`Status`; a flat root for the generated surface would have to pick one.
+
+**What the domain module exports** is every document ROOT, every union BRANCH and every type
+ALIAS — not every class the tree declares. An inner object stated once by one document is
+reached through the field whose annotation names it. Exporting all of them would publish
+hundreds of words that say nothing about their subject.
+
+**The export set is generated from the compiler's own record of what it exported**, so a
+document added upstream appears in its domain with nothing edited.
+
+**That record is keyed on the MODULE and not on the document**, because a vocabulary with no naming
+position of its own gets a module with no document behind it. A pseudo-document path is refused: it
+would name a file the bundle does not contain, and then every reader resolving a record from its key
+would be lying about where the schema came from.
+
+**Where the bundle holds a document at a path and a directory at the same path, the two are one
+namespace and the document is its root.** It emits `<path>/__init__.py`, and the directory's documents
+are its submodules. The alternative writes both — `brand.py` beside an empty `brand/__init__.py` —
+Python resolves the name to the package, and the module is **unimportable while the run reports the
+document as emitted**, which is a silent artifact defect. A distinguishing suffix is not taken,
+because it would mint a public name no document states.
+
+### 6.1.2 The domain path is composed from an aggregator
+
+What the compiler writes is `adcp.types._surface.<domain>`. The public
+`adcp.types.<domain>` is a short module whose body is one star import of that aggregator plus
+the aggregator's own `__all__`.
+
+**Why two files for one import path:** `adcp.types.core` is also a path upstream kept
+hand-written machinery at — `TaskResult`, `AgentConfig`, `Protocol`, `DebugInfo`, none of
+which any bundle document states. Those are restored at `adcp.core` and re-exported from
+`adcp.types.core` in the `X as X` form. The two name sets may share a module path; they must
+not share a **file**, because the emission's gate hands `emit.write` a fresh empty directory
+and byte-compares what comes out. A read-modify-write emitter can never equal a committed
+file that also holds hand-written names, and a marked-region compare cannot see a hand edit
+outside the markers. Two files composed at the import path cost the compare nothing.
+
+**The star import is also what a type checker needs.** Under `--strict` with
+`--no-implicit-reexport`, a star import re-exported through a module reveals the real class,
+where a module-level `__getattr__` reveals `Any`. The emitted half is thousands of names and
+the hand-written half is twenty-one, so the star carries the thousands and the twenty-one are
+written out individually.
+
+### 6.1.3 The flat namespace is a compatibility surface
+
+`adcp.types` binds every emitted word and every upstream spelling in one namespace, and every one
+of them resolves. It declares no type of its own. It exists because an application that already
+wrote `from adcp.types import <Name>` is owed an answer, and because some of the words it answers
+for are **upstream's** spelling rather than the document's — those have no domain to live at, since
+the class already holds its one domain path under the document's word.
+
+The facade resolves a flat word through **five consults**, asked in a fixed order so that a layer
+asked later can only ADD a spelling and never change one.
+
+*Table 6.2: The order the facade asks its layers in, and what each one is the authority for. The
+emitted surface is row 2 and not row 1, which is the property the rest of this section rests on.*
+
+| # | the consult | what it is the authority for |
+|---:|---|---|
+| 1 | `_adapter` | the adapter table, keyed on a document and the word that document gives — what upstream's kept machinery imports at module scope |
+| 2 | `_surface._flat` | **every word this compiler emitted** — the cross-domain consolidation of the per-domain aggregators, emitted from the same record they are and compared byte for byte like them |
+| 3 | `legacy_names` | upstream's published word for a subject our walk names differently |
+| 4 | `aliases` | upstream's own module path, so their module-scope import of a name from it resolves |
+| 5 | the SDK's hand-written words | `adcp.core`'s own types, which have no document and which no generator reaches |
+
+The order is stated **once**, as the tuple `adcp.types._lookup.CONSULTED`, and the walk is a loop
+over it — so there is no second place it could be written and no way for two statements of it to
+disagree. That is not a style preference; it is the repair for the defect the next paragraph is
+about.
+
+> **Two rows used to sit here and resolved through nothing.** `_restored.STATED` was row 1 and
+> `_restored` was row 3, and `adcp.types._restored` had not been a module of the package since
+> `ea2a58cf1`. Both consults answered through an empty stand-in — measured live, a synthesised
+> module whose `__file__` is `None` and whose `STATED` is `{}`, so `if name in restored.STATED`
+> could never fire — and **nothing reddened for sixteen days, because a missing consult is one
+> fewer consult and never a raise.** That degradation is deliberate and is what lets a tree whose
+> generators have not run still import; it is also the one thing that can hide a dead row. The
+> rows are deleted, and the gate that would have caught them on the day is
+> `tests/test_the_lookup_chain_consults_live_modules.py`: every module the chain consults must
+> import, with the population derived from `CONSULTED` rather than restated. The word those rows
+> existed to serve, `MEDIA_BUY_LEGACY_STATUS_VALUES`, is served by `legacy_names` at row 3 — a
+> `frozenset` of six, measured before and after.
+
+**The emitted surface is consulted SECOND, and the reason is that it is the one layer reachable
+without a table.** Every other layer answers from a row somebody derived, so each can be asked
+*which row decided this*; `_flat` answers from the walk itself and therefore holds a word for
+every word the walk emitted. Reached first it would answer for words the layers around it are the
+authority for, and a decision a table recorded would be overridden by a namespace that never knew
+the decision existed. Asked second, it can only add.
+
+**So where two layers claim a word, the one asked earlier wins it — not the document's object.**
+Row 1 against row 2 is the live instance: an upstream spelling the adapter table points at keeps
+that class even where our own walk emits the same word elsewhere. This is worth stating in exactly
+that direction, because the opposite reading — *the emitted object wins every contest* — predicts
+that a vendored word can never shadow an emitted one, which is a class of bug it says is
+structurally impossible.
+
+**One word, one subject, and the schema's owns it — but a SCREEN decides that, not the order.**
+Every layer's answer passes the same screen: where a layer answers with the *vendored* module's
+class and a document's class owns the same word, the document's class is what the caller gets, and
+the vendored one keeps `adcp.types.registry.<word>`. This is said at every layer rather than at one,
+and that is deliberate: a contested word is offered by more than one layer, so moving a single
+consult ahead of another settles the words that layer happened to offer and leaves the rest — and a
+layer below re-opens whichever it settled. Screening what a layer *answers* covers every layer that
+exists and every one added later, which is why this is not an ordering problem and cannot be fixed
+by reordering.
+
+**And ordering cannot settle a word only the vendored layer spells.** Where a core document states
+the subject under a *different* word, no reordering reaches it, because the screen above asks
+whether a domain path owns the same **word**. `AdagentsAuthorizationType` against
+`core.registry_event.AuthorizationType` is the shape. Those are a declared table —
+`codegen.facade.RENAMED_COUNTERPARTS` — nine rows, each naming the document its evidence comes
+from: seven whose member sets are identical to their target's, so the accepted set a consumer meets
+does not move, and two models where the vendored class is **wider than its own document** — it
+accepts a payload the document refuses, so retargeting the word makes it stricter, and those two
+rows are **asserted** rather than derived and are marked so. A row whose import or attribute does
+not resolve answers *no counterpart* and leaves the flat word as it was, which keeps a tree that has
+not run the compiler importable; a test is what makes that silence red rather than a shrug.
+
+`TaskStatus` is the word to read next, because the two layers do not mean quite the same set of
+values — which makes it a shared subject with differing identities, and neither the order nor the
+screen is what settles it.
+[§6.5.3](#653-a-differing-value-set-is-a-defect-to-name-not-a-bridge-to-build) reads that word
+element by element and says what the binding owes.
+
+### 6.1.4 The facade's runtime lookup is invisible to a type checker, deliberately
+
+The module-level `__getattr__` and `__dir__` live under `if not TYPE_CHECKING:`, and the names a
+checker sees come from an explicit `TYPE_CHECKING` re-export block instead.
+
+**Why both halves:** a checker that resolves names through a module-level `__getattr__` types every
+one of them `Any`, so a misspelled import would be accepted and the symbol it bound would be
+unchecked at every use. With the runtime half hidden from the checker and the surface declared
+explicitly, a misspelled import is an error at the import site. The two halves are generated from
+the same tables the runtime routes through, so the checker and the runtime cannot resolve one word to
+two different things without a re-emission saying so.
+
+### 6.1.5 `adcp.types.domains` is a mirror, bound by a finder
+
+Upstream published its generated tree at `adcp.types.domains.<domain>.<document>`, and the
+machinery this release keeps is written against that layout at **module scope**. One absent
+module takes the whole importing file and every name it carried, so the layout has to resolve
+for the kept machinery to import at all.
+
+Every one of those modules has an exact counterpart under `adcp.types._schemas`. What is owed
+is therefore a second NAME for a module, not a second module — so the mirror is a finder at
+the head of `sys.meta_path` that binds the already-built private module into `sys.modules`
+under the mirror name:
+
+```python
+import adcp.types.domains.core.pagination_request as mirror
+import adcp.types._schemas.core.pagination_request as private
+
+assert mirror is private          # the same module object, not a re-export
+```
+
+**The finder goes in front of `PathFinder`, and that is load-bearing.** The parent of
+`adcp.types.domains.core.pagination_request` resolves to the module object
+`adcp.types._schemas.core`, whose `__path__` is the real directory — so a `PathFinder`
+consulted first would find `pagination_request.py` sitting there and **execute it a second
+time** under the mirror name, minting a second class for every node of the document, with a
+second `__adcp_schema__` and an `isinstance` that is false against the class the runtime
+validates into. That is the exact defect the one-path rule exists to make unrepresentable.
+
+**There is no module list, which is why the mirror cannot go stale.** The mapping is one
+prefix substitution read off `__name__` at import time. A document added upstream is mirrored
+with nothing regenerated; a document that stops being emitted stops being mirrored in the
+same breath.
+
+**The alias is the loader's `sys.modules` write and not a module returned from
+`create_module`,** because `importlib` sets `__spec__` unconditionally: a loader handing back
+the private module would stamp the mirror's spec onto it, and every reader that resolves a
+module through its spec would then be told the private tree lives at the compatibility path.
+
+*Table 6.3: Change one thing about the mirror. Every row is silent at import and loud somewhere
+else, which is why the three decisions above are stated as decisions.*
+
+| # | What changes | What breaks | What a consumer sees |
+|---:|---|---|---|
+| 1 | the finder is registered behind `PathFinder` instead of in front of it | `PathFinder` finds the real module file under `_schemas/` and executes it again under the mirror name | two classes per document node, two `__adcp_schema__`s, and `isinstance` false against the class the runtime validates into |
+| 2 | the loader returns the private module from `create_module` | `importlib` stamps the mirror's `__spec__` onto the private module | every reader that resolves a module through its spec is told the private tree lives at the compatibility path |
+| 3 | the mapping is a written-down module list rather than one prefix substitution | the list is stale the moment a document is added or dropped upstream | a mirrored import raises for a document the tree emits, or resolves for one it no longer does |
+
+## 6.2 The layering, and why it is strict
+
+*Figure 6.1: Every allowed import in the package, and there are no others. Read it for what is
+**absent**: no arrow points upward, and nothing of ours points at the compatibility layer.*
+
+```mermaid
+graph TD
+    doc["Schema documents<br/>schemas/cache/3.2/**"]
+    schemas["adcp.types._schemas.&lt;path&gt;<br/>PRIVATE: one module per document,<br/>where every class is declared"]
+    agg["adcp.types._surface.&lt;domain&gt;<br/>the compiler's aggregator<br/>(byte-compared against a fresh emit)"]
+    dom["adcp.types.&lt;domain&gt;<br/>PUBLIC: the one import path"]
+    flat["adcp.types._surface._flat<br/>every emitted word, one namespace"]
+    compat["legacy_names · _adapter · aliases<br/>capabilities · buyer · seller · _generated<br/>upstream's own spellings"]
+    facade["adcp.types<br/>PEP 562 lazy facade<br/>literal __all__"]
+    mirror["adcp.types.domains.&lt;rest&gt;<br/>IS the _schemas module<br/>(sys.modules alias)"]
+
+    doc -->|codegen| schemas
+    schemas --> agg
+    agg -->|one star import| dom
+    dom --> flat
+    dom --> compat
+    flat --> facade
+    compat --> facade
+    schemas -.->|meta_path finder| mirror
+
+    app["your application"] --> dom
+    app -.->|porting only| facade
+```
+
+Every arrow is an allowed import and there are no others. In particular: nothing imports
+**upwards**, no compatibility module is imported by any module of ours, and the private tree
+is reached only by the aggregators and the mirror's finder.
+
+### 6.2.1 `adcp.types._generated` is the one internal namespace, and almost nothing may import it
+
+`adcp.types._generated` binds a bare type name that several documents define, resolved to a
+**single winner**. Only the facade modules that build the public surface may import from it.
+Every other module under `src/adcp/` imports via `adcp.types`, or from the domain module that
+declares the name where the flat namespace cannot bind it.
+
+**Why:** that single winner is not the schema's choice. A schema addition can repoint a bare
+name, and the only trace is a line in a regenerated file. Code that imported through the
+winner silently changes subject.
+
+`tests/test_import_layering.py` enforces this from the AST, with a frozen baseline: existing
+violations are listed by path so that shrinking them is separate work, and any *new* file or
+*new* import that bypasses the public surface fails the test. The test also asserts that the
+generated tree's own address stays OFF the forbidden list — forbidding it would forbid the
+definition site, which is a different error wearing the same clothes.
+
+When an import has to be deep, which door you take depends on why.
+
+*Table 6.4: The two doors for a deep import, and the question that selects one. Neither door is
+"add the name to the flat surface".*
+
+| # | the reason the import is deep | the door |
+|---:|---|---|
+| 1 | the name is merely absent from the flat surface | `adcp.types.<domain>` — the surface is incomplete, and the domain module declares every type |
+| 2 | the name is QUARANTINED, like the v1 `format_id` world | `adcp.types.legacy` — adding the name to the flat surface is the wrong fix |
+
+### 6.2.2 The facade is lazy, and `__all__` is a literal
+
+`adcp.types` is a PEP 562 lazy facade: a module-level `__getattr__` resolves a VALUE on first
+access, and nothing under it is imported until a name is asked for.
+
+**Why lazy:** the generated pydantic graph is 1,051 modules and 381 MiB of resolved documents.
+An eager facade pays all of it for an application that wanted one class. Measured,
+`import adcp.types` costs 0.0069 s and 14.7 MiB peak RSS, and after it neither the flat layer
+nor any schema module is in `sys.modules`.
+
+**Why `__all__` is nevertheless a literal list in the module's text, not a `__getattr__`
+branch:** no static analyser can evaluate a branch. An IDE, a linter, mypy, a documentation
+generator and `from adcp.types import *` all read `__all__` expecting a literal, and none of
+them runs the module. A computed `__all__` was correct and still invisible to every reader —
+and it cost 4.88 s on first access. What the generator writes instead is every PUBLISHER's own
+literal `__all__`, concatenated: the modules at the package root that declare one, enumerated from
+disk and read with `ast` so the generator imports nothing and can still write a repaired surface on
+a tree whose package does not import. Binding the words as literals costs +1.9 ms and +1.35 MiB,
+and realises nothing under the facade.
+
+**Why the value lookup goes through a generated owner table:** a derived lookup means a flat
+namespace over everything, whose re-exports import every aggregator and through them every
+schema module — so resolving ONE name required every module to exist first. The facade had not
+removed that cost, it had deferred it and then paid it in full at the first attribute, which is
+where an adopter meets their first class. With an owner table, a word is one `import_module`
+and one `getattr`: `adcp.Product` imports the 547 modules its own annotations reach rather
+than the 1,437 the namespace has, which took it from 4.93 s and 148 MB to 0.57 s and 46 MB.
+
+A row that cannot be honoured on this tree falls through to the full consult chain rather than
+raising — the table is generated FROM that chain, and the chain remains the authority.
+
+**And the table's fast path applies the same screen the chain does, because a table generated from
+a screened chain that does not itself screen is inert.** The owner table is the route a vendored
+word actually takes, so a fast path returning the owning module's attribute unscreened answers with
+the vendored class for exactly the words that
+[§6.1.3](#613-the-flat-namespace-is-a-compatibility-surface)'s screen exists to redirect — and the
+declared counterpart rows are the ones it strikes first, since nothing else reaches them.
+The failure is invisible from either side alone: the chain answers correctly when asked directly
+and the surface answers wrongly, which is one word resolving two ways through one package.
+
+### 6.2.3 The lookup is a module; only the literals are generated
+
+`adcp/types/__init__.py` is generated — `codegen/facade.py` holds a template and substitutes four
+literals into it. What the template may contain is therefore a decision, and the line is: **a
+literal, a screen, a delegation — nothing with a judgement in it.** The judgements live in
+`adcp/types/_lookup.py`, a hand-written, shipped, type-checked and linted module, and the facade's
+`__getattr__` screens the dunders and calls it.
+
+| what | where it lives | why there |
+|---|---|---|
+| `__all__`, the owner table, the `TYPE_CHECKING` re-export block, the counterpart rows | generated into `adcp/types/__init__.py` | a static analyser reads them expecting literals and does not run the module |
+| the owner table's fast path, the ordered layer walk, the one-word-one-subject screen | `adcp/types/_lookup.py` | they contain decisions, and a decision needs a checker, a linter and a test on it |
+
+**Why the split is written down as a rule rather than left as a shape.** The chain used to be 229
+lines of Python inside the template string. Its *output* was checked; the *source a developer
+edits* was not, and nothing — not mypy, not ruff, not an import — could reach it. The measured
+cost is two dead things that survived every regeneration:
+
+| what | size | why nothing saw it |
+|---|---|---|
+| a consult of `adcp.types._restored`, deleted at `ea2a58cf1` — two consults and a 39-line shim | live for sixteen days | the generator's own layer list dropped the row and the template did not; a missing consult is one fewer consult and never a raise ([§6.1.3](#613-the-flat-namespace-is-a-compatibility-surface)) |
+| `_advertised_layers()` — 77 lines, 19 of them code | dead since `__all__` became a literal | its only caller was the generator's `words()`, which `published()` replaced; a function nothing calls, inside a string nothing imports, is unreachable from every direction a reader checks |
+
+Both are deleted. The census, which is the point rather than the line count:
+
+| | lines | docstring | comment | code | prose : code |
+|---|---:|---:|---:|---:|---:|
+| the template, before | 1,064 | 532 | 248 | 228 | 3.42 : 1 |
+| the template, after | 250 | 166 | 51 | **18** | 12.06 : 1 |
+| `_lookup.py` | 582 | 208 | 158 | 170 | 2.15 : 1 |
+
+The template's own ratio went *up*, and that is the shape being correct rather than a failure: what
+is left in it is a consumer-facing docstring, four literals, a dunder screen and a delegation —
+18 lines of code, all of them verifiable by reading them. The chain's 228 lines became 170 in a
+file a checker reads, and `mypy src/adcp/` lost the 20 errors those lines had been carrying.
+
+The prose that left is this document's; the prose that stayed is the *reasons*. A comment saying
+**why** `_surface._flat` is consulted second is operative and sits beside the row it is about; a
+paragraph recounting what a previous version measured belongs here.
+
+And the generator no longer states the layer list at all: `codegen.facade.layers()` reads
+`adcp.types._lookup.CONSULTED`. One list, stated once, which is the only arrangement under which
+the sixteen-day divergence is not repeatable.
+
+## 6.3 The type checker
+
+### 6.3.1 `py.typed` ships, and the gate is the consumer's checker
+
+The package declares its types to a consumer's type checker. Without the marker, a consumer's
+checker reports *"module is installed, but missing library stubs or py.typed marker"*, then
+`Revealed type is "Any"`, and a deliberate bug in the consumer's own file passes silently —
+so every ergonomic property of the surface becomes invisible at exactly the boundary it was
+built for.
+
+**The marker promises that a consumer's checker can USE our annotations. It does not promise
+that our internals type-check.** Those are different claims: a checker running over a
+consumer's code does not re-check the internals of an installed package. So an internal error
+is a defect we own and never a bar to shipping the marker, and an internal error inside the
+generated tree is a *rendering* defect by construction — fixed in the renderer, never in the
+tree, because the tree is an artifact verified by one byte-compare.
+
+**The gate is three directions against an environment holding only the installed wheel,**
+because the first two alone pass on a checker that sees nothing:
+
+1. a consumer module using the package correctly checks clean;
+2. a consumer module misusing a field, an enum member and a constructor reports one error per
+   misuse, by error code;
+3. removing the marker from the *installed* package makes every one of those errors vanish.
+
+Checking our own source tree decides nothing here — it is readable with or without a marker.
+
+### 6.3.2 The mirror carries `.pyi` stubs, because a `sys.modules` write is invisible to a checker
+
+The mirror binds its modules at runtime. A type checker does not run the import system, so it
+sees `adcp.types.domains.core.format_assets` as a module that does not exist — reported as
+`import-not-found`. **111 of the shipped package's 432 mypy errors were that one decision,
+misreported as a missing module.**
+
+Two obvious repairs are refused by the mirror's own construction, and a third by measurement.
+
+*Table 6.5: The three offered repairs and why each one does not fit. Row 3 is the one worth
+recognising: it is a declaration that removes type checking rather than supplying it.*
+
+| # | offered | why it does not fit |
+|---:|---|---|
+| 1 | a static `domains/**` tree of real modules | `PathFinder` finds the `.py` files first and executes the private module a second time under the mirror name — the second-class defect the finder exists to prevent |
+| 2 | one cited `# type: ignore` per site | 111 of them is an allowlist, and it declares nothing a reader can check |
+| 3 | `ignore_missing_imports` for `adcp.types.domains.*` | one list-free declaration, and it is **silencing**: `reveal_type` through the mirror path answers `Any` where the private path answers the real signature. It removes type checking from 103 import sites rather than declaring anything |
+
+A `.pyi` stub beside each mirror module fits where those do not, and both halves are measured:
+
+* **The checker gets real types.** `reveal_type` through the mirror path becomes byte-identical
+  to the private path. A declaration, not `Any`.
+* **The runtime does not move.** `.pyi` is not an importable suffix, so the stub is invisible
+  to the import system: every mirror module still satisfies
+  `import_module(mirror) is import_module(private)`.
+* **It cannot disagree quietly.** The stub body is one star import of the counterpart plus the
+  public names the counterpart's `__all__` omits. If the counterpart stops existing, that line
+  fails and the checker says so.
+
+```python
+# adcp/types/domains/brand/get_rights_request.pyi
+# STUB ONLY -- the runtime object is bound by the finder in
+# `adcp/types/domains/__init__.py`, which this file does not touch and cannot.
+from adcp.types._schemas.brand.get_rights_request import *
+```
+
+**The star line is unconditional and the explicit lines are what it misses.** `import *`
+honours `__all__` where a module defines one and takes every public name where it does not —
+so gating the star on a non-empty `__all__` drops every RE-EXPORTED name from the modules that
+define none, which took the shipped stub count from 316 back up to 409 missing names. The
+explicit names are the public names the counterpart DECLARES and its `__all__` omits.
+
+**The obligation this creates: the stubs are generated WITH the tree, and a stub advertising a
+name the runtime no longer binds is a defect.** The domain-surface gate re-derives the stub set
+in both directions on every run, so a stub that drifts from what `sys.modules` binds goes red
+rather than silent. The point is not that the checker reports fewer errors — it is that the
+errors it does report are true. Resolving the modules surfaced three `attr-defined` errors naming
+imports that genuinely raise at runtime, which the `import-not-found` had been hiding.
+
+*Table 6.6: Change one thing about the stubs. Rows 4 and 5 are both green in the runtime and both
+wrong to a checker, which is the whole hazard of a layer the import system binds.*
+
+| # | What changes | What breaks | What a consumer sees |
+|---:|---|---|---|
+| 4 | the stub beside a mirror module is missing | a checker does not run the import system, so the module does not exist to it | `import-not-found`, and every name taken from it typed `Any` |
+| 5 | the stub's star import is gated on a non-empty `__all__` | every re-exported name of a counterpart that defines no `__all__` is dropped | missing-name errors for names the runtime binds — 316 stubs became 409 missing names |
+| 6 | a stub is written by hand rather than generated with the tree | nothing, until a name moves; then the stub advertises a name the runtime no longer binds | a declaration the checker trusts and the runtime refuses |
+
+### 6.3.3 `dataclass_transform` is what makes an emitted constructor visible
+
+§6.3.1's obligation — *one error per misuse, by error code* — rests on a mechanism worth naming,
+because without it the second obligation cannot be met at all and the first passes for the wrong
+reason.
+
+Pydantic hands a checker a synthesised `__init__` by decorating `ModelMetaclass` with PEP 681's
+`dataclass_transform`. **That spec does not travel to a SUBCLASS of a decorated metaclass**, and
+the dispatching metaclass every emitted class is built by is one. So without re-declaring the
+decorator there, every emitted class inherits a transform that reaches only a class declaring
+`ClassVar`s — which synthesises a constructor taking **no parameters at all**. A checker then reads
+`def ()` for every emitted class, and every keyword at every construction site is an error.
+
+**The specifier list must name `NoInitField`, and omitting it reintroduces a closed defect.**
+`BaseModel` declares `__pydantic_extra__` as `NoInitField(init=False)`; a spec that does not name
+that specifier leaves a checker reading the declaration as a plain default, which puts the dunder
+back into the synthesised `__init__` as a **required keyword-only argument**. The misuse is then
+reported at every correct call site instead of the incorrect one.
+
+The probe that distinguishes the two states is the error **code** and not the error count:
+
+```python
+from adcp.types.core import CreativeAsset
+
+asset = CreativeAsset(creative_id="c1", name="Hero", format_kind="image", assets={})
+```
+
+With the transform in place a checker reports exactly one error, and it is an `arg-type` naming
+`format_kind` — `"str"` where `CanonicalFormatKind | None` is expected, which is
+[§4.1.4](./4-what-we-emit.mdx#414-a-closed-value-set-becomes-an-enumeration)'s closed value set being
+enforced at the boundary. Three keywords were accepted, so the constructor is **seen**. Without it
+the same line draws `call-arg` instead, and the enum error never surfaces because the checker
+cannot get as far as the argument's type.
+
+## 6.4 Import-time patches must defer their rebuild
+
+Several modules edit a generated model's `model_fields` at import time. The patched fields need
+pydantic's core schema re-derived, and there is exactly one correct way to ask for that.
+
+**Never call `model_rebuild(force=True)` after such an edit.** A forced rebuild walks the
+model's whole nested subtree into a fresh pydantic-core validator and serializer, and pydantic
+**does not share the schemas of nested `defer_build` models between parents** — so each forced
+rebuild of a request or response root pays for the entire subtree again. Two dozen of them cost
+roughly 400 MiB and 10 s at import, for models the process may never use.
+
+**Call `adcp.types.base.defer_model_rebuild(model)` instead.** It puts the model back into the
+state `defer_build=True` leaves a freshly declared class in: the built artifacts are replaced
+by pydantic's own rebuild-on-access placeholders, and the next validation, serialization or
+schema request builds from the patched fields. The outcome is identical to a forced rebuild;
+only the moment differs.
+
+```python
+model.model_fields["format_ids"] = patched
+defer_model_rebuild(model)        # correct: the patch takes effect on first use
+model.model_rebuild(force=True)   # wrong: pays the whole subtree, at import
+```
+
+`tests/test_lazy_rebuild.py` grades the contract, and `tests/test_import_memory.py` imports
+each entry module in a subprocess and fails when peak RSS exceeds its budget — so the cost
+cannot creep back in unnoticed.
+
+**Two traps sit beside this rule.**
+
+**A composing root builds before its own config exists.** `class X(RootModel[A | B])`
+parametrizes a concrete class at the `RootModel[...]` expression, and that class carries
+pydantic's *default* config: the validator for the whole union is built right there, before `X`
+and any config `X` declares exist. For a composing root that walks most of a domain into
+pydantic-core at import. **So every generated composing root parametrizes
+`adcp.types.base.AdCPRootModel`,** which declares `defer_build=True` and inherits it into the
+parametrization and into `X`. A post-generate fixer points every composing root there; a value
+root is a scalar subclass instead.
+
+**A deferred model also carries deferred validator/serializer placeholders.** They are installed
+by `__pydantic_init_subclass__` and build on *instance* attribute access, which is how
+pydantic-core reaches a serializer when it dumps by inference — an `Any`-typed field, or
+`serialize_as_any`. A subclass that overrides `__pydantic_init_subclass__` **must** call
+`super()`, or dumping that model silently loses its serializer.
+
+*Table 6.7: Four ways to get the rebuild wrong. Two cost memory and two are silent, and the silent
+pair is why this rule has a test rather than a convention.*
+
+| # | What happens instead | What breaks | What a consumer or the suite sees |
+|---:|---|---|---|
+| 1 | `model_rebuild(force=True)` after the field edit | nested `defer_build` schemas are not shared, so the whole subtree is rebuilt per parent | roughly 400 MiB and 10 s at import; `tests/test_import_memory.py` goes red on its RSS budget |
+| 2 | nothing is called after the edit | the already-built validator keeps the pre-patch fields | the patch is invisible: the field validates and dumps exactly as it did before |
+| 3 | a composing root parametrizes `RootModel[A \| B]` directly | the union's validator builds at the parametrization, under pydantic's default config | most of a domain walks into pydantic-core at import, before the class exists |
+| 4 | a subclass overrides `__pydantic_init_subclass__` without calling `super()` | the deferred validator and serializer placeholders are never installed | a dump by inference silently loses the serializer |
+
+## 6.5 Compatibility
+
+This is the layer that lets an application move to these types without editing every import,
+and it is governed by the rules below.
+
+**Compatibility is subordinate to faithfulness, in that order and not as a preference.** No
+requirement of this layer may reshape a class, a name or an accepted set to make an alias
+convenient: designing the types so that the aliases come out easy is how upstream's mistakes arrive
+through the back door, having been declined at the front. Where the two conflict, the class is right
+and the alias is what gives — up to and including the alias not existing, with a migration note in
+its place.
+
+Two consequences are worth stating before the rules, because they are what the ordering buys:
+
+* **No compatibility obligation buys a narrowing.** A name that fails to bind because upstream's
+  class was narrower than its own document is not a gap in our emission. Their class refuses payloads
+  the document admits; ours admits them, which is the rule in
+  [§5.2.1](./5-faithfulness.mdx#521-narrower-than-the-document-is-forbidden-unless-declared).
+  Reproducing their narrowing to make the word bind would trade a faithfulness failure for a
+  convenience.
+* **No layer of ours shadows `adcp.types`.** Upstream's own kept machinery imports its types from
+  that module, so a shadow breaks the package that depends on it — and the drop-in measurement, which
+  is the only evidence this layer works, stops measuring anything.
+
+### 6.5.1 Every name that ever existed maps somewhere
+
+A name that used to exist and does not now is **never** a question about whether to keep the
+old spelling. It is a question about what the old spelling MEANT and what holds that meaning
+today. There are four outcomes and no fifth.
+
+*Table 6.8: The four outcomes for an old name, and what each one changes. "It does not map" is
+absent from this table on purpose.*
+
+| # | the old name's subject | the outcome | what changes |
+|---:|---|---|---|
+| 1 | we emit it under another name | **map it** | the table gains a row; no type moves |
+| 2 | we emit it, split across several names | **map it one-to-many** | the row names every target and says which is which |
+| 3 | we fail to emit it | **a defect in the emitter** | fix the emission; the name is evidence of a gap |
+| 4 | no document states the subject any more | **closed, with the document named** | the row records which document dropped it |
+
+**"It does not map" is not one of the four.** It is the sentence that means nobody has looked
+yet. The purpose of these types is to help a developer work with the protocol's payloads; how
+many classes we need to represent a subject is not a developer's problem. If twenty-one of
+upstream's classes denote one subject and our emission of that subject is correct, the
+twenty-one map onto it.
+
+**And where our class admits or refuses something the old class did not, the row declares the
+difference.** A compatibility spelling may change which class a word reaches; it may never silently
+change what a payload validates against, because the application that wrote the word gets no error
+and no notice. Upstream's `Colors` refuses an `adcp_version` key that
+`brand/get-brand-identity-response.json#/oneOf/0/properties/colors` admits — their generator injected
+the envelope's own fields into a node that is not the envelope. Binding the word to our wider class
+is the correct outcome, and the row says so, so that a reader who sees a payload newly accepted can
+find out why in one place.
+
+**The relation is N:1 by construction**, because upstream emits a class per POSITION and this
+compiler emits one per SUBJECT. Sixteen of upstream's names resolve to one component-catalog
+class of ours; eleven resolve to one bulk-request class. All of them are bound, all of them
+point at the same object, and `isinstance` holds across every one.
+
+**The comparison runs in one direction only.** Every name upstream exposes gets a verdict; the
+reverse question is not asked, and a smaller count on our side is the **expected outcome** and not a
+deficit — it is what "one class per subject" means when the other tree emits one per position. A
+cross-check's unmatched-on-our-side column is therefore not a work list.
+
+**An absent upstream name is a question with a verdict, never an instruction to add a class.** There
+are two verdicts and the row carries one of them: *we represent it differently*, which is the
+expected outcome; or *their class should not exist*, which names the reason. Each one names the schema
+node, or says plainly that there is not one.
+
+Two clauses hold that in place:
+
+* **A fold that is awkward is answered by an export or a name, never by splitting a class. A fold
+  that LOSES something is our defect** — a faithfulness failure, which outranks this layer entirely,
+  because compatibility is subordinate to faithfulness and not traded against it.
+* **Neither verdict may be reached by reading two class definitions side by side.** Two Python
+  classes that look alike are evidence about two generators; the question is what the *document*
+  states, so the verdict is read off the bundle.
+
+### 6.5.2 A rename breaks, it does not redirect
+
+**A public word that changes meaning while staying importable is the worst available outcome.**
+It fails nowhere, it fails late, and it fails in the consumer's code.
+
+So where a word's subject has genuinely split, the old word **raises**. Seventeen words are absent
+from the surface because a union branch that had been emitted as one class is now one class per
+branch of its target. `AssetVariantVast` is the case to read, from
+`core/assets/asset-union.json#/oneOf/3`:
+
+```python
+>>> import adcp.types
+>>> adcp.types.AssetVariantVast
+AttributeError: module 'adcp.types' has no attribute 'AssetVariantVast'; the generated
+surface is adcp.types.<domain> and the upstream spellings are this namespace's -- see
+docs/migration-from-upstream.md for a name with no document behind it
+```
+
+It became `AssetVariantVastUrl` (`delivery_type: "url"`) **and** `AssetVariantVastInline`
+(`"inline"`). There is no single target to alias to, and picking one silently would hand you a
+class you did not name — one that admits payloads the document refuses. The word is absent
+from `__all__` and absent from the surface, deliberately.
+
+**The table still maps all seventeen, and that is a different statement.** Each has a row
+naming every target, so the mapping is recorded and auditable. The table answers *"what did
+this word mean and what holds that meaning now"*; the surface answers *"does this word
+import"*. The second answer is no.
+
+The migration row tells a developer where to go, and the recommended move is to stop naming
+the branch at all:
+
+```python
+# before -- one class, and it admitted payloads the document refuses
+from adcp.types import AssetVariantVast
+asset = AssetVariantVast(asset_type="vast", delivery_type="url", url=...)
+
+# after -- name the branch you mean
+from adcp.types.core import AssetVariantVastUrl
+asset = AssetVariantVastUrl(asset_type="vast", delivery_type="url", url=...)
+
+# or hand the payload to the union base and let the document choose
+from adcp.types.core import AssetVariant
+asset = AssetVariant.model_validate(payload)      # -> AssetVariantVastUrl
+assert isinstance(asset, AssetVariant)            # the union base
+```
+
+The same rule governs a word whose subject MOVED rather than split. `Format` names the
+canonical `format_kind` + `params` declaration; the v1 named-format definition is
+`LegacyFormat`. Code that said `Format` and meant v1 is refused at validation by the
+document's own schema, loudly, at the first value that distinguishes the two subjects — rather
+than quietly receiving a type it did not ask for. See
+[§5.9](./5-faithfulness.mdx#59-format-addressing-is-two-ways-and-the-conversion-is-one-way) for
+the two format addressing forms and why the conversion between them runs one way only.
+
+**A name with no schema subject gets a migration note and never a class.** Where upstream's
+surface carried something no document states — a hand-written ergonomic, eager, legacy or
+registry layer — an alias has nothing to point at, and minting a nodeless class to satisfy an
+import is the back door this ordering exists to close. Those names are listed in
+[the migration guide](../migration-from-upstream.md) with what to use instead, and the refusal
+is served as an `AttributeError` carrying its reason, recorded by name in the module's
+`__adcp_refused__` mapping.
+
+### 6.5.3 A differing value set is a defect to name, not a bridge to build
+
+**Where upstream's name means a different set of values, an alias is a defect and not a bridge.** It
+hands a caller something that silently is not what they asked for, which is worse than an import
+error: an import error is one line in a traceback, and a wrong value set is a payload a peer refuses
+weeks later.
+
+**But a differing identity is not yet a different subject, and the document says which.** So the
+reading is per element and never by a ratio: for each element of upstream's identity — each member of
+an enum, each field of a model — name where the document states it, or state that it does not. A
+count of agreements over a denominator would let a majority decide a split, and a two-thirds overlap
+is a hypothesis about one subject rather than a finding of one.
+[§3.13](./3-reading-a-document.mdx#313-two-of-their-names-can-mean-one-of-our-classes) is the method;
+this section is the worked instance.
+
+Worked, for `TaskStatus`. Upstream's hand-written `adcp.types.core.TaskStatus` carries five members;
+`enums/task-status.json` states nine:
+
+```json
+{
+  "title": "Task Status",
+  "type": "string",
+  "enum": ["submitted", "working", "input-required", "completed", "canceled",
+           "failed", "rejected", "auth-required", "unknown"]
+}
+```
+
+*Table 6.9: Upstream's five members read against the document, one element at a time. Four are the
+document's own values; the fifth is a value no document states.*
+
+| # | upstream's member | the document | verdict |
+|---:|---|---|---|
+| 1 | `"submitted"` | stated | the same element |
+| 2 | `"working"` | stated | the same element |
+| 3 | `"completed"` | stated | the same element |
+| 4 | `"failed"` | stated | the same element |
+| 5 | `"needs_input"` | **not stated** — the document's word for that state is `"input-required"` | a value a peer refuses |
+
+So the subject is one — a task's state — and the identities differ at one element, which the document
+accounts for by naming that state itself. **That is the case where the alias is OWED**, precisely
+because the identities differ: the flat word resolves to the document's nine-member enumeration, so
+code that reads a status off the wire gets the values the wire carries. Upstream's five-member class
+stays reachable at its own module path, because it is kept machinery and not a type of ours.
+
+**And the note is what makes the alias admissible, not what accompanies it.** A shared-subject alias
+is graded as a **pair** — the alias, and a migration-guide entry naming both sets, which elements the
+document states and at what pointer, and what a caller must change. For `TaskStatus` the entry says
+`NEEDS_INPUT` becomes `INPUT_REQUIRED` and that a peer sending `"needs_input"` is refused by the
+document. **An alias whose entry is missing is a failure of this reading and not partial credit**,
+because the entry is the only thing that answers the "silently" objection the rule opens with.
+
+Where the document accounts for **nothing** — no element of upstream's identity is stated anywhere —
+there is no shared subject, so there is no alias at all and the migration note names both sets and
+stops.
+
+### 6.5.4 An alias never points at a name the compiler minted from structure
+
+Where the compiler had no title to work from and spelled a name out of the document's structure, that
+name is a **placeholder pending an upstream title**. Publishing an alias onto it makes the
+placeholder permanent and public, which is the one thing a placeholder may not become — the compiler
+minted it precisely because no document states the word, and
+[§4.3.4](./4-what-we-emit.mdx#434-no-public-name-a-document-does-not-state-and-no-positional-index)
+forbids minting a public name a document does not state.
+
+**Unless the alias is upstream's own published word.** Then the commitment already exists and it is
+theirs: an alias **records** it rather than minting it, and withholding the word would cost callers
+who have already written it for no gain. Two conditions come with that exception, and they are what
+keep it from swallowing the rule:
+
+* the alias is declared **deprecated**, which makes it the one kind of public name an application can
+  be told to stop depending on;
+* the migration entry says the word is **provisional**, naming the untitled node by pointer and the
+  upstream ask that would title it.
+
+### 6.5.5 A word with more than one subject is declined, and the decline names them
+
+Every word the compiler records is either **bound** or **declined with every subject named**. A word
+in neither is the defect; a word in both is a module contradicting itself. That is a partition, and
+it is asserted as one.
+
+*Why declined rather than arbitrated.* Where one upstream word reaches two subjects of ours there is
+nothing to arbitrate: the two are different things, so any pick is wrong for one caller, and
+first-wins is a refusal decided by file order — which would move the next time a module was
+regenerated. So the word is written into the flat module beside its subjects, declined, and it costs
+no caller a class they could otherwise have had: there was never one object for it to name.
+
+**The target of a binding is a name at a canonical module, never a spelling.** Reproducing upstream's
+spellings would put one object at several export paths and break the one-path rule, so a spelling
+upstream carries only because its own surface is undisciplined is answered by a **verdict** and not
+by a path. The compatibility modules that do exist exist because upstream's machinery imports those
+module paths at module scope — a reason, not a licence to add more.
+
+**And the set this reading ranges over is the deliberate surface.** A name reachable only because a
+module forgot to declare what it exports is not a name an application was invited to import, and
+treating it as one makes upstream's omission our obligation. Where the deliberate set and the
+reachable set differ, a figure says which one it is over.
+
+**A name that raises on upstream's own wheel is not a name we owe.** It is a finding about them,
+reported with the error it raises, and it belongs in no bucket that implies work here.
+
+### 6.5.6 Compatibility is confined, and generated in the same run as the emission
+
+Two things could go wrong with a compatibility layer: it drifts from the classes it binds, and
+it makes a reader unable to tell which document a class came from. Each is answered by a
+property of the layer rather than by discipline.
+
+**It is generated, so it cannot drift — and it is generated by two generators over two tables.**
+`survey/adapter_surface.py` joins upstream's dumped surface against ours on thirteen keys, writes
+`survey/adapter-surface-9.6.1.tsv`, and then renders its own table into `_adapter`, `aliases`,
+`capabilities`, `buyer`, `seller`, `legacy`, `_generated` and `migrate/_generated_maps.py`.
+`survey/name_table.py` resolves the N:1 table by nine rules into `survey/name-table-9.6.1.json`,
+and a **second** generator, `survey/emit_legacy_names.py`, writes `legacy_names` from that — one
+alias per name of theirs, deciding nothing, because the table is the decision. Every one of these
+modules names its own producer and its own table in its header, so "what wrote this" is a question
+the file answers.
+
+**Reading the two as one is not a harmless simplification**: a sweep keyed on
+`adapter_surface.py`'s own header string found no such header in `legacy_names.py` and so read
+12,468 generated rows as hand-written residue. A generator nobody knows about is a generator
+nobody re-runs, which is exactly the drift this section claims cannot happen.
+
+*Figure 6.2: The two generators that write the alias modules, each over its own table. The key is a
+schema subject, so the arrow into either table carries a document and a node identity — never a
+name.*
+
+```mermaid
+flowchart LR
+    up["upstream's published surface<br/>every (module, name) its 9.6.1 wheel<br/>exposes, dumped by ONE interpreter"]
+    ours["our emission<br/>one class per subject, each carrying its<br/>SchemaRef, dumped by a SECOND interpreter"]
+
+    join["survey/adapter_surface.py<br/>THIRTEEN KEYS, each on DOCUMENT +<br/>node IDENTITY, never on the name"]
+    tsv["survey/adapter-surface-9.6.1.tsv<br/>one row per upstream name, carrying the<br/>verdict that bound it — or why nothing did"]
+    write["survey/adapter_surface.py --write<br/>the same script renders its own table"]
+    mods["_adapter · aliases · capabilities ·<br/>buyer · seller · legacy · _generated<br/>+ migrate/_generated_maps.py"]
+
+    nt["survey/name_table.py<br/>NINE RULES, and no tenth<br/>to absorb a residue"]
+    ntj["survey/name-table-9.6.1.json<br/>the N:1 table: n of their names against one<br/>class of ours, the residue reported"]
+    emitter["survey/emit_legacy_names.py<br/>a SECOND generator over a SECOND table;<br/>it decides nothing"]
+    legacy["legacy_names<br/>one alias per name of theirs, all pointing at<br/>one object; a name already served is skipped"]
+
+    up --> join
+    ours --> join
+    up --> nt
+    ours --> nt
+    join --> tsv
+    tsv -->|"read back"| write
+    write --> mods
+    nt --> ntj
+    ntj -->|"read by a second generator"| emitter
+    emitter --> legacy
+```
+
+**The two questions, and why one join cannot answer both.** The adapter join asks *which of
+upstream's own MODULES does their kept machinery import at module scope, and what does each name
+it asks for denote here* — so its demand is **measured**, by parsing every file under `src/adcp/`
+outside the types tree for module-scope imports and resolving each pair live. Its rows are keyed on
+upstream's module, and the writer turns each module into a file: the flat namespace goes to
+`_adapter.py` and every other module to its own path. `legacy_names` is not one of those modules,
+and no row of that table names it.
+
+`legacy_names` answers the other question: *upstream's wheel published a word, our compiler names
+the same subject from its document and arrives at another.* That relation is **N:1** — they emit a
+class per position and we emit one per subject, so a subject reached from sixteen positions carries
+sixteen of their names and one of ours, and all sixteen bind to the same object, which is why
+`isinstance` holds across every one of them. A word already served by an earlier consult is
+**skipped rather than re-bound**, so the module states nothing a reader has to reconcile against a
+layer above it.
+
+**And a signature join has no row shape for a word whose subject is not a class.** The adapter
+join's keys all gate on a class identity — a field-and-required set, a member set, a root's
+structure — so a word denoting a `frozenset`, a function or a metaclass cannot be joined at all, and
+such a word owes a per-name verdict against the emission under
+[§6.5.1](#651-every-name-that-ever-existed-maps-somewhere)'s four outcomes instead of a row.
+
+th
+
+**Each join runs in three phases, because the two distributions cannot share an interpreter.** Both
+are packages named `adcp`, and one interpreter resolves only one of them — so upstream's surface is
+read in one process, ours in another, and the join is a third step over the two results. A
+single-command invocation of the alias generator is **not** the pipeline: it binds fewer names, the
+surface shrinks, and the diff does not look wrong. See [regenerating the compatibility
+surface](../adapter-surface-pipeline.md) for the runbook.
+
+**The join key is a schema subject, never a name.** One of upstream's words resolves to a
+*different* class of ours depending on which upstream module the import came from, so a name
+cannot decide what it aliases to. The identity is the thing: the wire field-name set for a
+model, the member value **set** for an enum, the root's structure for a root model. A name is what
+is being aliased, not what decides the target.
+
+**An enum joins on the member set and not on the member list**, which is the one place the key's own
+ordering must be dropped. Within the bundle two orders are two admission sets to the digest, and that
+is deliberate; across two sources they are the same vocabulary written twice —
+`schemas/registry-openapi.yaml` lists `discovery_method`'s four members with the last two swapped
+against the core document's. A key-only join answers *"no core node has this exact key"* and never
+*"no core document states the subject"*, and reading the first as the second demotes words a
+retargeting table correctly binds.
+[§2.3](./2-the-approach.mdx#23-stage-2-catalogue--one-subject-one-declaration) states the
+intra-bundle half, where the order **is** the key.
+
+**"Already resolves" is measured at the spelling a consumer writes, never at the module that declares
+it.** A name upstream carries at a domain path that we also declare at a domain path is **not**
+thereby reachable: the consumer wrote *their* path, and ours answering at a path that looks similar
+answers nobody. The buckets differ in where the alias points, never in whether one is owed — which is
+what stops a cross-check from counting a name *present* because its domain path happens to match.
+
+**And a collapse must not decide a split.** Many of upstream's names landing on one class of
+ours is a *hypothesis*, not a verdict. Some are one subject spelled twice; some are distinct
+subjects our walk folded together, and publishing an alias for each of those would republish
+the duplication the compiler exists to remove, under the name "compatibility". Every
+many-to-one target is decided by reading the bundle — whether it REFERENCES one node from the
+others or RESTATES it — and never by the agreement that found it.
+
+**It is confined**, so the one-path rule survives. Every legacy spelling lives in a generated
+module that declares nothing, carries a marker saying it restates upstream's words, and is
+imported by no module of ours. A reader seeing a compatibility import knows exactly what they
+are looking at; a reader seeing a domain import gets the one-path guarantee unweakened.
+
+**And it imports nothing but the emitted tree.** A compatibility module that reaches a transport
+makes a *type* import fail without an optional extra installed: 148 of upstream's 1,195 public names
+were unresolvable for exactly that reason, because reaching them imported the client. A consumer who
+wants only types installs only types, so the gate environment holds the wheel with **no extras** —
+otherwise this condition is unmeasured rather than satisfied.
+
+**There is no single compatibility root, and that is a stated condition given up rather than an
+oversight.** The natural rule is one import root reserved for these words, so that an import tells a
+reader on sight whether it is a compatibility spelling or a domain path. It cannot hold here:
+upstream's kept machinery writes its own module paths at module scope, so the words have to resolve
+where it writes them. What replaces "one root" is the marker every one of these modules carries, plus
+the rule that none of them declares anything — which is what a reader actually needs in order to tell
+the two kinds of import apart.
+
+**A word that shadows a Python builtin does not claim the bare public slot.** It is published under a
+qualified spelling and mapped — upstream's `Error as TaskErrorDetail` is the pattern — and never
+silently omitted, because an omission and a bug look identical from outside. That is how `Warning`'s
+absence survived as a policy nobody had decided.
+
+**`buyer` and `seller` are compatibility modules at upstream's own module paths, not domain
+surfaces.** No `buyer/` or `seller/` directory exists in the bundle, so there is no such
+domain. They exist because upstream's kept machinery writes
+`from adcp.types.buyer import <Name>` at module scope, and an absent module takes the whole
+importing file with it. `adcp.types.buyer.AcceptProposalRequest is
+adcp.types.media_buy.AcceptProposalRequest` — one object, two spellings, and the domain path is
+the public one. **So a name appearing at both a domain path and a compatibility path is not a
+violation of the one-path rule:** the rule counts OBJECTS behind export paths and is stated
+over the domain surface, which these modules add nothing to. An alias is a name; a second
+object would be a second type.
+
+The same reasoning covers `adcp.types._generated` and `adcp.types.aliases`: they exist at
+upstream's own paths because upstream's machinery imports them, they are written from the
+adapter-surface table like the other five, and they declare nothing. `legacy_names` is the one
+compatibility module written from the other table, and its own header says so.
+
+### 6.5.7 The gate on the surface is a word that raises, not a count
+
+The obvious gate is the `BOUND` count — and it cannot see the failure it is supposed to catch.
+Measured: a re-emission held `BOUND` at 8,203 before and 8,203 after, and shipped a public
+surface carrying a word that raised `AttributeError`. **A count is a sum: one row left `BOUND`
+as another arrived, and the total did not move.**
+
+So the gate asks the surface instead, which is one measurement:
+
+```python
+import adcp, adcp.types
+
+assert not [n for n in adcp.__all__ if not hasattr(adcp, n)]
+assert not [n for n in adcp.types.__all__ if not hasattr(adcp.types, n)]
+```
+
+**An advertised word that does not resolve is an outage, and an outage is not a count of
+anything.** The gate that caught this reads the demand side by **AST** — the import statements
+as written, never executed — because a gate that imports the modules it grades goes down with
+the thing it watches. The only modules it imports are the lazy facades, which survive a broken
+package.
+
+The rule has two halves, and the second is what keeps it from being a blanket resolve check:
+
+* a word that resolves is fine;
+* a word refused with a **declared** reason is fine — it is a decision, and where a check
+  reports a decision as a failure, the defect is the missing declaration and never the
+  decision;
+* a word bound to nothing and declared nowhere is a **defect**.
+
+**And when a generated table is regenerated, read its verdict TRANSITIONS and not its totals.**
+[§7.9](./7-how-we-know.mdx#79-the-package-level-gates) states that as the general rule; this is the
+instance it was learned from. Over one regeneration, `BOUND` did not move at all,
+`BOUND-WITHOUT-A-KEY` went 458 → 457 and `NO-DOCUMENT-NO-SUBJECT` went 701 → 702: three totals each
+moved by one, and the pair that caused it is invisible in every one of them. The transition names the
+row:
+
+```
+adcp.types.VerifyBrandClaimsResponse   BOUND-WITHOUT-A-KEY -> NO-DOCUMENT-NO-SUBJECT
+```
+
+**A verdict whose only evidence is the artifact the join generates is circular, and a regeneration
+is precisely the moment such a justification evaporates.** `BOUND-WITHOUT-A-KEY` means "no key of the
+join reaches this word, and the tree binds it today, so the binding is kept" — and the thing binding
+it was a generated alias module, which is to say the previous run's output. Regenerate, and the word
+reverts to the verdict a key would have given it, the writer refuses it, and a hand-written
+`__init__` goes on advertising it: the outage the `BOUND` count could not see.
+
+The repair is evidence that outlives the layer — a row naming the DOCUMENT, which is true whether or
+not any alias layer exists. `brand/verify-brand-claims-response.json` is titled "Verify Brand Claims
+Response (Bulk)", which is why the emitted name carries the `Bulk` and upstream spells the same root
+without it. That sentence survives the next regeneration; "the alias layer binds it" does not.
+
+**A name mapping that is complete against itself proves nothing.** What is being claimed is
+about an import someone else already wrote, so the denominator is the set of spellings that
+appear in real consumer code — examples, scripts, documentation — resolved from an environment
+holding only the installed wheel.
+
+## 6.6 The wheel is the artifact
+
+The wheel builds, installs into an environment that has never seen this repository, and every
+exported name imports from it. **Until that holds, no claim about what ships is verified** —
+including everything this page says about import paths and type checking, because both are
+otherwise measured against the source tree and packaging decides which files a wheel contains.
+
+**The reason this is a rule and not a formality, measured:** the emitter writes one `.json`
+document of record beside every emitted module — the inlined document a class's
+`__adcp_schema__` names — and the runtime loads it out of the **installed** tree. With that
+glob missing from the package data, the wheel shipped 1,094 emitted modules and 0 of the 1,059
+documents, so `strict_validate` — the call this package tells every consumer to make — raised
+`FileNotFoundError` for every class in an installed wheel while passing in a source checkout.
+A source-tree check cannot see this. Nothing but an install can.
+
+So the files below must be declared as package data, and each one is a promise the source
+tree keeps for free and the wheel does not.
+
+*Table 6.10: What the wheel must carry, what each omission costs, and the one property of the gate's
+own environment that no file can supply.*
+
+| # | ships | or else |
+|---:|---|---|
+| 1 | `py.typed` | a consumer's checker reveals `Any` for every type |
+| 2 | the documents of record beside the emitted modules | `strict_validate` raises `FileNotFoundError` on every class |
+| 3 | the `.pyi` stubs beside the mirror | a mirrored import is `Any` instead of the real class |
+| 4 | and the gate's environment holds the wheel with **no optional extra** | a type import that only resolves because a transport is installed passes the gate and fails for the consumer who wanted types alone |
+
+And one thing must NOT ship: the drop-in tree that measures these types against upstream's own
+behavioural suite. It is an instrument, regenerated from this repository and never edited.
+Maintained as a parallel branch it forked by 44,406 files, a repair made there could not
+transplant back, and a number measured on a fork describes the fork. Our source changes land
+here and nowhere else; what a regeneration reveals comes back as a change here.
+
+---
+
+## Where to look next
+
+* [5 Faithfulness](./5-faithfulness.mdx) — what a class accepts and emits, the tri-state, the
+  `extra` policy, the URL types, and format addressing.
+* [Porting an application off upstream `adcp`](../migration-from-upstream.md) — the per-name
+  table: what to import instead, or the sentence saying there is nothing and why.
+* [3 Reading a document](./3-reading-a-document.mdx) — how to answer "what does the schema actually
+  say at this node" before concluding anything about a class.
+
+---
+
+← [5 Faithfulness](./5-faithfulness.mdx) · [Home](./index.mdx) · [7 How we know](./7-how-we-know.mdx) →

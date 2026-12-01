@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedUrl
@@ -33,14 +33,14 @@ class CreativeApprovalResponse(BranchDispatchMixin, AdCPVersionEnvelope, Protoco
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -53,17 +53,17 @@ class CreativeApproved(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['approved'], Field(description='Creative has been approved for distribution. Renamed from `status` in 3.1 to free the top-level `status` key for the envelope task-status (TaskStatus) under MCP flat-on-the-wire serialization (#4878).'), PinnedDefault]
     rights_id: str
-    creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier"), OmittedNotNull] = None
-    creative_url: Annotated[HostedUrl | None, OmittedNotNull] = None
-    approved_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    conditions: Annotated[list[str] | None, Field(description="Conditions on the approval (e.g., 'approved for NL market only')"), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier")] = None
+    creative_url: HostedUrl | None = None
+    approved_at: WireDatetime | None = None
+    conditions: Annotated[list[str] | None, Field(description="Conditions on the approval (e.g., 'approved for NL market only')")] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class CreativeRejected(CreativeApprovalResponse):
@@ -75,17 +75,18 @@ class CreativeRejected(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['rejected'], Field(description='Creative was rejected'), PinnedDefault]
     rights_id: str
-    creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier"), OmittedNotNull] = None
-    creative_url: Annotated[HostedUrl | None, OmittedNotNull] = None
+    creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier")] = None
+    creative_url: HostedUrl | None = None
     reason: Annotated[str, Field(description='Why the creative was rejected')]
-    suggestions: Annotated[list[str] | None, Field(description='Actionable feedback for revision. If present, the buyer can revise and resubmit the creative. If absent, the rejection is final for this creative concept.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    suggestions: Annotated[list[str] | None, Field(description='Actionable feedback for revision. If present, the buyer can revise and resubmit the creative. If absent, the rejection is final for this creative concept.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    status: Annotated[Literal['rejected'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
 class CreativePendingReview(CreativeApprovalResponse):
@@ -97,19 +98,19 @@ class CreativePendingReview(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['pending_review'], Field(description='Creative is queued for review'), PinnedDefault]
     rights_id: str
-    creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier"), OmittedNotNull] = None
-    creative_url: Annotated[HostedUrl | None, OmittedNotNull] = None
-    estimated_response_time: Annotated[str | None, Field(description="Expected time for review (e.g., '24h', '2 business days')"), OmittedNotNull] = None
-    status_url: Annotated[HostedUrl | None, Field(description='URL to poll for updated approval status. GET this URL to receive a creative-approval-response. Poll at reasonable intervals (suggested: every 5 minutes, back off after 1 hour to every 30 minutes). Stop polling after estimated_response_time has elapsed and the approval_status is still pending_review.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier")] = None
+    creative_url: HostedUrl | None = None
+    estimated_response_time: Annotated[str | None, Field(description="Expected time for review (e.g., '24h', '2 business days')")] = None
+    status_url: Annotated[HostedUrl | None, Field(description='URL to poll for updated approval status. GET this URL to receive a creative-approval-response. Poll at reasonable intervals (suggested: every 5 minutes, back off after 1 hour to every 30 minutes). Stop polling after estimated_response_time has elapsed and the approval_status is still pending_review.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class CreativeApprovalError(CreativeApprovalResponse, FailedResponse):
@@ -121,8 +122,9 @@ class CreativeApprovalError(CreativeApprovalResponse, FailedResponse):
         ForbiddenGroups((('approval_status',),)),
     )
     errors: Annotated[list[Error], Field(min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
 CreativeApprovalResponse._branch_models = (CreativeApproved, CreativeRejected, CreativePendingReview, CreativeApprovalError,)
@@ -132,13 +134,7 @@ CreativeApprovalResponse.model_rebuild(force=True)
 CreativeApprovalResponse1 = CreativeApproved
 
 
-CreativeApprovalResponse2 = CreativeRejected
-
-
 CreativeApprovalResponse3 = CreativePendingReview
-
-
-CreativeApprovalResponse4 = CreativeApprovalError
 
 
 __all__ = ["CreativeApprovalResponse"]

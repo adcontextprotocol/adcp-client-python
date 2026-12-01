@@ -10,9 +10,9 @@ declarations does not move.
 
 The triple, read off this module's own table::
 
-    adcp.types.aliases.AcceptedLoss is adcp.types._schemas.media_buy.request_proposals_response.LossesItem
+    adcp.types.aliases.Account is adcp.types.account.SyncAccountsSuccessAccountsItem
 
-so `from adcp.types.aliases import AcceptedLoss` and `from adcp.types._schemas.media_buy.request_proposals_response import LossesItem` are two spellings of one
+so `from adcp.types.aliases import Account` and `from adcp.types.account import SyncAccountsSuccessAccountsItem` are two spellings of one
 object, and `isinstance` holds against either.
 
 **WHY THIS MODULE EXISTS AT UPSTREAM'S OWN PATH.**  `adcp.types.compat` is reading 10's ONE
@@ -35,156 +35,434 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties as AuthorizedAgentsByInlineProperties
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties as _arm2_AuthorizedAgent
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds as AuthorizedAgentsByPropertyId
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds as _arm0_AuthorizedAgent
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags as AuthorizedAgentsByPropertyTag
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags as _arm1_AuthorizedAgent
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties as AuthorizedAgentsByPublisherProperties
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties as _arm3_AuthorizedAgent
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds as AuthorizedAgentsBySignalId
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalIds as _arm4_AuthorizedAgent
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalTags as AuthorizedAgentsBySignalTag
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemSignalTags as _arm5_AuthorizedAgent
-from adcp.types._schemas.brand import Brand as BrandIdentity
-from adcp.types._schemas.brand.verify_brand_claims_response import SignedResponse as VerifyBrandClaimsSignedResponse
-from adcp.types._schemas.core.assets.asset_union import AssetVariant as AssetInstance
-from adcp.types._schemas.core.assets.daast_asset import DAASTAssetInline as InlineDaastAsset
-from adcp.types._schemas.core.assets.daast_asset import DAASTAssetUrl as UrlDaastAsset
-from adcp.types._schemas.core.assets.vast_asset import VASTAssetInline as InlineVastAsset
-from adcp.types._schemas.core.assets.vast_asset import VASTAssetUrl as UrlVastAsset
-from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as LegacyProductFormatDeclaration
-from adcp.types._schemas.media_buy.get_media_buys_response import PackagesItem as MediaBuyPackage
-from adcp.types._schemas.media_buy.get_products_request import ObjScopeAsk as _arm0_Refine
-from adcp.types._schemas.media_buy.get_products_request import ObjScopeProductIdActionAsk as _arm1_Refine
-from adcp.types._schemas.media_buy.get_products_request import ObjScopeProposalIdActionAsk as _arm2_Refine
-from adcp.types._schemas.media_buy.request_proposals_response import LossesItem as AcceptedLoss
+from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductDiscoveryProductId
+from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductId
+from adcp.types._schemas.media_buy.product_purchase import ProductId as RequestProposalsProductId
 from adcp.types.account import GetAccountFinancialsError as GetAccountFinancialsErrorResponse
+from adcp.types.account import GetAccountFinancialsError as GetAccountFinancialsResponse2
 from adcp.types.account import GetAccountFinancialsSuccess as GetAccountFinancialsResponse1
 from adcp.types.account import GetAccountFinancialsSuccess as GetAccountFinancialsSuccessResponse
 from adcp.types.account import SyncAccountsError as SyncAccountsErrorResponse
+from adcp.types.account import SyncAccountsError as SyncAccountsResponse2
 from adcp.types.account import SyncAccountsSuccess as SyncAccountsResponse1
 from adcp.types.account import SyncAccountsSuccess as SyncAccountsSuccessResponse
+from adcp.types.account import SyncAccountsSuccessAccountsItem as Account
+from adcp.types.account import SyncAccountsSuccessAccountsItem as SyncAccountsAccount
+from adcp.types.account import SyncGovernanceRequestAccountsItem as SyncGovernanceAccount
+from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItem as GovernanceAgent
+from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItem as SyncGovernanceGovernanceAgent
+from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItemAuthentication as Authentication
+from adcp.types.account import SyncGovernanceRequestAccountsItemGovernanceAgentsItemAuthentication as GovernanceAuthentication
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgent
+from adcp.types.adagents import AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem as AuthorizedAgents
+from adcp.types.adagents import InlineProperties as AuthorizedAgentsByInlineProperties
+from adcp.types.adagents import PropertyIds as AuthorizedAgentsByPropertyId
+from adcp.types.adagents import PropertyTags as AuthorizedAgentsByPropertyTag
+from adcp.types.adagents import PublisherProperties as AuthorizedAgentsByPublisherProperties
+from adcp.types.adagents import SignalIds as AuthorizedAgentsBySignalId
+from adcp.types.adagents import SignalTags as AuthorizedAgentsBySignalTag
 from adcp.types.brand import AcquireRightsAcquired as AcquireRightsAcquiredResponse
 from adcp.types.brand import AcquireRightsAcquired as AcquireRightsResponse1
 from adcp.types.brand import AcquireRightsError as AcquireRightsErrorResponse
+from adcp.types.brand import AcquireRightsError as AcquireRightsResponse4
 from adcp.types.brand import AcquireRightsPendingApproval as AcquireRightsPendingResponse
+from adcp.types.brand import AcquireRightsPendingApproval as AcquireRightsResponse2
 from adcp.types.brand import AcquireRightsRejected as AcquireRightsRejectedResponse
+from adcp.types.brand import AcquireRightsRejected as AcquireRightsResponse3
+from adcp.types.brand import BrandDiscoveryBrand as BrandIdentity
 from adcp.types.brand import GetBrandIdentityError as GetBrandIdentityErrorResponse
+from adcp.types.brand import GetBrandIdentityError as GetBrandIdentityResponse2
+from adcp.types.brand import GetBrandIdentityRequestFieldsItem as Field1
+from adcp.types.brand import GetBrandIdentityRequestFieldsItem as GetBrandIdentityField
+from adcp.types.brand import GetBrandIdentityRequestFieldsItem as ListCreativesField
 from adcp.types.brand import GetBrandIdentitySuccess as GetBrandIdentityResponse1
 from adcp.types.brand import GetBrandIdentitySuccess as GetBrandIdentitySuccessResponse
 from adcp.types.brand import GetRightsError as GetRightsErrorResponse
+from adcp.types.brand import GetRightsError as GetRightsResponse2
 from adcp.types.brand import GetRightsSuccess as GetRightsResponse1
 from adcp.types.brand import GetRightsSuccess as GetRightsSuccessResponse
-from adcp.types.brand import VerifyBrandClaimsResponseBulkSignedResponsePayload as VerifyBrandClaimsPayload
+from adcp.types.common import AccountCreditLimit as CoreCreditLimit
+from adcp.types.common import AccountGovernanceAgentsItem as CoreGovernanceAgent
+from adcp.types.common import AccountSetup as CoreSetup
+from adcp.types.common import CanonicalFormatHostedAudioAssetSource as AssetSource
+from adcp.types.common import CanonicalFormatHostedAudioAssetSource as CanonicalAssetSource
+from adcp.types.common import ErrorRecovery as Recovery
+from adcp.types.common import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
+from adcp.types.common import PreviewRendererMetadataRenderingOrigin as PreviewRenderingOrigin
+from adcp.types.common import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
+from adcp.types.common import PushNotificationConfigAuthentication as CreateMediaBuyAuthentication
+from adcp.types.common import PushNotificationConfigAuthentication as PushNotificationAuthentication
+from adcp.types.common import PushNotificationConfigAuthentication as ReportingWebhookAuthentication
+from adcp.types.common import TasksListRequestSort as ListTasksSort
+from adcp.types.common import TasksListRequestSort as Sort
+from adcp.types.common import TasksListRequestSort as TasksListSort
+from adcp.types.compliance import ForcedDirectiveSuccess as ComplyErrorResponse
+from adcp.types.compliance import ForcedDirectiveSuccess as ComplyTestControllerResponse4
+from adcp.types.compliance import ListScenariosSuccess as ComplyListScenariosResponse
 from adcp.types.compliance import ListScenariosSuccess as ComplyTestControllerResponse1
-from adcp.types.content_standards import CalibrateContentResponseVerdict as CalibrateContentResponse1
-from adcp.types.content_standards import CalibrateContentResponseVerdict as CalibrateContentSuccessResponse
+from adcp.types.compliance import SimulationSuccess as ComplySimulationResponse
+from adcp.types.compliance import SimulationSuccess as ComplyTestControllerResponse3
+from adcp.types.compliance import StateTransitionSuccess as ComplyStateTransitionResponse
+from adcp.types.compliance import StateTransitionSuccess as ComplyTestControllerResponse2
+from adcp.types.constraints import StrMinLen1 as DownstreamConnectionRequiredForItem
+from adcp.types.constraints import StrMinLen1 as RequiredForItem
+from adcp.types.content_standards import ArtifactsMediaBuyId as GetMediaBuyArtifactsResponse1
+from adcp.types.content_standards import ArtifactsMediaBuyId as GetMediaBuyArtifactsSuccessResponse
 from adcp.types.content_standards import CreateContentStandardsResponseErrors as CreateContentStandardsErrorResponse
-from adcp.types.content_standards import CreateContentStandardsResponseStandardsId as CreateContentStandardsResponse1
-from adcp.types.content_standards import CreateContentStandardsResponseStandardsId as CreateContentStandardsSuccessResponse
+from adcp.types.content_standards import CreateContentStandardsResponseErrors as CreateContentStandardsResponse2
 from adcp.types.content_standards import GetContentStandardsResponseErrors as GetContentStandardsErrorResponse
-from adcp.types.content_standards import GetContentStandardsResponseSuccess as GetContentStandardsResponse1
-from adcp.types.content_standards import GetContentStandardsResponseSuccess as GetContentStandardsSuccessResponse
-from adcp.types.content_standards import GetMediaBuyArtifactsResponseArtifactsMediaBuyId as GetMediaBuyArtifactsResponse1
-from adcp.types.content_standards import GetMediaBuyArtifactsResponseArtifactsMediaBuyId as GetMediaBuyArtifactsSuccessResponse
+from adcp.types.content_standards import GetContentStandardsResponseErrors as GetContentStandardsResponse1
+from adcp.types.content_standards import GetContentStandardsResponseErrors as GetContentStandardsResponse2
+from adcp.types.content_standards import GetContentStandardsResponseErrors as GetContentStandardsSuccessResponse
 from adcp.types.content_standards import GetMediaBuyArtifactsResponseErrors as GetMediaBuyArtifactsErrorResponse
+from adcp.types.content_standards import GetMediaBuyArtifactsResponseErrors as GetMediaBuyArtifactsResponse2
 from adcp.types.content_standards import ListContentStandardsResponseErrors as ListContentStandardsErrorResponse
-from adcp.types.content_standards import ListContentStandardsResponseStandards as ListContentStandardsResponse1
-from adcp.types.content_standards import ListContentStandardsResponseStandards as ListContentStandardsSuccessResponse
+from adcp.types.content_standards import ListContentStandardsResponseErrors as ListContentStandardsResponse2
 from adcp.types.content_standards import ObjErrorsContextExt as CalibrateContentErrorResponse
+from adcp.types.content_standards import ObjErrorsContextExt as CalibrateContentResponse2
+from adcp.types.content_standards import ResultsSummary as ValidateContentDeliveryResponse1
+from adcp.types.content_standards import ResultsSummary as ValidateContentDeliverySuccessResponse
+from adcp.types.content_standards import Standards as ListContentStandardsResponse1
+from adcp.types.content_standards import Standards as ListContentStandardsSuccessResponse
+from adcp.types.content_standards import StandardsId as CreateContentStandardsResponse1
+from adcp.types.content_standards import StandardsId as CreateContentStandardsSuccessResponse
 from adcp.types.content_standards import UpdateContentStandardsError as UpdateContentStandardsErrorResponse
+from adcp.types.content_standards import UpdateContentStandardsError as UpdateContentStandardsResponse2
 from adcp.types.content_standards import UpdateContentStandardsSuccess as UpdateContentStandardsResponse1
 from adcp.types.content_standards import UpdateContentStandardsSuccess as UpdateContentStandardsSuccessResponse
 from adcp.types.content_standards import ValidateContentDeliveryResponseErrors as ValidateContentDeliveryErrorResponse
-from adcp.types.content_standards import ValidateContentDeliveryResponseResultsSummary as ValidateContentDeliveryResponse1
-from adcp.types.content_standards import ValidateContentDeliveryResponseResultsSummary as ValidateContentDeliverySuccessResponse
+from adcp.types.content_standards import ValidateContentDeliveryResponseErrors as ValidateContentDeliveryResponse2
+from adcp.types.content_standards import Verdict as CalibrateContentResponse1
+from adcp.types.content_standards import Verdict as CalibrateContentSuccessResponse
+from adcp.types.core import Account as CoreAccount
+from adcp.types.core import AccountReferenceAccountId as AccountIdReference
+from adcp.types.core import AccountReferenceAccountId as AccountReference1
 from adcp.types.core import AccountReferenceAccountId as AccountReferenceById
+from adcp.types.core import AccountReferenceBrandOperator as AccountReference2
 from adcp.types.core import AccountReferenceBrandOperator as AccountReferenceByNaturalKey
-from adcp.types.core import ActivationKeyKeyValue as KeyValueActivationKey
-from adcp.types.core import ActivationKeySegmentId as SegmentIdActivationKey
+from adcp.types.core import AccountReferenceBrandOperator as InlineAccountReference
+from adcp.types.core import AssetVariant as AssetInstance
+from adcp.types.core import AssetVariant as AssetVariant
+from adcp.types.core import AssetVariantDaastInline as DaastAsset2
+from adcp.types.core import AssetVariantDaastUrl as DaastAsset1
+from adcp.types.core import AssetVariantVastInline as VastAsset2
+from adcp.types.core import AssetVariantVastUrl as VastAsset1
+from adcp.types.core import BriefAsset as BriefAsset
+from adcp.types.core import CanonicalFormatKind as CanonicalFormatKind
+from adcp.types.core import CanonicalProjectionReference as CanonicalProjectionReference
+from adcp.types.core import CanonicalProjectionSlotOverride as CanonicalProjectionSlotOverride
+from adcp.types.core import CanonicalProjectionSlotOverride as CanonicalSlotOverride
+from adcp.types.core import CanonicalProposalTotalBudgetGuidance as CanonicalProposalTotalBudgetGuidance
+from adcp.types.core import CanonicalProposalTotalBudgetGuidance as RefineProposalsTotalBudgetGuidance
+from adcp.types.core import CanonicalProposalTotalBudgetGuidance as TotalBudgetGuidance
+from adcp.types.core import CardAsset as CardAsset
+from adcp.types.core import CatalogAsset as CatalogAsset
+from adcp.types.core import CatalogGroup as CatalogFieldBinding1
+from adcp.types.core import CatalogGroup as CatalogGroupBinding
+from adcp.types.core import CountryCode as Country
+from adcp.types.core import CountryCode as ProductFilterCountry
+from adcp.types.core import DAASTAsset as DaastAsset
+from adcp.types.core import DAASTAssetInline as InlineDaastAsset
+from adcp.types.core import DAASTAssetUrl as UrlDaastAsset
+from adcp.types.core import DAASTTrackerAsset as DaastTrackerAsset
 from adcp.types.core import Deployment as Deployment
 from adcp.types.core import DeploymentAgent as AgentDeployment
+from adcp.types.core import DeploymentAgent as Deployment2
+from adcp.types.core import DeploymentPlatform as Deployment1
 from adcp.types.core import DeploymentPlatform as PlatformDeployment
 from adcp.types.core import Destination as Destination
 from adcp.types.core import DestinationAgent as AgentDestination
+from adcp.types.core import DestinationAgent as Destination2
+from adcp.types.core import DestinationPlatform as Destination1
 from adcp.types.core import DestinationPlatform as PlatformDestination
+from adcp.types.core import ErrorSource as Source
+from adcp.types.core import FlatFee as FlatFeeVendorPricingOption
+from adcp.types.core import FlatFee as VendorPricingOption3
+from adcp.types.core import KeyValue as ActivationKey2
+from adcp.types.core import KeyValue as KeyValueActivationKey
+from adcp.types.core import KeyValue as PropertyTagActivationKey
+from adcp.types.core import MarkdownAsset as MarkdownAsset
+from adcp.types.core import MediaBuy as CoreMediaBuy
+from adcp.types.core import MediaBuy as MediaBuy
+from adcp.types.core import MissingMetric as MissingMetric
+from adcp.types.core import NotificationConfigAuthentication as NotificationAuthentication
+from adcp.types.core import OverlayBoundsUnit as OverlayUnit
+from adcp.types.core import Package as LegacyPackage
+from adcp.types.core import Package as Package
+from adcp.types.core import PerUnit as PerUnitVendorPricingOption
+from adcp.types.core import PerUnit as VendorPricingOption4
+from adcp.types.core import PercentOfMedia as PercentOfMediaVendorPricingOption
+from adcp.types.core import PercentOfMedia as VendorPricingOption2
+from adcp.types.core import PixelTrackerAsset as PixelTrackerAsset
+from adcp.types.core import PixelTrackerAssetMethod as Method
+from adcp.types.core import PixelTrackerAssetMethod as PixelTrackerMethod
 from adcp.types.core import PricingOption as PricingOption
+from adcp.types.core import ProductAllocation as ProductAllocation
+from adcp.types.core import ProductFormatDeclaration as ProductFormatDeclaration
+from adcp.types.core import ProductFormatDeclarationSellerPreference as ProductFormatSellerPreference
+from adcp.types.core import ProductFormatDeclarationSellerPreference as SellerPreference
+from adcp.types.core import ProductTrustedMatch as TrustedMatch
 from adcp.types.core import PropertyID as PropertyId
 from adcp.types.core import PropertyTag as PropertyTag
+from adcp.types.core import ProposalTotalBudgetGuidance as LegacyProposalTotalBudgetGuidance
+from adcp.types.core import Provenance as Provenance
+from adcp.types.core import ProvenanceDeclaredBy as DeclaredBy
+from adcp.types.core import ProvenanceDeclaredBy as ProvenanceDeclaredBy
+from adcp.types.core import PublishedPostAsset as PublishedPostAsset
+from adcp.types.core import PublisherDesignatedPreviewProviderRoutesItem as PublisherPreviewRoute
+from adcp.types.core import PublisherDesignatedPreviewProviderRoutesItem as Route
+from adcp.types.core import PublisherPropertySelector as PublisherProperties
 from adcp.types.core import PublisherPropertySelectorAll as PublisherPropertiesAll
-from adcp.types.core import PublisherPropertySelectorAll as _arm0_PublisherProperties
+from adcp.types.core import PublisherPropertySelectorAll as PublisherPropertySelector1
 from adcp.types.core import PublisherPropertySelectorById as PublisherPropertiesById
-from adcp.types.core import PublisherPropertySelectorById as _arm1_PublisherProperties
+from adcp.types.core import PublisherPropertySelectorById as PublisherPropertySelector2
 from adcp.types.core import PublisherPropertySelectorByTag as PublisherPropertiesByTag
-from adcp.types.core import PublisherPropertySelectorByTag as _arm2_PublisherProperties
+from adcp.types.core import PublisherPropertySelectorByTag as PublisherPropertySelector3
+from adcp.types.core import RealEstateItemAreaUnit as RealEstateUnit
+from adcp.types.core import ReferenceRendererProvenance as ReferenceRendererProvenance
+from adcp.types.core import ReportingConsumerStatusConsumerStatus as ConsumerStatus
+from adcp.types.core import ReportingConsumerStatusConsumerStatus as ReportingConsumerStatusValue
+from adcp.types.core import ReportingConsumerStatusFailureCode as FailureCode
+from adcp.types.core import ReportingConsumerStatusFailureCode as ReportingConsumerFailureCode
+from adcp.types.core import ReportingConsumerStatusMismatchCode as MismatchCode
+from adcp.types.core import ReportingConsumerStatusMismatchCode as ReportingConsumerMismatchCode
+from adcp.types.core import ReportingDeliveryCapabilitiesOperationsContact as OperationsContact
+from adcp.types.core import ReportingDeliveryCapabilitiesOperationsContact as ReportingOperationsContact
+from adcp.types.core import ReportingDeliveryConfigurationAuthoritativeParty as AuthoritativeParty
+from adcp.types.core import ReportingDeliveryConfigurationAuthoritativeParty as ReportingAuthoritativeParty
+from adcp.types.core import ReportingStatusIssueIssueState as IssueState
+from adcp.types.core import ReportingStatusIssueIssueState as ReportingIssueState
+from adcp.types.core import ReportingStatusIssueRecommendedAction as RecommendedAction
+from adcp.types.core import ReportingStatusIssueRecommendedAction as ReportingIssueRecommendedAction
+from adcp.types.core import SegmentId as ActivationKey1
+from adcp.types.core import SegmentId as PropertyIdActivationKey
+from adcp.types.core import SegmentId as SegmentIdActivationKey
+from adcp.types.core import SignalCoverageForecast as SignalCoverageForecast
+from adcp.types.core import VASTAsset as VastAsset
+from adcp.types.core import VASTAssetInline as InlineVastAsset
+from adcp.types.core import VASTAssetUrl as UrlVastAsset
+from adcp.types.core import VASTTrackerAsset as VastTrackerAsset
+from adcp.types.core import VehicleItemMileageUnit as VehicleUnit
+from adcp.types.core import VendorPricingOption as VendorPricingOption
+from adcp.types.core import VendorPricingOptionCpm as CpmVendorPricingOption
+from adcp.types.core import VendorPricingOptionCpm as VendorPricingOption1
+from adcp.types.core import VendorPricingOptionCustom as CustomVendorPricingOption
+from adcp.types.core import VendorPricingOptionCustom as VendorPricingOption5
+from adcp.types.core import WholesaleFeedEventSignal as Signal
+from adcp.types.core import WholesaleFeedEventSignal as WholesaleFeedSignal
+from adcp.types.core import ZipAsset as ZipAsset
+from adcp.types.creative import Both as BothPreviewRender
+from adcp.types.creative import Both as PreviewRender3
 from adcp.types.creative import GetCreativeDeliveryRequest as GetCreativeDeliveryByBuyerRefRequest
 from adcp.types.creative import GetCreativeDeliveryRequest as GetCreativeDeliveryByCreativeRequest
 from adcp.types.creative import GetCreativeDeliveryRequest as GetCreativeDeliveryByMediaBuyRequest
+from adcp.types.creative import GetCreativeDeliveryRequest as GetCreativeDeliveryRequest
+from adcp.types.creative import GetCreativeDeliveryResponseCreativesItem as Creative
+from adcp.types.creative import GetCreativeDeliveryResponseCreativesItem as DeliveryCreative
 from adcp.types.creative import GetCreativeFeaturesError as GetCreativeFeaturesErrorResponse
-from adcp.types.creative import GetCreativeFeaturesResponseCompleted as GetCreativeFeaturesResponse1
-from adcp.types.creative import GetCreativeFeaturesResponseCompleted as GetCreativeFeaturesSuccessResponse
-from adcp.types.creative import PreviewRenderBoth as BothPreviewRender
-from adcp.types.creative import PreviewRenderHtml as HtmlPreviewRender
-from adcp.types.creative import PreviewRenderUrl as UrlPreviewRender
+from adcp.types.creative import GetCreativeFeaturesError as GetCreativeFeaturesResponse2
+from adcp.types.creative import GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesResponse1
+from adcp.types.creative import GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesSuccessResponse
+from adcp.types.creative import Html as HtmlPreviewRender
+from adcp.types.creative import Html as PreviewRender2
+from adcp.types.creative import ListCreativesRequestSort as ListCreativesSort
+from adcp.types.creative import ListCreativesResponseCreativesItem as Creatives
+from adcp.types.creative import ListCreativesResponseCreativesItem as Creatives1
+from adcp.types.creative import ListCreativesResponseCreativesItem as ListCreativesCanonicalCreative
+from adcp.types.creative import ListCreativesResponseCreativesItem as ListCreativesCreative
+from adcp.types.creative import ListCreativesResponseCreativesItem as ListCreativesCreativeItem
+from adcp.types.creative import ListCreativesResponseCreativesItem as ListCreativesLegacyCreative
+from adcp.types.creative import PreviewCreativeBatchResponse as LegacyPreviewCreativeBatchResponse
+from adcp.types.creative import PreviewCreativeBatchResponse as LegacyPreviewCreativeResponse2
+from adcp.types.creative import PreviewCreativeBatchResponse as PreviewCreativeResponse2
+from adcp.types.creative import PreviewCreativeRequest as LegacyPreviewCreativeRequest
+from adcp.types.creative import PreviewCreativeRequest as PreviewCreativeRequest
+from adcp.types.creative import PreviewCreativeResponse as LegacyPreviewCreativeResponse
+from adcp.types.creative import PreviewCreativeSingleResponse as LegacyPreviewCreativeResponse1
+from adcp.types.creative import PreviewCreativeSingleResponse as LegacyPreviewCreativeSingleResponse
+from adcp.types.creative import PreviewCreativeSingleResponse as PreviewCreativeResponse1
+from adcp.types.creative import PreviewCreativeVariantResponse as LegacyPreviewCreativeResponse3
+from adcp.types.creative import PreviewCreativeVariantResponse as LegacyPreviewCreativeVariantResponse
+from adcp.types.creative import PreviewCreativeVariantResponse as PreviewCreativeResponse3
 from adcp.types.creative import SyncCreativesError as SyncCreativesErrorResponse
+from adcp.types.creative import SyncCreativesError as SyncCreativesResponse2
 from adcp.types.creative import SyncCreativesResponseSubmitted as SyncCreativesResponse3
 from adcp.types.creative import SyncCreativesResponseSubmitted as SyncCreativesSubmittedResponse
 from adcp.types.creative import SyncCreativesSuccess as SyncCreativesResponse1
 from adcp.types.creative import SyncCreativesSuccess as SyncCreativesSuccessResponse
 from adcp.types.creative import SyncCreativesSuccessCreativesItem as SyncCreativeResult
+from adcp.types.creative import SyncCreativesSuccessCreativesItem as SyncCreativesCreative
+from adcp.types.creative import Url as PreviewRender1
+from adcp.types.creative import Url as UrlPreviewRender
+from adcp.types.enums import ConsentBasis as ConsentBasis
+from adcp.types.enums import PixelTrackingEvent as PixelTrackerEvent
+from adcp.types.enums import PixelTrackingEvent as PixelTrackingEvent
+from adcp.types.formats import CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement as CanonicalFormatAgentPlacement
+from adcp.types.formats import CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement as CanonicalFormatAgentPlacementAiSurfaceSponsoredPlacement
+from adcp.types.formats import CanonicalFormatDAASTAudio as CanonicalFormatDaastAudio
+from adcp.types.formats import CanonicalFormatDisplayTag as CanonicalFormatDisplayTag
+from adcp.types.formats import CanonicalFormatHTML5Banner as CanonicalFormatHtml5Banner
+from adcp.types.formats import CanonicalFormatHostedAudio as CanonicalFormatHostedAudio
+from adcp.types.formats import CanonicalFormatHostedVideo as CanonicalFormatHostedVideo
+from adcp.types.formats import CanonicalFormatImage as CanonicalFormatImage
+from adcp.types.formats import CanonicalFormatImageCarousel as CanonicalFormatImageCarousel
+from adcp.types.formats import CanonicalFormatNativeInFeed as CanonicalFormatNativeInFeed
+from adcp.types.formats import CanonicalFormatResponsiveCreative as CanonicalFormatResponsiveCreative
+from adcp.types.formats import CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven as CanonicalFormatSponsoredPlacement
+from adcp.types.formats import CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven as CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven
+from adcp.types.formats import CanonicalFormatVASTVideo as CanonicalFormatVastVideo
+from adcp.types.media_buy import BudgetChangeConstraints as BudgetChangeConstraints
+from adcp.types.media_buy import BudgetChangeConstraints as MediaBuyChangeTermConstraints1
+from adcp.types.media_buy import BuildCreativeError as BuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeErrorResponse
+from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeResponse2
+from adcp.types.media_buy import BuildCreativeEstimate as BuildCreativeResponse5
+from adcp.types.media_buy import BuildCreativeEstimate as LegacyBuildCreativeResponse5
+from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeResponse3
+from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse3
+from adcp.types.media_buy import BuildCreativeRequest as BuildCreativeRequest
+from adcp.types.media_buy import BuildCreativeRequest as LegacyBuildCreativeRequest
+from adcp.types.media_buy import BuildCreativeResponse as LegacyBuildCreativeResponse
+from adcp.types.media_buy import BuildCreativeResponseSubmitted as BuildCreativeResponse6
+from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeResponse6
+from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeSubmittedResponse
+from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
+from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeResponse1
+from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSuccessResponse
+from adcp.types.media_buy import BuildCreativeVariantSuccess as BuildCreativeResponse4
+from adcp.types.media_buy import BuildCreativeVariantSuccess as LegacyBuildCreativeResponse4
+from adcp.types.media_buy import BuildCreativeVariantSuccessCreativesItem as BuildCreativeCreative
 from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyErrorResponse
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse2
+from adcp.types.media_buy import CreateMediaBuyRequest as CreateMediaBuyRequest
+from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as CreateMediaBuyResponse3
+from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as CreateMediaBuySubmittedResponse
+from adcp.types.media_buy import CreateMediaBuySuccess as CreateMediaBuyResponse1
 from adcp.types.media_buy import CreateMediaBuySuccess as CreateMediaBuySuccessResponse
+from adcp.types.media_buy import EffectiveTimingConstraints as EffectiveTimingChangeConstraints
+from adcp.types.media_buy import EffectiveTimingConstraints as MediaBuyChangeTermConstraints4
+from adcp.types.media_buy import FlightChangeConstraints as FlightChangeConstraints
+from adcp.types.media_buy import FlightChangeConstraints as MediaBuyChangeTermConstraints2
+from adcp.types.media_buy import GetMediaBuysResponseMediaBuysItem as GetMediaBuysMediaBuy
 from adcp.types.media_buy import GetProductsRequest as GetProductsBriefRequest
 from adcp.types.media_buy import GetProductsRequest as GetProductsRefineRequest
+from adcp.types.media_buy import GetProductsRequest as GetProductsRequest
 from adcp.types.media_buy import GetProductsRequest as GetProductsWholesaleRequest
+from adcp.types.media_buy import GetProductsRequestFieldsItem as FieldModel
+from adcp.types.media_buy import GetProductsRequestFieldsItem as GetProductsField
+from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
+from adcp.types.media_buy import GetProductsResponse as GetProductsSuccessResponse
 from adcp.types.media_buy import LogEventError as LogEventErrorResponse
+from adcp.types.media_buy import LogEventError as LogEventResponse2
 from adcp.types.media_buy import LogEventSuccess as LogEventResponse1
 from adcp.types.media_buy import LogEventSuccess as LogEventSuccessResponse
+from adcp.types.media_buy import MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItemStatus as MediaBuyDeliveryStatus
+from adcp.types.media_buy import MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItemStatus as Status
+from adcp.types.media_buy import PackageCountConstraints as MediaBuyChangeTermConstraints3
+from adcp.types.media_buy import PackageCountConstraints as PackageCountChangeConstraints
 from adcp.types.media_buy import ProvidePerformanceFeedbackError as ProvidePerformanceFeedbackErrorResponse
+from adcp.types.media_buy import ProvidePerformanceFeedbackError as ProvidePerformanceFeedbackResponse2
 from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackByBuyerRefRequest
 from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackByMediaBuyRequest
+from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackRequest
 from adcp.types.media_buy import ProvidePerformanceFeedbackSuccess as ProvidePerformanceFeedbackResponse1
 from adcp.types.media_buy import ProvidePerformanceFeedbackSuccess as ProvidePerformanceFeedbackSuccessResponse
+from adcp.types.media_buy import SuccessfulLookupObligationCounts as ObligationCounts
+from adcp.types.media_buy import SuccessfulLookupObligationCounts as ReportingObligationCounts
 from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesErrorResponse
+from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesResponse2
+from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as Audience
 from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as SyncAudiencesAudience
+from adcp.types.media_buy import SyncAudiencesSubmitted as SyncAudiencesResponse3
 from adcp.types.media_buy import SyncAudiencesSubmitted as SyncAudiencesSubmittedResponse
 from adcp.types.media_buy import SyncAudiencesSuccess as SyncAudiencesResponse1
 from adcp.types.media_buy import SyncAudiencesSuccess as SyncAudiencesSuccessResponse
 from adcp.types.media_buy import SyncCatalogsError as SyncCatalogsErrorResponse
+from adcp.types.media_buy import SyncCatalogsResponseSubmitted as SyncCatalogsResponse3
 from adcp.types.media_buy import SyncCatalogsResponseSubmitted as SyncCatalogsSubmittedResponse
 from adcp.types.media_buy import SyncCatalogsSuccess as SyncCatalogsResponse1
 from adcp.types.media_buy import SyncCatalogsSuccess as SyncCatalogsSuccessResponse
+from adcp.types.media_buy import SyncCatalogsSuccessCatalogsItem as Catalog
 from adcp.types.media_buy import SyncCatalogsSuccessCatalogsItem as SyncCatalogResult
 from adcp.types.media_buy import SyncEventSourcesError as SyncEventSourcesErrorResponse
+from adcp.types.media_buy import SyncEventSourcesError as SyncEventSourcesResponse2
 from adcp.types.media_buy import SyncEventSourcesSuccess as SyncEventSourcesResponse1
 from adcp.types.media_buy import SyncEventSourcesSuccess as SyncEventSourcesSuccessResponse
+from adcp.types.media_buy import SyncEventSourcesSuccessEventSourcesItemSetup as SyncEventSourcesSetup
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyErrorResponse
+from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyResponse2
+from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyPackagesRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyPropertiesRequest
+from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyRequest
+from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as LegacyUpdateMediaBuyResponse3
+from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as LegacyUpdateMediaBuySubmittedResponse
+from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as UpdateMediaBuyResponse3
+from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuyResponse1
+from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuySuccessResponse
+from adcp.types.media_buy import UpdateMediaBuySuccess as UpdateMediaBuyResponse1
+from adcp.types.protocol import AppliedPrincipalConfiguration as PrincipalAppliedResult
+from adcp.types.protocol import AppliedPrincipalConfiguration as Result13
 from adcp.types.protocol import AppliedPrincipalConfiguration as _arm0_PrincipalSyncResult
+from adcp.types.protocol import CurrentPrincipalConfiguration as PrincipalCurrentResult
+from adcp.types.protocol import CurrentPrincipalConfiguration as Result2
 from adcp.types.protocol import CurrentPrincipalConfiguration as _arm0_PrincipalReadResult
+from adcp.types.protocol import FailedPrincipalRead as PrincipalReadFailedResult
+from adcp.types.protocol import FailedPrincipalRead as Result5
 from adcp.types.protocol import FailedPrincipalRead as _arm3_PrincipalReadResult
+from adcp.types.protocol import FailedPrincipalSync as PrincipalSyncFailedResult
+from adcp.types.protocol import FailedPrincipalSync as Result15
 from adcp.types.protocol import FailedPrincipalSync as _arm2_PrincipalSyncResult
+from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
+from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as CapabilitiesCreative
+from adcp.types.protocol import GetAdCPCapabilitiesResponseCreativePreviewRoutesItem as CapabilitiesPreviewRoute
+from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuy as CapabilitiesMediaBuy
+from adcp.types.protocol import GetPrincipalResponseResult as PrincipalUnconfiguredResult
+from adcp.types.protocol import GetPrincipalResponseResult as Result
+from adcp.types.protocol import GetPrincipalResponseResult as _arm2_PrincipalReadResult
+from adcp.types.protocol import RecognizedPrincipalWithoutStandingConfiguration as PrincipalRecognizedResult
+from adcp.types.protocol import RecognizedPrincipalWithoutStandingConfiguration as Result3
 from adcp.types.protocol import RecognizedPrincipalWithoutStandingConfiguration as _arm1_PrincipalReadResult
-from adcp.types.protocol import UnconfiguredPrincipal as _arm2_PrincipalReadResult
-from adcp.types.protocol import ValidatedPrincipalDryRun as _arm1_PrincipalSyncResult
+from adcp.types.protocol import SyncPrincipalRequestConfiguration as Configuration
+from adcp.types.protocol import SyncPrincipalRequestConfiguration as PrincipalConfiguration
+from adcp.types.protocol import SyncPrincipalResponseResult as PrincipalValidatedResult
+from adcp.types.protocol import SyncPrincipalResponseResult as _arm1_PrincipalSyncResult
+from adcp.types.registries import FormatIdGlob as V1CanonicalGlobPattern
+from adcp.types.registries import FormatIdGlob as V1Pattern
+from adcp.types.registries import V1PatternStructural as V1CanonicalStructuralPattern
+from adcp.types.registries import V1PatternStructural as V1Pattern1
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistry as V1V2CanonicalFormatMappingRegistry
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItem as Mapping
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItem as V1CanonicalMapping
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural as Structural
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural as V1CanonicalStructural
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions as Dimensions
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions as V1CanonicalDimensions
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV2 as V1CanonicalV2Projection
+from adcp.types.registries import V1V2CanonicalFormatMappingRegistryMappingsItemV2 as V2
 from adcp.types.signals import ActivateSignalError as ActivateSignalErrorResponse
+from adcp.types.signals import ActivateSignalError as ActivateSignalResponse2
 from adcp.types.signals import ActivateSignalSuccess as ActivateSignalResponse1
 from adcp.types.signals import ActivateSignalSuccess as ActivateSignalSuccessResponse
 from adcp.types.signals import GetSignalsRequest as GetSignalsDiscoveryRequest
 from adcp.types.signals import GetSignalsRequest as GetSignalsLookupRequest
+from adcp.types.signals import GetSignalsRequest as GetSignalsRequest
+from adcp.types.signals import GetSignalsResponse as GetSignalsResponse
+from adcp.types.signals import GetSignalsResponse as GetSignalsSuccessResponse
+from adcp.types.signals import GetSignalsResponseSignalsItem as GetSignalsSignal
 from adcp.types.sponsored_intelligence import SISendMessageRequest as SiSendActionResponseRequest
+from adcp.types.sponsored_intelligence import SISendMessageRequest as SiSendMessageRequest
 from adcp.types.sponsored_intelligence import SISendMessageRequest as SiSendTextMessageRequest
+from adcp.types.sponsored_intelligence import SISponsoredContextDeclaredBy as SiSponsoredContextDeclaredBy
 
-AuthorizedAgent = _arm0_AuthorizedAgent | _arm1_AuthorizedAgent | _arm2_AuthorizedAgent | _arm3_AuthorizedAgent | _arm4_AuthorizedAgent | _arm5_AuthorizedAgent
 PrincipalReadResult = _arm0_PrincipalReadResult | _arm1_PrincipalReadResult | _arm2_PrincipalReadResult | _arm3_PrincipalReadResult
 PrincipalSyncResult = _arm0_PrincipalSyncResult | _arm1_PrincipalSyncResult | _arm2_PrincipalSyncResult
-PublisherProperties = _arm0_PublisherProperties | _arm1_PublisherProperties | _arm2_PublisherProperties
-Refine = _arm0_Refine | _arm1_Refine | _arm2_Refine
 
 __all__ = [
-    "AcceptedLoss",
+    "Account",
+    "AccountIdReference",
+    "AccountReference1",
+    "AccountReference2",
     "AccountReferenceById",
     "AccountReferenceByNaturalKey",
     "AcquireRightsAcquiredResponse",
@@ -192,13 +470,25 @@ __all__ = [
     "AcquireRightsPendingResponse",
     "AcquireRightsRejectedResponse",
     "AcquireRightsResponse1",
+    "AcquireRightsResponse2",
+    "AcquireRightsResponse3",
+    "AcquireRightsResponse4",
     "ActivateSignalErrorResponse",
     "ActivateSignalResponse1",
+    "ActivateSignalResponse2",
     "ActivateSignalSuccessResponse",
+    "ActivationKey1",
+    "ActivationKey2",
     "AgentDeployment",
     "AgentDestination",
     "AssetInstance",
+    "AssetSource",
+    "AssetVariant",
+    "Audience",
+    "Authentication",
+    "AuthoritativeParty",
     "AuthorizedAgent",
+    "AuthorizedAgents",
     "AuthorizedAgentsByInlineProperties",
     "AuthorizedAgentsByPropertyId",
     "AuthorizedAgentsByPropertyTag",
@@ -207,110 +497,382 @@ __all__ = [
     "AuthorizedAgentsBySignalTag",
     "BothPreviewRender",
     "BrandIdentity",
+    "BriefAsset",
+    "BudgetChangeConstraints",
+    "BuildCreativeCreative",
+    "BuildCreativeRequest",
+    "BuildCreativeResponse1",
+    "BuildCreativeResponse2",
+    "BuildCreativeResponse3",
+    "BuildCreativeResponse4",
+    "BuildCreativeResponse5",
+    "BuildCreativeResponse6",
     "CalibrateContentErrorResponse",
     "CalibrateContentResponse1",
+    "CalibrateContentResponse2",
     "CalibrateContentSuccessResponse",
+    "CanonicalAssetSource",
+    "CanonicalFormatAgentPlacement",
+    "CanonicalFormatAgentPlacementAiSurfaceSponsoredPlacement",
+    "CanonicalFormatDaastAudio",
+    "CanonicalFormatDisplayTag",
+    "CanonicalFormatHostedAudio",
+    "CanonicalFormatHostedVideo",
+    "CanonicalFormatHtml5Banner",
+    "CanonicalFormatImage",
+    "CanonicalFormatImageCarousel",
+    "CanonicalFormatKind",
+    "CanonicalFormatNativeInFeed",
+    "CanonicalFormatResponsiveCreative",
+    "CanonicalFormatSponsoredPlacement",
+    "CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven",
+    "CanonicalFormatVastVideo",
+    "CanonicalProjectionReference",
+    "CanonicalProjectionSlotOverride",
+    "CanonicalProposalTotalBudgetGuidance",
+    "CanonicalSlotOverride",
+    "CapabilitiesAccount",
+    "CapabilitiesCreative",
+    "CapabilitiesMediaBuy",
+    "CapabilitiesPreviewRenderingOrigin",
+    "CapabilitiesPreviewRoute",
+    "CardAsset",
+    "Catalog",
+    "CatalogAsset",
+    "CatalogFieldBinding1",
+    "CatalogGroupBinding",
+    "ComplyErrorResponse",
+    "ComplyListScenariosResponse",
+    "ComplySimulationResponse",
+    "ComplyStateTransitionResponse",
     "ComplyTestControllerResponse1",
+    "ComplyTestControllerResponse2",
+    "ComplyTestControllerResponse3",
+    "ComplyTestControllerResponse4",
+    "Configuration",
+    "ConsentBasis",
+    "ConsumerStatus",
+    "CoreAccount",
+    "CoreCreditLimit",
+    "CoreGovernanceAgent",
+    "CoreMediaBuy",
+    "CoreSetup",
+    "Country",
+    "CpmVendorPricingOption",
     "CreateContentStandardsErrorResponse",
     "CreateContentStandardsResponse1",
+    "CreateContentStandardsResponse2",
     "CreateContentStandardsSuccessResponse",
+    "CreateMediaBuyAuthentication",
     "CreateMediaBuyErrorResponse",
+    "CreateMediaBuyRequest",
+    "CreateMediaBuyResponse1",
+    "CreateMediaBuyResponse2",
+    "CreateMediaBuyResponse3",
+    "CreateMediaBuySubmittedResponse",
     "CreateMediaBuySuccessResponse",
+    "Creative",
+    "Creatives",
+    "Creatives1",
+    "CustomVendorPricingOption",
+    "DaastAsset",
+    "DaastAsset1",
+    "DaastAsset2",
+    "DaastTrackerAsset",
+    "DeclaredBy",
+    "DeliveryCreative",
     "Deployment",
+    "Deployment1",
+    "Deployment2",
     "Destination",
+    "Destination1",
+    "Destination2",
+    "Dimensions",
+    "DownstreamConnectionRequiredForItem",
+    "EffectiveTimingChangeConstraints",
+    "FailureCode",
+    "Field1",
+    "FieldModel",
+    "FlatFeeVendorPricingOption",
+    "FlightChangeConstraints",
     "GetAccountFinancialsErrorResponse",
     "GetAccountFinancialsResponse1",
+    "GetAccountFinancialsResponse2",
     "GetAccountFinancialsSuccessResponse",
     "GetBrandIdentityErrorResponse",
+    "GetBrandIdentityField",
     "GetBrandIdentityResponse1",
+    "GetBrandIdentityResponse2",
     "GetBrandIdentitySuccessResponse",
     "GetContentStandardsErrorResponse",
     "GetContentStandardsResponse1",
+    "GetContentStandardsResponse2",
     "GetContentStandardsSuccessResponse",
     "GetCreativeDeliveryByBuyerRefRequest",
     "GetCreativeDeliveryByCreativeRequest",
     "GetCreativeDeliveryByMediaBuyRequest",
+    "GetCreativeDeliveryRequest",
     "GetCreativeFeaturesErrorResponse",
     "GetCreativeFeaturesResponse1",
+    "GetCreativeFeaturesResponse2",
     "GetCreativeFeaturesSuccessResponse",
     "GetMediaBuyArtifactsErrorResponse",
     "GetMediaBuyArtifactsResponse1",
+    "GetMediaBuyArtifactsResponse2",
     "GetMediaBuyArtifactsSuccessResponse",
+    "GetMediaBuysMediaBuy",
     "GetProductsBriefRequest",
+    "GetProductsField",
     "GetProductsRefineRequest",
+    "GetProductsRequest",
+    "GetProductsResponse",
+    "GetProductsSuccessResponse",
     "GetProductsWholesaleRequest",
     "GetRightsErrorResponse",
     "GetRightsResponse1",
+    "GetRightsResponse2",
     "GetRightsSuccessResponse",
     "GetSignalsDiscoveryRequest",
     "GetSignalsLookupRequest",
+    "GetSignalsRequest",
+    "GetSignalsResponse",
+    "GetSignalsSignal",
+    "GetSignalsSuccessResponse",
+    "GovernanceAgent",
+    "GovernanceAuthentication",
     "HtmlPreviewRender",
+    "InlineAccountReference",
     "InlineDaastAsset",
     "InlineVastAsset",
+    "IssueState",
     "KeyValueActivationKey",
-    "LegacyProductFormatDeclaration",
+    "LegacyBuildCreativeErrorResponse",
+    "LegacyBuildCreativeRequest",
+    "LegacyBuildCreativeResponse",
+    "LegacyBuildCreativeResponse1",
+    "LegacyBuildCreativeResponse2",
+    "LegacyBuildCreativeResponse3",
+    "LegacyBuildCreativeResponse4",
+    "LegacyBuildCreativeResponse5",
+    "LegacyBuildCreativeResponse6",
+    "LegacyBuildCreativeSubmittedResponse",
+    "LegacyBuildCreativeSuccessResponse",
+    "LegacyPackage",
+    "LegacyPreviewCreativeBatchResponse",
+    "LegacyPreviewCreativeRequest",
+    "LegacyPreviewCreativeResponse",
+    "LegacyPreviewCreativeResponse1",
+    "LegacyPreviewCreativeResponse2",
+    "LegacyPreviewCreativeResponse3",
+    "LegacyPreviewCreativeSingleResponse",
+    "LegacyPreviewCreativeVariantResponse",
+    "LegacyProposalTotalBudgetGuidance",
+    "LegacyUpdateMediaBuyErrorResponse",
+    "LegacyUpdateMediaBuyResponse1",
+    "LegacyUpdateMediaBuyResponse2",
+    "LegacyUpdateMediaBuyResponse3",
+    "LegacyUpdateMediaBuySubmittedResponse",
+    "LegacyUpdateMediaBuySuccessResponse",
     "ListContentStandardsErrorResponse",
     "ListContentStandardsResponse1",
+    "ListContentStandardsResponse2",
     "ListContentStandardsSuccessResponse",
+    "ListCreativesCanonicalCreative",
+    "ListCreativesCreative",
+    "ListCreativesCreativeItem",
+    "ListCreativesField",
+    "ListCreativesLegacyCreative",
+    "ListCreativesSort",
+    "ListTasksSort",
     "LogEventErrorResponse",
     "LogEventResponse1",
+    "LogEventResponse2",
     "LogEventSuccessResponse",
-    "MediaBuyPackage",
+    "Mapping",
+    "MarkdownAsset",
+    "MediaBuy",
+    "MediaBuyChangeTermConstraints1",
+    "MediaBuyChangeTermConstraints2",
+    "MediaBuyChangeTermConstraints3",
+    "MediaBuyChangeTermConstraints4",
+    "MediaBuyDeliveryStatus",
+    "Method",
+    "MismatchCode",
+    "MissingMetric",
+    "NotificationAuthentication",
+    "ObligationCounts",
+    "OperationsContact",
+    "OverlayUnit",
+    "Package",
+    "PackageCountChangeConstraints",
+    "PerUnitVendorPricingOption",
+    "PercentOfMediaVendorPricingOption",
+    "PixelTrackerAsset",
+    "PixelTrackerEvent",
+    "PixelTrackerMethod",
+    "PixelTrackingEvent",
     "PlatformDeployment",
     "PlatformDestination",
+    "PreviewCreativeRequest",
+    "PreviewCreativeResponse1",
+    "PreviewCreativeResponse2",
+    "PreviewCreativeResponse3",
+    "PreviewRender1",
+    "PreviewRender2",
+    "PreviewRender3",
+    "PreviewRenderingOrigin",
     "PricingOption",
+    "PrincipalAppliedResult",
+    "PrincipalConfiguration",
+    "PrincipalCurrentResult",
+    "PrincipalReadFailedResult",
     "PrincipalReadResult",
+    "PrincipalRecognizedResult",
+    "PrincipalSyncFailedResult",
     "PrincipalSyncResult",
+    "PrincipalUnconfiguredResult",
+    "PrincipalValidatedResult",
+    "ProductAllocation",
+    "ProductDiscoveryProductId",
+    "ProductFilterCountry",
+    "ProductFormatDeclaration",
+    "ProductFormatSellerPreference",
+    "ProductId",
     "PropertyId",
+    "PropertyIdActivationKey",
     "PropertyTag",
+    "PropertyTagActivationKey",
+    "Provenance",
+    "ProvenanceDeclaredBy",
     "ProvidePerformanceFeedbackByBuyerRefRequest",
     "ProvidePerformanceFeedbackByMediaBuyRequest",
     "ProvidePerformanceFeedbackErrorResponse",
+    "ProvidePerformanceFeedbackRequest",
     "ProvidePerformanceFeedbackResponse1",
+    "ProvidePerformanceFeedbackResponse2",
     "ProvidePerformanceFeedbackSuccessResponse",
+    "PublishedPostAsset",
+    "PublisherPreviewRoute",
     "PublisherProperties",
     "PublisherPropertiesAll",
     "PublisherPropertiesById",
     "PublisherPropertiesByTag",
-    "Refine",
+    "PublisherPropertySelector1",
+    "PublisherPropertySelector2",
+    "PublisherPropertySelector3",
+    "PushNotificationAuthentication",
+    "RealEstateUnit",
+    "RecommendedAction",
+    "Recovery",
+    "ReferenceRendererProvenance",
+    "RefineProposalsTotalBudgetGuidance",
+    "RenderingOrigin",
+    "ReportingAuthoritativeParty",
+    "ReportingConsumerFailureCode",
+    "ReportingConsumerMismatchCode",
+    "ReportingConsumerStatusValue",
+    "ReportingIssueRecommendedAction",
+    "ReportingIssueState",
+    "ReportingObligationCounts",
+    "ReportingOperationsContact",
+    "ReportingWebhookAuthentication",
+    "RequestProposalsProductId",
+    "RequiredForItem",
+    "Result",
+    "Result13",
+    "Result15",
+    "Result2",
+    "Result3",
+    "Result5",
+    "Route",
     "SegmentIdActivationKey",
+    "SellerPreference",
     "SiSendActionResponseRequest",
+    "SiSendMessageRequest",
     "SiSendTextMessageRequest",
+    "SiSponsoredContextDeclaredBy",
+    "Signal",
+    "SignalCoverageForecast",
+    "Sort",
+    "Source",
+    "Status",
+    "Structural",
+    "SyncAccountsAccount",
     "SyncAccountsErrorResponse",
     "SyncAccountsResponse1",
+    "SyncAccountsResponse2",
     "SyncAccountsSuccessResponse",
     "SyncAudiencesAudience",
     "SyncAudiencesErrorResponse",
     "SyncAudiencesResponse1",
+    "SyncAudiencesResponse2",
+    "SyncAudiencesResponse3",
     "SyncAudiencesSubmittedResponse",
     "SyncAudiencesSuccessResponse",
     "SyncCatalogResult",
     "SyncCatalogsErrorResponse",
     "SyncCatalogsResponse1",
+    "SyncCatalogsResponse3",
     "SyncCatalogsSubmittedResponse",
     "SyncCatalogsSuccessResponse",
     "SyncCreativeResult",
+    "SyncCreativesCreative",
     "SyncCreativesErrorResponse",
     "SyncCreativesResponse1",
+    "SyncCreativesResponse2",
     "SyncCreativesResponse3",
     "SyncCreativesSubmittedResponse",
     "SyncCreativesSuccessResponse",
     "SyncEventSourcesErrorResponse",
     "SyncEventSourcesResponse1",
+    "SyncEventSourcesResponse2",
+    "SyncEventSourcesSetup",
     "SyncEventSourcesSuccessResponse",
+    "SyncGovernanceAccount",
+    "SyncGovernanceGovernanceAgent",
+    "TasksListSort",
+    "TotalBudgetGuidance",
+    "TrustedMatch",
     "UpdateContentStandardsErrorResponse",
     "UpdateContentStandardsResponse1",
+    "UpdateContentStandardsResponse2",
     "UpdateContentStandardsSuccessResponse",
     "UpdateMediaBuyPackagesRequest",
     "UpdateMediaBuyPropertiesRequest",
+    "UpdateMediaBuyRequest",
+    "UpdateMediaBuyResponse1",
+    "UpdateMediaBuyResponse2",
+    "UpdateMediaBuyResponse3",
     "UrlDaastAsset",
     "UrlPreviewRender",
     "UrlVastAsset",
+    "V1CanonicalDimensions",
+    "V1CanonicalGlobPattern",
+    "V1CanonicalMapping",
+    "V1CanonicalStructural",
+    "V1CanonicalStructuralPattern",
+    "V1CanonicalV2Projection",
+    "V1Pattern",
+    "V1Pattern1",
+    "V1V2CanonicalFormatMappingRegistry",
+    "V2",
     "ValidateContentDeliveryErrorResponse",
     "ValidateContentDeliveryResponse1",
+    "ValidateContentDeliveryResponse2",
     "ValidateContentDeliverySuccessResponse",
-    "VerifyBrandClaimsPayload",
-    "VerifyBrandClaimsSignedResponse",
+    "VastAsset",
+    "VastAsset1",
+    "VastAsset2",
+    "VastTrackerAsset",
+    "VehicleUnit",
+    "VendorPricingOption",
+    "VendorPricingOption1",
+    "VendorPricingOption2",
+    "VendorPricingOption3",
+    "VendorPricingOption4",
+    "VendorPricingOption5",
+    "WholesaleFeedSignal",
+    "ZipAsset",
 ]
 
 
@@ -320,6 +882,20 @@ __all__ = [
 #: no subject and says WHY, rather than resolving to something that silently is not what the
 #: caller asked for.
 __adcp_refused__ = {
+    "AssetInstanceType": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: Literal['image', 'video', 'audio', 'text', 'html', 'url', 'css', 'javascript', '",
+    "CanonicalCompositionModel": "DOCUMENT-WE-DO-NOT-COMPILE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
+    "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
+    "FormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
+    "GetProductsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetProductsSubmitted' of their union is BOUND-WITHOUT-A-KEY",
+    "GetSignalsResponseUnion": "NO-DOCUMENT-NO-SUBJECT: arm 'GetSignalsSubmitted' of their union is BOUND-WITHOUT-A-KEY",
+    "GroupFormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
+    "IdentityMatchTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.identity_match_response.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "RequestSigningRequiredForItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.protocol.get_adcp_capabilities_response.RequiredForItem, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "SignalCoverageRange": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.signals.get_signals_response.Range, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "VendorPricingOptionUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
 }
 
 #: **THE MODULE UPSTREAM PUBLISHES AS A NAMESPACE IS SERVED BY OURS**, or `None` where

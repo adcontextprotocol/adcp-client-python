@@ -501,7 +501,21 @@ def domain_exports(
 #: nested-union names -- because the symptom of an unbounded loop is a HANG, and a hang is
 #: the one outcome a reader cannot act on. A cap that returned a partial census silently
 #: would be worse again: the names would be wrong and the tree would still be written.
-_CENSUS_ROUNDS = 12
+#: **12 -> 16, AND THE RE-MEASURE IS WHAT FORCED IT, not a hang.**  The cost on this bundle
+#: moved from 2 rounds to 4 with the leaf-scoped rename of 2026-11-23: a round is needed when
+#: two positions derive one name, and naming a position by its LEAF WORD makes far more of
+#: them start from the same short word, so there are more collisions to resolve per round.
+#: ``tests_emit/test_the_census_settles_or_reddens.py`` states the margin as a RATIO rather
+#: than a number -- ``_CENSUS_ROUNDS >= SETTLES_IN * 4`` -- precisely so that re-measuring the
+#: cost cannot quietly turn this bound into a tripwire, and at 4 rounds a bound of 12 is a 3x
+#: margin where that clause requires 4x. So the re-pin of the cost IS a decision about the
+#: bound, and the two move together or the clause that keeps them honest goes red.
+#:
+#: What the bound is still for is unchanged and is the reason it may be generous: a census
+#: that cannot settle AT ALL manifests as a HANG, which is the one outcome a reader cannot
+#: act on. 16 is further from 4 than 12 was from 2 in absolute terms and the same multiple;
+#: it is nowhere near the 26-and-still-climbing a real unbounded loop measured.
+_CENSUS_ROUNDS = 16
 
 
 def _the_domains_exports(
@@ -1205,6 +1219,36 @@ class Emitted:
     #: from going vacuous -- and it ranges over the record rather than over a list of the
     #: six names bundle 3.2 happens to produce.
     positional: dict[str, frozenset[str]] = field(default_factory=dict)
+    #: **MODULE** -> the symbols of it §3a PROMOTES to the shared namespace: a catalogue
+    #: entry whose positions cross more than one domain (:func:`catalogue.namespace` →
+    #: :data:`catalogue.SHARED`).  Keyed on the module for :attr:`surface`'s reason and
+    #: written beside it, so one record answers "which names does this module put on the
+    #: surface" and "which of them does a DOMAIN not publish".
+    #:
+    #: **THE OWNER'S RULING OF 2026-11-26, OPTION A** (``docs/plan/rebuild-plan.md`` §2):
+    #: *"A CROSS-DOMAIN ENTRY IS PROMOTED TO ``adcp.types.common``, AND A ROOT IS NOT AN
+    #: EXCEPTION."*  §3a already said it -- "an entry lives in the NARROWEST namespace that
+    #: contains every position referencing it ... from more than one domain → the shared
+    #: namespace" -- and ``catalogue.home`` already computed it; what was missing was a
+    #: DESTINATION, so the third branch was computed and discarded.  This record is the
+    #: destination, read by :func:`domain_modules` and by nothing else.
+    #:
+    #: **WHAT MOVES IS THE PUBLIC WORD AND NEVER THE DECLARATION**, which is the owner's own
+    #: reason for the ruling being safe: *"the emitted types surface is self-contained so no
+    #: breaking changes are possible there."*  Every import inside ``_schemas`` is written by
+    #: the walk from the home it computed (:func:`vocabularies`, :func:`objects`), so the
+    #: declaration stays in its home document's module and the tree cannot notice.  §1's
+    #: DOMAIN SURFACE is the one public path, and this record is what moves a name along it
+    #: from ``adcp.types.<domain>`` to ``adcp.types.common``.
+    #:
+    #: **IT IS A RECORD AND NOT A SECOND DERIVATION.**  The namespace is
+    #: ``catalogue.namespace``'s answer, asked of the layers the run already collected, and
+    #: the SYMBOL is the one the declaring module's own table bound at the home's pointer --
+    #: so neither the rule nor the name is spelled twice.  Measured over bundle 3.2 on
+    #: 2026-11-26 (``python -m survey catalogue_homes``): **68 entries, 37 at L0 and 31 at
+    #: L2, 0 at L2C and L2A, and all 68 carry a public word today** -- 18 of them stated at
+    #: a document ROOT, which was the contested set the ruling settles.
+    promoted: dict[str, frozenset[str]] = field(default_factory=dict)
     #: **MODULE** -> ``ir.Module.binds``: §1's bindings in it, symbol -> the symbol it
     #: names.  Keyed on the module for :attr:`surface`'s reason and written beside it.
     #:
@@ -3715,7 +3759,26 @@ def emit(
     # the only thing missing was the export.  Handed in rather than read off the files for
     # :attr:`Emitted.surface`'s reason -- a reading over the emitted TEXT is not a reading
     # of what the compiler decided.
-    out.beside.update(domain_modules(out.surface, out.published, out.upstream_words()))
+    # **§3a's PROMOTION to the shared namespace, as the run's own record** (the owner's
+    # ruling of 2026-11-26, Option A; :attr:`Emitted.promoted`).  Derived here rather than
+    # inside :func:`domain_modules` because the four collections and ``out.declared`` are
+    # both in hand at exactly this point, and §3a asks that a derived reading of the bundle
+    # be an ARGUMENT: a surface writer that recollected the catalogue could read a layer the
+    # run did not.
+    out.promoted = promoted_symbols(
+        promoted_homes(
+            l0,
+            {
+                "L2": l2.entries.values(),
+                "L2C": l2c.entries.values(),
+                "L2A": l2a.entries.values(),
+            },
+        ),
+        out.declared,
+    )
+    out.beside.update(
+        domain_modules(out.surface, out.published, out.upstream_words(), out.promoted)
+    )
     # **v9.6's MODULE LAYOUT, as a compatibility mirror of the private tree**
     # (:mod:`codegen.mirror`).  Beside the tree for the same reason the domain surface is:
     # the mirror is a public package and ``_schemas`` is private (P8).  It is a function of
@@ -3747,6 +3810,80 @@ def emit(
     # reddened the gate.  A report about documents this package does NOT contain
     # has no place inside the shipped package anyway: `main` prints it, and the
     # suite reads `Emitted.refusals` from the run it just made.
+    return out
+
+
+def promoted_symbols(
+    layers: Mapping[str, Iterable[tuple[str, str]]],
+    declared: Mapping[str, Mapping[str, str]],
+) -> dict[str, frozenset[str]]:
+    """MODULE -> the symbols §3a PROMOTES to the shared namespace (:attr:`Emitted.promoted`).
+
+    **THE RULING OF 2026-11-26, OPTION A, APPLIED -- AND THE RULE IS NOT RESTATED HERE.**
+    ``layers`` is layer -> the ``(home document, home pointer)`` of every entry whose
+    namespace ``catalogue.namespace`` already answered as ``catalogue.SHARED``, so the
+    three-way test is asked once, where §3a states it, and this function only resolves the
+    POSITION to the SYMBOL the declaring module bound at it.  A second reading of the
+    namespace rule here would be a second rule, which is the defect
+    ``codegen/catalogue.py``'s own ``namespace`` docstring exists to prevent -- "one
+    derivation, read by both of §3a's local answers".
+
+    ``declared`` is :attr:`Emitted.declared`, document -> pointer -> the symbol declared
+    there, which is the one table every declaration passes through (``Module.declare``).
+    So the join is on the thing the walk decided and never on a name derived twice.
+
+    **A HOME WITH NO DECLARED SYMBOL CONTRIBUTES NOTHING**, which is :func:`vocabularies`'
+    own clause one layer up: a refused document writes no module, so there is no symbol to
+    publish from anywhere, and promoting a name no module declares would put a word on
+    ``_surface/common.py`` that raises on import.  That is precisely the hazard
+    ``CLAUDE.md`` records as the 8,203 -- *"a re-emission held BOUND at 8,203 before and
+    8,203 after and shipped a public surface with a word that raised AttributeError"* -- so
+    the absence is skipped rather than assumed away.
+
+    Keyed on the MODULE for :attr:`Emitted.surface`'s reason, because that is the key its
+    one reader joins on (:func:`domain_modules`).
+    """
+    out: dict[str, set[str]] = {}
+    for homes in layers.values():
+        for document, pointer in homes:
+            symbol = declared.get(document, {}).get(pointer)
+            if symbol is None:
+                continue
+            out.setdefault(module_path(document), set()).add(symbol)
+    return {module: frozenset(symbols) for module, symbols in sorted(out.items())}
+
+
+def promoted_homes(
+    l0: catalogue.Catalogue, shapes: Mapping[str, Iterable[object]]
+) -> dict[str, list[tuple[str, str]]]:
+    """layer -> the HOME of every entry §3a homes in the shared namespace.
+
+    One place that asks ``catalogue.namespace`` of an entry's documents, over the layers
+    that HAVE entries a namespace can be asked of.  **L1 and L3 are not among them and
+    neither is an omission**: a constrained scalar is declared in ``adcp.types.constraints``,
+    a module with no document and no per-domain counterpart, so there is no namespace for
+    one to be promoted out of; and the array layer collects nothing by derivation
+    (``catalogue.Shapes``), so its entries are empty by construction.
+    ``survey/catalogue_homes.py`` reports both as their own rows, so the zero can be read
+    rather than inferred.
+
+    ``shapes`` is layer -> that layer's ``Shapes.entries``/``Applied.entries`` values, which
+    is what lets the caller hand in the collections the run already made: §3a's "a derived
+    reading of the bundle is an argument, not something a callee recomputes".
+    """
+    out: dict[str, list[tuple[str, str]]] = {
+        "L0": [
+            (entry.naming.document, entry.naming.pointer)
+            for entry in l0.entries.values()
+            if catalogue.namespace(entry.documents) == catalogue.SHARED
+        ]
+    }
+    for layer, entries in shapes.items():
+        out[layer] = [
+            (entry.at.document, entry.at.pointer)
+            for entry in entries
+            if catalogue.namespace(entry.documents) == catalogue.SHARED
+        ]
     return out
 
 
@@ -3851,6 +3988,7 @@ def domain_modules(
     surface: Mapping[str, Mapping[str, str]],
     published: Mapping[str, Mapping[str, str]] = {},
     upstream: Mapping[str, Mapping[str, str]] = {},
+    promoted: Mapping[str, frozenset[str]] = {},
 ) -> dict[str, str]:
     """§1's DOMAIN SURFACE: ``_surface/<domain>.py`` per domain, plus its ``__init__``.
 
@@ -3960,18 +4098,38 @@ def domain_modules(
             # stated over what is exported, and this is that sentence read in the one
             # case where the two readings differ.
             continue
-        into = held.setdefault(module_domain(module), {})
         renamed = published.get(module, {})
+        # **§3a's SHARED NAMESPACE, which is this module's domain for a PROMOTED symbol**
+        # (:attr:`Emitted.promoted`, the owner's ruling of 2026-11-26).  A catalogue entry
+        # whose positions cross more than one domain lives in ``adcp.types.common``, and
+        # this is the one line that puts it there: the declaration does not move -- the
+        # import below still names the private module that declared it -- so the object a
+        # consumer reaches is the same class, under the one namespace §3a's narrowest rule
+        # gives it.  **A ROOT IS NOT AN EXCEPTION**, which is the half the ruling settles,
+        # and nothing here reads :attr:`catalogue.Entry.rooted`: the promotion is the
+        # namespace rule and the root question was about §4's collision tie-break, which
+        # answers which claimant keeps a SPELLING inside one module and not which module an
+        # entry lives in.
+        shared = promoted.get(module, frozenset())
         for symbol in exported:
             # Keyed on the WORD, which is the thing §1 forbids two of and the thing
             # ``__all__`` carries; the symbol rides along because the IMPORT needs it.
+            into = held.setdefault(
+                catalogue.SHARED if symbol in shared else module_domain(module), {}
+            )
             into[renamed.get(symbol, symbol)] = (module.replace("/", "."), symbol)
     out: dict[str, str] = {f"{SURFACE}/__init__.py": render.surface_package()}
     for known in sorted(held):
         by_module: dict[str, list[tuple[str, str]]] = {}
         for word, (module, symbol) in sorted(held[known].items()):
             by_module.setdefault(module, []).append((symbol, word))
-        out[f"{SURFACE}/{known}.py"] = render.domain_module(known, by_module)
+        # ``shared`` and not a comparison inside the renderer, because the constant is
+        # ``catalogue.SHARED``'s and §7 gives the TEXT to ``render``: a renderer that
+        # imported this module's catalogue to compare one word would be the second
+        # statement of the namespace rule that :func:`promoted_symbols` exists to avoid.
+        out[f"{SURFACE}/{known}.py"] = render.domain_module(
+            known, by_module, shared=known == catalogue.SHARED
+        )
     one, many = _flat_words(held)
     out[f"{SURFACE}/{FLAT}.py"] = render.flat_surface(
         one, many, *_alias_words(frozenset(one) | frozenset(many), upstream)

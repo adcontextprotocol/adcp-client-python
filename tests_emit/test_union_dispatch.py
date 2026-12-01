@@ -1032,6 +1032,104 @@ def test_a_keyless_dispatch_refuses_where_no_branch_s_document_admits() -> None:
     assert isinstance(answered, _First), answered
 
 
+#: A document with no root ``required`` and ``additionalProperties: true``, so it admits
+#: ``{"url": …}`` whatever the string is -- the ADMITTING side of the pair below.  Named
+#: rather than written here for the sibling test above's reason: a document written in a
+#: test is the test's own opinion about what admitting looks like.  That test's own
+#: docstring already cites this file as the document that admits ``{}``.
+A_DOCUMENT_THAT_ADMITS = "media-buy/get-products-async-response-working.json"
+
+
+def test_a_keyless_dispatch_reports_the_narrowing_of_the_branch_its_document_admits() -> None:
+    """:meth:`~adcp.types._base.BranchDispatchMixin._narrowed_branch`.
+
+    **THE THREE LAST ``admits=fail`` PAIRS OF ``verdicts.tsv`` WERE THIS ARM, AND IT DID
+    NOT EXIST.**  :meth:`~adcp.types._base.BranchDispatchMixin._admitted` skips a branch
+    whose DOCUMENT admits the payload and whose CLASS refuses it -- reading 2's declared
+    narrowing -- and where no later branch answered, it fell through to
+    :meth:`~adcp.types._base.BranchDispatchMixin._undetermined`, whose sentence says *"no
+    branch's document admits this payload"*.  One does.  So the refusal a caller got named
+    the branch the STRUCTURE matched, quoted that branch's unrelated ``required``, and
+    carried ``anyOf`` as its error ``type`` with the real cause nowhere in it.
+
+    Measured on ``compliance/task-completion-data.json#`` and the two
+    ``compliance/comply-test-controller-request.json`` nodes that reference it: the
+    document admits ``targeting_resolution.brief_targeting.property_list.agent_url`` as
+    the URN ``urn:ietf:rfc:3986`` (``format: uri`` admits it), ``#/anyOf/0``'s class
+    refuses it on ``AdCPUrl``'s accepted narrowing, and the union reported *"'signals' is
+    a required property"* at ``loc=()`` about ``#/anyOf/1``.  Those three pairs graded
+    ``admits=fail:model_refused_admitted`` on a cause no ``NARROWED`` declaration could
+    match, while ``#/anyOf/0``'s own pair graded ``admits=pass`` on the declaration -- one
+    narrowing wearing two verdicts, which is the difference the walk created rather than
+    one the document states.
+
+    **THE ASSERTION IS THAT THE BASE'S ROW IS THE BRANCH'S ROW**, and not that it carries
+    some particular code: what the pydantic annotation raises for a URN is the
+    annotation's business, so pinning the string here would be this test asserting a fact
+    about ``constraints.AdCPUrl``.  What is under test is that the dispatch REPORTS the
+    branch's own cause rather than the combinator's -- so the branch is asked directly and
+    the two rows are compared.
+
+    The union is built here rather than taken from the bundle, for
+    :func:`test_a_keyless_dispatch_refuses_where_no_branch_s_document_admits`'s reason:
+    what is under test is the DISPATCH and not the compiler.
+    """
+    from adcp.types._base import AdCPBaseModel, SchemaRef
+    from adcp.types.constraints import AdCPUrl
+
+    # A URN: ``format: uri`` ADMITS it and the annotation refuses it, which is the real
+    # pair at every one of the three graded nodes.
+    payload = {"url": "urn:ietf:rfc:3986"}
+
+    class _Base(BranchDispatchMixin, AdCPBaseModel):
+        _BRANCH_DISCRIMINATOR = ""
+
+    class _Narrowing(_Base):
+        """Document ADMITS the payload; this class refuses it."""
+
+        url: AdCPUrl | None = None  # type: ignore[valid-type]
+
+    class _Structural(_Base):
+        """Document REFUSES the payload; this class admits it -- the first match."""
+
+        code: str | None = None
+
+    _Narrowing.__adcp_schema__ = SchemaRef(document=A_DOCUMENT_THAT_ADMITS, pointer="#")  # type: ignore[attr-defined]
+    _Structural.__adcp_schema__ = SchemaRef(  # type: ignore[attr-defined]
+        document=A_DOCUMENT_THAT_REQUIRES[0], pointer="#"
+    )
+    for cls in (_Narrowing, _Structural):
+        # WHICH TREE -- see the sibling test above.
+        cls.__module__ = "adcp.types._schemas.core.error"
+    # ``_Narrowing`` FIRST, because the walk takes the branches in declaration order and
+    # the one whose document admits has to be the one it reaches.
+    _Base._branch_models = (_Narrowing, _Structural)
+
+    # THE PREMISE, measured and not assumed.
+    assert _Base._document_refusal(_Narrowing, payload) is None, "the document must admit"
+    assert _Base._document_refusal(_Structural, payload) is not None, "the document must refuse"
+    assert isinstance(_Structural.model_validate(payload), _Structural), "the class must admit"
+    with pytest.raises(ValidationError) as narrowed:
+        _Narrowing.model_validate(payload)
+    own = narrowed.value.errors()[0]
+
+    # AND THE BASE REPORTS THAT ROW: the branch's own cause, at the branch's own position,
+    # naming the reading that produced it -- not the combinator, not ``loc=()``, and not a
+    # sentence about ``_Structural``.
+    with pytest.raises(ValidationError) as refused:
+        _Base.model_validate(payload)
+    reported = refused.value.errors()[0]
+    assert reported["type"] == own["type"], (reported, own)
+    assert reported["type"] != _Base._branch_combinator(), reported
+    assert tuple(reported["loc"]) == ("url",), reported
+    assert (reported.get("ctx") or {}).get("reading") == "narrowed_branch", reported
+
+    # THE CONTROL: a value the annotation admits is answered with the admitting branch,
+    # so the arm above fires on the narrowing and on nothing else.
+    answered = _Base.model_validate({"url": "https://example.com/x"})
+    assert isinstance(answered, _Narrowing), answered
+
+
 #: A union root with a dispatch key, as a module declares one: a base naming the key, two
 #: branches pinning it, and ``_branch_models`` assigned after they exist.  ``branch_one``
 #: is the one thing that varies, because it is where ``adcp-client-python-82m.23``'s

@@ -4,6 +4,18 @@ from collections.abc import Mapping
 from functools import cache
 from typing import Any, Literal, get_args, get_origin
 
+#: **WHAT THIS MODULE PUBLISHES, AS A LITERAL** -- ``codegen/facade.producers`` enumerates a
+#: publisher by this declaration and nothing else, so a module that binds public names and
+#: states no ``__all__`` is advertised by no one.  ``_restored.py`` derived this list at
+#: RUNTIME until 2026-11-22; with that module deleted the derivation had to become a
+#: declaration, which is the owner's own "generate, don't derive" one level down.
+__all__ = [
+    "coerce_legacy_asset",
+    "coerce_legacy_assets",
+    "discriminator_values",
+    "infer_asset_type",
+]
+
 
 def discriminator_values(union: type) -> frozenset[str]:
     """Every value the discriminator takes across one union's emitted branches.
@@ -26,8 +38,27 @@ def discriminator_values(union: type) -> frozenset[str]:
     fallback and there must not be**: a silent default is how the dead derivation went
     unnoticed through a whole release, and an empty answer here would make every key-name
     inference below quietly stop working while every caller kept returning a value.
+
+    **THE KEYLESS HALF, WHICH IS A READING AND NOT A FALLBACK**
+    (``adcp-client-python-5u9d``).  A union whose document states no discriminator its
+    dispatch can key on still carries its partition -- ``core/assets/asset-union.json``
+    measures it: the key would be NON-TOTAL (``asset_type`` ``'vast'`` names two classes,
+    ``AssetVariantVastUrl`` and ``AssetVariantVastInline``, and pydantic raises at
+    class-build), so the emitter's guard keeps ``_BRANCH_DISCRIMINATOR`` empty and
+    ``BranchDispatchMixin`` selects by structure -- first in declaration order among the
+    branches the document admits.  The VALUE SET is still a question the declaration
+    answers: the ONE field every branch pins to a single-member ``Literal`` is the
+    partition's own name, and where exactly one such field exists the values are read off
+    it exactly as the keyed half reads them off the keyword.  Where NO field is pinned by
+    every branch -- or where TWO are, which would make the field a guess -- the raise below
+    still fires: the refusal is the same refusal, and the derivation dies loudly or not at
+    all.  Measured over the emitted tree, ``AssetVariant``'s 25 branches pin ``asset_type``
+    at 25 of 25 (``delivery_type``: 7 of 25, so no second candidate), which is why the
+    legacy vocabulary answers again rather than raising.
     """
     keyword: str = union._BRANCH_DISCRIMINATOR  # type: ignore[attr-defined]
+    if not keyword:
+        keyword = _pinned_by_every_branch(union)
     if not keyword:
         raise AttributeError(f"{union.__name__} declares no _BRANCH_DISCRIMINATOR to read")
     values: set[str] = set()
@@ -42,6 +73,35 @@ def discriminator_values(union: type) -> frozenset[str]:
         if get_origin(annotation) is Literal:
             values.update(str(member) for member in get_args(annotation))
     return frozenset(values)
+
+
+def _pinned_by_every_branch(union: type) -> str:
+    """The one field every branch pins to a single-member ``Literal``, or ``""``.
+
+    The KEYLESS half of :func:`discriminator_values`' derivation, stated as its own rule so
+    the refusal can name it: a pin is a ``Literal`` of exactly one member (a branch that
+    admits two values states no const of its own), the candidates are the fields pinned by
+    EVERY branch of ``union._branch_models`` (a field most branches pin is not the
+    partition's name -- ``AssetVariant``'s ``delivery_type`` is pinned by 7 of 25), and the
+    answer is the field only when the candidates are exactly ONE.  Zero branches, no
+    common pin, or two common pins all answer ``""`` -- which is the raise, never a guess
+    between candidates and never a silent empty set.
+    """
+    branches = getattr(union, "_branch_models", ())
+    common: set[str] | None = None
+    for branch in branches:
+        pinned = {
+            name
+            for name, field in branch.model_fields.items()
+            if get_origin(field.annotation) is Literal
+            and len(get_args(field.annotation)) == 1
+        }
+        common = pinned if common is None else common & pinned
+        if not common:
+            return ""
+    if common is None or len(common) != 1:
+        return ""
+    return next(iter(common))
 
 
 @cache

@@ -5,14 +5,14 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule
 from adcp.types.constraints import FloatGt0, FloatGt0Lt1, StrMaxLen64, StrMaxLen256
 
 from ..enums.adjustment_kind import PriceAdjustmentKind
 
 
-class AdjustmentsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -22,10 +22,10 @@ class AdjustmentsItem(AdCPBaseModel):
     )
     kind: PriceAdjustmentKind
     name: Annotated[StrMaxLen64, Field(description='Specific adjustment name. Use well-known values where applicable for interoperability.')]
-    rate: Annotated[FloatGt0Lt1 | None, Field(description='Adjustment as a decimal proportion (e.g., 0.15 for 15%). Always positive — kind determines the economic effect. Mutually exclusive with amount.'), OmittedNotNull] = None
-    amount: Annotated[FloatGt0 | None, Field(description="Adjustment as a fixed monetary amount in the pricing option's currency. Always positive — kind determines the economic effect. Mutually exclusive with rate."), OmittedNotNull] = None
-    description: Annotated[StrMaxLen256 | None, Field(description="Human-readable description of this adjustment (e.g., 'Malstaffel 12x', '2% Skonto 10 Tage')"), OmittedNotNull] = None
-    beneficiary: Annotated[StrMaxLen256 | None, Field(description="Identifies who receives this adjustment's value. For commissions, the intermediary (e.g., a sellers.json domain, an AdCP account ID, or a human-readable party name). Optional but recommended for multi-intermediary transparency."), OmittedNotNull] = None
+    rate: Annotated[FloatGt0Lt1 | None, Field(description='Adjustment as a decimal proportion (e.g., 0.15 for 15%). Always positive — kind determines the economic effect. Mutually exclusive with amount.')] = None
+    amount: Annotated[FloatGt0 | None, Field(description="Adjustment as a fixed monetary amount in the pricing option's currency. Always positive — kind determines the economic effect. Mutually exclusive with rate.")] = None
+    description: Annotated[StrMaxLen256 | None, Field(description="Human-readable description of this adjustment (e.g., 'Malstaffel 12x', '2% Skonto 10 Tage')")] = None
+    beneficiary: Annotated[StrMaxLen256 | None, Field(description="Identifies who receives this adjustment's value. For commissions, the intermediary (e.g., a sellers.json domain, an AdCP account ID, or a human-readable party name). Optional but recommended for multi-intermediary transparency.")] = None
 
 
 class PriceBreakdown(AdCPBaseModel):
@@ -37,10 +37,10 @@ class PriceBreakdown(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='pricing-options/price-breakdown.json', pointer='#')
     list_price: Annotated[FloatGt0, Field(description='Rate card or base price before any adjustments. The starting point from which fixed_price is derived by applying fee and discount adjustments sequentially.')]
-    adjustments: Annotated[list[AdjustmentsItem], Field(description="Ordered list of price adjustments. Fee and discount adjustments walk list_price to fixed_price — fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.", max_length=20, min_length=1)]
+    adjustments: Annotated[list[Item], Field(description="Ordered list of price adjustments. Fee and discount adjustments walk list_price to fixed_price — fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.", max_length=20, min_length=1)]
 
 
-Adjustment = AdjustmentsItem
+Adjustment = Item
 
 
 __all__ = ["PriceBreakdown"]

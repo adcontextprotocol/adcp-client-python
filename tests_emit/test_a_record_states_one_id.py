@@ -80,6 +80,8 @@ from nodeset import claimed, ratchet
 
 from adcp.types import _base
 from codegen import bundle, emit
+
+from tests_emit import required_bundle
 from codegen.refusal import Refusal
 
 #: The second bundle, taken from the ONE declaration (``tests/fresh.py``) -- the only
@@ -142,6 +144,12 @@ def write_bundle(tmp_path: Path, documents: dict[str, dict]) -> Path:
     ``$id`` states it where the published bundles state it.
     """
     root = tmp_path / "bundle"
+    root.mkdir(parents=True, exist_ok=True)
+    # The compiler reads a task registry and every `Override` document unconditionally, so a
+    # synthetic bundle carries them -- the owner's ruling of 2026-11-25, "the fixtures carry
+    # the closure". `required_bundle.prepare` copies the closure and writes a one-tool
+    # registry over two of its documents, which asserts nothing about this probe's subject.
+    required_bundle.prepare(root, fresh.BUNDLE)
     for name, doc in documents.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)

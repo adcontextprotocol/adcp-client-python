@@ -978,6 +978,132 @@ def test_resolving_a_reference_is_memoised_and_the_keys_are_the_same(
     assert not moved, sorted(moved)
 
 
+def _rendered_branches(key: object) -> object:
+    """``key`` with its own ``UNORDERED`` members spelled the way they were BEFORE
+    :class:`catalogue.Branches`::
+
+        tuple(sorted(repr(self.of(document, e, stack)) for e in held))
+
+    One level only, because the walk below has already been converted: the mixin applies
+    this at every ``of`` call, so a member's own branches are text by the time its parent
+    is reached.  A SCALAR key is its own JSON and a LIST key is ``("[]", members)``, and
+    neither holds a member here -- which is what the ``key[0]`` reading separates: a schema
+    key is a tuple of PAIRS, so its first member is never a string.
+    """
+    if not isinstance(key, tuple) or (key and isinstance(key[0], str)):
+        return key
+    return tuple(
+        (
+            word,
+            (
+                tuple(sorted(repr(k) for k, count in held.held for _ in range(count)))
+                if isinstance(held, catalogue.Branches)
+                else held
+            ),
+        )
+        for word, held in key
+    )
+
+
+class _AsText:
+    """:meth:`catalogue.Admitted.of` with the pre-:class:`catalogue.Branches` spelling back.
+
+    Mixed in FRONT of the class under test, so the recursion is the real one: ``of`` calls
+    ``self.of`` for every child, which reaches this override, so the whole key below a node
+    is already the old spelling when the node's own members are converted.
+    """
+
+    def of(self, document: str, node: object, stack: tuple[tuple[str, str], ...] = ()) -> object:
+        return _rendered_branches(super().of(document, node, stack))  # type: ignore[misc]
+
+
+class _AdmittedAsText(_AsText, catalogue.Admitted):
+    pass
+
+
+class _ResolvedAsText(_AsText, catalogue.Resolved):
+    pass
+
+
+@pytest.mark.parametrize(
+    "live, as_text",
+    [(catalogue.Admitted, _AdmittedAsText), (catalogue.Resolved, _ResolvedAsText)],
+    ids=["Admitted", "Resolved"],
+)
+def test_a_decided_key_renders_the_bytes_the_corpus_is_named_on(live: type, as_text: type) -> None:
+    """**THE RENDERED KEY IS THE SAME BYTES A MULTISET OF BRANCHES AND A SORTED TUPLE OF
+    THEIR RENDERINGS, over every portable document and both renderings of the key.**
+
+    ``catalogue.Admitted.key``'s bytes NAME COMMITTED ARTIFACTS.  ``admitted_identities``
+    hashes them per document and is ``harness.corpus_key``'s argument, so those digests name
+    the files of the accepts corpus -- a store ``codegen/held.py`` documents as read "by
+    DEFAULT, with no environment variable and no flag", because "a fresh checkout is the
+    case the commit exists for".  ``judgment.digest`` hashes the same bytes to name the 353
+    checked-in verdict rows of ``patches/8735/judgment.json`` -- re-derived and compared row
+    by row across this change, 0 moved; ``digest``'s own docstring says 109 and is stale by
+    244.  **So a changed rendering does not fail: it renames committed
+    artifacts and the gates go on passing**, which is the one failure mode a count cannot
+    see and the reason this is asserted against the OLD EXPRESSION rather than against a
+    stored digest.  A stored digest would also break ``held.py``'s own rule -- "a compiler
+    edit moves no key" -- by making this file an input to the key it checks.
+
+    **AND BYTE-EQUALITY HERE IS GROUP-EQUALITY, which is the stricter gate of the two.**
+    ``repr`` is injective over what a decided key is made of -- ``str``, ``int``, nested
+    ``tuple``, and :class:`catalogue.Branches` whose own ``repr`` is the branches' -- so two
+    keys render alike exactly when they are equal, and equal renderings over every document
+    therefore prove that no group of §4's content dedup merged or split.  ``python -m survey
+    decided_key --against trunk branches`` reports that half directly: 1,059 of 1,059
+    identities and all three layers' partitions unmoved.
+
+    Both classes are graded because they are two renderings and the corpus reads one of
+    each: :class:`catalogue.Resolved` splices a ``$ref``'s target in place of the node that
+    states it, and :class:`catalogue.Admitted` keeps the keyword as a member.
+    """
+    documents = sorted(claimed("portable documents keyed", bundle.portable(BUNDLE)))
+    now, before = live(BUNDLE), as_text(BUNDLE)
+    #: Compared and DISCARDED per document rather than collected: the rendered root keys of
+    #: this bundle are 343,043,642 bytes (``python -m survey decided_key``), and holding two
+    #: renderings of all of them to diff at the end is the retention this change removed.
+    moved = [
+        document
+        for document in documents
+        if now.key(document, now.document(document))
+        != before.key(document, before.document(document))
+    ]
+    assert not moved, f"{len(moved)} of {len(documents)} documents render differently: {moved[:5]}"
+
+
+def test_an_unordered_branch_list_keys_as_a_multiset() -> None:
+    """**§3a's order rule and the one thing a set would lose**, asked of the key directly.
+
+    "No payload can see which branch the document wrote first", so a reordered branch list
+    is ONE key -- which :class:`catalogue.Branches` holds by construction rather than by
+    sorting.  The second half is why it is a multiset and not a set: a branch stated twice
+    is two members, and ``frozenset(keys)`` would have merged ``anyOf: [X, X]`` into
+    ``anyOf: [X]`` and collapsed two structures §4 declares separately.
+
+    Asked of hand-built nodes and not of the bundle, because the bundle is not obliged to
+    state a reordered pair or a repeated branch -- and a rule that happens to be unobserved
+    is exactly the one an edit breaks silently.
+    """
+    admitted = catalogue.Admitted(BUNDLE)
+    #: Any portable document: ``of`` reads the name only to resolve a ``$ref``, and no node
+    #: below states one.
+    document = sorted(bundle.portable(BUNDLE))[0]
+    one = {"type": "string", "minLength": 1}
+    two = {"type": "integer"}
+
+    def key(node: object) -> object:
+        return admitted.of(document, node)
+
+    assert key({"anyOf": [one, two]}) == key({"anyOf": [two, one]})
+    assert key({"anyOf": [one, two]}) != key({"anyOf": [one, one]})
+    assert key({"anyOf": [one, one]}) != key({"anyOf": [one]})
+    #: The rendering is order-blind too, and the enclosing ``repr`` reaches it: the bytes
+    #: the corpus is named on cannot depend on which branch the document wrote first.
+    assert repr(key({"oneOf": [one, two]})) == repr(key({"oneOf": [two, one]}))
+
+
 # ---------------------------------------------------------------------------
 # §3a's L1: the CONSTRAINED SCALARS, and the name each one takes.
 #

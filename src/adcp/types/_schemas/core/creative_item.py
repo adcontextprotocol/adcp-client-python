@@ -21,19 +21,19 @@ class CreativeItem(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
-class CreativeItemMedia(CreativeItem):
+class Media(CreativeItem):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-item.json', pointer='#/oneOf/0')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_kind: Annotated[Literal['media'], Field(description='Discriminator indicating this is a media asset with content_uri'), PinnedDefault]
     asset_type: Annotated[str, Field(description='Type of asset. Common types: thumbnail_image, product_image, featured_image, logo')]
@@ -52,11 +52,11 @@ class CreativeItemText(CreativeItem):
     content: Annotated[str | list[str], Field(description='Text content for text-based assets like headlines, body text, CTA text, etc.')]
 
 
-CreativeItem._branch_models = (CreativeItemMedia, CreativeItemText,)
+CreativeItem._branch_models = (Media, CreativeItemText,)
 CreativeItem.model_rebuild(force=True)
 
 
-CreativeItem1 = CreativeItemMedia
+CreativeItem1 = Media
 
 
 CreativeItem2 = CreativeItemText

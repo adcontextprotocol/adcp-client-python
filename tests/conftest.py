@@ -103,3 +103,39 @@ def validate_union(tp: type | UnionType, data: dict[str, Any]) -> Any:
     except KeyError:
         _adapter_cache[tp] = adapter = TypeAdapter(tp)
     return adapter.validate_python(data)
+
+
+# --------------------------------------------------------------------------- #
+# The child-import refusal, in BOTH suite conftests and implemented in ONE place
+# --------------------------------------------------------------------------- #
+#
+# **THE OWNER'S RULING, 2026-11-23: a session-level check in both conftests, aborting the
+# session with the fix in the message.**  Session-level and not a test, for the reason he
+# gave: a test can be DESELECTED, and it reports after the run when every figure in that run
+# is already wrong. Four wrong figures in this program came from this hazard -- pytest, a
+# plain interpreter, `survey/collapse.py`'s upstream dump, mypy -- while
+# `tests_emit/test_a_child_imports_this_worktree.py` sat red in every lane but one.
+#
+# **NAMED HERE AND IMPLEMENTED IN THE ROOT ``conftest.py``.**  Both suites get the check, as
+# asked, and there is one copy of the decision: two implementations of a refusal are two
+# things to keep in step, which is the defect one level up from the one being closed. The
+# root conftest is also what covers `pytest <any other path>`, so the check does not depend
+# on which of the two suites a lane happens to run first.
+#
+# A no-op where the root conftest is absent: pytest loads it for every collection under this
+# rootdir, so absence means someone is running this file from a tree that has none, and
+# refusing on that would be this file reporting an unrelated fault.
+def pytest_configure(config):  # noqa: ANN001, ANN201 - pytest's own hook signature
+    """Refuse the session where a CHILD process would import another checkout's ``adcp``."""
+    import importlib.util
+    import pathlib as _pathlib
+
+    root = _pathlib.Path(__file__).resolve().parents[1] / "conftest.py"
+    if not root.is_file():
+        return
+    spec = importlib.util.spec_from_file_location("_adcp_root_conftest", root)
+    if spec is None or spec.loader is None:
+        return
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    guard.pytest_configure(config)

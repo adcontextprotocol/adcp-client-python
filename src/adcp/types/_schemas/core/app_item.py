@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeInt
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types.constraints import AppItemAppleId, FloatMin0Max5, HostedUrl
 
 from .ext import ExtensionObject
@@ -33,37 +33,37 @@ class AppItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/app-item.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/app-item.json', pointer='#/properties/icon_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/app-item.json', pointer='#/properties/icon_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/app-item.json', pointer='#/properties/screenshots/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/app-item.json', pointer='#/properties/screenshots/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/app-item.json', pointer='#/properties/preview_video_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/app-item.json', pointer='#/properties/preview_video_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/app-item.json', pointer='#/properties/store_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/app-item.json', pointer='#/properties/store_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/app-item.json', pointer='#/properties/deep_link_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/app-item.json', pointer='#/properties/deep_link_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/app-item.json', pointer='#/properties/icon_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/icon_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/screenshots/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/screenshots/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/preview_video_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/preview_video_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/store_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/store_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/deep_link_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/app-item.json', pointer='#/properties/deep_link_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     app_id: Annotated[str, Field(description='Buyer-assigned unique identifier for this app item. Used for catalog deduplication and content_ids matching on install and launch events.')]
     name: Annotated[str, Field(description="App display name as shown in the store (e.g., 'Puzzle Quest: Match 3', 'Acme Banking').")]
     platform: Annotated[Platform, Field(description='Target platform. iOS and Android are separate items because they have distinct store identifiers and attribution mechanisms.')]
-    bundle_id: Annotated[str | None, Field(description="Reverse-domain bundle identifier (e.g., 'com.acmegames.puzzlequest'). The universal store identifier: required for Android (Google Play), also used for iOS MMP attribution, SKAN matching, and app-ads.txt verification. Distinct from app_id, which is a buyer-assigned catalog key."), OmittedNotNull] = None
-    apple_id: Annotated[AppItemAppleId | None, Field(description="Numeric Apple App Store ID (e.g., '389801252'). Required for Apple Search Ads and iOS platforms that use the numeric ID rather than bundle_id."), OmittedNotNull] = None
-    description: Annotated[str | None, Field(description='App description. Platforms typically pull this from the store listing automatically; supply here to override or for platforms that require it in the request.'), OmittedNotNull] = None
-    category: Annotated[str | None, Field(description="Primary store category (e.g., 'games', 'productivity', 'finance', 'health_fitness', 'social_networking')."), OmittedNotNull] = None
-    genre: Annotated[str | None, Field(description="Sub-genre within the category. Particularly relevant for games (e.g., 'puzzle', 'strategy', 'rpg', 'casual', 'simulation', 'action')."), OmittedNotNull] = None
-    icon_url: Annotated[HostedUrl | None, Field(description='App icon image URL. Typically 1024×1024 px.'), OmittedNotNull] = None
-    screenshots: Annotated[list[HostedUrl] | None, Field(description='App store screenshot URLs. Used by platforms for creative generation when native store assets are not available.', min_length=1), OmittedNotNull] = None
-    preview_video_url: Annotated[HostedUrl | None, Field(description='App preview or gameplay video URL for use in video ad creatives.'), OmittedNotNull] = None
-    store_url: Annotated[HostedUrl | None, Field(description="Direct link to the app's store listing (Apple App Store or Google Play)."), OmittedNotNull] = None
-    deep_link_url: Annotated[HostedUrl | None, Field(description="Deep link URI for re-engagement campaigns targeting existing users. Use Universal Links (iOS) or App Links (Android) where available (e.g., 'https://acmegames.com/app/level/5'). Falls back to URI scheme (e.g., 'acmegames://level/5') when universal links are not configured."), OmittedNotNull] = None
-    price: Annotated[Price | None, Field(description='App download price. Set amount to 0 for free apps.'), OmittedNotNull] = None
-    rating: Annotated[FloatMin0Max5 | None, Field(description='Average store rating (0–5). Use 0 to indicate no ratings yet.'), OmittedNotNull] = None
-    rating_count: Annotated[NonNegativeInt | None, Field(description='Total number of store ratings.'), OmittedNotNull] = None
-    content_rating: Annotated[str | None, Field(description="Age or content rating (e.g., '4+', '12+', 'Everyone', 'Teen', 'PEGI 12'). Format depends on store and region."), OmittedNotNull] = None
-    tags: Annotated[list[str] | None, Field(description="Tags for filtering and targeting (e.g., 'multiplayer', 'offline', 'no-ads', 'subscription').", min_length=1), OmittedNotNull] = None
-    assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this app. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (promotional hero), 'images_vertical' (9:16 for Snap, Stories), 'images_square' (1:1 for display), 'video' (gameplay or demo video). Supplements icon_url and screenshots for platform-specific format requirements.", min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    bundle_id: Annotated[str | None, Field(description="Reverse-domain bundle identifier (e.g., 'com.acmegames.puzzlequest'). The universal store identifier: required for Android (Google Play), also used for iOS MMP attribution, SKAN matching, and app-ads.txt verification. Distinct from app_id, which is a buyer-assigned catalog key.")] = None
+    apple_id: Annotated[AppItemAppleId | None, Field(description="Numeric Apple App Store ID (e.g., '389801252'). Required for Apple Search Ads and iOS platforms that use the numeric ID rather than bundle_id.")] = None
+    description: Annotated[str | None, Field(description='App description. Platforms typically pull this from the store listing automatically; supply here to override or for platforms that require it in the request.')] = None
+    category: Annotated[str | None, Field(description="Primary store category (e.g., 'games', 'productivity', 'finance', 'health_fitness', 'social_networking').")] = None
+    genre: Annotated[str | None, Field(description="Sub-genre within the category. Particularly relevant for games (e.g., 'puzzle', 'strategy', 'rpg', 'casual', 'simulation', 'action').")] = None
+    icon_url: Annotated[HostedUrl | None, Field(description='App icon image URL. Typically 1024×1024 px.')] = None
+    screenshots: Annotated[list[HostedUrl] | None, Field(description='App store screenshot URLs. Used by platforms for creative generation when native store assets are not available.', min_length=1)] = None
+    preview_video_url: Annotated[HostedUrl | None, Field(description='App preview or gameplay video URL for use in video ad creatives.')] = None
+    store_url: Annotated[HostedUrl | None, Field(description="Direct link to the app's store listing (Apple App Store or Google Play).")] = None
+    deep_link_url: Annotated[HostedUrl | None, Field(description="Deep link URI for re-engagement campaigns targeting existing users. Use Universal Links (iOS) or App Links (Android) where available (e.g., 'https://acmegames.com/app/level/5'). Falls back to URI scheme (e.g., 'acmegames://level/5') when universal links are not configured.")] = None
+    price: Annotated[Price | None, Field(description='App download price. Set amount to 0 for free apps.')] = None
+    rating: Annotated[FloatMin0Max5 | None, Field(description='Average store rating (0–5). Use 0 to indicate no ratings yet.')] = None
+    rating_count: Annotated[NonNegativeInt | None, Field(description='Total number of store ratings.')] = None
+    content_rating: Annotated[str | None, Field(description="Age or content rating (e.g., '4+', '12+', 'Everyone', 'Teen', 'PEGI 12'). Format depends on store and region.")] = None
+    tags: Annotated[list[str] | None, Field(description="Tags for filtering and targeting (e.g., 'multiplayer', 'offline', 'no-ads', 'subscription').", min_length=1)] = None
+    assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this app. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (promotional hero), 'images_vertical' (9:16 for Snap, Stories), 'images_square' (1:1 for display), 'video' (gameplay or demo video). Supplements icon_url and screenshots for platform-specific format requirements.", min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["AppItem"]

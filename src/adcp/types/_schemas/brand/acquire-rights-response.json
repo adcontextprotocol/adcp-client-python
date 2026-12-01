@@ -2265,6 +2265,16 @@
     },
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "rejected",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "not": {
         "$ref": "#/definitions/Shared2"
       },
@@ -2308,6 +2318,16 @@
     },
     {
       "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "failed",
+              "type": "string"
+            }
+          }
+        }
+      ],
       "not": {
         "anyOf": [
           {

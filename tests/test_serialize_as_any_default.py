@@ -153,14 +153,43 @@ def test_serialize_as_any_builds_deferred_nested_serializer() -> None:
     assert json.loads(parent.model_dump_json())["child"] == {"spec_field": "ok"}
 
 
-def test_caller_can_still_pass_exclude_none_false() -> None:
-    """The two defaults are independent — overriding one doesn't disturb
-    the other."""
+def test_exclude_none_false_does_not_reopen_an_optional_property() -> None:
+    """**§2'S DUMP ROW HOLDS UNDER ``exclude_none=False`` TOO, and that is the half this
+    clause now states.**
+
+    It read *"the two defaults are independent -- overriding one doesn't disturb the
+    other"* and asserted that ``exclude_none=False`` brought an optional property's ``None``
+    back onto the wire.  That was true while the omission was a per-FIELD marker the emitter
+    wrote: a hand-written class carried none, so the flag was the only thing deciding.
+
+    The omission is ``adcp.types.base._the_absence_rule``'s now -- once per model, keyed on
+    ``FieldInfo.is_required()`` -- so it applies to every ``AdCPBaseModel`` alike, an
+    adopter's own subclass included.  ``exclude_none=False`` selects the rule's other
+    BRANCH (pydantic keeps every ``None`` and the rule takes the optional ones off again)
+    rather than switching the rule off, which is why both branches write the same payload.
+    ``tests/test_targeting_overlay_compat.py`` already stated this half for an emitted
+    class: a ``None`` at a property whose document refuses a ``null`` is left off *"even
+    under ``exclude_none=False``"*.
+
+    What the flag still DOES is carried below: a REQUIRED property keeps its ``null``
+    whatever the flag says, and a property DECLARED as admitting one
+    (``adcp.types._base.OmittedWhenNone``) keeps a SUPPLIED ``null`` under this flag --
+    ``adcp.types.base._restore_supplied_nulls`` is that path and
+    ``tests/test_supplied_null_survives_a_dump.py`` grades it.
+    """
 
     class _ParentWithOptional(AdCPBaseModel):
         child: _SpecChild
         optional: str | None = None
+        required_but_nullable: str | None
 
-    parent = _ParentWithOptional(child=_SpecChild(spec_field="ok"))
-    dumped = parent.model_dump(exclude_none=False)
-    assert dumped["optional"] is None
+    parent = _ParentWithOptional(
+        child=_SpecChild(spec_field="ok"), required_but_nullable=None
+    )
+    for kwargs in ({}, {"exclude_none": False}, {"exclude_none": True}):
+        dumped = parent.model_dump(**kwargs)
+        assert "optional" not in dumped, (kwargs, dumped)
+        assert dumped["required_but_nullable"] is None, (kwargs, dumped)
+    # and `serialize_as_any` is still defaulted beside it, which is what "independent"
+    # was about: the nested child dumps through its own serializer either way.
+    assert parent.model_dump(exclude_none=False)["child"] == {"spec_field": "ok"}

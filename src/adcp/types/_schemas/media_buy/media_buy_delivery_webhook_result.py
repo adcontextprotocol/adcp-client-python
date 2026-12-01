@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import IntMin1, StrMaxLen50, StrMinLen1
 
@@ -47,7 +47,7 @@ class ObjStartEndTimezone(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#/properties/reporting_period')
     start: WireDatetime
     end: WireDatetime
-    timezone: Annotated[StrMinLen1 | None, Field(description="Reporting timezone applied to this report, as 'UTC' or an IANA timezone identifier. Same meaning as get_media_buy_delivery reporting_period.timezone. Sellers SHOULD return it whenever every reported media buy shares one reporting timezone."), OmittedNotNull] = None
+    timezone: Annotated[StrMinLen1 | None, Field(description="Reporting timezone applied to this report, as 'UTC' or an IANA timezone identifier. Same meaning as get_media_buy_delivery reporting_period.timezone. Sellers SHOULD return it whenever every reported media buy shares one reporting timezone.")] = None
 
 
 class Status(StrEnum):
@@ -84,7 +84,7 @@ class Totals(DeliveryMetrics):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#/properties/media_buy_deliveries/items/properties/totals')
-    effective_rate: Annotated[NonNegativeFloat | None, OmittedNotNull] = None
+    effective_rate: NonNegativeFloat | None = None
 
 
 class ByPackageItem(DeliveryMetrics):
@@ -95,18 +95,18 @@ class ByPackageItem(DeliveryMetrics):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#/properties/media_buy_deliveries/items/properties/by_package/items')
-    package_id: Annotated[str | None, OmittedNotNull] = None
-    pacing_index: Annotated[NonNegativeFloat | None, Field(description='Subordinate package pacing diagnostic. May be absent for seller-optimized packages without package-level pacing.'), OmittedNotNull] = None
-    pricing_model: Annotated[PricingModel | None, OmittedNotNull] = None
-    rate: Annotated[NonNegativeFloat | None, OmittedNotNull] = None
-    currency: Annotated[CurrencyCode | None, Field(description="ISO 4217 currency code for this package's spend and currency-denominated pricing rate. The rate for revenue_share is a dimensionless commission fraction, but attributed monetary values still use this currency. When the enclosing media_buy_deliveries[].currency is present, this value MUST equal it. For AdCP-authored buys both values MUST equal the media-buy currency. A different package currency is permitted only for a legacy or externally created mixed-currency buy whose row currency and row-level monetary totals are omitted. When both row and deprecated response-wide currency are absent, a package with monetary values MUST include this field. AdCP does not perform currency conversion."), OmittedNotNull] = None
-    delivery_status: Annotated[DeliveryStatus | None, Field(description="System-reported operational state of this package. Reflects actual delivery state independent of buyer pause control. 'not_delivering' means zero impressions were recorded for the entire reporting_period while the package was in-flight. Sellers SHOULD only report 'not_delivering' once the package's data is_final for the period — a provisional (is_final: false) zero may still be measurement catching up, not genuine non-delivery."), OmittedNotNull] = None
-    paused: Annotated[StrictBool | None, OmittedNotNull] = None
-    is_final: Annotated[StrictBool | None, OmittedNotNull] = None
-    finalized_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    measurement_window: Annotated[StrMaxLen50 | None, OmittedNotNull] = None
-    supersedes_window: Annotated[StrMaxLen50 | None, OmittedNotNull] = None
-    metric_values: Annotated[list[PackageDeliveryMetricValue] | None, Field(description='Qualified standard delivery values for this package. Each entry is the delivered counterpart to a standard-scope package.committed_metrics or by_package[].missing_metrics row, using the same atomic key (scope, metric_id, qualifier). Sellers report one row per full qualifier set at package grain; when a metric appears here, its flat scalar counterpart on the package MUST be omitted to avoid two sources of truth. Vendor-scope values continue to use vendor_metric_values. Buyers reconcile rows directly and perform any compatible cross-package aggregation themselves.'), OmittedNotNull] = None
+    package_id: str | None = None
+    pacing_index: Annotated[NonNegativeFloat | None, Field(description='Subordinate package pacing diagnostic. May be absent for seller-optimized packages without package-level pacing.')] = None
+    pricing_model: PricingModel | None = None
+    rate: NonNegativeFloat | None = None
+    currency: Annotated[CurrencyCode | None, Field(description="ISO 4217 currency code for this package's spend and currency-denominated pricing rate. The rate for revenue_share is a dimensionless commission fraction, but attributed monetary values still use this currency. When the enclosing media_buy_deliveries[].currency is present, this value MUST equal it. For AdCP-authored buys both values MUST equal the media-buy currency. A different package currency is permitted only for a legacy or externally created mixed-currency buy whose row currency and row-level monetary totals are omitted. When both row and deprecated response-wide currency are absent, a package with monetary values MUST include this field. AdCP does not perform currency conversion.")] = None
+    delivery_status: Annotated[DeliveryStatus | None, Field(description="System-reported operational state of this package. Reflects actual delivery state independent of buyer pause control. 'not_delivering' means zero impressions were recorded for the entire reporting_period while the package was in-flight. Sellers SHOULD only report 'not_delivering' once the package's data is_final for the period — a provisional (is_final: false) zero may still be measurement catching up, not genuine non-delivery.")] = None
+    paused: StrictBool | None = None
+    is_final: StrictBool | None = None
+    finalized_at: WireDatetime | None = None
+    measurement_window: StrMaxLen50 | None = None
+    supersedes_window: StrMaxLen50 | None = None
+    metric_values: Annotated[list[PackageDeliveryMetricValue] | None, Field(description='Qualified standard delivery values for this package. Each entry is the delivered counterpart to a standard-scope package.committed_metrics or by_package[].missing_metrics row, using the same atomic key (scope, metric_id, qualifier). Sellers report one row per full qualifier set at package grain; when a metric appears here, its flat scalar counterpart on the package MUST be omitted to avoid two sources of truth. Vendor-scope values continue to use vendor_metric_values. Buyers reconcile rows directly and perform any compatible cross-package aggregation themselves.')] = None
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 
@@ -116,17 +116,17 @@ class MediaBuyDeliveriesItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#/properties/media_buy_deliveries/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, reason='no-rule-carries-the-conditional'),
     )
     media_buy_id: Annotated[str, Field(description="Seller's media buy identifier.")]
-    currency: Annotated[CurrencyCode | None, Field(description="ISO 4217 denomination for monetary values in this media-buy delivery row, including totals, package spend, and currency-denominated package rates. Sellers SHOULD populate this field whenever all monetary values in the row share one currency. For AdCP-authored buys it MUST equal the media-buy currency, and every by_package[].currency MUST equal it. For a legacy or externally created mixed-currency buy, omit this field and all monetary or money-derived values from row totals; report those values only at package level with each package's own currency. AdCP does not perform currency conversion."), OmittedNotNull] = None
+    currency: Annotated[CurrencyCode | None, Field(description="ISO 4217 denomination for monetary values in this media-buy delivery row, including totals, package spend, and currency-denominated package rates. Sellers SHOULD populate this field whenever all monetary values in the row share one currency. For AdCP-authored buys it MUST equal the media-buy currency, and every by_package[].currency MUST equal it. For a legacy or externally created mixed-currency buy, omit this field and all monetary or money-derived values from row totals; report those values only at package level with each package's own currency. AdCP does not perform currency conversion.")] = None
     status: Annotated[Status, Field(description="Current media buy lifecycle or reporting status. This is distinct from the webhook envelope's top-level task status.")]
-    expected_availability: Annotated[WireDatetime | None, Field(description='When delayed data is expected to be available. Present when status is reporting_delayed.'), OmittedNotNull] = None
-    is_adjusted: Annotated[StrictBool | None, Field(description='Indicates this row contains updated data for a previously reported period.'), OmittedNotNull] = None
-    is_final: Annotated[StrictBool | None, Field(description="Whether this row's delivery data is final for the reporting period."), OmittedNotNull] = None
-    finalized_at: Annotated[WireDatetime | None, Field(description='Timestamp when this row became final. Present only when is_final is true.'), OmittedNotNull] = None
-    pricing_model: Annotated[PricingModel | None, OmittedNotNull] = None
-    pacing_index: Annotated[NonNegativeFloat | None, Field(description='Aggregate media-buy delivery pace relative to the media-buy pacing plan. Authoritative for seller-optimized buys.'), OmittedNotNull] = None
+    expected_availability: Annotated[WireDatetime | None, Field(description='When delayed data is expected to be available. Present when status is reporting_delayed.')] = None
+    is_adjusted: Annotated[StrictBool | None, Field(description='Indicates this row contains updated data for a previously reported period.')] = None
+    is_final: Annotated[StrictBool | None, Field(description="Whether this row's delivery data is final for the reporting period.")] = None
+    finalized_at: Annotated[WireDatetime | None, Field(description='Timestamp when this row became final. Present only when is_final is true.')] = None
+    pricing_model: PricingModel | None = None
+    pacing_index: Annotated[NonNegativeFloat | None, Field(description='Aggregate media-buy delivery pace relative to the media-buy pacing plan. Authoritative for seller-optimized buys.')] = None
     totals: Totals
     by_package: Annotated[list[ByPackageItem], Field(description='Metrics broken down by package.')]
 
@@ -140,21 +140,21 @@ class MediaBuyDeliveryWebhookResult(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='media-buy/media-buy-delivery-webhook-result.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, reason='no-rule-carries-the-conditional'),
     )
     notification_type: Annotated[MediaBuyDeliveryWebhookResultNotificationType, Field(description='Type of delivery-report notification: scheduled = regular periodic update, final = campaign completed, delayed = data not yet available, adjusted = corrected data for the same window, window_update = a wider measurement window supersedes a prior window.')]
-    partial_data: Annotated[StrictBool | None, Field(description='Indicates if any media buys in this webhook have missing or delayed data.'), OmittedNotNull] = None
-    unavailable_count: Annotated[NonNegativeInt | None, Field(description='Number of media buys with reporting_delayed or failed status when partial_data is true.'), OmittedNotNull] = None
-    sequence_number: Annotated[IntMin1 | None, Field(description='Sequential notification number for this reporting webhook stream.'), OmittedNotNull] = None
-    next_expected_at: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp for the next expected notification. Omitted on final notifications.'), OmittedNotNull] = None
+    partial_data: Annotated[StrictBool | None, Field(description='Indicates if any media buys in this webhook have missing or delayed data.')] = None
+    unavailable_count: Annotated[NonNegativeInt | None, Field(description='Number of media buys with reporting_delayed or failed status when partial_data is true.')] = None
+    sequence_number: Annotated[IntMin1 | None, Field(description='Sequential notification number for this reporting webhook stream.')] = None
+    next_expected_at: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp for the next expected notification. Omitted on final notifications.')] = None
     reporting_period: Annotated[ObjStartEndTimezone, Field(description="Period covered by the delivery report. start and end are instants on the reporting timezone's period boundaries (the products' reporting_capabilities.timezone, echoed in timezone). They fall on UTC midnight only when that timezone is UTC.")]
-    currency: Annotated[CurrencyCode | None, Field(deprecated=True, description='Deprecated in AdCP 3.2 and removed in AdCP 4.0. Optional legacy report-wide ISO 4217 currency code. It may be used only when every monetary value in the report has that denomination. A report can contain media buys with different currencies, so buyers MUST NOT interpret this field as an aggregation currency or evidence of currency conversion. Prefer media_buy_deliveries[].currency when present and package-level currency otherwise.'), OmittedNotNull] = None
-    attribution_window: Annotated[AttributionWindow | None, Field(description='Attribution methodology and lookback windows used for conversion metrics in this report.'), OmittedNotNull] = None
+    currency: Annotated[CurrencyCode | None, Field(deprecated=True, description='Deprecated in AdCP 3.2 and removed in AdCP 4.0. Optional legacy report-wide ISO 4217 currency code. It may be used only when every monetary value in the report has that denomination. A report can contain media buys with different currencies, so buyers MUST NOT interpret this field as an aggregation currency or evidence of currency conversion. Prefer media_buy_deliveries[].currency when present and package-level currency otherwise.')] = None
+    attribution_window: Annotated[AttributionWindow | None, Field(description='Attribution methodology and lookback windows used for conversion metrics in this report.')] = None
     media_buy_deliveries: Annotated[list[MediaBuyDeliveriesItem], Field(description='Delivery rows for one or more media buys included in this notification.')]
-    errors: Annotated[list[Error] | None, Field(description='Task-specific delivery errors or warnings.'), OmittedNotNull] = None
-    sandbox: Annotated[StrictBool | None, OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    errors: Annotated[list[Error] | None, Field(description='Task-specific delivery errors or warnings.')] = None
+    sandbox: StrictBool | None = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 MediaBuyDelivery = MediaBuyDeliveriesItem

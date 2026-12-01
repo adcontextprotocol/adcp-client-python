@@ -94,7 +94,7 @@ EMITTED = "adcp.types._schemas"
 #: ``default=None`` and ``metadata=[OmittedNotNull]``, and reading only the first is how
 #: "369 of 373 branch discriminators lack a default" was reported for a tree that pins 829
 #: of them in the annotation.
-MARKERS = ("PinnedDefault", "OmittedNotNull", "OmittedWhenNone")
+MARKERS = ("PinnedDefault", "OmittedWhenNone")
 
 
 class Surface(enum.StrEnum):
@@ -395,12 +395,17 @@ def constructor(cls: type, node: Mapping[str, Any]) -> dict[str, Any]:
     fields: dict[str, Any] = {}
     for name, info in cls.model_fields.items():
         #: **THE MARKER IS READ BY ITS OWN PRINTED NAME AND NOT BY ITS CLASS**, which this
-        #: module's own guard caught: ``Product.format_ids`` carries ``OmittedNotNull``,
-        #: whose ``type(...).__name__`` is the PRIVATE ``_AbsenceIsOmission``.  Matching on
-        #: the class name found nothing and would have reported "no markers" for a tree that
-        #: uses them 829 times -- the same mistake as reading ``FieldInfo.default``, made by
-        #: the reader written to prevent it.  The class name is kept beside the match so a
-        #: renamed private class is visible rather than silent.
+        #: module's own guard caught: a marker's ``type(...).__name__`` is a PRIVATE class
+        #: (``OmittedWhenNone``'s is ``_TheDocumentAdmitsANull``), so matching on the class
+        #: name found nothing and would have reported "no markers" for a tree that uses them
+        #: 829 times -- the same mistake as reading ``FieldInfo.default``, made by the reader
+        #: written to prevent it.  The class name is kept beside the match so a renamed
+        #: private class is visible rather than silent.
+        #:
+        #: ``OmittedNotNull`` is no longer one of them: §2's dump row is stated once per
+        #: model now (``adcp.types.base._the_absence_rule``) rather than by 7,720 field
+        #: markers, so the absence rule is no longer readable off a field's metadata at all
+        #: -- ``adcp.types._base.omits_null`` is the predicate that answers for it.
         seen = [(repr(m), type(m).__name__) for m in (info.metadata or [])]
         fields[name] = {
             "required": info.is_required(),

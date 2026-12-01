@@ -7,15 +7,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictBool, TypeAdapter
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Presence, RequiredGroups, Rule, UniqueItems
 from adcp.types.constraints import FloatMinNeg90Max90, FloatMinNeg180Max180, HostedUrl, IntMin1, RegionsItem, StrMinLen1
 
@@ -68,12 +60,12 @@ class ProvidersItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: Annotated[HostedUrl, Field(description="Provider's agent URL from the registry.")]
-    context_match: Annotated[StrictBool | None, Field(description='When true, require this provider to support context match.'), OmittedNotNull] = None
-    identity_match: Annotated[StrictBool | None, Field(description='When true, require this provider to support identity match.'), OmittedNotNull] = None
+    context_match: Annotated[StrictBool | None, Field(description='When true, require this provider to support context match.')] = None
+    identity_match: Annotated[StrictBool | None, Field(description='When true, require this provider to support identity match.')] = None
 
 
 class ObjProvidersResponseTypes(AdCPBaseModel):
@@ -85,11 +77,11 @@ class ObjProvidersResponseTypes(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/trusted_match')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    providers: Annotated[list[ProvidersItem] | None, Field(description='Filter to products with specific TMP providers and match types. Each entry identifies a provider by agent_url and optionally requires specific match capabilities. Products must match at least one entry.', min_length=1), OmittedNotNull] = None
-    response_types: Annotated[list[TMPResponseType] | None, Field(description="Filter to products supporting specific TMP response types (e.g., 'activation', 'creative', 'catalog_items'). Products must support at least one of the listed types.", min_length=1), OmittedNotNull] = None
+    providers: Annotated[list[ProvidersItem] | None, Field(description='Filter to products with specific TMP providers and match types. Each entry identifies a provider by agent_url and optionally requires specific match capabilities. Products must match at least one entry.', min_length=1)] = None
+    response_types: Annotated[list[TMPResponseType] | None, Field(description="Filter to products supporting specific TMP response types (e.g., 'activation', 'creative', 'catalog_items'). Products must support at least one of the listed types.", min_length=1)] = None
 
 
 class AudienceActivationMethodsItem(BranchDispatchMixin, AdCPBaseModel):
@@ -102,7 +94,7 @@ class AudienceActivationMethodsItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class AudienceActivationMethodsItemSyncAudiences(AudienceActivationMethodsItem):
+class SyncAudiences(AudienceActivationMethodsItem):
     """
     Filter by AdCP audience sync path.
     """
@@ -113,7 +105,7 @@ class AudienceActivationMethodsItemSyncAudiences(AudienceActivationMethodsItem):
     pattern: Annotated[Literal['sync_audiences'], PinnedDefault]
 
 
-class AudienceActivationMethodsItemTmpIdentityMatch(AudienceActivationMethodsItem):
+class TmpIdentityMatch(AudienceActivationMethodsItem):
     """
     Filter by TMP identity-match path, optionally pinned to a specific buyer agent.
     """
@@ -122,10 +114,10 @@ class AudienceActivationMethodsItemTmpIdentityMatch(AudienceActivationMethodsIte
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/1')
     pattern: Annotated[Literal['tmp_identity_match'], PinnedDefault]
-    buyer_agent: Annotated[ObjAgentUrl | None, Field(description='Require this buyer agent on tmp_identity_match entries. Buyers typically filter on their own agent_url.'), OmittedNotNull] = None
+    buyer_agent: Annotated[ObjAgentUrl | None, Field(description='Require this buyer agent on tmp_identity_match entries. Buyers typically filter on their own agent_url.')] = None
 
 
-class AudienceActivationMethodsItemFileTransfer(AudienceActivationMethodsItem):
+class ItemFileTransfer(AudienceActivationMethodsItem):
     """
     Filter by bucket-addressed file exchange, optionally pinning transport, directions, or vendor.
     """
@@ -137,12 +129,12 @@ class AudienceActivationMethodsItemFileTransfer(AudienceActivationMethodsItem):
         UniqueItems('directions'),
     )
     pattern: Annotated[Literal['file_transfer'], PinnedDefault]
-    transport: Annotated[CloudStorageProtocol | None, Field(description='Require this storage protocol (file_transfer only).'), OmittedNotNull] = None
-    directions: Annotated[list[DirectionsItem] | None, Field(description="Require a non-empty intersection with the method's declared directions (file_transfer only).", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
+    transport: Annotated[CloudStorageProtocol | None, Field(description='Require this storage protocol (file_transfer only).')] = None
+    directions: Annotated[list[DirectionsItem] | None, Field(description="Require a non-empty intersection with the method's declared directions (file_transfer only).", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference.")] = None
 
 
-class AudienceActivationMethodsItemDatasetQuery(AudienceActivationMethodsItem):
+class ItemDatasetQuery(AudienceActivationMethodsItem):
     """
     Filter by vendor-mediated dataset query path.
     """
@@ -151,10 +143,10 @@ class AudienceActivationMethodsItemDatasetQuery(AudienceActivationMethodsItem):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/3')
     pattern: Annotated[Literal['dataset_query'], PinnedDefault]
-    vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
+    vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference.")] = None
 
 
-class AudienceActivationMethodsItemCleanRoom(AudienceActivationMethodsItem):
+class ItemCleanRoom(AudienceActivationMethodsItem):
     """
     Filter by clean-room path.
     """
@@ -163,10 +155,10 @@ class AudienceActivationMethodsItemCleanRoom(AudienceActivationMethodsItem):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/4')
     pattern: Annotated[Literal['clean_room'], PinnedDefault]
-    vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
+    vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference.")] = None
 
 
-class AudienceActivationMethodsItemPlatformDistribution(AudienceActivationMethodsItem):
+class ItemPlatformDistribution(AudienceActivationMethodsItem):
     """
     Filter by platform distribution path.
     """
@@ -175,10 +167,10 @@ class AudienceActivationMethodsItemPlatformDistribution(AudienceActivationMethod
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/5')
     pattern: Annotated[Literal['platform_distribution'], PinnedDefault]
-    vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference."), OmittedNotNull] = None
+    vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference.")] = None
 
 
-AudienceActivationMethodsItem._branch_models = (AudienceActivationMethodsItemSyncAudiences, AudienceActivationMethodsItemTmpIdentityMatch, AudienceActivationMethodsItemFileTransfer, AudienceActivationMethodsItemDatasetQuery, AudienceActivationMethodsItemCleanRoom, AudienceActivationMethodsItemPlatformDistribution,)
+AudienceActivationMethodsItem._branch_models = (SyncAudiences, TmpIdentityMatch, ItemFileTransfer, ItemDatasetQuery, ItemCleanRoom, ItemPlatformDistribution,)
 AudienceActivationMethodsItem.model_rebuild(force=True)
 
 
@@ -192,12 +184,12 @@ class RequiredGeoTargetingItem(AdCPBaseModel):
         ConditionalRequired((Match('level', True, ('metro',)),), require=(), forbid=('country',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
     )
     level: Annotated[GeographicTargetingLevel, Field(description='Geographic targeting level (country, region, metro, postal_area)')]
-    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code. Required for native postal_area system filters; not applicable to country, region, or metro filters.'), OmittedNotNull] = None
-    system: Annotated[str | None, Field(description="Optional classification system within the level. Use for a specific metro system (e.g., 'nielsen_dma'), native postal_area system (e.g., 'zip' with country 'US'), or deprecated legacy postal alias (e.g., 'us_zip'). Not applicable for country/region which use ISO standards."), OmittedNotNull] = None
+    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code. Required for native postal_area system filters; not applicable to country, region, or metro filters.')] = None
+    system: Annotated[str | None, Field(description="Optional classification system within the level. Use for a specific metro system (e.g., 'nielsen_dma'), native postal_area system (e.g., 'zip' with country 'US'), or deprecated legacy postal alias (e.g., 'us_zip'). Not applicable for country/region which use ISO standards.")] = None
 
 
 class TargetingMode(StrEnum):
@@ -221,10 +213,10 @@ class SignalTargetingItem(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
-    targeting_mode: Annotated[TargetingMode | None, Field(description="Desired use of this signal on the product. 'include' requires the product option to allow use in an any group. 'exclude' requires the product option to allow use in a none group.", json_schema_extra={'default': 'include'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(TargetingMode).validate_python('include'))
+    targeting_mode: Annotated[TargetingMode | None, Field(description="Desired use of this signal on the product. 'include' requires the product option to allow use in an any group. 'exclude' requires the product option to allow use in a none group.", json_schema_extra={'default': 'include'})] = Field(default_factory=lambda: TypeAdapter(TargetingMode).validate_python('include'))
 
 
-class SignalTargetingItemBinary(SignalTargetingItem, SignalTargetingBinary):
+class ItemBinary(SignalTargetingItem, SignalTargetingBinary):
     """
     Binary signal targeting - user either matches or doesn't
     """
@@ -234,7 +226,7 @@ class SignalTargetingItemBinary(SignalTargetingItem, SignalTargetingBinary):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-class SignalTargetingItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
+class ItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
     """
     Categorical signal targeting - target users with specific values
     """
@@ -244,7 +236,7 @@ class SignalTargetingItemCategorical(SignalTargetingItem, SignalTargetingCategor
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-class SignalTargetingItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
+class ItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
     """
     Numeric signal targeting - target users within a value range. If min_value is provided, it must be <= max_value. Values should be within the signal's defined range (see signal definition).
     """
@@ -254,7 +246,7 @@ class SignalTargetingItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
 
 
-SignalTargetingItem._branch_models = (SignalTargetingItemBinary, SignalTargetingItemCategorical, SignalTargetingItemNumeric,)
+SignalTargetingItem._branch_models = (ItemBinary, ItemCategorical, ItemNumeric,)
 SignalTargetingItem.model_rebuild(force=True)
 
 
@@ -270,13 +262,13 @@ class GeoProximityItem(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
-    lat: Annotated[FloatMinNeg90Max90 | None, Field(description='Latitude in decimal degrees (WGS 84)'), OmittedNotNull] = None
-    lng: Annotated[FloatMinNeg180Max180 | None, Field(description='Longitude in decimal degrees (WGS 84)'), OmittedNotNull] = None
-    label: Annotated[str | None, Field(description="Human-readable label (e.g., 'Düsseldorf', 'Heathrow Airport')"), OmittedNotNull] = None
-    travel_time: Annotated[TravelTime | None, Field(description='Travel time limit for isochrone calculation'), OmittedNotNull] = None
-    transport_mode: Annotated[TransportMode | None, Field(description='Transportation mode for isochrone calculation. Required when travel_time is provided.'), OmittedNotNull] = None
-    radius: Annotated[Radius | None, Field(description='Simple radius from the point'), OmittedNotNull] = None
-    geometry: Annotated[ObjTypeCoordinates | None, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary'), OmittedNotNull] = None
+    lat: Annotated[FloatMinNeg90Max90 | None, Field(description='Latitude in decimal degrees (WGS 84)')] = None
+    lng: Annotated[FloatMinNeg180Max180 | None, Field(description='Longitude in decimal degrees (WGS 84)')] = None
+    label: Annotated[str | None, Field(description="Human-readable label (e.g., 'Düsseldorf', 'Heathrow Airport')")] = None
+    travel_time: Annotated[TravelTime | None, Field(description='Travel time limit for isochrone calculation')] = None
+    transport_mode: Annotated[TransportMode | None, Field(description='Transportation mode for isochrone calculation. Required when travel_time is provided.')] = None
+    radius: Annotated[Radius | None, Field(description='Simple radius from the point')] = None
+    geometry: Annotated[ObjTypeCoordinates | None, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary')] = None
 
 
 class ProductFiltersGeoProximityItemLatLngTransportModeTravelTime(GeoProximityItem):
@@ -329,8 +321,8 @@ class RequiredVendorMetricsItem(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         RequiredGroups((('vendor',), ('metric_id',)), 'anyOf'),
     )
-    vendor: Annotated[BrandReference | None, Field(description='Pin to a specific vendor. Optional — omit to match any vendor offering this `metric_id`.'), OmittedNotNull] = None
-    metric_id: Annotated[VendorMetricID | None, Field(description="Pin to an exact metric identifier within a vendor's vocabulary. Optional — omit to match any metric from the pinned vendor. Cross-vendor identifier matching only works after vendors converge on identifiers (typically post-standardization)."), OmittedNotNull] = None
+    vendor: Annotated[BrandReference | None, Field(description='Pin to a specific vendor. Optional — omit to match any vendor offering this `metric_id`.')] = None
+    metric_id: Annotated[VendorMetricID | None, Field(description="Pin to an exact metric identifier within a vendor's vocabulary. Optional — omit to match any metric from the pinned vendor. Cross-vendor identifier matching only works after vendors converge on identifiers (typically post-standardization).")] = None
 
 
 class KeywordsItem(AdCPBaseModel):
@@ -339,7 +331,7 @@ class KeywordsItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/keywords/items')
     keyword: Annotated[StrMinLen1, Field(description='The keyword to target')]
-    match_type: Annotated[MatchType | None, Field(json_schema_extra={'default': 'broad'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(MatchType).validate_python('broad'))
+    match_type: Annotated[MatchType | None, Field(json_schema_extra={'default': 'broad'})] = Field(default_factory=lambda: TypeAdapter(MatchType).validate_python('broad'))
 
 
 class ProductFilters(AdCPBaseModel):
@@ -363,66 +355,66 @@ class ProductFilters(AdCPBaseModel):
         UniqueItems('required_metrics'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
     )
-    delivery_type: Annotated[DeliveryType | None, OmittedNotNull] = None
-    exclusivity: Annotated[Exclusivity | None, Field(description="Filter by exclusivity level. Returns products matching the specified exclusivity (e.g., 'exclusive' returns only sole-sponsorship products)."), OmittedNotNull] = None
-    is_fixed_price: Annotated[StrictBool | None, Field(description='Legacy filter for fixed versus auction pricing availability. true returns options with fixed_price; false returns auction options whose price is established through bid_price. Contingent options such as revenue_share match neither value and MUST be omitted whenever this filter is present. Use pricing_structures to discover contingent pricing. Products with both fixed and auction options match both true and false, but sellers MUST return only entries matching the requested structure.'), OmittedNotNull] = None
-    pricing_structures: Annotated[list[PricingStructure] | None, Field(description='Filter by how the payable price is determined. fixed selects options with fixed_price, auction selects options established through bid_price, and contingent selects options calculated from a measured business outcome after delivery (currently revenue_share). Products match when at least one pricing option has a requested structure. Sellers MUST return only matching pricing_options entries. When combined with is_fixed_price, both filters apply and the returned entries must satisfy both.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    pricing_currencies: Annotated[list[CurrencyCode] | None, Field(description='Filter by currencies the buyer can use for the media product transaction, using ISO 4217 currency codes. Products match when they offer at least one product-level pricing_options entry in one of the requested currencies and any seller-applied or otherwise mandatory product-scoped signal charges are satisfiable in one of those currencies or have no incremental price. Mandatory custom signal pricing without currency is not satisfiable for this filter unless the seller can truthfully treat it as having no incremental price. Sellers MUST return only product pricing_options entries whose currency is in this list so buyers can select deterministically from discovery. This filter does not require pruning optional signal or vendor add-on pricing; buyers should avoid optional add-ons priced only in unsupported currencies.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='Deprecated in AdCP 3.2; removed in AdCP 4.0. Filter by legacy named-format references. Use `format_kinds` or `format_option_refs`.', min_length=1), OmittedNotNull] = None
-    format_kinds: Annotated[list[CanonicalFormatKind] | None, Field(description='Filter to products accepting any of these canonical format kinds.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    format_option_refs: Annotated[list[FormatOptionReference] | None, Field(description='Filter to products accepting any of these exact publisher- or product-scoped canonical format options.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    standard_formats_only: Annotated[StrictBool | None, Field(description='Only return products accepting IAB standard formats'), OmittedNotNull] = None
-    min_exposures: Annotated[IntMin1 | None, Field(description='Minimum exposures/impressions needed for measurement validity'), OmittedNotNull] = None
-    start_date: Annotated[date | None, Field(description='Campaign start date (ISO 8601 date format: YYYY-MM-DD) for availability checks'), OmittedNotNull] = None
-    end_date: Annotated[date | None, Field(description='Campaign end date (ISO 8601 date format: YYYY-MM-DD) for availability checks'), OmittedNotNull] = None
-    budget_range: Annotated[BudgetRange | None, Field(description='Budget range to filter appropriate products'), OmittedNotNull] = None
-    countries: Annotated[list[CountryCode] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.countries. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1), OmittedNotNull] = None
-    regions: Annotated[list[RegionsItem] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.regions. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1), OmittedNotNull] = None
-    metros: Annotated[list[ObjSystemCode] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.metros. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1), OmittedNotNull] = None
-    channels: Annotated[list[MediaChannel] | None, Field(description="Filter by advertising channels (e.g., ['display', 'ctv', 'dooh'])", min_length=1), OmittedNotNull] = None
-    video_placement_types: Annotated[list[VideoPlacementType] | None, Field(description='Filter product metadata by declared video placement types, using IAB Tech Lab/OpenRTB 2.6 video.plcmt definitions with AdCP-native names. A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested type; buyers needing exact placement inventory use targeting_overlay.placement_selection against targetable placements. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    audio_distribution_types: Annotated[list[AudioDistributionType] | None, Field(description='Filter product metadata by declared audio distribution types, using IAB Tech Lab/OpenRTB 2.6 audio.feed definitions with AdCP-native names. A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested type. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    sponsored_placement_types: Annotated[list[SponsoredPlacementType] | None, Field(description='Filter retail-media product metadata by declared sponsored-placement types (sponsored search, sponsored display, or sponsored native). A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested type. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    social_placement_surfaces: Annotated[list[SocialPlacementSurface] | None, Field(description='Filter social-product metadata by declared placement surfaces (feed, stories, short_video, explore, or search). A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested surface; buyers needing an exact public placement use targeting_overlay.placement_selection. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    required_axe_integrations: Annotated[list[HostedUrl] | None, Field(deprecated=True, description='Deprecated: Use trusted_match filter instead. Filter to products executable through specific agentic ad exchanges. URLs are canonical identifiers.', min_length=1), OmittedNotNull] = None
-    trusted_match: Annotated[ObjProvidersResponseTypes | None, Field(description='Filter products by Trusted Match Protocol capabilities. Only products with matching TMP support are returned.'), OmittedNotNull] = None
-    audience_activation_methods: Annotated[list[AudienceActivationMethodsItem] | None, Field(description="Filter to products whose audience_activation.methods matches at least one requested entry (OR across entries). Within an entry every specified field must match (AND); omitted optional fields are wildcards; directions matches on non-empty intersection, and a method that omits directions matches any requested directions; vendor matches on domain, plus brand_id when specified. Fields inapplicable to the requested pattern (e.g. transport on a clean_room entry) make that entry unsatisfiable. Sellers MUST exclude products with no audience_activation declaration when this filter is present; exclusions MAY be reported via filter_diagnostics.excluded_by. Experimental: part of the media_buy.audience_activation surface — buyers SHOULD check the seller's experimental_features before filtering on it; sellers that do not list the feature ignore this filter.", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    required_features: Annotated[MediaBuyFeatures | None, Field(description='Filter to products from sellers supporting specific protocol features. Only features set to true are used for filtering.'), OmittedNotNull] = None
-    required_geo_targeting: Annotated[list[RequiredGeoTargetingItem] | None, Field(deprecated=True, description='DEPRECATED. Use get_products.required_overlay_support, which is product-scoped and applies consistently to geographic and non-geographic targeting dimensions.', min_length=1), OmittedNotNull] = None
-    signal_targeting: Annotated[list[SignalTargetingItem] | None, Field(deprecated=True, description='DEPRECATED legacy signal-option eligibility filter. Retained get_products handlers MUST preserve the signal identity, value predicate, and requested include/exclude capability. This does not activate delivery targeting. Native buyers use criteria.targeting_overlay.signal_targeting_groups only for concrete delivery selections, preserving exclusion through group operators; copying targeting_mode into targeting_overlay.signal_targeting does not preserve it.', min_length=1), OmittedNotNull] = None
-    postal_areas: Annotated[list[PostalArea] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.postal_areas. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1), OmittedNotNull] = None
-    geo_proximity: Annotated[list[GeoProximityItem] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.geo_proximity. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1), OmittedNotNull] = None
-    required_performance_standards: Annotated[list[PerformanceStandard] | None, Field(description="Filter to products that can meet the buyer's performance standard requirements. Each entry specifies a metric, minimum threshold, and optionally a required vendor and standard. Products that cannot meet these thresholds or do not support the specified vendors are excluded. Use this to tell the seller upfront: 'I need DoubleVerify for viewability at 70% MRC.'", min_length=1), OmittedNotNull] = None
-    required_metrics: Annotated[list[AvailableMetric] | None, Field(description="Filter to products whose `reporting_capabilities.available_metrics` is a superset of these metrics — i.e., products that commit to reporting all listed metrics in delivery responses. Use this for capability-level discovery (e.g., 'I need products that report `completed_views` for a CTV CPCV buy'); guarantee-level requirements with thresholds belong in `required_performance_standards` and `measurement_terms`. Sellers MUST silently exclude products that cannot meet this list (filter-not-fail; do not return an error). Under the container-subsumption rule in `enums/available-metric.json`, `viewability` satisfies numeric leaves such as `viewable_rate`; structured distributions require explicit `viewed_seconds_percentiles` or `viewed_seconds_histogram` declarations. The product's declared `available_metrics` becomes the binding reporting contract carried into the resulting media buy — the same metric vocabulary is used to compute `missing_metrics` on `get_media_buy_delivery`.", json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    required_vendor_metrics: Annotated[list[RequiredVendorMetricsItem] | None, Field(description="Filter to products whose `reporting_capabilities.vendor_metrics` matches these criteria. Each entry pins a `vendor` (matches any metric from that vendor), a `metric_id` (matches the metric across any vendor that uses that identifier), or both (specific vendor's specific metric). A product matches if its declared `vendor_metrics` covers ALL listed entries (AND across entries; pins within an entry are conjunctive). Cross-vendor discovery (e.g., 'I need attention measurement from any vendor that does it') is the buyer agent's responsibility — the agent resolves which vendors offer a category via the vendors' `brand.json` records, then enumerates them as filter entries. AdCP does not carry vendor-side metric metadata (category, methodology, standard alignment) in the filter surface; that lives at the vendor and is queried out-of-band. Sellers MUST silently exclude non-matching products (filter-not-fail; do not return an error) — same convention as the other `required_*` filters.", min_length=1), OmittedNotNull] = None
-    keywords: Annotated[list[KeywordsItem] | None, Field(deprecated=True, description='DEPRECATED legacy product eligibility filter. Retained get_products handlers MUST preserve the requested keyword eligibility and match_type (default broad). This is not an instruction to add package keyword targeting. Native buyers use criteria.targeting_overlay.keyword_targets only when they intend a delivery constraint, or criteria.required_overlay_support.keyword_targets for future selectability.', min_length=1), OmittedNotNull] = None
-    audience_evidence_requirements: Annotated[AudienceEvidenceRequirements | None, Field(description='Buyer policy for evaluating Product.audience_evidence. In required mode, sellers MUST apply the evidence_presence and admissibility semantics and exclude non-matching products; they MUST NOT ignore an unsupported hard requirement. In preferred mode, sellers use matches for ranking and explain the evidence selected. Buyers SHOULD inspect media_buy.audience_evidence capabilities before sending this object.'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, Field(description='Vendor-namespaced extension parameters for seller-specific filter criteria not covered by standard fields. Keys MUST be namespaced under a vendor or platform key (e.g., ext.gam, ext.platform_x). Sellers MUST treat all values as untrusted buyer input; do not interpolate into LLM prompts, SQL queries, or system commands without sanitization. Persistent use of an extension key across multiple buyers is a signal to propose standardization.'), OmittedNotNull] = None
+    delivery_type: DeliveryType | None = None
+    exclusivity: Annotated[Exclusivity | None, Field(description="Filter by exclusivity level. Returns products matching the specified exclusivity (e.g., 'exclusive' returns only sole-sponsorship products).")] = None
+    is_fixed_price: Annotated[StrictBool | None, Field(description='Legacy filter for fixed versus auction pricing availability. true returns options with fixed_price; false returns auction options whose price is established through bid_price. Contingent options such as revenue_share match neither value and MUST be omitted whenever this filter is present. Use pricing_structures to discover contingent pricing. Products with both fixed and auction options match both true and false, but sellers MUST return only entries matching the requested structure.')] = None
+    pricing_structures: Annotated[list[PricingStructure] | None, Field(description='Filter by how the payable price is determined. fixed selects options with fixed_price, auction selects options established through bid_price, and contingent selects options calculated from a measured business outcome after delivery (currently revenue_share). Products match when at least one pricing option has a requested structure. Sellers MUST return only matching pricing_options entries. When combined with is_fixed_price, both filters apply and the returned entries must satisfy both.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    pricing_currencies: Annotated[list[CurrencyCode] | None, Field(description='Filter by currencies the buyer can use for the media product transaction, using ISO 4217 currency codes. Products match when they offer at least one product-level pricing_options entry in one of the requested currencies and any seller-applied or otherwise mandatory product-scoped signal charges are satisfiable in one of those currencies or have no incremental price. Mandatory custom signal pricing without currency is not satisfiable for this filter unless the seller can truthfully treat it as having no incremental price. Sellers MUST return only product pricing_options entries whose currency is in this list so buyers can select deterministically from discovery. This filter does not require pruning optional signal or vendor add-on pricing; buyers should avoid optional add-ons priced only in unsupported currencies.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='Deprecated in AdCP 3.2; removed in AdCP 4.0. Filter by legacy named-format references. Use `format_kinds` or `format_option_refs`.', min_length=1)] = None
+    format_kinds: Annotated[list[CanonicalFormatKind] | None, Field(description='Filter to products accepting any of these canonical format kinds.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    format_option_refs: Annotated[list[FormatOptionReference] | None, Field(description='Filter to products accepting any of these exact publisher- or product-scoped canonical format options.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    standard_formats_only: Annotated[StrictBool | None, Field(description='Only return products accepting IAB standard formats')] = None
+    min_exposures: Annotated[IntMin1 | None, Field(description='Minimum exposures/impressions needed for measurement validity')] = None
+    start_date: Annotated[date | None, Field(description='Campaign start date (ISO 8601 date format: YYYY-MM-DD) for availability checks')] = None
+    end_date: Annotated[date | None, Field(description='Campaign end date (ISO 8601 date format: YYYY-MM-DD) for availability checks')] = None
+    budget_range: Annotated[BudgetRange | None, Field(description='Budget range to filter appropriate products')] = None
+    countries: Annotated[list[CountryCode] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.countries. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1)] = None
+    regions: Annotated[list[RegionsItem] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.regions. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1)] = None
+    metros: Annotated[list[ObjSystemCode] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.metros. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1)] = None
+    channels: Annotated[list[MediaChannel] | None, Field(description="Filter by advertising channels (e.g., ['display', 'ctv', 'dooh'])", min_length=1)] = None
+    video_placement_types: Annotated[list[VideoPlacementType] | None, Field(description='Filter product metadata by declared video placement types, using IAB Tech Lab/OpenRTB 2.6 video.plcmt definitions with AdCP-native names. A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested type; buyers needing exact placement inventory use targeting_overlay.placement_selection against targetable placements. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    audio_distribution_types: Annotated[list[AudioDistributionType] | None, Field(description='Filter product metadata by declared audio distribution types, using IAB Tech Lab/OpenRTB 2.6 audio.feed definitions with AdCP-native names. A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested type. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    sponsored_placement_types: Annotated[list[SponsoredPlacementType] | None, Field(description='Filter retail-media product metadata by declared sponsored-placement types (sponsored search, sponsored display, or sponsored native). A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested type. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    social_placement_surfaces: Annotated[list[SocialPlacementSurface] | None, Field(description='Filter social-product metadata by declared placement surfaces (feed, stories, short_video, explore, or search). A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested surface; buyers needing an exact public placement use targeting_overlay.placement_selection. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    required_axe_integrations: Annotated[list[HostedUrl] | None, Field(deprecated=True, description='Deprecated: Use trusted_match filter instead. Filter to products executable through specific agentic ad exchanges. URLs are canonical identifiers.', min_length=1)] = None
+    trusted_match: Annotated[ObjProvidersResponseTypes | None, Field(description='Filter products by Trusted Match Protocol capabilities. Only products with matching TMP support are returned.')] = None
+    audience_activation_methods: Annotated[list[AudienceActivationMethodsItem] | None, Field(description="Filter to products whose audience_activation.methods matches at least one requested entry (OR across entries). Within an entry every specified field must match (AND); omitted optional fields are wildcards; directions matches on non-empty intersection, and a method that omits directions matches any requested directions; vendor matches on domain, plus brand_id when specified. Fields inapplicable to the requested pattern (e.g. transport on a clean_room entry) make that entry unsatisfiable. Sellers MUST exclude products with no audience_activation declaration when this filter is present; exclusions MAY be reported via filter_diagnostics.excluded_by. Experimental: part of the media_buy.audience_activation surface — buyers SHOULD check the seller's experimental_features before filtering on it; sellers that do not list the feature ignore this filter.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    required_features: Annotated[MediaBuyFeatures | None, Field(description='Filter to products from sellers supporting specific protocol features. Only features set to true are used for filtering.')] = None
+    required_geo_targeting: Annotated[list[RequiredGeoTargetingItem] | None, Field(deprecated=True, description='DEPRECATED. Use get_products.required_overlay_support, which is product-scoped and applies consistently to geographic and non-geographic targeting dimensions.', min_length=1)] = None
+    signal_targeting: Annotated[list[SignalTargetingItem] | None, Field(deprecated=True, description='DEPRECATED legacy signal-option eligibility filter. Retained get_products handlers MUST preserve the signal identity, value predicate, and requested include/exclude capability. This does not activate delivery targeting. Native buyers use criteria.targeting_overlay.signal_targeting_groups only for concrete delivery selections, preserving exclusion through group operators; copying targeting_mode into targeting_overlay.signal_targeting does not preserve it.', min_length=1)] = None
+    postal_areas: Annotated[list[PostalArea] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.postal_areas. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1)] = None
+    geo_proximity: Annotated[list[GeoProximityItem] | None, Field(deprecated=True, description='DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.geo_proximity. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.', min_length=1)] = None
+    required_performance_standards: Annotated[list[PerformanceStandard] | None, Field(description="Filter to products that can meet the buyer's performance standard requirements. Each entry specifies a metric, minimum threshold, and optionally a required vendor and standard. Products that cannot meet these thresholds or do not support the specified vendors are excluded. Use this to tell the seller upfront: 'I need DoubleVerify for viewability at 70% MRC.'", min_length=1)] = None
+    required_metrics: Annotated[list[AvailableMetric] | None, Field(description="Filter to products whose `reporting_capabilities.available_metrics` is a superset of these metrics — i.e., products that commit to reporting all listed metrics in delivery responses. Use this for capability-level discovery (e.g., 'I need products that report `completed_views` for a CTV CPCV buy'); guarantee-level requirements with thresholds belong in `required_performance_standards` and `measurement_terms`. Sellers MUST silently exclude products that cannot meet this list (filter-not-fail; do not return an error). Under the container-subsumption rule in `enums/available-metric.json`, `viewability` satisfies numeric leaves such as `viewable_rate`; structured distributions require explicit `viewed_seconds_percentiles` or `viewed_seconds_histogram` declarations. The product's declared `available_metrics` becomes the binding reporting contract carried into the resulting media buy — the same metric vocabulary is used to compute `missing_metrics` on `get_media_buy_delivery`.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    required_vendor_metrics: Annotated[list[RequiredVendorMetricsItem] | None, Field(description="Filter to products whose `reporting_capabilities.vendor_metrics` matches these criteria. Each entry pins a `vendor` (matches any metric from that vendor), a `metric_id` (matches the metric across any vendor that uses that identifier), or both (specific vendor's specific metric). A product matches if its declared `vendor_metrics` covers ALL listed entries (AND across entries; pins within an entry are conjunctive). Cross-vendor discovery (e.g., 'I need attention measurement from any vendor that does it') is the buyer agent's responsibility — the agent resolves which vendors offer a category via the vendors' `brand.json` records, then enumerates them as filter entries. AdCP does not carry vendor-side metric metadata (category, methodology, standard alignment) in the filter surface; that lives at the vendor and is queried out-of-band. Sellers MUST silently exclude non-matching products (filter-not-fail; do not return an error) — same convention as the other `required_*` filters.", min_length=1)] = None
+    keywords: Annotated[list[KeywordsItem] | None, Field(deprecated=True, description='DEPRECATED legacy product eligibility filter. Retained get_products handlers MUST preserve the requested keyword eligibility and match_type (default broad). This is not an instruction to add package keyword targeting. Native buyers use criteria.targeting_overlay.keyword_targets only when they intend a delivery constraint, or criteria.required_overlay_support.keyword_targets for future selectability.', min_length=1)] = None
+    audience_evidence_requirements: Annotated[AudienceEvidenceRequirements | None, Field(description='Buyer policy for evaluating Product.audience_evidence. In required mode, sellers MUST apply the evidence_presence and admissibility semantics and exclude non-matching products; they MUST NOT ignore an unsupported hard requirement. In preferred mode, sellers use matches for ranking and explain the evidence selected. Buyers SHOULD inspect media_buy.audience_evidence capabilities before sending this object.')] = None
+    ext: Annotated[ExtensionObject | None, Field(description='Vendor-namespaced extension parameters for seller-specific filter criteria not covered by standard fields. Keys MUST be namespaced under a vendor or platform key (e.g., ext.gam, ext.platform_x). Sellers MUST treat all values as untrusted buyer input; do not interpolate into LLM prompts, SQL queries, or system commands without sanitization. Persistent use of an extension key across multiple buyers is a signal to propose standardization.')] = None
 
 
-AudienceActivationMethods = AudienceActivationMethodsItemSyncAudiences
+AudienceActivationMethods = SyncAudiences
 
 
-AudienceActivationMethods1 = AudienceActivationMethodsItemTmpIdentityMatch
+AudienceActivationMethods1 = TmpIdentityMatch
 
 
-AudienceActivationMethods2 = AudienceActivationMethodsItemFileTransfer
+AudienceActivationMethods2 = ItemFileTransfer
 
 
-AudienceActivationMethods3 = AudienceActivationMethodsItemDatasetQuery
+AudienceActivationMethods3 = ItemDatasetQuery
 
 
-AudienceActivationMethods4 = AudienceActivationMethodsItemCleanRoom
+AudienceActivationMethods4 = ItemCleanRoom
 
 
-AudienceActivationMethods5 = AudienceActivationMethodsItemPlatformDistribution
+AudienceActivationMethods5 = ItemPlatformDistribution
 
 
 Keyword = KeywordsItem

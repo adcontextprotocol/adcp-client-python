@@ -267,7 +267,11 @@ class TestListVariance:
     against `CreativeAsset` still holds; a subclass of the base alone satisfies
     neither branch and no field accepts it. The same reading applies to
     `create-media-buy-request.json#/anyOf/0/properties/packages/items`, whose
-    own class is `PackagesItem` and which composes `media-buy/package-request.json`.
+    own class is `Item` in that document's module and which composes
+    `media-buy/package-request.json`. `Item` was spelled `PackagesItem` before
+    the leaf-scoped naming; `tests/test_lazy_types.py`'s PRE_LEAF_SCOPED row
+    records and gates the mapping, and the flat spelling is
+    `ExplicitPackagesWithFixedAllocationPackagesItem`.
     """
 
     def test_subclass_creatives_work_without_cast(self):
@@ -333,16 +337,18 @@ class TestListVariance:
         assert data["creative_id"] == "c1"
 
     def test_create_media_buy_accepts_extended_packages(self):
-        """CreateMediaBuyRequest.packages accepts PackagesItem subclass instances."""
-        from adcp.types.domains.media_buy.create_media_buy_request import PackagesItem
+        """CreateMediaBuyRequest.packages accepts packages-item subclass instances."""
+        from adcp.types.domains.media_buy.create_media_buy_request import Item
         from pydantic import Field
 
         from adcp.types import CreateMediaBuyRequest, PackageRequest
 
-        # Create an extended package type, on the position's own class --
-        # `PackagesItem` composes `media-buy/package-request.json` and is a
-        # subclass of `PackageRequest`.
-        class ExtendedPackage(PackagesItem):
+        # Create an extended package type, on the position's own class -- `Item`
+        # at `#/anyOf/0/properties/packages/items` composes
+        # `media-buy/package-request.json` and is a subclass of `PackageRequest`.
+        # Only `anyOf/0` states `packages.items`: arms 1 and 2 do not, so this
+        # node has ONE class and not one per request branch.
+        class ExtendedPackage(Item):
             """Extended with internal tracking fields."""
 
             campaign_id: str | None = Field(None, exclude=True)

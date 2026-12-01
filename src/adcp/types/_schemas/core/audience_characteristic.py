@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import AfterValidator, ConfigDict, Field, StrictBool, StrictFloat
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import Distinct, Presence, PresenceGroups, PropertyCount, Rule
 from adcp.types.constraints import AdCPUrl, NonEmptyList, StrMinLen1
 
@@ -23,8 +23,8 @@ class Range(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         PropertyCount(minimum=1, maximum=None),
     )
-    min: Annotated[StrictFloat | None, OmittedNotNull] = None
-    max: Annotated[StrictFloat | None, OmittedNotNull] = None
+    min: StrictFloat | None = None
+    max: StrictFloat | None = None
 
 
 class Taxonomy(AdCPBaseModel):
@@ -36,8 +36,8 @@ class Taxonomy(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-characteristic.json', pointer='#/properties/taxonomy')
     system: HTTPSURL
-    version: Annotated[StrMinLen1 | None, OmittedNotNull] = None
-    value_id: Annotated[StrMinLen1 | None, OmittedNotNull] = None
+    version: StrMinLen1 | None = None
+    value_id: StrMinLen1 | None = None
 
 
 class AudienceCharacteristic(AdCPBaseModel):
@@ -52,16 +52,16 @@ class AudienceCharacteristic(AdCPBaseModel):
         PresenceGroups((Presence(require=(('value',),), forbid=(('range',),)), Presence(require=(('range',),), forbid=(('value',),))), 'anyOf'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/audience-characteristic.json', pointer='#/properties/dimension/anyOf/1', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/audience-characteristic.json', pointer='#/properties/dimension/anyOf/1', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, attribution='docs/plan/rebuild-plan.md §5 strings/maxLength'),
-        Approximation(document='core/audience-characteristic.json', pointer='#/properties/dimension/anyOf/1', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/audience-characteristic.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dimension': {'const': 'age'}}, 'required': ['dimension']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/audience-characteristic.json', pointer='#/properties/dimension/anyOf/1', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/audience-characteristic.json', pointer='#/properties/dimension/anyOf/1', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/audience-characteristic.json', pointer='#/properties/dimension/anyOf/1', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/audience-characteristic.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dimension': {'const': 'age'}}, 'required': ['dimension']}, reason='no-rule-carries-the-conditional'),
     )
     dimension: Annotated[Literal['age'] | AdCPUrl, Field(description='Canonical dimension name or HTTPS URI. AdCP 3.2 defines `age`; other values remain provider- or taxonomy-scoped.')]
-    value: Annotated[str | StrictFloat | StrictBool | Annotated[NonEmptyList[str | StrictFloat | StrictBool], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())] | None, Field(description='Scalar or set value for the dimension.'), OmittedNotNull] = None
-    range: Annotated[Range | None, Field(description='Inclusive numeric interval. For dimension `age`, values are completed years and MUST be non-negative integers, and min MUST be less than or equal to max. JSON Schema enforces the age value and bound types; implementations enforce the relational min <= max constraint.'), OmittedNotNull] = None
-    taxonomy: Annotated[Taxonomy | None, Field(description='External system that defines the dimension or value. Taxonomy metadata is descriptive and does not create exact demographic targeting semantics.'), OmittedNotNull] = None
-    label: Annotated[str | None, Field(description='Human-readable display label; never the comparison key.'), OmittedNotNull] = None
+    value: Annotated[str | StrictFloat | StrictBool | Annotated[NonEmptyList[str | StrictFloat | StrictBool], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())] | None, Field(description='Scalar or set value for the dimension.')] = None
+    range: Annotated[Range | None, Field(description='Inclusive numeric interval. For dimension `age`, values are completed years and MUST be non-negative integers, and min MUST be less than or equal to max. JSON Schema enforces the age value and bound types; implementations enforce the relational min <= max constraint.')] = None
+    taxonomy: Annotated[Taxonomy | None, Field(description='External system that defines the dimension or value. Taxonomy metadata is descriptive and does not create exact demographic targeting semantics.')] = None
+    label: Annotated[str | None, Field(description='Human-readable display label; never the comparison key.')] = None
 
 
 __all__ = ["AudienceCharacteristic"]

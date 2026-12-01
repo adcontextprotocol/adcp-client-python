@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictInt
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, SchemaRef
 from adcp.types.constraints import SchemaIntegral
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
@@ -15,7 +15,7 @@ from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.binary_verdict import BinaryVerdict
-from .calibrate_content_response import FeaturesItem
+from .calibrate_content_response import Item
 
 
 class ValidateContentDeliveryResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
@@ -33,7 +33,7 @@ class ValidateContentDeliveryResponse(BranchDispatchMixin, AdCPVersionEnvelope, 
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/validate-content-delivery-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response', 'properties': {'summary': {'type': 'object', 'description': 'Summary counts across all records', 'properties': {'total_records': {'type': 'integer'}, 'passed_records': {'type': 'integer'}, 'failed_records': {'type': 'integer'}}, 'required': ['total_records', 'passed_records', 'failed_records']}, 'results': {'type': 'array', 'description': 'Per-record evaluation results', 'items': {'type': 'object', 'properties': {'record_id': {'type': 'string', 'description': 'Which delivery record was evaluated'}, 'verdict': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/binary-verdict.json'}, 'features': {'type': 'array', 'description': "Per-feature breakdown. When present, SHOULD include all failed and warning features. MAY include passed features. Oracle pattern: exposes verdict + rule pointer, never the seller's threshold or the caller's submitted value (the seller authored the content standards).", 'items': {'type': 'object', 'properties': {'feature_id': {'type': 'string', 'description': "Which feature was evaluated. Data features come from the content-standards feature catalog (e.g., 'brand_safety', 'brand_suitability', 'image_dpi'). Record-level structural checks use reserved namespaces: 'record:malformed_artifact', 'delivery:authorization'. Reserved prefixes: 'record:', 'delivery:'."}, 'status': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/feature-check-status.json'}, 'policy_id': {'type': 'string', 'description': 'Registry policy ID that triggered this result. Present when the result originates from a specific registry policy (e.g., GARM category, CSBS standard). Enables programmatic routing by looking up the policy in the registry.', 'x-entity': 'governance_registry_policy'}, 'explanation': {'type': 'string', 'description': "Directional human-readable explanation (e.g., 'Below minimum resolution for display placement'). Avoid quantitative thresholds — the evaluator is the oracle."}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.'}}, 'required': ['feature_id', 'status']}}}, 'required': ['record_id', 'verdict']}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['summary', 'results']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), attribution='docs/plan/rebuild-plan.md §5 combinators/oneOf'),
+        Approximation(document='content-standards/validate-content-delivery-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response', 'properties': {'summary': {'type': 'object', 'description': 'Summary counts across all records', 'properties': {'total_records': {'type': 'integer'}, 'passed_records': {'type': 'integer'}, 'failed_records': {'type': 'integer'}}, 'required': ['total_records', 'passed_records', 'failed_records']}, 'results': {'type': 'array', 'description': 'Per-record evaluation results', 'items': {'type': 'object', 'properties': {'record_id': {'type': 'string', 'description': 'Which delivery record was evaluated'}, 'verdict': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/binary-verdict.json'}, 'features': {'type': 'array', 'description': "Per-feature breakdown. When present, SHOULD include all failed and warning features. MAY include passed features. Oracle pattern: exposes verdict + rule pointer, never the seller's threshold or the caller's submitted value (the seller authored the content standards).", 'items': {'type': 'object', 'properties': {'feature_id': {'type': 'string', 'description': "Which feature was evaluated. Data features come from the content-standards feature catalog (e.g., 'brand_safety', 'brand_suitability', 'image_dpi'). Record-level structural checks use reserved namespaces: 'record:malformed_artifact', 'delivery:authorization'. Reserved prefixes: 'record:', 'delivery:'."}, 'status': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/feature-check-status.json'}, 'policy_id': {'type': 'string', 'description': 'Registry policy ID that triggered this result. Present when the result originates from a specific registry policy (e.g., GARM category, CSBS standard). Enables programmatic routing by looking up the policy in the registry.', 'x-entity': 'governance_registry_policy'}, 'explanation': {'type': 'string', 'description': "Directional human-readable explanation (e.g., 'Below minimum resolution for display placement'). Avoid quantitative thresholds — the evaluator is the oracle."}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.'}}, 'required': ['feature_id', 'status']}}}, 'required': ['record_id', 'verdict']}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['summary', 'results']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
     )
 
 
@@ -51,10 +51,10 @@ class ResultsItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/validate-content-delivery-response.json', pointer='#/oneOf/0/properties/results/items')
     record_id: Annotated[str, Field(description='Which delivery record was evaluated')]
     verdict: BinaryVerdict
-    features: Annotated[list[FeaturesItem] | None, Field(description="Per-feature breakdown. When present, SHOULD include all failed and warning features. MAY include passed features. Oracle pattern: exposes verdict + rule pointer, never the seller's threshold or the caller's submitted value (the seller authored the content standards)."), OmittedNotNull] = None
+    features: Annotated[list[Item] | None, Field(description="Per-feature breakdown. When present, SHOULD include all failed and warning features. MAY include passed features. Oracle pattern: exposes verdict + rule pointer, never the seller's threshold or the caller's submitted value (the seller authored the content standards).")] = None
 
 
-class ValidateContentDeliveryResponseResultsSummary(ValidateContentDeliveryResponse):
+class ResultsSummary(ValidateContentDeliveryResponse):
     """
     Success response
     """
@@ -64,8 +64,8 @@ class ValidateContentDeliveryResponseResultsSummary(ValidateContentDeliveryRespo
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/validate-content-delivery-response.json', pointer='#/oneOf/0')
     summary: Annotated[Summary, Field(description='Summary counts across all records')]
     results: Annotated[list[ResultsItem], Field(description='Per-record evaluation results')]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class ValidateContentDeliveryResponseErrors(ValidateContentDeliveryResponse, FailedResponse):
@@ -77,18 +77,18 @@ class ValidateContentDeliveryResponseErrors(ValidateContentDeliveryResponse, Fai
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/validate-content-delivery-response.json', pointer='#/oneOf/1')
     errors: list[Error]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
-ValidateContentDeliveryResponse._branch_models = (ValidateContentDeliveryResponseResultsSummary, ValidateContentDeliveryResponseErrors,)
+ValidateContentDeliveryResponse._branch_models = (ResultsSummary, ValidateContentDeliveryResponseErrors,)
 ValidateContentDeliveryResponse.model_rebuild(force=True)
 
 
 Result = ResultsItem
 
 
-ValidateContentDeliveryResponse1 = ValidateContentDeliveryResponseResultsSummary
+ValidateContentDeliveryResponse1 = ResultsSummary
 
 
 ValidateContentDeliveryResponse2 = ValidateContentDeliveryResponseErrors

@@ -27,16 +27,24 @@ from adcp import (
 from adcp.types import _generated
 
 AuthorizedAgentsPropertyIds = (
-    _generated.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyIds
+    _generated.PropertyIds
 )
 AuthorizedAgentsPropertyTags = (
-    _generated.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPropertyTags
+    _generated.PropertyTags
 )
 AuthorizedAgentsInlineProperties = (
-    _generated.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemInlineProperties
+    _generated.InlineProperties
 )
-AuthorizedAgentsPublisherProperties = (
-    _generated.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties
+# **FROM THE DOCUMENT'S OWN MODULE AND NOT FROM `_generated`, because the word collides.**
+# Two documents declare `PublisherProperties`: `adagents.json`'s authorization branch, which
+# is what this file tests, and `core/publisher-property-selector.json`, whose union parent
+# the flat and `_generated` namespaces bind -- a bare name there resolves to ONE winner and
+# the winner is the selector. So `_generated.PublisherProperties` handed this test the
+# selector and the construction below refused for a `selection_type` the agent branch does
+# not carry. The branch is reached at its own document module, which is what a domain path
+# is for.
+from adcp.types._schemas.adagents import (  # noqa: E402
+    PublisherProperties as AuthorizedAgentsPublisherProperties,
 )
 
 from adcp.types._generated import (

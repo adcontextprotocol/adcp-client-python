@@ -1,0 +1,608 @@
+← [2 The approach](./2-the-approach.mdx) · [Home](./index.mdx) · [4 What we emit](./4-what-we-emit.mdx) →
+
+# 3 Reading a document
+
+[[_TOC_]]
+
+Every wrong conclusion in this project started by misreading a node. This page is how you answer
+"what does the schema actually say here" **before** anything compiles it, and every rule on it
+exists because getting it wrong cost something.
+
+## In short
+
+### A worked example: is `success` required?
+
+`creative/preview-creative-response.json` describes a batch of preview results. One result's
+success branch is quoted below in full — every key the node states, nothing elided.
+
+`creative/preview-creative-response.json#/oneOf/1/properties/results/items/oneOf/0`:
+
+```json
+{
+  "title": "PreviewBatchResultSuccess",
+  "properties": {
+    "success": {
+      "type": "boolean",
+      "const": true,
+      "description": "Indicates this preview request succeeded"
+    }
+  },
+  "required": ["response"]
+}
+```
+
+Read that alone and you get a defect report: *a branch whose discriminator is pinned and optional.*
+Then you look at the node that holds the branch — the array's `items`, whose `properties` declares
+`success`, `creative_id`, `quality_used`, `response` and `errors`. Its own keywords, with the two
+subschema maps replaced by their keys:
+
+`creative/preview-creative-response.json#/oneOf/1/properties/results/items`:
+
+```json
+{
+  "type": "object",
+  "required": ["success", "creative_id"],
+  "properties": { "success": "…", "creative_id": "…", "quality_used": "…",
+                  "response": "…", "errors": "…" },
+  "oneOf": [ { "title": "PreviewBatchResultSuccess" }, { "title": "PreviewBatchResultError" } ]
+}
+```
+
+The `"…"` strings stand for subschemas. The first `oneOf` entry is quoted whole above; the second
+differs from it in four values and in no structure — `PreviewBatchResultError`, `const: false`, its
+own `description`, and `required: ["errors"]`. **A fragment in this guide is either complete or
+marked as elided**, because a reading rule argued from a quotation is only as good as the quotation.
+
+The parent requires `success`. The branches pin it and do not restate it. There was no defect, and
+the emitted class says so:
+
+```python
+from adcp.types._schemas.creative.preview_creative_response import PreviewBatchResultSuccess
+
+PreviewBatchResultSuccess.model_fields["success"]
+# annotation=Literal[True]  required=True
+```
+
+*Table 3.1: Change one thing about the example and the reading changes. Row 1 is the example above.*
+
+| # | What the document does | What a node-local read says | What is true |
+|---:|---|---|---|
+| 1 | the parent requires `success`, the branch pins it | the pinned key is optional | required, by the parent |
+| 2 | nothing requires `success`, the branch pins it | the pinned key is optional | correct, and dispatch must be callable ([§3.8](#38-a-discriminators-tag-is-read-before-defaults-apply)) |
+| 3 | another document `$ref`s `…/results/items` | the root envelope applies | it does not ([§3.2](#32-a-fragment-reference-states-what-the-node-states)) |
+| 4 | the branch states `"publisher_domain": false` | a field named `publisher_domain` | a forbidden key, not a field ([§3.3](#33-what-a-keyword-admits-is-not-what-it-says)) |
+| 5 | the value sits under `examples` | the document states it | it is sample data ([§3.5](#35-never-descend-into-examples-or-default)) |
+
+### What to ask at any node
+
+1. **Which instance does this fact constrain?** Not which node states it. A fact at a root
+   constrains the root; a fact in `items` constrains an element.
+2. **Which other nodes constrain that same instance?** That set is the answer, not this node.
+3. **Does every keyword here admit anything?** A subschema can state that a key may not appear.
+4. **Did I follow every `$ref`, and did I stay out of `examples`?**
+
+Then **ask the production screen instead of trusting your reading.** `strict_validate` on a class
+and `_refuse_at` on a `SchemaRef` resolve the whole conjunction and give the answer the SDK gives:
+
+```python
+from adcp.types._base import SchemaRef, _refuse_at
+
+_refuse_at(
+    SchemaRef(document="creative/preview-creative-response.json",
+              pointer="#/oneOf/1/properties/results/items"),
+    {"creative_id": "c1", "response": {"previews": []}}, "X",
+    module="adcp.types._schemas.creative.preview_creative_response",
+)
+# ValidationError: 2 validation errors for X
+#   'success' is a required property          [type=required]
+#   response.previews  [] should be non-empty [type=minItems]
+```
+
+Two refusals from one payload, and the second is the point of asking rather than reading: the
+`minItems` on `response.previews` is three hops away from the property under discussion, and it is
+in the answer because `_refuse_at` resolves the whole conjunction.
+
+### Where the documents are
+
+*Table 3.2: The three things "the document" can mean. Say which one you read.*
+
+| # | Artifact | What it is |
+|---:|---|---|
+| 1 | `schemas/cache/3.2/` | the bundle as published; cross-document `$ref`s are URIs |
+| 2 | `src/adcp/types/_schemas/**.json` | the **record** the SDK ships and validates against: every remote `$ref` inlined, every local `#/…` left alone |
+| 3 | `codegen.catalogue.stating(bundle)` | the set of documents a check ranges over. Never `rglob` the bundle directory — it also returns `bundled/`, which holds inlined copies of the same subjects, so every count doubles. One `rglob` census reported 14,662 nested unions where the set holds 503 |
+
+A reading that disagrees with the record is a reading of the wrong file. The record is what
+`strict_validate` asks, so the record is what the SDK's behaviour follows from.
+
+## The detailed rules start here
+
+Each rule below has the same three parts: the rule, a real fragment from the bundle, and what the
+wrong reading produces. Read [§3.1](#31-requiredness-is-a-conjunction) and
+[§3.2](#32-a-fragment-reference-states-what-the-node-states) as a pair — they are one question
+asked in two directions.
+
+## 3.1 Requiredness is a conjunction
+
+A property's requiredness is its own node's `required` **and every ancestor's that applies to the
+same instance**. draft-07 applies all of them. There is no nearest declaration and no override.
+
+`media-buy/list-creative-formats-response.json` states three of its nine root keywords this way:
+
+```json
+{
+  "title": "List Creative Formats Response",
+  "allOf": [ { "$ref": ".../core/version-envelope.json" },
+             { "$ref": ".../core/protocol-envelope.json" } ],
+  "required": ["formats"]
+}
+```
+
+Its own `required` is `["formats"]`. `core/protocol-envelope.json` states `required: ["status"]`
+and its own description says *"Agents shipping responses without a top-level `status` are
+non-conformant regardless of whether the task body schema would otherwise validate."* So the
+response requires `status`, and nothing in the response document says the word.
+
+**The wrong reading** is "`status` is optional on task responses", which is how a required envelope
+field came to be read as an invented default across dozens of classes. The same error one level
+down is the `success` case above.
+
+```mermaid
+flowchart TB
+  R["#<br/>creative/preview-creative-response.json<br/><b>instance: the response</b>"]
+  V["allOf/0 → core/version-envelope.json<br/>required: —"]
+  P["allOf/1 → core/protocol-envelope.json<br/><b>required: status</b>"]
+  B["oneOf/1 PreviewCreativeBatchResponse<br/><b>required: response_type, results</b>"]
+  I["oneOf/1/properties/results/items<br/><b>instance: results[0]</b><br/>required: success, creative_id"]
+  S["…/items/oneOf/0 PreviewBatchResultSuccess<br/>required: response · success const true"]
+  E["…/items/oneOf/1 PreviewBatchResultError<br/>required: errors · success const false"]
+  R --- V
+  R --- P
+  R --- B
+  B -->|properties/results/items| I
+  I --- S
+  I --- E
+  classDef resp fill:#e8f0fe,stroke:#1a73e8
+  classDef item fill:#f5f5f5,stroke:#9aa0a6
+  class R,V,P,B resp
+  class I,S,E item
+```
+
+*Figure 3.1: Two instances, two conjunctions. Every blue node constrains the response, so the
+response requires `status`, `response_type` and `results`. `results[0]` is constrained by `items`
+and by whichever branch it satisfies — `{success, creative_id} ∪ {response}` — and by nothing in
+blue.*
+
+**Ask `_refuse_at`, not the tree.** It takes the document and the pointer together, builds the
+validator on the document, applies it at the node, and is the code path `strict_validate` uses. A
+hand reading of one node is not.
+
+## 3.2 A fragment reference states what the node states
+
+A `$ref` to `other.json#/oneOf/0` resolves to **that subschema and nothing else**. Where the target
+document's root composes — an `allOf` envelope beside a `oneOf` — the envelope constrains an
+instance validated against the **root**, not one validated against the fragment. Carrying it into
+the fragment states a requirement the referring document does not, which makes the type narrower
+than its document, which
+[§5.2.1](./5-faithfulness.mdx#521-narrower-than-the-document-is-forbidden-unless-declared)
+forbids unless it is declared.
+
+So §3.1 and §3.2 are one rule: **a fact belongs to an instance, and which instance is decided by
+where validation starts.** An `allOf` sibling of a `oneOf` is a statement about the node that holds
+both, and a pointer into one of them reaches past it.
+
+**The wrong reading** gives a class that refuses payloads the referring document accepts, and the
+failure is invisible at the node you were reading — it surfaces at the referrer.
+
+## 3.3 What a keyword admits is not what it says
+
+A `properties` entry is a subschema, and a subschema can admit **nothing**. draft-07 applies a
+`properties` entry only where the key is **present**, so an entry of `false` or `{"not": {}}` is
+always violated when the key appears and never consulted when it does not. The document's statement
+is therefore **this key may not appear** — a forbidden-group rule, not a field.
+
+`core/format-option-ref.json` states it the short way, and says so in its own description. The
+document's **root** is a two-branch `oneOf` carrying `"discriminator": {"propertyName": "scope"}`,
+so what follows is a branch and not the file: a reader opening the file reaches the root first.
+
+`core/format-option-ref.json#/oneOf/1`, with each `description` elided and `type` and
+`additionalProperties` kept because the reading turns on them:
+
+```json
+{
+  "title": "Product-Local Format Option Reference",
+  "description": "… This branch deliberately forbids `publisher_domain` (`publisher_domain: false` in the schema) …",
+  "type": "object",
+  "properties": { "scope": { "type": "string", "const": "product", "description": "…" },
+                  "format_option_id": { "type": "string", "description": "…" },
+                  "publisher_domain": false },
+  "required": ["scope", "format_option_id"],
+  "additionalProperties": true
+}
+```
+
+```python
+class ProductLocalFormatOptionReference(FormatOptionReference):
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('publisher_domain',),)),
+    )
+    # model_fields: scope, format_option_id — and no publisher_domain
+```
+
+`core/account.json` states the same fact twice over, which is the clearest evidence the reading is
+the document's own and not an inference. Two of the root's ten keywords, each quoted whole:
+
+```json
+{
+  "not": { "required": ["destination_billing_entity"] },
+  "properties": { "destination_billing_entity": {
+    "description": "Request-only staging field. It MUST NOT appear in account read models.",
+    "not": {} } }
+}
+```
+
+**The wrong reading** counts `publisher_domain` and `destination_billing_entity` as fields the class
+is missing and files two emitter defects. The emission is right: no field, and a `ForbiddenGroups`
+rule. `Account.strict_validate({"destination_billing_entity": …})` refuses with `[type=not]`.
+
+### 3.3.1 A singleton `required` under a `not` forbids the pair, not the name
+
+`{"not": {"properties": {"k": {"const": v}}, "required": ["k"]}}` forbids the **pair** — `k`
+present *and* equal to `v` — and not the key `k` by name. Three branches of
+`creative/preview-creative-response.json`'s root `oneOf` state exactly that, and its fourth branch
+pins the value they forbid.
+
+`creative/preview-creative-response.json#/oneOf/0`, with `description` and `properties` elided:
+
+```json
+{
+  "title": "PreviewCreativeSingleResponse",
+  "type": "object",
+  "required": ["response_type", "previews"],
+  "additionalProperties": true,
+  "not": { "properties": { "status": { "const": "submitted" } }, "required": ["status"] }
+}
+```
+
+**The wrong reading** is "this branch forbids `status`", and it is wrong in both directions at
+once. `status` is **required** on this branch by `core/protocol-envelope.json` one `allOf` up
+([§3.1](#31-requiredness-is-a-conjunction)), so reading the `not` as a forbidden name makes the
+branch admit nothing at all; and the thing it actually separates this branch from is the
+`status: "submitted"` branch, by the **value**. A reading that forbids the name separates branches
+that in fact overlap, and overlapping branches is what
+[§4.2 Unions: a parent and its branches](./4-what-we-emit.mdx#42-unions-a-parent-and-its-branches) must
+not be told it has — a union admitted on an unproven separation dispatches on declaration order.
+
+## 3.4 A reference is a pointer, and reading it means following it
+
+**A local `$ref` binds nothing.** It is a pointer relative to the **document root**, so a node
+holding one cannot be validated on its own. One entry of
+`core/placement-presentation.json#/definitions`, with its `description`s elided:
+
+```json
+{ "definitions": { "box_decoration": {
+  "required": ["kind", "layer", "bounds", "fill_color"],
+  "properties": { "kind": { "const": "box" },
+                  "layer": { "$ref": "#/definitions/layer" },
+                  "bounds": { "$ref": "#/definitions/rectangle" },
+                  "fill_color": { "$ref": "#/definitions/color" } }
+} } }
+```
+
+Hand that node to a validator as its own schema and `#/definitions/rectangle` resolves inside the
+node, which holds no `definitions` — so the validator raises instead of answering and every payload
+reads as refused, including the ones the document accepts. This is why `_refuse_at` takes the
+document and the pointer in **one call**: a node and its resolution scope cannot be supplied
+separately.
+
+**Escape a key before you put it in a pointer.** RFC 6901 escapes `~` as `~0` and then `/` as `~1`,
+and unescapes in the reverse order. `media-buy/get-products-response.json` holds the one key in this
+bundle that needs it:
+
+```json
+{ "properties": { "extensions": { "patternProperties": {
+  "^https?://[^@]+@sha256:[a-f0-9]{64}$": { "required": ["extends", "fields"] }
+} } } }
+```
+
+```python
+from codegen.bundle import escape_key
+escape_key("^https?://[^@]+@sha256:[a-f0-9]{64}$")
+# '^https?:~1~1[^@]+@sha256:[a-f0-9]{64}$'
+```
+
+**The wrong reading** splits on `/` and never unescapes, so the two slashes read as two pointer hops
+and the key cannot be spelled at all. A census that did this reported 2 classes at an unaddressable
+pattern key; the set is 6, and the key is addressable.
+
+**Read through a local reference the record itself minted.** The record stores each distinct
+subtree once under its own `definitions` and writes a local reference at every further occurrence
+([§2.2.1](./2-the-approach.mdx#221-the-records-text-is-a-graph-its-pointers-are-not)), so a node that
+*looks* like an opaque reference may be the
+storage and not the document. This matters most at a condition: an `if` whose body is
+`{"$ref": "#/definitions/Shared7"}` reads as a condition nothing can lower, and most such
+conditions are unreadable for that reason alone — dereference it and the condition is a plain
+presence-and-value clause that lowers exactly, declaring nothing. **The wrong reading** counts the
+storage as a per-document widening, which charges the bundle for our own compression.
+
+**A constraining sibling of `$ref` constrains nothing.** draft-07 ignores every sibling of `$ref`,
+so a `minLength` beside one is inert and the accepted set is the target's alone. The record keeps the
+key, because it drops none, and a report names it — a key that reads as a constraint and is not is
+worth reading once. An annotation sibling is different: a `description` beside a `$ref` wins.
+
+## 3.5 Never descend into `examples` or `default`
+
+`examples` and `default` hold **instance data**, and instance data can use keys spelled exactly like
+keywords. `core/catalog-field-mapping.json` declares a property that is itself named `format`,
+because the mapping's `format` is a date-pattern string:
+
+```json
+{
+  "properties": { "format": { "type": "string",
+    "description": "For transform 'date': the input date format string (e.g., 'YYYYMMDD', 'MM/DD/YYYY')…" } },
+  "examples": [
+    { "description": "Date format transform — YYYYMMDD to ISO 8601",
+      "data": { "feed_field": "available_from", "catalog_field": "valid_from",
+                "transform": "date", "format": "YYYYMMDD", "timezone": "UTC" } }
+  ]
+}
+```
+
+**The wrong reading** descends into `examples[1].data`, finds `{"format": "YYYYMMDD"}`, and reports
+a schema defect: *the bundle states a `format` no draft defines.* The bundle states no such thing —
+`#/examples/1/data` is not a schema position.
+
+`codegen.bundle.nodes` and `nodes_at` are the one walk, and they descend by
+`codegen.bundle.subschemas`, a declared table of which keyword holds subschemas where. Neither
+`examples` nor `default` is in it. Use the walk, or `python -m survey query`, which is built on it.
+
+## 3.6 A position is not a pointer segment
+
+Every keyword rule is indexed by **position** — `ROOT`, `PROP`, `ELEM`, `MAPV`, `KEY`, `BRANCH`,
+`CONJ`, `RULE`, `DEF` — and a position is assigned by **the structural keyword descended through**,
+never recovered from the pointer string. A segment reading `then` names a conditional only where a
+conditional keyword was descended; it can equally be a property literally named `then`.
+
+```python
+from codegen.bundle import nodes_at
+for pointer, node, position in nodes_at(document):
+    ...  # position comes from the walk, never from pointer.split("/")
+```
+
+**The wrong reading** keys on pointer segments, and it has failed in both directions: one scan
+called property nodes conditionals, and another missed `not` entirely, so the whole `RULE` position
+went uncounted.
+
+## 3.7 A pinned value is the document's; a wider default is invented
+
+`const`, or an `enum` of exactly **one** member, states the value. A default equal to it decides
+nothing for the caller, and on a union branch it is the point of the design — see [what we
+emit](./4-what-we-emit.mdx#426-a-branchs-discriminator-field-defaults-to-that-branchs-value). An
+`enum` of several members states no value, and a default there picks
+one of the caller's options and puts it on the wire.
+
+The same property name carries both in one bundle, which is why the rule is read off the **node** and
+never off the name. `media-buy/sync-reporting-receipts-response.json#/properties/status`:
+
+```json
+{ "type": "string", "const": "completed" }
+```
+
+And the `enum` of `enums/task-status.json`, which
+`core/protocol-envelope.json#/properties/status` references:
+
+```json
+{ "enum": ["submitted", "working", "input-required", "completed",
+           "canceled", "failed", "rejected", "auth-required", "unknown"] }
+```
+
+**The wrong reading** grades by name and reports one of these as the other, in both directions.
+`python -m survey query --predicate enum_admits_more_than_one` and `--predicate
+const_on_an_optional_property` ask the node.
+
+## 3.8 A discriminator's tag is read before defaults apply
+
+Under a field-name discriminator, pydantic extracts the tag from the **payload**, before any default
+is applied. A default cannot rescue an absent discriminator:
+
+```python
+success: Literal[True] = True
+# {"response": "x"}  ->  Unable to extract tag using discriminator 'success'
+```
+
+Every discriminator this bundle states is required, so the case is latent — but when you read a node
+that pins a discriminator, read its requiredness first
+([§3.1](#31-requiredness-is-a-conjunction)). A pinned-and-not-required discriminator needs the
+**callable** dispatch, which falls back to the branches' distinct required-key sets.
+
+And never `Optional[Literal[...]]` under a field-name discriminator: pydantic refuses to build the
+adapter and takes every class of that union down with it.
+
+## 3.9 `deprecated` is metadata, not absence
+
+**A document stating a field with `deprecated: true` states the field.** The keyword is an
+annotation about the field's future, not a statement about any instance, so reading it as absence
+makes a payload the document accepts unrepresentable. The reading has a second half worth knowing
+at the node: `deprecated` carries no date. Where a document means a field to disappear it says
+`x-removed-in`, and `format_id` names a removal version at no site in this bundle — "legacy" is the
+document's word for it, not a shutdown date.
+
+What the emission therefore owes, which documents state it, and the two format-addressing forms
+are [§5.7 `deprecated` is metadata, not absence](./5-faithfulness.mdx#57-deprecated-is-metadata-not-absence)
+and [§5.9 Format addressing](./5-faithfulness.mdx#59-format-addressing-is-two-ways-and-the-conversion-is-one-way).
+
+## 3.10 `None` is absence; `null` is a value
+
+Absent, Python `None` and JSON `null` are **three** states, not two
+([§0.2](./1-key-ideas.mdx#02-the-tri-state) is the primer). The reading
+question at a node is which of the three the node admits, and **the answer is read off the node's
+own `type`** — never off the field's optionality, which is a different fact.
+
+```python
+from adcp.types import Account
+Account.model_fields["currency"]
+# required=False  default=None  exclude_if=_is_absent
+```
+
+`Account.currency` is optional and its node states `"type": "string"`. Optional says the key may
+be **absent**; `type: string` says that where the key is present its value is a string, and `null`
+is not one. So the document admits two of the three states here and refuses the third.
+
+*Table 3.3: Read nullability off the node, not off the field. Each row is a node you will meet, and
+what it admits at that property.*
+
+| # | What the node states | `null` is | How to tell |
+|---:|---|---|---|
+| 1 | `"type": "string"`, the property not in `required` | **refused** | one type word, and it is not `"null"` |
+| 2 | `"type": ["string", "null"]` | **a value** | the type list names it |
+| 3 | `"type": "string"`, the property in `required` | **refused**, and the key may not be absent either | `required` and the type word are two facts, read both |
+| 4 | `"type": ["string", "null"]`, the property in `required` | **a value, and the only way to say "nothing here"** | the document has made `null` the absence spelling |
+
+`aao/agent-publishers.json` states both nullable forms at its root: `next_cursor` is row 2 and
+`directory_indexed_at` is row 4, being in the same document's `required` list. Row 4 is the case
+that catches people — a required nullable property has no absent state, so `null` is the payload a
+caller must send, and a reader who treats `None` as absence at that node produces a payload the
+document refuses.
+
+**The wrong reading** at rows 1 and 3 is to call a refused `null` a defect in the class. The
+Python side's answer — `None` means the key is absent, and the dump omits it — plus what the
+document's own keyword does to an explicit `null`, are
+[§5.5 `None` is absence; a JSON `null` is a value](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value).
+The rule layer must agree with the type layer too: the predicate the conditional rules ask — "is
+this key present" — must not count a `None` as present, or a class refuses a payload its own dump
+would be valid for.
+
+## 3.11 A refusal's reason is the document's own keyword
+
+A refusal names the keyword that refused and the pointer it sits at. It carries no hand-written
+sentence explaining the rule:
+
+```
+False schema does not allow 'example.com'            [type=schema]
+'success' is a required property                     [type=required]
+should not be valid under {'required': [...]}         [type=not]
+[] should be non-empty                               [type=minItems]
+```
+
+**The wrong reading** writes a test that regex-matches prose — *"exact revision requests forbid
+aggregate selectors"*, a phrase no document contains. Such a test grades an SDK's wording, and 29
+failures in one suite were exactly that. Match the keyword and the pointer.
+
+## 3.12 An approximation is recorded, never inferred
+
+Where a keyword lowers lossily, the class carries the record. Read the record; do not assume one
+exists because the lowering was lossy.
+
+```python
+from adcp.types import Account
+Account.__adcp_approximations__[0]
+# Approximation(document='core/account.json', pointer='#/properties/setup/properties/url',
+#               keyword='format', kind='NARROWED', rung='TYPE', ...)
+```
+
+**The wrong reading** is "it will show up in the approximations". It will not unless something put
+it there: of the `patternProperties` nodes typed in portable documents, a handful are recorded and
+the rest lower to `dict[str, Any]` with no record — an undeclared widening, invisible to the one
+screen meant to see every one.
+[§5.2.5 What a declaration carries](./5-faithfulness.mdx#525-what-a-declaration-carries) states
+what a record owes, and
+[§5.2.1](./5-faithfulness.mdx#521-narrower-than-the-document-is-forbidden-unless-declared) states
+what its absence costs.
+
+## 3.13 Two of their names can mean one of our classes
+
+Upstream emits a class per **position**; this SDK emits a class per **subject**. "Two of their words
+resolve to one object of ours" is the design, not a defect, and what separates design from defect is
+the **field set**.
+
+*Table 3.4: The three forms a collapse arrives in. Only rows 1 and 3 are verdicts; row 2 is a
+hypothesis you still owe an argument for.*
+
+| # | Upstream's two field sets | Reading |
+|---:|---|---|
+| 1 | identical | one subject reached from two positions — correct |
+| 2 | nested, or overlapping | **not yet decided** — argue it element by element, below |
+| 3 | no shared element | two subjects answered by one object — a defect |
+
+**And the split is proved per element, never by a ratio.** For each element of upstream's
+identity — each field name, or each enum member — name where the document states it, or state
+that the document does not state it. A count of agreements over a denominator would let a majority
+decide the question: a two-thirds overlap is a *hypothesis* about one subject and not a finding of
+one, and "mostly shared" is that hypothesis with the argument left out. Zero shared elements is
+disjoint on its face; every other case is argued per element or not at all.
+
+```
+python -m survey collapse --wheel <their site-packages> --module adcp.types
+```
+
+[§6.5.1 Every name that ever existed maps somewhere](./6-the-package.mdx#651-every-name-that-ever-existed-maps-somewhere)
+states what the mapping table does with each row, and
+[§6.5.3 A differing value set is a defect to name, not a bridge to build](./6-the-package.mdx#653-a-differing-value-set-is-a-defect-to-name-not-a-bridge-to-build)
+works one instance through the document and says what a shared-subject row owes its caller beside
+the binding.
+
+## 3.14 A witness cannot grade our own dump
+
+`accepts` and `refuses` grade a **constructed witness**, and a witness is built to satisfy the
+document — so it never carries a conditional's forbidden combination. The round-trip property
+`dump(validate(x)) == x` holds even where the dump **adds** a key the document then refuses.
+
+**The wrong reading** is "the pair passed, so the dump is document-valid". Three failures survived
+every gate that way. Validating the dump is a separate question, asked by
+[§7.4.2 `dump` — the round trip loses nothing](./7-how-we-know.mdx#742-dump--the-round-trip-loses-nothing).
+
+## 3.15 Reading a measurement
+
+**Say which package you are importing.** Upstream's wheel and this tree both import as `adcp`, and
+`PYTHONPATH` is inherited by subprocesses, so upstream's own interpreter imports **ours** and a
+comparison silently compares the tree to itself. Sibling worktrees compound it: the shared
+virtualenv's editable `.pth` names exactly one of them, so a bare `python` can measure another
+checkout. Four recorded wrong figures are this — 0 differences, 0 missing names, one tree.
+
+```bash
+eval "$(scripts/worktree_env.sh --export)"      # this worktree's adcp, in-process and in children
+env -u PYTHONPATH "$UPSTREAM_VENV/bin/python"   # theirs, for a two-sided comparison
+```
+
+**Compare one line of work, over one set of tests.** A regression is a test that **ran and passed**
+before; a newly collected failure has not regressed and neither has one that was skipped. Two runs
+built from divergent trees attribute to one change the difference between two.
+
+```
+python -m survey causes <out> --since <out>   # enforces both, and names what it cannot attribute
+python -m survey reconcile                    # the accounting, and it refuses to print unless it closes
+```
+
+## 3.16 The reading checklist
+
+*Table 3.5: One question, one command, one artifact. A figure with no artifact is not a
+measurement.*
+
+| # | Question | Command | Artifact |
+|---:|---|---|---|
+| 1 | What does the bundle state at nodes like this, and what class did we emit there? | `python -m survey query --predicate <p> --bundle schemas/cache/3.2 --report test-results/q-<name>.json` | `test-results/q-<name>.json` |
+| 2 | Does the document accept this payload at this node? | `Cls.strict_validate(payload)`, or `_refuse_at(ref, payload, name, module=…)` | the refusal |
+| 3 | What did the compiler emit for this document, and which witness does the class refuse? | `python -m survey probe_emission` | `test-results/probe-emission` |
+| 4 | Is a class wider than the document's value set? | `python -m survey enum_widening` | `test-results/enum-widening` |
+| 5 | Which nodes state a `format`, and in what kind of node? | `python -m survey format_shapes --bundle schemas/cache/3.2` | stdout |
+| 6 | Which of their words collapse onto one class of ours? | `python -m survey collapse --wheel <site-packages>` | `test-results/collapse` |
+
+`python -m survey` lists every instrument. Where none answers your question, the deliverable is a
+**new instrument** with an entry point and an artifact path — not a shell heredoc. Nine confident
+figures in this repository's history came out of heredocs that left nothing behind, and each reached
+a decision before a later run contradicted it.
+
+**A throwaway interpreter may live anywhere; an artifact may not.** Whatever a measurement writes
+down goes under `test-results/` in the worktree that produced it, and never under `/tmp` or any
+other scratch path. The reason is the same one that makes the artifact column of Table 3.5
+mandatory: a run has to be diffable against the next one, and a scratch path is gone before anybody
+disagrees with the figure. The worktree is also what makes the artifact attributable — two
+worktrees produce two answers, and a shared scratch directory records neither.
+
+**And read the artifact, not a summary of it — including your own summary one step earlier.** The
+instrument is usually right while the reading of it is wrong, which is a different failure from the
+ad-hoc script and costs as much: a derived column read as a measured one, a field the serialiser
+dropped, a pointer token left RFC 6901-escaped, and a count of **bindings** read as a count of
+**classes** have each reached a decision as fact.
+
+← [2 The approach](./2-the-approach.mdx) · [Home](./index.mdx) · [4 What we emit](./4-what-we-emit.mdx) →

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 624" role="img" aria-label="A two-by-two grid of one document node against the class emitted for it. The document admits or refuses a payload on the rows; the class admits or refuses it on the columns. The two agreeing quadrants owe nothing. Where the document admits and the class refuses, the pair is NARROWED and forbidden unless declared. Where the document refuses and the class admits, the pair is WIDENED and permitted when declared.">
+<title>The four quadrants of one (document node, class) pair. Only two of them need anything from you, and they need different things.</title>
+<rect x="0" y="0" width="700" height="624" fill="#ffffff"/>
+
+<text x="369" y="24" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555" letter-spacing="2.5">THE CLASS</text>
+<text x="205" y="58" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#1a1a1a">admits the payload</text>
+<text x="533" y="58" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#1a1a1a">refuses it</text>
+
+<text transform="rotate(-90 13 316)" x="13" y="316" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555" letter-spacing="2.5">THE DOCUMENT</text>
+<text transform="rotate(-90 34 192)" x="34" y="192" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#1a1a1a">admits the payload</text>
+<text transform="rotate(-90 34 440)" x="34" y="440" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#1a1a1a">refuses it</text>
+
+<rect x="46" y="72" width="318" height="240" rx="4" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="66" y="112" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="19" font-weight="700" fill="#555555" letter-spacing="1">AGREE</text>
+<text x="66" y="146" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">the pair is faithful at this payload.</text>
+<text x="66" y="166" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">Nothing is owed and nothing is</text>
+<text x="66" y="186" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">declared.</text>
+<text x="66" y="234" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">a value constructed from the node&#8217;s own</text>
+<text x="66" y="252" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">keywords lands here</text>
+
+<rect x="374" y="72" width="318" height="240" rx="4" fill="#fdf0f0" stroke="#a33" stroke-width="1.5"/>
+<text x="394" y="116" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="22" font-weight="700" fill="#a33" letter-spacing="1">NARROWED</text>
+<text x="394" y="144" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#a33">forbidden unless declared</text>
+<text x="394" y="172" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">A conforming caller is blocked, and</text>
+<text x="394" y="192" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">no screen can rescue it: the document</text>
+<text x="394" y="212" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">half already said yes.</text>
+<line x1="394" y1="230" x2="672" y2="230" stroke="#e3c6c6"/>
+<text x="394" y="252" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">three obligations at once: declared at its own</text>
+<text x="394" y="270" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">pointer &#183; proved by a value &#183; the excluded set</text>
+<text x="394" y="288" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">named, and the judgement owned</text>
+
+<rect x="46" y="320" width="318" height="240" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.5"/>
+<text x="66" y="364" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="22" font-weight="700" fill="#0b5fa5" letter-spacing="1">WIDENED</text>
+<text x="66" y="392" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#0b5fa5">permitted when declared</text>
+<text x="66" y="420" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">The class accepts more than the wire</text>
+<text x="66" y="440" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">does, and <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">strict_validate</tspan></text>
+<text x="66" y="460" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">still refuses the payload.</text>
+<line x1="66" y1="478" x2="344" y2="478" stroke="#c7dbed"/>
+<text x="66" y="500" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">the direction every approximation takes: a fact</text>
+<text x="66" y="518" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">the annotation cannot carry is dropped, never</text>
+<text x="66" y="536" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">substituted. The cost is static precision</text>
+
+<rect x="374" y="320" width="318" height="240" rx="4" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="394" y="364" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="19" font-weight="700" fill="#555555" letter-spacing="1">AGREE</text>
+<text x="394" y="396" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">both halves refuse the payload.</text>
+<text x="394" y="416" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">Nothing is owed and nothing is</text>
+<text x="394" y="436" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#555555">declared.</text>
+<text x="394" y="484" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">a value violating one keyword the node states</text>
+<text x="394" y="502" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">must land here, and refuse <tspan font-style="italic">there</tspan></text>
+
+<text x="14" y="592" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">Only the off-diagonal needs anything from you &#8212; and the two quadrants do not need the same</text>
+<text x="14" y="612" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">thing: one is a decision to write down, the other is a caller you have shut out.</text>
+</svg>

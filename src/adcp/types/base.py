@@ -21,6 +21,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     GetCoreSchemaHandler,
+    GetJsonSchemaHandler,
     RootModel,
     SerializationInfo,
     SerializerFunctionWrapHandler,
@@ -47,6 +48,29 @@ from adcp.types._scalar import as_json_schema_integer
 # ``wire_text`` is the typed way to read that text.
 from adcp.types._wire import WireEmail as WireEmail
 from adcp.types._wire import wire_text as wire_text
+
+#: **WHAT THIS MODULE PUBLISHES, AS A LITERAL** -- ``codegen/facade.producers`` enumerates a
+#: publisher by this declaration and nothing else, so a module that binds public names and
+#: states no ``__all__`` is advertised by no one.  ``_restored.py`` derived this list at
+#: RUNTIME until 2026-11-22; with that module deleted the derivation had to become a
+#: declaration, which is the owner's own "generate, don't derive" one level down.
+__all__ = [
+    "AdCPBaseModel",
+    "AdCPRootModel",
+    "AdcpRequest",
+    "AdcpResponse",
+    "GeoPlaceSystemKey",
+    "MessageFormatter",
+    "NoExplicitNull",
+    "RegistryBaseModel",
+    "SchemaInt",
+    "WireEmail",
+    "WireUrl",
+    "defer_model_rebuild",
+    "inherit_field",
+    "is_no_explicit_null",
+    "wire_text",
+]
 
 if TYPE_CHECKING:
     import uuid as _uuid
@@ -324,9 +348,11 @@ def _subject_message_registry() -> dict[Any, MessageFormatter]:
     # generated tree derives from, so a module-level import of the surface is a
     # cycle. ``adcp.types._generated`` is the forbidden namespace
     # (``tests/test_import_layering.py``) and is not what is asked here --
-    # ``adcp.types`` consults ``compat``, the flat table, ``_adapter``,
-    # ``_restored`` and ``legacy_names`` in order, which is the alias table
-    # whole.
+    # ``adcp.types`` reads the generated owner table and then consults
+    # ``_adapter``, the flat surface, ``legacy_names`` and ``aliases`` in that
+    # order (``adcp.types._lookup.CONSULTED``), which is the alias table whole.
+    # The two layers this comment used to name, ``compat`` and ``_restored``,
+    # were deleted at ``ea2a58cf1``.
     surface = importlib.import_module("adcp.types")
 
     index: dict[Any, MessageFormatter] = {}
@@ -702,7 +728,24 @@ def inherit_field(source: type[BaseModel], name: str, *, required: bool = False)
         # The marker belongs to an optional property (omit it, or supply a
         # value); a required field has no "omitted" to spell, and the tree-wide
         # invariant is that every marked field is optional.
-        field.metadata = [item for item in field.metadata if item is not _REFUSE_JSON_NULL]
+        #
+        # **BOTH SPELLINGS, because the emitted one is a different object.**  Upstream's
+        # marker is `NoExplicitNull` and its validation half is `_REFUSE_JSON_NULL`; the
+        # emitted tree's surviving marker is `adcp.types._base.OmittedWhenNone`, which
+        # states that the property's DOCUMENT admits an explicit `null`.  On a field this
+        # call has just made required that statement no longer reaches a dump --
+        # `_the_absence_rule` keeps a required field's `null` whatever its type admits --
+        # and left on, it would make `omits_none` true of a required field, putting it in
+        # BOTH halves of the partition `omits_null` and `omits_none` draw over the OPTIONAL
+        # fields.
+        from adcp.types._base import _TheDocumentAdmitsANull
+
+        field.metadata = [
+            item
+            for item in field.metadata
+            if item is not _REFUSE_JSON_NULL
+            and not isinstance(item, _TheDocumentAdmitsANull)
+        ]
         if field.exclude_if is NoExplicitNull.exclude_if:
             field.exclude_if = None
     return field
@@ -718,11 +761,11 @@ def is_no_explicit_null(field: FieldInfo) -> bool:
     **TWO IDENTITIES BECAUSE THERE ARE TWO NAMES FOR ONE MARKER, and this predicate is
     the one place that has to know it.**  This module is upstream's and declares
     :data:`NoExplicitNull`; the EMITTER writes
-    :data:`adcp.types._base.OmittedNotNull`, and since the route split the two are the
-    same marker in substance -- a JSON ``null`` refused, a Python ``None`` read as
-    absence, a ``None`` left off the dump, and no null arm published.  What differs is
-    the ``exclude_if`` FUNCTION OBJECT each carries, and identity is what this predicate
-    compares.
+    the emitted tree's ``OmittedNotNull`` -- a marker since REMOVED (see below) -- and while
+    both existed they were the same marker in substance: a JSON ``null`` refused, a Python
+    ``None`` read as absence, a ``None`` left off the dump, and no null arm published.  What
+    differed was the ``exclude_if`` FUNCTION OBJECT each carried, and identity is what this
+    predicate compared.
 
     **Measured: asked of an emitted field, this answered False for every one of them.**
     ``PaginationRequest.model_fields["cursor"]`` carries the marker --
@@ -760,12 +803,71 @@ def is_no_explicit_null(field: FieldInfo) -> bool:
     That is the owner's, so this stays as it is and the question is reported rather than
     answered by a predicate change.
 
-    ``adcp.types._base`` is imported on use and not at module scope: that module imports
-    this one for its own bases, so a top-level import here is a cycle.
-    """
-    from adcp.types._base import OmittedNotNull
+    **AND THE EMITTED SPELLING IS NOW DERIVED, BECAUSE THE MARKER IT TESTED IS GONE.**
+    The emitted tree's ``OmittedNotNull`` was removed -- its wire rule is
+    :func:`_the_absence_rule`'s, stated once per model, and its refusal of a JSON ``null``
+    is ``strict_validate``'s -- so there is no second ``exclude_if`` object left to compare.
+    The question this predicate answers is unchanged: *does the dump leave a ``None`` off
+    this field*, which is true of an optional field however the rule reaches it.
 
-    return field.exclude_if in (NoExplicitNull.exclude_if, OmittedNotNull.exclude_if)
+    **THE ANSWERS ARE THE SAME ANSWERS, which is what keeps `hsht` closed.**  The old test
+    was ``exclude_if in (NoExplicitNull, OmittedNotNull)``, and because the two emitted
+    markers SHARED one exclusion object that was true of every optional emitted field --
+    including the 171 whose documents admit a ``null``, which the docstring above records as
+    deliberately wrong under a blocked decision.  ``not field.is_required()`` reproduces
+    that set exactly, so the dead ``else`` in ``tests/test_targeting_overlay_compat.py``
+    stays dead and ``hsht``'s closing question -- *does "None is absence" hold for a
+    document that explicitly distinguishes ``null`` from omission?* -- is still the owner's
+    to answer rather than something a predicate change decides.  :func:`omits_none` is the
+    corrected reading for a caller who wants it.
+
+    The explicit disjunct stays for upstream's own marker: a restored module may annotate a
+    REQUIRED field with :data:`NoExplicitNull` (``inherit_field`` strips it when it makes a
+    field required, but a hand-written annotation need not), and such a field does leave its
+    ``None`` off by its own exclusion.
+    """
+    return not field.is_required() or field.exclude_if is NoExplicitNull.exclude_if
+
+
+def _without_a_null_arm(node: dict[str, Any]) -> dict[str, Any]:
+    """``node`` with the ``{"type": "null"}`` branch the OPTIONAL rendering added taken off.
+
+    :meth:`AdCPBaseModel.__get_pydantic_json_schema__`'s one edit, in JSON Schema's own
+    spelling: pydantic renders a ``T | None`` field as ``anyOf: [<T>, {"type": "null"}]``
+    and carries the property's other keywords -- ``title``, ``description``, ``default`` --
+    as siblings of the ``anyOf``.  Striking the arm leaves ONE branch, which is then merged
+    up into those siblings so the published node reads as the document's own type with its
+    own annotations, exactly as the struck core schema used to render it.
+
+    **IT STRIKES ONLY WHERE THE ARM IS THE RENDERING'S AND THE REMAINDER IS UNAMBIGUOUS**,
+    which is the same bound the core-schema striker it replaces was careful about: an
+    ``anyOf`` whose non-null branches number anything but one is a union the DOCUMENT
+    states, and collapsing it would publish a type the document does not. Those are
+    returned untouched with the arm removed and the ``anyOf`` kept, so a two-branch
+    document union does not become a one-branch one.
+
+    **A SIBLING THE REMAINING BRANCH ALSO STATES WINS FROM THE SIBLING, and the other order
+    was a measured defect.**  The siblings are the PROPERTY's own annotations -- its
+    ``description``, its ``title``, its ``deprecated`` -- and the branch is the TYPE's, so at
+    a property that references an object both of which carry a ``description`` the
+    property's is the one the document states THERE.  Measured over the whole surface
+    (``python -m survey absence_rule --dump``, diffed against trunk):
+    ``GetAccountFinancialsResponse.context`` published the referenced ``ContextObject``'s
+    generic *"Opaque correlation data that is echoed unchanged in responses"* in place of its
+    own *"Per-request opaque caller-supplied correlation object echoed unchanged in the
+    response"*, at 462 properties, because this merge had the branch overriding the
+    siblings.
+    """
+    branches = node.get("anyOf")
+    if not isinstance(branches, list) or not any(
+        isinstance(b, dict) and b.get("type") == "null" for b in branches
+    ):
+        return node
+    kept = [b for b in branches if not (isinstance(b, dict) and b.get("type") == "null")]
+    siblings = {k: v for k, v in node.items() if k != "anyOf"}
+    if len(kept) != 1 or not isinstance(kept[0], dict):
+        return {**siblings, "anyOf": kept} if kept else siblings
+    return {**kept[0], **siblings}
 
 
 def _keep_opaque_nulls(
@@ -782,9 +884,22 @@ def _keep_opaque_nulls(
     ``{"b": 1}``. An opaque object has no unset fields, so every key it holds
     is data. Keys the caller excluded by name stay excluded; nested values are
     plain JSON, which pydantic already dumps with their nulls.
+
+    **THE DECLARED FIELDS ARE PASSED THROUGH AND NOT REBUILT, which is what lets this run
+    for a model that has BOTH fields and extras.**  It used to return a dict assembled from
+    ``extra`` alone, which is lossless only for a model whose every key IS an extra -- the
+    fieldless opaque object it was written for, and the only shape that reached it while
+    ``exclude_none`` was something a caller had to pass.  With the absence rule moved to
+    the model, :meth:`AdCPBaseModel.model_dump` defaults ``exclude_none=True`` again, so a
+    model that declares fields AND allows extras now reaches this on every plain dump --
+    and the old assembly would have returned ONLY its extras, dropping every declared field
+    from the payload.
+
+    The extras keep ``extra``'s own order and the declared keys keep theirs, so a fieldless
+    object's output is byte-identical to what the assembly produced.
     """
     include, exclude = info.include, info.exclude
-    kept: dict[str, Any] = {}
+    kept: dict[str, Any] = {key: item for key, item in value.items() if key not in extra}
     for key, item in extra.items():
         if key in value:
             kept[key] = value[key]
@@ -830,6 +945,126 @@ def _asking_for_nulls(kwargs: dict[str, Any]) -> dict[str, Any]:
         _SUPPLIED_NULLS: True,
     }
     return kwargs
+
+
+#: ``{model class: (the required fields, the optional fields)}``, each as a tuple of
+#: ``(attribute name, alias or None)`` -- :func:`_the_absence_rule`'s only lookup.
+#:
+#: **ONE ENTRY PER MODEL, WHICH IS THE WHOLE POINT OF THE RULE LIVING HERE.**  What this
+#: replaces is 7,720 ``FieldInfo`` markers each carrying ``exclude_if=<python callable>``,
+#: which pydantic-core invoked PER FIELD PER DUMP.  Requiredness does not vary between two
+#: dumps of one class, so it is computed once and read thereafter.
+#:
+#: **FILLED LAZILY AND NOT AT ``__pydantic_init_subclass__``, because the fields are not
+#: final then.**  ``_ergonomic``, ``_forward_compat``, ``canonical_creative`` and ``aliases``
+#: all edit ``model_fields`` AT IMPORT (see CLAUDE.md's note on deferring their rebuild), so
+#: a table built when the class body finished would describe fields that have since been
+#: retyped, re-defaulted or made required.  Every one of those patchers runs at import and
+#: every dump happens after it, so first-dump is the earliest point the answer is stable.
+_ABSENCE_RULE: Final[dict[type, tuple[tuple[tuple[str, str | None], ...], ...]]] = {}
+
+
+def _the_absence_rule(
+    model: BaseModel, value: dict[str, Any], info: SerializationInfo
+) -> dict[str, Any]:
+    """§2's dump row, applied ONCE PER MODEL: *the dump omits ``None`` UNLESS the document
+    requires the property*.
+
+    **WHAT THIS REPLACES, AND WHY A COUNT OF MARKERS WAS THE WRONG SHAPE.**  The rule used
+    to be carried by a marker on every optional field in the tree --
+    the emitted tree's ``OmittedNotNull``, 7,720 occurrences across 663 modules -- whose
+    serialisation half was ``exclude_if=<a Python function>``.  Measured on
+    ``get_media_buy_delivery_response.MediaBuyDeliveriesItemByPackageItem`` (134 fields, 129
+    of them marked, 15,000 dumps): **6.95 us for the per-field callables against 3.69 us for
+    pydantic's native path at byte-identical output**, a 1.88x tax on a rule that is one
+    sentence about the model.  The owner's ruling, 2026-11-20: *"we should not use omitted
+    not null because it degrades the developer experience and instead we are using strict
+    validate for these and similar purposes."*
+
+    **THE RULE IS UNCHANGED AND ONLY ITS CARRIER MOVED.**  Requiredness is the key, exactly
+    as the markers' own emitter decided it (``codegen.render._field``, where the two markers'
+    union is ``not decided.required`` and nothing else), and ``is_required()`` is a faithful
+    reading of the DOCUMENT's ``required`` over this tree -- measured, not assumed:
+    ``python -m survey absence_rule --required`` grades published ``required`` against it
+    over 19,053 fields and reports 19,053 agreeing.
+
+    **IT FIXES UP IN WHICHEVER DIRECTION PYDANTIC WENT, which is what makes it correct
+    rather than merely fast.**  ``exclude_none`` is a dump-wide flag this method cannot
+    assume, because a dump driven from a plain ``BaseModel`` parent, or from pydantic-core
+    serialising this model as a nested value, never passes through
+    :meth:`AdCPBaseModel.model_dump`:
+
+        info.exclude_none is True   pydantic dropped EVERY None  -> put back the REQUIRED ones
+        info.exclude_none is False  pydantic kept EVERY None     -> take off the OPTIONAL ones
+
+    Both branches state the same rule, so the OUTPUT does not depend on which path was
+    taken and only the speed does.  :meth:`AdCPBaseModel.model_dump` defaults the flag to
+    ``True`` so the common dump takes the native path and this loop has almost nothing to
+    do; a caller who passes ``exclude_none=False`` gets the slower branch and the same
+    bytes.
+
+    **THE ``True`` BRANCH IS WHY THE NATIVE PATH IS SAFE AT ALL.**  ``exclude_none=True``
+    alone drops a ``None`` by MODEL, so a property the document REQUIRES has no way to keep
+    one -- the defect that moved the rule onto the fields in the first place: eight pairs
+    dumped a payload their own document refuses on ``required``, ``OptionsItem({"value":
+    None})`` dumping ``{}`` against ``required: ["value"]``, ``WarningsItem`` losing
+    ``field``, ``ReplaceTargetingValue`` losing ``applied``.  A required key cannot be
+    absent, which is what ``required`` means.  This restores exactly those, which is a loop
+    over the required fields and is empty for most models.
+
+    **EXTRAS ARE NOT TOUCHED BY EITHER BRANCH.**  An extra has no field, so it has no
+    requiredness and this rule says nothing about it -- and the ``None`` in it came from the
+    payload rather than from this SDK's spelling of absence.  Under the native path pydantic
+    drops those too, which is :func:`_keep_opaque_nulls`' subject and not this one's; the
+    serializer calls both.
+
+    ``include``/``exclude``/``by_alias`` are honoured the way
+    :func:`_restore_supplied_nulls` honours them -- a field the caller excluded by name
+    stays excluded, a field ``Field(exclude=True)`` removed is never restored, and the key is
+    the wire spelling under ``by_alias`` -- because this runs beside that function on the
+    same dict and the two must not disagree about a key.
+
+    ``__dict__`` and not ``getattr``, for :func:`adcp.types._runtime.supplied`'s measured
+    reason: §6's ``deprecated`` row renders ``Field(deprecated=True)``, pydantic implements
+    it as a descriptor that warns on ATTRIBUTE ACCESS, and this SDK walking its own fields
+    raised 64,261 ``DeprecationWarning``s in one grade run.
+    """
+    cls = type(model)
+    known = _ABSENCE_RULE.get(cls)
+    if known is None:
+        fields = cls.model_fields
+        known = (
+            tuple(
+                (name, field.alias)
+                for name, field in fields.items()
+                if field.is_required() and not field.exclude
+            ),
+            tuple(
+                (name, field.alias)
+                for name, field in fields.items()
+                if not field.is_required() and not field.exclude
+            ),
+        )
+        _ABSENCE_RULE[cls] = known
+    required, optional = known
+    include, exclude = info.include, info.exclude
+
+    if info.exclude_none:
+        for name, alias in required:
+            if model.__dict__.get(name, False) is not None:
+                continue
+            if (include is not None and name not in include) or (
+                exclude is not None and name in exclude
+            ):
+                continue
+            value.setdefault(alias if alias and info.by_alias else name, None)
+        return value
+
+    for name, alias in optional:
+        key = alias if alias and info.by_alias else name
+        if key in value and value[key] is None:
+            del value[key]
+    return value
 
 
 def _restore_supplied_nulls(
@@ -950,6 +1185,63 @@ class AdCPBaseModel(BaseModel):
         # hook must call ``super()``.
         _install_deferred_valsers(cls)
 
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema_: core_schema.CoreSchema, handler: GetJsonSchemaHandler
+    ) -> Any:
+        """**THE PUBLISHED CONTRACT: an optional property is published AS ITS DOCUMENT TYPES
+        IT, with no ``null`` arm.**  One hook per model, replacing 7,720 per-field markers.
+
+        **THIS IS THE THIRD HALF OF ``OmittedNotNull`` AND THE ONLY ONE THAT SURVIVES AS
+        BEHAVIOUR.**  That marker's validation half was a ``json_or_python`` core schema
+        whose JSON branch had the null arm struck, and pydantic derives
+        ``model_json_schema()`` from exactly that branch -- so the marker silently decided
+        the PUBLISHED type as well as what ``model_validate_json`` accepted.  Deleting it
+        republishes every optional non-nullable property as ``anyOf: [T, null]``:
+        **measured, 13,717 fields over 1,834 models, +98,356 bytes**
+        (``python -m survey absence_rule --published``).
+
+        **AND THAT HALF IS NOT THE ONE THE REMOVAL WAS ABOUT.**  The owner's reasons are
+        developer experience and speed, and a published schema is neither an annotation a
+        developer reads nor a callable a dump invokes -- this runs only when something asks
+        for the rendering.  What it protects is stated by
+        ``tests_emit/test_a_none_is_absence_and_a_null_is_not.py``'s own clause: *"what a
+        consumer's codegen and every schema comparison read is this rendering, so a null arm
+        appearing here would be the model publishing a fact its document does not state"*.
+        ``adcp.server.mcp_tools`` puts these documents on the MCP wire as tool definitions,
+        where an advertised ``null`` arm tells an agent it may send a value the document
+        refuses -- and ``tests/test_discovery_payload_size.py`` grades their size against a
+        buyer's response budget the whole surface already nearly fills.
+
+        So the ACCEPTED SET widens (``strict_validate`` carries the refusal now, which is
+        the ruling) and the PUBLISHED set does not move.  The two are different questions
+        and only the first was delegated.
+
+        :func:`adcp.types._base.omits_null` decides which properties, so this reads the same
+        derived predicate every other reader does and no list is maintained here.  The hook
+        never raises: a model whose rendering cannot be resolved is published unchanged,
+        because a published schema that is slightly wide is recoverable and an exception
+        from ``model_json_schema()`` is not.
+        """
+        schema = handler(core_schema_)
+        try:
+            resolved = handler.resolve_ref_schema(schema)
+            properties = resolved.get("properties")
+            if not isinstance(properties, dict):
+                return schema
+            from adcp.types._base import omits_null
+
+            for name, field in cls.model_fields.items():
+                if not omits_null(field):
+                    continue
+                for key in (field.alias, name):
+                    node = properties.get(key) if key else None
+                    if isinstance(node, dict):
+                        properties[key] = _without_a_null_arm(node)
+        except Exception:  # pragma: no cover - a rendering this cannot resolve
+            return schema
+        return schema
+
     # Pydantic derives serialization JSON Schema from the model fields only when
     # this serializer's return is unannotated. Even ``-> Any`` erases the shape.
     @model_serializer(mode="wrap")
@@ -978,8 +1270,15 @@ class AdCPBaseModel(BaseModel):
         if not isinstance(value, dict):
             return value
         extra = self.__pydantic_extra__
-        if extra and info.exclude_none and not type(self).model_fields:
-            return _keep_opaque_nulls(value, extra, info)
+        if extra and info.exclude_none:
+            # **EVERY MODEL WITH EXTRAS AND NOT ONLY THE FIELDLESS ONE**, which widened when
+            # the absence rule moved here.  ``exclude_none`` used to be something only a
+            # CALLER passed, so the one shape that met it was the opaque object; now
+            # :meth:`model_dump` defaults it to ``True``, so a model that declares fields
+            # AND allows extras meets it on every plain dump -- and its extras' ``null``s
+            # are the payload's own, which no rule of §2 says to drop.
+            value = _keep_opaque_nulls(value, extra, info)
+        value = _the_absence_rule(self, value, info)
         value = _restore_supplied_nulls(self, value, info)
         # Bundled schemas can rename or inline the same wire shape. Match its
         # declared fields rather than generated class/module names; supplied
@@ -1001,24 +1300,28 @@ class AdCPBaseModel(BaseModel):
         # nesting depth), this removes the parent-side ``model_dump`` boilerplate that
         # adopters previously needed to write per response type. See
         # docs/extending-types.md.
-        # **THE `None` OMISSION IS THE FIELD'S AND NOT THE MODEL'S** (§2 "`None` is
-        # absence and `null` is a value", the dump row's one exception).
-        # `exclude_none=True` here dropped a `None` by MODEL, so a property the document
-        # REQUIRES had no way to keep one -- and eight pairs dumped a payload their own
-        # document refuses on `required`: `OptionsItem({"value": None})` dumped `{}`
-        # against `required: ["value"]`, `WarningsItem` lost `field`,
-        # `ReplaceTargetingValue` lost `applied`.  A required key cannot be absent, which
-        # is what `required` means, so omitting it turns a value the caller supplied into a
-        # missing key on the wire.
+        # **THE `None` OMISSION IS THE MODEL'S AND NOT THE FIELD'S** (§2 "`None` is absence
+        # and `null` is a value", the dump row and its one exception), carried by
+        # `_the_absence_rule` in the serializer above -- which is where its reasoning and
+        # its measurements live.
         #
-        # The rule is carried per FIELD, where requiredness is known:
-        # `adcp.types._base.OmittedNotNull` on an optional property whose document refuses
-        # `null`, and `OmittedWhenNone` -- the serialisation half alone -- on an optional
-        # property whose document admits one.  A required property carries neither and
-        # keeps its `null`.  `model_dump_as_received` named this same defect from the digest
-        # side (#1613): "an explicit null the schema admits is dropped by exclude_none".
+        # `exclude_none=True` is set here so the COMMON dump takes pydantic's native Rust
+        # path: it never builds the `None` entries the rule would have to take off again,
+        # which is the 6.95 us -> 3.69 us the removal of 7,720 per-field `exclude_if`
+        # callables bought. On its own this flag drops a `None` by MODEL, so a property the
+        # document REQUIRES would have no way to keep one -- the defect that once moved the
+        # rule onto the fields: eight pairs dumped a payload their own document refuses on
+        # `required`, `OptionsItem({"value": None})` dumping `{}` against
+        # `required: ["value"]`, `WarningsItem` losing `field`, `ReplaceTargetingValue`
+        # losing `applied`. `_the_absence_rule` puts exactly those back, at every nesting
+        # depth, because a serializer is what fires at depth and this method is not.
+        #
+        # `setdefault` and not an assignment: a caller who passes `exclude_none=False` is
+        # asking for the other branch of the same rule and gets the same bytes more slowly
+        # (and, through `_asking_for_nulls`, keeps a SUPPLIED null the document admits).
         if "serialize_as_any" not in kwargs:
             kwargs["serialize_as_any"] = True
+        kwargs.setdefault("exclude_none", True)
         try:
             return super().model_dump(**kwargs)
         except (TypeError, PydanticSerializationError) as exc:
@@ -1072,9 +1375,12 @@ class AdCPBaseModel(BaseModel):
         return self.model_dump(**_asking_for_nulls(kwargs))
 
     def model_dump_json(self, **kwargs: Any) -> str:
-        # §2's dump row, by FIELD and not by model -- see `model_dump` above.
+        # §2's dump row, by MODEL and not by field -- see `model_dump` above, whose
+        # `exclude_none` default this matches so the two dumps cannot write different
+        # payloads for one instance.
         if "serialize_as_any" not in kwargs:
             kwargs["serialize_as_any"] = True
+        kwargs.setdefault("exclude_none", True)
         try:
             return super().model_dump_json(**kwargs)
         except (TypeError, PydanticSerializationError) as exc:

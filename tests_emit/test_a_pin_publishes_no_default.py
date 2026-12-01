@@ -30,13 +30,13 @@ become a ban on ``rgra``'s decision if a pinned required property ever publishes
 
 **THE REPAIR IS A ROUTE SPLIT OVER SURFACES, AND THE TWO HALVES DIVERGE DELIBERATELY**
 (``codegen.render.UNPUBLISHED_DEFAULT``, the worked example being
-``adcp.types._base.OmittedNotNull``).  The PYTHON side keeps ``= None``, because an
+``adcp.types._base.omits_null``).  The PYTHON side keeps ``= None``, because an
 optional property must be omittable from a constructor and that is correct ergonomics;
 the PUBLISHED SCHEMA states no default the document does not admit.  Nothing else moves,
 and that is asserted rather than claimed
 (:func:`test_the_python_surface_at_a_repaired_position_is_unmoved`): validation already
 refused the incoming ``null`` and the dump already emitted none, both through
-``OmittedNotNull``, so the defect lived on the publication surface alone.
+the absence rule, so the defect lived on the publication surface alone.
 
 **THE READING IS PERTURBED, because the failure this file is most likely to suffer is
 its own.**  A census over ``model_json_schema()`` that stopped recognising a pin would
@@ -53,9 +53,10 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal, NamedTuple
 
 from nodeset import claimed, partitions
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
-from adcp.types._base import OmittedNotNull, omits_null
+from adcp.types._base import omits_null
+from adcp.types.base import AdCPBaseModel
 from survey import invented_defaults
 
 #: **The pins this compiler does NOT reach, named as a set and not as an allowlist.**
@@ -76,8 +77,15 @@ from survey import invented_defaults
 #: touch.
 BEHIND_A_REFERENCE = {
     (
+        # **RE-PINNED, NOT GROWN.**  This was
+        # ``...WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload`` until ``e46801dff``
+        # ("option D lands with the re-emit -- the longest name falls 101 to 61") shortened
+        # every such name, and the record was not re-pinned with it -- so this clause was
+        # red on trunk from that commit, naming a class the emitted tree no longer declares.
+        # The SUBJECT is unchanged and so is the size of the residue; a third position here
+        # would still be a new defect.
         "adcp.types._schemas.core.wholesale_feed_event"
-        ".WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload",
+        ".WholesaleFeedBulkChangeFeedPayload",
         "recommendation",
     ),
     (
@@ -315,7 +323,7 @@ def test_the_python_surface_at_a_repaired_position_is_unmoved() -> None:
     """**THE WHOLE POINT IS THAT THE TWO SURFACES DIFFER, so both are read.**
 
     At every optional inline pin: the field's Python default is still ``None``, the field
-    is still not required, and it still carries ``OmittedNotNull`` -- so a constructor
+    is still not required, and ``omits_null`` still holds of it -- so a constructor
     may omit the property, the attribute reads back as ``None``, and the ``null`` the
     document refuses is still refused on the JSON route.  The marker that drops the
     published keyword carries no validation and no serialisation half, and this is what
@@ -377,7 +385,7 @@ def test_no_field_the_marker_reaches_has_a_default_to_suppress() -> None:
     pointing the other way.
 
     So the claim is made of the FIELDS the marker reaches: a Python default of ``None``
-    is the SDK's spelling of "the document states none" (``OmittedNotNull``), and
+    is the SDK's spelling of "the document states none" (``omits_null``), and
     anything else is a value the document gave and the publication owes.  RED names the
     position, and the repair is to key the alias's marker on its referrers' defaults
     rather than to delete this.
@@ -435,11 +443,17 @@ def test_the_reading_finds_a_pin_that_does() -> None:
     class Vocabulary(StrEnum):
         ONLY = "only"
 
-    class AsTrunkPublishedIt(BaseModel):
+    #: ``AdCPBaseModel`` and not a bare ``BaseModel``, because what this fixture claims to
+    #: be is *"as trunk published it"* and the striking of an optional property's null arm
+    #: is the BASE's now: ``AdCPBaseModel.__get_pydantic_json_schema__``, one hook per model,
+    #: where it used to be ``OmittedNotNull`` written beside every field.  A bare
+    #: ``BaseModel`` here would publish ``anyOf: [{const: true}, {type: null}]`` -- a
+    #: rendering no emitted class has -- and ``pinned_in`` would correctly find no pin in it.
+    class AsTrunkPublishedIt(AdCPBaseModel):
         model_config = ConfigDict(extra="forbid")
 
-        pinned: Annotated[Literal[True] | None, Field(description="d"), OmittedNotNull] = None
-        vocabulary: Annotated[Vocabulary | None, OmittedNotNull] = None
+        pinned: Annotated[Literal[True] | None, Field(description="d")] = None
+        vocabulary: Vocabulary | None = None
         the_pin_itself: Literal["x"] = "x"
 
     rows = pinned_in(AsTrunkPublishedIt.model_json_schema(), key="AsTrunkPublishedIt")

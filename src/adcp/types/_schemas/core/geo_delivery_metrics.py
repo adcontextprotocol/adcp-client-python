@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat
 
-from adcp.types._base import Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import Approximation, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 
 from ..enums.geo_level import GeographicTargetingLevel
@@ -27,14 +27,14 @@ class GeoDeliveryMetrics(DeliveryMetrics):
         ConditionalRequired((Match('geo_level', True, ('metro',)),), require=('system',), forbid=('country',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/geo-delivery-metrics.json', pointer='#/allOf/1/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/geo-delivery-metrics.json', pointer='#/allOf/1/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/geo-delivery-metrics.json', pointer='#/allOf/1/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'metro'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/geo-delivery-metrics.json', pointer='#/allOf/1/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'geo_level': {'const': 'postal_area'}}, 'required': ['geo_level']}, reason='no-rule-carries-the-conditional'),
     )
     geo_level: Annotated[GeographicTargetingLevel, Field(description='Geographic level of this entry (country, region, metro, postal_area)')]
-    system: Annotated[str | None, Field(description='Classification system for metro or postal_area levels. Metro rows use metro-system values. Native postal rows use country-local postal-system values with country; deprecated legacy postal rows may use legacy-postal-system values.'), OmittedNotNull] = None
-    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code for native postal_area rows.'), OmittedNotNull] = None
+    system: Annotated[str | None, Field(description='Classification system for metro or postal_area levels. Metro rows use metro-system values. Native postal rows use country-local postal-system values with country; deprecated legacy postal rows may use legacy-postal-system values.')] = None
+    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code for native postal_area rows.')] = None
     geo_code: Annotated[str, Field(description="Geographic code within the level and system. Country: ISO 3166-1 alpha-2 ('US'). Region: ISO 3166-2 with country prefix ('US-CA'). Metro/postal: system-specific code ('501', '10001').")]
-    geo_name: Annotated[str | None, Field(description="Human-readable geographic name (e.g., 'United States', 'California', 'New York DMA')"), OmittedNotNull] = None
+    geo_name: Annotated[str | None, Field(description="Human-readable geographic name (e.g., 'United States', 'California', 'New York DMA')")] = None
     impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 

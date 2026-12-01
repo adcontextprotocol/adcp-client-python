@@ -175,11 +175,21 @@ class Lowered:
     #: ``model_validate`` that builds a payload the document refuses is reading 1 failing,
     #: and §2 permits it only where the run says so at the pointer.
     #:
-    #: ``(keyword, the value the DOCUMENT states for it)``, in the order the reductions
-    #: ran, so the declaration carries the document's own spelling of the fact --
-    #: ``lower.approximate``'s "``fact`` is a parameter and the caller passes what the
-    #: DOCUMENT states, never a value the walk derived".
-    dropped: list[tuple[str, Any]] = field(default_factory=list)
+    #: ``(keyword, the value the DOCUMENT states for it, the REASON it could not be
+    #: carried)``, in the order the reductions ran, so the declaration carries the
+    #: document's own spelling of the fact -- ``lower.approximate``'s "``fact`` is a
+    #: parameter and the caller passes what the DOCUMENT states, never a value the walk
+    #: derived".
+    #:
+    #: **THE REASON RIDES WITH THE DROP BECAUSE THIS FIELD HAS TWO PRODUCERS AND THEY
+    #: DISAGREE.**  A ``maxProperties`` is dropped because the count is over a key set the
+    #: class does not carry; an ``if`` is dropped because no rule kind carries the
+    #: conditional.  Both arrive at one consumer
+    #: (``lower.objects.declare_object``'s funnel, and ``lower.composition``'s), which
+    #: therefore cannot name the reason itself -- it would have to re-derive from the
+    #: keyword what the producer already knew, and that is the per-keyword addressing the
+    #: typed :class:`adcp.types._base.Reason` replaced.
+    dropped: list[tuple[str, Any, _base.Reason]] = field(default_factory=list)
     #: The property keys whose array this node states is DISTINCT, in document order.
     #: Names only, because the keyword's two consequences belong to the compiler: it
     #: is stripped off the declaration before the array row sees it, and it is
@@ -637,7 +647,13 @@ def _count(node: Mapping[str, Any], out: Lowered, extra_stated: bool) -> None:
             # gives: the difference would be the walk's own and not the document's.
             lo = None
         if hi is not None:
-            out.dropped.append(("maxProperties", node["maxProperties"]))
+            out.dropped.append(
+                (
+                    "maxProperties",
+                    node["maxProperties"],
+                    _base.Reason.THE_COUNT_IS_OVER_A_DIFFERENT_KEY_SET,
+                )
+            )
     if lo is None and hi is None:
         return
     out.rules.append(PropertyCount(minimum=lo, maximum=hi))
@@ -865,7 +881,9 @@ def _conditional(
     #: Written here rather than in the two arms below so a node cannot declare twice.
     def declare_the_conditional() -> None:
         if arms and isinstance(node.get("if"), Mapping):
-            out.dropped.append(("if", node["if"]))
+            out.dropped.append(
+                ("if", node["if"], _base.Reason.NO_RULE_CARRIES_THE_CONDITIONAL)
+            )
 
     if not all(_arm_carried(node[arm], root) for arm in arms) or when is None:
         declare_the_conditional()

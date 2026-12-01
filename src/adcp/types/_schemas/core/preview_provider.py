@@ -5,20 +5,20 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
 from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, StrMinLen1
 
 from .https_url import HTTPSURL
 
 
-class RoutesItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/preview-provider.json', pointer='#/properties/routes/items')
     format_option_id: Annotated[StrMinLen1, Field(description='Format option in this adagents.json placement for which the delegation applies. It MUST resolve through the same-file top-level formats[] catalog or an inline placement format declaration.')]
     capability_id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description="Agent-local preview capability advertised by the delegated provider. The provider's canonical format declaration MUST satisfy the resolved placement format option.")]
-    covers_placement_presentation: Annotated[StrictBool | None, Field(description="True only when the publisher delegates both creative rendering and the complete placement-specific frame to this route. When false or omitted, consumers compose any presentation_ref around the provider's creative render."), OmittedNotNull] = False
+    covers_placement_presentation: Annotated[StrictBool | None, Field(description="True only when the publisher delegates both creative rendering and the complete placement-specific frame to this route. When false or omitted, consumers compose any presentation_ref around the provider's creative render.")] = False
 
 
 class PublisherDesignatedPreviewProvider(AdCPBaseModel):
@@ -31,10 +31,10 @@ class PublisherDesignatedPreviewProvider(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/preview-provider.json', pointer='#')
     agent_url: Annotated[HTTPSURL, Field(description='HTTPS URL of the delegated creative-agent endpoint. Buyers call get_adcp_capabilities and preview_creative on this endpoint. They MUST allow only public IPs, pin DNS resolution through connection, refuse redirects, cap time and response size, and attach provider credentials only after exact normalized-origin binding.')]
     authority: Annotated[Literal['publisher_designated'], Field(description="Explicitly states that authority comes from the publisher-hosted placement declaration. The provider's rendering_origin metadata is informational and remains non-authoritative elsewhere."), PinnedDefault]
-    routes: Annotated[list[RoutesItem], Field(min_length=1)]
+    routes: Annotated[list[Item], Field(min_length=1)]
 
 
-Route = RoutesItem
+Route = Item
 
 
 __all__ = ["PublisherDesignatedPreviewProvider"]

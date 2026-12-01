@@ -48,6 +48,8 @@ from pydantic import ValidationError
 
 from adcp.types._base import SchemaRef, schema_at
 from codegen import bundle, emit
+
+from tests_emit import required_bundle
 from codegen.schema import parse as schema
 from nodeset import claimed
 
@@ -264,6 +266,12 @@ def test_the_other_extras_the_document_admits_are_still_admitted(
 # --------------------------------------------------------------------------- #
 def _write(tmp_path: Path, documents: dict[str, dict]) -> Path:
     root = tmp_path / "bundle"
+    root.mkdir(parents=True, exist_ok=True)
+    # The compiler reads a task registry and every `Override` document unconditionally, so a
+    # synthetic bundle carries them -- the owner's ruling of 2026-11-25, "the fixtures carry
+    # the closure". `required_bundle.prepare` copies the closure (87 documents) and writes a
+    # one-tool registry over two of them, which asserts nothing about this probe's subject.
+    required_bundle.prepare(root, SOURCE)
     for name, doc in documents.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)

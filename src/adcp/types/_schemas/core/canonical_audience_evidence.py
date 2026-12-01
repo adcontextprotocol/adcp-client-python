@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import FloatMin0Max1, IntMin1, StrMinLen1, ZipAssetDigest
@@ -33,9 +33,9 @@ class CanonicalAudienceEvidence(AdCPBaseModel):
         UniqueItems('attestation_digests'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'composition'}}, 'required': ['relationship']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'index'}}, 'required': ['relationship']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'reach_estimate'}}, 'required': ['relationship']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'composition'}}, 'required': ['relationship']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'index'}}, 'required': ['relationship']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/canonical-audience-evidence.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship': {'const': 'reach_estimate'}}, 'required': ['relationship']}, reason='no-rule-carries-the-conditional'),
     )
     evidence_id: StrMinLen1
     snapshot_id: StrMinLen1
@@ -49,15 +49,15 @@ class CanonicalAudienceEvidence(AdCPBaseModel):
     evidence_type: EvidenceType
     methodology: AudienceEvidenceMethodology
     subject_type: AudienceSubjectType
-    resolution_method: Annotated[AudienceResolutionMethod | None, OmittedNotNull] = None
+    resolution_method: AudienceResolutionMethod | None = None
     provider: BrandKey
     measurement_window: DateRange
-    sample_size: Annotated[IntMin1 | None, OmittedNotNull] = None
-    confidence: Annotated[FloatMin0Max1 | None, OmittedNotNull] = None
+    sample_size: IntMin1 | None = None
+    confidence: FloatMin0Max1 | None = None
     last_updated: WireDatetime
-    methodology_url: Annotated[HTTPSURL | None, OmittedNotNull] = None
-    attestation_digests: Annotated[list[ZipAssetDigest] | None, Field(description='Portable-attestation reference digests available through the evidence provider; credential bodies are not inlined into product discovery.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    methodology_url: HTTPSURL | None = None
+    attestation_digests: Annotated[list[ZipAssetDigest] | None, Field(description='Portable-attestation reference digests available through the evidence provider; credential bodies are not inlined into product discovery.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["CanonicalAudienceEvidence"]

@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, SchemaRef
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
@@ -30,11 +30,11 @@ class CreateContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, P
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/create-content-standards-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response - returns the created standards identifier', 'properties': {'standards_id': {'type': 'string', 'description': 'Unique identifier for the created standards configuration'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['standards_id']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'conflicting_standards_id': {'type': 'string', 'description': 'If the error is a scope conflict, the ID of the existing standards that conflict'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), attribution='docs/plan/rebuild-plan.md §5 combinators/oneOf'),
+        Approximation(document='content-standards/create-content-standards-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response - returns the created standards identifier', 'properties': {'standards_id': {'type': 'string', 'description': 'Unique identifier for the created standards configuration'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['standards_id']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'conflicting_standards_id': {'type': 'string', 'description': 'If the error is a scope conflict, the ID of the existing standards that conflict'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
     )
 
 
-class CreateContentStandardsResponseStandardsId(CreateContentStandardsResponse):
+class StandardsId(CreateContentStandardsResponse):
     """
     Success response - returns the created standards identifier
     """
@@ -43,8 +43,8 @@ class CreateContentStandardsResponseStandardsId(CreateContentStandardsResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/create-content-standards-response.json', pointer='#/oneOf/0')
     standards_id: Annotated[str, Field(description='Unique identifier for the created standards configuration')]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class CreateContentStandardsResponseErrors(CreateContentStandardsResponse):
@@ -56,16 +56,16 @@ class CreateContentStandardsResponseErrors(CreateContentStandardsResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='content-standards/create-content-standards-response.json', pointer='#/oneOf/1')
     errors: list[Error]
-    conflicting_standards_id: Annotated[str | None, Field(description='If the error is a scope conflict, the ID of the existing standards that conflict'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    conflicting_standards_id: Annotated[str | None, Field(description='If the error is a scope conflict, the ID of the existing standards that conflict')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
-CreateContentStandardsResponse._branch_models = (CreateContentStandardsResponseStandardsId, CreateContentStandardsResponseErrors,)
+CreateContentStandardsResponse._branch_models = (StandardsId, CreateContentStandardsResponseErrors,)
 CreateContentStandardsResponse.model_rebuild(force=True)
 
 
-CreateContentStandardsResponse1 = CreateContentStandardsResponseStandardsId
+CreateContentStandardsResponse1 = StandardsId
 
 
 CreateContentStandardsResponse2 = CreateContentStandardsResponseErrors

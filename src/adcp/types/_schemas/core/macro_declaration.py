@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
 from adcp.types.constraints import DeclarationId, HostedUrl, StrMinLen1
 
@@ -80,32 +80,32 @@ class MacroDeclaration(AdCPBaseModel):
         ConditionalRequired((Match('operation', True, ('preserve',)),), require=(), forbid=('performed_by', 'translation_target')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/macro-declaration.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/macro-declaration.json', pointer='#/properties/dialect_namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'adcp'}}, 'required': ['dialect']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'unknown'}}, 'required': ['dialect']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'operation': {'const': 'translate_to_native'}}, 'required': ['operation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'operation': {'const': 'resolve_value'}}, 'required': ['operation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'enum': ['iab_vast', 'iab_daast']}, 'operation': {'const': 'resolve_value'}}, 'required': ['dialect', 'operation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'operation': {'const': 'preserve'}}, 'required': ['operation']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'location': {'properties': {'context': {'const': 'opaque'}}, 'required': ['context']}}, 'required': ['location']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'universal_semantic': {'enum': ['CATALOG_ID', 'SKU', 'GTIN', 'OFFERING_ID', 'JOB_ID', 'HOTEL_ID', 'FLIGHT_ID', 'VEHICLE_ID', 'LISTING_ID', 'STORE_ID', 'PROGRAM_ID', 'DESTINATION_ID', 'ITEM_NAME', 'ITEM_DESCRIPTION', 'ITEM_TAGLINE', 'ITEM_PRICE', 'ITEM_PRICE_CURRENCY']}}, 'required': ['universal_semantic']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/11', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'required': {'const': True}}, 'required': ['required']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/12', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unavailable_behavior': {'const': 'omit_parameter'}}, 'required': ['unavailable_behavior']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/13', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unavailable_behavior': {'const': 'preserve'}}, 'required': ['unavailable_behavior']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/macro-declaration.json', pointer='#/allOf/14', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unavailable_behavior': {'const': 'dialect_sentinel'}}, 'required': ['unavailable_behavior']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/macro-declaration.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-declaration.json', pointer='#/properties/dialect_namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'adcp'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'unknown'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'operation': {'const': 'translate_to_native'}}, 'required': ['operation']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'operation': {'const': 'resolve_value'}}, 'required': ['operation']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'enum': ['iab_vast', 'iab_daast']}, 'operation': {'const': 'resolve_value'}}, 'required': ['dialect', 'operation']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'operation': {'const': 'preserve'}}, 'required': ['operation']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'location': {'properties': {'context': {'const': 'opaque'}}, 'required': ['context']}}, 'required': ['location']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'universal_semantic': {'enum': ['CATALOG_ID', 'SKU', 'GTIN', 'OFFERING_ID', 'JOB_ID', 'HOTEL_ID', 'FLIGHT_ID', 'VEHICLE_ID', 'LISTING_ID', 'STORE_ID', 'PROGRAM_ID', 'DESTINATION_ID', 'ITEM_NAME', 'ITEM_DESCRIPTION', 'ITEM_TAGLINE', 'ITEM_PRICE', 'ITEM_PRICE_CURRENCY']}}, 'required': ['universal_semantic']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/11', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'required': {'const': True}}, 'required': ['required']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/12', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unavailable_behavior': {'const': 'omit_parameter'}}, 'required': ['unavailable_behavior']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/13', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unavailable_behavior': {'const': 'preserve'}}, 'required': ['unavailable_behavior']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/macro-declaration.json', pointer='#/allOf/14', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unavailable_behavior': {'const': 'dialect_sentinel'}}, 'required': ['unavailable_behavior']}, reason='no-rule-carries-the-conditional'),
     )
     declaration_id: Annotated[DeclarationId, Field(description='Identifier unique within the enclosing asset, used to correlate validation results.')]
     token: Annotated[StrMinLen1, Field(description='Exact byte-preserved token expression at this occurrence, including delimiters.')]
     dialect: MacroDialectFamily
-    dialect_namespace: Annotated[HostedUrl | None, Field(description='Authority-controlled registry or mapping URI. Required for IAB VAST, IAB DAAST, and vendor dialects.'), OmittedNotNull] = None
-    dialect_revision: Annotated[StrMinLen1 | None, Field(description='Immutable registry/mapping revision, release, commit, or digest. Required for IAB VAST, IAB DAAST, and vendor dialects.'), OmittedNotNull] = None
+    dialect_namespace: Annotated[HostedUrl | None, Field(description='Authority-controlled registry or mapping URI. Required for IAB VAST, IAB DAAST, and vendor dialects.')] = None
+    dialect_revision: Annotated[StrMinLen1 | None, Field(description='Immutable registry/mapping revision, release, commit, or digest. Required for IAB VAST, IAB DAAST, and vendor dialects.')] = None
     dialect_semantic: Annotated[StrMinLen1, Field(description='Exact semantic identifier in the cited dialect, such as `CACHEBUSTING`, `PLAYERSTATE`, or a documented vendor name. This is not inferred from token spelling.')]
     mapping_status: MacroMappingStatus
-    universal_semantic: Annotated[UniversalMacro | None, Field(description='Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.'), OmittedNotNull] = None
+    universal_semantic: Annotated[UniversalMacro | None, Field(description='Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.')] = None
     operation: MacroProcessingOperation
-    performed_by: Annotated[MacroProcessingActor | None, Field(description='Actor authorized to perform the declared translation or value resolution. Omitted for preservation.'), OmittedNotNull] = None
-    translation_target: Annotated[MacroTranslationTarget | None, Field(description='Required only for `translate_to_native`. The output token contract that replaces this declaration after translation.'), OmittedNotNull] = None
+    performed_by: Annotated[MacroProcessingActor | None, Field(description='Actor authorized to perform the declared translation or value resolution. Omitted for preservation.')] = None
+    translation_target: Annotated[MacroTranslationTarget | None, Field(description='Required only for `translate_to_native`. The output token contract that replaces this declaration after translation.')] = None
     location: Location
     encoding: Annotated[MacroEncoding, Field(description='Encoding for the concrete value. Translation/preservation uses `none` at depth zero.')]
     required: Annotated[StrictBool, Field(description='Whether terminal delivery must fail if the declared operation cannot complete.')]

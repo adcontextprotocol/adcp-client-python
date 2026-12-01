@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types.constraints import HostedUrl
 
 from ..enums.talent_role import TalentRole
@@ -20,12 +20,12 @@ class Talent(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/talent.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/talent.json', pointer='#/properties/brand_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/talent.json', pointer='#/properties/brand_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/talent.json', pointer='#/properties/brand_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/talent.json', pointer='#/properties/brand_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     role: Annotated[TalentRole, Field(description='Role of this person on the collection or installment')]
     name: Annotated[str, Field(description="Person's name as credited on the collection")]
-    brand_url: Annotated[HostedUrl | None, Field(description="URL to this person's brand.json entry. Enables buyer agents to evaluate the talent's brand identity and associations."), OmittedNotNull] = None
+    brand_url: Annotated[HostedUrl | None, Field(description="URL to this person's brand.json entry. Enables buyer agents to evaluate the talent's brand identity and associations.")] = None
 
 
 __all__ = ["Talent"]

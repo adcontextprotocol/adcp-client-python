@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Presence, Rule
 from adcp.types.constraints import CreativeRepresentationRepresentationId, StrMinLen1
 
@@ -19,7 +19,7 @@ class Source(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-representation.json', pointer='#/properties/source')
     system: Annotated[StrMinLen1, Field(description='Source system namespace.')]
     source_representation: Annotated[StrMinLen1, Field(description="Source system's human-readable name for this representation.")]
-    source_id: Annotated[str | None, Field(description='Optional immutable source-system identifier for this representation.'), OmittedNotNull] = None
+    source_id: Annotated[str | None, Field(description='Optional immutable source-system identifier for this representation.')] = None
 
 
 class CreativeRepresentation(BranchDispatchMixin, AdCPBaseModel):
@@ -33,7 +33,7 @@ class CreativeRepresentation(BranchDispatchMixin, AdCPBaseModel):
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ('format_kind', 'representation_id', 'source')
     _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
-    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('CreativeRepresentationFormatKind', Presence(require=(('format_kind',),), forbid=(('format_id',),))),)
+    _BRANCH_PRESENCE: ClassVar[tuple[tuple[str, Presence], ...]] = (('FormatKind', Presence(require=(('format_kind',),), forbid=(('format_id',),))),)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
@@ -41,13 +41,13 @@ class CreativeRepresentation(BranchDispatchMixin, AdCPBaseModel):
         ForbiddenGroups((('format_id',), ('format_option_ref',), ('representation_selection',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/creative-representation.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'format_kind': {'enum': ['video_vast', 'audio_vast']}}, 'required': ['format_kind']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/creative-representation.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'format_kind': {'enum': ['video_vast', 'audio_vast']}}, 'required': ['format_kind']}, reason='no-rule-carries-the-conditional'),
     )
     representation_id: Annotated[CreativeRepresentationRepresentationId, Field(description='Stable representation identifier, unique within the enclosing CreativeRepresentationSet revision.')]
     source: Source
 
 
-class CreativeRepresentationFormatKind(CreativeRepresentation, CanonicalFormatManifest):
+class FormatKind(CreativeRepresentation, CanonicalFormatManifest):
     """
     Manifest declares which canonical format it targets via `format_kind` (e.g., `image`). This 3.1+ canonical-format path was introduced by RFC #3305.
     """
@@ -57,7 +57,7 @@ class CreativeRepresentationFormatKind(CreativeRepresentation, CanonicalFormatMa
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-representation.json', pointer='#/allOf/0')
 
 
-CreativeRepresentation._branch_models = (CreativeRepresentationFormatKind,)
+CreativeRepresentation._branch_models = (FormatKind,)
 CreativeRepresentation.model_rebuild(force=True)
 
 

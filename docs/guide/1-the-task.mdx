@@ -1,0 +1,219 @@
+← [0 Key ideas](./1-key-ideas.mdx) · [Home](./index.mdx) · [2 The approach](./2-the-approach.mdx) →
+
+# 1 The task
+
+[[_TOC_]]
+
+This guide explains why the AdCP Python types look the way they do. It is the authority on
+emission: when a check reports something that looks wrong, read the rule here and read the reason
+printed beside it. Every rule in this guide carries its reason in the same place, because a rule
+whose reason lives somewhere else gets rediscovered as a bug — 1,239 graded pairs were once
+reported as defects when every one of them was a decision already taken.
+
+And where this guide carries no rule for what you are looking at, **the decision is genuinely
+unmade. That is a question to ask, not a defect to file.** A defect report against an unmade
+decision costs its reader the document, the code and the argument and settles nothing, because
+there is no rule for them to find. Ask, then write the answer here beside its reason, and the next
+reader pays none of it.
+
+## The short version
+
+The purpose, stated once:
+
+> The goal of the SDK is to make a developer's job of parsing and representing the JSON structures
+> in the payload easy. The schema provides the validation rules. The SDK is generated after the
+> schema to support the parsing and emission of the final JSON payload. So there is no need or
+> value in being schema faithful if it creates inconsistent or strange SDK behaviour.
+
+Read that as two halves that answer two different questions. The **schema half** decides what the
+protocol accepts; it is the JSON Schema document, run by `strict_validate`. The **Python half**
+exists so you can construct a payload, read it, edit it and dump it; it is the generated Pydantic
+class. A payload passes through both, and the classes are tuned for the second job because the
+first job is already done by the document. [Home](./index.mdx) carries the two halves as one
+figure.
+
+Three consequences follow, and they settle most arguments before they start.
+
+*Table 1.1: The three consequences of the purpose above. Read it to decide, before an argument
+starts, which half of the system a question is about and therefore which object answers it.*
+
+| # | Consequence | What it means in practice |
+|---:|---|---|
+| 1 | **Validation is `strict_validate`'s job, not the class's.** | Where faithfulness to a keyword would make an awkward class, the class takes the ergonomic form and `strict_validate` carries the rule. |
+| 2 | **What must not move is the accepted set over documents.** | The set of payloads the protocol accepts is fixed. The Python surface above it is free to be pleasant. |
+| 3 | **A test that grades wire behaviour calls `strict_validate`.** | A test asserting a validation rule against a bare constructor or a bare `model_dump` is asking the wrong object. |
+
+And the input is fixed too: the compiler reads the **core schema bundle** and nothing else. The
+OpenAPI and MCP projections are derived from the core bundle, they can disagree with it, and where
+they disagree the core document wins.
+
+If you only need to know what the types are for, you can stop here. Everything below says why.
+
+## The detail
+
+## 1.1 One purpose, and what it rules out
+
+The SDK is a parsing and emission aid. It is not any of these, and each exclusion saves a recurring
+argument:
+
+* **Not a schema validator.** The bundle is the validator. The SDK ships the documents and runs
+  them, it does not reimplement them in Python type annotations.
+* **Not a protocol implementation.** The generated types describe payloads. Transport, dispatch,
+  retries and task lifecycles are separate code that consumes these types; this guide covers the
+  types.
+* **Not schema-faithful as an end in itself.** Faithfulness is in service of the accepted set. When
+  a faithful rendering produces a class a developer cannot use comfortably, the class changes and
+  the accepted set does not.
+
+The artifact is a wheel: generated modules, the schema documents themselves, and a `.pyi` mirror so
+the types declare themselves to a consumer's type checker. See [The wheel is the artifact
+(§6.6)](./6-the-package.mdx#66-the-wheel-is-the-artifact) for what it ships and what it is graded
+on.
+
+## 1.2 Consequence 1: validation is `strict_validate`'s job
+
+Every emitted class names its own document and carries `strict_validate`, which runs that document
+over the payload and only then constructs:
+
+```python
+X.strict_validate(payload)   # the document decides, then pydantic builds
+X(**fields)                  # pydantic constructs; annotations only
+```
+
+*Why.* Pydantic and JSON Schema do not agree at every edge, and where they differ the document
+wins, because the document is what the other side of the wire was written against. So a class may
+be **looser** than its document without being wrong — the schema half already refused the payload.
+It must never be **tighter**, because then the SDK refuses something the protocol permits. Every
+approximation in the emission is therefore a loosening, and the check that guards it is a check for
+tightness. [Wider than the document is permitted when declared
+(§5.2.2)](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared) states the
+loosening rule and the declaration each loosening owes.
+
+Here is the whole pipeline over one real document. This is all of `core/date-range.json`, with its
+two property objects folded onto one line each and nothing else changed:
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Date Range",
+  "description": "A date range with inclusive start and end dates (ISO 8601 calendar dates). Used for billing periods, flight dates, and other calendar-day boundaries.",
+  "type": "object",
+  "properties": {
+    "start": { "type": "string", "format": "date", "description": "Start date (inclusive), ISO 8601" },
+    "end":   { "type": "string", "format": "date", "description": "End date (inclusive), ISO 8601" }
+  },
+  "required": ["start", "end"],
+  "additionalProperties": true
+}
+```
+
+and this is the class the compiler writes for it, in
+`src/adcp/types/_schemas/core/date_range.py`, below the generated import header:
+
+```python
+class DateRange(AdCPBaseModel):
+    """
+    A date range with inclusive start and end dates (ISO 8601 calendar dates). Used for billing periods, flight dates, and other calendar-day boundaries.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/date-range.json', pointer='#')
+    start: Annotated[date, Field(description='Start date (inclusive), ISO 8601')]
+    end: Annotated[date, Field(description='End date (inclusive), ISO 8601')]
+```
+
+Three things in that pair are the thesis in miniature.
+
+* `format: date` becomes `datetime.date`, so you get a Python date object and not a string you have
+  to parse. That is the ergonomic choice, and `strict_validate` still refuses `"nope"` with
+  `type=format` and `loc=("start",)` — the keyword that bit and the place it bit.
+* `additionalProperties: true` becomes `extra='allow'`, so a peer's unknown key survives a
+  round trip instead of being dropped. Extra handling follows the document at every node; see
+  [`extra` follows the schema
+  (§5.6)](./5-faithfulness.mdx#56-extra-follows-the-schema-and-nothing-else).
+* `__adcp_schema__` names the document. There is no lookup to get wrong and no second place to read
+  one from, which is what makes "the document decides" checkable per class.
+
+```python
+>>> r = DateRange.strict_validate({"start": "2026-01-01", "end": "2026-01-31", "note": "x"})
+>>> r.model_dump(mode="json")
+{'start': '2026-01-01', 'end': '2026-01-31', 'note': 'x'}
+```
+
+Now change one thing at a time. Each row below is that class and that document, with one edit to
+the payload or to the document, and the answer each half gives.
+
+*Table 1.2: Six single changes to the payload or the document above, and which half answers each.
+Read it to see where the two halves agree, where they disagree, and in which direction they are
+allowed to.*
+
+| # | The one change | Which half answers | What the caller sees |
+|---:|---|---|---|
+| 1 | `start` is `"nope"` | `strict_validate`, on the document's `format` | `loc=('start',)`, `type='format'`, `'nope' is not a 'date'` |
+| 2 | the same payload goes to `model_validate` instead | pydantic, in its own vocabulary | `type='date_from_datetime_parsing'`, *Input should be a valid date or datetime* — true, and it names no keyword of the document, which is why a wire question is asked of `strict_validate` |
+| 3 | `start` is `"2026-01-01T00:00:00Z"` | the halves disagree, in the permitted direction | `strict_validate` refuses with `type='format'`; `model_validate` accepts and narrows it to `date(2026, 1, 1)`. The class is looser than its document, which §1.2 permits; tighter is the thing it may not be |
+| 4 | `end` is omitted | `strict_validate`, on `required` | `loc=()`, `type='required'`, `'end' is a required property`. The location is the object, because requiredness is the object's fact and not the field's — and a property's real requiredness is a conjunction with every ancestor's, [§3.1](./3-reading-a-document.mdx#31-requiredness-is-a-conjunction) |
+| 5 | the document says `additionalProperties: false` | the document, through both halves | `note` is refused: `type='additionalProperties'` from the schema half, `type='extra_forbidden'` from `extra='forbid'`. With `true`, as the document states it, both accept and the key survives the round trip |
+| 6 | `start` is an explicit JSON `null` | both halves refuse, each on its own keyword | `strict_validate`: `type='type'`, `None is not of type 'string'`. `model_validate`: `type='date_type'`. `start` is required and not nullable; the three states absent, `None` and `null` are [§0.2](./1-key-ideas.mdx#02-the-tri-state) |
+
+## 1.3 Consequence 2: the accepted set over documents is what must not move
+
+The invariant is stated over **documents and payloads**, never over Python. A change is safe when
+no payload changes side: nothing the protocol accepts becomes refused, and nothing it refuses
+becomes accepted. Within that, the Python surface can be renamed, re-nested, given a friendlier
+default or made constructible with fewer keywords.
+
+*Why.* An invariant stated over Python freezes the part of the system that exists to be pleasant,
+and leaves the part that must not drift unguarded. Stating it over documents makes it something a
+consumer can check with only the installed wheel and the bundle, and makes every Python-side
+improvement cheap instead of contentious.
+
+Two corollaries fall straight out of it:
+
+* **The bundle can be patched.** Where the bundle contradicts itself, repairing the document is
+  preferred over carrying the contradiction into the types — but only by a patch that moves no
+  acceptance-deciding keyword. A patch that changes what is accepted is not a patch, it is a fork
+  of the protocol. [What a patch may not do
+  (§2.9.1)](./2-the-approach.mdx#291-what-a-patch-may-not-do) states the admissibility condition.
+* **A field no document states is not the SDK's to carry.** If the bundle drops a property, the
+  machinery that required it is what changes. The types follow the documents; nothing earns an
+  exemption for being convenient. **And a declaration does not stand in for the field.** An
+  approximation records a fact a document *states* and an annotation cannot carry, so a fact no
+  document states has nothing to declare — which closes the one door out of this rule, because
+  otherwise the approximation record would carry every field upstream ever dropped.
+
+## 1.4 Consequence 3: a test that grades wire behaviour calls `strict_validate`
+
+`strict_validate` is the surface that answers "does the protocol accept this". A test that asserts
+a validation rule by calling the constructor is grading the ergonomic half against a wire rule, and
+it will be wrong in one of two ways: red because the class is deliberately looser, or green for a
+reason it did not intend. Row 3 of Table 1.2 is the first way and row 2 is the second.
+
+*Why.* The two halves are allowed to disagree, in one direction, by design. A test that cannot tell
+them apart is not testing a rule, it is pinning an implementation detail — and where two such tests
+disagree with each other, the answer is usually that neither asked the right object. [The six
+checks (§7.4)](./7-how-we-know.mdx#74-the-six-checks) defines the per-pair checks and what each one
+proves.
+
+## 1.5 The input is the core schema bundle
+
+The compiler takes a bundle directory as an argument; nothing reads a hard-coded path, so two
+bundle versions can be generated side by side. Inside that directory it reads the schema documents,
+the `manifest.json` that lists the protocol's tools and their request, response and async-response
+documents, and the override documents — unconditionally, every run. [What the compiler reads
+whether or not you ask for it
+(§2.10)](./2-the-approach.mdx#210-what-the-compiler-reads-whether-or-not-you-ask-for-it) is the
+detail.
+
+What it never reads is a projection. The OpenAPI document and the MCP tool descriptions are
+generated from the same protocol, which makes them siblings of the emission and not sources for it.
+They do drift: the same enumeration appears in the OpenAPI registry with its members in a different
+order from the core document's. Treating a projection as authority turns that drift into a type
+difference, and it has already mis-targeted public names at the projection's classes while a core
+document stated the subject. So the rule is one-directional: **the core document decides, and a
+projection that disagrees is a projection defect.**
+
+[Home](./index.mdx) is the contents.
+
+← [0 Key ideas](./1-key-ideas.mdx) · [Home](./index.mdx) · [2 The approach](./2-the-approach.mdx) →

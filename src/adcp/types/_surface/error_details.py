@@ -22,16 +22,16 @@ from .._schemas.error_details.accessibility_violation import (
     AccessibilityViolationDetails as AccessibilityViolationDetails,
 )
 from .._schemas.error_details.accessibility_violation import FailureKind as FailureKind
-from .._schemas.error_details.accessibility_violation import (
-    ViolationsItem as AccessibilityViolationDetailsViolationsItem,
-)
+from .._schemas.error_details.accessibility_violation import Item as AccessibilityViolationDetailsViolationsItem
 from .._schemas.error_details.account_moved import AccountMovedDetails as AccountMovedDetails
 from .._schemas.error_details.account_setup_required import AccountSetupRequiredDetails as AccountSetupRequiredDetails
 from .._schemas.error_details.action_not_allowed import ActionNotAllowedDetails as ActionNotAllowedDetails
 from .._schemas.error_details.agent_permission_denied import (
     AgentPermissionDeniedDetails as AgentPermissionDeniedDetails,
 )
-from .._schemas.error_details.agent_permission_denied import Reason as AgentPermissionDeniedDetailsReason
+from .._schemas.error_details.agent_permission_denied import (
+    AgentPermissionDeniedDetailsReason as AgentPermissionDeniedDetailsReason,
+)
 from .._schemas.error_details.audience_too_small import AudienceTooSmallDetails as AudienceTooSmallDetails
 from .._schemas.error_details.authorization_required import AuthorizationRequiredDetails as AuthorizationRequiredDetails
 from .._schemas.error_details.billing_not_permitted_for_agent import (
@@ -52,20 +52,16 @@ from .._schemas.error_details.execution_requirement_unmet import (
     ExecutionRequirementUnmetDetails as ExecutionRequirementUnmetDetails,
 )
 from .._schemas.error_details.execution_requirement_unmet import (
-    Reason as ExecutionRequirementUnmetDetailsUnmetRequirementsItemReason,
+    Item as ExecutionRequirementUnmetDetailsUnmetRequirementsItem,
 )
 from .._schemas.error_details.execution_requirement_unmet import (
-    UnmetRequirementsItem as ExecutionRequirementUnmetDetailsUnmetRequirementsItem,
+    ItemReason as ExecutionRequirementUnmetDetailsUnmetRequirementsItemReason,
 )
+from .._schemas.error_details.governance_agent_not_accepted import Disclosed as Disclosed
 from .._schemas.error_details.governance_agent_not_accepted import (
     GovernanceAgentNotAcceptedDetails as GovernanceAgentNotAcceptedDetails,
 )
-from .._schemas.error_details.governance_agent_not_accepted import (
-    GovernanceAgentNotAcceptedDetailsDisclosed as GovernanceAgentNotAcceptedDetailsDisclosed,
-)
-from .._schemas.error_details.governance_agent_not_accepted import (
-    GovernanceAgentNotAcceptedDetailsOpaque as GovernanceAgentNotAcceptedDetailsOpaque,
-)
+from .._schemas.error_details.governance_agent_not_accepted import Opaque as Opaque
 from .._schemas.error_details.macro_resolution_failed import (
     MacroResolutionFailedDetails as MacroResolutionFailedDetails,
 )
@@ -116,15 +112,15 @@ __all__ = [
     'CreativeRejectedDetails',
     'CreativeRepresentationUnresolvedDetails',
     'CreativeRevisionContentMismatchDetails',
+    'Disclosed',
     'ExecutionRequirementUnmetDetails',
     'ExecutionRequirementUnmetDetailsUnmetRequirementsItem',
     'ExecutionRequirementUnmetDetailsUnmetRequirementsItemReason',
     'FailureKind',
     'GovernanceAgentNotAcceptedDetails',
-    'GovernanceAgentNotAcceptedDetailsDisclosed',
-    'GovernanceAgentNotAcceptedDetailsOpaque',
     'InspectedDocumentVersionMismatch',
     'MacroResolutionFailedDetails',
+    'Opaque',
     'PolicyViolationDetails',
     'PolicyViolationDetailsOrigin',
     'RateLimitedDetails',

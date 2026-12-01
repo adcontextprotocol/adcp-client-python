@@ -810,7 +810,7 @@ def _without_unstated_legacy_identity(model: BaseModel, dropped: list[str], path
     :meth:`adcp.types.base.AdCPBaseModel.model_dump` records that excluding by
     MODEL left a property the document REQUIRES with no way to keep a ``null``,
     and dumped eight payloads their own documents refuse on ``required``. The
-    omission is the FIELD's — ``OmittedNotNull``/``OmittedWhenNone`` where the
+    omission is the MODEL's — ``adcp.types.base._the_absence_rule`` where the
     document admits it — so the plain dump is already the right shape and a
     second rule applied over the top of it would be the measured mistake again.
     """

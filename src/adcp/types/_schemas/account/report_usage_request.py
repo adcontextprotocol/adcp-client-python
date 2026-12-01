@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrMaxLen50
 from adcp.types.envelopes import AdcpRequest
@@ -18,30 +18,30 @@ from ..core.ext import ExtensionObject
 from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class UsageItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/report-usage-request.json', pointer='#/properties/usage/items')
     account: Annotated[AccountReference, Field(description='Account for this usage record.')]
-    media_buy_id: Annotated[str | None, Field(description='Seller-assigned media buy identifier. Links this usage record to a specific media buy.'), OmittedNotNull] = None
+    media_buy_id: Annotated[str | None, Field(description='Seller-assigned media buy identifier. Links this usage record to a specific media buy.')] = None
     vendor_cost: Annotated[NonNegativeFloat, Field(description='Amount owed to the vendor for this record, denominated in currency.')]
     currency: Annotated[CurrencyCode, Field(description='ISO 4217 currency code.')]
-    pricing_option_id: Annotated[str | None, Field(description="Pricing option identifier from the vendor's discovery response (e.g., get_signals, list_content_standards). The vendor uses this to verify the correct rate was applied."), OmittedNotNull] = None
-    impressions: Annotated[NonNegativeInt | None, Field(description='Impressions delivered using this vendor service.'), OmittedNotNull] = None
-    media_spend: Annotated[NonNegativeFloat | None, Field(description='Media spend in currency for the period. Required when a percent_of_media pricing model was used, so the vendor can verify the applied rate.'), OmittedNotNull] = None
-    conversions: Annotated[NonNegativeFloat | None, Field(description='Number of attributed conversion events for the reporting period. Optional analytics context for revenue_share reconciliation.'), OmittedNotNull] = None
-    conversion_value: Annotated[NonNegativeFloat | None, Field(description='Total monetary value of attributed conversions for the reporting period, in currency. Optional analytics context for revenue_share reconciliation; it is not the billing basis.'), OmittedNotNull] = None
-    commissionable_value: Annotated[NonNegativeFloat | None, Field(description='Settled attributed value eligible for commission, in currency. Required when pricing_option_id selects a revenue_share option. The receiver verifies vendor_cost = round_currency(commissionable_value × the selected commission_rate).'), OmittedNotNull] = None
-    signal_agent_segment_id: Annotated[str | None, Field(description='Signal identifier from get_signals. Required for signals agents.'), OmittedNotNull] = None
-    standards_id: Annotated[str | None, Field(description='Content standards configuration identifier. Required for governance agents.'), OmittedNotNull] = None
-    rights_id: Annotated[str | None, Field(description='Rights grant identifier from acquire_rights. Required for brand/rights agents. Links usage records to specific rights grants for cap tracking, billing verification, and overage calculation.'), OmittedNotNull] = None
-    creative_id: Annotated[str | None, Field(description='Creative identifier from build_creative or list_creatives. Required for creative agents. Links usage records to specific creatives for billing verification.'), OmittedNotNull] = None
-    build_variant_id: Annotated[str | None, Field(description='Optional. When the reported creative_id was promoted from a specific build_creative variant leaf but the creative_id differs from the source build_variant_id, carry that source build_variant_id so billing reconciliation can link this usage record back to the exact produced leaf for audit (pricing_option_id alone is not unique across leaves). On the canonical path where creative_id is the build_variant_id, omit this field and use creative_id as the join key. Omit for creatives with no build-variant lineage.'), OmittedNotNull] = None
-    property_list_id: Annotated[str | None, Field(description='Property list identifier from list_property_lists. Required for property list agents. Links usage records to specific property lists for billing verification.'), OmittedNotNull] = None
-    final: Annotated[StrictBool | None, Field(description="Whether this usage record represents the reporter's final, billing-authoritative numbers for the reporting period. **Absent means unknown** — the reporter has not declared finality on this record. Set `true` only when the reporter has actually settled the numbers (e.g., 3PAS month-end close after SIVT scrubbing, conversion dedup, and view-through windows have closed; vendor file post-C7 for broadcast). Set `false` when pushing preliminary measurements (daily pacing pushes, intra-period progress) that are still settling. Receivers MUST NOT invoice on `final: false` records, and MUST NOT invoice on records where `final` is absent for buys whose `measurement_terms.billing_measurement` names this reporter as authoritative — request a final record first. Receivers MAY invoice on absent for buys with no `measurement_terms.billing_measurement` (3.0-style usage where the receiver treats reports as authoritative on receipt) and for non-media-buy variants (signals, governance, creative, brand — domains with no provisional state concept). When the same `(account, media_buy_id, reporting_period)` is later reported with `final: true`, that record supersedes any prior records for the period."), OmittedNotNull] = None
-    finalized_at: Annotated[WireDatetime | None, Field(description="ISO 8601 timestamp at which the reporter considered these numbers final. Present only when `final: true`. Anchors any deadline declared in the buy's `measurement_terms.billing_measurement.finalization_deadline_hours`."), OmittedNotNull] = None
-    measurement_window: Annotated[StrMaxLen50 | None, Field(description="Which measurement window this record represents, referencing a window_id from the product's reporting_capabilities.measurement_windows or from `measurement_terms.billing_measurement.measurement_window`. Examples: 'c7' for broadcast TV, 'post_sivt' for digital post-IVT, 'downloads_30d' for podcast. When absent, the record is not windowed (standard digital reporting). When the buy's `measurement_terms.billing_measurement.measurement_window` is set, reporters SHOULD include `measurement_window` so the receiver can reconcile against the correct stage."), OmittedNotNull] = None
+    pricing_option_id: Annotated[str | None, Field(description="Pricing option identifier from the vendor's discovery response (e.g., get_signals, list_content_standards). The vendor uses this to verify the correct rate was applied.")] = None
+    impressions: Annotated[NonNegativeInt | None, Field(description='Impressions delivered using this vendor service.')] = None
+    media_spend: Annotated[NonNegativeFloat | None, Field(description='Media spend in currency for the period. Required when a percent_of_media pricing model was used, so the vendor can verify the applied rate.')] = None
+    conversions: Annotated[NonNegativeFloat | None, Field(description='Number of attributed conversion events for the reporting period. Optional analytics context for revenue_share reconciliation.')] = None
+    conversion_value: Annotated[NonNegativeFloat | None, Field(description='Total monetary value of attributed conversions for the reporting period, in currency. Optional analytics context for revenue_share reconciliation; it is not the billing basis.')] = None
+    commissionable_value: Annotated[NonNegativeFloat | None, Field(description='Settled attributed value eligible for commission, in currency. Required when pricing_option_id selects a revenue_share option. The receiver verifies vendor_cost = round_currency(commissionable_value × the selected commission_rate).')] = None
+    signal_agent_segment_id: Annotated[str | None, Field(description='Signal identifier from get_signals. Required for signals agents.')] = None
+    standards_id: Annotated[str | None, Field(description='Content standards configuration identifier. Required for governance agents.')] = None
+    rights_id: Annotated[str | None, Field(description='Rights grant identifier from acquire_rights. Required for brand/rights agents. Links usage records to specific rights grants for cap tracking, billing verification, and overage calculation.')] = None
+    creative_id: Annotated[str | None, Field(description='Creative identifier from build_creative or list_creatives. Required for creative agents. Links usage records to specific creatives for billing verification.')] = None
+    build_variant_id: Annotated[str | None, Field(description='Optional. When the reported creative_id was promoted from a specific build_creative variant leaf but the creative_id differs from the source build_variant_id, carry that source build_variant_id so billing reconciliation can link this usage record back to the exact produced leaf for audit (pricing_option_id alone is not unique across leaves). On the canonical path where creative_id is the build_variant_id, omit this field and use creative_id as the join key. Omit for creatives with no build-variant lineage.')] = None
+    property_list_id: Annotated[str | None, Field(description='Property list identifier from list_property_lists. Required for property list agents. Links usage records to specific property lists for billing verification.')] = None
+    final: Annotated[StrictBool | None, Field(description="Whether this usage record represents the reporter's final, billing-authoritative numbers for the reporting period. **Absent means unknown** — the reporter has not declared finality on this record. Set `true` only when the reporter has actually settled the numbers (e.g., 3PAS month-end close after SIVT scrubbing, conversion dedup, and view-through windows have closed; vendor file post-C7 for broadcast). Set `false` when pushing preliminary measurements (daily pacing pushes, intra-period progress) that are still settling. Receivers MUST NOT invoice on `final: false` records, and MUST NOT invoice on records where `final` is absent for buys whose `measurement_terms.billing_measurement` names this reporter as authoritative — request a final record first. Receivers MAY invoice on absent for buys with no `measurement_terms.billing_measurement` (3.0-style usage where the receiver treats reports as authoritative on receipt) and for non-media-buy variants (signals, governance, creative, brand — domains with no provisional state concept). When the same `(account, media_buy_id, reporting_period)` is later reported with `final: true`, that record supersedes any prior records for the period.")] = None
+    finalized_at: Annotated[WireDatetime | None, Field(description="ISO 8601 timestamp at which the reporter considered these numbers final. Present only when `final: true`. Anchors any deadline declared in the buy's `measurement_terms.billing_measurement.finalization_deadline_hours`.")] = None
+    measurement_window: Annotated[StrMaxLen50 | None, Field(description="Which measurement window this record represents, referencing a window_id from the product's reporting_capabilities.measurement_windows or from `measurement_terms.billing_measurement.measurement_window`. Examples: 'c7' for broadcast TV, 'post_sivt' for digital post-IVT, 'downloads_30d' for podcast. When absent, the record is not windowed (standard digital reporting). When the buy's `measurement_terms.billing_measurement.measurement_window` is set, reporters SHOULD include `measurement_window` so the receiver can reconcile against the correct stage.")] = None
 
 
 class ReportUsageRequest(AdCPVersionEnvelope, AdcpRequest):
@@ -54,9 +54,12 @@ class ReportUsageRequest(AdCPVersionEnvelope, AdcpRequest):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/report-usage-request.json', pointer='#')
     idempotency_key: Annotated[str, Field(description='Client-generated unique key for this request. If a request with the same key has already been accepted, the server returns the original response without re-processing. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request. Prevents duplicate billing on retries.')]
     reporting_period: Annotated[DatetimeRange, Field(description='The time range covered by this usage report. Applies to all records in the request.')]
-    usage: Annotated[list[UsageItem], Field(description='One or more usage records. Each record is self-contained: it carries its own account, allowing a single request to span multiple accounts.', min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    usage: Annotated[list[Item], Field(description='One or more usage records. Each record is self-contained: it carries its own account, allowing a single request to span multiple accounts.', min_length=1)]
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+
+
+UsageItem = Item
 
 
 __all__ = ["ReportUsageRequest"]

@@ -38,11 +38,26 @@ from codegen.refusal import BuildFailure
 #: to range over a different one from the compile it grades.
 BUNDLE = fresh.BUNDLE
 
-#: What the repetition costs on this bundle, measured 2026-11-20 over all 23 domains and
-#: 3,217 published symbols.  Asserted rather than quoted: this is the figure
-#: ``_CENSUS_ROUNDS`` is generous against, so a silent drift in it is a silent drift in how
-#: much headroom the bound actually has.
-SETTLES_IN = 2
+#: What the repetition costs on this bundle, re-measured 2026-11-23 over all 23 domains.
+#: Asserted rather than quoted: this is the figure ``_CENSUS_ROUNDS`` is generous against, so
+#: a silent drift in it is a silent drift in how much headroom the bound actually has.
+#:
+#: **2 -> 4, AND THE RISE IS THE LEAF-SCOPED RENAME WORKING RATHER THAN A DEFECT.**  The
+#: census repeats until no domain's export set changes, and what makes a round necessary is a
+#: COLLISION: two positions deriving one name, so one of them lengthens, which can take a
+#: name another position already settled on and start the next round.  The owner's DX ruling
+#: of 2026-11-23 made a position's name its LEAF WORD (``codegen.lower.names._suffixed``), so
+#: far more positions start from short words and far more of them start from the SAME short
+#: word -- ``Item``, ``Dimensions``, ``Status``.  More collisions per round is more rounds to
+#: settle, by construction. Measured per CLASS over the committed tree: the depth histogram
+#: moved from ``{1: 1475, 2: 201, 3: 15, 4: 2}`` to ``{1: 1209, 2: 405, 3: 44, 4: 19, 5: 10}``
+#: -- 478 positions now spend a segment where 218 did, and each of those is a collision the
+#: census had to resolve.
+#:
+#: So a reader finding 4 where the file once said 2 should NOT read it as the census
+#: degrading. It settles, it settles in a third of the bound, and the figure to watch is the
+#: HEADROOM below, not this number.
+SETTLES_IN = 4
 
 
 def test_the_census_settles_in_the_number_of_rounds_the_docstring_claims() -> None:

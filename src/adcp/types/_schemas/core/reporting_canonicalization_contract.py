@@ -5,7 +5,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types.constraints import (
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
@@ -41,7 +41,7 @@ class OrderingEncoding(AdCPBaseModel):
     sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256
 
 
-class AdditionalItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -63,7 +63,7 @@ class GoldenVectors(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-canonicalization-contract.json', pointer='#/properties/golden_vectors')
     empty_report: EmptyReport
     ordering_encoding: OrderingEncoding
-    additional: Annotated[list[AdditionalItem] | None, OmittedNotNull] = None
+    additional: list[Item] | None = None
 
 
 class ReportingCanonicalizationContract(AdCPBaseModel):
@@ -83,6 +83,9 @@ class ReportingCanonicalizationContract(AdCPBaseModel):
     schema_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256, Field(description='Digest of the exact row schema to which this contract applies.')]
     primary_keys: Annotated[list[ReportingPrimaryKey], Field(description="Ordered scalar fields used to sort rows and reject duplicate logical rows. This MUST equal the offering's primary_keys.", json_schema_extra={'uniqueItems': True}, min_length=1)]
     golden_vectors: Annotated[GoldenVectors, Field(description='Named cross-language conformance cases: exactly one empty_report vector, exactly one ordering_encoding vector, and an optional list of additional vectors.')]
+
+
+AdditionalItem = Item
 
 
 __all__ = ["ReportingCanonicalizationContract", "ReportingPrimaryKey"]

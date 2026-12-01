@@ -6,15 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import Dependencies, Rule, UniqueItems
 from adcp.types.constraints import HostedUrl, IntMin1, StrMinLen1, StrMinLen1MaxLen256
 
@@ -35,8 +27,8 @@ class AudienceActivationMethod(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -57,8 +49,8 @@ class ObjAgentUrl(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: Annotated[HostedUrl, Field(description="Buyer agent's registered agent URL. Canonical identifier, mirroring trusted_match.providers[].agent_url.")]
 
@@ -72,8 +64,8 @@ class TMPIdentityMatch(AudienceActivationMethod):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     pattern: Annotated[Literal['tmp_identity_match'], PinnedDefault]
     buyer_agent: ObjAgentUrl
@@ -99,7 +91,7 @@ class AudienceActivationMethodFileTransfer(AudienceActivationMethod):
     )
     pattern: Annotated[Literal['file_transfer'], PinnedDefault]
     transport: Annotated[CloudStorageProtocol, Field(description='Storage protocol for the exchange.')]
-    directions: Annotated[list[DirectionsItem] | None, Field(description='Supported transfer directions. buyer_to_seller: buyer writes to a seller-hosted bucket. seller_to_buyer: seller reads from a buyer-hosted bucket. Absent means unspecified (resolve during account setup), not neither.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    directions: Annotated[list[DirectionsItem] | None, Field(description='Supported transfer directions. buyer_to_seller: buyer writes to a seller-hosted bucket. seller_to_buyer: seller reads from a buyer-hosted bucket. Absent means unspecified (resolve during account setup), not neither.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     vendor: Annotated[BrandReference, Field(description="Platform providing the storage primitive (e.g., the cloud provider's domain).")]
 
 
@@ -112,12 +104,12 @@ class ConsumerIdentitiesItem(AdCPBaseModel):
         Dependencies('cloud', ('region',)),
         Dependencies('region', ('cloud',)),
     )
-    cloud: Annotated[DeliveryRecipientCloud | None, Field(description="Cloud family hosting this identity's account."), OmittedNotNull] = None
-    region: Annotated[str | None, Field(description="Vendor/cloud region identifier. Format follows the cloud family's region naming; not constrained by this schema."), OmittedNotNull] = None
+    cloud: Annotated[DeliveryRecipientCloud | None, Field(description="Cloud family hosting this identity's account.")] = None
+    region: Annotated[str | None, Field(description="Vendor/cloud region identifier. Format follows the cloud family's region naming; not constrained by this schema.")] = None
     identity: Annotated[StrMinLen1, Field(description="Principal to grant, interpreted relative to the enclosing entry's vendor.domain. Format is vendor-specific and opaque — Snowflake: orgname.accountname; Databricks: sharing recipient identifier; BigQuery: IAM principal.")]
 
 
-class DatasetQuery(AudienceActivationMethod):
+class AudienceActivationMethodDatasetQuery(AudienceActivationMethod):
     """
     Vendor-mediated query access: the seller reads a dataset the buyer shares through the vendor's grantee-identified sharing mechanism (e.g., Snowflake Secure Data Sharing, Databricks Delta Sharing, BigQuery authorized views). Admissible only when the grant names a principal and no secret is conveyed; token-bearer flows remain out-of-band.
     """
@@ -127,10 +119,10 @@ class DatasetQuery(AudienceActivationMethod):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/3')
     pattern: Annotated[Literal['dataset_query'], PinnedDefault]
     vendor: Annotated[BrandReference, Field(description='Data-sharing platform the seller can consume from.')]
-    consumer_identities: Annotated[list[ConsumerIdentitiesItem] | None, Field(description="Principals the buyer grants access to in the vendor's system. identity is always required. cloud and region are optional, paired deployment metadata: omit both for global principals (for example, an IAM principal or federated identity). Their operational meaning is vendor-specific — they may constrain direct-share reachability or select a fulfillment route, or may be routing and cost hints only. They are not compliance boundaries; data-transfer assessments key on the recipient entity's jurisdiction, not the grantee account's region. Optional: sellers MAY instead communicate identities during account setup.", min_length=1), OmittedNotNull] = None
+    consumer_identities: Annotated[list[ConsumerIdentitiesItem] | None, Field(description="Principals the buyer grants access to in the vendor's system. identity is always required. cloud and region are optional, paired deployment metadata: omit both for global principals (for example, an IAM principal or federated identity). Their operational meaning is vendor-specific — they may constrain direct-share reachability or select a fulfillment route, or may be routing and cost hints only. They are not compliance boundaries; data-transfer assessments key on the recipient entity's jurisdiction, not the grantee account's region. Optional: sellers MAY instead communicate identities during account setup.", min_length=1)] = None
 
 
-class CleanRoom(AudienceActivationMethod):
+class AudienceActivationMethodCleanRoom(AudienceActivationMethod):
     """
     Privacy-preserving match in the named vendor's clean room; neither party sees the other's raw rows. A seller MUST declare this audience-activation pattern only when the collaboration can produce an audience targetable on this product; analytics-only or measurement-only room access does not qualify. The declaration does not imply that output is portable. Room setup is bilateral onboarding. Platform-native or partner-distributed output pairs with platform_distribution; queryable output pairs with dataset_query. The resulting audience binds through a dataset or platform_segment source reference on sync_audiences (core/audience-source.json).
     """
@@ -142,7 +134,7 @@ class CleanRoom(AudienceActivationMethod):
     vendor: Annotated[BrandReference, Field(description="Clean-room product's operating domain.")]
 
 
-class PlatformDistribution(AudienceActivationMethod):
+class AudienceActivationMethodPlatformDistribution(AudienceActivationMethod):
     """
     The vendor's rails deliver segments to the seller's destination; the buyer initiates distribution in the vendor's system and binds the arriving segment with a platform_segment source reference on sync_audiences (core/audience-source.json). destination_ref is optional because many vendors create or reveal the account-scoped destination only during bilateral account setup.
     """
@@ -152,11 +144,11 @@ class PlatformDistribution(AudienceActivationMethod):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/5')
     pattern: Annotated[Literal['platform_distribution'], PinnedDefault]
     vendor: Annotated[BrandReference, Field(description="Distribution platform's operating domain.")]
-    destination_ref: Annotated[StrMinLen1MaxLen256 | None, Field(description="Opaque, account-scoped destination or seat reference in the vendor's system, as the buyer needs it to initiate distribution. A seller-declared configuration reference, not a buyer-invoked key or secret. Sellers MUST NOT publish one global reference when the vendor configuration is buyer- or account-specific. Omit until account setup has established the destination."), OmittedNotNull] = None
-    bind_expiry_days: Annotated[IntMin1 | None, Field(description="Window after which the seller MAY expire an unfulfilled platform_segment bind (per-audience action: failed on sync_audiences). Initial vendor distribution is days-scale; windows shorter than the vendor's documented distribution latency are non-conformant."), OmittedNotNull] = None
+    destination_ref: Annotated[StrMinLen1MaxLen256 | None, Field(description="Opaque, account-scoped destination or seat reference in the vendor's system, as the buyer needs it to initiate distribution. A seller-declared configuration reference, not a buyer-invoked key or secret. Sellers MUST NOT publish one global reference when the vendor configuration is buyer- or account-specific. Omit until account setup has established the destination.")] = None
+    bind_expiry_days: Annotated[IntMin1 | None, Field(description="Window after which the seller MAY expire an unfulfilled platform_segment bind (per-audience action: failed on sync_audiences). Initial vendor distribution is days-scale; windows shorter than the vendor's documented distribution latency are non-conformant.")] = None
 
 
-AudienceActivationMethod._branch_models = (AdCPAudienceSync, TMPIdentityMatch, AudienceActivationMethodFileTransfer, DatasetQuery, CleanRoom, PlatformDistribution,)
+AudienceActivationMethod._branch_models = (AdCPAudienceSync, TMPIdentityMatch, AudienceActivationMethodFileTransfer, AudienceActivationMethodDatasetQuery, AudienceActivationMethodCleanRoom, AudienceActivationMethodPlatformDistribution,)
 AudienceActivationMethod.model_rebuild(force=True)
 
 
@@ -169,13 +161,13 @@ AudienceActivationMethod2 = TMPIdentityMatch
 AudienceActivationMethod3 = AudienceActivationMethodFileTransfer
 
 
-AudienceActivationMethod4 = DatasetQuery
+AudienceActivationMethod4 = AudienceActivationMethodDatasetQuery
 
 
-AudienceActivationMethod5 = CleanRoom
+AudienceActivationMethod5 = AudienceActivationMethodCleanRoom
 
 
-AudienceActivationMethod6 = PlatformDistribution
+AudienceActivationMethod6 = AudienceActivationMethodPlatformDistribution
 
 
 BuyerAgent = ObjAgentUrl

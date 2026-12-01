@@ -87,7 +87,7 @@ from compiled import compiled
 from nodeset import claimed
 from pydantic import BaseModel, Field, StringConstraints, TypeAdapter, field_validator
 
-from adcp.types._base import OmittedNotNull
+from adcp.types._base import OmittedWhenNone
 from codegen import bundle, harness
 from codegen.harness import check_refuses, own_facts, refused_witnesses
 
@@ -173,16 +173,20 @@ def test_the_same_document_passes_for_a_class_that_carries_the_facts() -> None:
         model_config = {"extra": "forbid"}
 
         limit: Annotated[int, None] | int
-        #: **``OmittedNotNull`` is part of "carries the facts" at an OPTIONAL property**,
-        #: and it is not this fixture being bent to the instrument: the document states
-        #: ``cursor: {"type": "string", "maxLength": 3}`` and nothing about ``null``, so a
-        #: ``Bounded3 | None`` that TOOK a ``null`` here would be wider than this document
-        #: in exactly the direction reading 1 forbids -- which is the defect
-        #: ``adcp-client-python-4yhb`` measured at 13,790 fields and which the
-        #: ``properties`` witness is here to find.  The emitter writes this marker at every
-        #: such property now (``codegen.render._OptionalMember``), so this is the shape a
-        #: faithful class HAS.
-        cursor: Annotated[Bounded3 | None, OmittedNotNull] = None
+        #: **A PLAIN ``Bounded3 | None = None`` IS "carries the facts" at an OPTIONAL
+        #: property, and no marker is written here any more.**  The document states
+        #: ``cursor: {"type": "string", "maxLength": 3}`` and nothing about ``null``, and
+        #: that fact used to be carried by ``OmittedNotNull`` beside the field; the owner
+        #: removed it on 2026-11-26 (*"we are using strict validate for these and similar
+        #: purposes"*), so the refusal is ``strict_validate``'s and the dump's omission is
+        #: ``adcp.types.base._the_absence_rule``'s -- once per model.
+        #:
+        #: **The fixture is still faithful to the instrument because the PREDICATE is
+        #: derived**: ``adcp.types._base.omits_null`` is
+        #: ``not is_required() and not omits_none(...)``, which this field satisfies on its
+        #: annotation alone.  So ``check_refuses`` reads the same declaration off it that it
+        #: read off the marker, and this is the shape the emitter writes now.
+        cursor: Bounded3 | None = None
 
     schema = {
         "type": "object",
@@ -239,9 +243,21 @@ def test_the_explicit_null_witness_is_derived_and_it_discriminates() -> None:
     Measured with the witness wired, over the same 2,584 pairs: ``undeclared`` goes from
     759 pass / 1,749 fail to 2,225 pass / 10 fail.
 
-    **BOTH DIRECTIONS, because a check that failed every class would fail this one too.**
-    The faithful class refuses the null and passes; the one that takes it is
-    ``widened_undeclared`` with the value named.
+    **BOTH DIRECTIONS, because a check that failed every class would fail this one too** --
+    and what the two directions ARE changed when ``OmittedNotNull`` was removed on
+    2026-11-26.  The declaration used to be a marker written at the field, so
+    "undeclared"
+    was simply "the marker is absent".  It is a derived predicate now
+    (``adcp.types._base.omits_null`` = ``not is_required() and not omits_none(...)``), which
+    means an OPTIONAL property whose document refuses ``null`` declares it unconditionally
+    -- that is §2's decision, taken once for the tree, and a fixture that omitted a marker
+    to be undeclared can no longer be undeclared at all.
+
+    So the charged direction is now a field whose DECLARATION disagrees with its document:
+    ``limit`` below is declared as admitting a ``null`` (``OmittedWhenNone``) while the
+    document types it ``integer`` and says nothing about ``null``.  That is a real defect
+    shape and the one this column has to keep catching -- the emitter decides the marker
+    from ``codegen.ir.admits_null``, and a wrong answer there is exactly this.
 
     **AND THE SCREEN IS WHAT MAKES IT EXACT**: the third document below declares the same
     property ``type: ["integer", "null"]``, so the candidate is one the DOCUMENT ADMITS, no
@@ -266,28 +282,47 @@ def test_the_explicit_null_witness_is_derived_and_it_discriminates() -> None:
     }, nulls
     assert all("explicit null" in how for _, _, how in nulls), nulls
 
-    class TakesTheNull(BaseModel):
+    #: **THE CHARGED DIRECTION: the field is DECLARED null-admitting and its document
+    #: refuses one**, so ``omits_null`` is false of it, ``the_marker_declares`` reads
+    #: nothing, and the explicit-null row is undeclared.  This is the emitter getting
+    #: ``codegen.ir.admits_null`` wrong at a property, which is the defect the column is
+    #: for now that §2's decision itself is declared tree-wide.
+    class DeclaredNullableButItsDocumentRefuses(BaseModel):
         cursor: str
-        limit: int | None = None
+        limit: Annotated[int | None, OmittedWhenNone] = None
 
-    taken = check_refuses(schema, TakesTheNull.model_validate, instance)
+    taken = check_refuses(
+        schema, DeclaredNullableButItsDocumentRefuses.model_validate, instance
+    )
     assert taken.outcome == "widened_undeclared", taken
     assert any(
         json.loads(row[0]) == {"cursor": "a", "limit": None} for row in taken.undeclared
     ), taken.undeclared
 
-    class RefusesTheNull(BaseModel):
-        cursor: str
-        limit: Annotated[int | None, OmittedNotNull] = None
-
     #: The faithful class, which is what the emitter writes now
-    #: (``codegen.render._OptionalMember``): the same annotation, the same default, and an
-    #: explicit ``null`` refused with the type's own error.
-    assert RefusesTheNull.model_validate({"cursor": "a"}).limit is None
-    assert check_refuses(schema, RefusesTheNull.model_validate, instance).outcome == "pass"
+    #: (``codegen.render._OptionalMember``): a plain ``int | None = None`` at an optional
+    #: property whose document refuses ``null``, carrying no marker, with §2's decision
+    #: declared for it by ``omits_null``.
+    class FaithfulAtThisProperty(BaseModel):
+        cursor: str
+        limit: int | None = None
+
+    assert FaithfulAtThisProperty.model_validate({"cursor": "a"}).limit is None
+    assert (
+        check_refuses(schema, FaithfulAtThisProperty.model_validate, instance).outcome
+        == "pass"
+    )
 
     #: And the SCREEN: a document that admits the null yields no witness for it, so the
     #: class that takes one is never asked and never charged.
+    #:
+    #: **THE SAME CLASS, THE OTHER DOCUMENT, and that is the whole of the screen.**  The
+    #: class asserted ``widened_undeclared`` above is handed back UNCHANGED here and must
+    #: pass, because what made it wrong was never its own shape -- it was the disagreement
+    #: between its declaration and its document.  Give the declaration a document that
+    #: states ``type: ["integer", "null"]`` and the pair is faithful, which is the clause
+    #: that keeps this column from manufacturing a narrowing at the tree's null-admitting
+    #: properties.
     nullable = {
         "type": "object",
         "properties": {"limit": {"type": ["integer", "null"]}, "cursor": {"type": "string"}},
@@ -298,7 +333,12 @@ def test_the_explicit_null_witness_is_derived_and_it_discriminates() -> None:
         for c, k, _ in refused_witnesses(nullable, instance)
         if k == "properties" and isinstance(c, dict) and c.get("limit", 0) is None
     ]
-    assert check_refuses(nullable, TakesTheNull.model_validate, instance).outcome == "pass"
+    assert (
+        check_refuses(
+            nullable, DeclaredNullableButItsDocumentRefuses.model_validate, instance
+        ).outcome
+        == "pass"
+    )
 
 
 def test_a_widening_passes_exactly_where_the_run_declares_one() -> None:
@@ -489,7 +529,7 @@ def test_the_conditional_arm_fails_a_model_that_drops_the_conditional() -> None:
         #: property is a second, unrelated widening, and leaving it here would make the
         #: declared direction below assert that a module declaring ``if`` passes a class
         #: that is also wider at ``properties``.  One fixture, one dropped fact.
-        authentication: Annotated[dict[str, Any] | None, OmittedNotNull] = None
+        authentication: dict[str, Any] | None = None
 
     result = check_refuses(WVOD_SHAPE, DropsTheConditional.model_validate, WVOD_ADMITTED)
     assert result.outcome == "widened_undeclared", result
@@ -631,7 +671,7 @@ def test_a_conditional_no_value_was_offered_for_is_not_a_pass() -> None:
         #: been a ``widened_undeclared`` about a different fact.  The node declares the
         #: property, so a faithful class declares it; what this class still does not carry
         #: is the second conjunct's ``if``.
-        authentication: Annotated[dict[str, Any] | None, OmittedNotNull] = None
+        authentication: dict[str, Any] | None = None
 
     outside = {"subscriber_id": "s", "event_types": ["capabilities.changed"]}
     assert harness.conforms(WVOD_SHAPE, outside) is True
@@ -1011,7 +1051,7 @@ def test_the_marker_declares_an_explicit_null_at_its_own_field() -> None:
         model_config = {"extra": "forbid"}
 
         id: int
-        note: Annotated[str | None, OmittedNotNull] = None
+        note: str | None = None
 
     offered = refused_witnesses(_A_DOCUMENT_REFUSING_NULL, _AN_ACCEPTED_INSTANCE)
     claimed(
@@ -1042,9 +1082,10 @@ def test_the_marker_declares_an_explicit_null_at_its_own_field() -> None:
 def test_any_other_value_at_a_MARKED_field_is_still_undeclared() -> None:
     """**THE SECOND PRECISION DIRECTION: the marker declares a ``None`` and nothing else.**
 
-    ``OmittedNotNull`` states one fact -- that this property's absence is spelled ``None``
-    -- so it cannot stand for a different widening at the same field.  A declaration that
-    covered every value at its own field would be an allowlist by position, which is what
+    ``adcp.types._base.omits_null`` states one fact -- that this property's absence is
+    spelled ``None`` -- so it cannot stand for a different widening at the same field.  A
+    declaration that covered every value at its own field would be an allowlist by position,
+    which is what
     ``check_refuses``' comparison against ``declared`` is written to avoid in this
     direction too.
 
@@ -1060,7 +1101,7 @@ def test_any_other_value_at_a_MARKED_field_is_still_undeclared() -> None:
         model_config = {"extra": "forbid"}
 
         id: int
-        note: Annotated[str | None, OmittedNotNull] = None
+        note: str | None = None
 
     built = Marked.model_validate(_AN_ACCEPTED_INSTANCE)
     assert harness.the_marker_declares(
@@ -1096,7 +1137,7 @@ def test_a_second_undeclared_widening_survives_beside_a_declared_null() -> None:
         model_config = {"extra": "forbid"}
 
         id: int
-        note: Annotated[str | None, OmittedNotNull] = None
+        note: str | None = None
 
     result = check_refuses(document, Marked.model_validate, _AN_ACCEPTED_INSTANCE)
     assert result.outcome == "widened_undeclared", result

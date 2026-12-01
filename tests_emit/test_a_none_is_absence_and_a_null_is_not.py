@@ -1,26 +1,38 @@
 """**A JSON ``null`` IS REFUSED AND A PYTHON ``None`` IS ABSENCE: the route split, graded.**
 
-``adcp.types._base.OmittedNotNull`` is on every optional property whose document does not
-admit ``null`` (bead ``adcp-client-python-4yhb``).  Its validation half used to strike the
-null arm on BOTH sides; it now returns a ``json_or_python`` schema -- the JSON side with
-the arm struck, the Python side keeping ``T | None`` -- and ``ADCP_STRICT_VALIDATION``
-strikes both.
+An optional property whose document does not admit ``null`` (bead
+``adcp-client-python-4yhb``) carried ``adcp.types._base.OmittedNotNull``, and that marker is
+GONE -- the owner's ruling of 2026-11-26: *"we should not use omitted not null because it
+degrades the developer experience and instead we are using strict validate for these and
+similar purposes."*  Its three halves have three homes now, and the only one that is still a
+REFUSAL is ``strict_validate``'s:
 
-**THE CLAIM, and the reason reading 1 survives it.**  A JSON ``null`` is a DOCUMENT's
-statement and a Python ``None`` is a Python call: JSON spells "no value" one way and Python
-spells it two, an absent key and ``None``.  Every instrument that measures "the class
-accepts exactly what the document accepts" offers a document -- ``./check``,
-``tests/conformance/test_schema_model_parity.py``, every ``strict_validate`` -- and the
-JSON route still refuses, so no document's accepted set widens.
+    the dump's omission   adcp.types.base._the_absence_rule, once per MODEL
+    the published type    AdCPBaseModel.__get_pydantic_json_schema__, one hook per model
+    the refusal           strict_validate, on the document's own ``type`` keyword
+
+:func:`adcp.types._base.omits_null` is the predicate that names the population, derived from
+requiredness and nullability rather than read off an annotation, so every clause below still
+ranges over exactly the properties the marker used to sit on.
+
+**THE CLAIM, and the reason reading 1 survives it.**  Every instrument that measures "the
+class accepts exactly what the document accepts" offers a DOCUMENT -- ``./check``,
+``tests/conformance/test_schema_model_parity.py``, every ``strict_validate`` -- and
+``strict_validate`` refuses a ``null`` here on the document's own ``type``, so no document's
+accepted set widens.  What the class itself accepts is the ergonomic surface and is free to
+be pleasant, which is ``CLAUDE.md`` §"WHAT THE SDK IS FOR" in as many words.
 
 **FIVE CLAUSES, one per half of the contract, and the population is DERIVED.**  The
 properties graded here are read off the emitted tree by asking each field whether it
 carries the marker (``_base.omits_null``), so a property that gains or loses it moves
 through this file with nothing edited and no name listed.
 
-* the JSON route REFUSES -- :func:`test_the_json_route_refuses_a_null`;
-* the PYTHON routes read ``None`` as absence -- :func:`test_the_python_routes_read_none_as_absence`;
-* ``ADCP_STRICT_VALIDATION`` refuses both -- :func:`test_strict_validation_refuses_a_none_too`;
+* ``strict_validate`` REFUSES and the class does not --
+  :func:`test_strict_validate_refuses_a_null_and_the_class_no_longer_does`;
+* the PYTHON routes read ``None`` as absence --
+  :func:`test_the_python_routes_read_none_as_absence`;
+* and the screen is not witness-deep --
+  :func:`test_strict_validate_is_the_screen_on_every_marked_property_and_not_just_one`;
 * the DUMP carries no ``null`` -- :func:`test_a_plain_dump_carries_no_null`;
 * the PUBLISHED schema states no null arm -- :func:`test_the_published_schema_states_no_null_arm`;
 * and a genuinely nullable property is UNAFFECTED --
@@ -42,9 +54,6 @@ per direction, and the split between them is the MARKER:
 from __future__ import annotations
 
 import json
-import os
-import subprocess
-import sys
 from typing import Any
 
 import pytest
@@ -64,6 +73,13 @@ def _pagination() -> Any:
     from adcp.types import PaginationRequest
 
     return PaginationRequest
+
+
+def types_module() -> Any:
+    """The flat facade, imported on use the way every other reader here imports it."""
+    import adcp.types
+
+    return adcp.types
 
 
 def _marked_fields() -> dict[str, list[str]]:
@@ -104,22 +120,44 @@ def test_the_marked_population_is_not_empty() -> None:
     assert sum(len(v) for v in found.values()) >= 1, found
 
 
-def test_the_json_route_refuses_a_null() -> None:
-    """``model_validate_json`` REFUSES ``null`` -- which is the document's own screen.
+def test_strict_validate_refuses_a_null_and_the_class_no_longer_does() -> None:
+    """**THE REFUSAL MOVED TO ``strict_validate``, AND THIS IS BOTH HALVES OF THAT.**
 
-    ``core/pagination-request.json`` says ``cursor: {"type": "string"}`` and nothing about
-    ``null``, so the refusal carries the TYPE's own error and not a keyword the document
-    does not use.
+    The owner, 2026-11-26: *"we should not use omitted not null because it degrades the
+    developer experience and instead we are using strict validate for these and similar
+    purposes."*  So the clause that stood here -- ``model_validate_json`` raising
+    ``string_type`` on the struck null arm -- is deliberately false now, and asserting its
+    opposite is what keeps the delegation honest rather than silent.
+
+    **BOTH DIRECTIONS, because only one of them is the decision.**  That the class ACCEPTS
+    the ``null`` is not the point and would be satisfied by a tree that validated nothing;
+    the point is that the DOCUMENT's screen still refuses it, on the document's own ``type``
+    keyword and not on a keyword the document does not use.  ``core/pagination-request.json``
+    says ``cursor: {"type": "string"}`` and nothing about ``null``, and the error says
+    exactly that.
+
+    ``CLAUDE.md`` §"WHAT THE SDK IS FOR" is the reading: *"validation is ``strict_validate``'s
+    job, not the class's ... the class takes the ergonomic shape and ``strict_validate``
+    carries the rule."*  What must not move is the accepted set over DOCUMENTS, and this
+    clause is where that is asserted for this decision.
     """
     document, pointer, key = A_MARKED_PROPERTY
     model = _pagination()
     assert omits_null(model.model_fields[key]), f"{document}{pointer} carries no marker"
 
+    payload = {"max_results": 5, key: None}
+
+    # The CLASS admits it, on both routes, because `T | None` is the ergonomic shape.
+    assert getattr(model.model_validate_json(json.dumps(payload)), key) is None
+    assert getattr(model.model_validate(payload), key) is None
+
+    # And the DOCUMENT refuses it, which is the accepted set that must not move.
     with pytest.raises(Exception) as refused:
-        model.model_validate_json(json.dumps({"max_results": 5, key: None}))
+        model.strict_validate(payload)
     reported = refused.value.errors()
-    assert any(r["type"] == "string_type" for r in reported), reported
+    assert any(r["type"] == "type" for r in reported), reported
     assert any(tuple(r["loc"]) == (key,) for r in reported), reported
+    assert any("not of type 'string'" in str(r.get("msg", "")) for r in reported), reported
 
 
 def test_the_python_routes_read_none_as_absence() -> None:
@@ -139,39 +177,74 @@ def test_the_python_routes_read_none_as_absence() -> None:
     assert getattr(model.model_validate({"max_results": 5}), key) is None
 
 
-def test_strict_validation_refuses_a_none_too() -> None:
-    """``ADCP_STRICT_VALIDATION`` strikes the Python side as well.
+def test_strict_validate_is_the_screen_on_every_marked_property_and_not_just_one() -> None:
+    """The delegation, over the POPULATION and not over the witness.
 
-    **In a SUBPROCESS, because the switch is resolved at import**
-    (``adcp.types.base._EXTRA_POLICY``): setting the variable in this process would be read
-    by nothing, so a test that did it would assert the default twice and pass either way.
+    **WHAT THIS REPLACES, and why the replacement is a different question.**  A clause here
+    asserted that ``ADCP_STRICT_VALIDATION=1`` struck the PYTHON side too, in a subprocess
+    because the switch is resolved at import.  That was a property of the deleted marker's
+    validation half: the env var still chooses ``extra='forbid'`` and no longer has anything
+    to say about a ``None``, so the old clause tested a mechanism that is gone.
+
+    What is worth asserting instead is that the screen the refusal moved TO is not witness-
+    deep.  One property refusing proves nothing about 13,718 of them, and the failure mode
+    the move could have introduced is precisely a screen that answers for the class it was
+    demonstrated on.  So this ranges over the marked fields of several emitted classes and
+    requires that EVERY one of them refuses a ``None`` the document's ``type`` refuses.
+
+    Derived, never listed: the classes come from :func:`_marked_fields` and the payload from
+    the class's own required keys, so a property that gains or loses the marker moves
+    through this clause with nothing edited.
     """
-    _, _, key = A_MARKED_PROPERTY
-    script = (
-        "from adcp.types import PaginationRequest as P\n"
-        "for payload in ({'max_results': 5, %r: None},):\n"
-        "    try:\n"
-        "        P.model_validate(payload); print('ADMITTED')\n"
-        "    except Exception:\n"
-        "        print('REFUSED')\n"
-        "try:\n"
-        "    P(max_results=5, %s=None); print('ADMITTED')\n"
-        "except Exception:\n"
-        "    print('REFUSED')\n" % (key, key)
+    checked = 0
+    for name, marked in sorted(_marked_fields().items()):
+        model = getattr(types_module(), name, None)
+        fields = getattr(model, "model_fields", None)
+        if not isinstance(fields, dict):
+            continue
+        # Only a class every required key of which can be omitted is usable here: the
+        # question is what the screen says about the MARKED key, and a refusal for a
+        # missing sibling would answer a different one.
+        if any(f.is_required() for f in fields.values()):
+            continue
+        for key in marked:
+            annotation = json.dumps(
+                (model.model_json_schema().get("properties", {}) or {}).get(
+                    fields[key].alias or key, {}
+                )
+            )
+            if '"type"' not in annotation or '"object"' in annotation:
+                continue
+            try:
+                model.strict_validate({fields[key].alias or key: None})
+            except Exception:
+                checked += 1
+            else:
+                raise AssertionError(
+                    f"{name}.{key} carries the marker -- its document refuses a null -- and "
+                    "strict_validate ACCEPTED one, so the refusal the class delegated has "
+                    "no screen behind it"
+                )
+            if checked >= 25:
+                break
+        if checked >= 25:
+            break
+    assert checked >= 25, (
+        f"only {checked} marked properties were put to strict_validate; the derivation "
+        "found too few to call this a population"
     )
-    env = {**os.environ, "ADCP_STRICT_VALIDATION": "1", "PYTHONPATH": ".:src"}
-    out = subprocess.run(
-        [sys.executable, "-c", script], capture_output=True, text=True, env=env, check=True
-    )
-    assert out.stdout.split() == ["REFUSED", "REFUSED"], out.stdout
 
 
 def test_a_plain_dump_carries_no_null() -> None:
     """The serialisation half, UNCHANGED by the split and asserted so.
 
-    ``exclude_if=_is_absent`` leaves a ``None`` off the output in pydantic-core, so a
-    PLAIN dump -- no ``exclude_none``, no ``exclude_unset`` -- carries no ``null`` at a
-    marked property.  Both modes, because they are two serialisers.
+    :func:`adcp.types.base._the_absence_rule` leaves a ``None`` off the output ONCE PER
+    MODEL, so a PLAIN dump -- no ``exclude_none``, no ``exclude_unset`` -- carries no
+    ``null`` at a marked property.  Both modes, because they are two serialisers.
+
+    **UNCHANGED BY THE REMOVAL, which is the half that had to keep working.**  The rule used
+    to be 7,720 per-field ``exclude_if`` callables and is now one hook on
+    ``AdCPBaseModel``; this clause is what says the output did not move with it.
     """
     _, _, key = A_MARKED_PROPERTY
     made = _pagination()(**{"max_results": 5, key: None})
@@ -264,9 +337,8 @@ def _rule_named_fields() -> dict[tuple[str, str], Any]:
     states.  A rule kind that gains an attribute naming a property widens this census
     with nothing edited; one that is deleted narrows it.
     """
-    from adcp.types._runtime import bound_rules
-
     import adcp.types._generated as generated
+    from adcp.types._runtime import bound_rules
 
     named_by: tuple[str, ...] = (
         "trigger",

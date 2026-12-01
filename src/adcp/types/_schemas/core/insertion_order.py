@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedUrl, StrMaxLen255, StrMaxLen500, TermsTotalBudgetCurrency
 
@@ -44,12 +44,12 @@ class Terms(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/insertion-order.json', pointer='#/properties/terms')
-    advertiser: Annotated[StrMaxLen500 | None, Field(description='Advertiser name or identifier'), OmittedNotNull] = None
-    publisher: Annotated[StrMaxLen500 | None, Field(description='Publisher name or identifier'), OmittedNotNull] = None
-    total_budget: Annotated[TotalBudget | None, Field(description='Total committed budget'), OmittedNotNull] = None
-    flight_start: Annotated[WireDatetime | None, Field(description='Campaign start date'), OmittedNotNull] = None
-    flight_end: Annotated[WireDatetime | None, Field(description='Campaign end date'), OmittedNotNull] = None
-    payment_terms: Annotated[TermsPaymentTerms | None, Field(description='Payment terms'), OmittedNotNull] = None
+    advertiser: Annotated[StrMaxLen500 | None, Field(description='Advertiser name or identifier')] = None
+    publisher: Annotated[StrMaxLen500 | None, Field(description='Publisher name or identifier')] = None
+    total_budget: Annotated[TotalBudget | None, Field(description='Total committed budget')] = None
+    flight_start: Annotated[WireDatetime | None, Field(description='Campaign start date')] = None
+    flight_end: Annotated[WireDatetime | None, Field(description='Campaign end date')] = None
+    payment_terms: Annotated[TermsPaymentTerms | None, Field(description='Payment terms')] = None
 
 
 class InsertionOrder(AdCPBaseModel):
@@ -61,15 +61,15 @@ class InsertionOrder(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/insertion-order.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/insertion-order.json', pointer='#/properties/terms_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/insertion-order.json', pointer='#/properties/terms_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/insertion-order.json', pointer='#/properties/signing_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/insertion-order.json', pointer='#/properties/signing_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/insertion-order.json', pointer='#/properties/terms_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/insertion-order.json', pointer='#/properties/terms_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/insertion-order.json', pointer='#/properties/signing_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/insertion-order.json', pointer='#/properties/signing_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     io_id: Annotated[StrMaxLen255, Field(description='Unique identifier for this insertion order. Referenced by io_acceptance on create_media_buy.')]
-    terms: Annotated[Terms | None, Field(description='Summary fields echoed from the committed proposal for agent verification. Buyer agents use these to confirm the IO matches what was negotiated before a human signs. These are read-only summaries, not negotiation surfaces — deal terms live on products and packages.'), OmittedNotNull] = None
-    terms_url: Annotated[HostedUrl | None, Field(description='URL to a human-readable document containing the full insertion order terms'), OmittedNotNull] = None
-    signing_url: Annotated[HostedUrl | None, Field(description='URL to an electronic signing service (e.g., DocuSign) for human signature workflows. When present, a human must sign before the buyer agent can proceed with create_media_buy.'), OmittedNotNull] = None
+    terms: Annotated[Terms | None, Field(description='Summary fields echoed from the committed proposal for agent verification. Buyer agents use these to confirm the IO matches what was negotiated before a human signs. These are read-only summaries, not negotiation surfaces — deal terms live on products and packages.')] = None
+    terms_url: Annotated[HostedUrl | None, Field(description='URL to a human-readable document containing the full insertion order terms')] = None
+    signing_url: Annotated[HostedUrl | None, Field(description='URL to an electronic signing service (e.g., DocuSign) for human signature workflows. When present, a human must sign before the buyer agent can proceed with create_media_buy.')] = None
     requires_signature: Annotated[StrictBool, Field(description='Whether the buyer must accept this IO before creating a media buy. When true, create_media_buy requires an io_acceptance referencing this io_id.')]
 
 

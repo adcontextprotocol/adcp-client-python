@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types.constraints import StrMinLen1
 
@@ -23,7 +23,7 @@ class Trust(StrEnum):
     untrusted = MemberAlias('UNTRUSTED')
 
 
-class Reason(StrEnum):
+class BrandResponseAuthorizationResultReason(StrEnum):
     """
     Machine-readable reason for an untrusted result.
     """
@@ -60,12 +60,12 @@ class BrandResponseAuthorizationResult(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     trust: Annotated[Trust, Field(description='Whether the signing key was bound to the asserted brand_domain through an authorized brand-agent entry. An untrusted result MUST NOT extend or revoke relationship trust on its own.')]
-    reason: Annotated[Reason | None, Field(description='Machine-readable reason for an untrusted result.'), OmittedNotNull] = None
-    kid: Annotated[StrMinLen1 | None, Field(description='JWS kid evaluated by the cross-check.'), OmittedNotNull] = None
-    jwks_uri: Annotated[HTTPSURL | None, Field(description='JWKS URI selected only from the matched brand.json agent entry, or its same-origin default.'), OmittedNotNull] = None
+    reason: Annotated[BrandResponseAuthorizationResultReason | None, Field(description='Machine-readable reason for an untrusted result.')] = None
+    kid: Annotated[StrMinLen1 | None, Field(description='JWS kid evaluated by the cross-check.')] = None
+    jwks_uri: Annotated[HTTPSURL | None, Field(description='JWKS URI selected only from the matched brand.json agent entry, or its same-origin default.')] = None
 
 
-class BrandResponseAuthorizationResultTrusted(BrandResponseAuthorizationResult):
+class Trusted(BrandResponseAuthorizationResult):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -78,16 +78,16 @@ class BrandResponseAuthorizationResultTrusted(BrandResponseAuthorizationResult):
     kid: Annotated[StrMinLen1, Field(description='JWS kid evaluated by the cross-check.')]
 
 
-class BrandResponseAuthorizationResultUntrusted(BrandResponseAuthorizationResult):
+class Untrusted(BrandResponseAuthorizationResult):
     model_config = ConfigDict(
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/brand-response-authorization-result.json', pointer='#/oneOf/1')
     trust: Annotated[Literal[Trust.UNTRUSTED], Field(description='Whether the signing key was bound to the asserted brand_domain through an authorized brand-agent entry. An untrusted result MUST NOT extend or revoke relationship trust on its own.'), PinnedDefault]
-    reason: Annotated[Reason, Field(description='Machine-readable reason for an untrusted result.')]
+    reason: Annotated[BrandResponseAuthorizationResultReason, Field(description='Machine-readable reason for an untrusted result.')]
 
 
-BrandResponseAuthorizationResult._branch_models = (BrandResponseAuthorizationResultTrusted, BrandResponseAuthorizationResultUntrusted,)
+BrandResponseAuthorizationResult._branch_models = (Trusted, Untrusted,)
 BrandResponseAuthorizationResult.model_rebuild(force=True)
 
 

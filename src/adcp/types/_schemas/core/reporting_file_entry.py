@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeInt
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types.constraints import PartitionValue, ReportingAdjustmentReceiptObservedAdjustmentSha256
 
 from .reporting_file_object_ref import ReportingFileObjectReference
@@ -21,11 +21,11 @@ class ReportingFileEntry(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-file-entry.json', pointer='#')
     object_ref: ReportingFileObjectReference
-    native_version_ref: Annotated[ReportingNativeVersionReference | None, OmittedNotNull] = None
+    native_version_ref: ReportingNativeVersionReference | None = None
     size_bytes: NonNegativeInt
     sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256
     row_count: NonNegativeInt
-    partition: Annotated[dict[str, PartitionValue] | None, Field(max_length=32), OmittedNotNull] = None
+    partition: Annotated[dict[str, PartitionValue] | None, Field(max_length=32)] = None
 
 
 __all__ = ["ReportingFileEntry"]

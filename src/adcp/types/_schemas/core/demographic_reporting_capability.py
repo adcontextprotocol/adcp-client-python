@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, RequiredGroups, Rule, UniqueItems
 from adcp.types.constraints import DemographicReportingCapabilityAgeIntervalsItemDemographic, IntMin0Max150
 
@@ -31,8 +31,8 @@ class IntervalsItem(AdCPBaseModel):
         ConditionalRequired((Match('demographic_system', True, None),), require=('demographic',), forbid=()),
     )
     age: DemographicAgeRange
-    demographic: Annotated[DemographicReportingCapabilityAgeIntervalsItemDemographic | None, Field(description='Optional native demographic label returned for this interval.'), OmittedNotNull] = None
-    demographic_system: Annotated[DemographicSystem | None, OmittedNotNull] = None
+    demographic: Annotated[DemographicReportingCapabilityAgeIntervalsItemDemographic | None, Field(description='Optional native demographic label returned for this interval.')] = None
+    demographic_system: DemographicSystem | None = None
 
 
 class Age(AdCPBaseModel):
@@ -48,15 +48,15 @@ class Age(AdCPBaseModel):
         UniqueItems('intervals'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/demographic-reporting-capability.json', pointer='#/properties/age/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reporting_modes': {'contains': {'const': 'exact_predicates'}}}, 'required': ['reporting_modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/demographic-reporting-capability.json', pointer='#/properties/age/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reporting_modes': {'contains': {'const': 'enumerated_intervals'}}}, 'required': ['reporting_modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/demographic-reporting-capability.json', pointer='#/properties/age/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reporting_modes': {'contains': {'const': 'exact_predicates'}}}, 'required': ['reporting_modes']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/demographic-reporting-capability.json', pointer='#/properties/age/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reporting_modes': {'contains': {'const': 'enumerated_intervals'}}}, 'required': ['reporting_modes']}, reason='no-rule-carries-the-conditional'),
     )
     reporting_modes: Annotated[list[ReportingModesItem], Field(description='Ways this product can produce age rows. exact_predicates accepts requested canonical age predicates within the declared bounds. enumerated_intervals reports only the exact intervals declared in intervals; buyers may aggregate adjacent complete intervals but MUST NOT treat a wider or narrower interval as the requested audience.', json_schema_extra={'uniqueItems': True}, min_length=1)]
-    min_reportable_age: Annotated[IntMin0Max150 | None, Field(description='Lowest explicit min or max bound accepted by exact_predicates. Required when that mode is declared.'), OmittedNotNull] = None
-    max_reportable_age: Annotated[IntMin0Max150 | None, Field(description='Highest explicit min or max bound accepted by exact_predicates. Required when that mode is declared.'), OmittedNotNull] = None
-    supports_unbounded_min: Annotated[StrictBool | None, Field(description='Whether exact_predicates accepts a canonical age predicate with min omitted. Required when that mode is declared.'), OmittedNotNull] = None
-    supports_unbounded_max: Annotated[StrictBool | None, Field(description='Whether exact_predicates accepts a canonical age predicate with max omitted. Required when that mode is declared.'), OmittedNotNull] = None
-    intervals: Annotated[list[IntervalsItem] | None, Field(description='Fixed reportable age intervals for enumerated_intervals. Bounds are authoritative capability data, not a protocol-wide bucket taxonomy. Optional native labels identify the measurement-system code returned with the interval.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    min_reportable_age: Annotated[IntMin0Max150 | None, Field(description='Lowest explicit min or max bound accepted by exact_predicates. Required when that mode is declared.')] = None
+    max_reportable_age: Annotated[IntMin0Max150 | None, Field(description='Highest explicit min or max bound accepted by exact_predicates. Required when that mode is declared.')] = None
+    supports_unbounded_min: Annotated[StrictBool | None, Field(description='Whether exact_predicates accepts a canonical age predicate with min omitted. Required when that mode is declared.')] = None
+    supports_unbounded_max: Annotated[StrictBool | None, Field(description='Whether exact_predicates accepts a canonical age predicate with max omitted. Required when that mode is declared.')] = None
+    intervals: Annotated[list[IntervalsItem] | None, Field(description='Fixed reportable age intervals for enumerated_intervals. Bounds are authoritative capability data, not a protocol-wide bucket taxonomy. Optional native labels identify the measurement-system code returned with the interval.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
 class DemographicReportingCapability(AdCPBaseModel):
@@ -72,11 +72,11 @@ class DemographicReportingCapability(AdCPBaseModel):
         UniqueItems('demographic_systems'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/demographic-reporting-capability.json', pointer='#/properties/age/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reporting_modes': {'contains': {'const': 'exact_predicates'}}}, 'required': ['reporting_modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/demographic-reporting-capability.json', pointer='#/properties/age/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reporting_modes': {'contains': {'const': 'enumerated_intervals'}}}, 'required': ['reporting_modes']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/demographic-reporting-capability.json', pointer='#/properties/age/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reporting_modes': {'contains': {'const': 'exact_predicates'}}}, 'required': ['reporting_modes']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/demographic-reporting-capability.json', pointer='#/properties/age/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reporting_modes': {'contains': {'const': 'enumerated_intervals'}}}, 'required': ['reporting_modes']}, reason='no-rule-carries-the-conditional'),
     )
-    age: Annotated[Age | None, Field(description='Machine-comparable age ranges this product can report.'), OmittedNotNull] = None
-    demographic_systems: Annotated[list[DemographicSystem] | None, Field(description='Measurement-system notations this product may return. A code remains opaque unless its capability interval and response row also carry a canonical age predicate.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    age: Annotated[Age | None, Field(description='Machine-comparable age ranges this product can report.')] = None
+    demographic_systems: Annotated[list[DemographicSystem] | None, Field(description='Measurement-system notations this product may return. A code remains opaque unless its capability interval and response row also carry a canonical age predicate.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     may_suppress_small_cells: Annotated[StrictBool, Field(description='Whether privacy, policy, or measurement thresholds may suppress otherwise reportable demographic rows. When true, buyers must inspect by_demographic_suppressed before testing whether rows reconcile to package totals.')]
 
 

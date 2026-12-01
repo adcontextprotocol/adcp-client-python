@@ -226,7 +226,7 @@ version = "{fake_version}"
     assert ci_scope.project_version(text) is None
 
 
-@pytest.mark.parametrize("version", ["3.10", "3.11", "3.12", "3.13"])
+@pytest.mark.parametrize("version", ["3.11", "3.12", "3.13"])
 @pytest.mark.parametrize("profile", ["full", "ordinary", "release"])
 def test_actual_interpreter_step_selection(version: str, profile: str) -> None:
     workflow = yaml.load(

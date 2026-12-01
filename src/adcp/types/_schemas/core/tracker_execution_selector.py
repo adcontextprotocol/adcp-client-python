@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types.constraints import StrMinLen1
 
@@ -29,7 +29,7 @@ class TrackerExecutionSelector(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class TrackerExecutionSelectorPixelTrackerImg(TrackerExecutionSelector):
+class PixelTrackerImg(TrackerExecutionSelector):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -43,7 +43,7 @@ class TrackerExecutionSelectorPixelTrackerImg(TrackerExecutionSelector):
     asset_type: Annotated[Literal['pixel_tracker'], PinnedDefault]
     event: PixelTrackingEvent
     method: Annotated[Literal['img'], Field(description='AdCP 3.2 execution contracts cover image-pixel initiation only; JavaScript response evaluation is outside this contract version.'), PinnedDefault]
-    custom_event_name: Annotated[StrMinLen1 | None, Field(description='Required only when event is custom.'), OmittedNotNull] = None
+    custom_event_name: Annotated[StrMinLen1 | None, Field(description='Required only when event is custom.')] = None
     execution_actor: TrackerExecutionActor
     firing_paths: Annotated[list[TrackerFiringPath], Field(description='Complete set of permitted initiation environments. Exactly one path is selected for each logical event occurrence.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 
@@ -88,11 +88,11 @@ class TrackerExecutionSelectorDaastTracker(TrackerExecutionSelector, DAASTTracke
     firing_paths: Annotated[list[TrackerFiringPath], Field(description='Complete set of permitted initiation environments. Exactly one path is selected for each logical event occurrence.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
-TrackerExecutionSelector._branch_models = (TrackerExecutionSelectorPixelTrackerImg, TrackerExecutionSelectorVastTracker, TrackerExecutionSelectorDaastTracker,)
+TrackerExecutionSelector._branch_models = (PixelTrackerImg, TrackerExecutionSelectorVastTracker, TrackerExecutionSelectorDaastTracker,)
 TrackerExecutionSelector.model_rebuild(force=True)
 
 
-TrackerExecutionSelector1 = TrackerExecutionSelectorPixelTrackerImg
+TrackerExecutionSelector1 = PixelTrackerImg
 
 
 __all__ = ["TrackerExecutionSelector"]

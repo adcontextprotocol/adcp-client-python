@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictInt
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedUrl, IntMin1, SchemaIntegral
 
@@ -24,21 +24,21 @@ class CollectionList(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/collection-list.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='collection/collection-list.json', pointer='#/properties/webhook_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='collection/collection-list.json', pointer='#/properties/webhook_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='collection/collection-list.json', pointer='#/properties/webhook_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='collection/collection-list.json', pointer='#/properties/webhook_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     list_id: Annotated[str, Field(description='Unique identifier for this collection list')]
     name: Annotated[str, Field(description='Human-readable name for the list')]
-    description: Annotated[str | None, Field(description="Description of the list's purpose"), OmittedNotNull] = None
-    account: Annotated[AccountReference | None, Field(description='Account that owns this list. Returned as account_id form (seller-assigned identifier).'), OmittedNotNull] = None
-    base_collections: Annotated[list[BaseCollectionSource] | None, Field(description="Array of collection sources to evaluate. Each entry is a discriminated union: distribution_ids (platform-independent identifiers), publisher_collections (publisher_domain + collection_ids), or publisher_genres (publisher_domain + genres). If omitted, queries the agent's entire collection database."), OmittedNotNull] = None
-    filters: Annotated[CollectionListFilters | None, Field(description='Dynamic filters applied when resolving the list'), OmittedNotNull] = None
-    brand: Annotated[BrandReference | None, Field(description='Brand reference used to automatically apply appropriate rules. Resolved to full brand identity at execution time.'), OmittedNotNull] = None
-    webhook_url: Annotated[HostedUrl | None, Field(description='URL to receive notifications when the resolved list changes'), OmittedNotNull] = None
-    cache_duration_hours: Annotated[IntMin1 | None, Field(description='Recommended cache duration for resolved list. Consumers should re-fetch after this period. Defaults to 168 (one week) because collection metadata changes less frequently than property metadata.'), OmittedNotNull] = 168
-    created_at: Annotated[WireDatetime | None, Field(description='When the list was created'), OmittedNotNull] = None
-    updated_at: Annotated[WireDatetime | None, Field(description='When the list was last modified'), OmittedNotNull] = None
-    collection_count: Annotated[StrictInt | None, Field(description='Number of collections in the resolved list (at time of last resolution)'), OmittedNotNull, SchemaIntegral] = None
+    description: Annotated[str | None, Field(description="Description of the list's purpose")] = None
+    account: Annotated[AccountReference | None, Field(description='Account that owns this list. Returned as account_id form (seller-assigned identifier).')] = None
+    base_collections: Annotated[list[BaseCollectionSource] | None, Field(description="Array of collection sources to evaluate. Each entry is a discriminated union: distribution_ids (platform-independent identifiers), publisher_collections (publisher_domain + collection_ids), or publisher_genres (publisher_domain + genres). If omitted, queries the agent's entire collection database.")] = None
+    filters: Annotated[CollectionListFilters | None, Field(description='Dynamic filters applied when resolving the list')] = None
+    brand: Annotated[BrandReference | None, Field(description='Brand reference used to automatically apply appropriate rules. Resolved to full brand identity at execution time.')] = None
+    webhook_url: Annotated[HostedUrl | None, Field(description='URL to receive notifications when the resolved list changes')] = None
+    cache_duration_hours: Annotated[IntMin1 | None, Field(description='Recommended cache duration for resolved list. Consumers should re-fetch after this period. Defaults to 168 (one week) because collection metadata changes less frequently than property metadata.')] = 168
+    created_at: Annotated[WireDatetime | None, Field(description='When the list was created')] = None
+    updated_at: Annotated[WireDatetime | None, Field(description='When the list was last modified')] = None
+    collection_count: Annotated[StrictInt | None, Field(description='Number of collections in the resolved list (at time of last resolution)'), SchemaIntegral] = None
 
 
 __all__ = ["CollectionList"]

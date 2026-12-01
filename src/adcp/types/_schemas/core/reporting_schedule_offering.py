@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
@@ -50,14 +50,14 @@ class ReportingScheduleOffering(AdCPBaseModel):
         ConditionalRequired((Match('alignment', True, ('billing_cycle',)),), require=('period_anchor_policy',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-schedule-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-schedule-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
     )
     period_duration: PeriodDuration
     alignment: ReportingScheduleAlignment
-    period_anchor_policy: Annotated[PeriodAnchorPolicy | None, Field(description='For billing_cycle only. fixed requires the advertised anchor and timezone; configurable lets each authorized account configuration select them.'), OmittedNotNull] = None
-    period_timezone_policy: Annotated[PeriodTimezonePolicy | None, Field(description="For source_timezone only. fixed advertises one exact upstream IANA timezone; account_resolved requires the seller to resolve and echo the account's upstream reporting timezone during configuration."), OmittedNotNull] = None
-    period_anchor: Annotated[WireDatetime | None, OmittedNotNull] = None
-    period_timezone: Annotated[StrMinLen1MaxLen255 | None, OmittedNotNull] = None
+    period_anchor_policy: Annotated[PeriodAnchorPolicy | None, Field(description='For billing_cycle only. fixed requires the advertised anchor and timezone; configurable lets each authorized account configuration select them.')] = None
+    period_timezone_policy: Annotated[PeriodTimezonePolicy | None, Field(description="For source_timezone only. fixed advertises one exact upstream IANA timezone; account_resolved requires the seller to resolve and echo the account's upstream reporting timezone during configuration.")] = None
+    period_anchor: WireDatetime | None = None
+    period_timezone: StrMinLen1MaxLen255 | None = None
     delivery_sla: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
 
 

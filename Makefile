@@ -1,9 +1,39 @@
 .PHONY: help check-uv bootstrap format lint lint-all typecheck typecheck-all test test-type-checks check-type-ignore-contract regenerate-schemas pre-push ci-local clean install-dev check-schema-drift gate emit-suite tree-imports
 
-# Detect Python and use venv if available
-PYTHON := $(shell if [ -f .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
+# **THIS WORKTREE'S OWN INTERPRETER IF IT HAS ONE, AND THAT IS A CORRECTNESS FIX.**
+#
+# Nine worktrees share one `.venv` by symlink and its editable `.pth` names ONE of them, so
+# `.venv/bin/python` in any other lane makes a CHILD PROCESS import the sibling checkout's
+# `adcp`.  `pyproject.toml`'s `pythonpath` fixes the in-process half only; a child spawned
+# with `-I` ignores `PYTHONPATH` entirely and resolves through that `.pth` alone.
+#
+# Measured cost of the old line, which was `-f .venv/bin/pytest`:
+# `tests_emit/test_a_child_imports_this_worktree.py::test_a_child_process_imports_this_worktrees_adcp`
+# has been RED in every lane but the main checkout for the whole programme -- it was among
+# the failures in both halves of this lane's last matched pair and went unnoticed -- and
+# `docs/plan/measurements-that-returned-the-wrong-answer.md` records FOUR wrong figures from
+# it (pytest, a plain interpreter, `survey/collapse.py`'s upstream dump, and mypy).  Under
+# this worktree's own environment the emit suite's failure count moves **301 -> 298**.
+#
+# `scripts/worktree_env.sh --path` prints the environment IF it exists and creates nothing,
+# so this costs ~58 ms per `make` invocation and cannot have a side effect -- a `$(shell)`
+# that created an environment would run a uv sync during `make help`.  Where there is no
+# private environment the old shared-`.venv` behaviour is kept EXACTLY, so a lane that has
+# not run the script keeps both the shared interpreter and the red guard clause that says
+# so.  Conjuring one here would hide the defect the clause exists to report.
+#
+# `python -m pytest` and not `bin/pytest`: the private environment carries no console
+# script, and a module invocation needs no shebang -- the same reason `MYPY` below is
+# already spelled as a module.  `MYPY := $(PYTHON) -m mypy` therefore inherits this fix,
+# which matters because mypy is one of the three spawn shapes the guard names.
+#
+# `PIP` is deliberately NOT moved: the private environment borrows the shared
+# site-packages read-only, so installing into it is not a thing a caller should be able to
+# do by accident.
+WORKTREE_ENV := $(shell scripts/worktree_env.sh --path 2>/dev/null)
+PYTHON := $(if $(WORKTREE_ENV),$(WORKTREE_ENV)/bin/python,$(shell if [ -f .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi))
 PIP := $(shell if [ -f .venv/bin/pip ]; then echo .venv/bin/pip; else echo pip3; fi)
-PYTEST := $(shell if [ -f .venv/bin/pytest ]; then echo .venv/bin/pytest; else echo pytest; fi)
+PYTEST := $(if $(WORKTREE_ENV),$(WORKTREE_ENV)/bin/python -m pytest,$(shell if [ -f .venv/bin/pytest ]; then echo .venv/bin/pytest; else echo pytest; fi))
 BLACK := $(shell if [ -f .venv/bin/black ]; then echo .venv/bin/black; else echo black; fi)
 RUFF := $(shell if [ -f .venv/bin/ruff ]; then echo .venv/bin/ruff; else echo ruff; fi)
 # INVOKED AS A MODULE, BECAUSE A CONSOLE SCRIPT CARRIES A SHEBANG AND A SHEBANG GOES STALE.
@@ -65,6 +95,7 @@ typecheck-all: typecheck test-type-checks test-type-checks-pyright check-type-ig
 # to stop. A fixed path is a footgun whenever two suites exist.
 gate: ## THE emission gate: a schema-valid payload is accepted, an invalid one refused, the dump valid
 	$(PYTEST) tests_emit/test_the_grade_is_green.py::test_this_pair_meets_the_contract \
+		$(EMIT_DIST) \
 		--junitxml=test-results/gate/junit.xml \
 		--json-report-file=test-results/gate/report.json
 
@@ -108,8 +139,19 @@ EMIT_OUT := test-results/emit/suite
 # them and the last one started decides the wall clock. Measured: `test_emit.py` is 19 min
 # and the approximation half 17 min, against 2,344 s of CPU for the other 92 files together.
 # It is a scheduling order and not an exemption -- every subject still runs.
+# **THE APPROXIMATION CLAUSE IS TWO SHARDS, because one subject held the whole wall.**
+# Measured as a simultaneous pair (`test-results/pair/RESULT.md`): the subject alone was
+# 1,712 s of a 1,712 s run, and two shards are 848 s and 874 s -- the pole falls **-838 s,
+# -49 %** for **+10 s** of duplicated session fixture, with outcomes identical
+# (9,468 / 8,912 / 298 / 257 / 1 either way).  `@k/n` is read by the recipe below and
+# handed to `survey/_emit_shard_plugin.py`; the union of the shards is the unsharded set,
+# proved by collection before any timing and re-proved on this default.
+#
+# TWO, and not more, because `test_emit.py` at 1,436 s is the pole the moment this one is
+# halved: a third shard would buy nothing the next subject does not already cost.
 EMIT_FIRST := tests_emit/test_emit.py \
-	tests_emit/test_the_grade_is_green.py::test_this_pair_has_no_undeclared_approximation
+	tests_emit/test_the_grade_is_green.py::test_this_pair_has_no_undeclared_approximation@1/2 \
+	tests_emit/test_the_grade_is_green.py::test_this_pair_has_no_undeclared_approximation@2/2
 EMIT_SUBJECTS := $(EMIT_FIRST) \
 	$(filter-out tests_emit/test_emit.py tests_emit/test_the_grade_is_green.py,$(wildcard tests_emit/test_*.py))
 # BOTH BOUNDS ARE SET BY ONE TEST, measured rather than chosen.
@@ -123,9 +165,53 @@ EMIT_SUBJECTS := $(EMIT_FIRST) \
 # A cut is a red with the file named, never a skip.
 EMIT_TEST_TIMEOUT ?= 1800
 EMIT_FILE_TIMEOUT ?= 2700
-# Six, because the box this was measured on has 24 cores and the suite's own children take
-# more: `test_emit.py` and three others spawn a whole `python -m codegen` emission each.
-EMIT_JOBS ?= 6
+# **EIGHT, AND SIX WAS A REASON RATHER THAN A MEASUREMENT -- so this contradicts the reason
+# explicitly.**  The old comment read: *"Six, because the box this was measured on has 24
+# cores and the suite's own children take more: `test_emit.py` and three others spawn a
+# whole `python -m codegen` emission each."*  That is an argument about CORES and about
+# child processes, and both halves of it still stand.  What it was not is a timing of 6
+# against anything else.
+#
+# **WHY IT MOVES: AT SIX THIS HARNESS IS WORK-LIMITED, NOT POLE-LIMITED**, which is the
+# opposite of `--dist loadfile` and is invisible without the per-subject timings.  LPT over
+# the harness's own 108 `.status` files (`docs/plan/splitting-the-approximation-subject.md`):
+#
+#     107 subjects, 8,522 s of subject-seconds, longest subject 1,286 s
+#     EMIT_JOBS = 6  ->  work floor 8,522 / 6 = 1,420 s ; pole 1,286 s   <- pole BELOW floor
+#     EMIT_JOBS = 8  ->  work floor          = 1,065 s ; pole 1,286 s   <- pole BINDS
+#
+# So at six there was never anything to split -- the floor was above the pole -- and raising
+# the knob is what makes the pole the constraint.  Predicted 1,286 s against a measured
+# 1,579 s.
+#
+# **MEASURED AFTER THE CHANGE: 1,381 s against 1,579 s -- -198 s, 12.5 %.**  Same 9,471 node
+# ids, same 301 failed / 8,912 passed / 257 skipped / 1 xfailed.  The prediction was ~95 s
+# optimistic and the reason is worth keeping: **subject times are not invariant to the job
+# count.**  The approximation subject was 1,286 s at six jobs and **1,382 s at eight**, and
+# the 108 subjects summed 8,627 s against 8,946 s -- more concurrency makes every subject
+# slower, which an LPT replay over fixed weights cannot see.  The run is now exactly
+# pole-limited: wall 1,381 s against a pole of 1,382 s.
+#
+# **AND THE MEMORY BOUND IS NOT CLOSE, which is what made eight safe rather than merely
+# fast.**  Measured by sampling summed RSS across the live children every 5 s
+# (`python -m survey suite_memory --watch --pattern "bin/pytest tests_emit"`): **peak
+# 11.49 GiB over 19 processes, with 53.8 GiB still available**, and the lowest
+# `MemAvailable` seen all run was 43.1 GiB.  The 22.6 GiB estimated from 8 x the largest
+# child never happened, because the heavy subjects do not overlap -- the largest single
+# child was 2.70 GiB, essentially unchanged from six jobs.  So memory is not what bounds
+# this knob on this box; the next bound to check is CPU, at 551 % against 484 % before.
+#
+# **AND THE BOUND ON THIS KNOB IS MEMORY, NOT CORES.**  The largest emit-suite child is
+# 2.83 GiB, so six is ~17 GiB of concurrent demand and eight is ~22.6 GiB.  This box has
+# reached GLOBAL OOM -- `journalctl -k` on 2026-11-23 recorded two python workers killed at
+# 3.83 and 3.60 GiB after six qemu guests at 8-62 GB had already gone -- so the figure that
+# decides this knob is summed concurrent RSS against `MemAvailable`, measured by
+# `python -m survey suite_memory --watch`, and NOT the core count.  Twelve would be ~34 GiB,
+# which is xdist `loadgroup`'s own measured footprint and spends the reason for keeping this
+# harness at all.
+#
+# `?=` so a box with fewer cores or less memory lowers it without editing this file.
+EMIT_JOBS ?= 8
 
 # THE REPORT, which is what makes a sharded run readable as one result. It fails on a
 # subject that left no report (a kill, which is what a hang looks like once it is bounded),
@@ -181,10 +267,30 @@ emit-suite: ## THE emission suite: one bounded pytest process per file, with eve
 	@# killed leaves no report, and a STALE report under that name would be read as this
 	@# run's and called green -- the one failure the reconciliation may not have.
 	@rm -f $(EMIT_OUT)/*.status $(EMIT_OUT)/*.json $(EMIT_OUT)/*.xml $(EMIT_OUT)/*.log
+	@# **A SUBJECT MAY CARRY `@k/n` AND IS THEN ONE SHARD OF ITSELF.**  `xargs` shards per
+	@# SUBJECT and cannot divide one, so a subject bigger than the rest of the run holds the
+	@# wall once the harness has idle capacity.  The suffix is stripped before pytest sees
+	@# the node id and handed to `survey/_emit_shard_plugin.py`, which DESELECTS all but
+	@# every n-th collected item.  It changes the ASSIGNMENT of cases to processes and not
+	@# what a case grades: the union of the n shards is the unsharded set with each item in
+	@# exactly one shard, proved by collection before any timing was taken.
+	@#
+	@# The plugin is loaded for EVERY subject and is inert without `ADCP_EMIT_SHARD`, so a
+	@# sharded and an unsharded run differ in their SUBJECT LIST and in nothing else -- which
+	@# is what makes a before/after pair comparable.
+	@#
+	@# `name` carries the shard, or two shards of one subject would overwrite each other's
+	@# `.status`, `.json` and `.log` and the run would report half of itself.  The `.status`
+	@# records the subject AS WRITTEN, including the suffix, because `EMIT_REPORT`'s "no shard
+	@# ran it" check matches these strings against `EMIT_SUBJECTS`.
 	@printf '%s\n' $(EMIT_SUBJECTS) | xargs -P $(EMIT_JOBS) -I{} sh -c 'subject="{}"; \
-		name=$$(printf %s "$$subject" | sed -e "s|^tests_emit/||" -e "s|\.py$$||" -e "s|::|--|g"); \
+		node="$$subject"; shard=""; \
+		case "$$subject" in *@*) node="$${subject%@*}"; shard="$${subject##*@}";; esac; \
+		name=$$(printf %s "$$subject" | sed -e "s|^tests_emit/||" -e "s|\.py$$||" -e "s|::|--|g" -e "s|@|--shard|" -e "s|/|-of-|"); \
 		started=$$(date +%s); \
-		timeout -k 10 $(EMIT_FILE_TIMEOUT) $(PYTEST) "$$subject" -q -p no:cacheprovider \
+		ADCP_EMIT_SHARD="$$shard" \
+		timeout -k 10 $(EMIT_FILE_TIMEOUT) $(PYTEST) "$$node" -q -p no:cacheprovider \
+			-p survey._emit_shard_plugin \
 			--timeout=$(EMIT_TEST_TIMEOUT) --timeout-method=thread \
 			--junitxml=$(EMIT_OUT)/$$name.xml --json-report-file=$(EMIT_OUT)/$$name.json \
 			> $(EMIT_OUT)/$$name.log 2>&1; \
@@ -218,6 +324,43 @@ emit-suite: ## THE emission suite: one bounded pytest process per file, with eve
 # `PYTEST_WORKERS=0` runs serially; any other value is passed to `-n` unchanged.
 PYTEST_WORKERS ?= 12
 PYTEST_DIST := $(if $(filter 0,$(PYTEST_WORKERS)),,-n $(PYTEST_WORKERS) --dist loadfile)
+
+# **THE SCHEDULER IS PER SUITE, AND UNIFYING THESE TWO VALUES REINTRODUCES 156 ERRORS.**
+#
+# `PYTEST_DIST` above is `tests/` and keeps `loadfile`.  `EMIT_DIST` below is `tests_emit/`
+# and takes `loadgroup`.  They differ because the two suites were MEASURED separately and
+# gave opposite answers -- a matched pair each, same commit, back to back, both halves
+# instrumented, node-id sets diffed over the full set.
+#
+# `tests_emit/` (`test-results/ranking/matched-pair-2.md`):
+#
+#     loadfile 2,124 s   loadgroup 1,324 s    62 %, 800 s saved
+#     12,112 collected and 12,112 RUN on both halves, node-id sets IDENTICAL,
+#     0 outcomes changed, peak RSS 4.35 -> 4.09 GiB, 0 worker deaths
+#
+# `tests/` (`test-results/ranking/sdk-pair.md`) -- the OPPOSITE:
+#
+#     loadfile 634 s     loadgroup 628 s      99.0 %, six seconds on ten minutes
+#     0 errors           156 ERRORS           +11 % CPU, +468 s
+#
+# **WHY THEY DIFFER, and it is a fact about `tests/` rather than about the scheduler.**
+# `--dist loadgroup` keeps the tests of one `xdist_group` on one worker and distributes
+# everything else per TEST, exactly as `--dist load` does.  `tests/` carries **zero**
+# `xdist_group` marks, so under `loadgroup` every test spreads and the file-level
+# co-location that 156 tests silently depend on is withdrawn -- all 156 are pytest-asyncio
+# fixture-setup errors over 12 files under `tests/conformance/reporting/`, which use module-
+# and loop-scoped async fixtures.  `loadfile` was doing a grouping job that no mark
+# declares, which is `adcp-client-python`'s own row on that suite.
+#
+# `tests_emit/` is the mirror image: it carries THREE marks -- `the_wheel`, `witness` and
+# `graded_reports` -- written for a scheduler the suite did not use and therefore inert.
+# **They become LOAD-BEARING the moment `EMIT_DIST` is used**, and a future reader removing
+# one would silently repartition the suite rather than see a failure.
+#
+# So a reader who "tidies" these into one variable gets a green wall clock on `tests/` and
+# 156 errors.  The figures above are why there are two.
+EMIT_WORKERS ?= 12
+EMIT_DIST := $(if $(filter 0,$(EMIT_WORKERS)),,-n $(EMIT_WORKERS) --dist loadgroup)
 
 test: ## Run SDK test suite with coverage
 	$(PYTEST) tests/ -v $(PYTEST_DIST) --cov=src/adcp --cov-report=term-missing \
@@ -340,3 +483,10 @@ check-schema-drift: ## Check if schemas are out of sync with upstream
 
 # Help users understand what to run
 .DEFAULT_GOAL := help
+
+# print the three suites as a table, from the kept runs
+suites: ## The three suite figures: harness, emission, SDK -- from test-results/runs/
+	@python scripts/suites.py
+
+suites-history: ## Every kept suite run, oldest first, with the delta
+	@python scripts/suites.py --history

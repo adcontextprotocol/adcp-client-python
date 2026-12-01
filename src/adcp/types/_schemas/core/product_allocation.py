@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import FloatMin0Max100, IntMin1
 
@@ -24,19 +24,19 @@ class ProductAllocation(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-allocation.json', pointer='#')
     product_id: Annotated[str, Field(description='ID of the product (must reference a product in the products array)')]
-    allocation_percentage: Annotated[FloatMin0Max100 | None, Field(description='Exact percentage of total budget allocated to this product in a fixed proposal. Percentages across all allocations MUST sum to 100. Must be absent in a seller-optimized proposal.'), OmittedNotNull] = None
-    min_spend_target_percentage: Annotated[FloatMin0Max100 | None, Field(description='Soft minimum-spend target as a percentage of the executed total budget. Only valid in seller-optimized proposals, and sellers MUST NOT emit it unless they advertise media_buy.features.seller_optimized_min_spend_targets. The seller SHOULD attempt to reach it, but it is not a delivery guarantee. Minimum targets across allocations MUST sum to no more than 100.'), OmittedNotNull] = None
-    max_spend_percentage: Annotated[FloatMin0Max100 | None, Field(description='Hard maximum share of the executed total budget that this product may spend. Only valid in seller-optimized proposals, and sellers MUST NOT emit it unless they advertise media_buy.features.seller_optimized_package_budgets. Maximums across allocations MUST collectively permit 100 percent of the budget to be spent.'), OmittedNotNull] = None
-    pacing: Annotated[Pacing | None, Field(description='Recommended subordinate package pacing. On proposal execution this becomes pacing on the derived package and MUST NOT cause delivery to exceed aggregate proposal/media-buy pacing. On a committed proposal it is a firm delivery term. On a seller-optimized proposal, sellers MUST NOT emit it unless they advertise media_buy.features.seller_optimized_package_pacing.'), OmittedNotNull] = None
-    pricing_option_id: Annotated[str | None, Field(description="Selected pricing option ID from the product's pricing_options array. Required when the containing proposal is committed so create_media_buy executes the exact disclosed commercial terms; optional on legacy draft proposals."), OmittedNotNull] = None
-    rationale: Annotated[str | None, Field(description='Explanation of why this product and allocation are recommended'), OmittedNotNull] = None
-    sequence: Annotated[IntMin1 | None, Field(description='Optional ordering hint for multi-line-item plans (1-based)'), OmittedNotNull] = None
-    tags: Annotated[list[str] | None, Field(description="Categorical tags for this allocation (e.g., 'desktop', 'german', 'mobile') - useful for grouping/filtering allocations by dimension"), OmittedNotNull] = None
-    start_time: Annotated[WireDatetime | None, Field(description='Recommended flight start date/time for this allocation in ISO 8601 format. Allows publishers to propose per-flight scheduling within a proposal. When omitted, the allocation applies to the full campaign date range.'), OmittedNotNull] = None
-    end_time: Annotated[WireDatetime | None, Field(description='Recommended flight end date/time for this allocation in ISO 8601 format. Allows publishers to propose per-flight scheduling within a proposal. When omitted, the allocation applies to the full campaign date range.'), OmittedNotNull] = None
-    daypart_targets: Annotated[list[DaypartTarget] | None, Field(description="Recommended time windows for this allocation in spot-plan proposals. Each entry's timezone defaults to inventory_local when omitted, and entries MAY use different clocks.", min_length=1), OmittedNotNull] = None
-    forecast: Annotated[DeliveryForecast | None, Field(description='Forecasted delivery metrics for this allocation'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    allocation_percentage: Annotated[FloatMin0Max100 | None, Field(description='Exact percentage of total budget allocated to this product in a fixed proposal. Percentages across all allocations MUST sum to 100. Must be absent in a seller-optimized proposal.')] = None
+    min_spend_target_percentage: Annotated[FloatMin0Max100 | None, Field(description='Soft minimum-spend target as a percentage of the executed total budget. Only valid in seller-optimized proposals, and sellers MUST NOT emit it unless they advertise media_buy.features.seller_optimized_min_spend_targets. The seller SHOULD attempt to reach it, but it is not a delivery guarantee. Minimum targets across allocations MUST sum to no more than 100.')] = None
+    max_spend_percentage: Annotated[FloatMin0Max100 | None, Field(description='Hard maximum share of the executed total budget that this product may spend. Only valid in seller-optimized proposals, and sellers MUST NOT emit it unless they advertise media_buy.features.seller_optimized_package_budgets. Maximums across allocations MUST collectively permit 100 percent of the budget to be spent.')] = None
+    pacing: Annotated[Pacing | None, Field(description='Recommended subordinate package pacing. On proposal execution this becomes pacing on the derived package and MUST NOT cause delivery to exceed aggregate proposal/media-buy pacing. On a committed proposal it is a firm delivery term. On a seller-optimized proposal, sellers MUST NOT emit it unless they advertise media_buy.features.seller_optimized_package_pacing.')] = None
+    pricing_option_id: Annotated[str | None, Field(description="Selected pricing option ID from the product's pricing_options array. Required when the containing proposal is committed so create_media_buy executes the exact disclosed commercial terms; optional on legacy draft proposals.")] = None
+    rationale: Annotated[str | None, Field(description='Explanation of why this product and allocation are recommended')] = None
+    sequence: Annotated[IntMin1 | None, Field(description='Optional ordering hint for multi-line-item plans (1-based)')] = None
+    tags: Annotated[list[str] | None, Field(description="Categorical tags for this allocation (e.g., 'desktop', 'german', 'mobile') - useful for grouping/filtering allocations by dimension")] = None
+    start_time: Annotated[WireDatetime | None, Field(description='Recommended flight start date/time for this allocation in ISO 8601 format. Allows publishers to propose per-flight scheduling within a proposal. When omitted, the allocation applies to the full campaign date range.')] = None
+    end_time: Annotated[WireDatetime | None, Field(description='Recommended flight end date/time for this allocation in ISO 8601 format. Allows publishers to propose per-flight scheduling within a proposal. When omitted, the allocation applies to the full campaign date range.')] = None
+    daypart_targets: Annotated[list[DaypartTarget] | None, Field(description="Recommended time windows for this allocation in spot-plan proposals. Each entry's timezone defaults to inventory_local when omitted, and entries MAY use different clocks.", min_length=1)] = None
+    forecast: Annotated[DeliveryForecast | None, Field(description='Forecasted delivery metrics for this allocation')] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["ProductAllocation"]

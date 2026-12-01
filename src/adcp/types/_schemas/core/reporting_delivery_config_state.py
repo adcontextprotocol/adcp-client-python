@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrMinLen1MaxLen255, StrMinLen1MaxLen2000
@@ -51,8 +51,8 @@ class Setup(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-config-state.json', pointer='#/properties/setup')
     action: Action
     message: Annotated[StrMinLen1MaxLen2000, Field(description='Untrusted display text only. SDKs and agents dispatch only on the closed action value and never execute embedded links or instructions.')]
-    url: Annotated[HTTPSURL | None, OmittedNotNull] = None
-    expires_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    url: HTTPSURL | None = None
+    expires_at: WireDatetime | None = None
 
 
 class ReportingDeliveryConfigurationState(AdCPBaseModel):
@@ -68,20 +68,20 @@ class ReportingDeliveryConfigurationState(AdCPBaseModel):
         ConditionalRequired((Match('state', None, ('inactive',)),), require=('deactivated_at', 'publication_stopped_at'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-delivery-config-state.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'const': 'ready'}}}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
-        Approximation(document='core/reporting-delivery-config-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'enum': ['pending_setup', 'action_required']}}}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-delivery-config-state.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'const': 'ready'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-delivery-config-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'enum': ['pending_setup', 'action_required']}}}, reason='no-rule-carries-the-conditional'),
     )
     configuration: ReportingDeliveryConfiguration
     state: ReportingDeliveryConfigLifecycleState
-    destination_ref: Annotated[StrMinLen1MaxLen255 | None, Field(description='Seller-issued immutable destination-generation reference. It is caller-scoped and reusable across separately authorized account configurations; it is not itself account authority or a bearer grant. Present when and only when the configuration selects a managed-delivery offering; a Core (API-delivered) configuration becomes ready with no destination at all.'), OmittedNotNull] = None
-    validated_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    activated_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    deactivated_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    publication_stopped_at: Annotated[WireDatetime | None, Field(description='Applied schedule boundary at or after deactivation. No obligation whose period starts at or after this cutoff is created; earlier obligations remain owed through their SLA and recovery lifecycle.'), OmittedNotNull] = None
-    seller_managed_access_ends_at: Annotated[WireDatetime | None, Field(description='End of historical access to a producer-hosted share/resource for a still-authorized principal after voluntary deactivation. Inapplicable to data already written into a buyer-owned destination.'), OmittedNotNull] = None
-    current_coverage: Annotated[ReportingCoverage | None, Field(description='Current effective product/package coverage for the selected offering and resolved account. This setup-time view may change as media buys or provider capabilities change; each period obligation later freezes its own authoritative coverage.'), OmittedNotNull] = None
-    setup: Annotated[Setup | None, Field(description='Secret-free next step when provider-side authorization or recipient activation cannot be completed automatically.'), OmittedNotNull] = None
-    issues: Annotated[list[ReportingStatusIssue] | None, Field(min_length=1), OmittedNotNull] = None
+    destination_ref: Annotated[StrMinLen1MaxLen255 | None, Field(description='Seller-issued immutable destination-generation reference. It is caller-scoped and reusable across separately authorized account configurations; it is not itself account authority or a bearer grant. Present when and only when the configuration selects a managed-delivery offering; a Core (API-delivered) configuration becomes ready with no destination at all.')] = None
+    validated_at: WireDatetime | None = None
+    activated_at: WireDatetime | None = None
+    deactivated_at: WireDatetime | None = None
+    publication_stopped_at: Annotated[WireDatetime | None, Field(description='Applied schedule boundary at or after deactivation. No obligation whose period starts at or after this cutoff is created; earlier obligations remain owed through their SLA and recovery lifecycle.')] = None
+    seller_managed_access_ends_at: Annotated[WireDatetime | None, Field(description='End of historical access to a producer-hosted share/resource for a still-authorized principal after voluntary deactivation. Inapplicable to data already written into a buyer-owned destination.')] = None
+    current_coverage: Annotated[ReportingCoverage | None, Field(description='Current effective product/package coverage for the selected offering and resolved account. This setup-time view may change as media buys or provider capabilities change; each period obligation later freezes its own authoritative coverage.')] = None
+    setup: Annotated[Setup | None, Field(description='Secret-free next step when provider-side authorization or recipient activation cannot be completed automatically.')] = None
+    issues: Annotated[list[ReportingStatusIssue] | None, Field(min_length=1)] = None
 
 
 __all__ = ["ReportingDeliveryConfigLifecycleState", "ReportingDeliveryConfigurationState"]

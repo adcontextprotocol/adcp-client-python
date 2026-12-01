@@ -1,0 +1,1538 @@
+← [3 Reading a document](./3-reading-a-document.mdx) · [Home](./index.mdx) · [5 Faithfulness](./5-faithfulness.mdx) →
+
+# 4 What we emit
+
+[[_TOC_]]
+
+This document is the map from a decided schema node to a Python object. It answers four
+questions, in this order: what kind of object a node becomes, how a union becomes a class you
+can name, what each object is called, and which module it lives in.
+
+The reason this map exists in one place is that each of its four answers is a choice with a
+cost, and a reader who finds the choice without the cost re-opens it. So every rule here
+carries the reason beside it.
+
+## The short version
+
+A schema node becomes exactly one kind of Python object, decided by what the node admits.
+
+*Table 4.1: The whole map, for a reader who needs the form of the answer and not the argument.
+Every row has its own section under [§4.1](#41-from-a-node-to-a-python-object), where the reason
+sits beside the rule. `const` appears on exactly one row, because a `const` admits one value and
+one value is always a `Literal`.*
+
+| # | the node admits | we emit | why not a class |
+|---:| --- | --- | --- |
+| 1 | an object with `properties` | a **model class**, one field per declared property | — |
+| 2 | an object with no `properties` | a **mapping** (`dict[K, V]`) as an annotated alias | there are no fields to declare |
+| 3 | a scalar | an **annotated alias** (`Annotated[str, Field(min_length=1)]`) | a class around one scalar makes a caller write `X(root=…)` to say `"USD"` |
+| 4 | a closed value set of **two or more** members — an `enum` | an **enumeration** (`StrEnum` / `IntEnum`) | — |
+| 5 | exactly **one** value — a `const`, or a single-member `enum` | `Literal[value]` | there is no set to name; one value is the type |
+| 6 | a closed value set of two or more members on an **untitled** union branch | `Literal` of its members | the branch's identity *is* the pinned set, and a single-use enumeration adds a symbol nobody imports |
+| 7 | a combinator (`oneOf` / `anyOf`) | a **union**: a parent class and one subclass per branch | — |
+| 8 | a combinator every branch of which is a **pure value set** | **one enumeration**, over the union of the branches' members | the branches stay declared, each keeping its own `__adcp_schema__` and its own graded pair; the merge decides the node's type and does not unmake them |
+| 9 | `allOf` | **one class** whose conjuncts intersect | — |
+| 10 | `$ref` | an **import** of the target's symbol | a reference states no new subject, so it mints nothing |
+
+Two further rules decide how many objects come out:
+
+- **One class per subject, not per position** ([§4.1.10](#4110-one-class-per-subject-and-never-one-per-position)).
+  Two nodes with identical content are one class, and `isinstance` holds across every name that
+  reaches it.
+- **A constraint binds to the type, not to the field** ([§4.1.11](#4111-a-constraint-binds-to-the-type-not-to-the-field)).
+  `minimum: 1` becomes a named type (`IntMin1`), reused at every node that states the same bound,
+  so the bound travels into lists, mapping values and union branches with the type.
+
+A union is the case worth understanding first, because it is the only one that changes how you
+write application code. A `oneOf` becomes a **parent class** with **one subclass per branch**.
+You annotate with the parent, you hand it a payload, and you get back the branch:
+
+> **What a union is.** This page states the rules for **compiling** one. What a `oneOf` means as
+> an operation on accepted sets, what a *discriminated* union is in pydantic, and why a bare
+> `A | B` is not enough are in
+> [§0.4 What a union is, and why ours is discriminated](./1-key-ideas.mdx#04-what-a-union-is-and-why-ours-is-discriminated).
+
+```python
+from adcp.types.core import AssetVariant
+
+asset = AssetVariant.model_validate(
+    {"asset_type": "vast", "asset_id": "v1", "delivery_type": "url",
+     "url": "https://example.com/vast.xml"}
+)
+type(asset).__name__          # 'AssetVariantVastUrl'
+isinstance(asset, AssetVariant)  # True
+```
+
+Four obligations hold at every union, and they are why the structure is a parent plus subclasses
+rather than a bare `A | B`:
+
+1. hand a payload to the **parent** and get the right **branch** back;
+2. `isinstance(x, Branch)` holds;
+3. `isinstance(x, Parent)` holds;
+4. the branch is **constructible on its own**.
+
+What each one buys, and what an application hits when it is missing, is
+[§4.2.1](#421-the-four-obligations).
+
+Names come from the document, never from the compiler's imagination: a node's `title`, or its
+key. Placement is the narrowest namespace that contains every position referencing the object —
+its document's module, else its domain, else the shared `common` namespace.
+
+**Stop here if you need the form of the answer. The rest of this document is the detail and
+the reasoning.**
+
+## The detail
+
+*Figure 4.1: The decision a reader makes at a node, in the order the compiler makes it. Read it
+top to bottom: the first test that answers decides the kind of object, so a `$ref` is never also a
+union and a combinator is never also a scalar.*
+
+```mermaid
+flowchart TD
+    N["a decided node"] --> R{"is it a $ref?"}
+    R -- yes --> IMP["import the target's symbol;<br/>mint nothing"]
+    R -- no --> C{"does it state<br/>oneOf or anyOf?"}
+    C -- yes --> U["a union: a parent<br/>and one subclass per branch"]
+    C -- no --> A{"does it state allOf?"}
+    A -- yes --> AL["one class; the conjuncts intersect<br/>into its bases and fields"]
+    A -- no --> E{"does it close<br/>the value set?"}
+    E -- "one value: const, or<br/>a one-member enum" --> LI["Literal[value]"]
+    E -- "an enum, on an<br/>untitled union branch" --> LM["Literal of its members"]
+    E -- "an enum, anywhere else" --> EN["an enumeration"]
+    E -- no --> T{"what type<br/>does it admit?"}
+    T -- "object with properties" --> CL["a model class"]
+    T -- "object without properties" --> MP["a mapping alias"]
+    T -- "array" --> AR["list X in an annotation;<br/>a root model at a document root"]
+    T -- scalar --> SC["an annotated alias"]
+    T -- "no type keyword" --> PR["a permissive root model"]
+```
+
+## 4.1 From a node to a Python object
+
+### 4.1.1 An object with properties becomes a class
+
+One field per declared property, and nothing else. `core/duration.json`, with `$schema` and the
+root `description` elided:
+
+```json
+{
+  "title": "Duration",
+  "type": "object",
+  "properties": {
+    "interval": { "type": "integer", "minimum": 1,
+                  "description": "Number of time units. Must be 1 when unit is 'campaign'." },
+    "unit": { "type": "string",
+              "enum": ["seconds", "minutes", "hours", "days", "campaign"],
+              "description": "Time unit. 'seconds' for sub-minute precision. …" }
+  },
+  "required": ["interval", "unit"],
+  "additionalProperties": false
+}
+```
+
+`src/adcp/types/_schemas/core/duration.py`, with the module header, the class docstring and the
+two `description` strings elided:
+
+```python
+class Duration(AdCPBaseModel):
+    model_config = ConfigDict(extra='forbid')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/duration.json', pointer='#')
+    interval: Annotated[IntMin1, Field(description="Number of time units. …")]
+    unit: Annotated[FrequencyCapDurationUnit, Field(description="Time unit. …")]
+```
+
+Three of this document's four decisions are visible in two lines: the `minimum: 1` went to a named
+**type** and not to the field ([§4.1.11](#4111-a-constraint-binds-to-the-type-not-to-the-field));
+the inline `enum` resolved to an enumeration **another document names**
+([§4.1.10](#4110-one-class-per-subject-and-never-one-per-position)); and
+`additionalProperties: false` became `extra='forbid'` because
+[§5.6 `extra` follows the schema](./5-faithfulness.mdx#56-extra-follows-the-schema-and-nothing-else)
+and nothing else.
+
+Every class carries `__adcp_schema__`, the document and JSON pointer it was compiled from. That
+attribute is how a reader, a test and an instrument all find the node behind a class without
+guessing from its name.
+
+*Table 4.2: Change one thing about `core/duration.json` and watch which rule fires. Each row is a
+real rule of this page reached from one keyword edit, which is the fastest way to learn where the
+decisions live.*
+
+| # | Change one keyword | What is emitted instead | Which rule decided it |
+|---:|---|---|---|
+| 1 | delete `additionalProperties` | `extra='ignore'`, and an undeclared key is accepted and dropped | absent is not `true`: [§5.6](./5-faithfulness.mdx#56-extra-follows-the-schema-and-nothing-else) |
+| 2 | delete `minimum` from `interval` | a plain `int`, and the bound travels nowhere | [§4.1.11](#4111-a-constraint-binds-to-the-type-not-to-the-field) |
+| 3 | change `minimum` to `2` | a different named type, `IntMin2`, declared once and reused at every node stating that bound | [§4.3.5](#435-a-constrained-scalar-is-named-for-its-constraint) |
+| 4 | reduce `unit`'s `enum` to `["campaign"]` | `Literal['campaign']`, not an enumeration — one value is the type | Table 4.1 row 5 |
+| 5 | delete `properties` | no class at all: a mapping alias, because there are no fields to declare | [§4.1.2](#412-an-object-with-no-properties-becomes-a-mapping-alias) |
+| 6 | delete `title` | the class is named from the file stem, `Duration` again — the stem is the fallback and not the rule | [§4.3](#43-names) |
+| 7 | delete `required` | both fields optional, both defaulting to `None`, and the dump omits an unset one | [§5.5](./5-faithfulness.mdx#55-none-is-absence-a-json-null-is-a-value) |
+
+### 4.1.2 An object with no properties becomes a mapping alias
+
+There are no fields to declare, so there is no class to declare them on. `core/ext.json`:
+
+```json
+{
+  "title": "Extension Object",
+  "type": "object",
+  "additionalProperties": true
+}
+```
+
+```python
+ExtensionObject = Annotated[dict[str, Any], Field(description='Extension object for …')]
+
+strict_validate = strict_alias(__adcp_schema__, "ExtensionObject", ExtensionObject)
+```
+
+### 4.1.3 A scalar becomes an annotated alias, never a class
+
+`core/locale-tag.json` states a string with a length range and a pattern:
+
+```json
+{
+  "title": "Language Tag",
+  "type": "string",
+  "minLength": 2,
+  "maxLength": 63,
+  "pattern": "^(?:[a-z]{2,8}(?:-[A-Z][a-z]{3})?…)$"
+}
+```
+
+```python
+LanguageTag = Annotated[StrLanguageTag, Field(description='A well-formed BCP 47 language tag …')]
+```
+
+*Why an alias.* A class wrapping one scalar obliges a caller to write `LanguageTag(root="en-US")`
+wherever the document says a string, and obliges them to unwrap `.root` to read it back. The
+SDK exists so a developer can write the payload, so the Python surface takes the scalar.
+
+An alias has no class to hang `strict_validate` on, so its module binds the same validation as a
+module-level function over the same schema reference. A class, a root model and an alias
+therefore cannot disagree about what their document accepts — one mechanism answers for all
+three, and it is one **body**: `__adcp_schema__`, `strict_validate` and the rule tuple are
+factored into a single mixin that the base class and the root-model base both take. A second
+implementation of the schema half would be a second answer to the one question, and a root model
+answering differently from a class would mean two documents' worth of acceptance behind one
+bundle.
+
+### 4.1.4 A closed value set becomes an enumeration
+
+`core/frequency-cap-duration-unit.json` is a document whose whole subject is a value list:
+
+```python
+class FrequencyCapDurationUnit(StrEnum):
+    """A duration unit supported for a frequency-cap window or suppression period."""
+    SECONDS = 'seconds'
+    seconds = MemberAlias('SECONDS')
+    MINUTES = 'minutes'
+    minutes = MemberAlias('MINUTES')
+    …
+```
+
+The base is read off the members: all-string members give `StrEnum`, all-integer members give
+`IntEnum`. One case does not get an enumeration — an `enum` on an **untitled union branch**
+compiles to a `Literal` of its members, because the branch's identity is the pinned set and a
+single-use enumeration class adds a symbol nobody imports. A node admitting exactly **one** value —
+a `const`, or an `enum` of one member — is a `Literal[value]` wherever it sits: there is no set to
+name, and `Literal['submitted']` is the whole of what the document says.
+
+**The enumeration is always a `class` statement, never `StrEnum('Name', values)`.** A functionally
+built enum has no slot for the class docstring pydantic renders as `description`, and a name bound
+by assignment is invisible to a guard that reads class statements — but the reason the functional
+form is withdrawn rather than narrowed is a **consumer's** type checker: it cannot execute the
+call, so it never learns the member names, and `CatalogAction.CREATED` is an attribute error in
+application code that runs. Where two subjects share one value list, each is its own class
+statement reading the same module-level tuple, and each keeps its own docstring.
+
+### 4.1.5 A member's second spelling is a name, never a second member
+
+The two lines above are one member. `SECONDS` is ours and `seconds` is upstream's, and **the rule
+is stated at attribute granularity because that is the granularity at which the document decides
+nothing.** `core/error.json` states the value list `transient|correctable|terminal` and says
+nothing whatever about the attribute a caller types, so neither spelling is the document's — and
+one member spelling blocked more of upstream's behavioural tests than any class name did.
+
+**Ours is `UPPER_SNAKE` because that is Python's**, not because it is ours: `HTTPStatus.CONTINUE`
+and `Signals.SIGHUP` are the convention. Upstream's member is its generator's identifier sanitiser
+run over the value, which is a tool's artefact and no convention at all. So ours is canonical,
+theirs is the alias, and
+[§6.5.1](./6-the-package.mdx#651-every-name-that-ever-existed-maps-somewhere) carries the migration
+entry that says the second spelling is deprecated.
+
+Four rules hold the layer up, and each one is a failure somebody reached:
+
+* **"The derived spelling" is not "the value verbatim".** Where the value is already an identifier
+  the two coincide; where it is kebab — `media-buy`, `dark-bg`, `top-left` — upstream does not
+  refuse it, it **sanitises** it and ships `media_buy`. A rule phrased *verbatim* reads the
+  unsanitisable case as a refusal, so the attribute never appears — and that word cost 159 of
+  upstream's test files at once, because one of their modules reads `AdcpProtocol.media_buy` at
+  module scope. The derivation is upstream's own, read off their installed wheel.
+* **An alias is a name and never a second member.** The obvious spelling — `seconds = 'seconds'`
+  beside `SECONDS = 'seconds'` — is Python's own enum aliasing, and it puts the second name in
+  `__members__`: the member count rises by one per alias, and every reader that takes the
+  canonical member set off `__members__` starts seeing lower-case members, so "one member per
+  value" stops being true of the class. A **descriptor** binds a name and moves
+  nothing: `__members__`, `_value2member_map_` and `list(Cls)` are all unchanged, and
+  `Cls.seconds is Cls.SECONDS`.
+* **It is emitted in the class body, never installed at runtime.** An alias that exists because an
+  import had a side effect is a property of *having run* and not of the artifact: a consumer's
+  type checker cannot see it. The runtime form also bound the whole private tree before the
+  suite's own fixtures and brought the collector down.
+* **The alias is refused where no spelling can be one after sanitising, and the reasons
+  partition.** Aliased plus the four refusals equals every member spelling the bundle states —
+  asserted as a partition, so a fifth reason breaks the gate instead of hiding inside it.
+
+Three of the four are collisions with something a document put in the class. The fourth is a
+collision with the language, which is why it is counted on its own terms rather than folded into
+one of the others:
+
+*Table 4.3: The four reasons a member gets no alias. The four are asserted as a **partition** of
+the member spellings this bundle states, so a fifth reason breaks the gate instead of hiding
+inside it.*
+
+| # | the refusal | why it cannot be rescued |
+|---:|---|---|
+| 1 | no Python identifier derives from the value | the sanitiser reaches nothing — in this bundle that is the integer members and nothing else |
+| 2 | two values sanitise onto one attribute | one name cannot mean two members, and no member name is ever suffixed |
+| 3 | the derived spelling is already a canonical member name | the name is taken by the member the document named |
+| 4 | the derived spelling is a name the enumeration already resolves | `name`, `value`, `mro`: `"name"` is a live enum value of this bundle, and `name = MemberAlias('NAME')` shadows the `enum.Enum.name` descriptor every member's own `.name` resolves through — so `Kind.NAME.name` returns the member instead of `'NAME'` and the enum protocol breaks on a class whose document says nothing about Python attributes |
+
+Reason 4 is the one a future editor re-introduces, and the set it is read against is **derived**
+with `dir` and `vars` over both the base and its metaclass rather than listed, because a list of
+another package's names drifts the first time that package adds one. Reason 2's class is expected
+empty over this bundle and that expectation is **measured, not proved** — an expected-empty count
+with no mechanism behind it is a coincidence waiting to be reported as a property.
+
+`media-buy/get-products-request.json`'s `FieldsItem` shows both halves in one class body:
+
+```python
+class FieldsItem(StrEnum):
+    PRODUCT_ID = 'product_id'
+    product_id = MemberAlias('PRODUCT_ID')
+    NAME = 'name'                       # no alias: reason 4
+    DESCRIPTION = 'description'
+    description = MemberAlias('DESCRIPTION')
+    …
+```
+
+### 4.1.6 `allOf` becomes bases, and the conjuncts intersect
+
+`core/compact-task-submitted.json`:
+
+```json
+{
+  "title": "Compact Task Submitted",
+  "type": "object",
+  "allOf": [
+    { "$ref": ".../core/version-envelope.json" },
+    { "$ref": ".../core/protocol-envelope.json" }
+  ],
+  "properties": {
+    "status":  { "type": "string", "const": "submitted" },
+    "task_id": { "type": "string", "minLength": 1 }
+  },
+  "required": ["status", "task_id"],
+  "additionalProperties": true
+}
+```
+
+```python
+class CompactTaskSubmitted(AdCPVersionEnvelope, ProtocolEnvelope):
+    model_config = ConfigDict(extra='allow')
+    status: Annotated[Literal['submitted'], Field(description='Current AdCP task state …'), PinnedDefault]
+    task_id: Annotated[StrMinLen1, Field(description='Unique identifier for tracking …')]
+    …
+```
+
+Where two composed schemas constrain the same property, the field carries the **intersection**:
+an `enum` intersects to the shared members, a bound intersects to the tighter one. Above,
+`status` keeps this document's `const` and inherits the envelope's description, because the two
+conjuncts constrain one property and both facts survive.
+
+*Why intersection and not union.* `allOf` means every conjunct holds. A union of their
+constraints would accept payloads a conjunct refuses, which makes the class looser than its
+document — the one direction
+[§5.2.2](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared) does not
+allow undeclared.
+
+A composed class's `required` is the union of its own and every base's, and the class redeclares
+an inherited field in exactly two cases: where composition makes an inherited field required
+(redeclared with the base's type and no default), and where this document restates the property
+with a different `default` (redeclared with the base's type and that default, because a default
+is a value and not a constraint, so the document stating it is the one that decides). A
+redeclaration that changes the **type** is a build failure, not a widening: it means two
+conjuncts disagree about what the property is, and no intersection exists to emit.
+
+**The merge is idempotent, and the base list stays a list.** `allOf` applies every conjunct to the
+same instance, so a conjunct already in the composed list states nothing a second time: `A ∧ A` is
+`A`. A merge therefore appends a base's reference only where the list does not already name it —
+and it has to, because a class whose base list names one class twice is a class Python refuses to
+build. Idempotence is a property of the one member a merge appends and never a set conversion of
+the whole list: the list's **order** decides the pointer a nested class is stamped at, so
+deduplicating the bases would leave a node no document states standing in for the document-side
+fold and for every refusal pointer below it.
+
+### 4.1.7 `$ref` becomes an import and mints nothing
+
+A reference states no subject of its own. It tells you where the subject is, so the emitted
+module imports the target's symbol and uses it:
+
+```python
+from .frequency_cap_duration_unit import FrequencyCapDurationUnit
+```
+
+That is the whole of the rule, and the consequence is what makes the tree readable: every type a
+module uses is either declared in that module or imported from the module that declares it, so
+there is exactly one declaration per subject and the import says where it is.
+
+**A composition whose only conjunct is a bare `$ref` *is* that reference, and mints nothing.**
+`media-buy/package-request.json#/properties/bidding` is the idiom, and the bundle is full of it:
+
+```json
+{
+  "allOf": [ { "$ref": ".../core/bidding-policy.json" } ],
+  "description": "Package-authored bidding policy. This complete block replaces, rather than field-merges with, any media-buy bidding policy for this package…"
+}
+```
+
+Draft-07 **ignores** a keyword stated beside a `$ref`, so an author who wants to annotate a
+reference has exactly this one idiom available — and the whole of the difference between the
+wrapper and its target is annotations, which the identity key drops. The choice is therefore not
+"mint a class or lose the sentence": a description's home at a referring position is the **field**,
+and the emitter already writes it there, so collapsing the wrapper keeps the sentence at the
+referring pointer and leaves one type:
+
+```python
+bidding: Annotated[BiddingPolicy | None, Field(description='Package-authored bidding policy. …')] = None
+```
+
+Minting instead would give one duration concept a differently-named wrapper class at each of the
+thirteen positions that wrap `core/duration.json`, and a `FrequencyCap.window` could not then be
+passed where an `AttributionWindow.post_click` is wanted — one subject, thirteen non-interchangeable
+types. A document **root** is not this case: a root is a public named type whatever it composes.
+
+### 4.1.8 Roots that are arrays, mixed unions, or nothing at all
+
+A document root has no enclosing class to hold an annotation, so three cases get a root model:
+
+*Table 4.4: The three roots that get a root model rather than an alias or a class, and what each
+one costs a caller. Nothing else gets one: a root model is taken where a document root has no
+enclosing class to hold an annotation and not as a general wrapper.*
+
+| # | the root states | emits | cost |
+|---:| --- | --- | --- |
+| 1 | an array | a root model over `list[X]` | a caller writes `X(root=[…])` |
+| 2 | a union mixing a scalar branch with a class branch | a root model whose root type is the union of the branches' types | the same; nothing widens, because the union admits exactly what the document admits |
+| 3 | no schema keyword at all | a permissive root model | none — read under its own declared draft, draft-07 ignores an unknown key, so the document is the empty schema and admits everything |
+
+`core/acceptance-policy-profile-ids.json`:
+
+```python
+class AcceptancePolicyProfileIDs(AdCPRootModel):
+    """Acceptance-policy profiles from the seller catalog that apply to this product …"""
+    root: Annotated[list[StrMinLen1], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (UniqueItems('root'),)
+```
+
+An **all-scalar** root union stays an alias. Only a mix of a scalar and a class needs the root
+model, because an alias cannot carry the class branch's own validation.
+
+### 4.1.9 The compiler transcribes a document; it never decides whether the document is satisfiable
+
+A node whose conjunction admits nothing still gets a class. It is stamped at the position it came
+from, it inherits the forbidding rule and the requiring field, and it refuses every instance —
+which is the document's own answer, reached by the document's own rules.
+
+*Why nothing is suppressed.* Suppression would be a **proof**: declining to emit requires deciding
+satisfiability over `required`, `not`, `oneOf`, `if`/`then` and every `$ref` they reach. The
+asymmetry settles it. A solver wrong in the admitting direction emits a dead class and costs a
+name; wrong in the refusing direction it deletes a class a payload needs, and the only evidence is
+an `ImportError` in an adopter's code. An empty conjunction is a finding about the **bundle**, and
+it is raised there. The one case decided locally is a distributed product, where emptiness is
+*proved* from the pins both sides state rather than searched for.
+
+### 4.1.10 One class per subject, and never one per position
+
+Two nodes with identical content emit **one** class **within one module, which is one document**.
+Two nodes with different content never do. The class is declared under the name of the position the
+walk reaches first, and every later position of the same content binds its own derived name to that
+class by identity — `X = Y`.
+
+That binding is what the identity is *for*: **a field is typed by its own position's name.**
+Typing it by a sibling position's name would read, in the module, as one branch carrying another's
+type — and it would make a public symbol a function of which key the walk reached first, which is
+also why every colliding claimant lengthens rather than just the later one.
+
+**Why the dedup stops at the document, and what carries it across one.** A name, a shape or an
+import that depended on *which other documents the run includes* would make a one-document emission
+and a whole-bundle emission disagree about the same document — so no census over the RUN may decide
+a name. Two nodes stating the same thing in two documents are therefore two classes, each carrying
+`__adcp_schema__` for its own document, and a second document's node is a second schema reference
+however equal the content. `media-buy/product-refinement.json#/items/oneOf/0` and
+`media-buy/get-products-request.json#/properties/refine/items/oneOf/0` are the measured pair: both
+state `scope` pinned to `request` and an `ask` string with the same bound, both `extra: forbid`, and
+the emission declares `ProductRefinementRequestsItemRequest` and `ObjScopeAsk` — two classes, same
+two fields. (Their `description` text differs, which is why "identical content" is read with
+annotations stripped; had the descriptions matched, the answer would be the same.)
+
+What *does* reach across documents is the **catalogue**, and the reason it may is that it reads the
+BUNDLE rather than the run's document set. The bundle is pinned and is an input to every run alike,
+so a subject it names derives the same class in a one-document emission and a whole-bundle one —
+which is the property the prohibition protects, not a ban on crossing a file boundary.
+[§2.3](./2-the-approach.mdx#23-stage-2-catalogue--one-subject-one-declaration) is that stage, and
+the worked example below is it doing exactly this.
+
+> **Two scopes, and confusing them inverts the answer.** This section's rule is the **dedup**'s
+> scope: one module, and the outcome is one class with N names bound by identity. The **collision**
+> rule's scope is wider — one module for every position, and the whole domain for a position the
+> surface exports — and its outcome is the opposite shape: all N claimants lengthen
+> ([§4.3.3](#433-a-collision-lengthens-every-claimants-chain)). A reader who takes one rule's
+> scope for the other's takes a collision's answer for a dedup's.
+
+`core/duration.json#/properties/unit` is the worked example. It is an inline `enum` with no
+`title` and no `$ref`, and the emission does not mint a `DurationUnit`:
+
+```python
+unit: Annotated[FrequencyCapDurationUnit, Field(description="Time unit. …")]
+```
+
+The catalogue is built complete before anything is lowered, so by the time this node is
+lowered the value list is already an entry, and the entry is `core/frequency-cap-duration-unit.json`'s
+— the document that **names** the subject. The node asks the catalogue and gets the name.
+
+*Why the catalogue comes first.* A compiler that lowers first and de-duplicates after has to find
+duplication to remove it, and a gate that **finds** duplication is evidence the ordering is
+wrong rather than evidence the gate works. Deciding the type once, before any node is lowered,
+leaves nothing for a census to find.
+
+**The rule holds at every layer the catalogue has** — enum vocabularies, constrained scalars,
+object types, array types, and the repeated document above them all — and it names no *number* of
+layers, because a count here is a ceiling nobody intended: the next layer somebody finds would
+have to argue its way in against a figure instead of against the rule.
+
+*And not every layer has a set of classes to read over the tree.* An array type renders inside an
+annotation and declares no class at all, so there is nothing in the emitted tree for a guard to
+range over — the array layer is read off the bundle's own stating positions instead. A guard that
+assumed every layer appears as a class would silently skip that one and report green over the rest,
+which is the one failure a regression guard may not have. So each layer is guarded on **its own
+identity**: the value list, the constraint set, the field set, the element type.
+
+*What identity costs, and why the gate counts declarations.* Several documents can each state
+the same constrained scalar, and the walk writes an independent alias statement in each — every
+one of those names is the name derived at its own declaring position, so there is no
+referencing position to drop:
+
+```python
+from adcp.types.core import ReportingMediaBuyId, ReportingPackageId
+from adcp.types.media_buy import PricingOptionId, ProductId
+
+ReportingMediaBuyId is ReportingPackageId is PricingOptionId is ProductId   # True
+```
+
+One object, four names, two domains. The runtime interned it because `Annotated[str, MinLen(1)]`
+is the same type expression in four places, exactly as it interns a literal. A gate keyed on
+`id()` reports that as a violation with no available repair, which makes it a gate nobody can
+satisfy. A gate keyed on **names** is too weak in the other direction — two names for one class
+each resolve at one path, so the check answers `yes` while the rule is false. So the reading is
+**one declaration per class**: a class the walk declares twice is the defect.
+
+Two positions stating the same thing are not automatically the same concept, and the split is
+decided **before** the collapse, never by it. Whether the bundle **references** one node from the
+others or **restates** it is the question that tells our defect from the schema's own
+duplication: the first is ours to fix, the second is faithful emission and an upstream ask over a
+named set of the bundle. One field set shared by two classes is a hypothesis, not a finding.
+
+**A conflicting title never collapses, and there is no third name to collapse to.** Where two
+positions over one content carry conflicting titles, neither collapses and neither name wins:
+where the bundle states two concepts both names are right, and merging types one subject with the
+other's name; where it states one concept twice, the duplication is the **bundle's**, and removing
+it is an upstream ask rather than a rename we perform — a merge would destroy the evidence that
+ask needs. Minting a third name is forbidden by the no-minted-name rule below.
+
+**"Distinct" and "unnameable" are different verdicts, and only one of them is terminal.** There
+are three local states, and collapsing the last two hides which of them upstream can fix:
+
+*Table 4.5: Three local states, two of them final. Collapsing rows 2 and 3 is what hides which of
+them upstream can fix, which is why "distinct" and "unnameable" are different verdicts.*
+
+| # | the state | what changes it |
+|---:|---|---|
+| 1 | **one named type** — the positions are one subject and the bundle names it | nothing; this is the answer |
+| 2 | **separate types over one value list** — the subjects differ | nothing; this is also the answer |
+| 3 | **separate types pending a name** — the positions are plausibly one subject and nothing in the bundle names it | a word from upstream. This is the row most worth filing, because the answer is a word they already have |
+
+**A repeated value set is always a specification question, and the filing asks rather than
+asserts.** One subject means *"you define this twice — define it once and `$ref` it"*; two
+subjects mean *"these have identical values; do you mean different things? If yes, say so; if no,
+define it once."* The authors know which they meant and we are inferring it from two
+descriptions, so a filing that asserts is a filing that can be wrong in the one direction nobody
+can check. The filings are grouped by family before they are sent, because a large set filed one
+at a time is noise that buries the finding.
+
+**And the judgment is data, never code.** Collection is deterministic and so is generation; the
+one thing that is not is whether two nodes carrying the same key are the same subject, and that
+question exists only because of composition, duplication and defects in the bundle. So it is
+answered by a declared table the pipeline reads and never by a handler's logic: `COLLAPSE` where
+the keys differ and the subject is one, `SPLIT` where the keys agree and the subjects are two,
+`UNDECIDABLE` where the bundle gives no evidence either way — each entry keyed on **schema nodes**
+and never on names, and each carrying the upstream defect it compensates for and the ask filed
+against it. An entry with no named defect is a preference, not a judgment. Nothing that decides an
+entry reads two class definitions side by side; every input is the published bundle.
+
+**The table's size is a debt figure and not a design feature.** It must shrink as the schema is
+fixed, an entry whose ask upstream accepts is **deleted** rather than kept, and for a well-defined
+bundle it is empty and the whole process is mechanical — that is the target, and the distance to it
+is exactly the number of entries. A table that only ever grows has stopped recording the schema's
+defects and started recording ours.
+
+### 4.1.11 A constraint binds to the type, not to the field
+
+```python
+interval: Annotated[IntMin1, Field(description="Number of time units. …")]
+```
+
+and not a bare `int` with `Field(ge=1)` beside it. `IntMin1` is declared once in
+`adcp.types.constraints` and reused at every node that states `minimum: 1`, so the bound travels
+into lists, mapping values and union branches with the type rather than being restated at each
+field. **That is what is emitted**; why the type and not the field is
+[§5.4.1 Constraints bind to the type, not the field](./5-faithfulness.mdx#541-constraints-bind-to-the-type-not-the-field),
+which also carries the reason every constrained scalar is named.
+
+A constrained container is generic over its element and named once for every element:
+`NonEmptyList[T]`, so `NonEmptyList[AssetVariant]` is a non-empty list of asset variants and
+`NonEmptyList` names the bound once.
+
+**The two URL types, and the cap that is accepted.** `format: uri` is RFC 3986 and admits every
+scheme, so the general form is **`HostedUrl`** — `AnyUrl` with a host required — which keeps
+`acmegames://` and `mailto:` while giving up the non-hierarchical URIs whose `.host` is `None`
+(`urn:`, `tel:`, `data:`). That is a real narrowing and it is declared at every node it reaches;
+what it buys is that `.scheme`, `.host` and `.path` are all reliable, so an application never
+compares raw strings. `AdCPUrl` is the https-pinned type, selected only where the document
+**pins** the scheme with `pattern: ^https://`:
+
+```python
+AdCPUrl = Annotated[WireAnyUrl, UrlConstraints(max_length=2083, allowed_schemes=["https"])]
+```
+
+`AdCPUrl`'s 2,083-character cap is **accepted**: it is a narrowing no document states, it is
+declared as one, and it is not a defect to re-file.
+[§5.4.2 The two URL types](./5-faithfulness.mdx#542-the-two-url-types) is where both types are
+argued — the candidates against real values from the bundle, the `deep_link_url` that refutes
+`HttpUrl`, why a bare `AnyUrl` goes too far the other way, and what admits a declared narrowing.
+
+A `uri` node asserting anything the URL type cannot carry keeps the **assertion** and gives up
+the type: no URL type can carry a `pattern`, so such a node becomes a constrained `str` with the
+format riding along as `json_schema_extra`, and both of the document's facts stay in the
+annotation.
+
+## 4.2 Unions: a parent and its branches
+
+**A union is a parent class and its branches are subclasses — at every union, not most.**
+
+### 4.2.1 The four obligations
+
+The four obligations are listed in [the short version](#the-short-version), and they hold at every
+union. They are not four restatements of one preference. Each one fails differently, and each
+failure is something an application hits.
+
+*Table 4.6: What an application loses when one obligation is unmet. The structure is argued from
+this column and not from a compliance list — a reader who disagrees with a row has found the
+decision to reopen.*
+
+| # | obligation | what fails without it |
+|---:| --- | --- |
+| 1 | the parent accepts the payload | the caller has to decide the branch before parsing, which is the question they were parsing to answer |
+| 2 | `isinstance` against the branch | a function that takes one branch cannot be called, and the type checker cannot narrow |
+| 3 | `isinstance` against the parent | a function that takes the subject cannot be written: there is no object to name in its signature |
+| 4 | the branch constructs alone | an application that is **emitting** a payload has no way to build the branch it means |
+
+**Obligation 1 holds at runtime on all four routes in** — direct construction `Parent(**data)`,
+`Parent.model_validate(...)`, a nested field whose annotation is the parent, and a `TypeAdapter`
+over the parent. A caller reaches a union through each of them, so a structure that dispatches on
+three has a hole, and the hole is wherever that caller's code happens to live. And a payload
+matching no branch is refused **naming the combinator** — `oneOf` or `anyOf` — which is the
+vocabulary `core/error.json` requires on `issues[].keyword` (*"Schema keyword that rejected the
+payload, drawn from the JSON Schema vocabulary"*), so a seller's refusal projects onto the spec's
+own error structure with no mapping table in their code.
+
+**Three of the four type-check; `Parent(**data)` does not, and that is the correct answer rather
+than a gap.** A parent that dispatches declares no fields of its own — its `model_fields` is empty
+by design, because the fields belong to the branches — so a checker reading the parent's
+constructor sees no keyword a branch declares, however well the payload matches at runtime:
+
+```python
+from adcp.types.core import AccountReference, AccountReferenceAccountId
+
+AccountReference(account_id="a")               # runs, returns AccountReferenceAccountId
+                                               # mypy: Unexpected keyword argument
+                                               #       "account_id"  [call-arg]
+```
+
+Asking a checker to accept it would mean declaring every branch's fields on the parent, and that is
+a class admitting combinations **no branch admits** — the flattening the union structure exists to
+replace. So the empty `model_fields` is the design holding, not a hole in it. **The typed spelling
+is `model_validate` and then `isinstance`,** which is obligations 1, 2 and 3 in two lines and checks
+clean:
+
+```python
+def ask(payload: dict[str, object]) -> str:
+    obj = AccountReference.model_validate(payload)      # obligation 1
+    if isinstance(obj, AccountReferenceAccountId):      # obligations 2 and 3
+        return obj.account_id                           # a typed access, not a getattr
+    return "other"
+```
+
+Expressing the **dispatch itself** to a checker — a constructor signature that varies with the
+keywords passed — is undecided; nothing in the type system states it today, and the two lines above
+are what a consumer writes meanwhile.
+
+### 4.2.2 What the structure buys you, concretely
+
+```python
+from adcp.types.core import CreativeAsset, V2CreativeCanonicalFormatKind
+
+def describe(asset: CreativeAsset) -> str:          # obligation 3: the subject has a name
+    if isinstance(asset, V2CreativeCanonicalFormatKind):   # obligation 2: narrowing works
+        return asset.format_kind                    # a field only this branch declares
+    return asset.format_id.id                       # the other branch's own field
+
+payload = {"creative_id": "c1", "name": "Hero", "format_kind": "image",
+           "assets": {"hero": {"asset_type": "image", "asset_id": "a1",
+                               "url": "https://example.com/a.png",
+                               "width": 300, "height": 250}}}
+
+asset = CreativeAsset.model_validate(payload)       # obligation 1: the parent dispatches
+describe(asset)                                     # CanonicalFormatKind.IMAGE == 'image'
+type(asset.assets["hero"]).__name__                 # 'AssetVariantImage' — nested, same rule
+```
+
+`describe` takes the **parent**, so it accepts any creative asset; `isinstance` narrows to the
+branch, so reading `format_kind` is a typed access and not a `getattr`. The nested dispatch is the
+same rule applied one level down: the mapping value is annotated with a union parent, so the
+branch comes back there too.
+
+**Contrast with a bare `A | B`.** A bare union gives you nothing to put in the signature of
+`describe` above: `V1CreativeNamedFormatReference | V2CreativeCanonicalFormatKind` is not a
+name, it is a type expression that grows every time the document grows a branch, and there is no
+object to ask `isinstance` about the **subject**. You cannot write "this takes a creative asset".
+
+**Contrast with children and no base.** Emitting only the branches is worse than a bare union,
+not better: obligations 1 and 3 become impossible rather than awkward. There is no parent to hand
+the payload to and `isinstance(x, CreativeAsset)` cannot hold, because the word names nothing.
+
+**And the structure is what makes a refusal useful.** A union emitted as a parent plus branches can
+report *which field* was wrong, and the dispatch carries the branch's own error outward through
+every hop instead of replacing it with one of its own:
+
+```python
+MediaBuyChangeTermConstraints.model_validate({"kind": "flight", "max_change": "P1D"})
+# 1 validation error for MediaBuyChangeTermConstraints
+# flight.max_change
+#   Input should be a valid dictionary or instance of Duration
+```
+
+The location is not diagnostics, it is the wire: it becomes the `field` of the error the SDK
+hands back, and a caller who receives an empty location is told only that something, somewhere,
+did not match. Where the document determines **no** branch, the dispatch refuses and says so in
+the document's own words rather than guessing:
+
+```python
+CreativeAsset.model_validate({"creative_id": "c1", "name": "Hero", "assets": {}})
+# 0 of these clauses hold, the document admits exactly one:
+#   'format_id' present and 'format_kind' absent; 'format_kind' present and 'format_id' absent
+```
+
+A structural first match there would be a guess wearing a type, and the caller would discover it
+at the far end of their own code. A loud refusal is better than a quiet wrong object.
+
+**That refusal owes a location like any other.** The message and the position are two separate
+obligations and neither excuses the other: a good sentence at no position is still a caller who
+cannot find the field, and it is the position that becomes the `field` the SDK hands back.
+
+**And the clause has a limit: where the document admits exactly one branch, the dispatch may not
+refuse.** Without that limit, "the document determines no branch" becomes a licence to refuse
+anything hard — the one payload a caller is entitled to have parsed is the one that satisfies a
+single branch, and refusing it reports our derivation's difficulty as the document's ambiguity.
+
+### 4.2.3 How a union compiles
+
+*Figure 4.2: One document, and every class it produces. The base is the only symbol a referring
+module imports; the dotted edge is the dispatch, and which of the four sources answers it is
+[§4.2.5](#425-the-dispatch-key-in-order-of-preference).*
+
+```mermaid
+flowchart TD
+    DOC["core/assets/asset-union.json<br/>title: AssetVariant<br/>oneOf: 21 $refs<br/>discriminator: asset_type"]
+    DOC --> BASE["class AssetVariant(BranchDispatchMixin, AdCPBaseModel)<br/>_branch_models, _ROOT_REQUIRED<br/>_BRANCH_DISCRIMINATOR = ''<br/>empty: two branches pin the same asset_type,<br/>so no key is distinct (see below)<br/>_branch_combinator() -> 'oneOf'"]
+    BASE --> B1["AssetVariantImage(AssetVariant, ImageAsset)"]
+    BASE --> B2["AssetVariantVideo(AssetVariant, VideoAsset)"]
+    BASE --> B3["AssetVariantVastUrl(AssetVariant, VASTAssetUrl)"]
+    BASE --> B4["AssetVariantVastInline(AssetVariant, VASTAssetInline)"]
+    BASE --> B5["… one class per branch, 21 in all"]
+    PAY["a payload, handed to the base"] --> BASE
+    BASE -. "dispatch key" .-> PICK{"which branch? first fit:<br/>1 a distinct pinned const<br/>2 a key the manifest states<br/>3 the branches' key sets differ<br/>4 structural: try every branch"}
+    PICK -->|"this union answers at 3"| B3
+```
+
+The base is what every referrer imports, and it carries four facts the emitter writes onto it
+because they are not recoverable at runtime:
+
+- `_branch_models` — the branch classes, assigned after they are declared;
+- `_ROOT_REQUIRED` — the fields the **root** requires, as opposed to the ones that select a
+  branch;
+- `_BRANCH_DISCRIMINATOR` — the property every branch pins a `const` on, empty where no such
+  property exists;
+- `_branch_combinator()` — `oneOf` or `anyOf`, because a validation error has to name a JSON
+  Schema keyword.
+
+Every keyword beside the combinator compiles **onto the base**, and every branch inherits it.
+Draft-07 applies a root's `properties`, `required`, `additionalProperties`, `allOf` and rule
+keywords to the same instance a branch describes, so they compile as they would on any class and
+the branch composes its own with them. A root `properties: {}` beside a union declares no field
+and contributes nothing.
+
+**Four of those keywords are not a per-branch copy, and the difference matters when the base is
+graded rather than when it is written.** `additionalProperties` is scoped to the node's *own*
+`properties` and cannot see a branch's, so a copy of it on a branch means something else entirely;
+and `not`, `if`/`then`/`else` and `dependencies` each state a condition over the whole instance
+that no per-branch copy reproduces. They still reach the class — the extra policy arrives as the
+model's own, and a root-level `not` is enforced — so this is a reason an **obligation** cannot be
+written in the form "strip the combinator and grade what is left", and never evidence of a fact
+dropped. [§7.4 The six checks](./7-how-we-know.mdx#74-the-six-checks) carries that consequence; a
+claim that any of the four is dropped needs the payload.
+
+### 4.2.4 Four mechanics make the dispatch work
+
+Each one exists because one of the others does not reach a path.
+
+*Table 4.7: The four mechanics, each with the route it is the only cover for. Read the right-hand
+column as the perturbation: remove the mechanic and that route stops dispatching.*
+
+| # | the mechanic | the path it covers, and why nothing else covers it |
+|---:|---|---|
+| 1 | `__get_pydantic_core_schema__` on the mixin returns the base's own model schema wrapped in a validator that dispatches to the branches | every path pydantic validates *through*: a nested field, a `TypeAdapter`, `model_validate`. The wrap and not the bare union, because a core schema that **is** the union renders `{"anyOf": […]}` and so states none of the root's own facts — no `type`, no `description`, no extra policy — and the grader reads those off the published schema |
+| 2 | the metaclass's `__call__` covers `Parent(**data)` **at runtime** | no schema can reach it: `BaseModel.__init__` validates with the object already allocated, so direct construction returns the base however well the union matched. The metaclass asks the base's own validator, which **is** that union, so all routes resolve identically and in one pass. This is the one route a **type checker** still rejects, and correctly — [§4.2.1](#421-the-four-obligations) says why and gives the typed spelling |
+| 3 | **the class that gets the union is the one that DECLARES `_branch_models`** | a class that merely *inherits* it keeps its own schema, and that is the whole of subclass support: a branch keeps its own schema, and so does a consumer's refinement declared in their own code. Membership — "is this class in `_branch_models`" — is not sufficient, because it cannot tell a branch from an unrelated subclass |
+| 4 | the union is the **validator** and never the serialiser | in the serialisation slot the union matches no branch for an instance of the base, falls back to inferring a model, finds the same union and recurses. So the slot dispatches on the instance's own class and each class serialises through its own plain model schema — which is why a value serialises as what it **is** |
+
+A branch whose schema is a `$ref` is a class with **two bases**: the target, which supplies the
+fields, and the union's base, which supplies the dispatch. `isinstance` therefore holds against
+both, which is the whole point:
+
+```python
+from adcp.types.core import AssetVariant, AssetVariantVastUrl, VASTAsset, VASTAssetUrl
+
+[c.__name__ for c in AssetVariantVastUrl.__mro__][:4]
+# ['AssetVariantVastUrl', 'AssetVariant', 'VASTAssetUrl', 'VASTAsset']
+```
+
+Branches subclass the base, so they do not exist while the base is being built. The generated
+module therefore assigns `_branch_models` and calls `model_rebuild(force=True)` at its foot. That
+forced rebuild is **part of the emission**, not a patch applied to a finished model; an
+import-time patch to a model's fields must call `defer_model_rebuild` instead, and
+[§6.4 Import-time patches must defer their rebuild](./6-the-package.mdx#64-import-time-patches-must-defer-their-rebuild)
+says why.
+
+### 4.2.5 The dispatch key, in order of preference
+
+Which branch a payload is, is derived from bundle data. There is no hand-written map per
+document — such a map is complete with respect to itself, so a branch added upstream leaves it
+silently wrong, where a derivation says so by construction.
+
+*Table 4.8: The four dispatch sources in preference order. The row number **is** the preference, so
+a union's dispatch is named by citing a row — a union at row 3 separates its branches and a union
+at row 4 does not.*
+
+| # | source | what the base carries |
+|---:| --- | --- |
+| 1 | a property on which every branch pins a **distinct** `const` **and** which every branch requires | `_BRANCH_DISCRIMINATOR`, lowered to `Field(discriminator=…)` |
+| 2 | a key the bundle's manifest states, **where the key is readable at the union's own node** | the same, from the manifest's table |
+| 3 | the branches' **key sets** differ | `_BRANCH_PRESENCE`, a presence callable over those sets |
+| 4 | none of the above | nothing: a structural union, every branch tried |
+
+Sources 1 and 2 are one idea — a key selects the branch — and differ only in where the key is
+read from. Source 2 has a condition that is easy to get wrong: the manifest naming a field is
+**not** enough. Where the union's own node neither declares the field nor is itself a document
+the manifest's template resolves, the manifest is naming a discriminant that lives in the
+**envelope** and not in this payload, so a class dispatching on it would read a key no instance
+it validates carries. A root whose branches **are** the resolved documents reaches source 2; a
+root merely named in the table does not.
+
+**And where source 2 applies, the union owes no separability declaration.** A declaration says the
+derivation could not separate the branches, and the manifest separates them — so a root carrying
+both is stating two incompatible things about itself, and the declaration is the one to go.
+
+**A document's `discriminator` keyword confirms a key the branches already state; it never
+establishes one.** `core/assets/asset-union.json` states
+`"discriminator": {"propertyName": "asset_type"}` and the emitted base carries
+`_BRANCH_DISCRIMINATOR = ""`. The keyword is not ignored — it is checked, and the branches do not
+satisfy it, because two of them pin `asset_type: "vast"` (see the distribution rule below). Two
+branches pinning the **same** value are not distinct, so the key does not apply and the answer
+falls to the next source.
+
+*Why the keyword cannot establish a key.* A discriminator is a total function from an instance to
+one branch. If the branches do not pin distinct values, no such function exists, and honouring
+the keyword anyway produces `Value 'vast' for discriminator 'asset_type' mapped to multiple
+choices` — a build-time crash in the best case and a wrong branch in the worst.
+
+**And the requiredness half is the whole of source 1.** Pinning is not determining. A pin on a
+key the branch lets an instance **omit** determines nothing when the key is absent, so such a key
+is not a discriminator and source 1 does not apply. Pydantic refuses it in those words —
+`needs field <key> to be of type Literal` on an optional discriminator — and it is refusing an
+undefined function rather than imposing a limitation of its own, so there is nothing to work
+around. Reading the key by hand fails identically: an absent key cannot be read. A `oneOf` whose
+branches pin distinct values requires the key by **implication** — absent, the instance matches
+several branches and `oneOf` admits none — so the entailment, and not the `required` list alone,
+is what source 1 reads.
+
+**Source 4 is "try every branch", never "keep the first that validates and stop".** Where the
+branches overlap, first-match makes the answer a property of declaration order rather than of the
+payload. Where they are provably disjoint there is no order to depend on, so source 3's presence
+sets and the disjointness that backs them are a dispatch and not a relaxation. Disjointness is
+derived from the branches themselves: one property pinned to disjoint value **sets**, a
+`required` name one branch declares and another forbids, one branch forbidding a value another
+pins, or scalar branches of different `type`. A pair the derivation cannot separate is treated as
+overlapping, because admitting a union on an unproven disjointness is the defect this source
+exists to avoid.
+
+The third separator is narrower than it reads, and for a reason worth following to its own page:
+the pinned-`const` separator needs **both** branches to pin, the required/forbidden separator needs
+the **name** forbidden outright, and this one needs only a value the other branch pins. So a
+singleton `required` under a `not` forbids the **pair** and not the key by name — read it as the
+name and the derivation separates branches that in fact overlap.
+[§3.3.1](./3-reading-a-document.mdx#331-a-singleton-required-under-a-not-forbids-the-pair-not-the-name)
+has the real fragment and both directions of the error. What a non-separable `oneOf` then owes is a
+declaration **and** a rule: the exclusivity `oneOf` states is a fact a rule can carry, so until
+that rule reaches the site the loss is declared as one `WIDENED` fact and the declaration retires
+when the rule arrives —
+[§5.2.2 Wider than the document is permitted when declared](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared).
+
+*Table 4.9: Change one thing about a union's branches and the dispatch moves. Every row is a real
+failure mode of the derivation, and the last column is what the developer actually reads.*
+
+| # | Change one thing | Which source answers, or which check fails | What a developer sees |
+|---:|---|---|---|
+| 1 | two branches pin the **same** `const` on the key the document's `discriminator` names | the distinctness condition of source 1; the document's own keyword is checked and found not to apply | nothing: `_BRANCH_DISCRIMINATOR` is `''` and dispatch falls to source 3. This is `AssetVariant` today |
+| 2 | honour the `discriminator` keyword anyway at row 1 | nothing checks it, so the failure is pydantic's | `TypeError: Value 'vast' for discriminator 'asset_type' mapped to multiple choices` at **import**, taking every class of the module down |
+| 3 | a branch pins the key but does not require it | the requiredness half of source 1 | `PydanticUserError: Model 'X' needs field 'k' to be of type Literal`; the repair is source 3, not a workaround |
+| 4 | a discriminator is required, and a payload omits it | source 1 applies and the payload does not satisfy it | `Unable to extract tag using discriminator 'k' [type=union_tag_not_found]` — a default cannot rescue it, because the tag is read before defaults apply ([§3.8](./3-reading-a-document.mdx#38-a-discriminators-tag-is-read-before-defaults-apply)) |
+| 5 | the manifest names a key the union's own node does not declare and no template resolves | source 2's envelope condition | a class dispatching on a key no instance it validates carries, so every payload is refused at a key the caller never sent |
+| 6 | read a singleton `required` under a `not` as forbidding the **name** | the disjointness derivation's third separator | branches declared disjoint that in fact overlap, so source 3 is admitted on an unproven separation and the branch becomes a property of declaration order |
+| 7 | keep the first branch that validates and stop | source 4's own rule | the answer depends on declaration order, and a document edit that reorders two `oneOf` entries changes which class a caller gets |
+
+### 4.2.6 A branch's discriminator field defaults to that branch's value
+
+`media-buy/change-term-constraints.json` pins `kind` on each branch, and each emitted branch
+carries that value:
+
+```python
+class BudgetChangeConstraints(MediaBuyChangeTermConstraints):
+    kind: Annotated[Literal['budget'], PinnedDefault]
+    max_delta_amount: Annotated[Money | None, Field(…)] = None
+    …
+```
+
+```python
+BudgetChangeConstraints(max_delta_percent=10).model_dump(exclude_none=True)
+# {'kind': 'budget', 'max_delta_percent': 10.0}
+```
+
+That is the point of the structure, not an invention. Instantiate the branch and you know `kind` is
+`budget`, which is obligation 4 made easy: you do not retype a value the document left you no
+choice about.
+
+**The line is not `const` versus `default` — it is how many values the node admits**, and
+[§5.8 A pinned value may be a default; a choice may not](./5-faithfulness.mdx#58-a-pinned-value-may-be-a-default-a-choice-may-not)
+is the table. Where a branch's discriminator carries no default, that is a gap to fill rather than
+a state to leave.
+
+**And the default does not relax the document.** `PinnedDefault` is a marker, not a
+`Field(default=…)`, and it is deliberately asymmetric across the four routes in.
+
+*Table 4.10: The same unset `kind` on four routes, and why the asymmetry is the design. Rows 2 to 4
+are the wire and the published schema; only row 1 is a convenience, which is what keeps the default
+from relaxing anything.*
+
+| # | route | what happens |
+|---:| --- | --- |
+| 1 | `Model(…)`, and `model_validate` on a mapping | the pinned value is supplied, because it is the only value the document admits and the caller cannot have meant another |
+| 2 | `model_validate_json` | a **document** omitting a required property is refused, on the document's own `required` keyword |
+| 3 | `strict_validate` | the document's screen refuses the omission before pydantic is reached |
+| 4 | `model_json_schema()` | publishes `required` as the document states it, with **no** `default` keyword, because the field is still required |
+
+So the convenience is on the Python construction route only, and nothing on the wire or in the
+published schema moves. The fill also marks the field as set, so a rule that asks whether a
+pinned property is **present** gets `yes` — which matters where a document's `if`/`then`
+requires two `const` properties the caller had no choice about.
+
+### 4.2.7 A `$ref` branch onto a union root restates that union
+
+"The target supplies the fields" holds exactly while the target declares the fields in question. A
+union root does not: **the properties that select its branches sit on the branches**, which is
+what makes it a union. So a two-base class over a union root inherits a field set missing exactly
+the properties that tell one branch from another, declares no `_branch_models` of its own and so
+dispatches nothing — and by mechanic 3 of Table 4.7 a class that merely *inherits*
+`_branch_models` keeps its own plain schema. At such a branch obligation 1 is not merely unmet but
+impossible.
+
+Read it off the tree. `VASTAsset` is a union root, and `delivery_type` and `url` are its
+*branches'* fields, not its own:
+
+```python
+from adcp.types.core import VASTAsset, VASTAssetUrl
+
+[f for f in VASTAssetUrl.model_fields if f not in VASTAsset.model_fields]   # ['delivery_type', 'url']
+
+class Sibling(VASTAsset):                       # what the two-base rule would emit here
+    pass
+
+"url" in Sibling.model_fields                   # False — no field, so nothing is typed or validated
+```
+
+The payload's branch keys then survive only as `extra`, because this document states
+`additionalProperties: true`; under an absent or `false` keyword they are dropped or refused
+([§5.6](./5-faithfulness.mdx#56-extra-follows-the-schema-and-nothing-else)). A class that admits a
+value and dumps less than it was given is the observable form of it.
+
+Conjunction distributes over disjunction, so the branch is not one class but **one per branch of
+the target**: `(A | B | C) and D` is `(A and D) | (B and D) | (C and D)`.
+
+*Figure 4.3: One `$ref` branch becoming two classes. The left box is the target document and the
+right box is the one enclosing pointer, `#/oneOf/3` — both products carry that pointer, which is
+why two classes share a `__adcp_schema__`.*
+
+```mermaid
+flowchart LR
+    subgraph target["core/assets/vast-asset.json"]
+      VA["VASTAsset<br/>discriminator: delivery_type"]
+      VU["VASTAssetUrl"]
+      VI["VASTAssetInline"]
+      VA --> VU
+      VA --> VI
+    end
+    subgraph enclosing["core/assets/asset-union.json#/oneOf/3"]
+      P1["AssetVariantVastUrl<br/>(AssetVariant, VASTAssetUrl)"]
+      P2["AssetVariantVastInline<br/>(AssetVariant, VASTAssetInline)"]
+    end
+    VU --> P1
+    VI --> P2
+```
+
+Both products declare fields, both dispatch, and `isinstance` holds against both bases. A product
+whose intersection is empty is dropped, and the node refuses only where **every** product is
+empty.
+
+The two-base rule is still right — and is the overwhelming majority — wherever the target is not a
+union root at all. A union's own branch never reaches this case.
+
+Three consequences follow, and each one is a thing that breaks if it is forgotten:
+
+- **The dispatch key is re-checked after distribution.** Distribution replaces one branch with
+  several, so a key the document's branches earned can stop being distinct the moment one branch
+  becomes two products that both pin the same value. That is exactly why `AssetVariant` carries an
+  empty `_BRANCH_DISCRIMINATOR` under a document that states `discriminator: asset_type`.
+- **The products are named from the branch candidates with the branch as parent**, and the first
+  candidate falls past the symbol the product's own base import already holds — so a product whose
+  target branch is titled is named by the `const` it pins, which is what distinguishes it both
+  from its sibling product and from the class it subclasses. No new naming rule and no index.
+- **Distribution is resolved after the dispatch derivation and before the names.** The derivation
+  ranges over the branches the **document** writes, so a union that distributes keeps whatever
+  separability declaration its own branch list earned. Distributing first would re-derive dispatch
+  over classes no document states.
+
+*Table 4.11: Change one thing about distribution. Each row is one of the three consequences above
+left out, and the right-hand column is what reaches a caller — in every case a wrong object rather
+than an error, which is why these are stated as rules and not as notes.*
+
+| # | Change one thing | Which obligation or check fails | What a developer sees |
+|---:|---|---|---|
+| 1 | emit the `$ref` branch as **one** two-base class, as if the target were an ordinary class | obligation 1 at that branch, and mechanic 3 of Table 4.7: the class declares no `_branch_models` | a class that validates the payload and declares no field for the keys that select the branch, so `url` is untyped `extra` where the root allows extra and gone where it does not |
+| 2 | distribute, but leave `additionalProperties` out of the reckoning | nothing — the keys are simply absent from the model | a dump that is smaller than the payload that went in, with no refusal anywhere: the quietest failure on this page |
+| 3 | do not re-check the dispatch key after distribution | the distinctness condition of source 1, now false over the **products** rather than over the document's branches | `TypeError: Value 'vast' for discriminator 'asset_type' mapped to multiple choices` at import, or a correct-looking base that hands back the wrong VAST branch |
+| 4 | distribute **before** deriving the dispatch | the derivation's own scope: it would range over classes no document states | a separability declaration earned or lost by our derivation's intermediate step, which no reader can check against the bundle |
+| 5 | name the products by position — `AssetVariantBranch3a`, `…3b` | the no-positional-index prohibition ([§4.3.4](#434-no-public-name-a-document-does-not-state-and-no-positional-index)) | a caller counting a document's `oneOf` entries to learn that a class means inline VAST |
+
+### 4.2.8 A union end to end
+
+The document, `core/assets/asset-union.json`, with `$schema` and `x-adcp-hoist` elided and
+seventeen of the twenty-one `$ref` branches replaced by `"…"`:
+
+```json
+{
+  "title": "AssetVariant",
+  "description": "Canonical union of all asset variant schemas. Referenced from creative-asset.json and creative-manifest.json …",
+  "type": "object",
+  "discriminator": { "propertyName": "asset_type" },
+  "oneOf": [
+    { "$ref": ".../core/assets/image-asset.json" },
+    { "$ref": ".../core/assets/video-asset.json" },
+    { "$ref": ".../core/assets/audio-asset.json" },
+    { "$ref": ".../core/assets/vast-asset.json" },
+    "…"
+  ]
+}
+```
+
+Branch 3's target, `core/assets/vast-asset.json`, is itself a union root — it pins
+`asset_type: "vast"` at its own root and states a second `oneOf` over `delivery_type`. So that
+one branch distributes, and the emission, abbreviated, is:
+
+```python
+class AssetVariantImage(AssetVariant, ImageAsset):
+    """Image asset with URL and dimensions"""
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(
+        document='core/assets/asset-union.json', pointer='#/oneOf/0')
+
+
+class AssetVariantVastUrl(AssetVariant, VASTAssetUrl):
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(
+        document='core/assets/asset-union.json', pointer='#/oneOf/3')
+
+
+class AssetVariantVastInline(AssetVariant, VASTAssetInline):
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(
+        document='core/assets/asset-union.json', pointer='#/oneOf/3')
+```
+
+The two VAST products share a pointer, because they are one branch of this document distributed
+over the target's own two. And because both pin `asset_type: "vast"`, the `discriminator` this
+document states no longer selects a single branch — which is why the base's
+`_BRANCH_DISCRIMINATOR` is empty and dispatch falls to presence.
+
+A session, with the parent handed a payload:
+
+```python
+from adcp.types.core import AssetVariant, AssetVariantVastUrl, VASTAsset, VASTAssetUrl
+
+asset = AssetVariant.model_validate(
+    {"asset_type": "vast", "asset_id": "v1", "delivery_type": "url",
+     "url": "https://example.com/vast.xml"}
+)
+
+type(asset).__name__                 # 'AssetVariantVastUrl'
+isinstance(asset, AssetVariant)      # True   — obligation 3
+isinstance(asset, AssetVariantVastUrl)  # True  — obligation 2
+isinstance(asset, VASTAssetUrl)      # True   — the target branch
+isinstance(asset, VASTAsset)         # True   — the target's own parent
+sorted(asset.model_dump(exclude_none=True))
+# ['asset_id', 'asset_type', 'delivery_type', 'url']
+```
+
+The payload picked its own branch. Nothing in the application named `vast` or `url`, and the
+dumped payload is the one that went in — a value serialises as what it **is**, because the
+serialiser dispatches on the instance's own class and each class serialises through its own plain
+model schema.
+
+## 4.3 Names
+
+A name is read off the document. The compiler mints nothing a document does not say.
+
+*Table 4.12: Where each name comes from. The position is the one in
+[§2.7](./2-the-approach.mdx#27-the-nine-positions), so this table is that list with a name against
+each entry.*
+
+| # | the position | the name |
+|---:| --- | --- |
+| 1 | a document root | `pascal_case(title)`, acronyms kept; where the title derives no identifier, `pascal_case` of the file stem |
+| 2 | a property | `pascal_case(property)` |
+| 3 | an array element | `<Property>Item` |
+| 4 | a mapping value | `<Property>Value` |
+| 5 | a `definitions` entry | `<Key>`, with no root prefix |
+| 6 | a union branch | the first candidate in [§4.3.1](#431-a-union-branchs-name-by-first-fit) that answers |
+
+`core/locale-tag.json` is titled "Language Tag" and emits `LanguageTag`, not `LocaleTag`: the
+title is the document's word for its subject and the file stem is only a fallback.
+
+A `definitions` entry takes **no** root prefix, because the module already carries the document.
+The prefix is what the collision rule spends when two entries of one module need it, not a toll
+every entry pays up front — and the short form is a function of the one document, so inserting a
+sibling renames nothing.
+
+### 4.3.1 A union branch's name, by first fit
+
+An ordered list of candidates, resolved by first fit:
+
+1. the branch's own `title`;
+2. else the `const` values it pins, in the document's own key order;
+3. else its sorted `required` set;
+4. else, where the branch is a bare `$ref`, the **target's distinguishing remainder**;
+5. else the leading word of its `description`;
+6. else the keys its own `properties` map states.
+
+Position here means *is preferred* and nothing more. A name is not an acceptance fact, so moving
+along this list changes nothing an instance can observe — which is what distinguishes it from the
+widening chain of
+[§5.2.2](./5-faithfulness.mdx#522-wider-than-the-document-is-permitted-when-declared), where moving
+changes what the class admits. A collision means the candidate did not identify the branch, so the
+next candidate is taken.
+
+**Where every candidate answers nothing, the branch says nothing about itself and the document is
+missing a `title`** — so the repair is the patch that states it, not a name derived from the
+position. A positional name may exist **privately** and may never be public: the branch is still
+declared under `_schemas/`, is still a member of its union's `_branch_models` and still validates,
+because deleting it would drop a branch and refuse payloads the document admits — and it is kept
+out of every `__all__` and off both surfaces, because a name minted for want of a subject must not
+become a name an application depends on. `isinstance` through the union and validation hold either
+way, which is what makes withholding cheap; the ban is therefore a backstop, and the thing that
+says so if anything ever mints an ordinal.
+
+Two details of candidate 2 are worth stating because they are easy to get backwards. A branch
+pinning a `const` on several properties derives from **all** of them, in the document's key
+order, so declining to choose between two pins does not throw the branch's identity away. And a
+**boolean** pin contributes no segment, because `true` names nothing: a boolean's two values are
+the same two for every property in the bundle, so appending `True` to a name identifies nothing.
+A branch whose pins are all boolean falls through candidate 2 entirely, and candidate 3's
+`required` set answers instead — which property is **present** is what identifies it.
+
+Candidate 4 takes the target's **distinguishing remainder** and never the target's symbol spelled
+straight, because the branch's second base *is* the target and the module already imports that
+symbol. Where the root's name and the target's share a leading run, the branch takes the root's
+name plus the remainder:
+`core/requirements/asset-requirements.json`'s branch on `image-asset-requirements.json` is
+`AssetRequirementsImage`, not the target's name repeated.
+
+*Table 4.13: Change one thing about a branch and watch the candidate list move. Rows 1 to 4 are
+ordinary, row 5 is the backstop and row 6 is the one outcome the list is written to make
+impossible.*
+
+| # | Change one thing about the branch | Which candidate answers | What a developer imports |
+|---:|---|---|---|
+| 1 | nothing — it has a `title` | 1 | the title, pascal-cased |
+| 2 | delete the `title`, keep a `const` | 2 | the pinned value, with **every** pin in the document's key order where it pins several |
+| 3 | delete the `title`, pin only a boolean | 3, because `true` names nothing and contributes no segment | the sorted `required` set — which property is *present* is the identity |
+| 4 | make the branch a bare `$ref` to a titled document | 4, after 1 falls because the module already imports that symbol | the root's name plus the target's distinguishing remainder, `AssetRequirementsImage` |
+| 5 | leave the branch with no title, no pin, no requirement, no reference, no description and no properties | none | **nothing**: the class is declared privately, dispatches and validates, and is on no `__all__` — the document is missing a `title` and the repair is a patch that states it |
+| 6 | name row 5 `AssetRequirementsBranch7` instead | the no-positional-index prohibition ([§4.3.4](#434-no-public-name-a-document-does-not-state-and-no-positional-index)) | refused outright, publicly and privately, because the name obliges a caller to count a document's branches |
+
+### 4.3.2 An untitled inner node is exported under its whole chain
+
+A property, element, mapping value or `definitions` entry the bundle gives **no** `title` is
+exported as `<Parent><Key>` — always, and not only when the key collides.
+`media-buy/outcome-target.json#/properties/goal` is `OutcomeTargetGoal`:
+
+```python
+import adcp.types.media_buy as media_buy
+
+media_buy.OutcomeTargetGoal.__adcp_schema__
+# SchemaRef(document='media-buy/outcome-target.json', pointer='#/properties/goal')
+
+x = media_buy.OutcomeTargetGoal.model_validate({"kind": "metric", "metric": "impressions"})
+type(x).__name__                                  # 'Metric'
+isinstance(x, media_buy.OutcomeTargetGoal)        # True
+```
+
+*Why always, and not only on collision.* Stability under the bundle's own growth. The short word
+`Goal` is available today; a document arriving later with a colliding key would make the
+collision rule lengthen it, and that **renames an export an application already imports**. The
+chain is the same whatever the rest of the bundle holds, so it cannot move. The measured
+alternative is the cost of the short word: it leaves words that two positions of one domain both
+want, plus words colliding with a name the surface already exports — against none of either for
+the chain. And a short name somebody wants back is a **mapping row**, which is cheap, not a
+predicate change, which is not.
+
+This is a rule about the **export** and not about the declared symbol. The class above is
+declared as `Goal` inside its own module, where the module path carries the document, and
+published as `OutcomeTargetGoal`.
+
+**And a word this rule mints is itself pending an upstream title.** `OutcomeTargetGoal` is two
+document tokens joined because the node has no `title`, so it is a placeholder with every
+consequence a placeholder attaches: it is provisional, the ask that would title the node is worth
+filing, and the day upstream titles it the export is the title's. Marking it provisional is the
+difference between a word a consumer can rely on and a word a consumer can rely on *for now*.
+
+### 4.3.3 A collision lengthens every claimant's chain
+
+The nested rule above derives the **last** path segment, so two positions of one module can
+derive one name — `brand.properties.context` and `artifacts.items.brand.properties.context` both
+derive `Context`. The rule is:
+
+1. every position derives its short name by the rules above;
+2. where N positions of one module derive the same name, **all N lengthen** — each prepends its
+   own nearest ancestor segment — and the step repeats until every name in the module is unique;
+3. a position whose short name collides with nothing keeps it.
+
+*Why all N and not just the later one.* Lengthening only the later collider makes the public
+symbol a function of which position the walk reached first. Lengthening all of them makes each
+name a function of the **set** of colliding positions, and that set is a function of the one
+document — so the name is recomputable after the walk and no census over the run enters.
+
+*Why not fold every hop to the root always.* That makes a name unique by construction and makes
+every name long, when the module path already carries the document. A long name should be the
+exception it was meant to be, arising only where one document genuinely says `context` twice.
+The failure this avoids is the one numbered variants show: `WholesaleFeedEvent1` through
+`WholesaleFeedEvent9` carry no information about which position they name, where an ancestor
+segment does.
+
+The dedup is confined to one module, because a name's module is its namespace. The **collision
+scope** for a name the surface exports is the bundle, never the run's document set — so a
+one-document run and a full run derive the same name.
+
+**The run is not the bundle, and that distinction is what makes the rule legible.** What is
+forbidden is a census over the **run's document set**, which varies between a one-document command
+and a whole-bundle emission; the bundle is pinned and is an input to every run alike, so a reading
+of the bundle gives the same name in both — which is exactly the property this rule protects. The
+cost is paid at the one-document path, which has to read its domain's exported names before it can
+name its own, and that cost is stated rather than discovered.
+
+*How that is implementable on a one-document run.* **The root axis is a parse and a nested name is
+a walk**, so the one-document path is two passes: walk and name with an empty surface, collect the
+exported symbols, then walk and name again against them — with pass one ranging over the
+**domain** and not over the one document. The pass accumulates rather than being replaced, which
+is what makes it terminate instead of oscillating between two names two positions both want. Where
+that costs too much, the answer is a content-addressed cache keyed on exactly what the answer is a
+function of — the bundle, the domain set and the compiler's own source — and never a shortcut: a
+cache can cost time and may never cost a name.
+
+**The rule reaches both axes.** A position whose name is occupied is colliding when deciding
+whether to **lengthen** and when deciding whether to **fall**. Honouring it on the first axis
+alone reads "cannot lengthen" as "resolved", which is what a bare-`$ref` branch at candidate 1
+hits: a chain of one segment, no ancestor to spend, and three candidates still underneath it that
+were never consulted.
+
+**Two claimants that do not both lengthen.** A document **root** keeps its word, and a branch
+colliding with its own root is the side that moves — to the next candidate that answers. A root
+has no chain to lengthen, and a document exports one importable symbol named for the document. An
+**imported** symbol is fixed more firmly still: it is another document's name, which this module
+has no standing to move, so the colliding branch falls and the import keeps the name. A module
+that imports a name and then declares a class under it leaves the name meaning the subclass, and
+a consumer importing it from two modules gets two classes with different `__adcp_schema__`
+pointers.
+
+### 4.3.4 No public name a document does not state, and no positional index
+
+Two prohibitions, with different reasons.
+
+**No minted name that no document states.** A word the documents do not say is served by the
+compatibility layer, never minted into the tree —
+[§6.5 Compatibility](./6-the-package.mdx#65-compatibility).
+`adcp.types.core.Format` is the worked case: the canonical declaration's document is titled
+"Product Format Declaration", so `Format` is an **alias** and not a class name.
+
+**The line is drawn per token.** A name is the bundle's when every token in it is stated at that
+subject's own positions: a `title`, a `title` plus a discriminator the positions state, the
+property name the positions share, or a stated name lengthened by the collision rule. **A noun
+phrase lifted from a `description` is refused** — a description states what a thing *is* and never
+what it is *called*, so a name composed from prose reads well, is in no document, and a reader can
+check it against nothing. The one narrow exception is branch candidate 5, the leading **word** of a
+description, which is a single stated token and is still a placeholder. A set whose name can only
+be composed from prose is **not nameable**, and the ask goes upstream for the word.
+
+**No positional index in a name.** `AssetRequirementsBranch7` obliges a caller to count a
+document's branches to learn that the branch means JavaScript, which is the one answer nobody can
+work with. The prohibition is on the whole symbol and not its last segment —
+`PostalAreaBranch9System` carries an ancestor's index and requires the same count — and it holds
+for a private spelling as much as a public one, because a module's reader and an error message
+both quote the declared name.
+
+An index is not the same failure as a content digest, and the two have different exits.
+
+*Table 4.14: Two minted names that look alike and are refused for different reasons, with the exit
+each one has. Row 1 has an exit the compiler can take on its own; row 2 has none, which is why it
+is refused outright.*
+
+| # | the minted name | derived from | why it is refused |
+|---:| --- | --- | --- |
+| 1 | a content digest (`StrMatching02AE7B1E`) | the thing itself | something else always could have been derived — the constraint in words — so a digest is the compiler declining to look. Insertion-stability is **not** the test: a digest is stable and still tells a consumer nothing about what it admits |
+| 2 | a positional index | the position | refused outright — not publicly, and not as a private declaration name pending an upstream title. A branch no candidate identifies is a document missing a `title`, and the repair is the patch that states it; a placeholder nobody has filed is the same evasion as a digest, one step further on. Where such a name exists at all it is the backstop's subject: declared privately, on no `__all__`, and reported |
+
+A **missing title is patched, not argued about**: an untitled node is a one-keyword hole in a
+document, and the first move is a patch that states the title. What a patch may and may not do is
+[§2.9.1 What a patch may not do](./2-the-approach.mdx#291-what-a-patch-may-not-do).
+
+### 4.3.5 A constrained scalar is named for its constraint
+
+Three steps, in order, and there is no fourth:
+
+1. **the constraint, in words**: `StrMaxLen100`, `IntMin0Max150`, `NonEmptyList`;
+2. **else the bundle's own name for the subject**, where the bundle names *the constraint
+   itself* — a titled document or `definitions` entry whose subject **is** the constrained
+   scalar. `StrLanguageTag` is this step: `core/locale-tag.json` is a document about a
+   constrained string;
+3. **else the declaring position**, which is also how two constraints that collide at step 1
+   separate — never by a hash of either.
+
+Where none of the three answers, the type is **pending a name**, and that is an upstream ask
+stated over a named set of the bundle.
+
+**Every constrained scalar is named, including one the bundle states once.** There is no "name it
+only if it recurs" step, and
+[§5.4.1](./5-faithfulness.mdx#541-constraints-bind-to-the-type-not-the-field) carries the reason.
+
+**The constraint beats the property name.** A constrained scalar's identity *is* its constraint,
+so naming it for a concept makes the symbol a function of which position claimed it first: one
+pattern sits at a `currency` position and at an `airport_code` position, and a property name is
+right for one and wrong for the other. So a domain word is admissible only where the bundle names
+the constraint as its subject, which is step 2, and not where a property happens to carry it.
+
+## 4.4 Placement
+
+An object lives in the **narrowest namespace that contains every position referencing it**.
+
+*Figure 4.4: The placement decision, which is two questions and nothing else. A reader who knows
+how many documents and how many domains reference an entry knows which module it is in, without
+reading any code.*
+
+```mermaid
+flowchart TD
+    E["an entry of the catalogue"] --> Q{"how many documents<br/>reference it?"}
+    Q -- one --> D1["that document's module"]
+    Q -- "more than one" --> Q2{"how many domains<br/>do they span?"}
+    Q2 -- one --> D2["that domain<br/>e.g. _schemas/core/_vocabularies.py"]
+    Q2 -- "more than one" --> D3["the shared namespace: common<br/>_schemas/common/_vocabularies.py"]
+```
+
+The rule is live in the emitted tree and you can read it off two files. The value list
+`["include", "exclude"]` is referenced only from `core` documents, so it is written once as
+`_VALUES_INCLUDE_EXCLUDE` in `_schemas/core/_vocabularies.py`. The list `["open", "closed"]` is
+referenced from `core` **and** `governance`, so no single domain contains it and it is written once
+in `_schemas/common/_vocabularies.py`. Nothing is copied; the referencing modules import it.
+
+*Why promotion at all.* The alternative is a type per referencing document, and that is the failure
+the catalogue stage exists to prevent: one concept reached from several positions becomes several
+non-interchangeable types, so a value built at one position cannot be passed where another position
+wants it —
+[§2.3 Stage 2: catalogue](./2-the-approach.mdx#23-stage-2-catalogue--one-subject-one-declaration)
+is where that is argued, and [§4.1.10](#4110-one-class-per-subject-and-never-one-per-position) is
+the same rule stated over classes.
+
+*Why the narrowest namespace rather than everything in `common`.* Putting all shared vocabulary in
+one module would also give one declaration per subject, so it is not wrong about identity — it is
+wrong about **what an import tells a reader**. A domain path is a claim about where the subject
+comes from, and `common` makes that claim vacuous for every promoted entry: a reader who sees
+`from adcp.types.common import X` learns that at least two domains use `X` and nothing else, where
+`from adcp.types.core import X` says the bundle states it only in `core`. The narrowest namespace
+is the one that carries the most information while still being a single home, and it has a second
+property `common` does not: an entry **moves** only when the bundle's own reference set crosses a
+domain boundary, so the module path is a function of the documents rather than of a policy.
+
+A domain is derived from the document's own path, so `core/assets/asset-union.json` is a `core`
+document and `enums/match-type.json` is an `enums` one. A document at the tree's root with no
+directory beside it is its own domain: `adagents.json` gets `adcp.types.adagents`.
+
+*Table 4.15: Change one thing about who references an entry, and the module moves. Rows 4 and 5 are
+the two ways a reader has tried to short-circuit this and what each one costs.*
+
+| # | Change one thing | Where the entry is written | What a reader loses, or gains |
+|---:|---|---|---|
+| 1 | one document references it | that document's module | nothing; the import names the document |
+| 2 | a second `core` document references it | `_schemas/core/_vocabularies.py` | nothing; the import still names the domain |
+| 3 | a `governance` document references it too | `_schemas/common/_vocabularies.py` | the import no longer names a domain, which is the cost the rule pays only when it must |
+| 4 | put every shared entry in `common` from the start | `common`, always | every promoted import stops saying where the subject came from, and a module path becomes a function of our policy rather than of the bundle |
+| 5 | copy the entry into each referencing module instead of promoting it | both modules | two classes for one subject, so `isinstance` fails across them and a value built at one position cannot be passed to the other ([§4.1.10](#4110-one-class-per-subject-and-never-one-per-position)) |
+
+### 4.4.1 Which stating position is a symbol's home
+
+Only a model class carries `__adcp_schema__`, so for an enumeration or a constrained-scalar alias
+there is no attribute to read the declaring position off — it comes off the catalogue instead.
+**Within its namespace, an entry's home is the group's earliest stating document in the dependency
+order the walk already has**, extended by the edges the collection itself adds.
+
+*Earliest is the word that carries the proof.* Every edge the collection adds then runs strictly
+backwards along a topological order of all the other edges, so a cycle in the combined graph is
+**unrepresentable for any bundle** rather than absent from this one — which is what "the
+dependency arrows point one way" has to mean if it is to survive a bundle bump. The orders it
+beats are not wrong so much as unproven: ordering by first stating position, or by size of
+transitive reach, leaves documents on cycles and chains refusals behind them.
+
+Two consequences follow. The home **is** the declaring position, so the one-name rule applies
+unchanged and nothing new has to be decided per symbol; and an entry stated at six positions
+lengthens its name by its **home's** chain rather than by whichever position a walk happened to
+visit first. The derivation's one condition — that a reference's head is not the entry's own home
+— is gated on the **emitted graph**, because a derivation whose condition goes unchecked is an
+inspection wearing a proof's clothes.
+
+### 4.4.2 A document root is not an exception
+
+A cross-domain entry is promoted like any other, **including** one stated at a document root.
+
+*Why that is safe.* The emitted surface is self-contained. Every import inside the tree is written
+by the walk from the home it computed, so moving a declaration between modules cannot break
+anything in the tree. Only **public** spellings move, and those are served by the compatibility
+layer, which is generated from the same run as the emission and so cannot drift from it.
+
+*Why it is not settled by the collision rule.* "A root keeps the name, and an imported symbol is
+fixed more firmly still" is a **collision tie-break** about which claimant keeps a spelling inside
+one module. It is not a rule about which module an entry lives in, and reading it as one is what
+kept this promotion from taking effect.
+
+### 4.4.3 One name on the whole surface, not one per domain
+
+There is **one import path per class** and never a second way to reach the same class.
+
+*Why.* Two spellings for one class is two things to keep in agreement, and it makes a reader
+unable to tell from the import which document a class came from. An object reachable at two
+domain paths violates this even though both names are legitimate derivations: the two spellings
+sit in different domains, and a reader comparing them has no way to know they are one object.
+
+**The name the surface keeps is the one derived at the class's own declaring position** — the
+document and pointer its `__adcp_schema__` names. The other spellings are the names of positions
+that **reference** it, and a position that references a class does not name it. That rule is
+derivable, unique per class and needs no judgement; the alternative — picking among equally
+legitimate derivations — would be a decision per object with nothing to decide it. Where a rooted
+vocabulary and a referencing position both export one object, the root's name is the one the
+surface keeps, because a document root is already a home.
+
+Applying this is not purely subtractive. Where the surface assigns no kind to a declaration at a
+property or element position, the name the rule keeps is not exported at all — so the rule adds a
+name as well as removing ones.
+
+### 4.4.4 The rule's other direction
+
+"One import path per class" forbids two paths to one class. The domain surface makes the inverse
+possible — **one path bound to two classes** — and that is forbidden too, at the scope the surface
+creates: no `adcp.types.<domain>.<Name>` may name two declarations. The collision rule above
+settles a name inside one module, and a domain is many modules. It is the same rule at a wider
+scope and its answer is unchanged: all N colliders lengthen.
+
+**And the build refuses what the rule cannot derive.** Generation fails on a name that is not
+unique within its domain, exactly as it refuses a minted ordinal. That refusal is what makes one
+public path safe to publish: a collision cannot reach a release, so nothing downstream ever has to
+be told which of two meanings a word took.
+
+**One word meaning two subjects in two namespaces is not a violation of this rule, and it is not
+nothing either.** Where the bundle titles two unrelated nodes alike, each class is still at exactly
+one path and no namespace carries one name for two classes — so the rule holds, and the cost lands
+on a consumer who imports from the wrong module and gets something that silently is not what they
+meant. That is reported with **both** schema nodes named, and raised upstream over the set of
+titles the bundle uses twice for different subjects. It is never resolved by renaming one of ours,
+because the name is the bundle's at both positions and we have nothing to choose between them with.
+
+### 4.4.5 What the surface exports
+
+Every document **root** and every union **branch** — and not every class.
+
+*Why not every class.* Exporting everything makes one domain name stand for many unrelated
+declarations, most of them not identical in content. A name that means fourteen things is not a
+surface, and the genuinely different classes behind such a name are inner structures of one
+document each — a consumer reaches them through the field whose annotation names them, which is
+the path the document itself gives.
+
+*Why exactly roots and branches.* They are the set a consumer must be able to **name**: a root to
+construct or validate a message, and a branch because a union hands one back and `isinstance` is
+the question the parent-and-branches structure exists to answer. Distinct type aliases are exported
+under the same rule, because an alias is a name an application writes. Per-module
+`strict_validate` helpers are not: a domain name cannot stand for hundreds of functions, and a
+caller reaches one through the class it belongs to.
+
+**A withheld class is importable at none of the paths, and the reading subtracts the withheld set
+from the classes it ranges over.** Withholding is legitimate — it is what the positional-name ban
+does with a branch no candidate identifies — and the class is still declared, still dispatched to and
+still validated. So "every class is importable at exactly one path" is asked over the classes the
+surface **offers**, and a reading that ranged over every declaration would report each withheld
+one as unreachable and call a deliberate decision a defect. The withheld set is a record rather
+than an absence, for exactly that reason: a ban recorded only by something not being there cannot
+be graded, because a run that minted nothing and a run that minted a name and published it under
+another spelling look identical from the export list alone.
+
+### 4.4.6 What is not a domain surface
+
+`adcp.types.buyer` and `adcp.types.seller` are **not** domains. No bundle path produces them —
+they are compatibility modules at upstream's own import paths, generated from the name-mapping
+join, and every statement in them is a re-export rather than a declaration. See
+[§6.5 Compatibility](./6-the-package.mdx#65-compatibility) for the compatibility layer,
+[§6.3.2](./6-the-package.mdx#632-the-mirror-carries-pyi-stubs-because-a-sysmodules-write-is-invisible-to-a-checker)
+for the `.pyi` mirror that declares these types to a consumer's type checker, and
+[§6.6 The wheel is the artifact](./6-the-package.mdx#66-the-wheel-is-the-artifact).
+
+← [3 Reading a document](./3-reading-a-document.mdx) · [Home](./index.mdx) · [5 Faithfulness](./5-faithfulness.mdx) →

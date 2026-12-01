@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 772" role="img" aria-label="Two format addressing forms, stacked. A solid arrow runs down from the v1 reference format_id to the v2 declaration format_kind plus params, derivable from the published registry v1-canonical-mapping.json. The return direction is conditional: it is asked as a question, does the declaration carry v1_format_ref, which the seller asserts. Yes gives the only authoritative inverse; no gives v1-unreachable, and nothing may be invented.">
+<title>id to kind is derivable from a published registry; kind to id exists only where the seller asserted it on the declaration.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/></marker></defs>
+<rect x="0" y="0" width="700" height="772" fill="#ffffff"/>
+
+<text x="224" y="28" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#1a1a1a">id &#8594; kind is DERIVABLE</text>
+
+<rect x="14" y="44" width="420" height="112" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.5"/>
+<text x="32" y="70" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#0b5fa5" letter-spacing="1">v1 REFERENCE &#183; LEGACY</text>
+<text x="32" y="98" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" fill="#1a1a1a">format_id = {agent_url, id}</text>
+<text x="32" y="122" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">core/format-id.json</text>
+<text x="32" y="146" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">deprecated: true, and no removal version</text>
+
+<path d="M110 156 V206" fill="none" stroke="#1a1a1a" stroke-width="2" marker-end="url(#a)"/>
+<text x="126" y="176" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">registries/v1-canonical-mapping.json</text>
+<text x="126" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">adcp.canonical_formats.v1_to_v2</text>
+
+<rect x="14" y="210" width="420" height="112" rx="5" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.5"/>
+<text x="32" y="236" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#0b5fa5" letter-spacing="1">v2 DECLARATION &#183; CANONICAL</text>
+<text x="32" y="264" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" fill="#1a1a1a">format_kind + params</text>
+<text x="32" y="288" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">core/product-format-declaration.json</text>
+<text x="32" y="312" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">live &#8212; what new products author</text>
+
+<path d="M110 322 V376" fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="126" y="346" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1a1a1a">kind &#8594; id ?</text>
+<text x="126" y="364" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">conditional, and never derived</text>
+
+<rect x="14" y="380" width="672" height="76" rx="5" fill="#f6f8fa" stroke="#1a1a1a" stroke-width="1.5"/>
+<text x="350" y="410" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#1a1a1a">does the declaration carry <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">v1_format_ref</tspan>?</text>
+<text x="350" y="436" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">an array of one or more <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">{agent_url, id}</tspan> values, which the SELLER asserts and nobody else can</text>
+
+<path d="M176 456 V500" fill="none" stroke="#157f5f" stroke-width="2" marker-end="url(#a)"/>
+<text x="188" y="482" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#157f5f">YES</text>
+<path d="M524 456 V500" fill="none" stroke="#a33" stroke-width="2" marker-end="url(#a)"/>
+<text x="536" y="482" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#a33">NO</text>
+
+<rect x="14" y="504" width="324" height="140" rx="5" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.5"/>
+<text x="32" y="530" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#157f5f">the seller asserted the pairing</text>
+<text x="32" y="554" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">canonical_formats.v2_to_v1</text>
+<text x="32" y="578" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">The only authoritative inverse there</text>
+<text x="32" y="596" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">is: a <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">format_id</tspan> the seller stands</text>
+<text x="32" y="614" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">behind, read off the declaration and</text>
+<text x="32" y="632" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">never computed from the registry.</text>
+
+<rect x="362" y="504" width="324" height="140" rx="5" fill="#fdf0f0" stroke="#a33" stroke-width="1.5"/>
+<text x="380" y="530" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#a33" letter-spacing="0.5">v1-UNREACHABLE</text>
+<text x="380" y="554" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">FORMAT_DECLARATION_V1_AMBIGUOUS</text>
+<text x="380" y="578" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">There is nothing to invent. The buyer</text>
+<text x="380" y="596" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">raises it with the seller, whose path is</text>
+<text x="380" y="614" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">to add the <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">v1_format_ref</tspan>. Manufacturing</text>
+<text x="380" y="632" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">one invents a format identity.</text>
+
+<rect x="14" y="668" width="4" height="86" fill="#0b5fa5"/>
+<text x="32" y="690" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#0b5fa5">Direction of truth (normative)</text>
+<text x="32" y="714" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">This registry is authoritative for v1 &#8594; v2 projection only. SDKs MUST NOT synthesize a v1</text>
+<text x="32" y="734" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#555555">format_id by inverting it: a slug lacks the agent_url half, and a glob has no literal to invert to.</text>
+</svg>

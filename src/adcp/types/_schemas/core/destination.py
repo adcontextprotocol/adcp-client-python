@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types.constraints import HostedUrl
 
 
@@ -21,8 +21,8 @@ class Destination(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -33,7 +33,7 @@ class DestinationPlatform(Destination):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/destination.json', pointer='#/oneOf/0')
     type: Annotated[Literal['platform'], Field(description='Discriminator indicating this is a platform-based deployment'), PinnedDefault]
     platform: Annotated[str, Field(description="Platform identifier for DSPs (e.g., 'the-trade-desk', 'amazon-dsp')")]
-    account: Annotated[str | None, Field(description='Optional account identifier on the platform'), OmittedNotNull] = None
+    account: Annotated[str | None, Field(description='Optional account identifier on the platform')] = None
 
 
 class DestinationAgent(Destination):
@@ -42,12 +42,12 @@ class DestinationAgent(Destination):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/destination.json', pointer='#/oneOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['agent'], Field(description='Discriminator indicating this is an agent URL-based deployment'), PinnedDefault]
     agent_url: Annotated[HostedUrl, Field(description='URL identifying the deployment agent (for sales agents, etc.)')]
-    account: Annotated[str | None, Field(description='Optional account identifier on the agent'), OmittedNotNull] = None
+    account: Annotated[str | None, Field(description='Optional account identifier on the agent')] = None
 
 
 Destination._branch_models = (DestinationPlatform, DestinationAgent,)

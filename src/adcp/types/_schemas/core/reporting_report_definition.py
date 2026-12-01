@@ -6,15 +6,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import (
-    AdCPBaseModel,
-    Approximation,
-    BranchDispatchMixin,
-    MemberAlias,
-    OmittedNotNull,
-    PinnedDefault,
-    SchemaRef,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types.constraints import (
     ComplyTestControllerRequestParamsReceivedReportingRevisionId,
@@ -66,7 +58,7 @@ class Calendar(AdCPBaseModel):
         NegatedConditional((Match('timezone_basis', True, ('configured_timezone',)),), require=(), forbid=('timezone',)),
     )
     timezone_basis: ReportCalendarTimezoneBasis
-    timezone: Annotated[StrMinLen1MaxLen255 | None, OmittedNotNull] = None
+    timezone: StrMinLen1MaxLen255 | None = None
 
 
 class Aggregation(StrEnum):
@@ -95,7 +87,7 @@ class MetricsItem(AdCPBaseModel):
     name: StrMinLen1MaxLen128
     source_expression: StrMinLen1MaxLen2048
     aggregation: Aggregation
-    unit: Annotated[StrMinLen1MaxLen64 | None, OmittedNotNull] = None
+    unit: StrMinLen1MaxLen64 | None = None
 
 
 class RestatementPolicy(AdCPBaseModel):
@@ -105,7 +97,7 @@ class RestatementPolicy(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/restatement_policy')
     source_requery_duration: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
     emit_only_on_content_change: Annotated[Literal[True], PinnedDefault]
-    official_correction_mode: Annotated[Literal['adjustments_only'] | None, Field(description='Once an official revision is published it is immutable and cannot be superseded. Later source corrections are separate reporting-adjustment records applied to a later accounting period.'), OmittedNotNull, UnpublishedDefault] = None
+    official_correction_mode: Annotated[Literal['adjustments_only'] | None, Field(description='Once an official revision is published it is immutable and cannot be superseded. Later source corrections are separate reporting-adjustment records applied to a later accounting period.'), UnpublishedDefault] = None
 
 
 class FinalityPoliciesItem(BranchDispatchMixin, AdCPBaseModel):
@@ -118,7 +110,7 @@ class FinalityPoliciesItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class FinalityPoliciesItemSourceFinal(FinalityPoliciesItem):
+class SourceFinal(FinalityPoliciesItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -128,7 +120,7 @@ class FinalityPoliciesItemSourceFinal(FinalityPoliciesItem):
     source_signal: StrMinLen1MaxLen512
 
 
-class FinalityPoliciesItemContractualCutoff(FinalityPoliciesItem):
+class ContractualCutoff(FinalityPoliciesItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -138,7 +130,7 @@ class FinalityPoliciesItemContractualCutoff(FinalityPoliciesItem):
     duration_after_period_end: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
 
 
-class FinalityPoliciesItemStabilized(FinalityPoliciesItem):
+class Stabilized(FinalityPoliciesItem):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -149,7 +141,7 @@ class FinalityPoliciesItemStabilized(FinalityPoliciesItem):
     unchanged_for: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
 
 
-FinalityPoliciesItem._branch_models = (FinalityPoliciesItemSourceFinal, FinalityPoliciesItemContractualCutoff, FinalityPoliciesItemStabilized,)
+FinalityPoliciesItem._branch_models = (SourceFinal, ContractualCutoff, Stabilized,)
 FinalityPoliciesItem.model_rebuild(force=True)
 
 
@@ -165,7 +157,7 @@ class ReportingReportDefinition(AdCPBaseModel):
         UniqueItems('dimensions'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-report-definition.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'contract_version': {'const': '1.1'}}, 'required': ['contract_version']}, attribution='docs/plan/rebuild-plan.md §5 combinators/if'),
+        Approximation(document='core/reporting-report-definition.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'contract_version': {'const': '1.1'}}, 'required': ['contract_version']}, reason='no-rule-carries-the-conditional'),
     )
     contract_version: Annotated[DAASTVersion, Field(description='1.1 adds immutable official closes with adjustments_only correction semantics for Reliable Reporting 1.0. Version 1.0 remains accepted for compatibility with the preceding experimental managed-reporting contract.')]
     media_type: Annotated[Literal['application/vnd.adcp.reporting-definition+json'], PinnedDefault]
@@ -180,13 +172,13 @@ class ReportingReportDefinition(AdCPBaseModel):
     finality_policies: Annotated[list[FinalityPoliciesItem], Field(min_length=1)]
 
 
-FinalityPolicies = FinalityPoliciesItemSourceFinal
+FinalityPolicies = SourceFinal
 
 
-FinalityPolicies1 = FinalityPoliciesItemContractualCutoff
+FinalityPolicies1 = ContractualCutoff
 
 
-FinalityPolicies2 = FinalityPoliciesItemStabilized
+FinalityPolicies2 = Stabilized
 
 
 Metric = MetricsItem

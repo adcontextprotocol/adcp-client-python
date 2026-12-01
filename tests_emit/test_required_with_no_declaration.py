@@ -36,6 +36,8 @@ from pydantic import ValidationError
 
 from adcp.types._base import SchemaRef, schema_at
 from codegen import bundle, emit, store
+
+from tests_emit import required_bundle
 from codegen.lower import objects
 from nodeset import claimed
 
@@ -51,27 +53,41 @@ DRAFT = "http://json-schema.org/draft-07/schema#"
 #: document first, and a quietly different answer at each of the others.
 SOURCE = fresh.BUNDLE
 
-#: The five documents of the bundle whose ``required`` names a key no declaration
-#: declares at a position a CLASS is cut at, and the six nodes they state it at.
+#: The three documents of the bundle whose ``required`` names a key no declaration
+#: declares at a position a CLASS is cut at, and the four nodes they state it at.
 #: Derived below rather than trusted: this is the value pin, and
 #: :func:`test_the_bundle_population_is_the_one_this_row_claims` is the derivation.
 #:
 #: Pinned as a SET of sites and not as a count, for §8's reason: a count over the
 #: emitted population rises when the emitter emits more, and these are positions of the
 #: bundle SOURCE, which does not move when a row lands.
+#:
+#: **RE-PINNED FROM SIX TO FOUR ON 2026-11-25, AND THE SHRINK IS REPAIRS RATHER THAN LOST
+#: COVERAGE** -- which ``CLAUDE.md``'s SUBJECT-GONE-COUNT-STALE verdict requires be said,
+#: because the two look identical in a count and opposite in consequence.  The two sites
+#: dropped are the ``('namespace', 'id', 'content_digest')`` pair at
+#: ``core/rights-attestation-evaluation.json``
+#: ``#/properties/reference/allOf/1/properties/subject`` and ``core/rights-constraint.json``
+#: ``#/properties/attestation_refs/items/allOf/1/properties/subject``.
+#:
+#: **Both nodes STILL state the keyword**, so the subject is not gone: each reads
+#: ``required: [type, resource_type, namespace, id, content_digest]`` beside
+#: ``properties: [resource_type, type]``.  What changed is that the names are now HELD.
+#: Each node sits at ``allOf/1`` whose sibling ``allOf/0`` is a bare ``$ref`` to
+#: ``core/attestation-reference.json``, whose own ``subject`` is a bare ``$ref`` to
+#: ``core/attestation-subject.json`` -- and that document declares all three.  Measured on
+#: the emitted tree: ``AttestationResourceSubject`` carries ``content_digest``, ``id`` and
+#: ``namespace``, with ``__adcp_schema__`` naming ``core/attestation-subject.json#/oneOf/2``.
+#: So the conjunct's referenced declarations reach the handler's ``inherited``/``carried``
+#: sets, no field is owed, and the compiler is right to stop reporting them.
+#:
+#: **Reading the base's own ``properties`` is what makes this look like lost coverage**, and
+#: it is the wrong question: ``core/attestation-reference.json``'s ``subject`` node holds
+#: ``['$ref']`` and NOTHING else, so a check for declared ``properties`` there answers
+#: "declares nothing" while the reference declares everything.
 SITES = {
     ("core/format.json", "#/$defs/baseGroupAsset", ("asset_type",)),
     ("core/format.json", "#/$defs/baseIndividualAsset", ("asset_type",)),
-    (
-        "core/rights-attestation-evaluation.json",
-        "#/properties/reference/allOf/1/properties/subject",
-        ("namespace", "id", "content_digest"),
-    ),
-    (
-        "core/rights-constraint.json",
-        "#/properties/attestation_refs/items/allOf/1/properties/subject",
-        ("namespace", "id", "content_digest"),
-    ),
     ("creative/validate-input-result.json", "#/properties/warnings/items", ("field",)),
     ("extensions/extension-meta.json", "#", ("$id",)),
 }
@@ -79,6 +95,12 @@ SITES = {
 
 def _write(tmp_path: Path, documents: dict[str, dict]) -> Path:
     root = tmp_path / "bundle"
+    root.mkdir(parents=True, exist_ok=True)
+    # The compiler reads a task registry and every `Override` document unconditionally, so a
+    # synthetic bundle carries them -- the owner's ruling of 2026-11-25, "the fixtures carry
+    # the closure". `required_bundle.prepare` copies the closure and writes a one-tool
+    # registry over two of its documents, which asserts nothing about this probe's subject.
+    required_bundle.prepare(root, SOURCE)
     for name, doc in documents.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -230,7 +252,7 @@ def test_the_bundle_population_is_the_one_this_row_claims() -> None:
     the node's ``properties`` nor anything an enclosing class holds -- asked at the
     positions a CLASS is cut at, which is what makes this a population and not a grep:
     129 raw nodes of the bundle state a ``required`` naming a key their own
-    ``properties`` do not declare, and all but these six are at a RULE position where
+    ``properties`` do not declare, and all but these four are at a RULE position where
     §5's ``required`` row compiles the keyword to a presence rule and no field is owed.
 
     Derived through ``emit`` and not re-read off the JSON for that reason: the position
@@ -244,7 +266,18 @@ def test_the_bundle_population_is_the_one_this_row_claims() -> None:
         held = (*kw.get("inherited", ()), *kw.get("carried", ()))
         undeclared = tuple(r for r in required if r not in props and r not in held)
         if undeclared:
-            seen.add((mod.document, pointer or "#", undeclared))
+            #: **``pointer or "#"`` NORMALISED THE ROOT AND NOTHING ELSE**, which is why this
+            #: clause was red: the compiler hands this hook its own unprefixed spelling, so a
+            #: root arrived as ``""`` and became ``"#"`` while every nested position arrived
+            #: as ``/$defs/baseGroupAsset`` and stayed that way -- against a :data:`SITES`
+            #: pinned in the ``#``-prefixed spelling ``__adcp_schema__`` uses.  The
+            #: symmetric difference held BOTH spellings of the same three nodes, which is
+            #: what says it is one spelling bug and not six missing sites.
+            #:
+            #: Prefixed here rather than stripped from :data:`SITES` because the pin is the
+            #: addressable form a reader can paste into ``survey query`` -- the same choice
+            #: ``survey/query.py``'s own walk makes (``f"#{pointer}"``).
+            seen.add((mod.document, "#" + (pointer or ""), undeclared))
         return real(props, required, pointer, mod, **kw)
 
     from unittest import mock

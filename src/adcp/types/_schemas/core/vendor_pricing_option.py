@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem
 
@@ -28,8 +28,8 @@ class VendorPricingOption(BranchDispatchMixin, AdCPBaseModel):
         UniqueItems('applies_to_output_capability_ids'),
     )
     pricing_option_id: Annotated[str, Field(description='Opaque identifier for this pricing option, unique within the vendor agent. Pass this in report_usage to identify which pricing option was applied.')]
-    applies_to_output_format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Legacy named-format pricing scope. Use applies_to_output_capability_ids.', min_length=1), OmittedNotNull] = None
-    applies_to_output_capability_ids: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem] | None, Field(description='Creative transformers only: scopes this pricing option to canonical output capabilities advertised in creative.supported_formats[].capability_id. When absent, the option is the default for any output. A build targeting an output that matches no scoped option and has no unscoped default is rejected with UNPRICEABLE_OUTPUT.', json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
+    applies_to_output_format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='**DEPRECATED in 3.2.** Legacy named-format pricing scope. Use applies_to_output_capability_ids.', min_length=1)] = None
+    applies_to_output_capability_ids: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem] | None, Field(description='Creative transformers only: scopes this pricing option to canonical output capabilities advertised in creative.supported_formats[].capability_id. When absent, the option is the default for any output. A build targeting an output that matches no scoped option and has no unscoped default is rejected with UNPRICEABLE_OUTPUT.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
 class VendorPricingOptionCpm(VendorPricingOption, CpmPricing):
@@ -42,7 +42,7 @@ class VendorPricingOptionCpm(VendorPricingOption, CpmPricing):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
 
 
-class VendorPricingOptionPercentOfMedia(VendorPricingOption, PercentOfMediaPricing):
+class PercentOfMedia(VendorPricingOption, PercentOfMediaPricing):
     """
     Percentage of media spend charged for this signal. When max_cpm is set, the effective rate is capped at that CPM — useful for platforms like The Trade Desk that use percent-of-media pricing with a CPM ceiling.
     """
@@ -52,7 +52,7 @@ class VendorPricingOptionPercentOfMedia(VendorPricingOption, PercentOfMediaPrici
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
 
 
-class VendorPricingOptionFlatFee(VendorPricingOption, FlatFeePricing):
+class FlatFee(VendorPricingOption, FlatFeePricing):
     """
     Fixed charge per billing period, regardless of impressions or spend. Used for licensed data bundles and audience subscriptions.
     """
@@ -62,7 +62,7 @@ class VendorPricingOptionFlatFee(VendorPricingOption, FlatFeePricing):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
 
 
-class VendorPricingOptionPerUnit(VendorPricingOption, PerUnitPricing):
+class PerUnit(VendorPricingOption, PerUnitPricing):
     """
     Fixed price per unit of work. Used for creative transformation (per format), AI generation (per image, per token), and rendering (per variant). The unit field describes what is counted; unit_price is the cost per one unit.
     """
@@ -82,7 +82,7 @@ class VendorPricingOptionCustom(VendorPricingOption, CustomPricing):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
 
 
-VendorPricingOption._branch_models = (VendorPricingOptionCpm, VendorPricingOptionPercentOfMedia, VendorPricingOptionFlatFee, VendorPricingOptionPerUnit, VendorPricingOptionCustom,)
+VendorPricingOption._branch_models = (VendorPricingOptionCpm, PercentOfMedia, FlatFee, PerUnit, VendorPricingOptionCustom,)
 VendorPricingOption.model_rebuild(force=True)
 
 

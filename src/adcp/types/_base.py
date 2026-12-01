@@ -102,7 +102,6 @@ from pydantic import (
     ConfigDict,
     Discriminator,
     Field,
-    GetCoreSchemaHandler,
     Tag,
     TypeAdapter,
     ValidationInfo,
@@ -118,7 +117,38 @@ from pydantic_core import (
     core_schema,
 )
 
+#: ``typing_extensions`` and not ``typing``: ``dataclass_transform`` is 3.11+ in the stdlib
+#: and this package supports 3.10 (``requires-python = ">=3.10"``).  It is pydantic's own
+#: import for the same decorator and a declared dependency of this project
+#: (``typing-extensions>=4.14.1``), so it costs nothing new.
+from typing_extensions import dataclass_transform
+
 from adcp.types._runtime import Presence, PresenceGroups, RuleBound, refuse, supplied
+
+#: **PYDANTIC'S OWN ``dataclass_transform`` FIELD SPECIFIERS, re-declared because
+#: :class:`_Dispatching` has to carry the SAME SPEC and not merely a spec**
+#: (``adcp-client-python-nuai``).  They are imported under ``TYPE_CHECKING`` and bound to
+#: ``object()`` at runtime, which is pydantic's own pattern at
+#: ``_internal/_model_construction.py:39-47`` and for its reason: the arguments of
+#: ``dataclass_transform`` are read by a type CHECKER and never evaluated, so binding the
+#: real objects at runtime would buy an import cycle for nothing.
+#:
+#: ``NoInitField`` is in the tuple for a measured reason and dropping it would reintroduce a
+#: closed defect.  ``BaseModel`` declares ``__pydantic_extra__`` as ``NoInitField(init=False)``;
+#: a spec that does not name that specifier leaves a checker reading the declaration as a
+#: plain default, which puts the dunder BACK into the synthesised ``__init__`` as a required
+#: keyword-only argument -- ``adcp-client-python-82m.53``, measured as 5 public exports a
+#: consumer could not construct, and the subject of
+#: :meth:`AdCPBaseModel.__pydantic_init_subclass__`.  It has no public path, so the private
+#: one is named here rather than approximated.
+if TYPE_CHECKING:
+    from pydantic._internal._model_construction import NoInitField as _NoInitField
+    from pydantic.fields import Field as _PydanticModelField
+    from pydantic.fields import PrivateAttr as _PydanticModelPrivateAttr
+else:
+    _PydanticModelField = object()
+    _PydanticModelPrivateAttr = object()
+    _NoInitField = object()
 
 #: **UPSTREAM'S OWN BASES, which ours DERIVE FROM** (`adcp-client-python-1zmw`).
 #:
@@ -315,6 +345,156 @@ MEMBER_NAMES_TAKEN: frozenset[str] = frozenset(
 )
 
 
+class Reason(enum.StrEnum):
+    """**WHY an approximation happened, as a CATEGORY OF OBSTRUCTION and never a place.**
+
+    An :class:`Approximation` already carries WHERE (``document``, ``pointer``), WHICH
+    KEYWORD, WHICH DIRECTION (``kind``), HOW FAR (``rung``) and WHAT WAS DROPPED
+    (``fact``).  This is the one thing those five cannot say: **what could not be
+    carried.**
+
+    **IT REPLACED A PROSE PATH, AND THE REPLACEMENT IS THE POINT.**  The field here was a
+    free-text ``attribution`` holding a markdown file name, a section number and a grid
+    cell -- ``'docs/plan/rebuild-plan.md §5 strings/format'`` -- composed by a function of
+    the KEYWORD alone.  Three things were wrong with it and the third is why this is an
+    enumeration:
+
+    * **nothing could check it.**  No test fails when the section is renumbered, when the
+      file is renamed, or when the paragraph is rewritten to say something else.  Measured:
+      1,223 declarations shipped in the emitted tree naming a document that was about to be
+      retired, and the retarget that followed pointed them at
+      ``docs/guide/appendix-keywords.mdx`` -- a path present in no branch of this
+      repository.  A reference the compiler cannot resolve and no gate can grade is a
+      comment with a colon in it.
+    * **it was redundant.**  It was a pure function of ``keyword``, which the tuple already
+      carries, so a consumer who read it learned a grid name derivable from a field beside
+      it and a file path they could not open.
+    * **it could not express the thing a WHY is for.**  Because the string was keyed on the
+      keyword, two DIFFERENT obstructions at one keyword got one address.  Measured over
+      the same 1,223: ``additionalProperties`` reaches 5 declarations that WIDEN and 10
+      that NARROW, and ``maxLength`` 3 that widen and 2 that narrow -- 20 declarations at
+      four distinct obstructions wearing two addresses.  The same measurement runs the
+      other way: ``minLength`` and ``maxLength`` narrow for ONE reason, a selected type's
+      own bounds, so a per-keyword address splits one obstruction across two words.
+
+    So the members below are named from the OBSTRUCTION and not from the keyword, and that
+    is the whole of what makes the enumeration worth having: an enumeration whose members
+    restate the keywords would add nothing ``keyword`` does not already say.  The mapping
+    to keywords is deliberately neither one-to-one nor onto --
+    :data:`LAX_MODE_ADMITS_ANOTHER_TYPE` and :data:`ONE_MAPPING_CANNOT_HOLD_TWO_VALUE_SETS`
+    are both ``additionalProperties``, while
+    :data:`THE_SELECTED_TYPE_REFUSES_MORE_THAN_THE_NODE` is reached by ``format``,
+    ``minLength`` AND ``maxLength`` -- 430 declarations a per-keyword address filed under
+    three unrelated headings.
+
+    **THE REFERENCE DIRECTION IS NOW THE OTHER WAY.**  The guide cites the member; this
+    module names no section, no paragraph and no file.  ``docs/guide/5-faithfulness.mdx``
+    carries one subsection per member -- what could not be carried, why the approximation
+    is the right answer there, and what ``strict_validate`` still enforces -- and
+    ``tests_emit/test_approximation_reasons.py`` grades the correspondence in BOTH
+    directions: every member has a section naming it, and every member is reachable from
+    the bundle.  A one-way check lets the enumeration grow members the guide never
+    documents, or lets the guide document members the compiler cannot emit.
+
+    **A ``StrEnum``, and the FIELD carries a member's VALUE**, which is the same decision
+    ``kind`` and ``rung`` already take and for the reason :class:`Approximation` gives: the
+    emitted module is written from the tuple's own ``repr``, and a ``StrEnum`` member's
+    ``repr`` is ``<Reason.NO_TYPE_TO_CARRY_THE_FACT: '...'>`` -- not a constructor
+    expression.  Because a ``StrEnum`` member IS its value, a consumer still writes
+    ``one.reason == Reason.NO_TYPE_TO_CARRY_THE_FACT`` and it holds; and ``Reason(value)``
+    round-trips the emitted string back to the member.
+
+    **Declared HERE and not under ``codegen/``**, for :class:`Approximation`'s own reason
+    and one more that is measured: this is the artifact's vocabulary, a consumer reads it,
+    and ``codegen`` is not in the wheel (``pyproject.toml`` has ``where = ["src"]``).
+    ``codegen.keywords.Rung`` is the counter-example -- a consumer cannot compare ``rung``
+    against an enumeration at all, because the enumeration does not ship.
+    """
+
+    #: **A conditional states a fact no rule kind carries.**  ``ConditionalRequired`` takes
+    #: a ``Match`` clause list, which a condition yields only where it states ``required``
+    #: plus ``properties`` with ``const`` or ``enum`` values.  A condition with no
+    #: ``required`` reduces to no clause at all -- a clause tests a key that is PRESENT --
+    #: and an arm that narrows a VALUE, or that is a whole ``$ref``, states something no
+    #: rule kind in ``adcp.types._runtime`` reaches.  Declared once per conditional under
+    #: ``if``, whatever arm the dropped fact sits in: a conditional is a TRIPLE whose
+    #: members mean nothing apart.
+    NO_RULE_CARRIES_THE_CONDITIONAL = "no-rule-carries-the-conditional"
+
+    #: **The selected type checks a format the stating document's own draft does not.**  A
+    #: narrowing, and taken on purpose: draft-07 defines no checker for ``uuid``, so
+    #: ``{"type": "string", "format": "uuid"}`` accepts ``'yes'`` on the wire and the type
+    #: this SDK selects for it does not.  What cannot be carried is the document's own
+    #: LAXITY, so ``fact`` is the constraint the TYPE adds rather than one the document
+    #: states.
+    THE_TYPE_CHECKS_AN_UNCHECKED_FORMAT = "the-type-checks-an-unchecked-format"
+
+    #: **The selected type carries bounds of its own that the document does not state.**  A
+    #: narrowing.  ``AdCPUrl`` is ``HttpUrl``, whose ``UrlConstraints(max_length=2083)``
+    #: refuses a longer URL at nodes stating no ``maxLength``; the same reason answers a
+    #: lower bound, which is why this member is reached by ``minLength`` AND ``maxLength``
+    #: and is the measurement that a per-keyword address split one obstruction in two.
+    #: Declared only where the document does not already state a bound at least as tight,
+    #: because there the type narrows nothing and the declaration would be about nothing.
+    THE_SELECTED_TYPE_REFUSES_MORE_THAN_THE_NODE = "the-selected-type-refuses-more-than-the-node"
+
+    #: **A union of overlapping branches cannot count how many an instance satisfies.**
+    #: ``oneOf`` is "exactly one branch matches" and the emitted ``A | B`` admits an
+    #: instance that matches two, so the class is wider than the document.  ``anyOf`` is
+    #: "at least one", which ``A | B`` admits exactly, and declares nothing here.  The
+    #: rule that would carry it -- count the branches an instance satisfies and refuse
+    #: unless exactly one -- is not written, so this declaration is the interim and retires
+    #: with it.
+    THE_UNION_CANNOT_COUNT_ITS_BRANCHES = "the-union-cannot-count-its-branches"
+
+    #: **A mapping has ONE value type and the document states two value sets.**  A
+    #: narrowing.  Where ``patternProperties`` sits beside a non-``false``
+    #: ``additionalProperties``, a key matching the pattern takes the pattern's schema and
+    #: every other key is unconstrained -- so ``dict[str, V]`` refuses a NON-matching key
+    #: whose value is not a ``V``, which the document admits.  The alternative, keeping
+    #: ``Any``, buys that by admitting a refused value at every MATCHING key.
+    ONE_MAPPING_CANNOT_HOLD_TWO_VALUE_SETS = "one-mapping-cannot-hold-two-value-sets"
+
+    #: **The extras store's value type does not refuse a value of another JSON type.**  A
+    #: widening, and pydantic's lax mode is the obstruction: ``dict[str, bool]`` states the
+    #: word the document states and still admits ``1`` for it, so the class is wider than
+    #: ``additionalProperties: {"type": "boolean"}`` at the one position a witness can
+    #: land -- an extra key has no field, so the undeclared-key witness reaches it
+    #: directly.
+    LAX_MODE_ADMITS_ANOTHER_TYPE = "lax-mode-admits-another-type"
+
+    #: **The node states a fact and no type was decided for it to ride on.**  A widening at
+    #: rung KEYWORD: drop the one keyword, keep ``Any``.  A node stating a value constraint
+    #: and no ``type`` has nothing for the constraint to bind to -- constraints bind to the
+    #: type, not the field -- so the fact stays with the schema half and the annotation
+    #: keeps the fact-free type.
+    NO_TYPE_TO_CARRY_THE_FACT = "no-type-to-carry-the-fact"
+
+    #: **No rule kind reaches into a member some BASE declares.**  A widening.  A branch
+    #: property that RESTRICTS without TYPING -- ``{"required": ["brand", "operator"]}``
+    #: over a base that declares those members -- has no type of its own to become, so the
+    #: key takes the base's decided field and the restriction cannot be enforced: every
+    #: rule kind in ``adcp.types._runtime`` is about its own class's keys.  Lowering it as
+    #: a node instead mints a second declaration of the base's subject, which at a union
+    #: root crosses every branch and yields a class that refuses every payload the pointer
+    #: admits.
+    NO_RULE_REACHES_AN_INHERITED_MEMBER = "no-rule-reaches-an-inherited-member"
+
+    #: **A property count is over a different key set than the class carries.**  A
+    #: widening.  Where the class does not carry the keys the document counts, the
+    #: document's ``maxProperties`` is not a bound on the class's key count: the maximum
+    #: would ride on the smaller count and under-refuse.  The minimum is WITHHELD rather
+    #: than declared, because a rule over a smaller key set would refuse what the document
+    #: accepts, and that narrowing is forbidden outright.
+    THE_COUNT_IS_OVER_A_DIFFERENT_KEY_SET = "the-count-is-over-a-different-key-set"
+
+
+#: Every reason, as the VALUES the artifact carries, for a reader that grades a declared
+#: string against the vocabulary without importing the enumeration's members one by one.
+#: A ``frozenset`` and not a tuple: the one question asked of it is membership.
+REASONS: frozenset[str] = frozenset(Reason)
+
+
 class Approximation(NamedTuple):
     """One fact a generated annotation does NOT carry, declared on the artifact.
 
@@ -323,6 +503,12 @@ class Approximation(NamedTuple):
     annotation does not carry, the rung it took, that fact in the document's own
     spelling, and an **attribution**.  Nothing is approximated by silence: an undeclared
     widening is a defect and section 8 reports it as one."
+
+    **THE SIXTH FIELD IS NOW A TYPED :class:`Reason` AND THE QUOTE ABOVE IS LEFT AS
+    WRITTEN**, because it is a quotation and not a specification of this class.  What the
+    section asks of the sixth field -- that a declaration say why -- is what
+    :class:`Reason` answers; what it got instead was a markdown section number, which
+    :class:`Reason`'s own docstring measures the cost of.
 
     **It lives HERE, beside :class:`SchemaRef`, because it is part of the ARTIFACT's own
     vocabulary and not of the compiler's.**  ``docs/plan/architecture.md`` section 7:
@@ -342,12 +528,15 @@ class Approximation(NamedTuple):
     template of its own and the field names in the emitted module are read off this
     declaration rather than spelled again.
 
-    **``kind``, ``rung`` and ``attribution`` are ``str`` and not enums**, because what
+    **``kind``, ``rung`` and ``reason`` are ``str`` and not enums**, because what
     the emitted module carries is text a consumer reads: a ``StrEnum`` member's ``repr``
     is ``<Rung.KEYWORD: 'KEYWORD'>``, which is not a constructor expression, so the
     minting function writes the member's VALUE.  ``codegen.keywords.Rung`` is still the
-    one declaration of which rungs exist, and ``tests/test_approximation.py`` asserts
-    every declared rung is one of its members.
+    one declaration of which rungs exist, :class:`Reason` is the one declaration of which
+    reasons exist, and ``tests_emit/test_approximation.py`` asserts every declared rung and
+    every declared reason is one of their members.  Because a ``StrEnum`` member IS its
+    value, ``one.reason == Reason.NO_TYPE_TO_CARRY_THE_FACT`` holds on the emitted string
+    and nothing is lost at the consumer.
 
     **It is NOT a ``Field(json_schema_extra=...)``**, and section 7 says why: that would
     put the approximation into ``model_json_schema()``.  A declaration is a record of
@@ -370,10 +559,12 @@ class Approximation(NamedTuple):
     #: The dropped fact in the DOCUMENT'S OWN SPELLING, as the document states it, so
     #: section 8 can look for it in the document and find it.
     fact: Any
-    #: Section 2's attribution, a choice of two: the cell's own address
-    #: (``"<section>/<keyword>"``) where the design decided the widening, or an upstream
-    #: issue reference where the document could state the fact and does not.
-    attribution: str
+    #: **WHY: the category of obstruction, a value of :class:`Reason`.**  WHERE, WHICH
+    #: KEYWORD, WHICH DIRECTION and WHAT WAS DROPPED are the five fields above; this is
+    #: the one thing they cannot say, which is what could not be carried.  It replaced a
+    #: free-text ``attribution`` naming a markdown section, and :class:`Reason` carries the
+    #: whole reason for the replacement.
+    reason: str
 
 
 #: The kinds of approximation, which are NEVER summed: "WIDENED -- the annotation admits
@@ -430,43 +621,6 @@ KINDS = (WIDENED, NARROWED, UNDERDETERMINED)
 APPROXIMATIONS = "__adcp_approximations__"
 
 
-#: The ``nullable`` wrappers a field's core schema can carry the null arm inside, in
-#: pydantic's own spelling, each one holding the schema it wraps under ``"schema"``.
-#:
-#: **A set and not a recursive descent of every key**, because what :func:`_omitting_null`
-#: has to reach is exactly the chain between the field and its type: pydantic builds the
-#: ``T | None`` of an optional field as a ``nullable`` schema, and a wrapper another
-#: annotation already put around it -- an ``AfterValidator`` a value rule hangs off the
-#: type (§2), the ``default`` the ``= None`` adds, the ``definitions`` a self-referencing
-#: model needs -- carries that ``nullable`` one level further in.  Descending anything
-#: else would reach a null arm the field does not own: the ``nullable`` INSIDE a
-#: ``list[str | None]`` belongs to the element and striking it would narrow the array.
-_NULLABLE_WRAPPERS: Final[frozenset[str]] = frozenset(
-    {"default", "definitions", "function-after", "function-before", "function-wrap", "json"}
-)
-
-
-def _omitting_null(schema: Any) -> Any:
-    """``schema`` with the field's own ``nullable`` arm taken off, where it has one.
-
-    The wrapper is usually outermost -- an optional field's annotation is ``T | None``
-    and pydantic renders that as ``nullable`` -- and :data:`_NULLABLE_WRAPPERS` is the
-    chain it can sit inside instead.
-
-    **The schema is returned UNCHANGED where there is no arm to take**, which is the one
-    direction that keeps this safe: a type that admits ``None`` on its own account (the
-    document's ``type: [..., "null"]`` reached through a reference, a typeless node's
-    ``Any``) still admits it after this, because the arm this strikes is the one the
-    OPTIONAL rendering added and nothing else.
-    """
-    kind = schema["type"]
-    if kind == "nullable":
-        return schema["schema"]
-    if kind in _NULLABLE_WRAPPERS and "schema" in schema:
-        return {**schema, "schema": _omitting_null(schema["schema"])}
-    return schema
-
-
 def _strict_validation() -> bool:
     """Is ``ADCP_STRICT_VALIDATION`` on -- in which case a Python ``None`` is refused too?
 
@@ -485,265 +639,134 @@ def _strict_validation() -> bool:
     return _EXTRA_POLICY == "forbid"
 
 
-def _is_absent(value: Any) -> bool:
-    """:data:`OmittedNotNull`'s serialisation half: ``None`` is "the property is absent".
+class _TheDocumentAdmitsANull:
+    """**THIS PROPERTY'S DOCUMENT STATES A ``null`` OF ITS OWN**, so a ``None`` here is a
+    VALUE and not this SDK's spelling of absence.
 
-    **ONE OBJECT FOR BOTH MARKERS, and the predicates read the halves rather than this.**
-    :data:`OmittedWhenNone` carries the same exclusion -- it owes pydantic-core the same
-    answer -- so :func:`omits_null` and :func:`omits_none` are told apart by
-    :func:`_refuses_null` and never by this identity.
-    """
-    return value is None
+    **THE ONE BIT OF THE ABSENCE RULE THAT IS GENUINELY PER-FIELD, which is why this marker
+    survived the removal of its sibling.**  §2's dump row keys the omission on ``required``
+    -- a fact every model already knows about its own fields -- but *"omission inherits the
+    product default on create or leaves the stored dimension unchanged on update; null
+    explicitly suppresses"* (``core/targeting-input.json``) is a fact about ONE PROPERTY's
+    node, and nothing about the model states it.  So the omission moved to the model
+    (:func:`adcp.types.base._the_absence_rule`) and this stayed on the field.
 
+    **IT CARRIES NO ``exclude_if`` AND NO CORE SCHEMA -- it is INERT**, which is the whole
+    difference from what stood here.  Its predecessor pair carried a Python callable
+    pydantic-core invoked per field per dump: measured on
+    ``get_media_buy_delivery_response.MediaBuyDeliveriesItemByPackageItem``, 134 fields of
+    which 129 carried it, 15,000 dumps, **6.95 us against 3.69 us** for the native path at
+    byte-identical output -- 1.88x for a rule the model could state once.  An inert marker
+    is read when a predicate asks and never by the serialiser, so the 171 fields that carry
+    this one cost nothing at dump time.
 
-
-class _AbsenceIsOmission:
-    """:data:`OmittedNotNull`'s validation half: a JSON ``null`` is REFUSED, and a Python
-    ``None`` is ABSENCE.
-
-    **THE CONTRACT IS SPLIT BY ROUTE, and that is this class's whole content.**  The JSON
-    side is the type with its own null arm struck (:func:`_omitting_null`), so a DOCUMENT
-    carrying ``null`` at this key is refused with the TYPE's own error -- ``float_type``,
-    ``list_type``, ``model_type`` -- which is the error the document's own ``type``
-    keyword refuses it on, and ``model_json_schema()`` publishes the type the document
-    publishes rather than an ``anyOf`` with ``null`` in it.  The PYTHON side keeps
-    ``T | None``, so ``Model(field=None)`` and ``model_validate({"field": None})`` read
-    ``None`` as this SDK's spelling of "not supplied".
-
-    **WHAT STOOD HERE SAID "BOTH SIDES" AND THE ARGUMENT WAS WRONG.**  It read: *"Striking
-    the arm on the JSON side alone would leave the undeclared widening in place at the
-    entry point consumers use and would make the class's accepted set a function of which
-    of the two was called."*  That sentence treats ``{"cursor": None}`` and
-    ``'{"cursor": null}'`` as one payload, and they are not one value: **a JSON ``null``
-    is a document's statement and a Python ``None`` is a Python call.**  JSON has one
-    spelling for "no value" and Python has two -- an absent key and ``None`` -- so the
-    route is not an entry point to the same question, it is a different question.
-
-    **READING 1 SURVIVES, AND IT SURVIVES BECAUSE OF WHAT GRADES IT.**  Reading 1 is "the
-    class accepts exactly what the document accepts", and every instrument that measures
-    it offers a DOCUMENT: ``./check``, ``tests/conformance/test_schema_model_parity.py``
-    and every ``strict_validate`` grade a payload against the schema, which is the JSON
-    route, and the JSON route still refuses.  A Python dict carrying ``None`` is not a
-    document, so admitting it widens no document's accepted set.  The thing that would
-    break reading 1 is a ``null`` surviving the JSON route, and nothing here lets one.
-
-    **AND UPSTREAM STATES THE SAME CONTRACT IN THEIR OWN TESTS**, which is what settled it
-    rather than a preference: ``tests/test_no_explicit_null.py`` asserts
-    ``model_validate_json`` refuses ``null``, ``model_validate(dict)`` and
-    ``Model(**kw, field=None)`` read ``None`` as absence, ``strict_validate`` refuses both,
-    and a genuinely nullable property keeps accepting ``null``.  Their reason is the one
-    this class now carries: *"Refusing it here would break every caller who passes an
-    optional value through as ``field=maybe_none``."*  Measured on the drop-in suite, that
-    is **219 of 1,244 failures** -- and the alternative reading cost a sweep of 190 call
-    sites repairing code that was correct.
-
-    **``ADCP_STRICT_VALIDATION`` STRIKES BOTH SIDES**, which is the suite that wants to
-    catch a caller spelling absence as an explicit ``None``.  It is read from
-    ``adcp.types.base``'s own switch (:data:`adcp.types.base._EXTRA_POLICY`) and not from a
-    second environment read here: that module is upstream's, kept as machinery, and one
-    flag with two readers is how the two come to disagree about what strict means.
-
-    Absence stays expressible by the spelling the document gives it as well: **leave the
-    key out.**  The ``= None`` default is not validated (pydantic validates a default only
-    under ``validate_default``), so an omitted property reads back as ``None`` either way
-    and the annotation a consumer's type checker sees is unchanged.
-
-    **THE SERIALISATION HALF IS UNCHANGED**, and it is what keeps bead 4yhb's measurement
-    true: ``exclude_if=_is_absent`` on the ``FieldInfo`` leaves a ``None`` off the output
-    in pydantic-core, whoever drives the dump, so a plain ``model_dump()`` still writes no
-    ``null`` at a property whose document refuses one -- with no ``exclude_none`` and no
-    ``exclude_unset``.
+    ``_ThePinIsSupplied``'s shape and for its reason: a bare metadata object rides
+    ``field.metadata``, where pydantic puts an annotation it has no meaning for, and
+    :func:`omits_none` is the reader.  Not a ``FieldInfo``, which would merge into the field
+    and leave nothing in ``metadata`` to find.
     """
 
     __slots__ = ()
 
-    def __get_pydantic_core_schema__(
-        self, source: Any, handler: GetCoreSchemaHandler
-    ) -> core_schema.CoreSchema:
-        nullable = handler(source)
-        strict = _omitting_null(nullable)
-        return core_schema.json_or_python_schema(
-            json_schema=strict,
-            python_schema=strict if _strict_validation() else nullable,
-        )
-
     def __repr__(self) -> str:
-        return "OmittedNotNull"
+        return "OmittedWhenNone"
 
     # ONE marker however a ``FieldInfo`` carrying it is copied: pydantic deep-copies a
-    # field's metadata when a subclass redeclares the field, and identity is what
-    # :func:`omits_null` reads.
-    def __copy__(self) -> "_AbsenceIsOmission":
+    # field's metadata when a subclass redeclares the field, and ``base.inherit_field``
+    # deep-copies the whole ``FieldInfo``.
+    def __copy__(self) -> _TheDocumentAdmitsANull:
         return self
 
-    def __deepcopy__(self, memo: dict[int, Any]) -> "_AbsenceIsOmission":
+    def __deepcopy__(self, memo: dict[int, Any]) -> _TheDocumentAdmitsANull:
         return self
 
     def __eq__(self, other: object) -> bool:
-        return isinstance(other, _AbsenceIsOmission)
+        return isinstance(other, _TheDocumentAdmitsANull)
 
     def __hash__(self) -> int:
-        return hash(_AbsenceIsOmission)
+        return hash(_TheDocumentAdmitsANull)
 
 
-#: **An optional property whose document does not admit ``null``: omit it, or supply a
-#: value.**  Written beside the generated ``Field(...)`` in the emitted annotation.
+#: **AN OPTIONAL PROPERTY WHOSE DOCUMENT ADMITS AN EXPLICIT ``null``**, written beside the
+#: generated ``Field(...)`` in the emitted annotation.  :class:`_TheDocumentAdmitsANull` is
+#: the whole of what it states and why.
 #:
-#: A JSON Schema property outside ``required`` whose type does not admit ``null`` permits
-#: exactly ONE way of not supplying it -- leaving it out -- and ``T | None = None`` is
-#: still the right Python surface for that: the attribute reads as ``None`` when the
-#: property was omitted.  What the bare annotation got wrong is the INPUT: pydantic reads
-#: ``| None`` as a type that also admits an explicit ``null``, so the model half admitted
-#: a value the document refuses, at every optional non-nullable property in the tree, with
-#: no declaration anywhere (``adcp-client-python-4yhb``).  This marker closes that without
-#: moving the annotation.
-#:
-#: **Two halves, because the two jobs live at different levels of pydantic**, and one
-#: ``FieldInfo`` carries both -- pydantic merges a ``FieldInfo`` found in ``Annotated``
-#: metadata into the field, so its ``exclude_if`` lands on the field and the inner marker
-#: lands in ``field.metadata``:
-#:
-#: * **validation** (:class:`_AbsenceIsOmission`, in ``metadata``): the field's core
-#:   schema has no null arm, so ``model_validate`` and ``model_validate_json`` both refuse
-#:   an explicit ``null`` at this key;
-#: * **serialisation** (the ``FieldInfo`` itself, ``exclude_if=_is_absent``): a ``None`` is
-#:   left off the output BY THE FIELD, in pydantic-core, whoever drives the dump.  That is
-#:   what makes reading 1's second check hold on a PLAIN ``model_dump()``: before this,
-#:   ``AdjustmentsItem().model_dump(mode="json")`` wrote four explicit nulls its own
-#:   document refuses on ``type``, and only a dump narrowed with ``exclude_unset`` or
-#:   ``exclude_none`` round-tripped.  It applies under an explicit ``exclude_none=False``
-#:   too, which is always right here: ``null`` is never a value this property admits, so
-#:   there is nothing for that flag to keep.
-#:
-#: **A property whose document DOES admit ``null`` is emitted without it** and keeps every
-#: ``null`` it ever wrote -- ``codegen.ir.admits_null`` is the one reader that decides
-#: which, off the type the walk decided for the property.
-#:
-#: Not a subclass of ``FieldInfo``: pydantic declares that class final.  Ask
-#: :func:`omits_null` whether a field carries this, never ``in field.metadata`` -- the
-#: marker is merged into the field, so what the field keeps is its ``exclude_if``.
-OmittedNotNull: Final[FieldInfo] = FieldInfo(exclude_if=_is_absent)
-OmittedNotNull.metadata.append(_AbsenceIsOmission())
+#: A bare metadata object and not a ``FieldInfo``, which is what it became when
+#: ``OmittedNotNull`` was removed: the exclusion it used to carry is now
+#: :func:`adcp.types.base._the_absence_rule`'s, applied ONCE per model, so the only thing
+#: left for the annotation to say is "this property's document states a ``null`` of its
+#: own".  Ask :func:`omits_none` whether a field carries it, and :func:`pins_default`'s
+#: note is the shape: the metadata item IS the marker, so ``isinstance`` answers the same
+#: whether pydantic handed the field the object or a copy of it.
+OmittedWhenNone: Final = _TheDocumentAdmitsANull()
 
-#: :data:`OmittedNotNull`'s SERIALISATION half alone, for an optional property whose
-#: document DOES admit ``null``.
-#:
-#: **§2's dump row and its one exception, which is where the two halves come apart.**  The
-#: rule is "the dump omits ``None`` UNLESS the document requires the property": serialisation
-#: keys on ``required`` alone, and validation still keys on nullability
-#: (``codegen.ir.admits_null``).  A property that is optional AND nullable therefore owes the
-#: first and not the second -- it accepts an explicit JSON ``null`` on input, because its
-#: document does, and omits a ``None`` on output, because its document does not require it.
-#: :data:`OmittedNotNull` cannot serve that position: its ``_AbsenceIsOmission`` metadata
-#: strikes the null arm and would refuse an input the document admits.
-#:
-#: **WHAT THIS REPLACES is a blanket, and the blanket is what broke the rule.**
-#: ``AdCPBaseModel.model_dump`` defaulted ``exclude_none=True``, which drops a ``None`` by
-#: MODEL and not by FIELD -- so a REQUIRED property had no way to keep one, and eight pairs
-#: dumped a payload their own document refuses on ``required``:
-#: ``OptionsItem({"value": None})`` dumped ``{}`` against ``required: ["value"]``.  With the
-#: omission on the field, requiredness decides, which is what the rule says.
-#:
-#: **IT IS THIS MARKER'S ABSENT VALIDATION HALF THAT TELLS THE TWO APART, AND NOTHING ELSE
-#: DOES** (``adcp-client-python-hsht``).  The two markers carry the same ``exclude_if``
-#: object -- they owe pydantic-core the same answer, "leave a ``None`` off" -- so
-#: :func:`omits_null` read as an identity over that object alone answered ``True`` for
-#: both, and the distinction the emitter takes care to make was unreadable by the three
-#: readers that ask for it.  Measured on ``core/targeting-input.json``: all 37 properties
-#: admit ``null`` explicitly, all 37 carry this marker, and all 37 answered "this property
-#: refuses ``null``".  The costs, each with its own test:
-#:
-#: * ``_runtime.supplied`` dropped a SET ``None`` at such a property from the key set, so a
-#:   document rule about key PRESENCE fired on a value the document states --
-#:   ``PackageControl.model_validate({"package_id": "p1", "budget": None})`` was refused on
-#:   its own ``anyOf`` while the bundled schema accepts it.  An UNDECLARED NARROWING, which
-#:   §2's index calls a defect in as many words;
-#: * :meth:`adcp.types.base.AdCPBaseModel.model_dump_as_received` could not keep the
-#:   ``null`` its own docstring promises to keep;
-#: * ``decisioning.handler._to_store_dict``'s ``patch`` shape turned "clear this field"
-#:   back into "leave it unchanged".
-#:
-#: So the predicates read the HALVES, which is how the emitter writes them and how the
-#: field stores them: :func:`omits_null` is the exclusion AND the validation half,
-#: :func:`omits_none` is the exclusion WITHOUT it, and the two partition the marked fields.
-#: A second ``exclude_if`` function would have carried the same distinction, and it would
-#: have made "every optional field carries THE exclusion" -- a tree-wide invariant two
-#: tests state as one identity -- false for 68 properties while nothing about serialisation
-#: had changed.
-OmittedWhenNone: Final[FieldInfo] = FieldInfo(exclude_if=_is_absent)
-
-#: The serialisation-only marker's own name, for :data:`OMITTED_NOT_NULL`'s reason.
+#: The marker's own name, for the emitter that writes it into an annotation, read off the
+#: declaration rather than typed -- :data:`PINNED_DEFAULT`'s reason.
 OMITTED_WHEN_NONE = "OmittedWhenNone"
-
-#: **The marker's own name, for the emitter that writes it into an annotation**, declared
-#: here for the reason :data:`APPROXIMATIONS` is: the artifact carries the word, one writer
-#: spells it and one reader asks for it, and a ``FieldInfo``'s ``repr`` is not a
-#: constructor expression naming it -- so the name cannot be derived from the object the
-#: way a :class:`SchemaRef`'s or an :class:`Approximation`'s can.
-OMITTED_NOT_NULL = "OmittedNotNull"
-
-
-def omits_null(field: FieldInfo) -> bool:
-    """Whether ``field`` carries :data:`OmittedNotNull`.
-
-    Identity and not equality, for the reason :data:`OmittedNotNull` gives: the marker is
-    MERGED into the field, so the field's own ``metadata`` holds the validation half and
-    the ``exclude_if`` is the half that answers for the whole marker.
-
-    **It answers "does this property's document REFUSE ``null``", and the VALIDATION HALF
-    is what answers it** -- the exclusion alone is carried by both markers, so this read it
-    as ``True`` for a property whose document ADMITS one until 2026-11-20
-    (``adcp-client-python-hsht``, and :data:`OmittedWhenNone` carries the measurement).
-    Every caller reads it as the document's answer and none of them wants the exclusion:
-    ``_runtime.supplied`` asks whether a ``None`` here means absence,
-    ``base.is_no_explicit_null`` asks whether the marker is present, and
-    ``base._restore_supplied_nulls`` asks the complement through :func:`omits_none`.
-
-    The conjunction and not the metadata alone, because the two halves are one marker: a
-    field carrying the validation half without the exclusion is not a thing the emitter
-    writes, and reporting it as "refuses ``null``" would hide that it had come apart.
-    """
-    return field.exclude_if is OmittedNotNull.exclude_if and _refuses_null(field)
-
-
-def _refuses_null(field: FieldInfo) -> bool:
-    """Whether ``field`` carries :class:`_AbsenceIsOmission` -- the VALIDATION half.
-
-    The one place ``in field.metadata`` is read for it, which is what
-    :data:`OmittedNotNull`'s "never ``in field.metadata``" instruction means: a CALLER asks
-    :func:`omits_null` or :func:`omits_none`, and those two read the field the way the
-    marker is merged onto it.  Identity over the singleton instance, so a copy of the
-    marker made elsewhere is not mistaken for it; ``base.inherit_field`` deep-copies the
-    whole ``FieldInfo``, and a deep copy of the instance is a different object -- so the
-    test is ``isinstance`` and not ``is``, for the same reason ``is_no_explicit_null`` is a
-    membership test over two spellings.
-    """
-    return any(isinstance(item, _AbsenceIsOmission) for item in field.metadata)
 
 
 def omits_none(field: FieldInfo) -> bool:
-    """Whether ``field`` carries :data:`OmittedWhenNone` -- the SERIALISATION half ALONE.
+    """Whether ``field``'s document ADMITS an explicit ``null`` -- it carries
+    :data:`OmittedWhenNone`.
 
-    ``True`` exactly where the property is optional and its document ADMITS ``null``: the
+    ``True`` exactly where the property is optional and its document admits ``null``: the
     dump leaves a ``None`` off, because §2's dump row keys on ``required``, and validation
     accepts an explicit ``null``, because the document does.  So this is the predicate for
-    "a ``None`` here is a value the document states, not this SDK's spelling of absence" --
-    the question :func:`omits_null` was being asked and answering wrongly.
+    "a ``None`` here is a value the document states, not this SDK's spelling of absence".
 
-    The exclusion WITHOUT the validation half, which is :func:`omits_null`'s complement
-    over the marked fields and the whole of the difference between the two markers.
+    **IT IS A DECLARATION AND NO LONGER AN EXCLUSION**, which is the whole of what the
+    removal changed here.  The two markers once shared one ``exclude_if`` object and were
+    told apart by a second metadata item, so a predicate that read the exclusion alone
+    answered this wrongly for every null-admitting property in the tree
+    (``adcp-client-python-hsht``; measured on ``core/targeting-input.json``, all 37
+    properties).  With the exclusion gone from the field entirely there is one marker and
+    one reading of it, so that collapse is no longer expressible.
     """
-    return field.exclude_if is OmittedNotNull.exclude_if and not _refuses_null(field)
+    return any(isinstance(item, _TheDocumentAdmitsANull) for item in field.metadata)
+
+
+def omits_null(field: FieldInfo) -> bool:
+    """Whether a ``None`` at ``field`` is this SDK's spelling of ABSENCE -- the property is
+    optional and its document REFUSES ``null``.
+
+    **DERIVED, AND NO LONGER CARRIED.**  This answered "does the field carry
+    ``OmittedNotNull``" until that marker was removed, and the two inputs it needs are both
+    still here: requiredness is pydantic's own (``is_required()``), and nullability is
+    :func:`omits_none`'s single declaration.  So the predicate is unchanged in MEANING and
+    the 7,720 annotations that used to state it are gone -- which is the point, because the
+    marker was never the fact, it was a copy of one.
+
+    **THE TWO REMAIN A PARTITION OF THE OPTIONAL FIELDS**, which is what the three callers
+    read: :func:`adcp.types._runtime.supplied` asks whether a ``None`` here means absence,
+    ``adcp.types.base.is_no_explicit_null`` asks whether the dump leaves one off, and
+    ``adcp.types.base._restore_supplied_nulls`` asks the complement through
+    :func:`omits_none`.  A REQUIRED field is in neither: it keeps its ``null`` through
+    ``_the_absence_rule``, which is §2's one exception.
+
+    **AND ``codegen.harness.the_marker_declares`` READS THIS AND NOT AN ANNOTATION**, which
+    is why the removal does not cost the harness its declaration.  §2's *"``None`` is
+    absence and ``null`` is a value"* is almost the whole of that column's widening, the
+    rule is declared once by this predicate rather than once per position, and a derived
+    answer declares it exactly as a carried one did.
+
+    ``is_required()`` is a faithful reading of the DOCUMENT's own ``required`` over this
+    tree, measured rather than assumed: ``python -m survey absence_rule --required`` grades
+    published ``required`` against it over all 19,053 fields and reports 19,053 agreeing, so
+    no property the document requires is called optional here.
+    """
+    return not field.is_required() and not omits_none(field)
 
 
 class _ThePinIsSupplied:
     """**A REQUIRED property whose document PINS it to ONE value: the Python route supplies
     that value, and the JSON route still refuses the omission.**
 
-    :class:`_AbsenceIsOmission`'s sibling, and the SAME route split one case over:
-    ``docs/plan/rebuild-plan.md`` §2's *"``None`` is absence and ``null`` is a value"* is
-    the optional non-nullable property, this is the required PINNED one, and the two are
-    the whole of where the Python spelling of a value is not the JSON one.
+**THE LAST MARKER THAT SPLITS THE ROUTES, and now the only one.**
+    ``docs/plan/rebuild-plan.md`` §2's *"``None`` is absence and ``null`` is a value"* had a
+    second marker for the optional non-nullable property, and that one is GONE: its wire
+    rule is :func:`adcp.types.base._the_absence_rule`'s, stated once per model, and its
+    refusal of a JSON ``null`` is ``strict_validate``'s.  This one stays per-field because
+    the value it supplies is the NODE's and no model-wide rule names it.
 
     **The line, and it is the whole of the decision**
     (``verdicts/a-pinned-default-is-the-documents-own.md``).  A default on a generated
@@ -791,8 +814,9 @@ class _ThePinIsSupplied:
     the value on NEITHER route and both report ``Field required``.  So the supply is one
     ``model_validator(mode="before")`` on :class:`AdCPBaseModel`
     (:meth:`AdCPBaseModel._supply_the_pins_the_document_states`) and this is the per-field
-    DECLARATION it reads -- the same division :data:`OmittedNotNull` draws between a
-    marker in the annotation and the behaviour it names.
+    DECLARATION it reads -- the division between a marker in the annotation and the
+    behaviour it names, which is the shape that let the absence rule move to the model
+    while leaving its one per-field fact (:data:`OmittedWhenNone`) behind.
 
     **AND THE FILL MARKS THE FIELD AS SET, which is the half that closes a second row.**
     The validator writes the key into the payload, so ``__pydantic_fields_set__`` carries
@@ -804,9 +828,8 @@ class _ThePinIsSupplied:
     document leaves them no choice about no longer fails *"offering must satisfy the
     complete public contract"*.
 
-    ``ADCP_STRICT_VALIDATION`` strikes this side too, for :class:`_AbsenceIsOmission`'s
-    reason: under it the Python route answers as the JSON route does, and the suite that
-    wants a caller's omission caught catches it.
+    ``ADCP_STRICT_VALIDATION`` strikes this side too: under it the Python route answers as
+    the JSON route does, and the suite that wants a caller's omission caught catches it.
     """
 
     __slots__ = ()
@@ -814,9 +837,8 @@ class _ThePinIsSupplied:
     def __repr__(self) -> str:
         return "PinnedDefault"
 
-    # ONE marker however a ``FieldInfo`` carrying it is copied -- :class:`_AbsenceIsOmission`'s
-    # own reason: pydantic deep-copies a field's metadata when a subclass redeclares the
-    # field.
+    # ONE marker however a ``FieldInfo`` carrying it is copied -- pydantic deep-copies a
+    # field's metadata when a subclass redeclares the field.
     def __copy__(self) -> _ThePinIsSupplied:
         return self
 
@@ -834,17 +856,16 @@ class _ThePinIsSupplied:
 #: ``Field(...)`` in the emitted annotation.  :class:`_ThePinIsSupplied` is the whole of
 #: what it states and why.
 #:
-#: A bare metadata object and not a ``FieldInfo``, which is the one place this differs in
-#: SHAPE from :data:`OmittedNotNull`: that marker has a serialisation half to carry
-#: (``exclude_if``) and a null arm to strike, and this one has neither -- the annotation
-#: already states the pin, the dump of a required property is the document's own, and the
+#: A bare metadata object and not a ``FieldInfo``, which is now the shape BOTH surviving
+#: markers take: there is no ``exclude_if`` left anywhere on an emitted field, so the
+#: annotation states the pin, the dump of a required property is the document's own, and the
 #: only thing left to say is "the Python route may supply this".  So it rides
 #: ``field.metadata``, where pydantic puts an annotation it has no meaning for, and
 #: :func:`pins_default` is the reader.
 PinnedDefault: Final = _ThePinIsSupplied()
 
 #: The marker's own name, for the emitter that writes it into an annotation --
-#: :data:`OMITTED_NOT_NULL`'s reason, and read off the declaration rather than typed, so
+#: :data:`OMITTED_WHEN_NONE`'s reason, and read off the declaration rather than typed, so
 #: renaming the marker here renames nothing in ``codegen/``.
 PINNED_DEFAULT = "PinnedDefault"
 
@@ -2144,8 +2165,50 @@ class SchemaBound(RuleBound):
         return cls.model_validate(payload)
 
 
+@dataclass_transform(
+    kw_only_default=True,
+    field_specifiers=(_PydanticModelField, _PydanticModelPrivateAttr, _NoInitField),
+)
 class _Dispatching(ModelMetaclass):
     """``Base(**data)`` is a CALL ON THE CLASS, so the dispatch for it lives here.
+
+    **THE DECORATOR IS WHAT GIVES EVERY EMITTED CLASS A CONSTRUCTOR A TYPE CHECKER CAN SEE,
+    AND WITHOUT IT NONE OF THEM HAD ONE** (``adcp-client-python-nuai``).  Pydantic hands
+    checkers a synthesised ``__init__`` by decorating ``ModelMetaclass`` with
+    ``dataclass_transform``; **PEP 681's spec does not travel to a SUBCLASS of a decorated
+    metaclass**, and this class is one.  So every class under :class:`AdCPBaseModel` lost
+    the synthesis, inherited :class:`SchemaBound`'s instead -- which declares only
+    ``ClassVar``s, so the transform that DOES reach it synthesises a constructor with no
+    parameters at all -- and every keyword at every construction site read as unexpected.
+
+    **Measured, and the figures are the whole argument for a one-line decorator.**
+    ``tests/type_checks`` carried **105** ``[call-arg]`` errors of 181, over 28 distinct
+    classes, and ``reveal_type`` answered ``def ()`` for every one of the 28.  Isolated from
+    this tree in four lines:
+
+    ========================================================  ======================
+    probe                                                     mypy's constructor
+    ========================================================  ======================
+    ``class M(BaseModel, metaclass=ModelMetaclass)``           ``def (*, a: int)``
+    ``class M(BaseModel, metaclass=Sub(ModelMetaclass))``      ``def (**data: Any)``
+    ``class M(SchemaBound)`` -- no custom metaclass            ``def (*, a: int)``
+    ``class Derived(AdCPBaseModel)``                           ``def ()``
+    ========================================================  ======================
+
+    **IT IS A TYPING-ONLY ANNOTATION AND THE RUNTIME IS UNCHANGED, asserted rather than
+    argued**: ``dataclass_transform`` stores its arguments in ``__dataclass_transform__``
+    and nothing reads them at runtime.  Measured over the whole public surface before and
+    after -- 3,471 models, every ``model_fields`` key set, every ``is_required()``, every
+    alias, every ``extra``, and the three union dispatches -- **nothing moved**
+    (``test-results/type-checks/runtime_snapshot.py``).
+
+    **What it does NOT fix, which is a different question with a different owner**: the
+    dispatch below returns a BRANCH where a checker sees the BASE's constructor, and no
+    annotation here can say so.  ``Format(format_kind='image', params={})`` is an
+    ``ImageFormatDeclaration`` at runtime and a ``ProductFormatDeclaration`` to mypy, so a
+    fixture that reads a branch's field off the result is still red -- as ``[attr-defined]``,
+    which is the honest error for it.  ``docs/plan/call-arg-105.md`` carries that for the
+    owner.
 
     :meth:`BranchDispatchMixin.__new__` carried this and could not reach every call, and
     the gap is MEASURED rather than reasoned about.  That method read
@@ -2953,18 +3016,53 @@ class BranchDispatchMixin(_MixedInto):
         refused = cls._document_refusal(answered, value)
         if refused is None:
             return got
+        narrowed: ValidationError | None = None
         for branch in cls._branch_models:
             if branch is answered or cls._document_refusal(branch, value) is not None:
                 continue
             try:
                 return branch.model_validate(value)
-            except ValidationError:
+            except ValidationError as err:
                 # The document admits the payload HERE and the class does not: reading
                 # 2's declared narrowing, reporting itself.  The next admissible branch
-                # is asked, and if none answers, the sentence a caller gets is the
-                # document's refusal at the branch the STRUCTURE matched -- not this one,
-                # which is about a branch the payload was never selected into.
+                # is asked -- and the FIRST such refusal is kept, because if none
+                # answers it is the only true account of why this union refused.
+                if narrowed is None:
+                    narrowed = err
                 continue
+        #: **A BRANCH WHOSE DOCUMENT ADMITS AND WHOSE CLASS NARROWS IS THE REFUSAL, AND
+        #: :meth:`_undetermined` IS NOT ABOUT IT.**  That method's own premise is "no
+        #: branch's document admits this payload", and it is printed in the sentence a
+        #: caller gets; where this loop skipped a branch at the ``except`` above, the
+        #: premise is FALSE -- one branch's document admits, and the thing refusing is a
+        #: narrowing reading 2 declared.
+        #:
+        #: Measured on ``compliance/task-completion-data.json#`` with the witness
+        #: ``codegen.verify.witness.Construction.admits`` builds at it:
+        #:
+        #:     {"cache_scope": "public", "products": [], "status": "submitted",
+        #:      "targeting_resolution": {"brief_targeting":
+        #:          {"property_list": {"agent_url": "urn:ietf:rfc:3986", "list_id": "a"}}}}
+        #:
+        #: The document ADMITS it, at ``#/anyOf/0`` (``GetProductsCompletion``), whose
+        #: class refuses the URN at ``format: uri`` -- ``AdCPUrl``'s accepted narrowing,
+        #: DECLARED, and that branch's own pair grades ``admits=pass`` on the declaration.
+        #: What a caller got instead was ``anyOf`` at ``loc=()`` saying *"no branch's
+        #: document admits this payload; the branch that matched is #/anyOf/1
+        #: (GetSignalsCompletion), which the document refuses: 'signals' is a required
+        #: property"* -- a sentence about a branch the payload was never selected into,
+        #: naming a key that is not the fault, at a position that is not the fault's, with
+        #: the one true cause nowhere in it.
+        #:
+        #: Three pairs of ``verdicts.tsv`` read ``admits=fail:model_refused_admitted`` on
+        #: that bare ``anyOf`` -- this document and the two
+        #: ``compliance/comply-test-controller-request.json`` nodes that reference it --
+        #: while every sibling row discharged against the same declaration.  The harness
+        #: is not working around a message there (``harness._refusal_cause``'s rule is
+        #: that the cause is pydantic's own ``type``): the type genuinely was the
+        #: combinator's, because this arm threw the branch's error away.
+        if narrowed is not None:
+            raise cls._narrowed_branch(narrowed)
         raise cls._undetermined(answered, value, refused)
 
     @classmethod
@@ -2990,6 +3088,45 @@ class BranchDispatchMixin(_MixedInto):
         return None
 
     @classmethod
+    def _narrowed_branch(cls, err: ValidationError) -> ValidationError:
+        """The refusal of the branch whose DOCUMENT admits the payload, re-raised as ours.
+
+        Reached from :meth:`_admitted` where a branch the document admits was skipped
+        because its CLASS refused -- reading 2's declared narrowing -- and no later branch
+        answered.  The branch's refusal is then the whole of why this union refused, so it
+        is the refusal to report: :meth:`_undetermined`'s sentence is about the structural
+        first match, which is a branch the payload was never selected into, and its
+        premise ("no branch's document admits this payload") is not true on this path.
+
+        **LOSSLESS, THROUGH :meth:`_line_error`, so the CAUSE survives and not just the
+        sentence.**  ``url_parsing`` at ``('targeting_resolution', 'brief_targeting',
+        'property_list', 'agent_url')`` is what a consumer's ``except`` logic over
+        ``error["type"]`` needs and what ``harness._NARROWED_CAUSES`` matches a
+        ``NARROWED`` declaration against; a combinator row typed ``anyOf`` with the cause
+        inside ``msg`` serves neither (``adcp-client-python-vwgs``).  Every row of the
+        branch's report comes across, at the branch's own ``loc`` -- which is a position in
+        the caller's own payload, because the document admits the payload there.
+
+        **THE TITLE IS OURS AND THE ROWS ARE THE BRANCH'S**, which is :meth:`_agreed`'s
+        arrangement for the same reason: the object a caller called is this base, so the
+        error names it, while the rows stay the branch's own rather than being renamed into
+        a vocabulary the document does not use.
+
+        ``reading`` names this arm for :meth:`_no_branch`'s reason -- every reading of
+        these refusals has at some point been attributed by inference from the error's
+        SHAPE, and three of them have been wrong.
+        """
+        return ValidationError.from_exception_data(
+            cls.__name__,
+            [
+                cls._line_error(
+                    {**row, "ctx": {**(row.get("ctx") or {}), "reading": "narrowed_branch"}}
+                )
+                for row in err.errors()
+            ],
+        )
+
+    @classmethod
     def _undetermined(
         cls, answered: type, value: Any, refused: ValidationError
     ) -> ValidationError:
@@ -3000,6 +3137,14 @@ class BranchDispatchMixin(_MixedInto):
         refusing it.  The sentence names the branch the STRUCTURE matched, because that is
         the branch a caller would otherwise have been handed, and quotes the document's
         own refusal there.
+
+        **AND "NO ADMISSIBLE BRANCH" MEANS NO BRANCH THE DOCUMENT ADMITS -- NOT "NO BRANCH
+        ANSWERED".**  The two came apart on the one path the sentence above is false for: a
+        branch the document admits whose CLASS narrows is skipped by that walk and used to
+        arrive here, where this message asserts the opposite of what the document says.
+        :meth:`_narrowed_branch` is that path and it is taken first, so the premise printed
+        here holds whenever it is printed.  Measured at three pairs of ``verdicts.tsv``;
+        the reason is at :meth:`_admitted`'s own call site.
 
         **AND THE POSITION IS THE DOCUMENT'S TOO** (``adcp-client-python-jgsf``).  The
         message is an asset -- it names the branch, the absent discriminator and the

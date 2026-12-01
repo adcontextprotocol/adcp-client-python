@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, NonNegativeFloat
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types.constraints import StrMinLen1, UnpublishedDefault
 
 from ..core.creative_consumption import CreativeConsumption
@@ -21,13 +21,13 @@ class GetCreativeFeaturesComplianceCompletion(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/get-creative-features-completion.json', pointer='#')
-    status: Annotated[Literal['completed'] | None, OmittedNotNull, UnpublishedDefault] = None
+    status: Annotated[Literal['completed'] | None, UnpublishedDefault] = None
     evaluation_id: StrMinLen1
     results: list[CreativeFeatureResult]
-    pricing_option_id: Annotated[str | None, OmittedNotNull] = None
-    vendor_cost: Annotated[NonNegativeFloat | None, OmittedNotNull] = None
-    currency: Annotated[CurrencyCode | None, OmittedNotNull] = None
-    consumption: Annotated[CreativeConsumption | None, OmittedNotNull] = None
+    pricing_option_id: str | None = None
+    vendor_cost: NonNegativeFloat | None = None
+    currency: CurrencyCode | None = None
+    consumption: CreativeConsumption | None = None
 
 
 __all__ = ["GetCreativeFeaturesComplianceCompletion"]

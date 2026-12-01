@@ -28,6 +28,9 @@ Create this worktree's private Python environment and print its path.
   scripts/worktree_env.sh [--export]
 
   --export   print `export` lines instead of the bare path, for `eval`
+  --path     print the path IF the environment already exists, and create nothing.
+             Exits 1 when there is none. For a Makefile, which must ask the question
+             on every invocation and must not pay for an answer or cause one.
 
 Environment:
   ADCP_WORKTREE_ENVS       where environments live  (default $XDG_DATA_HOME/adcp-worktree-envs)
@@ -36,12 +39,14 @@ EOF
 }
 
 EXPORT_ONLY=0
+PATH_ONLY=0
 case "${1-}" in
 -h | --help)
 	usage
 	exit 0
 	;;
 --export) EXPORT_ONLY=1 ;;
+--path) PATH_ONLY=1 ;;
 "") ;;
 *)
 	printf 'worktree_env.sh: unknown argument %s\n\n' "$1" >&2
@@ -96,6 +101,23 @@ SHARED_SITE_PACKAGES=$(realpath "$SHARED_SITE_PACKAGES")
 ENVS_ROOT=${ADCP_WORKTREE_ENVS:-${XDG_DATA_HOME:-$HOME/.local/share}/adcp-worktree-envs}
 LANE="$(basename "$WORKTREE")-$(printf %s "$WORKTREE" | sha256sum | cut -c1-12)"
 TARGET=$(realpath -m "${UV_PROJECT_ENVIRONMENT:-$ENVS_ROOT/$LANE}")
+
+# **`--path` ANSWERS AND RETURNS, creating nothing.**  The Makefile has to ask "does this
+# worktree have its own interpreter" on every single invocation, so the answer must be free
+# and must not have a side effect: a `$(shell ...)` that CREATED an environment would run a
+# uv sync during `make help`.  Everything above this point is string work plus one `git
+# rev-parse`; the interpreter probes, the refusals and the sync are all below it.
+#
+# It exits 1 when there is no environment, which is what lets a Makefile fall back with
+# `||` instead of parsing output.  It does NOT create one, because a lane that has not run
+# this script should keep the shared interpreter and the red guard clause that says so --
+# silently conjuring an environment would hide the very defect
+# `tests_emit/test_a_child_imports_this_worktree.py` exists to report.
+if [ "$PATH_ONLY" = 1 ]; then
+	[ -x "$TARGET/bin/python" ] || exit 1
+	printf '%s\n' "$TARGET"
+	exit 0
+fi
 
 # `realpath -m` always answers with an absolute path, so the only shapes left to refuse are
 # the roots an environment must never be written directly into.

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 844" role="img" aria-label="Two generators over two tables write the alias modules. Upstream's published surface and our emission are dumped in separate interpreters and feed both joins. survey/adapter_surface.py joins on thirteen keys and writes survey/adapter-surface-9.6.1.tsv, from which the same script renders _adapter, aliases, capabilities, buyer, seller, legacy and _generated. survey/name_table.py joins on nine rules and writes survey/name-table-9.6.1.json, from which survey/emit_legacy_names.py renders legacy_names. The join key is a schema subject, a document plus a node identity, never a name.">
+<title>The join that writes the alias modules. The key is a schema subject, so the arrow into the table carries a document and a node identity, never a name.</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/></marker></defs>
+<rect x="0" y="0" width="700" height="844" fill="#ffffff"/>
+
+<rect x="14" y="40" width="328" height="108" rx="4" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="28" y="66" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#1a1a1a">upstream&#8217;s published surface</text>
+<text x="28" y="88" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">every (module, name) their 9.6.1 wheel exposes</text>
+<text x="28" y="112" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">dumped by ONE interpreter: both distributions are</text>
+<text x="28" y="130" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">named <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">adcp</tspan>, and one process resolves only one</text>
+
+<rect x="358" y="40" width="328" height="108" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.5"/>
+<text x="372" y="66" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#1a1a1a">our emission</text>
+<text x="372" y="88" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">one class per subject, each carrying its <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">SchemaRef</tspan></text>
+<text x="372" y="112" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">dumped by a SECOND interpreter, so our side already</text>
+<text x="372" y="130" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">knows its subject exactly &#8212; nothing is inferred</text>
+
+<line x1="178" y1="148" x2="178" y2="174" stroke="#1a1a1a" stroke-width="1.6"/>
+<line x1="522" y1="148" x2="522" y2="174" stroke="#1a1a1a" stroke-width="1.6"/>
+<line x1="178" y1="174" x2="522" y2="174" stroke="#1a1a1a" stroke-width="1.6"/>
+<line x1="350" y1="174" x2="350" y2="230" stroke="#1a1a1a" stroke-width="1.6"/>
+<line x1="178" y1="230" x2="522" y2="230" stroke="#1a1a1a" stroke-width="1.6"/>
+<line x1="178" y1="230" x2="178" y2="262" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="522" y1="230" x2="522" y2="262" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="362" y="192" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#0b5fa5">the key is a SCHEMA SUBJECT, never a name</text>
+<text x="362" y="209" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">a document plus a node identity, never a spelling</text>
+<text x="350" y="252" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">the field-name set, an enum&#8217;s member set, a root&#8217;s structure</text>
+
+<rect x="14" y="266" width="328" height="104" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.5"/>
+<text x="28" y="292" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">survey/adapter_surface.py</text>
+<text x="28" y="314" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#0b5fa5">THIRTEEN KEYS, each tried before the weaker one</text>
+<text x="28" y="334" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#1a1a1a">document+word &#183; document+identity &#183;</text>
+<text x="28" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#1a1a1a">document+ordinal &#183; word+identity &#183; &#8230;</text>
+
+<rect x="358" y="266" width="328" height="104" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.5"/>
+<text x="372" y="292" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">survey/name_table.py</text>
+<text x="372" y="314" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#0b5fa5">NINE RULES, and no tenth to absorb a residue</text>
+<text x="372" y="334" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#1a1a1a">collapse &#183; signature &#183; branch-order &#183;</text>
+<text x="372" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#1a1a1a">property-key &#183; cross-name &#183; &#8230;</text>
+
+<line x1="178" y1="370" x2="178" y2="404" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="522" y1="370" x2="522" y2="404" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="188" y="392" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">writes</text>
+<text x="532" y="392" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">writes</text>
+
+<rect x="14" y="408" width="328" height="86" rx="4" fill="#f6f8fa" stroke="#1a1a1a"/>
+<line x1="14" y1="436" x2="342" y2="436" stroke="#1a1a1a"/>
+<text x="28" y="428" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">survey/adapter-surface-9.6.1.tsv</text>
+<text x="28" y="458" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#1a1a1a">one row per upstream name, each carrying the verdict</text>
+<text x="28" y="476" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#1a1a1a">that bound it &#8212; or the reason nothing did</text>
+
+<rect x="358" y="408" width="328" height="86" rx="4" fill="#f6f8fa" stroke="#1a1a1a"/>
+<line x1="358" y1="436" x2="686" y2="436" stroke="#1a1a1a"/>
+<text x="372" y="428" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">survey/name-table-9.6.1.json</text>
+<text x="372" y="458" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#1a1a1a">the N:1 table: n of their names against one class of</text>
+<text x="372" y="476" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#1a1a1a">ours, the residue reported and never guessed at</text>
+
+<line x1="178" y1="494" x2="178" y2="528" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="522" y1="494" x2="522" y2="528" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="188" y="516" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">read back</text>
+<text x="532" y="516" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">read by a SECOND generator</text>
+
+<rect x="14" y="532" width="328" height="68" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.5"/>
+<text x="28" y="558" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">survey/adapter_surface.py --write</text>
+<text x="28" y="582" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">the same script renders its own table</text>
+
+<rect x="358" y="532" width="328" height="68" rx="4" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="1.5"/>
+<text x="372" y="558" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">survey/emit_legacy_names.py</text>
+<text x="372" y="582" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">it decides nothing: the table is the decision</text>
+
+<line x1="178" y1="600" x2="178" y2="634" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="522" y1="600" x2="522" y2="634" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+
+<rect x="14" y="638" width="328" height="96" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.5"/>
+<text x="28" y="662" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">_adapter &#183; aliases &#183; capabilities &#183;</text>
+<text x="28" y="680" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#1a1a1a">buyer &#183; seller &#183; legacy &#183; _generated</text>
+<text x="28" y="704" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">upstream&#8217;s own module paths, served from our</text>
+<text x="28" y="722" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">surface, plus <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">migrate/_generated_maps.py</tspan></text>
+
+<rect x="358" y="638" width="328" height="96" rx="4" fill="#e6f4ef" stroke="#157f5f" stroke-width="1.5"/>
+<text x="372" y="664" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">legacy_names</text>
+<text x="372" y="688" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">one alias per name of theirs, all of them pointing</text>
+<text x="372" y="706" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">at the same object. A name an earlier layer already</text>
+<text x="372" y="724" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">serves is skipped, and the skip is counted</text>
+
+<line x1="14" y1="762" x2="686" y2="762" stroke="#d8d8d8"/>
+<text x="14" y="790" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">TWO generators over TWO tables, and neither is one command: the join runs in three phases</text>
+<text x="14" y="810" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">because the two surfaces cannot share an interpreter. A one-line invocation binds fewer</text>
+<text x="14" y="830" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#1a1a1a">names, and the diff looks clean.</text>
+</svg>

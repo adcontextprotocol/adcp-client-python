@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import importlib
 import pathlib
+import re
 from typing import Any, ClassVar
 
 import fresh
@@ -42,17 +43,33 @@ from adcp.types._base import (
     WIDENED,
     AdCPBaseModel,
     Approximation,
+    Reason,
     SchemaRef,
     schema_at,
 )
 from codegen import attribution, bundle, compiler, emit, harness, ir, keywords, patch, render
 from codegen.keywords import Effect, Position, Rung
-from codegen.lower.approximate import approximate, attribution_for, declare, rung_for
+from codegen.lower.approximate import approximate, declare, rung_for
 from codegen.refusal import BuildFailure
 import compared
 from nodeset import claimed
 
 DOC = "core/probe.json"
+
+#: **The reason the CONSTRUCTED probes below carry, named once rather than spelled at
+#: forty call sites.**
+#:
+#: Every declaration in this file is synthetic -- the module docstring says why: step 8's
+#: exit condition is zero approximations over the bundle, so each arm is exercised on a
+#: hand-written class and a hand-built declaration.  A probe's reason is therefore
+#: arbitrary, and what matters is that it is a REAL member: ``approximate`` refuses a value
+#: off the enumeration, so a probe carrying a plausible-looking string would be testing the
+#: refusal rather than the arm it is pointed at.
+#:
+#: Named here and not inlined so that a member being renamed is one edit, and so a reader
+#: does not mistake the choice for a claim about ``uniqueItems`` -- the keyword most of
+#: these probes use, whose real row ENFORCES rather than drops.
+PROBE = Reason.NO_TYPE_TO_CARRY_THE_FACT
 
 #: **The bundle a run reads, taken from the ONE declaration of it**
 #: (``adcp-client-python-lzzj.11.1``).  This module held its own PUBLISHED literal while
@@ -191,7 +208,7 @@ def test_a_keyword_with_no_row_takes_the_top_rung() -> None:
     """
     assert keywords.cell("frobnicate", Position.ROOT) is None
     assert rung_for("frobnicate", Position.ROOT) is Rung.TOP
-    assert approximate(_ref(), "frobnicate", Position.ROOT, {"a": 1}).rung == Rung.TOP
+    assert approximate(_ref(), "frobnicate", Position.ROOT, {"a": 1}, PROBE).rung == Rung.TOP
 
 
 def test_the_table_refuses_to_import_with_a_rung_missing_or_a_rung_with_nothing_to_drop() -> None:
@@ -210,40 +227,61 @@ def test_the_table_refuses_to_import_with_a_rung_missing_or_a_rung_with_nothing_
 
 
 # --------------------------------------------------------------------------- #
-# the attribution: derived for ours, a registry entry for upstream
+# the reason: typed, the handler's, and refused where it is off the enumeration
 # --------------------------------------------------------------------------- #
-def test_an_ours_attribution_is_the_cells_own_address_and_is_derived() -> None:
-    """Section 2: "The attribution is therefore the **cell's own address** and is derived,
-    not stored: a reader goes from a widened field to the row that decided it, and that
-    row says why."
+def test_the_reason_is_typed_and_a_value_off_the_enumeration_is_refused() -> None:
+    """**The attribution was a markdown address and the reason is a category.**
 
-    So the address names the SECTION and the row, and the section is a projection of the
-    cells (``keywords.grid_of``) rather than a second list.
+    Two tests stood here and both are deleted with their subject: one asserted
+    ``keywords.address("uniqueItems") == f"{DOCUMENT} §5 arrays/uniqueItems"``, the other
+    that a registry entry beat that address in one lookup.  Neither can be written now,
+    because ``keywords.address``, ``keywords.DOCUMENT``, ``keywords._SECTION`` and
+    ``lower.approximate.attribution_for`` are gone -- the address was a pure function of
+    the keyword composed into a path no gate could resolve, and the first of those two
+    tests was RED at the moment of its deletion: the retarget that preceded it renumbered
+    the sections to ``A.n`` and did not update the assertion.
+
+    What replaces them is this: the value is a member of
+    :class:`adcp.types._base.Reason`, and a value off the enumeration is a
+    :class:`BuildFailure` at mint time rather than a string nobody grades.  That is the
+    whole difference -- a free-text note cannot come back, because the one place a
+    declaration is minted refuses it.
     """
-    assert keywords.address("uniqueItems") == f"{keywords.DOCUMENT} §5 arrays/uniqueItems"
-    assert keywords.address("description") == f"{keywords.DOCUMENT} §6 admitted/description"
-    # ``errorMessage`` was §7's one row and reads §6 now: the section a reader goes to is
-    # the PROJECTION of the cell, so moving the cell moved the address with it and no
-    # second list had to be edited.
-    assert keywords.address("errorMessage") == f"{keywords.DOCUMENT} §6 admitted/errorMessage"
-    assert keywords.address("frobnicate") == f"{keywords.DOCUMENT} §7 (no row): frobnicate"
-    assert attribution_for(DOC, "#/properties/x", "uniqueItems") == keywords.address("uniqueItems")
-
-
-def test_a_site_level_entry_wins_over_the_cells_address_in_one_lookup(monkeypatch) -> None:
-    """Section 3: "One lookup, no precedence to get wrong: a site-level entry is more
-    specific than a keyword-level one."
-
-    And section 2's reason for the registry existing at all: "the same keyword widens by
-    our decision at one site and by an upstream defect at another" -- which is what the
-    second half asserts, on the same keyword at a different pointer.
-    """
-    issue = attribution.Issue("adcontextprotocol/adcp#8472", "the document should state the bound")
-    monkeypatch.setattr(
-        attribution, "REGISTRY", {(DOC, "#/properties/x", "uniqueItems"): issue}
+    one = approximate(
+        _ref("#/properties/tags"),
+        "uniqueItems",
+        Position.PROP,
+        True,
+        Reason.NO_TYPE_TO_CARRY_THE_FACT,
     )
-    assert attribution_for(DOC, "#/properties/x", "uniqueItems") == issue.attribution
-    assert attribution_for(DOC, "#/properties/y", "uniqueItems") == keywords.address("uniqueItems")
+    assert one.reason == Reason.NO_TYPE_TO_CARRY_THE_FACT
+    #: The emitted module carries the member's VALUE, for the reason ``kind`` and ``rung``
+    #: already do: a ``StrEnum`` member's ``repr`` is not a constructor expression, and the
+    #: declaration is written from the tuple's own ``repr``.
+    assert one.reason == "no-type-to-carry-the-fact"
+    assert repr(one.reason) == repr("no-type-to-carry-the-fact")
+    assert Reason(one.reason) is Reason.NO_TYPE_TO_CARRY_THE_FACT
+
+    with pytest.raises(BuildFailure, match="not one of the reasons"):
+        approximate(_ref(), "uniqueItems", Position.PROP, True, "because it was hard")
+
+
+def test_every_reason_is_named_from_the_obstruction_and_not_from_a_place() -> None:
+    """**No member may name a file, a section or a paragraph** -- which is the rule the
+    owner stated and the one thing a successor could quietly undo.
+
+    An enumeration is only an improvement on the prose path while its members stay
+    categories.  A member spelled ``see-section-5-3`` would be the same dead reference
+    wearing a type, and nothing else in the tree would notice.
+    """
+    for member in Reason:
+        assert member.value == member.value.lower(), member
+        assert re.fullmatch(r"[a-z][a-z-]*[a-z]", member.value), member
+        for forbidden in (".md", ".mdx", "section", "docs/", "§", "appendix", "rebuild"):
+            assert forbidden not in member.value, (member, forbidden)
+        #: And no member may merely restate its keyword, which is the redundancy the field
+        #: it replaced had: ``keyword`` already says that.
+        assert member.value not in {k.lower() for k in keywords.TABLE}, member
 
 
 def test_an_attribution_entry_with_no_issue_is_a_build_failure() -> None:
@@ -281,7 +319,7 @@ def test_an_approximation_is_minted_in_one_place_and_reads_its_rung_off_the_cell
     """Section 2: ``approximate`` "is to an approximation what ``Refusal``'s constructors
     were to a kind: the ONE place a widening is minted, reading the rung off the cell."
     """
-    one = approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True)
+    one = approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True, PROBE)
     assert one == Approximation(
         document=DOC,
         pointer="#/properties/tags",
@@ -289,11 +327,11 @@ def test_an_approximation_is_minted_in_one_place_and_reads_its_rung_off_the_cell
         kind=WIDENED,
         rung="KEYWORD",
         fact=True,
-        attribution=keywords.address("uniqueItems"),
+        reason=PROBE,
     )
     assert one.kind in KINDS
     with pytest.raises(BuildFailure, match="not one of section 2's two kinds"):
-        approximate(_ref(), "uniqueItems", Position.PROP, True, kind="PROBABLY_FINE")
+        approximate(_ref(), "uniqueItems", Position.PROP, True, PROBE, kind="PROBABLY_FINE")
 
 
 def test_a_handler_reaches_the_one_producer_through_one_accumulator() -> None:
@@ -312,11 +350,11 @@ def test_a_handler_reaches_the_one_producer_through_one_accumulator() -> None:
     """
     mod = compiler.Module(document=DOC)
     assert mod.approximations == []
-    declare(mod, "/properties/tags", "uniqueItems", Position.PROP, True)
-    declare(mod, "/properties/other", "maxLength", Position.PROP, 4)
+    declare(mod, "/properties/tags", "uniqueItems", Position.PROP, True, PROBE)
+    declare(mod, "/properties/other", "maxLength", Position.PROP, 4, PROBE)
     assert mod.approximations == [
-        approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True),
-        approximate(_ref("#/properties/other"), "maxLength", Position.PROP, 4),
+        approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True, PROBE),
+        approximate(_ref("#/properties/other"), "maxLength", Position.PROP, 4, PROBE),
     ], mod.approximations
     # The ``#`` and the document are the one spelling's, not the caller's.
     assert [a.pointer for a in mod.approximations] == [
@@ -326,7 +364,10 @@ def test_a_handler_reaches_the_one_producer_through_one_accumulator() -> None:
     assert {a.document for a in mod.approximations} == {DOC}
     # A kind travels through unchanged, which is what the UNDERDETERMINED row needs: it is
     # the one caller that does not take the default (section 2 gives it one instance).
-    declare(mod, "/oneOf", "oneOf", Position.ROOT, OVERLAPPING["oneOf"], kind=UNDERDETERMINED)
+    declare(
+        mod, "/oneOf", "oneOf", Position.ROOT, OVERLAPPING["oneOf"], PROBE,
+        kind=UNDERDETERMINED,
+    )
     assert mod.approximations[-1].kind == UNDERDETERMINED
 
 
@@ -338,7 +379,7 @@ def test_the_declaration_renders_as_a_constructor_expression_the_consumer_reads_
     back out is the value that went in, so the artifact's spelling and the declaration are
     one thing rather than two.
     """
-    one = approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True)
+    one = approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True, PROBE)
     decl = ir.ClassDecl(name="Probe", ref=_ref(), fields=())
     text = render.declaration(decl, (one,)).text
     assert APPROXIMATIONS in text
@@ -360,7 +401,7 @@ def test_nothing_is_written_where_nothing_was_approximated() -> None:
     """
     decl = ir.ClassDecl(name="Probe", ref=_ref(), fields=())
     assert APPROXIMATIONS not in render.declaration(decl, ()).text
-    one = approximate(_ref(), "uniqueItems", Position.ROOT, True)
+    one = approximate(_ref(), "uniqueItems", Position.ROOT, True, PROBE)
     assert APPROXIMATIONS in render.declaration(decl, (one,)).text
 
 
@@ -376,7 +417,7 @@ def test_the_declaration_is_never_a_json_schema_extra() -> None:
     (:func:`harness.declarations_of`) and absent from ``model_json_schema()`` at every
     depth.
     """
-    one = approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True)
+    one = approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True, PROBE)
 
     class Probe(AdCPBaseModel):
         __adcp_schema__: ClassVar[SchemaRef] = _ref()
@@ -398,7 +439,7 @@ def test_a_declaration_is_read_off_the_class_that_declares_it_and_not_off_its_ba
     would pass over a widening nothing at that branch widened.  ``graded()`` already draws
     the same line for ``__adcp_schema__``.
     """
-    one = approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True)
+    one = approximate(_ref("#/properties/tags"), "uniqueItems", Position.PROP, True, PROBE)
 
     class Base(AdCPBaseModel):
         __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (one,)
@@ -420,7 +461,7 @@ def test_a_declaration_is_carried_by_every_declaration_whose_node_contains_it() 
     carried only by the nearest enclosing class would be put to a draw at one of those
     pairs and be unknown to the other.
     """
-    inner = approximate(_ref("#/properties/x/properties/y"), "uniqueItems", Position.PROP, True)
+    inner = approximate(_ref("#/properties/x/properties/y"), "uniqueItems", Position.PROP, True, PROBE)
     assert render.declared_at((inner,), _ref("#")) == (inner,)
     assert render.declared_at((inner,), _ref("#/properties/x")) == (inner,)
     assert render.declared_at((inner,), _ref("#/properties/x/properties/y")) == (inner,)
@@ -452,7 +493,7 @@ def test_containment_stops_at_a_section_boundary_because_the_obligation_does() -
     :func:`test_a_declaration_is_carried_by_every_declaration_whose_node_contains_it`
     above states over the same function.
     """
-    inside = approximate(_ref("#/definitions/profile/allOf/0"), "uniqueItems", Position.DEF, True)
+    inside = approximate(_ref("#/definitions/profile/allOf/0"), "uniqueItems", Position.DEF, True, PROBE)
     entries = frozenset({"/definitions/profile"})
 
     # The root CONTAINS it and cannot reach it, so it is not carried there.
@@ -467,7 +508,7 @@ def test_containment_stops_at_a_section_boundary_because_the_obligation_does() -
     assert render.declared_at((inside,), _ref("#")) == (inside,)
     # A pointer that is not a section entry does not become one by being spelled below a
     # declared node: the census is a reading of the DOCUMENT and not of the spelling.
-    plain = approximate(_ref("#/properties/x/allOf/0"), "uniqueItems", Position.PROP, True)
+    plain = approximate(_ref("#/properties/x/allOf/0"), "uniqueItems", Position.PROP, True, PROBE)
     assert render.declared_at((plain,), _ref("#"), entries) == (plain,)
 
 
@@ -601,8 +642,8 @@ def test_a_fact_is_declared_once_at_the_node_the_document_states_it() -> None:
       module and is dropped here (§8: "a fact is declared only by the STATING document's
       own module").
     """
-    entry = approximate(_ref("#/definitions/versions"), "uniqueItems", Position.DEF, True)
-    deeper = approximate(_ref("#/definitions/versions/items"), "pattern", Position.ELEM, "^a+$")
+    entry = approximate(_ref("#/definitions/versions"), "uniqueItems", Position.DEF, True, PROBE)
+    deeper = approximate(_ref("#/definitions/versions/items"), "pattern", Position.ELEM, "^a+$", PROBE)
 
     kept = emit.declared_once(DOC, (entry, deeper))
     assert [one.pointer for one in kept] == [
@@ -624,7 +665,7 @@ def test_a_fact_is_declared_once_at_the_node_the_document_states_it() -> None:
         kind=WIDENED,
         rung=Rung.KEYWORD.value,
         fact=True,
-        attribution=keywords.address("uniqueItems"),
+        reason=PROBE,
     )
     assert emit.declared_once(DOC, (theirs,)) == ()
     assert emit.declared_once(DOC, (entry, theirs)) == (entry,)
@@ -651,29 +692,29 @@ def test_the_identity_is_read_off_the_node_whose_keyword_the_fact_is() -> None:
         "oneOf": [{"required": ["a"]}, {"required": ["b"]}],
     }
     at = approximate(
-        _ref("#/properties/tags"), "uniqueItems", Position.PROP, True
+        _ref("#/properties/tags"), "uniqueItems", Position.PROP, True, PROBE
     )
     assert emit.stated_where_declared(at, doc) is None
 
     # The union's own spelling: the pointer ends in the combinator and the node is up one.
-    union = approximate(_ref("#/oneOf"), "oneOf", Position.ROOT, (), kind=UNDERDETERMINED)
+    union = approximate(_ref("#/oneOf"), "oneOf", Position.ROOT, (), PROBE, kind=UNDERDETERMINED)
     assert emit.stated_where_declared(union, doc) is None
 
     # A pointer naming no node of the document.
-    missing = approximate(_ref("#/properties/gone"), "uniqueItems", Position.PROP, True)
+    missing = approximate(_ref("#/properties/gone"), "uniqueItems", Position.PROP, True, PROBE)
     assert emit.stated_where_declared(missing, doc) == (
         "/properties/gone names no node of the document"
     )
 
     # A pointer naming a node that states no such keyword, which is the declaration
     # ``check_widening`` reports as "the document states no such keyword".
-    silent = approximate(_ref("#/properties/tags"), "maxItems", Position.PROP, 3)
+    silent = approximate(_ref("#/properties/tags"), "maxItems", Position.PROP, 3, PROBE)
     assert emit.stated_where_declared(silent, doc) == (
         "the node at /properties/tags states no 'maxItems'"
     )
 
     # A pointer naming something that is not a schema at all.
-    listed = approximate(_ref("#/type"), "uniqueItems", Position.PROP, True)
+    listed = approximate(_ref("#/type"), "uniqueItems", Position.PROP, True, PROBE)
     assert emit.stated_where_declared(listed, doc) == (
         "/type names a str, not a schema"
     )
@@ -700,26 +741,37 @@ class Wide(AdCPBaseModel, extra="forbid"):
 
 def _declaration_for_tags() -> Approximation:
     return approximate(
-        _ref("#/properties/tags"), "uniqueItems", Position.PROP, True
+        _ref("#/properties/tags"), "uniqueItems", Position.PROP, True, PROBE
     )
 
 
-def test_an_attribution_the_registry_does_not_hold_is_a_defect() -> None:
-    """Section 2: the attribution "is a choice of two and not a free-text note".
+def test_a_value_off_any_of_the_three_vocabularies_is_a_defect() -> None:
+    """**``harness.off_vocabulary``, perturbed once per field it grades.**
 
-    The verifier's half of section 9's grader row, perturbed three ways: a note that is
-    neither a cell address nor a registry entry, a rung outside section 2's ladder, and a
-    kind outside its two.  Each is a declaration a reader would believe and no derivation
-    supports.
+    This was ``test_an_attribution_the_registry_does_not_hold_is_a_defect`` and its first
+    clause graded a string against a RECOMPUTATION OF ITSELF -- is ``one.attribution``
+    equal to ``keywords.address(one.keyword)``, a pure function of a field in the same
+    tuple.  The only thing that could fail it was a hand-edited artifact; a wrong markdown
+    section number passed it every time, which is the whole reason the field is gone.
+
+    What is graded now is three vocabularies, each against the table that declares it, and
+    each perturbed on its own so a failure names the field: a reason off
+    :class:`adcp.types._base.Reason`, a rung off section 2's ladder, a kind off its three.
+    The faithful case is asserted first, so none of the three can be green by firing
+    always.
     """
     good = _declaration_for_tags()
-    assert harness.unattributed([good]) == []
-    assert harness.unattributed([good._replace(attribution="because it was hard")]), "a note"
-    assert harness.unattributed([good._replace(rung="MOSTLY")]), "a rung off the ladder"
-    assert harness.unattributed([good._replace(kind="SORT_OF")]), "a kind off the pair"
-    assert harness.unattributed(
-        [good._replace(attribution="example/schema#1: unfiled")]
-    ), "an upstream reference with no registry entry"
+    assert harness.off_vocabulary([good]) == []
+    assert harness.off_vocabulary(
+        [good._replace(reason="because it was hard")]
+    ), "a free-text note wearing a reason"
+    #: The near miss, which is the one a careless rename produces: the MEMBER's name rather
+    #: than its value.  The artifact carries the value, so the name is not a reason.
+    assert harness.off_vocabulary(
+        [good._replace(reason="NO_TYPE_TO_CARRY_THE_FACT")]
+    ), "a member's name is not its value"
+    assert harness.off_vocabulary([good._replace(rung="MOSTLY")]), "a rung off the ladder"
+    assert harness.off_vocabulary([good._replace(kind="SORT_OF")]), "a kind off the three"
 
 
 # --------------------------------------------------------------------------- #
@@ -823,7 +875,7 @@ def test_the_accepts_obligation_catches_row_10s_live_narrowing() -> None:
     assert accepts.outcome == "pass", accepts.detail  # the SAMPLING draw is green
     assert seen, "the measurement needs one instance the document admits"
 
-    declaration = approximate(SchemaRef(NARROWED, NARROWED_AT), "format", Position.ELEM, "uri")
+    declaration = approximate(SchemaRef(NARROWED, NARROWED_AT), "format", Position.ELEM, "uri", PROBE)
     res = harness.check_widening(
         drawn_from, model.strict_validate, (declaration,), instances=seen[:1]
     )
@@ -856,18 +908,18 @@ def test_a_declaration_whose_classes_cannot_be_enumerated_is_unproved_and_not_a_
         "propertyNames": {"maxLength": 4},
         "minProperties": 1,
     }
-    unplaceable = approximate(_ref("#/propertyNames"), "maxLength", Position.KEY, 4)
+    unplaceable = approximate(_ref("#/propertyNames"), "maxLength", Position.KEY, 4, PROBE)
     res = harness.check_widening(document, lambda x: x, (unplaceable,), instances=({"name": "a"},))
     assert res.outcome == "unproved_widening"
     assert "describes no instance location" in res.unproved[0]
 
-    absent = approximate(_ref("#/properties/name"), "maxLength", Position.PROP, 4)
+    absent = approximate(_ref("#/properties/name"), "maxLength", Position.PROP, 4, PROBE)
     res = harness.check_widening(document, lambda x: x, (absent,), instances=({"name": "a"},))
     assert res.outcome == "unproved_widening"
     assert "states no such keyword" in res.unproved[0]
 
     assert harness.value_classes("frobnicate", {"frobnicate": 1}) == ()
-    unrowed = approximate(_ref("#"), "frobnicate", Position.ROOT, 1)
+    unrowed = approximate(_ref("#"), "frobnicate", Position.ROOT, 1, PROBE)
     res = harness.check_widening(
         {**document, "frobnicate": 1}, lambda x: x, (unrowed,), instances=({"name": "a"},)
     )
@@ -908,7 +960,7 @@ def test_a_mapping_value_has_an_instance_location_and_the_key_is_drawn() -> None
         scopes: dict[str, list[str]] | None = None
 
     at = "#/properties/scopes/additionalProperties"
-    one = approximate(_ref(at), "uniqueItems", Position.MAPV, True)
+    one = approximate(_ref(at), "uniqueItems", Position.MAPV, True, PROBE)
     # The location is the property then a key the mapping admits, and the key MATCHES.
     path = harness.instance_path(at, patterned)
     assert path, at
@@ -955,7 +1007,7 @@ def test_an_underdetermined_declaration_is_not_claimed_by_the_accepts_obligation
     it needs an instrument of its own."
     """
     invisible = approximate(
-        _ref("#/oneOf"), "oneOf", Position.ROOT, [{}, {}], kind=UNDERDETERMINED
+        _ref("#/oneOf"), "oneOf", Position.ROOT, [{}, {}], PROBE, kind=UNDERDETERMINED
     )
     res = harness.check_widening(
         WIDE_DOCUMENT, Wide.model_validate, (invisible,), instances=({"tags": ["a"]},)
@@ -1145,7 +1197,7 @@ def test_the_inseparable_oneof_set_equals_the_declared_set_in_both_directions() 
     answers when nothing overrides it.
     """
     declaration = approximate(
-        _ref("#/oneOf"), "oneOf", Position.ROOT, OVERLAPPING["oneOf"]
+        _ref("#/oneOf"), "oneOf", Position.ROOT, OVERLAPPING["oneOf"], PROBE
     )
     assert declaration.kind == WIDENED
     stale, silent = harness.underdetermined_census((declaration,), _at(OVERLAPPING))
@@ -1174,13 +1226,13 @@ def test_an_inseparable_oneof_is_declared_widened_and_the_census_reads_it() -> N
     satisfy the census; reading only one kind would report the whole ``oneOf`` half as
     undeclared the moment it was labelled correctly.
     """
-    widened = approximate(_ref("#/oneOf"), "oneOf", Position.ROOT, OVERLAPPING["oneOf"])
+    widened = approximate(_ref("#/oneOf"), "oneOf", Position.ROOT, OVERLAPPING["oneOf"], PROBE)
     assert widened.kind == WIDENED
     assert harness.underdetermined_census((widened,), _at(OVERLAPPING)) == ([], [])
 
     # And it is still a question about UNIONS: a widening on any other keyword is a
     # different claim about a different thing and must not make a union look declared.
-    other = approximate(_ref("#/oneOf"), "required", Position.ROOT, ["kind"])
+    other = approximate(_ref("#/oneOf"), "required", Position.ROOT, ["kind"], PROBE)
     assert other.kind == WIDENED
     stale, silent = harness.underdetermined_census((other,), _at(OVERLAPPING))
     assert stale == []

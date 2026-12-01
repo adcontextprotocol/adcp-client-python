@@ -36,30 +36,19 @@ from adcp.types._base import Discriminator as Discriminator
 from adcp.types._base import Path as Path
 from adcp.types._base import Tag as Tag
 from adcp.types._base import Union as CoreSchema
-from adcp.types._base import json as json
-from adcp.types._base import re as re
 from adcp.types._geo_place_keys import TypeForm as TypeForm
 from adcp.types._legacy_assets import cache as cache
-from adcp.types._legacy_assets import coerce_legacy_asset as coerce_legacy_asset
-from adcp.types._legacy_assets import coerce_legacy_assets as coerce_legacy_assets
-from adcp.types._legacy_assets import infer_asset_type as infer_asset_type
 from adcp.types._product_format_declaration import PRODUCT_FORMAT_DECLARATION_SCHEMA as PRODUCT_FORMAT_DECLARATION_SCHEMA  # noqa: E501 -- upstream published this spelling
-from adcp.types._product_format_declaration import check_declaration_rules as check_declaration_rules  # noqa: E501 -- upstream published this spelling
 from adcp.types._product_format_declaration import get_named_validator as get_named_validator
 from adcp.types._runtime import Iterator as Iterator
 from adcp.types._runtime import model_validator as model_validator
-from adcp.types._scalar import CONSTRAINT_KEYWORDS as CONSTRAINT_KEYWORDS
-from adcp.types._scalar import DOCUMENTATION_KEYWORDS as DOCUMENTATION_KEYWORDS
 from adcp.types._scalar import GetJsonSchemaHandler as GetJsonSchemaHandler
 from adcp.types._scalar import JsonSchemaValue as JsonSchemaValue
-from adcp.types._scalar import SCALAR_BASES as SCALAR_BASES
 from adcp.types._scalar import ScalarFloat as ScalarFloat
 from adcp.types._scalar import ScalarInt as ScalarInt
 from adcp.types._scalar import ScalarStr as ScalarStr
 from adcp.types._scalar import SchemaValidator as SchemaValidator
 from adcp.types._scalar import ValidatorFunctionWrapHandler as ValidatorFunctionWrapHandler
-from adcp.types._scalar import plain_scalar as plain_scalar
-from adcp.types._scalar import warnings as warnings
 from adcp.types._schemas import adagents as adagents
 from adcp.types._schemas import compliance as compliance
 from adcp.types._schemas import enums as enums
@@ -104,12 +93,12 @@ from adcp.types._schemas.account.get_account_financials_response import LastTopU
 from adcp.types._schemas.account.get_account_financials_response import Spend as Spend
 from adcp.types._schemas.account.list_account_changes_request import ListAccountChangesRequest as ListAccountChangesRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.account.list_account_changes_request import StartingPosition as StartingPosition  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.account.list_account_changes_response import Item as SourceCoverageItem
 from adcp.types._schemas.account.list_account_changes_response import ListAccountChangesResponse as ListAccountChangesResponse  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.account.list_account_changes_response import SourceCoverageItem as SourceCoverageItem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.account.list_accounts_request import ListAccountsRequest as ListAccountsRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.account.list_accounts_response import ListAccountsResponse as ListAccountsResponse  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.account.report_usage_request import Item as UsageItem
 from adcp.types._schemas.account.report_usage_request import ReportUsageRequest as ReportUsageRequest  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.account.report_usage_request import UsageItem as UsageItem
 from adcp.types._schemas.account.report_usage_response import ReportUsageResponse as ReportUsageResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.account.sync_accounts_request import Accounts as Accounts
 from adcp.types._schemas.account.sync_accounts_request import Accounts1 as Accounts1
@@ -120,14 +109,13 @@ from adcp.types._schemas.account.sync_accounts_response import SyncAccountsRespo
 from adcp.types._schemas.account.sync_governance_request import SyncGovernanceRequest as SyncGovernanceRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.account.sync_governance_response import SyncGovernanceResponse as SyncGovernanceResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.account.sync_governance_response import SyncGovernanceResponse1 as SyncGovernanceResponse1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.account.sync_governance_response import SyncGovernanceResponse2 as SyncGovernanceResponse2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationAuthoritativeLocation as AdcpAgentsAuthorization2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationAuthoritativeLocation as AuthorizedAgents2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.adagents import AdCPAgentsAuthorizationCommunityFormatRegistry as AuthorizedAgents5  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.adagents import AdcpAgentsAuthorization as AdcpAgentsAuthorization
 from adcp.types._schemas.adagents import AdcpAgentsAuthorization1 as AdcpAgentsAuthorization1
 from adcp.types._schemas.adagents import AdcpAgentsAuthorization1 as AuthorizedAgents3
 from adcp.types._schemas.adagents import AgentPlacementFormatDeclaration as AuthorizedAgents16
+from adcp.types._schemas.adagents import AuthoritativeLocation as AdcpAgentsAuthorization2
+from adcp.types._schemas.adagents import AuthoritativeLocation as AuthorizedAgents2
+from adcp.types._schemas.adagents import CommunityFormatRegistry as AuthorizedAgents5
 from adcp.types._schemas.adagents import CoordinatedPlacementsFormatDeclaration as AuthorizedAgents18  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.adagents import CustomFormatDeclaration as AuthorizedAgents19
 from adcp.types._schemas.adagents import DAASTAudioFormatDeclaration as AuthorizedAgents12
@@ -179,9 +167,7 @@ from adcp.types._schemas.brand.acquire_rights_response import AcquireRightsRespo
 from adcp.types._schemas.brand.creative_approval_request import CreativeApprovalRequest as CreativeApprovalRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.brand.creative_approval_response import CreativeApprovalResponse as CreativeApprovalResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.brand.creative_approval_response import CreativeApprovalResponse1 as CreativeApprovalResponse1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.brand.creative_approval_response import CreativeApprovalResponse2 as CreativeApprovalResponse2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.brand.creative_approval_response import CreativeApprovalResponse3 as CreativeApprovalResponse3  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.brand.creative_approval_response import CreativeApprovalResponse4 as CreativeApprovalResponse4  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.brand.get_brand_identity_request import GetBrandIdentityRequest as GetBrandIdentityRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.brand.get_brand_identity_response import Asset as Asset
 from adcp.types._schemas.brand.get_brand_identity_response import FontRole2 as FontRole2
@@ -221,13 +207,6 @@ from adcp.types._schemas.brand.verify_brand_claim_response import VerifyBrandCla
 from adcp.types._schemas.brand.verify_brand_claims_request import ClaimEntry as ClaimEntry
 from adcp.types._schemas.brand.verify_brand_claims_request import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.brand.verify_brand_claims_request import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequestBulk  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.brand.verify_brand_claims_request import VerifyParentClaim as Claim2
-from adcp.types._schemas.brand.verify_brand_claims_request import VerifyParentClaim as ClaimEntry2
-from adcp.types._schemas.brand.verify_brand_claims_request import VerifyPropertyClaim as Claim3
-from adcp.types._schemas.brand.verify_brand_claims_request import VerifyPropertyClaim as ClaimEntry3
-from adcp.types._schemas.brand.verify_brand_claims_request import VerifySubsidiaryClaim as Claim1
-from adcp.types._schemas.brand.verify_brand_claims_request import VerifySubsidiaryClaim as ClaimEntry1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.brand.verify_brand_claims_request import VerifyTrademarkClaim as ClaimEntry4  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.brand.verify_brand_claims_response import ResultEntry as ResultEntry
 from adcp.types._schemas.brand.verify_brand_claims_response import ResultEntry1 as ResultEntry1
 from adcp.types._schemas.brand.verify_brand_claims_response import ResultEntry2 as ResultEntry2
@@ -241,15 +220,12 @@ from adcp.types._schemas.collection.base_collection_source import BaseCollection
 from adcp.types._schemas.collection.collection_list import CollectionList as CollectionList
 from adcp.types._schemas.collection.collection_list_changed_webhook import CollectionListChangedWebhook as CollectionListChangedWebhook  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.collection_list_filters import CollectionListFilters as CollectionListFilters  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.collection.collection_list_filters import IdentifiersItem as ExcludeDistributionId  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.create_collection_list_request import CreateCollectionListRequest as CreateCollectionListRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.create_collection_list_response import CreateCollectionListResponse as CreateCollectionListResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.delete_collection_list_request import DeleteCollectionListRequest as DeleteCollectionListRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.delete_collection_list_response import DeleteCollectionListResponse as DeleteCollectionListResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.get_collection_list_request import GetCollectionListRequest as GetCollectionListRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.get_collection_list_response import GetCollectionListResponse as GetCollectionListResponse  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.collection.get_collection_list_response import IdentifiersItem as CoverageGap  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.collection.get_collection_list_response import IdentifiersItem as DistributionId  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.list_collection_lists_request import ListCollectionListsRequest as ListCollectionListsRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.list_collection_lists_response import ListCollectionListsResponse as ListCollectionListsResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.collection.update_collection_list_request import UpdateCollectionListRequest as UpdateCollectionListRequest  # noqa: E501 -- upstream published this spelling
@@ -273,7 +249,6 @@ from adcp.types._schemas.compliance.comply_test_controller_response import Compl
 from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse5 as ComplyTestControllerResponse5  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse6 as ComplyTestControllerResponse6  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse7 as ComplyTestControllerResponse7  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse8 as ComplyTestControllerResponse8  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import Forced as Forced
 from adcp.types._schemas.compliance.comply_test_controller_response import IdentifierMatchProof as IdentifierMatchProof  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import ListScenariosSuccess as RecordedCalls1  # noqa: E501 -- upstream published this spelling
@@ -322,7 +297,6 @@ from adcp.types._schemas.content_standards.list_content_standards_response impor
 from adcp.types._schemas.content_standards.update_content_standards_request import UpdateContentStandardsRequest as UpdateContentStandardsRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.content_standards.update_content_standards_response import UpdateContentStandardsResponse as UpdateContentStandardsResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.content_standards.update_content_standards_response import UpdateContentStandardsResponse1 as UpdateContentStandardsResponse1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.content_standards.update_content_standards_response import UpdateContentStandardsResponse2 as UpdateContentStandardsResponse2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.content_standards.validate_content_delivery_request import Record as Record
 from adcp.types._schemas.content_standards.validate_content_delivery_request import ValidateContentDeliveryRequest as ValidateContentDeliveryRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.content_standards.validate_content_delivery_response import ValidateContentDeliveryResponse as ValidateContentDeliveryResponse  # noqa: E501 -- upstream published this spelling
@@ -825,8 +799,6 @@ from adcp.types._schemas.core.assets import zip_asset as zip_asset
 from adcp.types._schemas.core.assets.asset_union import AssetVariant as AssetVariant
 from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as DisplayTagAsset3
 from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as MacroDeclaration3
-from adcp.types._schemas.core.assets.asset_union import AssetVariantDisplayTag as Location5
-from adcp.types._schemas.core.assets.asset_union import AssetVariantDisplayTag as MacroDeclaration5
 from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as Location8
 from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as MacroDeclaration8
 from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DaastAsset1
@@ -844,8 +816,6 @@ from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript a
 from adcp.types._schemas.core.assets.asset_union import AssetVariantText as Location6
 from adcp.types._schemas.core.assets.asset_union import AssetVariantText as MacroDeclaration6
 from adcp.types._schemas.core.assets.asset_union import AssetVariantUrl as MacroDeclaration7
-from adcp.types._schemas.core.assets.asset_union import AssetVariantVast as Location4
-from adcp.types._schemas.core.assets.asset_union import AssetVariantVast as MacroDeclaration4
 from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DaastAsset2
 from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DisplayTagAsset2
 from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Jurisdiction2
@@ -942,12 +912,13 @@ from adcp.types._schemas.core.bidding_policy_capability import ScopeCapability a
 from adcp.types._schemas.core.brand_id import BrandId as BrandId
 from adcp.types._schemas.core.brand_key import BrandKey as BrandKey
 from adcp.types._schemas.core.brand_ref import BrandKitOverride as BrandKitOverride
+from adcp.types._schemas.core.brand_ref import BrandReference as BrandRef  #  BrandRef: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.brand_ref import BrandReference as BrandReference
 from adcp.types._schemas.core.brand_ref import DataSubjectContestation as DataSubjectContestation
 from adcp.types._schemas.core.brand_response_authorization_result import BrandResponseAuthorizationResult as BrandResponseAuthorizationResult  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.brand_response_authorization_result import BrandResponseAuthorizationResultTrusted as BrandResponseAuthorizationResult1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.brand_response_authorization_result import BrandResponseAuthorizationResultUntrusted as BrandResponseAuthorizationResult2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.brand_response_authorization_result import Trust as Trust
+from adcp.types._schemas.core.brand_response_authorization_result import Trusted as BrandResponseAuthorizationResult1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.brand_response_authorization_result import Untrusted as BrandResponseAuthorizationResult2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.budget_allocation import BudgetAllocation as BudgetAllocation
 from adcp.types._schemas.core.budget_allocation import BudgetAllocation1 as BudgetAllocation1
 from adcp.types._schemas.core.budget_allocation import BudgetAllocation1 as OptimizationGoal2
@@ -981,7 +952,7 @@ from adcp.types._schemas.core.canonical_media_buy_action import Action4 as Actio
 from adcp.types._schemas.core.canonical_media_buy_action import CanonicalMediaBuyAction as CanonicalMediaBuyAction  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.canonical_media_buy_action import CanonicalMediaBuyAction1 as CanonicalMediaBuyAction1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.canonical_media_buy_action import CanonicalMediaBuyAction2 as CanonicalMediaBuyAction2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.canonical_media_buy_action import CanonicalMediaBuyActionRefineProposals as CanonicalMediaBuyAction3  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.canonical_media_buy_action import RefineProposals as CanonicalMediaBuyAction3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.canonical_media_buy_features import CanonicalMediaBuyFeatures as CanonicalMediaBuyFeatures  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.canonical_metric_qualifier import CanonicalMetricQualifier as CanonicalMetricQualifier  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.canonical_optimization_goal import CanonicalOptimizationGoal as CanonicalOptimizationGoal  # noqa: E501 -- upstream published this spelling
@@ -1065,7 +1036,7 @@ from adcp.types._schemas.core.creative_manifest import CreativeManifest as Creat
 from adcp.types._schemas.core.creative_operation_format_declaration import CreativeOperationFormatDeclaration as CreativeOperationFormatDeclaration  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.creative_policy import CreativePolicy as CreativePolicy
 from adcp.types._schemas.core.creative_policy import ProvenanceRequirements as ProvenanceRequirements  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.creative_representation import CreativeRepresentationFormatKind as CreativeRepresentation  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.creative_representation import FormatKind as CreativeRepresentation
 from adcp.types._schemas.core.creative_representation_set import CreativeRepresentationSet as CreativeRepresentationSet  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.creative_revision_id import CreativeRevisionId as CreativeRevisionId
 from adcp.types._schemas.core.creative_variable import CreativeVariable as CreativeVariable
@@ -1140,10 +1111,10 @@ from adcp.types._schemas.core.evaluator_spec import EvaluatorSpec as EvaluatorSp
 from adcp.types._schemas.core.evaluator_spec import EvaluatorSpec1 as EvaluatorSpec1
 from adcp.types._schemas.core.evaluator_spec import EvaluatorSpec2 as EvaluatorSpec2
 from adcp.types._schemas.core.evaluator_spec import EvaluatorSpec3 as EvaluatorSpec3
+from adcp.types._schemas.core.evaluator_spec import Item as RankByItem
+from adcp.types._schemas.core.evaluator_spec import Item as RankByItem1
+from adcp.types._schemas.core.evaluator_spec import Item as RankByItem2
 from adcp.types._schemas.core.evaluator_spec import ObjAgentUrlFeatureId as FeatureAgent
-from adcp.types._schemas.core.evaluator_spec import RankByItem as RankByItem
-from adcp.types._schemas.core.evaluator_spec import RankByItem as RankByItem1
-from adcp.types._schemas.core.evaluator_spec import RankByItem as RankByItem2
 from adcp.types._schemas.core.event import Event as Event
 from adcp.types._schemas.core.event_custom_data import Content as Content
 from adcp.types._schemas.core.event_custom_data import EventCustomData as EventCustomData
@@ -1151,6 +1122,7 @@ from adcp.types._schemas.core.event_source_health import Detail as Detail
 from adcp.types._schemas.core.event_source_health import EventSourceHealth as EventSourceHealth
 from adcp.types._schemas.core.event_surface import EventSurface as EventSurface
 from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureId as ExperimentalFeatureId  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.ext import ExtensionObject as Ext  #  Ext: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.ext import ExtensionObject as ExtensionObject
 from adcp.types._schemas.core.feature_requirement import FeatureRequirement as FeatureRequirement
 from adcp.types._schemas.core.feature_requirement import IfNotCovered as IfNotCovered
@@ -1163,7 +1135,6 @@ from adcp.types._schemas.core.forecast_dimension_placement import PlacementForec
 from adcp.types._schemas.core.forecast_dimension_signal import SignalForecastDimension as SignalForecastDimension  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.forecast_dimension_time import TimeForecastDimension as TimeForecastDimension  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.forecast_point import ForecastPoint as ForecastPoint
-from adcp.types._schemas.core.forecast_point import ViewableRate as ViewableRate
 from adcp.types._schemas.core.forecast_point_dimensions import ForecastPointDimensions as ForecastPointDimensions  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.forecast_rate_range import ForecastRateRange as ForecastRateRange
 from adcp.types._schemas.core.forecast_vendor_metric_value import ForecastVendorMetricValue as ForecastVendorMetricValue  # noqa: E501 -- upstream published this spelling
@@ -1306,10 +1277,12 @@ from adcp.types._schemas.core.job_item import Salary as Salary
 from adcp.types._schemas.core.keyword_delivery_metrics import KeywordDeliveryMetrics as KeywordDeliveryMetrics  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.limited_series import LimitedSeries as LimitedSeries
 from adcp.types._schemas.core.locale_tag import LanguageTag as LanguageTag
+from adcp.types._schemas.core.locale_tag import LanguageTag as LocaleTag  #  LocaleTag: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.localized_creative_asset import LocalizedCreativeAsset as LocalizedCreativeAsset  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.macro_bearing_url import MacroBearingUrl as MacroBearingUrl
 from adcp.types._schemas.core.macro_encoding import MacroEncoding as MacroEncoding
 from adcp.types._schemas.core.macro_resolution_capability import MacroProcessingCapability as MacroProcessingCapability  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.macro_resolution_capability import MacroProcessingCapability as MacroResolutionCapability  # noqa: E501 -- upstream published this spelling  MacroResolutionCapability: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.macro_resolution_capability import MappingStatus as MappingStatus
 from adcp.types._schemas.core.macro_resolution_result import MacroResolutionResult as MacroResolutionResult  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.macro_translation_target import MacroTranslationTarget as MacroTranslationTarget  # noqa: E501 -- upstream published this spelling
@@ -1340,9 +1313,6 @@ from adcp.types._schemas.core.operator_identity import OperatorIdentity as Opera
 from adcp.types._schemas.core.operator_unit import OperatorUnit as OperatorUnit
 from adcp.types._schemas.core.opportunity_context import CloseReason as CloseReason
 from adcp.types._schemas.core.opportunity_context import Phase as Phase
-from adcp.types._schemas.core.optimization_goal import OptimizationGoal10 as OptimizationGoal10
-from adcp.types._schemas.core.optimization_goal import OptimizationGoal8 as OptimizationGoal8
-from adcp.types._schemas.core.optimization_goal import OptimizationGoal9 as OptimizationGoal9
 from adcp.types._schemas.core.optimization_goal import Target16 as Target16
 from adcp.types._schemas.core.optimization_goal import Target17 as Target17
 from adcp.types._schemas.core.outcome_measurement import OutcomeMeasurement as OutcomeMeasurement
@@ -1412,8 +1382,10 @@ from adcp.types._schemas.core.placement_ref import PlacementReference as Placeme
 from adcp.types._schemas.core.placement_selection import PlacementSelection1 as PlacementSelection1
 from adcp.types._schemas.core.placement_selection import PlacementSelection2 as PlacementSelection2
 from adcp.types._schemas.core.planned_delivery import PlannedDelivery as PlannedDelivery
+from adcp.types._schemas.core.platform_extension_ref import PlatformExtensionReference as PlatformExtensionRef  # noqa: E501 -- upstream published this spelling  PlatformExtensionRef: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.platform_extension_ref import PlatformExtensionReference as PlatformExtensionReference  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.positive_postal_area_support import PositivePostalAreaSupport as PositivePostalAreaSupport  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.postal_area import CountrySystemValues as System2
 from adcp.types._schemas.core.postal_area import PostalArea as PostalArea
 from adcp.types._schemas.core.postal_area import PostalArea112 as PostalArea112
 from adcp.types._schemas.core.postal_area import PostalArea113 as PostalArea113
@@ -1425,29 +1397,21 @@ from adcp.types._schemas.core.postal_area import PostalArea118 as PostalArea118
 from adcp.types._schemas.core.postal_area import PostalArea119 as PostalArea119
 from adcp.types._schemas.core.postal_area import PostalArea120 as PostalArea120
 from adcp.types._schemas.core.postal_area import PostalArea2 as PostalArea2
-from adcp.types._schemas.core.postal_area import PostalAreaCountrySystemValues as System2
-from adcp.types._schemas.core.postal_area import PostalCountrySystemAUPostcode as System9
-from adcp.types._schemas.core.postal_area import PostalCountrySystemCountrySystem as PostalArea13
-from adcp.types._schemas.core.postal_area import PostalCountrySystemGB as System3
-from adcp.types._schemas.core.postal_area import PostalCountrySystemINPin as PostalArea11
-from adcp.types._schemas.core.postal_area import PostalCountrySystemUS as PostalArea1
-from adcp.types._schemas.core.postal_area import PostalCountrySystemUS as System1
-from adcp.types._schemas.core.postal_area import PostalCountrySystemZAPostalCode as PostalArea12
 from adcp.types._schemas.core.postal_area_support import PostalAreaSupportAdditionalPropertyEnum as PostalAreaSupportAdditionalPropertyEnum  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.postal_country_system import AUPostcode as PostalCountrySystem9
+from adcp.types._schemas.core.postal_country_system import BRCep as PostalCountrySystem10
+from adcp.types._schemas.core.postal_country_system import CA as PostalCountrySystem5  # noqa: N811 -- upstream published this spelling
+from adcp.types._schemas.core.postal_country_system import CountrySystem as System13
+from adcp.types._schemas.core.postal_country_system import FRCodePostal as PostalCountrySystem8
+from adcp.types._schemas.core.postal_country_system import INPin as System11
+from adcp.types._schemas.core.postal_country_system import Plz as PostalCountrySystem7
 from adcp.types._schemas.core.postal_country_system import PostalCountrySystem as PostalCountrySystem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.postal_country_system import PostalCountrySystem1 as PostalCountrySystem1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.postal_country_system import PostalCountrySystem2 as PostalCountrySystem2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.postal_country_system import PostalCountrySystem2 as PostalCountrySystem4  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.postal_country_system import PostalCountrySystem3 as PostalCountrySystem3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.postal_country_system import PostalCountrySystem3 as PostalCountrySystem6  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.postal_country_system import PostalCountrySystemAUPostcode as PostalCountrySystem9  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.postal_country_system import PostalCountrySystemBRCep as PostalCountrySystem10  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.postal_country_system import PostalCountrySystemCA as PostalCountrySystem5  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.postal_country_system import PostalCountrySystemCountrySystem as System13  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.postal_country_system import PostalCountrySystemFRCodePostal as PostalCountrySystem8  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.postal_country_system import PostalCountrySystemINPin as System11
-from adcp.types._schemas.core.postal_country_system import PostalCountrySystemPlz as PostalCountrySystem7  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.postal_country_system import PostalCountrySystemZAPostalCode as System12  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.postal_country_system import ZAPostalCode as System12
 from adcp.types._schemas.core.presentation_ref import PlacementPresentationReference as PlacementPresentationReference  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.preview_provider import PublisherDesignatedPreviewProvider as PublisherDesignatedPreviewProvider  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.preview_renderer_metadata import PreviewRendererMetadata as PreviewRendererMetadata  # noqa: E501 -- upstream published this spelling
@@ -1483,7 +1447,6 @@ from adcp.types._schemas.core.product_execution_requirement import ProductExecut
 from adcp.types._schemas.core.product_execution_requirement import ProductExecutionRequirement1 as ProductExecutionRequirement1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_execution_requirement import ProductExecutionRequirement2 as ProductExecutionRequirement2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_execution_requirement import ProductExecutionRequirement3 as ProductExecutionRequirement3  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.product_filters import AdCPAudienceSync as SignalTargetingItem1
 from adcp.types._schemas.core.product_filters import AudienceActivationMethods1 as AudienceActivationMethods1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_filters import AudienceActivationMethods2 as AudienceActivationMethods2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.product_filters import AudienceActivationMethods3 as AudienceActivationMethods3  # noqa: E501 -- upstream published this spelling
@@ -1542,21 +1505,37 @@ from adcp.types._schemas.core.publisher_property_selector import PublisherProper
 from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelector3 as PublisherPropertiesByTagInternal  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelector3 as PublisherPropertySelector3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.push_notification_config import PushNotificationConfig as PushNotificationConfig  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.push_notification_config import Token as Token  #  Token: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.core.real_estate_item import ListingType as ListingType
 from adcp.types._schemas.core.real_estate_item import RealEstateItem as RealEstateItem
 from adcp.types._schemas.core.reference_asset import ReferenceAsset as ReferenceAsset
 from adcp.types._schemas.core.reference_renderer import ReferenceRenderer as ReferenceRenderer
 from adcp.types._schemas.core.reference_renderer import ReferenceRendererProvenance as ReferenceRendererProvenance  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.registry_event import AgentComplianceChangedAgent as RegistryEvent13
+from adcp.types._schemas.core.registry_event import AgentDiscoveredAgent as Payload10
+from adcp.types._schemas.core.registry_event import AgentDiscoveredAgent as RegistryEvent10
 from adcp.types._schemas.core.registry_event import AgentProfilePayload as AgentProfilePayload
+from adcp.types._schemas.core.registry_event import AgentProfileUpdatedAgent as RegistryEvent12
+from adcp.types._schemas.core.registry_event import AgentRemovedAgent as Payload11
+from adcp.types._schemas.core.registry_event import AgentRemovedAgent as RegistryEvent11
+from adcp.types._schemas.core.registry_event import AgentVerificationEarnedAgent as RegistryEvent14
+from adcp.types._schemas.core.registry_event import AgentVerificationLostAgent as RegistryEvent15
+from adcp.types._schemas.core.registry_event import AuthorizationGrantedAuthorization as RegistryEvent18  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.registry_event import AuthorizationModifiedAuthorization as RegistryEvent20  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.registry_event import AuthorizationPayload as AuthorizationPayload
 from adcp.types._schemas.core.registry_event import AuthorizationPayload as Payload12
 from adcp.types._schemas.core.registry_event import AuthorizationPayload as Payload13
 from adcp.types._schemas.core.registry_event import AuthorizationPayload as Payload14
+from adcp.types._schemas.core.registry_event import AuthorizationRevokedAuthorization as RegistryEvent19  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.registry_event import AuthorizationType as AuthorizationType
 from adcp.types._schemas.core.registry_event import ChangedFields as ChangedFields
 from adcp.types._schemas.core.registry_event import Classification as Classification
+from adcp.types._schemas.core.registry_event import CollectionCreatedCollection as RegistryEvent6
 from adcp.types._schemas.core.registry_event import CollectionIdentifier as CollectionIdentifier
+from adcp.types._schemas.core.registry_event import CollectionMergedCollection as RegistryEvent8
 from adcp.types._schemas.core.registry_event import CollectionPayload as CollectionPayload
+from adcp.types._schemas.core.registry_event import CollectionRemovedCollection as RegistryEvent9
+from adcp.types._schemas.core.registry_event import CollectionUpdatedCollection as RegistryEvent7
 from adcp.types._schemas.core.registry_event import CompliancePayload as CompliancePayload
 from adcp.types._schemas.core.registry_event import CompliancePayload as Payload7
 from adcp.types._schemas.core.registry_event import ComplianceStatus as ComplianceStatus
@@ -1567,34 +1546,19 @@ from adcp.types._schemas.core.registry_event import Payload5 as Payload5
 from adcp.types._schemas.core.registry_event import Payload6 as Payload6
 from adcp.types._schemas.core.registry_event import Payload8 as Payload8
 from adcp.types._schemas.core.registry_event import Payload9 as Payload9
+from adcp.types._schemas.core.registry_event import PropertyCreatedProperty as RegistryEvent1
+from adcp.types._schemas.core.registry_event import PropertyMergedProperty as Payload3
+from adcp.types._schemas.core.registry_event import PropertyMergedProperty as RegistryEvent3
 from adcp.types._schemas.core.registry_event import PropertyPayload as PropertyPayload
+from adcp.types._schemas.core.registry_event import PropertyReactivatedProperty as RegistryEvent5
 from adcp.types._schemas.core.registry_event import PropertySource as PropertySource
+from adcp.types._schemas.core.registry_event import PropertyStaleProperty as Payload4
+from adcp.types._schemas.core.registry_event import PropertyStaleProperty as RegistryEvent4
+from adcp.types._schemas.core.registry_event import PropertyUpdatedProperty as RegistryEvent2
+from adcp.types._schemas.core.registry_event import PublisherAdagentsChangedPublisher as RegistryEvent17  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.registry_event import PublisherAdagentsDiscoveredPublisher as RegistryEvent16  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.registry_event import PublisherAdagentsPayload as PublisherAdagentsPayload  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.registry_event import RegistryEvent as RegistryEvent
-from adcp.types._schemas.core.registry_event import RegistryEventAgentComplianceChangedAgent as RegistryEvent13  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventAgentDiscoveredAgent as Payload10
-from adcp.types._schemas.core.registry_event import RegistryEventAgentDiscoveredAgent as RegistryEvent10  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventAgentProfileUpdatedAgent as RegistryEvent12  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventAgentRemovedAgent as Payload11
-from adcp.types._schemas.core.registry_event import RegistryEventAgentRemovedAgent as RegistryEvent11  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventAgentVerificationEarnedAgent as RegistryEvent14  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventAgentVerificationLostAgent as RegistryEvent15  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventAuthorizationGrantedAuthorization as RegistryEvent18  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventAuthorizationModifiedAuthorization as RegistryEvent20  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventAuthorizationRevokedAuthorization as RegistryEvent19  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventCollectionCreatedCollection as RegistryEvent6  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventCollectionMergedCollection as RegistryEvent8  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventCollectionRemovedCollection as RegistryEvent9  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventCollectionUpdatedCollection as RegistryEvent7  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventPropertyCreatedProperty as RegistryEvent1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventPropertyMergedProperty as Payload3
-from adcp.types._schemas.core.registry_event import RegistryEventPropertyMergedProperty as RegistryEvent3  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventPropertyReactivatedProperty as RegistryEvent5  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventPropertyStaleProperty as Payload4
-from adcp.types._schemas.core.registry_event import RegistryEventPropertyStaleProperty as RegistryEvent4  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventPropertyUpdatedProperty as RegistryEvent2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventPublisherAdagentsChangedPublisher as RegistryEvent17  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.registry_event import RegistryEventPublisherAdagentsDiscoveredPublisher as RegistryEvent16  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.registry_event import Storyboard as Storyboard
 from adcp.types._schemas.core.registry_event import StoryboardStatus as StoryboardStatus
 from adcp.types._schemas.core.registry_event import StringArray as StringArray
@@ -1606,9 +1570,9 @@ from adcp.types._schemas.core.reporting_adjustment import ReportingAdjustment as
 from adcp.types._schemas.core.reporting_adjustment_receipt import ReportingAdjustmentReceipt as ReportingAdjustmentReceipt  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_adjustment_receipt import ReportingAdjustmentRejectionCode as ReportingAdjustmentRejectionCode  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_canonical_content_digest import ReportingCanonicalContentDigest as ReportingCanonicalContentDigest  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.reporting_canonicalization_contract import AdditionalItem as AdditionalItem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_canonicalization_contract import EmptyReport as EmptyReport
 from adcp.types._schemas.core.reporting_canonicalization_contract import GoldenVectors as GoldenVectors  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.reporting_canonicalization_contract import Item as AdditionalItem
 from adcp.types._schemas.core.reporting_canonicalization_contract import OrderingEncoding as OrderingEncoding  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_canonicalization_contract import ReportingCanonicalizationContract as ReportingCanonicalizationContract  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_canonicalization_contract import ReportingPrimaryKey as ReportingPrimaryKey  # noqa: E501 -- upstream published this spelling
@@ -1668,8 +1632,8 @@ from adcp.types._schemas.core.reporting_obligation import ReconciliationStatus a
 from adcp.types._schemas.core.reporting_obligation import ReportingObligation as ReportingObligation
 from adcp.types._schemas.core.reporting_receipt import ReportingReceipt as ReportingReceipt
 from adcp.types._schemas.core.reporting_reconciliation_mode import ReportingReconciliationMode as ReportingReconciliationMode  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.reporting_reliability_statistics import AdjustmentMagnitudeItem as AdjustmentMagnitudeItem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_reliability_statistics import Basis as Basis
+from adcp.types._schemas.core.reporting_reliability_statistics import Item as AdjustmentMagnitudeItem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_reliability_statistics import LatencyPercentiles as LatencyPercentiles  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_reliability_statistics import ReportingReliabilityMeasurementPeriod as ReportingReliabilityMeasurementPeriod  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_reliability_statistics import ReportingReliabilityStatistics as ReportingReliabilityStatistics  # noqa: E501 -- upstream published this spelling
@@ -1906,20 +1870,20 @@ from adcp.types._schemas.core.wholesale_feed_event import Payload21 as Payload21
 from adcp.types._schemas.core.wholesale_feed_event import Payload22 as Payload22
 from adcp.types._schemas.core.wholesale_feed_event import Payload23 as Payload23
 from adcp.types._schemas.core.wholesale_feed_event import Payload24 as Payload24
+from adcp.types._schemas.core.wholesale_feed_event import ProductCreatedProduct as WholesaleFeedEvent1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.wholesale_feed_event import ProductPricedProduct as WholesaleFeedEvent3  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.wholesale_feed_event import ProductRemovedProduct as WholesaleFeedEvent4  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.wholesale_feed_event import ProductUpdatedProduct as WholesaleFeedEvent2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.wholesale_feed_event import RemovalReason as RemovalReason
 from adcp.types._schemas.core.wholesale_feed_event import Signal as GetSignalsSignal
 from adcp.types._schemas.core.wholesale_feed_event import Signal as WholesaleFeedSignal
+from adcp.types._schemas.core.wholesale_feed_event import SignalCreatedSignal as WholesaleFeedEvent5
+from adcp.types._schemas.core.wholesale_feed_event import SignalPricedSignal as WholesaleFeedEvent7
+from adcp.types._schemas.core.wholesale_feed_event import SignalRemovedSignal as WholesaleFeedEvent8
+from adcp.types._schemas.core.wholesale_feed_event import SignalUpdatedSignal as WholesaleFeedEvent6
+from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedBulkChangeFeed as WholesaleFeedEvent9  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedBulkChangeFeedPayload as Payload25  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEvent as WholesaleFeedEvent
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventProductCreatedProduct as WholesaleFeedEvent1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventProductPricedProduct as WholesaleFeedEvent3  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventProductRemovedProduct as WholesaleFeedEvent4  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventProductUpdatedProduct as WholesaleFeedEvent2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventSignalCreatedSignal as WholesaleFeedEvent5  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventSignalPricedSignal as WholesaleFeedEvent7  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventSignalRemovedSignal as WholesaleFeedEvent8  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventSignalUpdatedSignal as WholesaleFeedEvent6  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventWholesaleFeedBulkChangeFeed as WholesaleFeedEvent9  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload as Payload25  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.wholesale_feed_webhook import WholesaleFeedWebhook as WholesaleFeedWebhook  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.x_entity_types import XEntityTypes as XEntityTypes
 from adcp.types._schemas.creative import audit_observation as audit_observation
@@ -1979,7 +1943,7 @@ from adcp.types._schemas.creative.list_creatives_response import ListCreativesRe
 from adcp.types._schemas.creative.list_creatives_response import LocalizationUnavailable as LocalizationUnavailable  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.creative.list_creatives_response import Purge as Purge
 from adcp.types._schemas.creative.list_creatives_response import StatusSummary as StatusSummary
-from adcp.types._schemas.creative.list_transformers_request import ExpandPaginationItem as ExpandPaginationItem  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.creative.list_transformers_request import Item as ExpandPaginationItem
 from adcp.types._schemas.creative.list_transformers_request import ListTransformersRequestCreativeAgent as ListTransformersRequestCreativeAgent  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.creative.list_transformers_response import ListTransformersResponseCreativeAgent as ListTransformersResponseCreativeAgent  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.creative.preview_creative_request import BuildCreativeSuccessPreviewPreviewsItemInput as Input10  # noqa: E501 -- upstream published this spelling
@@ -2237,6 +2201,7 @@ from adcp.types._schemas.enums.billing_party import BillingParty as BillingParty
 from adcp.types._schemas.enums.binary_verdict import BinaryVerdict as BinaryVerdict
 from adcp.types._schemas.enums.brand_agent_type import BrandAgentType as BrandAgentType
 from adcp.types._schemas.enums.browser_family import BrowserFamily as BrowserFamily
+from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2paWatermarkAction  # noqa: E501 -- upstream published this spelling  C2paWatermarkAction: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.enums.c2pa_watermark_action import C2PaWatermarkAction as C2PaWatermarkAction  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.canceled_by import CanceledBy as CanceledBy
 from adcp.types._schemas.enums.canonical_media_buy_action import CanonicalMediaBuyActionName as CanonicalMediaBuyActionName  # noqa: E501 -- upstream published this spelling
@@ -2316,11 +2281,13 @@ from adcp.types._schemas.enums.landing_page_requirement import LandingPageRequir
 from adcp.types._schemas.enums.legacy_postal_system import CountryFusedPostalCodeSystem as CountryFusedPostalCodeSystem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.lift_dimension import LiftDimension as LiftDimension
 from adcp.types._schemas.enums.logo_slot import LogoSlot as LogoSlot
+from adcp.types._schemas.enums.macro_dialect import MacroDialectFamily as MacroDialect  #  MacroDialect: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.enums.macro_dialect import MacroDialectFamily as MacroDialectFamily
 from adcp.types._schemas.enums.macro_mapping_status import MacroMappingStatus as MacroMappingStatus
 from adcp.types._schemas.enums.macro_processing_operation import MacroProcessingOperation as MacroProcessingOperation  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.macro_resolution_reason import MacroResolutionReason as MacroResolutionReason  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.macro_resolver import MacroProcessingActor as MacroProcessingActor
+from adcp.types._schemas.enums.macro_resolver import MacroProcessingActor as MacroResolver  #  MacroResolver: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.enums.macro_value_context import MacroValueContext as MacroValueContext
 from adcp.types._schemas.enums.makegood_remedy import MakegoodRemedy as MakegoodRemedy
 from adcp.types._schemas.enums.markdown_flavor import MarkdownFlavor as MarkdownFlavor
@@ -2429,6 +2396,7 @@ from adcp.types._schemas.error_details.policy_violation import PolicyViolationDe
 from adcp.types._schemas.error_details.rate_limited import RateLimitedDetails as RateLimitedDetails
 from adcp.types._schemas.error_details.requote_required import RequoteRequiredDetails as RequoteRequiredDetails  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.error_details.stale_response import OriginalError as OriginalError
+from adcp.types._schemas.error_details.stale_response import StaleResponseDetails as StaleResponse  #  StaleResponse: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.error_details.stale_response import StaleResponseDetails as StaleResponseDetails  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.error_details.stale_response import Upstream as Upstream
 from adcp.types._schemas.error_details.unsupported_refinement_dimension import UnsupportedRefinementDimensionDetails as UnsupportedRefinementDimensionDetails  # noqa: E501 -- upstream published this spelling
@@ -2736,9 +2704,9 @@ from adcp.types._schemas.media_buy.build_creative_request import BuildCreativeRe
 from adcp.types._schemas.media_buy.build_creative_request import BuildCreativeRequest as LegacyBuildCreativeRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.build_creative_request import BuildCreativeSuccessPreviewPreviewsItemInput as PreviewInput  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.build_creative_request import Dimension as Dimension
+from adcp.types._schemas.media_buy.build_creative_request import Item as SignalCondition4
 from adcp.types._schemas.media_buy.build_creative_request import KeepMode as KeepMode
 from adcp.types._schemas.media_buy.build_creative_request import MaxSpend as MaxSpend
-from adcp.types._schemas.media_buy.build_creative_request import SignalConditionsItem as SignalCondition4  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.build_creative_request import SignalTargetingBinary as SignalCondition1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.build_creative_request import SignalTargetingCategorical as SignalCondition2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.build_creative_request import SignalTargetingNumeric as SignalCondition3  # noqa: E501 -- upstream published this spelling
@@ -2810,7 +2778,7 @@ from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProp
 from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse1 as DeclineProposalsResponse1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse1 as DeclineProposalsResponse2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse1 as Results2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponseResults as Results1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.decline_proposals_response import Results as Results1
 from adcp.types._schemas.media_buy.get_media_buy_delivery_request import DeliveryBreakdownControls as CatalogItem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_media_buy_delivery_request import Demographic as Demographic
 from adcp.types._schemas.media_buy.get_media_buy_delivery_request import GetMediaBuyDeliveryRequest as GetMediaBuyDeliveryRequest  # noqa: E501 -- upstream published this spelling
@@ -2866,10 +2834,10 @@ from adcp.types._schemas.media_buy.list_creative_formats_request import ListCrea
 from adcp.types._schemas.media_buy.list_creative_formats_response import ListCreativeFormatsResponse as LegacyListCreativeFormatsResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.list_creative_formats_response import ListCreativeFormatsResponse as ListCreativeFormatsResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.list_products_request import ListProductsRequest as ListProductsRequest  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.list_products_response import IncompleteItem as IncompleteItem3
+from adcp.types._schemas.media_buy.list_products_response import Item as IncompleteItem3
 from adcp.types._schemas.media_buy.list_products_response import ListProductsResponse as ListProductsResponse  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.list_products_response import ListProductsResponseListed as ListProductsResponse1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.list_products_response import ListProductsResponseUnchanged as ListProductsResponse2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.list_products_response import Listed as ListProductsResponse1
+from adcp.types._schemas.media_buy.list_products_response import Unchanged as ListProductsResponse2
 from adcp.types._schemas.media_buy.log_event_request import LogEventRequest as LogEventRequest
 from adcp.types._schemas.media_buy.log_event_response import LogEventResponse as LogEventResponse
 from adcp.types._schemas.media_buy.log_event_response import LogEventResponse1 as LogEventResponse1
@@ -2886,7 +2854,6 @@ from adcp.types._schemas.media_buy.outcome_target import Goal1 as Goal1
 from adcp.types._schemas.media_buy.outcome_target import OutcomeTarget as OutcomeTarget
 from adcp.types._schemas.media_buy.package_control import PackageControl as PackageControl
 from adcp.types._schemas.media_buy.package_request import CommittedMetrics2 as CommittedMetrics2
-from adcp.types._schemas.media_buy.package_request import ObjScopeMetricIdQualifier as CommittedMetrics1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.package_request import PackageRequest as LegacyPackageRequest
 from adcp.types._schemas.media_buy.package_request import PackageRequest as PackageRequest
 from adcp.types._schemas.media_buy.package_request import PackageRequest as PublicPackageRequest
@@ -2905,26 +2872,26 @@ from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchase
 from adcp.types._schemas.media_buy.product_refinement import ProductRefinementRequests as ProductRefinementRequests  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.proposal_budget_constraint import ProposalBudgetConstraint as ProposalBudgetConstraint  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.proposal_decline import ProposalDecline as ProposalDecline
-from adcp.types._schemas.media_buy.proposal_refinement import Alternatives as Alternatives
-from adcp.types._schemas.media_buy.proposal_refinement import Constraints as Constraints
-from adcp.types._schemas.media_buy.proposal_refinement import Constraints as Constraints1
-from adcp.types._schemas.media_buy.proposal_refinement import Constraints as Constraints2
-from adcp.types._schemas.media_buy.proposal_refinement import Constraints as Constraints3
-from adcp.types._schemas.media_buy.proposal_refinement import Constraints as Constraints4
-from adcp.types._schemas.media_buy.proposal_refinement import Constraints as Constraints5
-from adcp.types._schemas.media_buy.proposal_refinement import Constraints as Constraints6
-from adcp.types._schemas.media_buy.proposal_refinement import Constraints as Constraints7
 from adcp.types._schemas.media_buy.proposal_refinement import Cpm as Cpm
 from adcp.types._schemas.media_buy.proposal_refinement import Impressions as Impressions
 from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinement as ProposalRefinement2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinement as ProposalRefinement9  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementAlternatives as Alternatives  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints3  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints4  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints5  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints6  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints7  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.provide_performance_feedback_request import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.provide_performance_feedback_response import ProvidePerformanceFeedbackResponse as ProvidePerformanceFeedbackResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.provide_performance_feedback_response import ProvidePerformanceFeedbackResponse1 as ProvidePerformanceFeedbackResponse1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.provide_performance_feedback_response import ProvidePerformanceFeedbackResponse2 as ProvidePerformanceFeedbackResponse2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.refine_proposals_request import RefineProposalsRequest as RefineProposalsRequest  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.refine_proposals_response import Completed as RefineProposalsResponse1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponse as RefineProposalsResponse  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponseCompleted as RefineProposalsResponse1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponseSubmitted as Proposal2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponseSubmitted as RefineProposalsResponse2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.request_proposals_request import RequestProposalsRequest as RequestProposalsRequest  # noqa: E501 -- upstream published this spelling
@@ -2932,13 +2899,13 @@ from adcp.types._schemas.media_buy.request_proposals_response import IncompleteI
 from adcp.types._schemas.media_buy.request_proposals_response import IncompleteItem as IncompleteItem6  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.request_proposals_response import IncompleteItem as IncompleteItem7  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.request_proposals_response import Loss as Loss
+from adcp.types._schemas.media_buy.request_proposals_response import ProductsAvailableCompleted as PurchaseContinuation2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.request_proposals_response import ProductsAvailableCompleted as RequestProposalsResponse2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.request_proposals_response import ProposedCompleted as PurchaseContinuation1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.request_proposals_response import ProposedCompleted as RequestProposalsResponse1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.request_proposals_response import RejectedCompleted as PurchaseContinuation3  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.request_proposals_response import RejectedCompleted as RequestProposalsResponse3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponse as RequestProposalsResponse  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseProductsAvailableCompleted as PurchaseContinuation2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseProductsAvailableCompleted as RequestProposalsResponse2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseProposedCompleted as PurchaseContinuation1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseProposedCompleted as RequestProposalsResponse1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseRejectedCompleted as PurchaseContinuation3  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseRejectedCompleted as RequestProposalsResponse3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseSubmitted as PurchaseContinuation4  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseSubmitted as RequestProposalsResponse4  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.request_proposals_response import SourceAdcpVersion as SourceAdcpVersion  # noqa: E501 -- upstream published this spelling
@@ -3162,8 +3129,8 @@ from adcp.types._schemas.protocol.sync_principal_response import Result15 as Res
 from adcp.types._schemas.protocol.sync_principal_response import SyncPrincipalResponse as SyncPrincipalResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.registries.v1_canonical_mapping import MappingsItem as Mapping
 from adcp.types._schemas.registries.v1_canonical_mapping import ParameterMapping as ParameterMapping
-from adcp.types._schemas.registries.v1_canonical_mapping import Structural as Structural
-from adcp.types._schemas.registries.v1_canonical_mapping import Structural as V1CanonicalStructural
+from adcp.types._schemas.registries.v1_canonical_mapping import StructuralStructural as Structural
+from adcp.types._schemas.registries.v1_canonical_mapping import StructuralStructural as V1CanonicalStructural  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.registries.v1_canonical_mapping import V1Pattern as V1CanonicalGlobPattern
 from adcp.types._schemas.registries.v1_canonical_mapping import V1Pattern as V1Pattern
 from adcp.types._schemas.registries.v1_canonical_mapping import V1Pattern1 as V1CanonicalStructuralPattern  # noqa: E501 -- upstream published this spelling
@@ -3262,6 +3229,7 @@ from adcp.types._schemas.trusted_match.offer_price import Model as Model
 from adcp.types._schemas.trusted_match.offer_price import OfferPrice as OfferPrice
 from adcp.types._schemas.trusted_match.provider_context_match_response import ContextMatchResponseProviderRouter as ContextMatchResponseProviderRouter  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as IdentityMatchResponseProviderRouter  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as ProviderIdentityMatchResponse  # noqa: E501 -- upstream published this spelling  ProviderIdentityMatchResponse: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration as TmpProviderRegistration  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration1 as TmpProviderRegistration1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration2 as TmpProviderRegistration2  # noqa: E501 -- upstream published this spelling
@@ -3271,8 +3239,6 @@ from adcp.types._schemas.trusted_match.tmpx_chunk import TmpxChunk as TmpxChunk
 from adcp.types._wire import EmailStr as EmailStr
 from adcp.types._wire import SchemaSerializer as SchemaSerializer
 from adcp.types._wire import datetime as datetime
-from adcp.types._wire import rfc3339 as rfc3339
-from adcp.types._wire import uuid as uuid
 from adcp.types.aliases import AccountReferenceById as AccountReferenceById
 from adcp.types.aliases import AccountReferenceByNaturalKey as AccountReferenceByNaturalKey
 from adcp.types.aliases import AcquireRightsAcquiredResponse as AcquireRightsAcquiredResponse
@@ -3353,7 +3319,6 @@ from adcp.types.base import BeforeValidator as BeforeValidator
 from adcp.types.base import Generic as Generic
 from adcp.types.base import MessageFormatter as MessageFormatter
 from adcp.types.base import MockValSer as MockValSer
-from adcp.types.base import NoExplicitNull as NoExplicitNull
 from adcp.types.base import PydanticSerializationError as PydanticSerializationError
 from adcp.types.base import PydanticUndefined as PydanticUndefined
 from adcp.types.base import RegistryBaseModel as RegistryBaseModel
@@ -3362,12 +3327,7 @@ from adcp.types.base import SerializationInfo as SerializationInfo
 from adcp.types.base import SerializerFunctionWrapHandler as SerializerFunctionWrapHandler
 from adcp.types.base import StrictInt as StrictInt
 from adcp.types.base import WireUrl as WireUrl
-from adcp.types.base import copy as copy
-from adcp.types.base import defer_model_rebuild as defer_model_rebuild
-from adcp.types.base import inherit_field as inherit_field
-from adcp.types.base import is_no_explicit_null as is_no_explicit_null
 from adcp.types.base import model_serializer as model_serializer
-from adcp.types.base import os as os
 from adcp.types.base import set_model_mocks as set_model_mocks
 from adcp.types.capabilities import CapabilitiesAccount as CapabilitiesAccount
 from adcp.types.capabilities import CapabilitiesContentStandards as CapabilitiesContentStandards
@@ -3379,18 +3339,6 @@ from adcp.types.capabilities import CapabilitiesPreviewRoute as CapabilitiesPrev
 from adcp.types.capabilities import ExperimentalFeature as ExperimentalFeature
 from adcp.types.capabilities import LegacyPostalCodeSystem as LegacyPostalCodeSystem
 from adcp.types.capabilities import Transport as Transport
-from adcp.types.compat import C2paWatermarkAction as C2paWatermarkAction
-from adcp.types.compat import ContextMatchResponse as ContextMatchResponse
-from adcp.types.compat import Ext as Ext
-from adcp.types.compat import FormatId as FormatId
-from adcp.types.compat import ListTransformersRequest as ListTransformersRequest
-from adcp.types.compat import ListTransformersResponse as ListTransformersResponse
-from adcp.types.compat import MacroDialect as MacroDialect
-from adcp.types.compat import MacroResolver as MacroResolver
-from adcp.types.compat import PlatformExtensionRef as PlatformExtensionRef
-from adcp.types.compat import SiSponsoredContextDeclaredBy as SiSponsoredContextDeclaredBy
-from adcp.types.compat import V1CanonicalMapping as V1CanonicalMapping
-from adcp.types.compat import VerifyBrandClaimsResponse as VerifyBrandClaimsResponse
 from adcp.types.constraints import T as T
 from adcp.types.core import Activity as Activity
 from adcp.types.core import ActivityType as ActivityType
@@ -3405,10 +3353,7 @@ from adcp.types.core import TaskResult as TaskResult
 from adcp.types.core import WebhookMetadata as WebhookMetadata
 from adcp.types.core import is_loopback_http_uri as is_loopback_http_uri
 from adcp.types.domains import ModuleSpec as ModuleSpec
-from adcp.types.domains import generated as generated
-from adcp.types.error_narrowing import narrow_union_errors as narrow_union_errors
 from adcp.types.media_buy_status_helpers import MEDIA_BUY_LEGACY_STATUS_VALUES as MEDIA_BUY_LEGACY_STATUS_VALUES  # noqa: E501 -- upstream published this spelling
-from adcp.types.media_buy_status_helpers import unwrap_enum_value as unwrap_enum_value
 from adcp.types.registry import ActivityRevision as ActivityRevision
 from adcp.types.registry import AdagentsAuthorizationType as AdagentsAuthorizationType
 from adcp.types.registry import AdagentsAuthorizedAgent as AdagentsAuthorizedAgent
@@ -3956,6 +3901,7 @@ __all__ = [
     "BrandJson",
     "BrandKey",
     "BrandKitOverride",
+    "BrandRef",
     "BrandReference",
     "BrandRegistryItem",
     "BrandRegistrySource",
@@ -4009,7 +3955,6 @@ __all__ = [
     "C2PaWatermarkAction",
     "C2pa",
     "C2paWatermarkAction",
-    "CONSTRAINT_KEYWORDS",
     "Calendar",
     "CalibrateContentErrorResponse",
     "CalibrateContentRequest",
@@ -4128,14 +4073,7 @@ __all__ = [
     "CheckGovernanceRequest3",
     "CheckGovernanceResponse",
     "ChromaSubsampling",
-    "Claim1",
-    "Claim2",
-    "Claim3",
     "ClaimEntry",
-    "ClaimEntry1",
-    "ClaimEntry2",
-    "ClaimEntry3",
-    "ClaimEntry4",
     "ClaimedValue",
     "Classification",
     "ClassificationSource",
@@ -4170,7 +4108,6 @@ __all__ = [
     "CommittedMetric",
     "CommittedMetric1",
     "CommittedMetric2",
-    "CommittedMetrics1",
     "CommittedMetrics2",
     "CommunityMirrorAdagentsJson",
     "CommunityMirrorCatalogDocument",
@@ -4208,7 +4145,6 @@ __all__ = [
     "ComplyTestControllerResponse5",
     "ComplyTestControllerResponse6",
     "ComplyTestControllerResponse7",
-    "ComplyTestControllerResponse8",
     "Component",
     "Components1",
     "Components10",
@@ -4252,7 +4188,6 @@ __all__ = [
     "ContentRatingSystem",
     "ContextForCheckout",
     "ContextMatchRequest",
-    "ContextMatchResponse",
     "ContextMatchResponseProviderRouter",
     "ContextMatchResponseRouterPublisher",
     "ContextObject",
@@ -4270,7 +4205,6 @@ __all__ = [
     "CountryFusedPostalCodeSystem",
     "CountrySupport",
     "CountrySupport1",
-    "CoverageGap",
     "CoverageRequirement",
     "CoverageStatus",
     "CoversContentDigest",
@@ -4313,9 +4247,7 @@ __all__ = [
     "CreativeApprovalRequest",
     "CreativeApprovalResponse",
     "CreativeApprovalResponse1",
-    "CreativeApprovalResponse2",
     "CreativeApprovalResponse3",
-    "CreativeApprovalResponse4",
     "CreativeApprovalStatus",
     "CreativeAsset",
     "CreativeAssets",
@@ -4366,7 +4298,6 @@ __all__ = [
     "CssFormatGroupAsset",
     "CtvAdExperience",
     "DEFAULT_MAX_RESPONSE_BYTES",
-    "DOCUMENTATION_KEYWORDS",
     "DaastAsset",
     "DaastAsset1",
     "DaastAsset2",
@@ -4470,7 +4401,6 @@ __all__ = [
     "DisplayTagAsset6",
     "Disposition",
     "DistanceUnit",
-    "DistributionId",
     "DistributionIdentifierType",
     "DocumentRole",
     "Domain",
@@ -4510,7 +4440,6 @@ __all__ = [
     "EventCustomData",
     "EventSourceHealth",
     "EventSurface",
-    "ExcludeDistributionId",
     "Excluded",
     "ExcludedBy",
     "Exclusion",
@@ -4571,7 +4500,6 @@ __all__ = [
     "Format",
     "FormatCard",
     "FormatCardDetailed",
-    "FormatId",
     "FormatIdParameter",
     "FormatKind",
     "FormatOptionReference",
@@ -4890,19 +4818,16 @@ __all__ = [
     "ListPropertyListsResponse",
     "ListTasksRequest",
     "ListTasksResponse",
-    "ListTransformersRequest",
     "ListTransformersRequestCreativeAgent",
-    "ListTransformersResponse",
     "ListTransformersResponseCreativeAgent",
     "ListingType",
+    "LocaleTag",
     "Localization",
     "LocalizationUnavailable",
     "LocalizedCreativeAsset",
     "Location1",
     "Location13",
     "Location2",
-    "Location4",
-    "Location5",
     "Location6",
     "Location8",
     "Location9",
@@ -4925,8 +4850,6 @@ __all__ = [
     "MacroDeclaration10",
     "MacroDeclaration2",
     "MacroDeclaration3",
-    "MacroDeclaration4",
-    "MacroDeclaration5",
     "MacroDeclaration6",
     "MacroDeclaration7",
     "MacroDeclaration8",
@@ -4938,6 +4861,7 @@ __all__ = [
     "MacroProcessingActor",
     "MacroProcessingCapability",
     "MacroProcessingOperation",
+    "MacroResolutionCapability",
     "MacroResolutionFailedDetails",
     "MacroResolutionReason",
     "MacroResolutionResult",
@@ -5045,7 +4969,6 @@ __all__ = [
     "NegativeKeywords",
     "NegativeKeywordsAddItem",
     "NegativeKeywordsRemoveItem",
-    "NoExplicitNull",
     "NonblockingImpacts",
     "NotificationConfig",
     "Notifications",
@@ -5067,12 +4990,9 @@ __all__ = [
     "OperatorLookupResult",
     "OperatorUnit",
     "OptimizationGoal1",
-    "OptimizationGoal10",
     "OptimizationGoal2",
     "OptimizationGoal3",
     "OptimizationGoal4",
-    "OptimizationGoal8",
-    "OptimizationGoal9",
     "Option",
     "OrderingEncoding",
     "Organization",
@@ -5218,8 +5138,6 @@ __all__ = [
     "PolicyViolationDetails",
     "PositivePostalAreaSupport",
     "PostalArea",
-    "PostalArea1",
-    "PostalArea11",
     "PostalArea112",
     "PostalArea113",
     "PostalArea114",
@@ -5228,9 +5146,7 @@ __all__ = [
     "PostalArea117",
     "PostalArea118",
     "PostalArea119",
-    "PostalArea12",
     "PostalArea120",
-    "PostalArea13",
     "PostalArea2",
     "PostalAreaSupportAdditionalPropertyEnum",
     "PostalCodeSystem",
@@ -5377,6 +5293,7 @@ __all__ = [
     "ProvidePerformanceFeedbackResponse1",
     "ProvidePerformanceFeedbackResponse2",
     "ProvidePerformanceFeedbackSuccessResponse",
+    "ProviderIdentityMatchResponse",
     "Proximity",
     "PublicPackageRequest",
     "PublicPackageUpdate",
@@ -5660,7 +5577,6 @@ __all__ = [
     "RuntimeAttestation1",
     "RuntimeAttestationEvaluation",
     "RuntimeAttestations",
-    "SCALAR_BASES",
     "Salary",
     "SalesAgentClaim",
     "Sandbox",
@@ -5710,7 +5626,6 @@ __all__ = [
     "SiSendTextMessageRequest",
     "SiSessionStatus",
     "SiSponsoredContext",
-    "SiSponsoredContextDeclaredBy",
     "SiSponsoredContextReceipt",
     "SiTerminateSessionRequest",
     "SiTerminateSessionResponse",
@@ -5747,7 +5662,6 @@ __all__ = [
     "SignalTargetingExpression2",
     "SignalTargetingExpression3",
     "SignalTargetingItem",
-    "SignalTargetingItem1",
     "SignalTargetingItem2",
     "SignalTargetingItem3",
     "SignalTargetingItem4",
@@ -5775,6 +5689,7 @@ __all__ = [
     "SponsoredPlacementType",
     "Spot",
     "SpotReportingCapability",
+    "StaleResponse",
     "StaleResponseDetails",
     "StandardEnum",
     "StartTiming",
@@ -5859,7 +5774,6 @@ __all__ = [
     "SyncGovernanceRequest",
     "SyncGovernanceResponse",
     "SyncGovernanceResponse1",
-    "SyncGovernanceResponse2",
     "SyncPlansRequest",
     "SyncPlansResponse",
     "SyncPrincipalRequest",
@@ -5868,13 +5782,10 @@ __all__ = [
     "SyncReportingReceiptsResponse",
     "SyncReportingStatusRequest",
     "SyncReportingStatusResponse",
-    "System1",
     "System11",
     "System12",
     "System13",
     "System2",
-    "System3",
-    "System9",
     "T",
     "Tag",
     "Talent",
@@ -5939,6 +5850,7 @@ __all__ = [
     "TmpResponseType",
     "TmpxChunk",
     "TmpxProviders",
+    "Token",
     "Tone",
     "TotalBudgetCap",
     "TrackDetail",
@@ -5981,7 +5893,6 @@ __all__ = [
     "UpdateContentStandardsRequest",
     "UpdateContentStandardsResponse",
     "UpdateContentStandardsResponse1",
-    "UpdateContentStandardsResponse2",
     "UpdateContentStandardsSuccessResponse",
     "UpdateFrequency",
     "UpdateMediaBuyErrorResponse",
@@ -6013,7 +5924,6 @@ __all__ = [
     "UserControls",
     "UserMatch",
     "V1CanonicalGlobPattern",
-    "V1CanonicalMapping",
     "V1CanonicalStructural",
     "V1CanonicalStructuralPattern",
     "V1CanonicalV2Projection",
@@ -6111,7 +6021,6 @@ __all__ = [
     "VerifyBrandClaimsErrorResponse",
     "VerifyBrandClaimsRequest",
     "VerifyBrandClaimsRequestBulk",
-    "VerifyBrandClaimsResponse",
     "VerifyBrandClaimsResponseBulk",
     "VerifyBrandClaimsSignedSuccessPayload",
     "VersionUnsupportedDetails",
@@ -6129,7 +6038,6 @@ __all__ = [
     "ViewThresholdBasis",
     "Viewability1",
     "ViewabilityStandard",
-    "ViewableRate",
     "ViewedSecondsHistogramItem",
     "ViewedSecondsPercentiles",
     "Visual",
@@ -6339,11 +6247,8 @@ __all__ = [
     "change_term",
     "change_term_constraints",
     "channels",
-    "check_declaration_rules",
     "cloud_storage_protocol",
     "co_branding_requirement",
-    "coerce_legacy_asset",
-    "coerce_legacy_assets",
     "collection",
     "collection_cadence",
     "collection_delivery_metrics",
@@ -6376,7 +6281,6 @@ __all__ = [
     "control_media_buy_request",
     "control_media_buy_response",
     "coordinated_placements",
-    "copy",
     "cpa_option",
     "cpc_option",
     "cpcv_option",
@@ -6445,7 +6349,6 @@ __all__ = [
     "decline_proposals_async_response_working",
     "decline_proposals_request",
     "decline_proposals_response",
-    "defer_model_rebuild",
     "delivery_breakdown_controls",
     "delivery_forecast",
     "delivery_metric_aggregate",
@@ -6529,7 +6432,6 @@ __all__ = [
     "frequency_cap_interval_constraints",
     "frequency_cap_mutable_field",
     "frequency_cap_requirements",
-    "generated",
     "generation_credential",
     "genre_taxonomy",
     "geo_breakdown_support",
@@ -6610,8 +6512,6 @@ __all__ = [
     "indicator_type",
     "indicators_changed_webhook",
     "industry_identifier",
-    "infer_asset_type",
-    "inherit_field",
     "insertion_order",
     "installment",
     "installment_deadlines",
@@ -6621,12 +6521,10 @@ __all__ = [
     "installment_status",
     "inventory_list_application",
     "is_loopback_http_uri",
-    "is_no_explicit_null",
     "javascript_asset",
     "javascript_asset_requirements",
     "javascript_module_type",
     "job_item",
-    "json",
     "keyword_delivery_metrics",
     "keyword_target",
     "landing_page_requirement",
@@ -6700,7 +6598,6 @@ __all__ = [
     "model_validator",
     "moov_atom_position",
     "motion_level",
-    "narrow_union_errors",
     "native_in_feed",
     "negative_keyword",
     "notification_config",
@@ -6712,7 +6609,6 @@ __all__ = [
     "operator_unit",
     "opportunity_context",
     "optimization_goal",
-    "os",
     "outcome_measurement",
     "outcome_target",
     "outcome_target_cost_per",
@@ -6749,7 +6645,6 @@ __all__ = [
     "placement_property_delivery_metrics",
     "placement_ref",
     "placement_selection",
-    "plain_scalar",
     "planned_delivery",
     "platform_extension_ref",
     "policy_category",
@@ -6819,7 +6714,6 @@ __all__ = [
     "published_post_asset",
     "publisher_property_selector",
     "push_notification_config",
-    "re",
     "reach_aggregation",
     "reach_unit",
     "real_estate_item",
@@ -6894,7 +6788,6 @@ __all__ = [
     "restricted_attribute",
     "revenue_share_option",
     "revocation_notification",
-    "rfc3339",
     "right_type",
     "right_use",
     "rights_attestation_evaluation",
@@ -7008,7 +6901,6 @@ __all__ = [
     "truncation_sentinel",
     "uid_type",
     "universal_macro",
-    "unwrap_enum_value",
     "update_frequency",
     "update_media_buy_async_response_input_required",
     "update_media_buy_async_response_submitted",
@@ -7021,7 +6913,6 @@ __all__ = [
     "url_asset_requirements",
     "url_asset_type",
     "user_match",
-    "uuid",
     "validate_input_request",
     "validate_input_response",
     "validate_input_result",
@@ -7060,7 +6951,6 @@ __all__ = [
     "warning",
     "warning_code",
     "warning_resource",
-    "warnings",
     "watermark_media_type",
     "wcag_level",
     "webhook_activity_record",
@@ -8986,7 +8876,7 @@ __adcp_ambiguous__ = {
     ],
     "Artifact": [
         "adcp.types._schemas.content_standards.artifact.Artifact",
-        "adcp.types._schemas.content_standards.artifact_webhook_payload.ArtifactsItem",
+        "adcp.types._schemas.content_standards.artifact_webhook_payload.Item",
         "adcp.types._schemas.content_standards.get_media_buy_artifacts_response.Artifact",
         "adcp.types._schemas.core.creative_variant.Artifact",
     ],
@@ -9003,7 +8893,7 @@ __adcp_ambiguous__ = {
     ],
     "AttestationEvaluation": [
         "adcp.types._schemas.core.attestation_evaluation.AttestationEvaluation",
-        "adcp.types._schemas.core.audience_evidence_selection.AttestationEvaluationsItem",
+        "adcp.types._schemas.core.audience_evidence_selection.Item",
         "adcp.types._schemas.core.rights_attestation_evaluation.AttestationEvaluation",
         "adcp.types._schemas.governance.check_governance_response.AttestationEvaluation",
     ],
@@ -9078,7 +8968,7 @@ __adcp_ambiguous__ = {
     ],
     "Budget": [
         "adcp.types._schemas.governance.get_plan_audit_logs_response.Budget",
-        "adcp.types._schemas.governance.sync_plans_request.BudgetReallocationThreshold",
+        "adcp.types._schemas.governance.sync_plans_request.ReallocationThreshold",
     ],
     "BudgetRange": [
         "adcp.types._schemas.core.budget_range.BudgetRange",
@@ -11123,7 +11013,7 @@ __adcp_ambiguous__ = {
     ],
     "IncompleteItem": [
         "adcp.types._schemas.media_buy.get_products_response.IncompleteItem",
-        "adcp.types._schemas.media_buy.list_products_response.IncompleteItem",
+        "adcp.types._schemas.media_buy.list_products_response.Item",
         "adcp.types._schemas.media_buy.request_proposals_response.IncompleteItem",
         "adcp.types._schemas.signals.get_signals_response.IncompleteItem",
     ],
@@ -11681,7 +11571,7 @@ __adcp_ambiguous__ = {
     ],
     "Proposal": [
         "adcp.types._schemas.core.proposal.Proposal",
-        "adcp.types._schemas.media_buy.refine_proposals_response.ResultsItemFinalizedProposal",
+        "adcp.types._schemas.media_buy.refine_proposals_response.FinalizedProposal",
     ],
     "ProposalRefinement": [
         "adcp.types._schemas.media_buy.proposal_refinement.ProposalRefinement",

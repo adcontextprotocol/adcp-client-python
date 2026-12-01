@@ -24,8 +24,8 @@ class SignalRef(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
 
@@ -44,7 +44,7 @@ class SignalRefProduct(SignalRef):
     signal_id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description='Product-local signal identifier. For local signals exposed on both get_signals and get_products, this MUST match get_signals.signals[].signal_ref.signal_id for the same signal.')]
 
 
-class SignalRefDataProvider(SignalRef):
+class DataProvider(SignalRef):
     """
     Data-provider-scoped signal. The signal_id resolves through the data provider's published adagents.json signals[] and can be authorization-verified there.
     """
@@ -72,22 +72,22 @@ class SignalRefSignalSource(SignalRef):
         ForbiddenGroups((('data_provider_domain',), ('agent_url',), ('source',), ('id',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     scope: Annotated[Literal['signal_source'], Field(description='Discriminator indicating the signal resolves through the issuing signal source.'), PinnedDefault]
     signal_source_url: Annotated[HostedUrl, Field(description='URL of the signal source that issues this source-native signal.')]
     signal_id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description="Signal identifier within the issuing signal source's signal set.")]
 
 
-SignalRef._branch_models = (SignalRefProduct, SignalRefDataProvider, SignalRefSignalSource,)
+SignalRef._branch_models = (SignalRefProduct, DataProvider, SignalRefSignalSource,)
 SignalRef.model_rebuild(force=True)
 
 
 SignalRef1 = SignalRefProduct
 
 
-SignalRef2 = SignalRefDataProvider
+SignalRef2 = DataProvider
 
 
 SignalRef3 = SignalRefSignalSource

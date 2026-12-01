@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types.constraints import HostedUrl, HotelItemCheckInTime, StarRating
 
 from .country_code import CountryCode
@@ -24,11 +24,11 @@ class Address(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/hotel-item.json', pointer='#/properties/address')
-    street: Annotated[str | None, Field(description='Street address.'), OmittedNotNull] = None
-    city: Annotated[str | None, Field(description='City name.'), OmittedNotNull] = None
-    region: Annotated[str | None, Field(description='State, province, or region.'), OmittedNotNull] = None
-    postal_code: Annotated[str | None, Field(description='Postal or ZIP code.'), OmittedNotNull] = None
-    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code.'), OmittedNotNull] = None
+    street: Annotated[str | None, Field(description='Street address.')] = None
+    city: Annotated[str | None, Field(description='City name.')] = None
+    region: Annotated[str | None, Field(description='State, province, or region.')] = None
+    postal_code: Annotated[str | None, Field(description='Postal or ZIP code.')] = None
+    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code.')] = None
 
 
 class HotelItem(AdCPBaseModel):
@@ -40,29 +40,29 @@ class HotelItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/hotel-item.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/hotel-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/hotel-item.json', pointer='#/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/hotel-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/hotel-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/hotel-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/hotel-item.json', pointer='#/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/hotel-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/hotel-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     hotel_id: Annotated[str, Field(description='Unique identifier for this property. Used to match remarketing events and inventory feeds to the correct hotel.')]
     name: Annotated[str, Field(description="Property name (e.g., 'Grand Hotel Amsterdam', 'Seaside Resort & Spa').")]
-    description: Annotated[str | None, Field(description='Property description highlighting features and location.'), OmittedNotNull] = None
+    description: Annotated[str | None, Field(description='Property description highlighting features and location.')] = None
     location: Annotated[ObjLatLng, Field(description='Geographic coordinates of the property.')]
-    address: Annotated[Address | None, Field(description='Structured address for display and geocoding.'), OmittedNotNull] = None
-    star_rating: Annotated[StarRating | None, Field(description='Official star rating (1–5).'), OmittedNotNull] = None
-    price: Annotated[Price | None, Field(description="Nightly rate or starting price. Use period 'night' for nightly rates."), OmittedNotNull] = None
-    image_url: Annotated[HostedUrl | None, Field(description='Primary property image URL.'), OmittedNotNull] = None
-    url: Annotated[HostedUrl | None, Field(description='Property landing page or booking URL.'), OmittedNotNull] = None
-    phone: Annotated[str | None, Field(description='Property phone number in E.164 format.'), OmittedNotNull] = None
-    amenities: Annotated[list[str] | None, Field(description="Property amenities (e.g., 'pool', 'wifi', 'spa', 'parking', 'restaurant').", min_length=1), OmittedNotNull] = None
-    check_in_time: Annotated[HotelItemCheckInTime | None, Field(description="Standard check-in time in HH:MM format (e.g., '15:00')."), OmittedNotNull] = None
-    check_out_time: Annotated[HotelItemCheckInTime | None, Field(description="Standard check-out time in HH:MM format (e.g., '11:00')."), OmittedNotNull] = None
-    tags: Annotated[list[str] | None, Field(description="Tags for filtering and targeting (e.g., 'boutique', 'family', 'business', 'luxury').", min_length=1), OmittedNotNull] = None
-    valid_from: Annotated[date | None, Field(description="Date from which this item is available or this rate applies (ISO 8601, e.g., '2025-03-01'). Used for seasonal availability windows in feed imports."), OmittedNotNull] = None
-    valid_to: Annotated[date | None, Field(description="Date until which this item is available or this rate applies (ISO 8601, e.g., '2025-09-30'). Used for seasonal availability windows in feed imports."), OmittedNotNull] = None
-    assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this hotel. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (16:9 hero images), 'images_vertical' (9:16 for Snap, Stories), 'images_square' (1:1), 'logo'. Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    address: Annotated[Address | None, Field(description='Structured address for display and geocoding.')] = None
+    star_rating: Annotated[StarRating | None, Field(description='Official star rating (1–5).')] = None
+    price: Annotated[Price | None, Field(description="Nightly rate or starting price. Use period 'night' for nightly rates.")] = None
+    image_url: Annotated[HostedUrl | None, Field(description='Primary property image URL.')] = None
+    url: Annotated[HostedUrl | None, Field(description='Property landing page or booking URL.')] = None
+    phone: Annotated[str | None, Field(description='Property phone number in E.164 format.')] = None
+    amenities: Annotated[list[str] | None, Field(description="Property amenities (e.g., 'pool', 'wifi', 'spa', 'parking', 'restaurant').", min_length=1)] = None
+    check_in_time: Annotated[HotelItemCheckInTime | None, Field(description="Standard check-in time in HH:MM format (e.g., '15:00').")] = None
+    check_out_time: Annotated[HotelItemCheckInTime | None, Field(description="Standard check-out time in HH:MM format (e.g., '11:00').")] = None
+    tags: Annotated[list[str] | None, Field(description="Tags for filtering and targeting (e.g., 'boutique', 'family', 'business', 'luxury').", min_length=1)] = None
+    valid_from: Annotated[date | None, Field(description="Date from which this item is available or this rate applies (ISO 8601, e.g., '2025-03-01'). Used for seasonal availability windows in feed imports.")] = None
+    valid_to: Annotated[date | None, Field(description="Date until which this item is available or this rate applies (ISO 8601, e.g., '2025-09-30'). Used for seasonal availability windows in feed imports.")] = None
+    assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this hotel. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (16:9 hero images), 'images_vertical' (9:16 for Snap, Stories), 'images_square' (1:1), 'logo'. Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1)] = None
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["HotelItem"]

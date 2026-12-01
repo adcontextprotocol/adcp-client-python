@@ -121,6 +121,20 @@ def test_every_patch_set_of_the_build_accounts_for_part_of_the_difference() -> N
     and of the annotations only a name reaches a symbol.  The assertion is then the one this
     file can honestly make -- that the patched bundle STATES it where the published one does
     not -- and the set still has to account for itself through some other entry.
+
+    **A REPLACEMENT's evidence is the CLASSES AT THE POINTERS ITS TEXT MOVES, and this clause
+    had to grow a third arm to see one.**  ``patches/9267`` transposes 21 properties from
+    ``media-buy/get-reporting-status-response.json#/properties/<key>`` to
+    ``#/oneOf/0/properties/<key>``, and a transposition adds no document and titles no node --
+    so the two arms above found nothing and reported a working set as INERT.  That is this
+    file's own failure mode arriving from the other side: the gate exists to catch a set with
+    no effect, and a gate blind to a KIND reports every set of that kind as having none.
+
+    What the arm asks is the question the kind makes available: the patched bundle's own text
+    differs from the published one (the file is replaced, so that is the floor), and the
+    emitted tree DECLARES a class at a position the published tree declares none at.  For
+    this set that is three pointers under ``#/oneOf/0``, which is exactly the transposition
+    showing up in the artifact a consumer imports.
     """
     sets = claimed("the patch sets the build applies", [Path(name) for name in patch.BUILD])
     patched = compiled(PATCHED, sorted(bundle.portable(PATCHED)))
@@ -155,10 +169,53 @@ def test_every_patch_set_of_the_build_accounts_for_part_of_the_difference() -> N
                 )
             elif grows.keyword != "title":
                 node = bundle.node_at(bundle.read(PATCHED, grows.document), grows.pointer)
-                assert node.get(grows.keyword) == grows.value, (grows.document, grows.pointer)
+                # NOT ``published``, which is the compiled PUBLISHED tree two scopes up and
+                # was shadowed here on the first draft of this arm -- the loop above then
+                # read ``.files`` off a schema node.
+                was = bundle.node_at(bundle.read(PUBLISHED, grows.document), grows.pointer)
+                # **AN APPENDING ENTRY IS NOT GRADED BY EQUALITY, and this clause was**
+                # (measured: 1 of ``patches/ejmg``'s non-title additions,
+                # ``media-buy/sync-catalogs-response.json#/oneOf/1``, with and without
+                # ``patches/9267`` in the table, so the defect is this assertion's and not a
+                # set's).  ``codegen.patch.APPENDABLE`` exists because ejmg APPENDS a
+                # conjunct to an existing ``allOf``: the patched node's list is the published
+                # list PLUS the entry's, so ``node[kw] == value`` can only hold where the
+                # published node stated the keyword nowhere.  What is asked instead is the
+                # thing the kind claims -- every conjunct the entry carries is now stated
+                # there -- which is the same reading ``patch.appends`` gates the entry on.
+                if patch.appends(was, grows.keyword, grows.value):
+                    assert isinstance(grows.value, list)
+                    held = node.get(grows.keyword)
+                    assert isinstance(held, list), (grows.document, grows.pointer)
+                    assert all(conjunct in held for conjunct in grows.value), (
+                        grows.document,
+                        grows.pointer,
+                    )
+                else:
+                    assert node.get(grows.keyword) == grows.value, (
+                        grows.document,
+                        grows.pointer,
+                    )
+        for swap in patch.replacements(patch_set, PUBLISHED):
+            # The text differing is the FLOOR and not the evidence: ``patch.replacements``
+            # already refuses an entry whose published document is identical to the patch
+            # set's copy, so this would be unreachable rather than informative.  What is
+            # asked is the EMITTED consequence -- a class declared at a position the
+            # published tree declares none at, which is where a transposed property's own
+            # node lands.
+            assert bundle.read(PATCHED, swap.document) != bundle.read(PUBLISHED, swap.document)
+            moved = sorted(
+                at for at in here if at[0] == swap.document and at not in there
+            )
+            if moved:
+                evidence.append(
+                    f"{swap.document} replaced, and the tree now declares a class at "
+                    f"{len(moved)} position(s) it did not: "
+                    + ", ".join(f"{d}#{p or '/'}" for d, p in moved[:3])
+                )
         assert evidence != [], (
             f"{patch_set} is applied and changes nothing in the emitted tree: no document it "
-            f"extracts became a module and no node it titles moved a class name. A patch set "
-            f"with no effect is the defect this file exists for, whether it is unwired or "
-            f"inert"
+            f"extracts became a module, no node it titles moved a class name, and no "
+            f"document it replaces moved a class position. A patch set with no effect is the "
+            f"defect this file exists for, whether it is unwired or inert"
         )

@@ -11,7 +11,6 @@ from adcp.types._base import (
     Approximation,
     BranchDispatchMixin,
     MemberAlias,
-    OmittedNotNull,
     OmittedWhenNone,
     PinnedDefault,
     SchemaRef,
@@ -112,18 +111,18 @@ class RegistryEvent(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/properties/event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/3/properties/payload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/properties/event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/3/properties/payload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     event_id: Annotated[WireUuid, Field(description='Stable logical event identifier and feed cursor. UUID v7 is REQUIRED so consumers can apply events in event_id order without relying on producer clocks.')]
     event_type: Annotated[RegistryEventEventType, Field(description='Discriminator. Determines the shape of payload.')]
@@ -165,18 +164,18 @@ class PropertyPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/$defs/propertyPayload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/$defs/propertyPayload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/propertyPayload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
-    property_rid: Annotated[WireUuid | None, OmittedNotNull] = None
-    classification: Annotated[Classification | None, OmittedNotNull] = None
-    source: Annotated[PropertySource | None, OmittedNotNull] = None
-    identifiers: Annotated[list[Identifier] | None, Field(min_length=1), OmittedNotNull] = None
-    publisher_domain: Annotated[DomainName | None, OmittedNotNull] = None
-    property: Annotated[Property | None, Field(description='Optional full post-change property object when available.'), OmittedNotNull] = None
-    changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
+    property_rid: WireUuid | None = None
+    classification: Classification | None = None
+    source: PropertySource | None = None
+    identifiers: Annotated[list[Identifier] | None, Field(min_length=1)] = None
+    publisher_domain: DomainName | None = None
+    property: Annotated[Property | None, Field(description='Optional full post-change property object when available.')] = None
+    changed_fields: ChangedFields | None = None
 
 
-class RegistryEventPropertyCreatedPropertyPayload(PropertyPayload):
+class PropertyCreatedPropertyPayload(PropertyPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -189,17 +188,17 @@ class RegistryEventPropertyCreatedPropertyPayload(PropertyPayload):
     property_rid: WireUuid
 
 
-class RegistryEventPropertyCreatedProperty(RegistryEvent):
+class PropertyCreatedProperty(RegistryEvent):
     """
     property.created - a new property_rid was assigned.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/0')
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_CREATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyCreatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyCreatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPropertyUpdatedPropertyPayload(PropertyPayload):
+class PropertyUpdatedPropertyPayload(PropertyPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -210,17 +209,17 @@ class RegistryEventPropertyUpdatedPropertyPayload(PropertyPayload):
     property_rid: WireUuid
 
 
-class RegistryEventPropertyUpdatedProperty(RegistryEvent):
+class PropertyUpdatedProperty(RegistryEvent):
     """
     property.updated - classification, identifiers, or metadata changed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/1')
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_UPDATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyUpdatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyUpdatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPropertyMergedPropertyPayload(AdCPBaseModel):
+class PropertyMergedPropertyPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -229,29 +228,29 @@ class RegistryEventPropertyMergedPropertyPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     alias_rid: Annotated[WireUuid, Field(description='Retired property_rid that now aliases to canonical_rid.')]
     canonical_rid: Annotated[WireUuid, Field(description='Canonical property_rid that consumers should retain.')]
-    evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.'), OmittedNotNull] = None
+    evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.')] = None
 
 
-class RegistryEventPropertyMergedProperty(RegistryEvent):
+class PropertyMergedProperty(RegistryEvent):
     """
     property.merged - one property_rid became an alias of another.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/2')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/2/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_MERGED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyMergedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyMergedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPropertyStalePropertyPayload(AdCPBaseModel):
+class PropertyStalePropertyPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -260,27 +259,27 @@ class RegistryEventPropertyStalePropertyPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/3/properties/payload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/3/properties/payload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/3/properties/payload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     property_rid: WireUuid
-    last_resolved_at: Annotated[WireDatetime | None, OmittedNotNull] = None
-    reason: Annotated[str | None, OmittedNotNull] = None
+    last_resolved_at: WireDatetime | None = None
+    reason: str | None = None
 
 
-class RegistryEventPropertyStaleProperty(RegistryEvent):
+class PropertyStaleProperty(RegistryEvent):
     """
     property.stale - a property has aged out of active resolution.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/3')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/3/properties/payload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/3/properties/payload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_STALE], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyStalePropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyStalePropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPropertyReactivatedPropertyPayload(PropertyPayload):
+class PropertyReactivatedPropertyPayload(PropertyPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -288,18 +287,18 @@ class RegistryEventPropertyReactivatedPropertyPayload(PropertyPayload):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/4/properties/payload')
-    reactivated_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    reactivated_at: WireDatetime | None = None
     property_rid: WireUuid
 
 
-class RegistryEventPropertyReactivatedProperty(RegistryEvent):
+class PropertyReactivatedProperty(RegistryEvent):
     """
     property.reactivated - a stale property was resolved again.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/4')
     event_type: Annotated[Literal[RegistryEventEventType.PROPERTY_REACTIVATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.PROPERTY], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventPropertyReactivatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[PropertyReactivatedPropertyPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class Status(StrEnum):
@@ -327,21 +326,21 @@ class CollectionPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/$defs/collectionPayload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/$defs/collectionPayload/properties/collection_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/collectionPayload/properties/collection_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
-    collection_rid: Annotated[WireUuid | None, OmittedNotNull] = None
-    publisher_domain: Annotated[DomainName | None, OmittedNotNull] = None
+    collection_rid: WireUuid | None = None
+    publisher_domain: DomainName | None = None
     collection_id: Annotated[str | None, Field(description='Publisher-local collection_id from the authoritative adagents.json.'), OmittedWhenNone] = None
     name: Annotated[str | None, OmittedWhenNone] = None
     kind: Annotated[CollectionKind | None, OmittedWhenNone] = None
-    source: Annotated[PropertySource | None, OmittedNotNull] = None
-    status: Annotated[Status | None, OmittedNotNull] = None
-    identifiers: Annotated[list[CollectionIdentifier] | None, Field(description='Distribution identifiers that alias this collection across platforms.'), OmittedNotNull] = None
-    collection: Annotated[Collection | None, Field(description='Optional full post-change collection object when available.'), OmittedNotNull] = None
-    changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
+    source: PropertySource | None = None
+    status: Status | None = None
+    identifiers: Annotated[list[CollectionIdentifier] | None, Field(description='Distribution identifiers that alias this collection across platforms.')] = None
+    collection: Annotated[Collection | None, Field(description='Optional full post-change collection object when available.')] = None
+    changed_fields: ChangedFields | None = None
 
 
-class RegistryEventCollectionCreatedCollectionPayload(CollectionPayload):
+class CollectionCreatedCollectionPayload(CollectionPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -355,17 +354,17 @@ class RegistryEventCollectionCreatedCollectionPayload(CollectionPayload):
     publisher_domain: DomainName
 
 
-class RegistryEventCollectionCreatedCollection(RegistryEvent):
+class CollectionCreatedCollection(RegistryEvent):
     """
     collection.created - a new collection_rid was assigned.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/5')
     event_type: Annotated[Literal[RegistryEventEventType.COLLECTION_CREATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventCollectionCreatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[CollectionCreatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventCollectionUpdatedCollectionPayload(CollectionPayload):
+class CollectionUpdatedCollectionPayload(CollectionPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -376,17 +375,17 @@ class RegistryEventCollectionUpdatedCollectionPayload(CollectionPayload):
     collection_rid: WireUuid
 
 
-class RegistryEventCollectionUpdatedCollection(RegistryEvent):
+class CollectionUpdatedCollection(RegistryEvent):
     """
     collection.updated - collection metadata or distribution identifiers changed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/6')
     event_type: Annotated[Literal[RegistryEventEventType.COLLECTION_UPDATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventCollectionUpdatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[CollectionUpdatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventCollectionMergedCollectionPayload(AdCPBaseModel):
+class CollectionMergedCollectionPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -395,29 +394,29 @@ class RegistryEventCollectionMergedCollectionPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     alias_rid: Annotated[WireUuid, Field(description='Retired collection_rid that now aliases to canonical_rid.')]
     canonical_rid: Annotated[WireUuid, Field(description='Canonical collection_rid that consumers should retain.')]
-    evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.'), OmittedNotNull] = None
+    evidence: Annotated[str | None, Field(description='Registry evidence source for the merge, such as adagents_json or manual_review.')] = None
 
 
-class RegistryEventCollectionMergedCollection(RegistryEvent):
+class CollectionMergedCollection(RegistryEvent):
     """
     collection.merged - one collection_rid became an alias of another.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/7')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/alias_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/7/properties/payload/properties/canonical_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     event_type: Annotated[Literal[RegistryEventEventType.COLLECTION_MERGED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventCollectionMergedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[CollectionMergedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventCollectionRemovedCollectionPayload(CollectionPayload):
+class CollectionRemovedCollectionPayload(CollectionPayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -430,14 +429,14 @@ class RegistryEventCollectionRemovedCollectionPayload(CollectionPayload):
     publisher_domain: DomainName
 
 
-class RegistryEventCollectionRemovedCollection(RegistryEvent):
+class CollectionRemovedCollection(RegistryEvent):
     """
     collection.removed - a collection is no longer visible in the publisher's authoritative catalog.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/8')
     event_type: Annotated[Literal[RegistryEventEventType.COLLECTION_REMOVED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventCollectionRemovedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[CollectionRemovedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class AgentProfilePayloadType(StrEnum):
@@ -468,28 +467,28 @@ class AgentProfilePayload(AdCPBaseModel):
         UniqueItems('format_kinds'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/$defs/agentProfilePayload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/$defs/agentProfilePayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/agentProfilePayload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/agentProfilePayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedUrl | None, OmittedNotNull] = None
-    name: Annotated[str | None, OmittedNotNull] = None
-    type: Annotated[AgentProfilePayloadType | None, OmittedNotNull] = None
-    channels: Annotated[StringArray | None, OmittedNotNull] = None
-    property_types: Annotated[StringArray | None, OmittedNotNull] = None
-    markets: Annotated[list[CountryCode] | None, Field(json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    categories: Annotated[StringArray | None, OmittedNotNull] = None
+    agent_url: HostedUrl | None = None
+    name: str | None = None
+    type: AgentProfilePayloadType | None = None
+    channels: StringArray | None = None
+    property_types: StringArray | None = None
+    markets: Annotated[list[CountryCode] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    categories: StringArray | None = None
     category_taxonomy: Annotated[str | None, OmittedWhenNone] = None
-    format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='Deprecated in AdCP 3.2; removed in AdCP 4.0. Named-format profile projection. Use canonical `format_kinds` and `format_option_refs`.'), OmittedNotNull] = None
-    format_kinds: Annotated[list[CanonicalFormatKind] | None, Field(json_schema_extra={'uniqueItems': True}), OmittedNotNull] = None
-    tags: Annotated[StringArray | None, OmittedNotNull] = None
-    delivery_types: Annotated[StringArray | None, OmittedNotNull] = None
-    property_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    publisher_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    has_tmp: Annotated[StrictBool | None, OmittedNotNull] = None
-    updated_at: Annotated[WireDatetime | None, OmittedNotNull] = None
+    format_ids: Annotated[list[FormatReferenceStructuredObject] | None, Field(deprecated=True, description='Deprecated in AdCP 3.2; removed in AdCP 4.0. Named-format profile projection. Use canonical `format_kinds` and `format_option_refs`.')] = None
+    format_kinds: Annotated[list[CanonicalFormatKind] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    tags: StringArray | None = None
+    delivery_types: StringArray | None = None
+    property_count: NonNegativeInt | None = None
+    publisher_count: NonNegativeInt | None = None
+    has_tmp: StrictBool | None = None
+    updated_at: WireDatetime | None = None
 
 
-class RegistryEventAgentDiscoveredAgentPayload(AgentProfilePayload):
+class AgentDiscoveredAgentPayload(AgentProfilePayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -500,17 +499,17 @@ class RegistryEventAgentDiscoveredAgentPayload(AgentProfilePayload):
     agent_url: HostedUrl
 
 
-class RegistryEventAgentDiscoveredAgent(RegistryEvent):
+class AgentDiscoveredAgent(RegistryEvent):
     """
     agent.discovered - a new agent appeared in crawled registry data.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/9')
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_DISCOVERED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentDiscoveredAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentDiscoveredAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAgentRemovedAgentPayload(AdCPBaseModel):
+class AgentRemovedAgentPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -519,28 +518,28 @@ class RegistryEventAgentRemovedAgentPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: HostedUrl
-    removed_from_publishers: Annotated[list[DomainName] | None, Field(min_length=1), OmittedNotNull] = None
+    removed_from_publishers: Annotated[list[DomainName] | None, Field(min_length=1)] = None
 
 
-class RegistryEventAgentRemovedAgent(RegistryEvent):
+class AgentRemovedAgent(RegistryEvent):
     """
     agent.removed - an agent no longer appears in any crawled adagents.json authorization graph.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/10')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_REMOVED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentRemovedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentRemovedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAgentProfileUpdatedAgentPayload(AgentProfilePayload):
+class AgentProfileUpdatedAgentPayload(AgentProfilePayload):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -548,18 +547,18 @@ class RegistryEventAgentProfileUpdatedAgentPayload(AgentProfilePayload):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/11/properties/payload')
-    changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
+    changed_fields: ChangedFields | None = None
     agent_url: HostedUrl
 
 
-class RegistryEventAgentProfileUpdatedAgent(RegistryEvent):
+class AgentProfileUpdatedAgent(RegistryEvent):
     """
     agent.profile_updated - an agent inventory profile changed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/11')
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_PROFILE_UPDATED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentProfileUpdatedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentProfileUpdatedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class ComplianceStatus(StrEnum):
@@ -573,7 +572,7 @@ class ComplianceStatus(StrEnum):
     unknown = MemberAlias('UNKNOWN')
 
 
-class TracksValue(StrEnum):
+class Value(StrEnum):
     PASS = 'pass'
     pass_ = MemberAlias('PASS')
     FAIL = 'fail'
@@ -609,15 +608,15 @@ class StoryboardStatus(StrEnum):
     unknown = MemberAlias('UNKNOWN')
 
 
-class StoryboardsItem(AdCPBaseModel):
+class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/$defs/compliancePayload/properties/storyboards/items')
     storyboard_id: str
     status: StoryboardStatus
-    steps_passed: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    steps_total: Annotated[NonNegativeInt | None, OmittedNotNull] = None
+    steps_passed: NonNegativeInt | None = None
+    steps_total: NonNegativeInt | None = None
 
 
 class CompliancePayload(AdCPBaseModel):
@@ -626,20 +625,20 @@ class CompliancePayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/$defs/compliancePayload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/$defs/compliancePayload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/$defs/compliancePayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/compliancePayload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/compliancePayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: HostedUrl
     previous_status: ComplianceStatus
     current_status: ComplianceStatus
     headline: Annotated[str | None, OmittedWhenNone] = None
-    tracks: Annotated[dict[str, TracksValue], Field(description='Map of compliance track id to track status.')]
+    tracks: Annotated[dict[str, Value], Field(description='Map of compliance track id to track status.')]
     storyboards_passing: NonNegativeInt
     storyboards_total: NonNegativeInt
-    storyboards: Annotated[list[StoryboardsItem] | None, OmittedNotNull] = None
+    storyboards: list[Item] | None = None
 
 
-class RegistryEventAgentComplianceChangedAgent(RegistryEvent):
+class AgentComplianceChangedAgent(RegistryEvent):
     """
     agent.compliance_changed - an agent verification or compliance heartbeat changed status.
     """
@@ -659,7 +658,7 @@ class GradingProfile(StrEnum):
     spec = MemberAlias('SPEC')
 
 
-class RegistryEventAgentVerificationEarnedAgentPayload(AdCPBaseModel):
+class AgentVerificationEarnedAgentPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -668,31 +667,31 @@ class RegistryEventAgentVerificationEarnedAgentPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: HostedUrl
     role: AdCPProtocol
     verified_specialisms: Annotated[list[str], Field(min_length=1)]
-    adcp_version: Annotated[str | None, OmittedNotNull] = None
-    grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile that produced the badge. Historical events emitted before profile selection may omit this field and are Legacy.'), OmittedNotNull] = None
+    adcp_version: str | None = None
+    grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile that produced the badge. Historical events emitted before profile selection may omit this field and are Legacy.')] = None
 
 
-class RegistryEventAgentVerificationEarnedAgent(RegistryEvent):
+class AgentVerificationEarnedAgent(RegistryEvent):
     """
     agent.verification_earned - an agent earned an AAO Verified badge.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/13')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_VERIFICATION_EARNED], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentVerificationEarnedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentVerificationEarnedAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAgentVerificationLostAgentPayload(AdCPBaseModel):
+class AgentVerificationLostAgentPayload(AdCPBaseModel):
     """
     Event-type-specific payload. Shape is determined by event_type per the oneOf below.
     """
@@ -701,28 +700,28 @@ class RegistryEventAgentVerificationLostAgentPayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: HostedUrl
     role: AdCPProtocol
     reason: str
-    adcp_version: Annotated[str | None, OmittedNotNull] = None
-    grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile in force when the badge was lost. Historical events emitted before profile selection may omit this field and are Legacy.'), OmittedNotNull] = None
+    adcp_version: str | None = None
+    grading_profile: Annotated[GradingProfile | None, Field(description='Grading profile in force when the badge was lost. Historical events emitted before profile selection may omit this field and are Legacy.')] = None
 
 
-class RegistryEventAgentVerificationLostAgent(RegistryEvent):
+class AgentVerificationLostAgent(RegistryEvent):
     """
     agent.verification_lost - an agent lost an AAO Verified badge.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/14')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     event_type: Annotated[Literal[RegistryEventEventType.AGENT_VERIFICATION_LOST], Field(description='Discriminator. Determines the shape of payload.'), PinnedDefault]
     entity_type: Annotated[Literal[EntityType.AGENT], Field(description='Entity class touched by this event.'), PinnedDefault]
-    payload: Annotated[RegistryEventAgentVerificationLostAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+    payload: Annotated[AgentVerificationLostAgentPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class PublisherAdagentsPayload(AdCPBaseModel):
@@ -734,29 +733,29 @@ class PublisherAdagentsPayload(AdCPBaseModel):
         RequiredGroups((('publisher_domain',), ('domain',)), 'anyOf'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_added/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_added/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_removed/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_removed/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_added/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_added/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_removed/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/publisherAdagentsPayload/properties/agents_removed/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    publisher_domain: Annotated[DomainName | None, OmittedNotNull] = None
-    domain: Annotated[DomainName | None, Field(deprecated=True, description='Legacy alias for publisher_domain retained for early feed examples.'), OmittedNotNull] = None
-    properties_added: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    properties_removed: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    agents_added: Annotated[list[HostedUrl] | None, OmittedNotNull] = None
-    agents_removed: Annotated[list[HostedUrl] | None, OmittedNotNull] = None
-    agent_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    property_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    collection_count: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    format_count: Annotated[NonNegativeInt | None, Field(description='Number of top-level formats[] declarations after this revision.'), OmittedNotNull] = None
-    placement_count: Annotated[NonNegativeInt | None, Field(description='Number of top-level placements[] declarations after this revision.'), OmittedNotNull] = None
-    changed_fields: Annotated[ChangedFields | None, OmittedNotNull] = None
-    discovery_method: Annotated[str | None, OmittedNotNull] = None
+    publisher_domain: DomainName | None = None
+    domain: Annotated[DomainName | None, Field(deprecated=True, description='Legacy alias for publisher_domain retained for early feed examples.')] = None
+    properties_added: NonNegativeInt | None = None
+    properties_removed: NonNegativeInt | None = None
+    agents_added: list[HostedUrl] | None = None
+    agents_removed: list[HostedUrl] | None = None
+    agent_count: NonNegativeInt | None = None
+    property_count: NonNegativeInt | None = None
+    collection_count: NonNegativeInt | None = None
+    format_count: Annotated[NonNegativeInt | None, Field(description='Number of top-level formats[] declarations after this revision.')] = None
+    placement_count: Annotated[NonNegativeInt | None, Field(description='Number of top-level placements[] declarations after this revision.')] = None
+    changed_fields: ChangedFields | None = None
+    discovery_method: str | None = None
     manager_domain: Annotated[str | None, OmittedWhenNone] = None
-    source: Annotated[str | None, OmittedNotNull] = None
+    source: str | None = None
 
 
-class RegistryEventPublisherAdagentsDiscoveredPublisher(RegistryEvent):
+class PublisherAdagentsDiscoveredPublisher(RegistryEvent):
     """
     publisher.adagents_discovered - the crawler found a publisher adagents.json file and projected it into the registry.
     """
@@ -766,7 +765,7 @@ class RegistryEventPublisherAdagentsDiscoveredPublisher(RegistryEvent):
     payload: Annotated[PublisherAdagentsPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventPublisherAdagentsChangedPublisher(RegistryEvent):
+class PublisherAdagentsChangedPublisher(RegistryEvent):
     """
     publisher.adagents_changed - the registry crawler detected a semantic change anywhere in a publisher adagents.json document, including formats-only or placements-only revisions. Transport metadata such as $schema and last_updated does not trigger this event by itself.
     """
@@ -817,43 +816,43 @@ class AuthorizationPayload(AdCPBaseModel):
         UniqueItems('placement_tags'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
-        Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
-    id: Annotated[WireUuid | None, Field(description='Registry authorization row id when the event is backed by a materialized effective authorization row.'), OmittedNotNull] = None
+    id: Annotated[WireUuid | None, Field(description='Registry authorization row id when the event is backed by a materialized effective authorization row.')] = None
     agent_url: HostedUrl
-    agent_url_canonical: Annotated[str | None, Field(description='Registry-canonicalized form of agent_url for equality checks.'), OmittedNotNull] = None
+    agent_url_canonical: Annotated[str | None, Field(description='Registry-canonicalized form of agent_url for equality checks.')] = None
     publisher_domain: DomainName
-    authorization_type: Annotated[AuthorizationType | None, Field(description='When present, identifies the adagents.json authorization variant represented by this payload.'), OmittedNotNull] = None
+    authorization_type: Annotated[AuthorizationType | None, Field(description='When present, identifies the adagents.json authorization variant represented by this payload.')] = None
     authorized_for: Annotated[str | None, OmittedWhenNone] = None
-    property_ids: Annotated[list[PropertyID] | None, Field(min_length=1), OmittedNotNull] = None
-    property_tags: Annotated[list[PropertyTag] | None, Field(min_length=1), OmittedNotNull] = None
-    properties: Annotated[list[Property] | None, Field(min_length=1), OmittedNotNull] = None
-    publisher_properties: Annotated[list[PublisherPropertySelector] | None, Field(min_length=1), OmittedNotNull] = None
+    property_ids: Annotated[list[PropertyID] | None, Field(min_length=1)] = None
+    property_tags: Annotated[list[PropertyTag] | None, Field(min_length=1)] = None
+    properties: Annotated[list[Property] | None, Field(min_length=1)] = None
+    publisher_properties: Annotated[list[PublisherPropertySelector] | None, Field(min_length=1)] = None
     property_rid: Annotated[WireUuid | None, Field(description='Catalog property_rid for materialized per-property authorization rows. Null for publisher-wide rows.'), OmittedWhenNone] = None
     property_id_slug: Annotated[str | None, Field(description='Publisher-local property id for materialized per-property authorization rows.'), OmittedWhenNone] = None
-    placement_ids: Annotated[list[str] | None, Field(min_length=1), OmittedNotNull] = None
-    placement_tags: Annotated[list[str] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1), OmittedNotNull] = None
-    collections: Annotated[list[CollectionSelector] | None, Field(description='Collection constraints from authorized_agents[*].collections. When set, the event does NOT authorize the property unqualified — consumers building a local authorization index MUST scope the grant to these selectors and fail closed when a query carries no collection scope. A selector without collection_ids is a bulk grant for all collections declared at that publisher_domain.', min_length=1), OmittedNotNull] = None
-    countries: Annotated[Countries | None, OmittedNotNull] = None
-    delegation_type: Annotated[DelegationType | None, OmittedNotNull] = None
-    exclusive: Annotated[StrictBool | None, OmittedNotNull] = None
-    signing_keys: Annotated[list[AgentSigningKey] | None, Field(description='Publisher-attested signing keys copied from adagents.json when the registry has them. Advisory in feed events; verifiers MUST re-fetch the authoritative publisher artifact before treating keys as a trust anchor.', min_length=1), OmittedNotNull] = None
-    effective_from: Annotated[WireDatetime | None, OmittedNotNull] = None
-    effective_until: Annotated[WireDatetime | None, OmittedNotNull] = None
-    evidence: Annotated[Evidence | None, OmittedNotNull] = None
-    disputed: Annotated[StrictBool | None, OmittedNotNull] = None
+    placement_ids: Annotated[list[str] | None, Field(min_length=1)] = None
+    placement_tags: Annotated[list[str] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    collections: Annotated[list[CollectionSelector] | None, Field(description='Collection constraints from authorized_agents[*].collections. When set, the event does NOT authorize the property unqualified — consumers building a local authorization index MUST scope the grant to these selectors and fail closed when a query carries no collection scope. A selector without collection_ids is a bulk grant for all collections declared at that publisher_domain.', min_length=1)] = None
+    countries: Countries | None = None
+    delegation_type: DelegationType | None = None
+    exclusive: StrictBool | None = None
+    signing_keys: Annotated[list[AgentSigningKey] | None, Field(description='Publisher-attested signing keys copied from adagents.json when the registry has them. Advisory in feed events; verifiers MUST re-fetch the authoritative publisher artifact before treating keys as a trust anchor.', min_length=1)] = None
+    effective_from: WireDatetime | None = None
+    effective_until: WireDatetime | None = None
+    evidence: Evidence | None = None
+    disputed: StrictBool | None = None
     created_by: Annotated[str | None, OmittedWhenNone] = None
     expires_at: Annotated[WireDatetime | None, OmittedWhenNone] = None
     created_at: Annotated[WireDatetime | None, OmittedWhenNone] = None
     updated_at: Annotated[WireDatetime | None, OmittedWhenNone] = None
-    override_applied: Annotated[StrictBool | None, OmittedNotNull] = None
+    override_applied: StrictBool | None = None
     override_reason: Annotated[str | None, OmittedWhenNone] = None
 
 
-class RegistryEventAuthorizationGrantedAuthorization(RegistryEvent):
+class AuthorizationGrantedAuthorization(RegistryEvent):
     """
     authorization.granted - an agent became authorized for a publisher or scoped inventory slice.
     """
@@ -863,7 +862,7 @@ class RegistryEventAuthorizationGrantedAuthorization(RegistryEvent):
     payload: Annotated[AuthorizationPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAuthorizationRevokedAuthorization(RegistryEvent):
+class AuthorizationRevokedAuthorization(RegistryEvent):
     """
     authorization.revoked - an agent authorization is no longer visible in the effective registry set.
     """
@@ -873,7 +872,7 @@ class RegistryEventAuthorizationRevokedAuthorization(RegistryEvent):
     payload: Annotated[AuthorizationPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class RegistryEventAuthorizationModifiedAuthorization(RegistryEvent):
+class AuthorizationModifiedAuthorization(RegistryEvent):
     """
     authorization.modified - an authorization row remained visible, but externally visible metadata changed.
     """
@@ -883,35 +882,35 @@ class RegistryEventAuthorizationModifiedAuthorization(RegistryEvent):
     payload: Annotated[AuthorizationPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-RegistryEvent._branch_models = (RegistryEventPropertyCreatedProperty, RegistryEventPropertyUpdatedProperty, RegistryEventPropertyMergedProperty, RegistryEventPropertyStaleProperty, RegistryEventPropertyReactivatedProperty, RegistryEventCollectionCreatedCollection, RegistryEventCollectionUpdatedCollection, RegistryEventCollectionMergedCollection, RegistryEventCollectionRemovedCollection, RegistryEventAgentDiscoveredAgent, RegistryEventAgentRemovedAgent, RegistryEventAgentProfileUpdatedAgent, RegistryEventAgentComplianceChangedAgent, RegistryEventAgentVerificationEarnedAgent, RegistryEventAgentVerificationLostAgent, RegistryEventPublisherAdagentsDiscoveredPublisher, RegistryEventPublisherAdagentsChangedPublisher, RegistryEventAuthorizationGrantedAuthorization, RegistryEventAuthorizationRevokedAuthorization, RegistryEventAuthorizationModifiedAuthorization,)
+RegistryEvent._branch_models = (PropertyCreatedProperty, PropertyUpdatedProperty, PropertyMergedProperty, PropertyStaleProperty, PropertyReactivatedProperty, CollectionCreatedCollection, CollectionUpdatedCollection, CollectionMergedCollection, CollectionRemovedCollection, AgentDiscoveredAgent, AgentRemovedAgent, AgentProfileUpdatedAgent, AgentComplianceChangedAgent, AgentVerificationEarnedAgent, AgentVerificationLostAgent, PublisherAdagentsDiscoveredPublisher, PublisherAdagentsChangedPublisher, AuthorizationGrantedAuthorization, AuthorizationRevokedAuthorization, AuthorizationModifiedAuthorization,)
 RegistryEvent.model_rebuild(force=True)
 
 
 EventType = RegistryEventEventType
 
 
-Payload1 = RegistryEventPropertyStalePropertyPayload
+Payload1 = PropertyStalePropertyPayload
 
 
-Payload2 = RegistryEventPropertyReactivatedPropertyPayload
+Payload2 = PropertyReactivatedPropertyPayload
 
 
-Payload5 = RegistryEventAgentRemovedAgentPayload
+Payload5 = AgentRemovedAgentPayload
 
 
-Payload6 = RegistryEventAgentProfileUpdatedAgentPayload
+Payload6 = AgentProfileUpdatedAgentPayload
 
 
-Payload8 = RegistryEventAgentVerificationEarnedAgentPayload
+Payload8 = AgentVerificationEarnedAgentPayload
 
 
-Payload9 = RegistryEventAgentVerificationLostAgentPayload
+Payload9 = AgentVerificationLostAgentPayload
 
 
-Storyboard = StoryboardsItem
+Storyboard = Item
 
 
-Tracks = TracksValue
+Tracks = Value
 
 
 __all__ = ["AgentProfilePayload", "AuthorizationPayload", "ChangedFields", "Classification", "CollectionIdentifier", "CollectionPayload", "CompliancePayload", "ComplianceStatus", "Countries", "PropertyPayload", "PropertySource", "PublisherAdagentsPayload", "RegistryEvent", "StoryboardStatus", "StringArray"]

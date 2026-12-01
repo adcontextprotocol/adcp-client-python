@@ -48884,6 +48884,9 @@
                       ]
                     }
                   }
+                },
+                {
+                  "$ref": "#/definitions/Shared80"
                 }
               ],
               "description": "Error response - operation failed completely, no catalogs were processed",

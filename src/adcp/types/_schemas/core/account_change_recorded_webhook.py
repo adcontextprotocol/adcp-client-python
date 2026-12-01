@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
@@ -31,7 +31,7 @@ class Resource(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-change-recorded-webhook.json', pointer='#/properties/resource')
     type: ListAccountChangesRequestResourceTypesItem
     resource_id: StrMinLen1MaxLen255
-    parent_ids: Annotated[dict[str, StrMaxLen255] | None, Field(max_length=12), OmittedNotNull] = None
+    parent_ids: Annotated[dict[str, StrMaxLen255] | None, Field(max_length=12)] = None
 
 
 class AccountChangeRecordedWebhook(AdCPBaseModel):
@@ -43,7 +43,7 @@ class AccountChangeRecordedWebhook(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-change-recorded-webhook.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/account-change-recorded-webhook.json', pointer='#/properties/ext', keyword='maxProperties', kind='WIDENED', rung='KEYWORD', fact=20, attribution='docs/plan/rebuild-plan.md §5 objects/maxProperties'),
+        Approximation(document='core/account-change-recorded-webhook.json', pointer='#/properties/ext', keyword='maxProperties', kind='WIDENED', rung='KEYWORD', fact=20, reason='the-count-is-over-a-different-key-set'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated delivery key stable across retries of one fire. Deliberate re-emission uses a new key.')]
     notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Logical notification identifier. Always equals change_id; retries and deliberate re-emissions of the same change retain it.')]
@@ -55,8 +55,8 @@ class AccountChangeRecordedWebhook(AdCPBaseModel):
     recorded_at: WireDatetime
     resource: Annotated[Resource, Field(description='Resource identity copied from the corresponding account change record.')]
     action: StrMinLen1MaxLen100
-    through_cursor: Annotated[StrMinLen1MaxLen4096 | None, Field(description='Optional advisory checkpoint at or after this change. It is a drain target, not a cursor the receiver may install without reading every intervening page.'), OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, Field(description='Bounded vendor extensions subject to the same secret/PII prohibitions as the base payload.'), OmittedNotNull] = None
+    through_cursor: Annotated[StrMinLen1MaxLen4096 | None, Field(description='Optional advisory checkpoint at or after this change. It is a drain target, not a cursor the receiver may install without reading every intervening page.')] = None
+    ext: Annotated[ExtensionObject | None, Field(description='Bounded vendor extensions subject to the same secret/PII prohibitions as the base payload.')] = None
 
 
 __all__ = ["AccountChangeRecordedWebhook"]

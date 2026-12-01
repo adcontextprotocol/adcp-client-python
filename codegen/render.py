@@ -496,35 +496,50 @@ def _constructed_default(decided: ir.Field) -> PythonCode | None:
     )
 
 
-#: ``adcp.types._base.OmittedNotNull``, as the ``(module, name)`` pair this module holds
-#: an import as -- :data:`FIELD`'s and :data:`MEMBER_ALIAS`'s own form, and for their
-#: reason: the NAME is written into the annotation and the IMPORT into the module header,
-#: and two spellings of one symbol is how those come apart.
+#: :data:`adcp.types._base.OmittedWhenNone` -- **THIS PROPERTY'S DOCUMENT ADMITS AN
+#: EXPLICIT ``null``** -- as the ``(module, name)`` pair this module holds an import as:
+#: :data:`FIELD`'s and :data:`MEMBER_ALIAS`'s own form, and for their reason: the NAME is
+#: written into the annotation and the IMPORT into the module header, and two spellings of
+#: one symbol is how those come apart.
 #:
 #: The name is read off the runtime declaration rather than typed, so renaming the marker
 #: there renames nothing here.
-OMITTED_NOT_NULL = (ir.BASE_MODULE, adcp_base.OMITTED_NOT_NULL)
-
-#: :data:`adcp.types._base.OmittedWhenNone`, the SERIALISATION half alone -- §2's dump row
-#: for an optional property whose document ADMITS ``null``.  Held the same way and for the
-#: same reason as :data:`OMITTED_NOT_NULL`.
+#:
+#: **ITS SIBLING ``OmittedNotNull`` IS GONE AND NOTHING IS WRITTEN IN ITS PLACE.**  That
+#: marker stood on every OPTIONAL property whose document refuses ``null`` -- 7,720
+#: occurrences across 663 modules -- and all three of its halves have better homes: the
+#: dump's omission is ``adcp.types.base._the_absence_rule``, stated ONCE per model off
+#: requiredness; the published type is ``AdCPBaseModel.__get_pydantic_json_schema__``, one
+#: hook per model; and the refusal of a JSON ``null`` is ``strict_validate``'s, which is
+#: the owner's ruling of 2026-11-26 (*"we should not use omitted not null because it
+#: degrades the developer experience and instead we are using strict validate for these
+#: and similar purposes"*).  Measured on
+#: ``get_media_buy_delivery_response.MediaBuyDeliveriesItemByPackageItem``: 134 fields, 129
+#: marked, 15,000 dumps, **6.95 us against 3.69 us** at byte-identical output.
+#:
+#: So an optional property is emitted as ``T | None = None`` and this marker is written at
+#: the 171 positions whose documents state a ``null`` of their own -- the one bit of the
+#: rule that is genuinely per-field, because no fact about the MODEL distinguishes
+#: ``core/targeting-input.json``'s three states (*"omission inherits the product default
+#: ... null explicitly suppresses"*) from two.
 OMITTED_WHEN_NONE = (ir.BASE_MODULE, adcp_base.OMITTED_WHEN_NONE)
 
 #: :data:`adcp.types._base.PinnedDefault`, for a REQUIRED property the document pins to
-#: ONE value.  Held the same way and for the same reason as :data:`OMITTED_NOT_NULL`, and
-#: it is that marker's sibling: the two are the whole of where the Python spelling of a
-#: value is not the JSON one (``verdicts/a-pinned-default-is-the-documents-own.md``).
+#: ONE value.  Held the same way and for the same reason as :data:`OMITTED_WHEN_NONE`, and
+#: now the ONLY marker where the Python spelling of a value is not the JSON one
+#: (``verdicts/a-pinned-default-is-the-documents-own.md``) -- its former sibling's route
+#: split is ``strict_validate``'s.
 PINNED_DEFAULT = (ir.BASE_MODULE, adcp_base.PINNED_DEFAULT)
 
 #: :data:`adcp.types.constraints.UnpublishedDefault`, for an OPTIONAL property the
 #: document pins to ONE value: the Python default stays ``None`` and
 #: ``model_json_schema()`` states no ``default`` at all.  Held as a ``(module, name)``
-#: pair for :data:`OMITTED_NOT_NULL`'s reason.
+#: pair for :data:`OMITTED_WHEN_NONE`'s reason.
 #:
 #: **THE ROUTE SPLIT, and it is a split over SURFACES rather than over routes.**  An
 #: optional property must be omittable from a constructor, so ``= None`` is the right
-#: Python surface for one and :data:`OMITTED_NOT_NULL` already says what that ``None``
-#: means.  But pydantic publishes a field's default into the schema, so a property whose
+#: Python surface for one and ``adcp.types.base._the_absence_rule`` already says what that
+#: ``None`` means.  But pydantic publishes a field's default into the schema, so a property whose
 #: node states ``{"const": true, "type": "boolean"}`` published ``{"const": true,
 #: "default": null, "type": "boolean"}`` -- a ``default`` its own ``const`` refuses AND
 #: its own ``type`` refuses, at every one of the tree's 139 optional pinned positions, to
@@ -540,13 +555,11 @@ PINNED_DEFAULT = (ir.BASE_MODULE, adcp_base.PINNED_DEFAULT)
 #: stated type, so nothing about it is the document's and there is no set it leaves
 #: unmoved.
 #:
-#: **AND IT IS NOT A THIRD MEMBER OF ``PinnedDefault``'s PAIR.**  That marker's docstring
-#: says it and :data:`OMITTED_NOT_NULL` "are the whole of where the Python spelling of a
-#: value is not the JSON one", and that sentence is untouched: this marker moves no
-#: value on either route.  Validation already refuses the incoming ``null``
-#: (``Scope.model_validate_json('{"all_jurisdictions": null}')`` raises, on the struck
-#: null arm) and the dump already emits none (``exclude_if`` on the field), so the defect
-#: lives on the PUBLICATION surface alone and so does the repair.
+#: **AND IT IS NOT A SECOND MEMBER OF ``PinnedDefault``'s CASE.**  That marker moves a
+#: value between the routes; this one moves no value on either.  The incoming ``null`` is
+#: refused by ``strict_validate`` and the dump emits none
+#: (``adcp.types.base._the_absence_rule``), so the defect lives on the PUBLICATION surface
+#: alone and so does the repair.
 #:
 #: **DECLARED IN ``constraints.py`` AND NOT BESIDE ITS SIBLINGS**, which is a positive
 #: choice and also a scope: ``adcp/types/_base.py`` is where a marker carrying validation
@@ -599,14 +612,12 @@ def _admits_one_value(carried: ir.TypeRef) -> bool:
 class _OptionalMember(DataModelField):
     """A field whose ``Annotated`` carries one more item than the model layer puts there.
 
-    **The marker belongs OUTSIDE the ``| None``, which is why it cannot ride the type.**
-    :data:`adcp.types._base.OmittedNotNull` strikes the null arm an OPTIONAL rendering
-    added, and that arm is the model layer's: the ``| None`` is derived from
-    ``required=False`` here and nowhere else (see :func:`_field`'s own note on the
-    arrangement that took it away).  §2's value rules compose inside the type
-    (:func:`_bound_to_the_type`) and so are inside the union; this has to be the last item
-    of the field's own ``Annotated``, where ``handler(source)`` hands it the nullable
-    schema to strike.
+    **A MARKER BELONGS OUTSIDE THE ``| None``, which is why it cannot ride the type.**
+    §2's value rules compose inside the type (:func:`_bound_to_the_type`) and so are inside
+    the union, where a DECLARATION about the property as a whole has to be outside it: the
+    ``| None`` is derived from ``required=False`` here and nowhere else (see :func:`_field`'s
+    own note on the arrangement that took it away), so a marker inside the union would be
+    making a statement about one arm of it.
 
     So the one property that composes that list is extended, rather than a template being
     vendored: the pinned generator renders ``Annotated[<hint>, <Field(...)>]`` and has no
@@ -614,18 +625,23 @@ class _OptionalMember(DataModelField):
     assignment, the imports the hint needs -- is the layer's, unchanged.
     """
 
-    #: Whether this field takes the marker: ``codegen.ir.admits_null`` read at
-    #: :func:`_field`, which is the one place the decision is made.
-    omits_null: bool = False
-
-    #: Whether this field takes the SERIALISATION half alone: optional, and its document
-    #: admits ``null``.  §2's dump row keys the omission on ``required`` and the refusal on
-    #: nullability, so the two flags are exclusive by construction and :func:`_field` is the
-    #: one place either is decided.
+    #: Whether this field takes :data:`OMITTED_WHEN_NONE`: optional, and its document
+    #: ADMITS ``null``.  ``codegen.ir.admits_null`` read at :func:`_field`, which is the one
+    #: place the decision is made.
+    #:
+    #: **THE ONLY PRESENCE FLAG LEFT, where there were two.**  Its partner marked the
+    #: complement -- optional and NULL-REFUSING, 13,717 fields -- and wrote
+    #: ``OmittedNotNull`` there; that marker is gone and its three halves are model-level
+    #: now (``adcp.types.base._the_absence_rule`` for the dump,
+    #: ``AdCPBaseModel.__get_pydantic_json_schema__`` for the published type,
+    #: ``strict_validate`` for the refusal), so the complement writes NOTHING and needs no
+    #: flag.  What stays per-field is this one: §2's dump row keys on ``required``, which
+    #: every model knows about its own fields, but *"null explicitly suppresses"*
+    #: (``core/targeting-input.json``) is a fact about ONE node.
     omits_none: bool = False
 
     #: **Whether this property is REQUIRED and its node admits exactly ONE value**, decided
-    #: at :func:`_field` for ``omits_null``'s reason -- one place decides.  Exclusive with
+    #: at :func:`_field` for ``omits_none``'s reason -- one place decides.  Exclusive with
     #: both flags above by construction: those two partition the OPTIONAL fields and this
     #: one is required.
     pins: bool = False
@@ -633,7 +649,7 @@ class _OptionalMember(DataModelField):
     #: **Whether this position's node admits exactly ONE value, its document states no
     #: ``default``, and a ``default`` could be published here at all** -- in which case
     #: ``model_json_schema()`` must state none (:data:`UNPUBLISHED_DEFAULT`).  Decided at
-    #: :func:`_field` for ``omits_null``'s reason -- one place decides -- and
+    #: :func:`_field` for ``omits_none``'s reason -- one place decides -- and
     #: :attr:`pins`'s near mirror: that flag is the REQUIRED side of
     #: :func:`_admits_one_value` and this is the OPTIONAL side, plus the ALIAS line,
     #: which is a declaration rather than a property and carries the marker for the
@@ -647,7 +663,7 @@ class _OptionalMember(DataModelField):
     unpublished: bool = False
 
     #: **Whether this position's own type is a bare ``integer``**, read at :func:`_field`
-    #: off the decided type for ``omits_null``'s reason -- one place decides.
+    #: off the decided type for ``omits_none``'s reason -- one place decides.
     #:
     #: ``{"type": "integer"}`` in draft-07 is a number with a zero fractional part, so the
     #: document admits ``1.0`` and a strict ``int`` alone refuses it
@@ -660,7 +676,7 @@ class _OptionalMember(DataModelField):
     integral: bool = False
 
     def _marked(self, field_call: str) -> str:
-        """``Annotated[<hint>, <Field(...)>, OmittedNotNull, SchemaIntegral]``, with
+        """``Annotated[<hint>, <Field(...)>, OmittedWhenNone, SchemaIntegral]``, with
         everything after the hint optional.
 
         ``Field(...)`` is absent for a field that states no description, no alias and no
@@ -686,7 +702,6 @@ class _OptionalMember(DataModelField):
             part
             for part, carried in (
                 (field_call, bool(field_call)),
-                (OMITTED_NOT_NULL[1], self.omits_null),
                 (OMITTED_WHEN_NONE[1], self.omits_none),
                 (PINNED_DEFAULT[1], self.pins),
                 (UNPUBLISHED_DEFAULT[1], self.unpublished),
@@ -703,13 +718,7 @@ class _OptionalMember(DataModelField):
     @property
     def _marks(self) -> bool:
         return (
-            (
-                self.omits_null
-                or self.omits_none
-                or self.pins
-                or self.unpublished
-                or self.integral
-            )
+            (self.omits_none or self.pins or self.unpublished or self.integral)
             and not self.is_class_var
             and self.use_annotated
         )
@@ -743,15 +752,15 @@ class _OptionalMember(DataModelField):
         """The layer's imports, plus the marker's own and ``Annotated``.
 
         **REPORTED BY THE FIELD AND NOT BY THE RENDERER, which is the latency this closes.**
-        The import began life in :func:`klass`, gated on ``any(member.omits_null)`` -- and
+        The import began life in :func:`klass`, gated on ``any(member.omits_none)`` -- and
         that is complete only while no OTHER caller of :func:`_field` can mark: both of
         them pass ``required=True`` today and say so in their docstrings, so nothing
         marked and nothing was missing.  Measured by perturbing the decision to mark a
-        REQUIRED field: the alias and the root model emitted ``OmittedNotNull`` into an
-        annotation their modules do not import, and every such module raised ``NameError:
-        name 'OmittedNotNull' is not defined`` at import -- a crash rather than a verdict,
-        which is what the structural guard calls a defect the comment hides.  A field that
-        writes a symbol reports the symbol, so the gate is the one thing that decides it.
+        REQUIRED field: the alias and the root model emitted a marker into an annotation
+        their modules do not import, and every such module raised ``NameError`` at import
+        -- a crash rather than a verdict, which is what the structural guard calls a defect
+        the comment hides.  A field that writes a symbol reports the symbol, so the gate is
+        the one thing that decides it.
 
         ``Annotated`` is here for the same reason one level down: the layer reports it off
         ``_has_field_statement()`` -- whether there is a ``Field(...)`` to wrap -- so a
@@ -763,11 +772,6 @@ class _OptionalMember(DataModelField):
             return reported
         annotated = _TYPES.get_data_type_from_full_path("typing.Annotated", is_custom_type=False)
         wanted = (
-            *(
-                (Import(from_=OMITTED_NOT_NULL[0], import_=OMITTED_NOT_NULL[1]),)
-                if self.omits_null
-                else ()
-            ),
             *(
                 (Import(from_=OMITTED_WHEN_NONE[0], import_=OMITTED_WHEN_NONE[1]),)
                 if self.omits_none
@@ -958,31 +962,31 @@ def _field(decided: ir.Field, *, pinned_aliases: Collection[str] = ()) -> DataMo
         extras=extras,
         use_annotated=True,
         target_python_version=TARGET,
-        # **Reading 1 at an OPTIONAL property: absence is spelled by OMISSION, and an
-        # explicit ``null`` is refused where the document refuses one.**  The ``| None``
-        # the layer derives from ``required=False`` below carries ABSENCE; pydantic reads
-        # it as a type that also admits an explicit ``null``, so without this the model
-        # half admitted a value the document refuses at 13,790 of the tree's 13,961
-        # graded optional fields, in 1,819 classes, declared nowhere
-        # (``adcp-client-python-4yhb``).
+        # **§2's dump row, whose key is ``required`` ALONE -- and it is no longer written
+        # here.**  "The dump omits ``None`` unless the document requires the property" is a
+        # fact about the MODEL: its key is ``not decided.required`` and nothing else, which
+        # is what every model already knows about its own fields through
+        # ``FieldInfo.is_required()``.  So it is stated once per model by
+        # ``adcp.types.base._the_absence_rule`` rather than by a marker on each of the
+        # 13,717 optional fields that used to carry one.
         #
-        # **The BOUNDARY is the document's and it is asked of the decided TYPE**
-        # (``ir.admits_null``): a property whose document DOES admit ``null`` --
-        # ``type: [..., "null"]``, 171 fields of this tree -- keeps the plain ``| None``
-        # and every ``null`` it ever took.  The reading is wrong only in the direction
-        # that loses a refusal, which is that function's own argument.
-        omits_null=not decided.required and not ir.admits_null(decided.type),
-        # **§2's dump row, whose key is ``required`` ALONE.**  "The dump omits ``None``
-        # unless the document requires the property" -- so an optional property whose
-        # document ADMITS ``null`` owes the serialisation half without the validation half,
-        # and this is that position.  Exclusive with ``omits_null`` by construction: the two
-        # partition the optional fields on ``ir.admits_null``.
+        # What is left per-field is the NULLABILITY, which no fact about the model states:
+        # ``core/targeting-input.json`` gives its properties *"three states: omission
+        # inherits the product default ... null explicitly suppresses"*, so an optional
+        # property whose document ADMITS ``null`` -- ``type: [..., "null"]``, 171 fields of
+        # this tree -- must be told apart from the 13,717 that refuse one, and only the
+        # document tells them apart.  ``ir.admits_null`` is the one reader, asked of the
+        # decided TYPE and never of the property's name.
+        #
+        # The REFUSAL those 13,717 used to carry is ``strict_validate``'s now (the owner,
+        # 2026-11-26), and the published type's is
+        # ``AdCPBaseModel.__get_pydantic_json_schema__``.
         omits_none=not decided.required and ir.admits_null(decided.type),
         # **A REQUIRED property whose node admits EXACTLY ONE value may default to it, and
         # the Python route does** (``verdicts/a-pinned-default-is-the-documents-own.md``;
         # :class:`adcp.types._base._ThePinIsSupplied` is the whole of the reading).  The
         # question is asked of the DECIDED TYPE and of nothing else, which is the same
-        # discipline ``omits_null`` is held to: ``asset_type`` is pinned on
+        # discipline ``omits_none`` is held to: ``asset_type`` is pinned on
         # ``core/assets/image-asset.json`` and ``status`` is pinned on
         # ``media-buy/sync-reporting-receipts-response.json`` and NOT on
         # ``media-buy/get-products-response.json``, so a reading off the property's NAME
@@ -2221,6 +2225,24 @@ def module(mod: ir.Module, exports: Sequence[str]) -> str:
     imports = set(mod.imports)
     for one in rendered:
         imports |= one.imports
+    #: **THE THREE-TUPLE SPLIT, WHICH THIS RENDERER DID NOT MAKE AND :func:`envelopes_module`
+    #: ALREADY DOES** (``docs/plan/the-nine-undeclared-widenings.md`` §23, link 3).
+    #: :attr:`codegen.compiler.Module.imports` admits ``(module, symbol, alias)`` as well as
+    #: ``(module, name)``, because two documents can derive ONE symbol and a module importing
+    #: both has to bind the second under another word
+    #: (:meth:`codegen.compiler.Module.importing`).  :func:`_import_section`'s FIRST
+    #: parameter is two-tuples only and three-tuples travel in ``reexports`` -- so a
+    #: three-tuple handed to it positionally reaches :data:`2141`'s filter as one opaque
+    #: "name" the body never spells, and the import is dropped while the class that needs it
+    #: is written.  That is a ``NameError`` in the emitted module, measured at
+    #: ``test-results/cause-a/probe34``.
+    #:
+    #: Of the four callers, only ``envelopes_module`` passed them; this is the one that
+    #: writes a DOCUMENT's module and therefore the one the collision reaches.  The split is
+    #: the same two lines it makes, so there is one reading of what a three-tuple is and not
+    #: two.
+    aliased = [one for one in imports if len(one) == 3]
+    imports = {one for one in imports if len(one) == 2}
     classes = "\n\n\n".join(one.text for one in rendered)
     names = ", ".join(f'"{n}"' for n in sorted(exports, key=_export_key))
     #: **The two blank lines are BETWEEN the last class and ``__all__``, so a module with
@@ -2233,7 +2255,7 @@ def module(mod: ir.Module, exports: Sequence[str]) -> str:
     return "\n".join(
         [
             f"# Generated by codegen.emit from {mod.document}. Do not edit.",
-            *_import_section(imports, body),
+            *_import_section(imports, body, aliased),
             body,
         ]
     )
@@ -2465,7 +2487,7 @@ EMAIL_IMPORTS = {("typing", "Annotated"), ("pydantic", "Field")}
 #: capitalised ``def`` is ``N802``.
 #:
 #: **ONE OBJECT FOR EVERY POSITION.**  The marker carries no per-field state -- it names
-#: a keyword to drop -- so the 139 fields share it, exactly as ``OmittedNotNull`` is one
+#: a keyword to drop -- so the 139 fields share it, exactly as ``OmittedWhenNone`` is one
 #: ``FieldInfo`` shared by 13,790.  Measured on pydantic 2.13.5: two classes annotating
 #: the same marker both publish no ``default`` and both keep their own ``const``,
 #: ``type`` and ``description``.
@@ -2641,8 +2663,8 @@ PUBLISHED SCHEMA: **an optional property whose node pins ONE value publishes no
 
 The two surfaces diverge there deliberately.  A property outside ``required`` must be
 omittable from a constructor, so ``= None`` is the Python surface for one and
-``adcp.types._base.OmittedNotNull`` beside it says that ``None`` means "absent" --
-nothing about that changes.  But pydantic publishes a field's default into
+``adcp.types.base._the_absence_rule`` says once per model that such a ``None`` means
+"absent" -- nothing about that changes.  But pydantic publishes a field's default into
 ``model_json_schema()``, so a node stating ``{"const": true, "type": "boolean"}``
 published ``{"const": true, "default": null, "type": "boolean"}``: a ``default`` its own
 ``const`` refuses, and its own ``type`` refuses, at every one of the tree's 139 optional
@@ -2656,13 +2678,74 @@ its argument is that the value is the only one the node admits, so no accepted s
 moves.  A published ``null`` where the const is ``true`` has no such argument -- ``null``
 is neither the pin nor of the stated type.
 
-And it moves nothing else: validation already refuses an incoming ``null`` at these
-positions and the dump already emits none, both through ``OmittedNotNull``.  The defect
-was on the publication surface alone, and so is the repair.
+And it moves nothing else: ``strict_validate`` refuses an incoming ``null`` at these
+positions and the dump already emits none (``adcp.types.base._the_absence_rule``).  The
+defect was on the publication surface alone, and so is the repair.
 """'''
 
 
-def domain_module(domain: str, held: Mapping[str, Sequence[tuple[str, str]]]) -> str:
+#: The header of a DOMAIN's aggregator, with ``{domain}`` left for the name.  A list of
+#: lines rather than one string because the body below is assembled line by line and a
+#: single block would have to be split again to join it.
+_DOMAIN_HEADER = (
+    '"""The exports of the ``{domain}`` domain, as the compiler aggregates them.',
+    "",
+    "Every name here is the class, root model, enumeration or alias the schema document",
+    "of that name compiles to, re-exported from the private module at the document's own",
+    "path.  The object is the same one the runtime validates into -- ``isinstance``",
+    "against a union branch imported from here is true.",
+    "",
+    "Generated from the compiler's own record of what it exported: every document ROOT,",
+    "every union BRANCH and every type ALIAS the documents of this domain declare.  A",
+    "document added upstream appears here with nothing edited.",
+    "",
+    "**NOT the path a consumer writes.**  This file is the compiler's outright and is",
+    "compared byte for byte, so that the domain's PUBLIC module can compose it in one",
+    "line and serve a hand-written name set beside it where the domain's word is also a",
+    "word upstream kept machinery under.  The public module is the one import path for",
+    "every name here.",
+)
+
+#: The header of the SHARED namespace's aggregator, which is NOT a domain and must not say
+#: it is: its names come from several domains' documents by construction, so the sentence
+#: *"the documents of this domain declare"* is false of every one of them.
+#:
+#: **§3a's narrowest-namespace rule and the owner's ruling of 2026-11-26 are what put a
+#: name here**, so the header states both -- a reader who finds a word at
+#: ``adcp.types.common`` and not at the domain they expected is owed the reason in the file
+#: they are reading, and *"from more than one domain → the shared namespace"* is it.
+_SHARED_HEADER = (
+    '"""The exports of the SHARED namespace: §3a\'s cross-domain catalogue entries.',
+    "",
+    "**NOT a domain.**  Every other aggregator beside this one holds the names of one",
+    "domain's documents; this one holds the names §3a homes in the namespace that contains",
+    "them all -- \"an entry lives in the NARROWEST namespace that contains every position",
+    'referencing it ... from more than one domain -> the shared namespace".  A value set or',
+    "a structure the bundle states in two domains' documents is ONE type, and no single",
+    "domain can be its home without being wrong about the other.",
+    "",
+    "**THE OWNER'S RULING OF 2026-11-26, OPTION A**: the promotion applies, and an entry",
+    "stated at a document ROOT moves like any other.  *\"For the breaking half we have the",
+    "aliasing layer.  The emitted types surface is self-contained so no breaking changes",
+    'are possible there."*  So a word that used to be published from ``adcp.types.<domain>``',
+    "is published here instead, the compatibility layer answers the old spelling, and the",
+    "object is unmoved: the DECLARATION is still in the private module of the document that",
+    "is the entry's home, and the import below names it.",
+    "",
+    "Every name here is the class, root model, enumeration or alias the entry's home",
+    "document compiles to, re-exported from the private module at that document's own path.",
+    "The object is the same one the runtime validates into -- ``isinstance`` against a",
+    "union branch imported from here is true.",
+    "",
+    "**NOT the path a consumer writes.**  This file is the compiler's outright and is",
+    "compared byte for byte; ``adcp.types.common`` is the public path and composes it in",
+    "one line.",
+)
+
+
+def domain_module(
+    domain: str, held: Mapping[str, Sequence[tuple[str, str]]], shared: bool = False
+) -> str:
     """The text of ``adcp/types/<domain>.py``: §1's public surface for one domain.
 
     ``held`` is the private module each exported name is declared in, grouped, with each
@@ -2703,22 +2786,7 @@ def domain_module(domain: str, held: Mapping[str, Sequence[tuple[str, str]]]) ->
     fit the output.
     """
     lines = [
-        f'"""The exports of the ``{domain}`` domain, as the compiler aggregates them.',
-        "",
-        "Every name here is the class, root model, enumeration or alias the schema document",
-        "of that name compiles to, re-exported from the private module at the document's own",
-        "path.  The object is the same one the runtime validates into -- ``isinstance``",
-        "against a union branch imported from here is true.",
-        "",
-        "Generated from the compiler's own record of what it exported: every document ROOT,",
-        "every union BRANCH and every type ALIAS the documents of this domain declare.  A",
-        "document added upstream appears here with nothing edited.",
-        "",
-        "**NOT the path a consumer writes.**  This file is the compiler's outright and is",
-        "compared byte for byte, so that the domain's PUBLIC module can compose it in one",
-        "line and serve a hand-written name set beside it where the domain's word is also a",
-        "word upstream kept machinery under.  The public module is the one import path for",
-        "every name here.",
+        *(_SHARED_HEADER if shared else [line.format(domain=domain) for line in _DOMAIN_HEADER]),
         '"""',
         "",
     ]

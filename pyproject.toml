@@ -10,7 +10,7 @@ authors = [
     {name = "AdCP Community", email = "maintainers@adcontextprotocol.org"}
 ]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
 keywords = ["adcp", "mcp", "a2a", "protocol", "advertising"]
 classifiers = [
@@ -18,7 +18,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -313,7 +312,7 @@ adcp = [
 
 [tool.black]
 line-length = 100
-target-version = ["py310", "py311", "py312"]
+target-version = ["py311", "py312"]
 # Skip auto-generated files. Running black on types/domains/ during
 # pre-commit after `make regenerate-schemas` causes a stash conflict
 # (hook reformats, tries to re-apply over seller's already-modified
@@ -324,7 +323,7 @@ extend-exclude = "/(tasks|_generated|registry)\\.py$|/types/domains/|/types/v3[0
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 extend-exclude = [
     # datamodel-code-generator output; regenerate with
     # scripts/vendor_reporting_status_preview.py rather than hand-editing.
@@ -396,7 +395,7 @@ enable_incomplete_feature = ["TypeForm"]
 # Mypy 1.20.2 drops is_type_form in its fixed-format cache. The JSON
 # cache preserves Pydantic 2.14 adapter signatures across incremental checks.
 fixed_format_cache = false
-python_version = "3.10"
+python_version = "3.11"
 strict = true
 warn_return_any = true
 warn_unused_configs = true

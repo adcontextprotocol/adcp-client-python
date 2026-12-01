@@ -6,7 +6,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import AfterValidator, ConfigDict, Field, NonNegativeInt, StrictBool, TypeAdapter
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import AtLeastOne, ForbiddenGroups, Rule, UniqueItems
 from adcp.types.constraints import (
     AccountAuthorizationAllowedTasksItem,
@@ -58,15 +58,15 @@ class ComponentsItem(BranchDispatchMixin, AdCPBaseModel):
     component_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Stable coordination-local component identifier. Values MUST be unique within `components[]`.')]
     placement_ref: Annotated[PlacementReference, Field(description="Public product placement this component supplies. MUST resolve against the containing product's `placements[]`.")]
     required: StrictBool
-    sequence: Annotated[IntMin1 | None, Field(description='Declared presentation order for sequential-messaging coordinated buys. Components sharing a sequence value present simultaneously; absent means unordered/simultaneous (default). Sequence declares seller-rendered ordering, not buyer-controlled timing.'), OmittedNotNull] = None
-    serving_policy: Annotated[ServingPolicy | None, Field(description='Per-component serving/tracking policy. Some sellers restrict specific components (e.g., page skins) to first-party serving while allowing third-party tags on sibling components. Defaults to the product-level policy when absent.'), OmittedNotNull] = None
-    canvas_constraints: Annotated[list[CanvasConstraint] | None, Field(description='Artwork constraints applied to this component, including safe areas and seller-reserved regions.'), OmittedNotNull] = None
-    format_option_ref: Annotated[FormatOptionReference | None, Field(description='Reference to a sibling `format_options[]` entry on the same product. It MUST NOT resolve to `custom` or `coordinated_placements`.'), OmittedNotNull] = None
-    format_kind: Annotated[str | None, OmittedNotNull] = None
-    params: Annotated[dict[str, Any] | None, OmittedNotNull] = None
+    sequence: Annotated[IntMin1 | None, Field(description='Declared presentation order for sequential-messaging coordinated buys. Components sharing a sequence value present simultaneously; absent means unordered/simultaneous (default). Sequence declares seller-rendered ordering, not buyer-controlled timing.')] = None
+    serving_policy: Annotated[ServingPolicy | None, Field(description='Per-component serving/tracking policy. Some sellers restrict specific components (e.g., page skins) to first-party serving while allowing third-party tags on sibling components. Defaults to the product-level policy when absent.')] = None
+    canvas_constraints: Annotated[list[CanvasConstraint] | None, Field(description='Artwork constraints applied to this component, including safe areas and seller-reserved regions.')] = None
+    format_option_ref: Annotated[FormatOptionReference | None, Field(description='Reference to a sibling `format_options[]` entry on the same product. It MUST NOT resolve to `custom` or `coordinated_placements`.')] = None
+    format_kind: str | None = None
+    params: dict[str, Any] | None = None
 
 
-class ComponentsItemFormatOptionRef(ComponentsItem):
+class FormatOptionRef(ComponentsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -77,7 +77,7 @@ class ComponentsItemFormatOptionRef(ComponentsItem):
     format_option_ref: Annotated[FormatOptionReference, Field(description='Reference to a sibling `format_options[]` entry on the same product. It MUST NOT resolve to `custom` or `coordinated_placements`.')]
 
 
-class ComponentsItemFormatKindParams(ComponentsItem):
+class FormatKindParams(ComponentsItem):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -95,7 +95,7 @@ class ComponentsItemFormatKindParams(ComponentsItem):
     params: dict[str, Any]
 
 
-class ComponentsItemFormatKindParamsImage(ComponentsItemFormatKindParams):
+class Image(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -104,7 +104,7 @@ class ComponentsItemFormatKindParamsImage(ComponentsItemFormatKindParams):
     params: CanonicalFormatImage
 
 
-class ComponentsItemFormatKindParamsHtml5(ComponentsItemFormatKindParams):
+class Html5(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -113,7 +113,7 @@ class ComponentsItemFormatKindParamsHtml5(ComponentsItemFormatKindParams):
     params: CanonicalFormatHTML5Banner
 
 
-class ComponentsItemFormatKindParamsDisplayTag(ComponentsItemFormatKindParams):
+class DisplayTag(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -122,7 +122,7 @@ class ComponentsItemFormatKindParamsDisplayTag(ComponentsItemFormatKindParams):
     params: CanonicalFormatDisplayTag
 
 
-class ComponentsItemFormatKindParamsImageCarousel(ComponentsItemFormatKindParams):
+class ImageCarousel(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -131,7 +131,7 @@ class ComponentsItemFormatKindParamsImageCarousel(ComponentsItemFormatKindParams
     params: CanonicalFormatImageCarousel
 
 
-class ComponentsItemFormatKindParamsVideoHosted(ComponentsItemFormatKindParams):
+class VideoHosted(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -140,7 +140,7 @@ class ComponentsItemFormatKindParamsVideoHosted(ComponentsItemFormatKindParams):
     params: CanonicalFormatHostedVideo
 
 
-class ComponentsItemFormatKindParamsVideoVast(ComponentsItemFormatKindParams):
+class VideoVast(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -149,7 +149,7 @@ class ComponentsItemFormatKindParamsVideoVast(ComponentsItemFormatKindParams):
     params: CanonicalFormatVASTVideo
 
 
-class ComponentsItemFormatKindParamsAudioHosted(ComponentsItemFormatKindParams):
+class AudioHosted(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -158,7 +158,7 @@ class ComponentsItemFormatKindParamsAudioHosted(ComponentsItemFormatKindParams):
     params: CanonicalFormatHostedAudio
 
 
-class ComponentsItemFormatKindParamsAudioDaast(ComponentsItemFormatKindParams):
+class AudioDaast(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -167,7 +167,7 @@ class ComponentsItemFormatKindParamsAudioDaast(ComponentsItemFormatKindParams):
     params: CanonicalFormatDAASTAudio
 
 
-class ComponentsItemFormatKindParamsSponsoredPlacement(ComponentsItemFormatKindParams):
+class SponsoredPlacement(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -176,7 +176,7 @@ class ComponentsItemFormatKindParamsSponsoredPlacement(ComponentsItemFormatKindP
     params: CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven
 
 
-class ComponentsItemFormatKindParamsNativeInFeed(ComponentsItemFormatKindParams):
+class NativeInFeed(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -185,7 +185,7 @@ class ComponentsItemFormatKindParamsNativeInFeed(ComponentsItemFormatKindParams)
     params: CanonicalFormatNativeInFeed
 
 
-class ComponentsItemFormatKindParamsResponsiveCreative(ComponentsItemFormatKindParams):
+class ResponsiveCreative(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -194,7 +194,7 @@ class ComponentsItemFormatKindParamsResponsiveCreative(ComponentsItemFormatKindP
     params: CanonicalFormatResponsiveCreative
 
 
-class ComponentsItemFormatKindParamsAgentPlacement(ComponentsItemFormatKindParams):
+class AgentPlacement(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -203,7 +203,7 @@ class ComponentsItemFormatKindParamsAgentPlacement(ComponentsItemFormatKindParam
     params: CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement
 
 
-class ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay(ComponentsItemFormatKindParams):
+class SellerRenderedStatefulDisplay(FormatKindParams):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -212,11 +212,11 @@ class ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay(ComponentsItem
     params: CanonicalFormatSellerRenderedStatefulDisplay
 
 
-ComponentsItemFormatKindParams._branch_models = (ComponentsItemFormatKindParamsImage, ComponentsItemFormatKindParamsHtml5, ComponentsItemFormatKindParamsDisplayTag, ComponentsItemFormatKindParamsImageCarousel, ComponentsItemFormatKindParamsVideoHosted, ComponentsItemFormatKindParamsVideoVast, ComponentsItemFormatKindParamsAudioHosted, ComponentsItemFormatKindParamsAudioDaast, ComponentsItemFormatKindParamsSponsoredPlacement, ComponentsItemFormatKindParamsNativeInFeed, ComponentsItemFormatKindParamsResponsiveCreative, ComponentsItemFormatKindParamsAgentPlacement, ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay,)
-ComponentsItemFormatKindParams.model_rebuild(force=True)
+FormatKindParams._branch_models = (Image, Html5, DisplayTag, ImageCarousel, VideoHosted, VideoVast, AudioHosted, AudioDaast, SponsoredPlacement, NativeInFeed, ResponsiveCreative, AgentPlacement, SellerRenderedStatefulDisplay,)
+FormatKindParams.model_rebuild(force=True)
 
 
-ComponentsItem._branch_models = (ComponentsItemFormatOptionRef, ComponentsItemFormatKindParams,)
+ComponentsItem._branch_models = (FormatOptionRef, FormatKindParams,)
 ComponentsItem.model_rebuild(force=True)
 
 
@@ -275,9 +275,9 @@ class SharedSlotsItem(AdCPBaseModel):
     )
     asset_group_id: BrandDiscoveryAgentId
     asset_type: AssetType
-    required: Annotated[StrictBool | None, OmittedNotNull] = False
-    min: Annotated[NonNegativeInt | None, OmittedNotNull] = None
-    max: Annotated[IntMin1 | None, OmittedNotNull] = None
+    required: StrictBool | None = False
+    min: NonNegativeInt | None = None
+    max: IntMin1 | None = None
     consumed_by: Annotated[list[str], Field(description='Component IDs that consume this shared asset. Every value MUST resolve to `components[].component_id`.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
@@ -289,54 +289,54 @@ class CanonicalFormatCoordinatedPlacements(CanonicalFormatBase):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='formats/canonical/coordinated_placements.json', pointer='#')
-    experimental: Annotated[StrictBool | None, Field(description='Experimental in AdCP 3.2 while the creative working group gathers implementation evidence for atomic cross-placement composition.'), OmittedNotNull] = True
-    v1_translatable: Annotated[StrictBool | None, Field(description='No v1 named-format equivalent can express a coordinated multi-placement buy.'), OmittedNotNull] = False
-    since_version: Annotated[CanonicalFormatBaseMigrationTargetVersion | None, Field(description="AdCP MAJOR.MINOR version that introduced this canonical (e.g., '3.1', '3.2'). Lets adopters reason about minimum protocol version requirements when consuming a format declaration. Patch precision is intentionally rejected — canonicals are introduced at minor-version boundaries."), OmittedNotNull] = '3.2'
-    composition_model: Annotated[CompositionModel | None, Field(description='Whether the surface composes deterministically (buyer can predict per-slot rendering — sponsored_placement, image, video) or algorithmically (surface chooses combinations or phrasing — responsive_creative, agent_placement).', json_schema_extra={'default': 'deterministic'}), OmittedNotNull] = Field(default_factory=lambda: TypeAdapter(CompositionModel).validate_python('deterministic'))
+    experimental: Annotated[StrictBool | None, Field(description='Experimental in AdCP 3.2 while the creative working group gathers implementation evidence for atomic cross-placement composition.')] = True
+    v1_translatable: Annotated[StrictBool | None, Field(description='No v1 named-format equivalent can express a coordinated multi-placement buy.')] = False
+    since_version: Annotated[CanonicalFormatBaseMigrationTargetVersion | None, Field(description="AdCP MAJOR.MINOR version that introduced this canonical (e.g., '3.1', '3.2'). Lets adopters reason about minimum protocol version requirements when consuming a format declaration. Patch precision is intentionally rejected — canonicals are introduced at minor-version boundaries.")] = '3.2'
+    composition_model: Annotated[CompositionModel | None, Field(description='Whether the surface composes deterministically (buyer can predict per-slot rendering — sponsored_placement, image, video) or algorithmically (surface chooses combinations or phrasing — responsive_creative, agent_placement).', json_schema_extra={'default': 'deterministic'})] = Field(default_factory=lambda: TypeAdapter(CompositionModel).validate_python('deterministic'))
     components: Annotated[Annotated[list[ComponentsItem], AfterValidator(AtLeastOne(values=(), pinned=(('required', True),)))], Field(min_length=2)]
-    shared_slots: Annotated[list[SharedSlotsItem] | None, Field(description='Manifest slots supplied once and consumed by one or more coordinated components.'), OmittedNotNull] = None
+    shared_slots: Annotated[list[SharedSlotsItem] | None, Field(description='Manifest slots supplied once and consumed by one or more coordinated components.')] = None
 
 
-Components = ComponentsItemFormatOptionRef
+Components = FormatOptionRef
 
 
-Components1 = ComponentsItemFormatKindParamsImage
+Components1 = Image
 
 
-Components10 = ComponentsItemFormatKindParamsNativeInFeed
+Components10 = NativeInFeed
 
 
-Components11 = ComponentsItemFormatKindParamsResponsiveCreative
+Components11 = ResponsiveCreative
 
 
-Components12 = ComponentsItemFormatKindParamsAgentPlacement
+Components12 = AgentPlacement
 
 
-Components13 = ComponentsItemFormatKindParamsSellerRenderedStatefulDisplay
+Components13 = SellerRenderedStatefulDisplay
 
 
-Components2 = ComponentsItemFormatKindParamsHtml5
+Components2 = Html5
 
 
-Components3 = ComponentsItemFormatKindParamsDisplayTag
+Components3 = DisplayTag
 
 
-Components4 = ComponentsItemFormatKindParamsImageCarousel
+Components4 = ImageCarousel
 
 
-Components5 = ComponentsItemFormatKindParamsVideoHosted
+Components5 = VideoHosted
 
 
-Components6 = ComponentsItemFormatKindParamsVideoVast
+Components6 = VideoVast
 
 
-Components7 = ComponentsItemFormatKindParamsAudioHosted
+Components7 = AudioHosted
 
 
-Components8 = ComponentsItemFormatKindParamsAudioDaast
+Components8 = AudioDaast
 
 
-Components9 = ComponentsItemFormatKindParamsSponsoredPlacement
+Components9 = SponsoredPlacement
 
 
 SharedSlot = SharedSlotsItem

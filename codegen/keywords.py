@@ -2419,39 +2419,3 @@ def grid_of(keyword: str) -> str:
     if any(c.descends is not None for c in cells):
         return row.grid
     return ADMITTED
-
-
-#: Which SECTION of the semantics document each grid is, so a cell's address names the
-#: section a reader goes to.  Section 5's seven sub-tables are all section 5; section 6
-#: is the admitted projection and section 7 the refused one (:func:`grid_of`).
-_SECTION: Mapping[str, int] = {**dict.fromkeys(SECTION_5, 5), ADMITTED: 6, REFUSED: 7}
-
-#: The one place the semantics document is named from this package, so a renamed
-#: document moves in one line.  An address is read by a human, which is what makes the
-#: file name part of it.
-DOCUMENT = "docs/plan/rebuild-plan.md"
-
-
-def address(keyword: str) -> str:
-    """**The cell's own address**: where the row that decided this keyword is written.
-
-    ``docs/plan/architecture.md`` section 3, on why the OURS attribution of a widening is
-    derived and not stored: "the attribution of a widening the design decided is 'the row
-    that decided it', and the cell IS that row: the generator already knows a cell's
-    section and keyword, because it writes the grid from them.  A field holding it would
-    be a second copy of the cell's own address."
-
-    So this is that derivation, and it is the whole of the ``Ours`` attribution -- section
-    2 of the semantics document: "The attribution is therefore the **cell's own address**
-    and is derived, not stored: a reader goes from a widened field to the row that decided
-    it, and that row says why."
-
-    A keyword with NO ROW has no address, and section 5's own answer for it is the one
-    thing that can be said -- it is in none of sections 5, 6 and 7 -- so that is what it
-    reads, with the keyword named.  Rung TOP and this address are the pair the semantics
-    document's section 7 gives the first document to carry a new keyword.
-    """
-    if keyword not in TABLE:
-        return f"{DOCUMENT} §7 (no row): {keyword}"
-    grid = grid_of(keyword)
-    return f"{DOCUMENT} §{_SECTION[grid]} {grid}/{keyword}"

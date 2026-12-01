@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import AfterValidator, ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, Approximation, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import NotValue, Rule, UniqueItems
 from adcp.types.constraints import AccountChangeRecordedWebhookSubscriberId, HostedUrl
 
@@ -35,17 +35,17 @@ class AgentNotificationConfigState(AdCPBaseModel):
         UniqueItems('event_types'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/agent-notification-config-state.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, attribution='docs/plan/rebuild-plan.md §5 strings/format'),
-        Approximation(document='core/agent-notification-config-state.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, attribution='docs/plan/rebuild-plan.md §5 strings/minLength'),
+        Approximation(document='core/agent-notification-config-state.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/agent-notification-config-state.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     subscriber_id: AccountChangeRecordedWebhookSubscriberId
     url: HostedUrl
     event_types: Annotated[list[Annotated[NotificationType, AfterValidator(NotValue(('scheduled', 'final', 'delayed', 'adjusted', 'window_update', 'impairment')))]], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
-    all_authorized_accounts: Annotated[StrictBool | None, Field(description='Echoed scope acknowledgment for account-anchored event types.'), OmittedNotNull] = None
-    include_future_event_types: Annotated[StrictBool | None, Field(description='Echoed from the desired configuration when set.'), OmittedNotNull] = None
-    authentication: Annotated[Authentication | None, Field(deprecated=True), OmittedNotNull] = None
-    active: Annotated[StrictBool | None, OmittedNotNull] = True
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    all_authorized_accounts: Annotated[StrictBool | None, Field(description='Echoed scope acknowledgment for account-anchored event types.')] = None
+    include_future_event_types: Annotated[StrictBool | None, Field(description='Echoed from the desired configuration when set.')] = None
+    authentication: Annotated[Authentication | None, Field(deprecated=True)] = None
+    active: StrictBool | None = True
+    ext: ExtensionObject | None = None
 
 
 __all__ = ["AgentNotificationConfigState"]

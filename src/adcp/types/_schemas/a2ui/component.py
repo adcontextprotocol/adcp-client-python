@@ -5,9 +5,9 @@ from typing import Annotated, Any, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, OmittedNotNull, SchemaRef
+from adcp.types._base import AdCPBaseModel, SchemaRef
 
-ComponentValue = Annotated[dict[str, Any], Field(description='Component properties')]
+Value = Annotated[dict[str, Any], Field(description='Component properties')]
 
 
 class A2UIComponent(AdCPBaseModel):
@@ -19,8 +19,8 @@ class A2UIComponent(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='a2ui/component.json', pointer='#')
     id: Annotated[str, Field(description='Unique identifier for this component within the surface')]
-    parentId: Annotated[str | None, Field(description='ID of the parent component (null for root)'), OmittedNotNull] = None
-    component: Annotated[dict[str, ComponentValue], Field(description='Component definition (keyed by component type)', max_length=1, min_length=1)]
+    parentId: Annotated[str | None, Field(description='ID of the parent component (null for root)')] = None
+    component: Annotated[dict[str, Value], Field(description='Component definition (keyed by component type)', max_length=1, min_length=1)]
 
 
 A2UiComponent = A2UIComponent

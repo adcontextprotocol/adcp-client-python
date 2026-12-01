@@ -1,0 +1,1449 @@
+← [4 What we emit](./4-what-we-emit.mdx) · [Home](./index.mdx) · [6 The package](./6-the-package.mdx) →
+
+# 5 Faithfulness
+
+[[_TOC_]]
+
+This is the most relitigated material in the repository. Read it before calling anything a defect.
+
+## The short version
+
+Faithfulness compares **accepted sets**. Take a document node and the class the compiler emits for
+it, and ask, of each payload: does the document admit it, and does the class admit it? Where the two
+answers agree the pair is faithful. Where they differ, the difference has a direction, and the
+direction decides what you owe.
+
+*Figure 5.1: The four quadrants of one (document node, class) pair. Only two of them need anything
+from you, and they need different things.*
+
+```mermaid
+flowchart TB
+    subgraph ADMITS["The document ADMITS the payload"]
+        direction LR
+        A["the class admits it<br/><b>agree</b>"]
+        B["the class refuses it<br/><b>NARROWED</b><br/>forbidden unless declared;<br/>a conforming caller is blocked"]
+    end
+    subgraph REFUSES["The document REFUSES the payload"]
+        direction LR
+        C["the class admits it<br/><b>WIDENED</b><br/>declared, and strict_validate<br/>still refuses it"]
+        D["the class refuses it<br/><b>agree</b>"]
+    end
+```
+
+One real pair carries both. `core/agent-notification-config.json` is a webhook subscription: a
+`url`, a list of `event_types`, and an `if`/`then` saying that an account-anchored event type
+requires `all_authorized_accounts: true`.
+
+```json
+{
+  "title": "Agent Notification Config",
+  "type": "object",
+  "required": ["subscriber_id", "url", "event_types"],
+  "properties": { "url": { "type": "string", "format": "uri" } },
+  "if": {
+    "required": ["event_types"],
+    "properties": { "event_types": { "contains": { "enum": ["account.status_changed", "…"] } } }
+  },
+  "then": {
+    "required": ["all_authorized_accounts"],
+    "properties": { "all_authorized_accounts": { "const": true } }
+  }
+}
+```
+
+The class states its deviations in its own body, at the pointer each one is about:
+
+```python
+class AgentNotificationConfig(AdCPBaseModel):
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(
+        document="core/agent-notification-config.json", pointer="#")
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(pointer="#/properties/url", keyword="format", kind="NARROWED",
+                      rung="TYPE", fact={"format": {"host_required": True}}, ...),
+        Approximation(pointer="#", keyword="if", kind="WIDENED",
+                      rung="KEYWORD", fact={...the if/then...}, ...),
+    )
+    url: Annotated[HostedUrl, Field(...)]
+```
+
+Each declaration is provable with one payload. The narrowing: the document admits a URN at
+`format: uri`, because RFC 3986 admits every scheme, and `HostedUrl` refuses one — at **both** entry
+points, because the document said yes and the class is what said no.
+
+```python
+>>> p = {"subscriber_id": "s1", "url": "urn:ietf:rfc:3986", "event_types": ["capabilities.changed"]}
+>>> AgentNotificationConfig.model_validate(p)
+ValidationError: url  Input should be a valid URL, empty host [type=url_parsing]
+>>> AgentNotificationConfig.strict_validate(p)   # the same refusal; the screen cannot help here
+ValidationError: url  Input should be a valid URL, empty host [type=url_parsing]
+```
+
+The widening: the `if`/`then` is dropped from the class and carried by the document.
+
+```python
+>>> q = {"subscriber_id": "s1", "url": "https://hook.example/adcp",
+...      "event_types": ["account.status_changed"]}
+>>> AgentNotificationConfig.model_validate(q)      # the class admits it
+AgentNotificationConfig(...)
+>>> AgentNotificationConfig.strict_validate(q)     # the document refuses it, and so does this
+ValidationError: 'all_authorized_accounts' is a required property [type=required]
+```
+
+That second pair of calls is the design in miniature. The class is for construction, reading and
+dumping; `strict_validate` is for the wire. A widening costs a caller nothing on the wire because
+`strict_validate` still refuses it. A narrowing costs a caller a payload the protocol accepts, which
+is why the two directions are not symmetric and do not take the same admission test.
+
+*Table 5.1: Change one thing about a pair, and see which of the six checks
+([§7.4](./7-how-we-know.mdx#74-the-six-checks)) fails, what a caller meets, and who owes the
+repair. The last column is the one a report cannot infer.*
+
+| # | What happens | Check that fails | What a caller sees | Who owns the repair |
+|---:|---|---|---|---|
+| 1 | the class drops a keyword the document states, and declares it `WIDENED` | none | the class accepts more than the wire does; `strict_validate` refuses the extra payloads | nobody: this is the direction every approximation takes |
+| 2 | the class drops a keyword and declares nothing | `undeclared` | nothing, which is the problem: an undisclosed widening is indistinguishable from an unimplemented keyword | the emitter — the keyword's handler mints the declaration or the keyword's cell is wrong |
+| 3 | the class refuses a value the document admits, declared `NARROWED` | none | an immediate error naming the field, and a declaration at that pointer saying who decided it | the declaration's author, who owns the judgement about the excluded set |
+| 4 | the class refuses a value the document admits, undeclared | `admits` | a conforming payload is blocked and nothing says why | the emitter: the type is right and the declaration is missing, or the type is wrong |
+| 5 | a declaration names a fact the node does not state (or, for a narrowing, one it does) | `widening` | nothing — the declaration describes no difference | whoever wrote the declaration: it is deleted rather than counted |
+| 6 | one node is restated at two positions and the two classes disagree | `admits` or `undeclared`, at one of the two | one spelling of a subject accepts what the other refuses | the emitter; no declaration at either position repairs it |
+| 7 | a dump omits a key the document requires | `dump` | the SDK emits a payload its own document refuses | the emitter |
+
+If you only need to know what faithfulness means, stop here. Everything below says why each rule is
+the rule, and names the types that exist because of it.
+
+## The detail
+
+## 5.1 The measure is the accepted set, not the schema text
+
+Faithfulness is a statement about **payloads**, and it is graded by handing values to a class. It is
+not a comparison of `model_json_schema()` against the document's text.
+
+*Why.* The class's generated JSON Schema is pydantic's rendering of a Python annotation; the document
+is a draft-07 schema written by hand. The two spell one acceptance in different keywords constantly —
+a `maxLength` pydantic adds for a URL type, an `anyOf` where the document wrote a type list, a
+`propertyNames` where the document wrote an `enum` on a key. An instrument built on that comparison
+reported 1,086 "facts" over 155 pairs that no payload ever demonstrated, and those facts were read as
+correctness. The comparison is gone and there is no third check.
+
+So there are three questions and all of them take a value:
+
+1. **Construct a value from the document's own keywords. The class must admit it.** That is the
+   class being no narrower than its document.
+2. **Violate one keyword the document states. The class must refuse it, there.** That is the class
+   being no wider, and the *there* matters: a class that refuses for a different reason has not been
+   shown to carry the keyword at all.
+3. **Instantiate the class and dump it. The document must admit the dump.**
+
+The value is **constructed from the keywords, never searched for**. A node's keywords say what it
+admits, so a payload it admits is read off them: the stated `const`, the first `enum` member, the
+`required` keys, exactly as many characters or items as a bound demands, and for a `$ref` the value
+already built for its target. Where a keyword states a set the construction cannot enumerate — an
+arbitrary `pattern`, a `format` with no generator — the document's own `examples` is the value,
+because a stated instance is the schema's statement about itself.
+
+*Why constructed.* A sampler answers a different question and would make the grade a function of how
+long it ran. Construction is total and bottom-up, so a value exists for every node and grading a
+document costs one walk of it. It also makes every check a function of `(class, document)` and
+nothing else: point the checks at another bundle and they answer for that bundle. A stored corpus
+would make an improvement to the schema cost exactly as much as a regression, and a pair that can
+only be graded from a store is not verified, it is remembered.
+
+[The six checks (§7.4)](./7-how-we-know.mdx#74-the-six-checks) names each per-pair check and states
+what it proves.
+
+## 5.2 The two verdicts and the one repair
+
+### 5.2.1 Narrower than the document is forbidden unless declared
+
+A class that refuses a value the document admits blocks a conforming caller. This is the default-bad
+direction, and `strict_validate` cannot rescue it: the document half admits the payload, and then
+the constructor fails anyway. Figure 5.2 is why.
+
+*Figure 5.2: A payload crosses two screens. A widening is caught by the first; a narrowing is not
+caught by anything, which is why the two directions are not symmetric.*
+
+```mermaid
+flowchart LR
+    P["payload"] --> SV{"the document<br/>strict_validate's screen"}
+    SV -->|"document refuses"| STOP["refused here —<br/>a WIDENING never reaches the wire"]
+    SV -->|"document admits"| C{"the class<br/>annotations and rules"}
+    C -->|"class admits"| OK["instance"]
+    C -->|"class refuses"| BAD["refused after the document<br/>said yes — a NARROWING,<br/>and nothing above it can repair it"]
+```
+
+So a narrowing is not a widening read backwards. A widening admits what the document forbids, so bad
+data passes and the caller never learns; a narrowing refuses what the document admits, so a
+conforming caller is blocked and **learns immediately, by an error naming the field**. A widening is
+dangerous in proportion to what slips through unseen, and a narrowing in proportion to what a real
+caller actually sends — which is why the two take different admission tests and not one.
+
+A deliberate narrowing is admissible, and it carries three obligations at once:
+
+1. it is **declared** at its own pointer, as `NARROWED`;
+2. it holds a **value** the document admits and the class refuses, with the class's reason named
+   beside the document's sentence;
+3. the set it excludes is **named**, and judged one no caller sends.
+
+The third is a judgement about the world, not a measurement, and it must say whose it is. "No caller
+sends a 4,096-character URL" is a claim someone owns and can be asked to revise when a caller turns
+up sending one. A narrowing carrying two of the three is undeclared, because the missing one is
+always the one that would have made it reviewable: a declaration with no value is an allowlist, a
+value with no owner is a preference, and an unnamed excluded set cannot be checked against reality.
+
+**A narrowing is admitted through one of two doors, and they take disjoint sets of narrowings and
+have different graders.** Which door applies is decided by what takes the narrowing — a keyword's
+own cell in [the keyword table](./appendix-keywords.mdx#a1-the-normative-table), or a type that
+narrows at every node it reaches.
+
+1. **A narrowing a keyword's cell takes is admitted by an enumerated registry —
+   `codegen/narrowings.py` — and by nothing else.** Three properties of the registry are the whole
+   of why it is a registry rather than a predicate:
+
+   * **Each entry is compared by equality**, so it admits that one fact and not its kind. An entry
+     admitting "the sort of bound a URL type adds" would be invisible and permanent.
+   * **It is never consulted at the site that narrows.** A handler admitting its own narrowing is a
+     decision nobody can audit, because the only record of it is the code that benefits from it.
+   * **The grader reads it once over every narrowing a run takes, in both directions.** An entry
+     admitting a narrowing no run takes is an allowlist with nothing behind it, and a narrowing no
+     entry admits is a failure. An edit to the registry moves no per-pair verdict, which is why
+     [§7.9](./7-how-we-know.mdx#79-the-package-level-gates) carries a guard measuring what each
+     admission mechanism reaches.
+
+   The registry is **empty, and that is a reading rather than a gap**: the only narrowings it ever
+   held were two bounds a pydantic URL type rendered of its own, that type's *normalisation* could
+   not be registered — a normalisation is a kind, and an entry admits a fact — so the type was
+   withdrawn and no narrowing is left to admit.
+
+2. **A narrowing a type takes at every node it reaches is admitted by the `NARROWED` declaration the
+   emitter writes at that node.** The declaration carries the document, the pointer, the keyword and
+   the constraint the annotation adds, so the verdict reads *declared* instead of *failed* — while
+   the refusal stays counted, and a cause no declaration names still fails the pair. This is the
+   door the two URL types go through ([§5.4.2](#542-the-two-url-types)), and it is why one emitted
+   module can carry three `NARROWED` declarations for one type.
+
+Neither door is a predicate and neither is consulted by the code that narrows, which is the property
+the two share: the admission is read by the grader, and the decision is written down somewhere a
+reader can find it.
+
+*Table 5.2: Perturb the narrowing rule, and see what reports it. A row whose check column says
+"none" is a rule this page has to state, because nothing else will.*
+
+| # | What happens | Check that fails | Who owns the repair |
+|---:|---|---|---|
+| 1 | a type refuses a value its node admits, and no declaration is written at that node | `admits` | the emitter: the declaration is minted at the selection site, so a reached node with none is a gap in the lowering |
+| 2 | the declaration is written at a pointer spelled through an elided `allOf` conjunct | `admits`, still — the declaration attaches to another class or to none | the emitter |
+| 3 | a keyword's cell narrows and no registry entry admits it | the decision-set guard, in the `unadmitted` direction | whoever took the narrowing: the entry **is** the decision |
+| 4 | a registry entry admits a narrowing no run takes | the decision-set guard, in the other direction | delete the entry: it is an allowlist with nothing behind it |
+| 5 | the narrowing is "repaired" by widening the type back to the document's bare `str` | none, and that is the problem | the reviewer: a cleared finding bought by discarding scheme, host and parseability is the instrument steering the artifact |
+| 6 | the excluded set is named and nobody owns the judgement | none — it is not a measurement, so no check can hold it | the declaration's author |
+
+*Why declared and not merely allowed.* **An accepted narrowing with no declaration is
+indistinguishable from a defect.** That is not a style argument; it is the measured cost of a record
+that faced one way. With no slot to write a narrowing in, the accepted URL cap of
+[5.4.2](#542-the-two-url-types) arrived at the verifier as 218 failures and was escalated twice as a
+decision nobody had taken.
+
+A declaration does not make a narrowing harmless; it makes it **reviewable**. A `NARROWED` entry
+carries the document, the pointer and the keyword, so the verifier still checks that the narrowing is
+real and a reader still finds the node. What changes is that the verdict reads *declared* instead of
+*failed*, and that somebody's name is on the judgement.
+
+And the repair for a narrowing is **never to delete the type that causes it**, where the type is
+ruled right: widening a URL back to the document's bare `str` to clear a length finding discards
+scheme, host and parseability to settle a bound nobody reaches. That trade is the instrument steering
+the artifact. The finding is answered by the declaration, not by the type it indicts.
+
+### 5.2.2 Wider than the document is permitted when declared
+
+A class that admits a value the document refuses claims nothing it does not enforce, because the
+document half already refused the payload. What a widening costs is **static precision**, not runtime
+correctness, which is why it is the direction every approximation takes: a keyword the compiler
+cannot express **widens** and never refuses the document. **No keyword's presence refuses a
+document** — that is the claim, and it is the narrow one: every schema whose accepted set is defined
+becomes a Python class, and where a fact cannot be carried, the fact is declared and an upstream
+issue is raised. The compiler can still refuse a document for a reason that is not a keyword's — a
+document with no defined accepted set, or a branch no naming candidate reaches — and
+[§2.8](./2-the-approach.mdx#28-the-compiler-is-total) is where those live. "Zero refusals" read as a
+total would make each of those a defect rather than a decision.
+
+**Code nobody has written is an approximation and never a refusal.** A refusal for unwritten code
+charges the document for our own gap and reports clearable work as finished; declared as a widening,
+it stays visible as the *ours* half of the approximation count and falls when the work is done.
+
+A fact the annotation cannot carry is **dropped, never substituted**: dropping a constraint widens
+the admitted set and can do nothing else, while substituting a "nearest expressible" constraint could
+narrow. Where several renderings are possible the handler takes the **least widening** it can render,
+along one chain of five ordered by inclusion of the admitted value set.
+
+*Table 5.3: The widening order, for reading a declaration's own `rung` field — the code still spells
+that field `rung`, as does the emitted declaration (`rung='TYPE'`) and the compiler's own report line
+(`rung TYPE (NARROWED)`), and the rename is pending; this guide calls each of the five a widening. It
+is a chain — totally ordered by what each rendering admits — so a drop only ever moves toward more
+loss and `Any` is the greatest element, which is why no node runs out of renderings.*
+
+| # | Widening | What it gives up | Example |
+|---:|---|---|---|
+| 1 | `KEYWORD` | one keyword, keeping the type | `uniqueItems` where no class and no named type can hold the rule, leaving `list[X]` |
+| 2 | `TYPE` | a type selection the node's own constraints contradict, keeping the constraints | a `format` whose selected type cannot carry a sibling keyword — see [5.4.4](#544-a-format-selects-a-type-only-where-the-type-states-every-assertion) |
+| 3 | `JOIN` | position and arity, keeping the member types | a list-valued `items` becoming `list[A \| B]` |
+| 4 | `CONTAINER` | the node's contents | `list[Any]`, `dict[str, Any]` |
+| 5 | `TOP` | everything | `Any` |
+
+Which widening a keyword takes is the keyword's own decision and lives in its row in
+[the keyword table](./appendix-keywords.mdx#a116-the-widening-each-row-takes), never at the site that
+widens — because a handler that chose its own widening would choose the one that makes its own output
+look best, and nothing could audit it against the table that holds the decision. **One function mints
+every widening and it reads the cell:** `approximate(node, keyword)` is the only place an
+`Approximation` comes from, and a handler neither chooses a widening nor writes an attribution. A cell
+whose `widens to` is `—` states no fact about an instance, so asking it for a widening is a build
+failure rather than a declaration with nothing to declare.
+
+**Where a widening would still leave a narrowing, the type widens by another step of the chain** — to
+`Any` if nothing else carries it. The case is the type word itself refusing what a constraint admits:
+dropping the constraint does not help, because the refusal is the type's. A narrowing is not
+discouraged here; it is a failing check, so there is nothing to weigh and the chain is walked until
+the narrowing is gone.
+
+#### An inseparable `oneOf` owes a rule, not only a declaration
+
+A declared widening is honest, and honest is not correct. `oneOf` states a constraint the model layer
+**can** carry, so carrying it is what the direction rule requires: a fact is dropped only where the
+annotation cannot hold it, and here a rule can.
+
+The cost is bounded by disjointness. Where the branches are provably disjoint, `A | B` is already
+exactly-one and there is nothing to add, so what remains is the residue where disjointness could not
+be proved. At that residue the class carries a rule that counts the branches an instance satisfies
+and refuses unless exactly one does — one validation per branch, and nothing anywhere else.
+
+Until that rule reaches a site, the dropped exclusivity is a `WIDENED` fact and is declared as one.
+**One declaration, never two**, because the two losses are coextensive: which branch an overlapping
+payload lands in, and that such a payload is admitted at all, arise at the same pointer over the same
+values — the branch question only exists for the payloads the widening admits. The kind is the fact
+the grader proves by value; the branch question is the **reason** carried on it. The `anyOf` case
+declares nothing at all, because `anyOf` admits an instance satisfying at least one branch and so
+does `A | B`.
+
+**And the declaration retires with the rule.** An exclusivity declaration that survives the change is
+a site the rule failed to reach, which is a finding rather than a record — see
+[5.2.4](#524-a-declaration-is-earned-by-a-value).
+
+### 5.2.3 A difference the walk created is repaired, never declared
+
+A widening the **document** forces is declared, and `strict_validate` carries the rule. A widening
+the **emitter** introduced is a defect in the emitter, and no declaration excuses it.
+
+The test is one question: **does the walk give two answers to one document?** The bundle restates
+nodes — one subject referenced from several positions, or copied into an `anyOf` branch — and those
+positions must grade identically, because they are one node. Where they do not, the difference
+belongs to the walk and the repair is in the emission.
+
+*Why this has to be said separately.* A difference the walk created looks exactly like a difference
+the document forced, from inside a per-pair report: both arrive as a cell that does not pass at one
+pointer. Declaring it makes the report green and leaves two classes disagreeing about one subject,
+which is worse than the red was. The worked instance: a count keyword withheld from a class whose
+`extra` policy drops the very keys it counts is not answered by declaring the count. It is answered
+by the class **keeping the keys the document counts**.
+
+#### And a difference the DOCUMENT created is repaired in the document
+
+There is a third case the two verdicts above do not cover, and it has one instance in this bundle.
+`additionalProperties: false` is **sibling-scoped** in draft-07: it refuses every key the
+`properties` beside it does not name, and a key another `allOf` conjunct declares is not beside it.
+Pydantic's `extra="forbid"` reads the class's **field dictionary**, which
+[§4](./4-what-we-emit.mdx) fills from the whole MRO, because a union branch is a *subclass* of its
+union base. At a closed branch under an open root the two scopes diverge and `forbid` is in place
+and powerless — it cannot refuse a key the class declares.
+
+`media-buy/get-reporting-status-response.json` declared 24 properties on its **root** and closed
+both arms of its failure branch to 12 keys, excluding 21 root-declared properties — every one of
+them success-path. So `UnavailableLookup` declared 37 fields where its node admits 12, and admitted
+`{"data_through": null, ...}`, which the document refuses.
+
+A condition in the lowering would have been the wrong repair, and the measurement is why: **a census
+over all 1,054 portable documents finds this shape in exactly one document.** A general rule written
+for one outlier is a rule that will be wrong somewhere else first. And the re-listing gives the
+shape away — each closed arm states 12 properties of which **eight are envelope fields** it mentions
+only because the closure cannot see a property contributed through `allOf`, and four are its own
+subject. That is a workaround for a closure that has to exclude 21 names only because the success
+fields sit one level up.
+
+So the repair is `patches/9267`: move the 21 onto `#/oneOf/0` ("Successful lookup"), the arm that can
+carry them. [§2](./2-the-approach.mdx) already makes the bundle patchable and prefers making the
+documents consistent to carrying an inconsistency into the types; this is the case where that
+preference decides the whole shape of the answer.
+
+*What the patch does not do.* The closed arms **keep** `additionalProperties: false` — dropping it
+would let a failure response carry `coverage` or `health`, which widens the accepted set — and they
+**keep all twelve properties**, the eight re-listed envelope fields included. Dropping those while
+the closure stands makes the arm refuse `status`, which `core/protocol-envelope.json` requires, so
+the failure branch would admit no instance at all. The re-listing is a consequence of sibling-scoping
+and is unavoidable while the arm closes.
+
+*What a moving patch's evidence is.* Not record identity. `codegen.patch.differing` asks whether the
+patched record is byte-identical to the published one at every pointer, which is the right proof for
+an extraction — the site comes to `$ref` the subschema it used to state — and a transposition
+differs at **both** pointers by construction, with `properties` not an annotation. A green result
+there would mean the patch changed nothing. The proof is acceptance instead:
+`survey/patch_acceptance.py` draws the harness's own witnesses at every node that constrains the
+whole instance, pools them from both texts, and puts each to both roots. **13,109 instances, 0
+verdict changes.**
+
+*And the residue is named rather than counted as closed.* The patch takes the closed arms'
+declared-but-refused keys from 25 to **4** and cannot reach those four: `task_id`, `payload`,
+`push_notification_config` and `governance_context` come from `core/protocol-envelope.json`, a base
+every response in the bundle composes, so no edit to *this* document's own declarations reaches them.
+Three of the four are still admitted by the class and refused by the document, and the harness reads
+`undeclared=pass` at all three pairs — its `additionalProperties` witness is one alien key rather
+than each inherited-but-excluded name. A green 2,670 of 2,670 therefore does not mean this defect
+class is closed, and
+`tests_emit/test_patch_9267.py::test_the_residue_is_exactly_the_envelope_keys_and_may_only_shrink`
+is what keeps that visible.
+
+### 5.2.4 A declaration is earned by a value
+
+Every declaration is proved by the construction and by nothing else: a payload at the pointer the
+declaration names, which the document admits and the class now admits, or which the document refuses
+and the class admits. A declaration no value can prove is **deleted rather than graded**.
+
+Two consequences, and both are how the declared set is kept from drifting into an allowlist:
+
+* **A declaration about nothing is not a declaration.** For a narrowing the test runs the other way,
+  because the `fact` means the other thing — see [5.2.5](#525-what-a-declaration-carries). Two of
+  the bundle's AdCP addresses state `maxLength: 2048`, which is tighter than the type's own cap, so
+  the type narrows nothing there and a cap declaration would be false. The emitter compares and
+  declines to write one.
+* **A declaration covers the one fact it names, not the node.** An approximation that still refuses
+  a value the document admits is a narrowing wearing a declaration, and the `admits` check reports
+  it. Where a difference no construction and no dump can observe is declared, there is nothing to
+  prove and the entry goes.
+
+### 5.2.5 What a declaration carries
+
+A declaration is written into the emitted module under `__adcp_approximations__`, on the class, the
+root model or the enumeration — beside the module for a root alias. A consumer reads it as they read
+`__adcp_schema__`. It is deliberately **not** a `Field(json_schema_extra=...)`, because that would
+put it into `model_json_schema()`: a declaration records what the annotation does not say, and it is
+not a claim the published schema makes.
+
+**It is in the artifact and never on a side channel**, for the same reason `__adcp_schema__` is: a
+verifier handed its facts by the run grades the run's *account* of the output instead of the output. A
+side channel would also make a one-document run and a whole-bundle run disagree about what the
+verifier can see, and nothing about the emission may depend on which documents a command named.
+
+*Table 5.4: The seven fields of `adcp.types._base.Approximation`, and what each one is for. Read a
+declaration field by field before deciding it is redundant.*
+
+| # | Field | What it holds |
+|---:|---|---|
+| 1 | `document` | the document the node belongs to |
+| 2 | `pointer` | the node's own JSON pointer, in the `SchemaRef` spelling and no other, so the declaration is local to the fact and attaches to the right class |
+| 3 | `keyword` | the keyword whose fact the annotation does not carry |
+| 4 | `kind` | `WIDENED`, `NARROWED` or `UNDERDETERMINED` — iterated, never summed |
+| 5 | `rung` | which widening of Table 5.3 the drop took |
+| 6 | `fact` | the fact itself, in a spelling the verifier can look for |
+| 7 | `attribution` | ours, naming the rule that decided it; or upstream, naming a live issue |
+
+Four of those repay a closer look.
+
+**`pointer` is the `SchemaRef` spelling and no other.** A node reached through an `allOf` conjunct has
+two spellings — the document's, and the intersection's `{**child, "allOf": [base]}` — and a
+declaration is attached to its class by a prefix test on the first. Written at the second it attaches
+to the wrong class or to none, and the pointer may resolve in no document at all. A declaration has
+to be a fact a reader, and the verifier, can look for in the document and find.
+
+**A fact is declared once, at the node the document states it, and never once per pointer the record
+inlines it to.** The identity is `(stating document, stating pointer, keyword)`, and every inlined
+occurrence resolves to it; where the dropped fact is not itself a subschema, the identity is the
+enclosing node's. The arithmetic is the reason: the record resolves references by copying, so one
+conditional in one document reaches thousands of pointers, and a declaration per pointer turns a
+hundred facts into tens of thousands — at which point the declared set stops being readable, which is
+the one property it exists for. A fact is declared only by the stating document's own module. That
+carries a named risk — a stating document whose own walk never reaches that pointer — and the risk is
+accepted because the two-direction equality of
+[§7.5](./7-how-we-know.mdx#75-which-node-a-class-is-graded-against) catches it.
+
+**`kind` has three values and they are not three grades of one thing.** `WIDENED` admits a value the
+document refuses. `NARROWED` refuses a value the document admits. `UNDERDETERMINED` is neither: the
+annotation admits exactly what the document admits, and the value it constructs is not determined by
+the document. Summing them would report a decision and a defect as one number, so `KINDS` is a tuple
+a reader iterates and never a total.
+
+**`fact` means the opposite thing for the two directions**, which is the one trap in reading a
+declaration. For a widening, `fact` is what the **document** states and the annotation dropped, so
+the verifier looks for it in the document and finds it. A narrowing drops nothing — the annotation
+**adds** a constraint the document does not state — so there is no document sentence to quote, and
+`fact` is the constraint the annotation adds: `{"maxLength": 2083}` for the URL cap,
+`{"format": {"host_required": True}}` for the required host. Looking for *that* in the document and
+**failing** to find it is what makes the declaration true.
+
+**`attribution` is a choice of two and never free text.** *Ours* is the address of the rule that
+decided the widening, so a reader goes from a widened field to the sentence behind it. *Upstream* is
+an issue reference, for a document that could state the fact and does not — keyed by document and
+pointer rather than by keyword, because one keyword widens by our decision at one site and by a
+document's gap at another. An entry with no issue is a build failure, and an unfiled gap counts as
+ours. The two are never summed: ours is work this project can do and must fall to zero; upstream
+falls when an issue closes. An exemption that names no upstream issue is this SDK's own decision and
+belongs in this guide, because attributing our own cost to upstream means waiting forever for someone
+else to fix it.
+
+**A refusal is absorbing; an approximation is additive.** A refusal propagates: a parent returns it
+upward unchanged and the document emits nothing. An approximation does not — it is a property of one
+node, the document still emits, and the declaration travels upward only to be accumulated. That is
+what makes "local" mean something, and it is why a widening cannot quietly become a refusal one hop
+up. **Nothing is approximated by silence**: a node that drops a fact and declares none has not
+approximated, it has failed `undeclared`.
+
+## 5.3 Why `strict_validate` exists
+
+Every emitted class names its own document and carries `strict_validate`, which runs that document
+over the whole payload before constructing anything.
+
+*Why there are two objects and not one.* One object cannot be both faithful and pleasant to use,
+because faithfulness and ergonomics want opposite things at the same keywords:
+
+* **A `const` is not a choice.** `core/assets/image-asset.json` requires `asset_type` and pins it to
+  `"image"`. Faithfully rendered, that is a required argument with exactly one legal value: every
+  caller types it, nobody decides it, and forgetting it is an error about a value they could not
+  have got wrong.
+* **A type list is two types.** A node stating `["string", "null"]` renders as a union a developer
+  has to narrow by hand at every read, for a document that is just saying the key may be null.
+* **A required property with no sensible default cannot be omitted.** Faithful to `required`, every
+  envelope field is positional at construction time, including the ones a client fills in.
+
+So the split *is* the design. The class takes the ergonomic form, `strict_validate` carries the rule,
+and what must not move is the accepted set over **documents** — see
+[§1.3](./1-the-task.mdx#13-consequence-2-the-accepted-set-over-documents-is-what-must-not-move).
+Pydantic and JSON Schema do not agree at every edge; where they differ the document wins, because the
+document is what the other side of the wire was written against.
+
+**So a test that grades wire behaviour calls `strict_validate`.** A test asserting a validation rule
+against a bare constructor or a bare `model_dump` is asking the wrong object, and it will be wrong in
+one of two ways: red because the class is deliberately looser, or green for a reason it did not
+intend. Where two such tests disagree with each other, the answer is usually that neither is the
+question — ask `strict_validate`.
+
+**And `strict_validate` asserts `format`, with the checker the document's own draft defines.** The
+`jsonschema` library treats `format` as a pure annotation unless it is handed a `FormatChecker`.
+Without one, the SDK accepted a `date-time` with no offset — which RFC 3339 forbids and the document
+therefore forbids — and any Python type derived from a format was narrower than its own document.
+Taking the checker from the declared draft makes the asserted vocabulary the document's rather than a
+list someone wrote down. That is what lets a format select a type at all, and
+[5.4.3](#543-wireuuid-and-wiredatetime-a-format-selects-a-type) is what happens when the draft's
+vocabulary and the SDK's disagree.
+
+What `strict_validate` cannot do is repair a narrowing, which is
+[5.2.1](#521-narrower-than-the-document-is-forbidden-unless-declared) and the reason the checks are
+checks for tightness.
+
+## 5.4 Why the named types exist
+
+### 5.4.1 Constraints bind to the type, not the field
+
+A bound belongs to the thing it constrains:
+
+```python
+Annotated[int, Field(ge=1, le=100)]      # the constrained type
+```
+
+and not a `Field(ge=1)` sitting beside a bare `int` on one class. The constrained type is then
+reusable: it nests into `list[...]`, into a mapping value, into a union branch, and into another
+document's field, carrying its bound with it. Where no standard pydantic type says exactly this, the
+constraint gets a named alias in `adcp.types.constraints`, named from the constraint and from nothing
+else — `StrMinLen1`, `FloatGt0`, `NonEmptyList[T]`.
+
+A `pattern` is the case with no readable name that is not a concept, and **a digest is not the
+answer**: a minted name says what the type constrains, and `StrMatching02AE7B1E` says nothing a
+reader can check, so insertion-stability is not the test it has to pass. The name comes from the
+three steps in
+[§4.3.5](./4-what-we-emit.mdx#435-a-constrained-scalar-is-named-for-its-constraint), and where none
+of them answers, the type is **pending a name** — an upstream ask over a named set of the bundle,
+rather than a hash standing in for one.
+
+*Why.* A bound written onto a field exists only at that field. The same bound reached through a list,
+a mapping or a branch then has nowhere to live, and the usual repair is to put it on the field
+holding the container — which constrains the wrong thing. On a union branch that repair is actively
+wrong: the field also holds the other branch, so a bound there refuses values the document accepts.
+The payoff for a reader is that two fields carrying one annotation are visibly the same constraint.
+
+**Every constrained scalar is named, including one the bundle states once.** Naming only the types
+that recur needs a census over the run, and a census makes one document's module a function of which
+*other* documents the run included: a run over one document and a run over the bundle would emit
+different text for the same document. A name derived from the constraint alone has no such coupling.
+
+### 5.4.2 The two URL types
+
+The bundle spells "a URL" several different ways across its `uri` positions — a bare `format: uri`,
+an `^https://` pattern, a length bound, and combinations — for what is one concept. **Where the
+schema states one concept inconsistently, the SDK states it consistently**, because consistency
+across the bundle is what a consumer experiences. There are exactly two URL types:
+
+```python
+# adcp/types/constraints.py
+HostedUrl = Annotated[WireAnyUrl, UrlConstraints(host_required=True)]
+AdCPUrl   = Annotated[WireAnyUrl, UrlConstraints(max_length=2083, allowed_schemes=["https"])]
+```
+
+`AdCPUrl` is for an **AdCP protocol address**: an agent URL or a webhook URL. These are how an agent
+is identified and how a receiver is called back, and they are `https` by protocol. `HostedUrl` is
+every other `format: uri` node.
+
+**The second type is `HostedUrl` and not `AdCPUri`, and the spelling is the point.** `AdCPUrl` and
+`AdCPUri` differ by one letter: a reader cannot tell which is which at a glance, and a typo selects
+the wrong one **silently**, at a position where the wrong one still compiles and still parses most
+values. So each type is named for the constraint it carries rather than for the family it belongs to.
+Scheme-freedom needs no name at all, because that is what `format: uri` already means.
+
+The emitter's rule reads one keyword and never a field's name or its description: a `format: uri`
+node whose `pattern` pins `^https://` takes `AdCPUrl`; every other takes `HostedUrl`. The emitter
+cannot tell an agent URL from a logo URL and must not try. The bundle states that pin at only a
+fraction of its addresses, so the rest reach `AdCPUrl` through an override document that `$ref`s
+`core/https-url.json` — the one place the design admits a decision the bundle has not caught up with.
+See [§2.9](./2-the-approach.mdx#29-why-we-patch-the-bundle) for how an override earns its place and
+how it is made to disappear when upstream pins the scheme itself.
+
+```json
+{
+  "title": "HTTPS URL",
+  "type": "string",
+  "format": "uri",
+  "pattern": "^https://",
+  "description": "A URL whose scheme is https. …"
+}
+```
+
+```python
+# adcp/types/_schemas/core/https_url.py
+__adcp_approximations__ = (
+    Approximation(pointer="#", keyword="format",    kind="NARROWED", rung="TYPE",
+                  fact={"format": {"allowed_schemes": ["https"]}}, ...),
+    Approximation(pointer="#", keyword="maxLength", kind="NARROWED", rung="KEYWORD",
+                  fact={"maxLength": 2083}, ...),
+    Approximation(pointer="#", keyword="minLength", kind="NARROWED", rung="KEYWORD",
+                  fact={"minLength": 1}, ...),
+)
+
+HTTPSURL = Annotated[AdCPUrl, Field(description="A URL whose scheme is https. …")]
+```
+
+**The 2,083-character cap is accepted.** It is pydantic's `HttpUrl` ceiling, carried deliberately,
+and most of the bundle's AdCP addresses state no `maxLength` of their own — so at those the type
+refuses a longer URL than the document does. That is a narrowing, declared at every node it reaches,
+and the judgement behind it is that an AdCP address is an agent identity or a callback target and
+2,083 characters is not a limit a real one reaches. Expect to see `maxLength: 2083` in the published
+schema: the keyword is pydantic's and not a document's.
+
+**What admits both of these narrowings is the declaration at each node — case 2 of
+[5.2.1](#521-narrower-than-the-document-is-forbidden-unless-declared).** These two narrow at every
+node their type reaches, and the fact is the type's, so the `NARROWED` entry carrying the document,
+the pointer, the keyword and the added constraint is both the record and the admission. A reader who
+finds three declarations in `core/https_url.py` is looking at the mechanism and not at redundancy.
+
+**`HostedUrl` is deliberately neither `HttpUrl` nor a bare `AnyUrl`.** This is the part that gets
+re-argued, so here are the candidates against real values.
+
+*Table 5.5: What each candidate type does with values the bundle's own `format: uri` nodes admit.
+`HostedUrl` is the only column that keeps a parsed object without refusing a scheme a document
+names.*
+
+| # | Value | `AdCPUrl` | `HostedUrl` | `HttpUrl` | bare `AnyUrl` |
+|---:|---|---|---|---|---|
+| 1 | `https://agent.example/x` | admits | admits | admits | admits |
+| 2 | `http://agent.example/x` | refuses, scheme | admits | admits | admits |
+| 3 | `acmegames://level/5` | refuses, scheme | admits, `host='level'` | **refuses, scheme** | admits |
+| 4 | `urn:ietf:rfc:3986` | refuses | refuses, empty host | refuses | admits, `host=None` |
+| 5 | `data:text/plain,hi` | refuses | refuses, empty host | refuses | admits, `host=None` |
+| 6 | `tel:+15551234` | refuses | refuses, empty host | refuses | admits, `host=None` |
+
+Row 3 is why `HttpUrl` is wrong as the general type, and the bundle supplies the refuting value
+itself. `core/app-item.json`'s `deep_link_url` is a bare `format: uri`, and its own description names
+it:
+
+```json
+{
+  "type": "string",
+  "format": "uri",
+  "description": "Deep link URI for re-engagement campaigns… Falls back to URI scheme (e.g., 'acmegames://level/5') when universal links are not configured."
+}
+```
+
+`format: uri` is RFC 3986 and admits every scheme. `HttpUrl` admits two, so it refuses values its own
+documents admit — a narrowing at hundreds of field positions, for no gain. Calling it a named ceiling
+would not have made it faithful.
+
+Rows 4 to 6 are why a bare `AnyUrl` goes too far the other way. It admits `data:` and `tel:` and
+leaves `.host` as `None`, which gives up the one property these types exist for: with
+`host_required`, `.scheme`, `.host` and `.path` are all reliable, so an application never converts or
+compares strings. The cost is the non-hierarchical URIs — a real narrowing, declared at every node it
+reaches, with the URN of row 4 as its proving value — and no document of the bundle names a
+non-hierarchical scheme.
+
+*Table 5.6: Change one thing about the URL decision. Three of these rows fail no check at all, which
+is why the type pair is argued on this page instead of left to the verifier.*
+
+| # | What happens | Check that fails | Who owns the repair |
+|---:|---|---|---|
+| 7 | `HttpUrl` is taken as the general `format: uri` type | `admits`, at every bare `uri` node | the type: `deep_link_url`'s own description is the refuting value |
+| 8 | a bare `AnyUrl` is taken as the general type | none — and `.host` is then `None` at a hierarchical URL, so every consumer parses strings | the type pair: the cost lands on every call site and no check can see it |
+| 9 | the type is demoted to `str` to clear a cap finding | none, and the finding is gone | the reviewer: scheme, host and parseability were discarded to settle a bound nobody reaches |
+| 10 | the second type is spelled `AdCPUri` | none: both compile and both parse most values | the naming rule — a typo would select the wrong constraint silently |
+| 11 | the emitter reads a field's name or description to pick the type | `admits` wherever it guesses `AdCPUrl` at a node admitting another scheme | the selection rule: one keyword decides it |
+| 12 | the three `NARROWED` declarations are dropped from `core/https_url.py` | `admits`, at every node that type reaches | the emitter: the declaration is minted at the selection site |
+| 13 | a cap declaration is written at a node whose own `maxLength` is tighter than the type's | `widening`, as `unproved` | the emitter, which compares and declines to write one |
+
+Both types are built on `WireAnyUrl` rather than pydantic's `AnyUrl` for the reason in
+[5.4.3](#543-wireuuid-and-wiredatetime-a-format-selects-a-type).
+
+**Where a URL type would refuse a scheme its node admits, the type is wrong and the fix is the
+type** — not a declaration, and not a demotion to `str`.
+
+### 5.4.3 `WireUuid` and `WireDatetime`: a format selects a type
+
+A `format` selects a **type** where the document's draft asserts the format and a type is named:
+`date-time` becomes a timezone-aware datetime, `date` becomes `datetime.date`, `uuid` becomes a
+`uuid.UUID`, `uri` becomes one of the two URL types. Otherwise the format rides as
+`json_schema_extra={"format": …}` and the node keeps a constrained `str`.
+
+*Why the type and not just the string.* A developer handed a UUID field wants a `uuid.UUID`, and a
+developer handed a `date-time` wants an object with `.year` and `.tzinfo`. Parsing is the job this
+SDK exists to do; returning the string leaves it undone at every call site.
+
+The selected types are `WireUuid`, `WireDatetime`, `WireAnyUrl` and `WireEmail` in
+`adcp.types._wire`, and they are the pydantic types they replace in every respect but one: **in JSON
+mode they serialize the text the wire delivered.** That is not a preference. AdCP binds bytes to
+several objects — `content_digest` is SHA-256 over the RFC 8785 canonical form of an entry's
+declared fields, a `context` is echoed unchanged, and a buyer verifies a seller's digest over what it
+received. Pydantic's `AwareDatetime` rewrites `2026-10-01T00:00:00.000+00:00` to
+`2026-10-01T00:00:00Z`; `AnyUrl` adds a trailing slash to a bare origin; `UUID` lower-cases. Each
+rewrite changes the digested bytes, so a parsed-then-dumped entry no longer matches its own digest.
+The wire types validate exactly as the pydantic types did, expose the same attribute API, compare and
+hash as the same values, advertise the same `type`/`format` pair, and keep a string's spelling **only
+when that string passes the strict wire check the bundled validator applies** — so a string pydantic's
+lenient parser accepts and the schema rejects is normalized, and nothing invalid is ever echoed.
+
+**`uuid` is the case where the model moves and the validator does not, and the reason is that the two
+shipped validators disagreed about it.** The draft the documents declare is draft-07, whose format
+vocabulary has no `uuid`, so `strict_validate`'s checker does not assert it. The SDK's own shipped
+schema validator builds a checker that **does**, because `uuid` is in the library's own registry. One
+format, two shipped answers:
+
+```python
+>>> "uuid" in jsonschema.Draft7Validator.FORMAT_CHECKER.checkers    # strict_validate's
+False
+>>> "uuid" in jsonschema.FormatChecker().checkers                   # the bundled validator's
+True
+```
+
+With a plain `str` on the class, `trusted-match/context-match-request.json`'s `property_rid` accepted
+`'yes'`, `'true'` and `''`, and the shipped validator refused them. The model is the side that
+changes, because the alternative is a field typed as a string for a document that says it is a UUID:
+
+```json
+{
+  "type": "string",
+  "format": "uuid",
+  "description": "Property catalog UUID (UUID v7). Globally unique, stable identifier assigned by the property catalog. The primary key for TMP matching and property list targeting."
+}
+```
+
+```python
+>>> ContextMatchRequest.model_fields["property_rid"].annotation
+<class 'adcp.types._wire.WireUuid'>
+```
+
+`WireUuid` refuses a string draft-07 admits, so it is a narrowing — **declared at every node it
+reaches**, with the keyword `format` and the fact the type adds. That is the whole mechanism: the
+ergonomic choice is taken, and the price is written down where a reader can find it.
+
+### 5.4.4 A format selects a type only where the type states every assertion
+
+A `format` gives up its type whenever the node states an assertion the type cannot carry. A `uri`
+beside a `maxLength` or a `pattern` therefore becomes a constrained `str`, with the format riding as
+`json_schema_extra`:
+
+```json
+{
+  "type": "string",
+  "format": "uri",
+  "maxLength": 2048,
+  "pattern": "^https://[^/?#@]+(?:/[^?#]*)?$",
+  "description": "Exact canonical agent endpoint without userinfo, query, or fragment…"
+}
+```
+
+```python
+AcceptedGovernanceAgentsAnyOfItemAgentUrl = Annotated[str, Field(
+    json_schema_extra={"format": "uri"},
+    max_length=2048,
+    pattern="^https://[^/?#@]+(?:/[^?#]*)?$",
+)]
+```
+
+*Why give up the type rather than the keyword.* Keeping the type would **drop the document's other
+fact**: no URL type can carry a `pattern` at all — pydantic refuses to build one. Dropping the
+pattern leaves a class wider than its document at every such node, and silently: the document half
+applies the pattern, the class does not, and a caller who constructs gets a field that accepts
+anything. The constrained `str` keeps both facts in the annotation, and the format is still published,
+so the pairing is still graded.
+
+`^https://` is the one `pattern` that keeps its type, and it is not an exception to the rule: that
+pattern **is** `AdCPUrl`'s `allowed_schemes`, so the type states it. A bound is different again — a
+`maxLength` or `minLength` rides **with** a URL type through `Field(...)` rather than instead of it,
+so an AdCP address keeps its parsed type and its bound. That is the one place the widening order of
+Table 5.3 is not consulted, and it is the two-URL-types decision rather than a carve-out: a consumer
+getting a parsed URL at one position and a bare string at the next, for one concept, is exactly what
+this type pair exists to prevent.
+
+## 5.5 `None` is absence; a JSON `null` is a value
+
+> **Three states, not two.** Absent, Python `None` and JSON `null` are three different states.
+> [§0.2](./1-key-ideas.mdx#02-the-tri-state) is the primer; this section is
+> the rule, the evidence for it and what it costs to get wrong. The *reading* question — how to tell
+> a nullable node from an optional one — is
+> [§3.10](./3-reading-a-document.mdx#310-none-is-absence-null-is-a-value).
+
+A JSON Schema property outside `required`, whose type does not admit `null`, permits exactly one way
+of not supplying it: leaving it out. Python has no second spelling for "not supplied" — `None` is
+the only one — so `T | None = None` is still the right Python surface, and the attribute reads `None`
+when the key was omitted. What that cannot be allowed to mean is that an incoming JSON `null` is
+acceptable, because the document refuses one.
+
+**So the rule is a split, and each half of the design enforces one side of it.**
+
+* **The class reads `None` as absence, and omits it from the dump.** `None` is the value a developer
+  writes and reads for "not supplied", so the class accepts it at an optional property, the
+  attribute reports it, and `model_dump()` leaves the key out. Nothing else carries this half: it is
+  the "key absent" column of Table 5.7, and it is what makes a constructed instance dump a payload
+  the document admits.
+* **`strict_validate` refuses an explicit JSON `null`, on the document's own `type` keyword.** It
+  grades the payload against the document, so the refusal is the document's and not an annotation's.
+  Measured on `core/frequency-cap-requirements.json`, which states `mutable_fields` as an optional
+  array and nothing else:
+
+```python
+>>> p = {"mutable_fields": None}
+>>> FrequencyCapRequirements.model_validate(p).model_dump(mode="json")
+{}
+>>> FrequencyCapRequirements.strict_validate(p)
+ValidationError: mutable_fields  None is not of type 'array' [type=type]
+```
+
+The emitted source records the split per field — the markers `OmittedNotNull` and `OmittedWhenNone`
+sit in the annotation — and they are an implementation detail of the emitted text that is being
+withdrawn rather than a mechanism a developer carries, because the wire half duplicates what
+`strict_validate` already enforces on the document's own keyword while the dump half is the rule
+stated above.
+
+*Table 5.7: The four cases, over four real documents. Serialization keys on `required`; validation
+keys on nullability. They are different keys, and that is the whole content of this rule.*
+
+| # | The node | Python route `Model(f=None)` / `model_validate({"f": None})` | JSON route `model_validate_json('{"f":null}')` | `model_dump()` |
+|---:|---|---|---|---|
+| 1 | optional, not nullable — `core/app-item.json#/properties/deep_link_url` | absence; the attribute reads `None` | **refused**, with the type's own error (`url_type`) | key **absent** |
+| 2 | optional, nullable — `core/targeting-input.json#/properties/axe_exclude_segment` | absence | **admitted**, because the document admits it | key **absent** |
+| 3 | required, nullable — `aao/agent-publishers.json#/properties/directory_indexed_at` | the supplied value | admitted | key **present, `null`** |
+| 4 | required, not nullable — `core/app-item.json#/properties/app_id` | refused, `string_type`; omitting it is `missing` | refused, `string_type` | key present with its value |
+
+Rows 1 and 2 are the pair worth reading twice, because they differ in nothing a developer writes and
+everything the document says. At row 1 the document's `type` refuses a `null`, so the JSON route
+refuses one and `model_json_schema()` publishes the type the document publishes rather than an
+`anyOf` with `null` in it. At row 2 the document admits a `null` explicitly, so the JSON route admits
+it. The dump omits a `None` at both, because neither property is required — which is the one thing
+the two cases do share.
+
+`strict_validate` draws no Python/JSON distinction at all. It grades the payload against the
+document, so it refuses a `None` exactly where the document's `type` refuses a `null` — rows 1 and 4,
+and not rows 2 and 3.
+
+**The dump rule has one exception, and row 3 is it: a required property keeps its `null`.** A
+required key cannot be absent — that is what `required` means — so omitting it produces a payload the
+document refuses, and the omission silently turns a value the caller supplied into a missing key on
+the wire. `aao/agent-publishers.json` is the clean witness, because its own description explains why
+the `null` is a value there:
+
+```json
+{
+  "type": ["string", "null"],
+  "format": "date-time",
+  "description": "When the directory last completed a refresh of any publisher in this result. … NULL on empty pages — there's no per-publisher anchor to report; consumers SHOULD treat a null value as 'no freshness assertion for this response' and not advance their own cache freshness."
+}
+```
+
+```python
+>>> r = AAODirectoryAgentPublishersInverseLookupResponse.model_validate(
+...     {"agent_url": "https://a.example", "publishers": [], "directory_indexed_at": None})
+>>> r.model_dump(mode="json")
+{'agent_url': 'https://a.example', 'directory_indexed_at': None, 'publishers': []}
+```
+
+*Why the exclusion is per field and not a model-level flag.* A model-level `exclude_none=True` drops
+a `None` by model and not by field, so a required property has **no way** to keep one: eight pairs
+dumped a payload their own document refuses on `required`, including a `{"value": null}` that dumped
+as `{}` against `required: ["value"]`.
+
+**The Python route's admission of `None` is a widening, and it is declared.** At an optional
+non-nullable property the class admits a value the document's `type` refuses, so every such property
+owes a `WIDENED` declaration naming `type`. Before that declaration existed, 1,021 pairs reported it
+as *undeclared* — the single largest block of false defect reports this repository has produced, and
+what an agreed decision with no record looks like from the verifier's side. The accepted set over
+**documents** does not move, which is what faithfulness claims.
+
+Two consequences that are easy to miss:
+
+* **The rule layer must agree with the type layer.** The conditional rules — `RequiredGroups`,
+  `ForbiddenGroups`, `ConditionalRequired`, `dependencies` — ask whether a key is *supplied*, and that
+  question must read `None` as absent too. Counting a `None` as present is how a class came to refuse
+  a payload its own dump would be valid for.
+* **A set `None` at an explicitly nullable property is supplied, not absent.** Rows 1 and 2 dump
+  identically, so telling them apart means reading what the node's own `type` admits and never how
+  the field excludes. Reading the exclusion alone answered "this property refuses `null`" for all 37
+  properties of `core/targeting-input.json`, every one of which admits `null` explicitly — which cost
+  an undeclared narrowing in the rule layer, a dump that could not keep the `null` its own contract
+  promises, and a patch path that turned "clear this field" into "leave it unchanged".
+
+*Table 5.8: Change one thing about the tri-state, and see what reports it. Every row here has been
+reached at least once, which is why the rule is stated in two halves rather than one.*
+
+| # | What happens | Check that fails | Who owns the repair |
+|---:|---|---|---|
+| 5 | a model-level `exclude_none=True` replaces the per-field exclusion | `dump`, at every required nullable property | the emitter: a required key cannot be absent |
+| 6 | the dump keeps a `None` at an optional non-nullable property | `dump`: the document's `type` refuses `null` | the emitter |
+| 7 | the Python route admits `None` and the class declares nothing | `undeclared` | the emitter — this is the 1,021-pair block |
+| 8 | the rule layer counts a `None` as supplied | `admits`: the class refuses a payload its own dump would be valid for | the rule layer |
+| 9 | nullability is read off how the field excludes rather than off the node's `type` | `admits` in the rule layer, and `dump` at the nullable properties | the reader: `core/targeting-input.json`'s 37 properties all read the wrong way |
+| 10 | the class refuses a Python `None` at an optional property, for faithfulness | `admits`, and construction becomes unusable: Python has no second spelling for "not supplied" | the design — this is the trade §5.3 makes |
+
+`ADCP_STRICT_VALIDATION` strikes the Python route as well, for a suite that wants to catch a caller
+spelling absence as an explicit `None`.
+
+## 5.6 `extra` follows the schema, and nothing else
+
+*Table 5.9: The extra policy is read off the document at the class's own pointer. There is no fifth
+case and no environment variable.*
+
+| # | The document states | The class carries | What a caller sees |
+|---:|---|---|---|
+| 1 | `additionalProperties: false` | `extra="forbid"` | an undeclared key is refused, `extra_forbidden`, at that key |
+| 2 | `additionalProperties: true` (and the empty schema `{}`, which **is** `true`) | `extra="allow"` | an undeclared key round-trips |
+| 3 | a typed `additionalProperties` | `extra="allow"` with a typed `__pydantic_extra__` | an undeclared key round-trips, validated against that type |
+| 4 | the keyword is absent | `extra="ignore"` | an undeclared key is accepted and dropped |
+
+Rows 2 and 4 are the pair worth seeing, because they are the two that look alike and are not.
+`core/app-item.json` states `additionalProperties: true`; `core/authorized-agent-base.json` states
+the keyword nowhere.
+
+```python
+>>> AppItem.model_validate({"app_id": "x", "name": "Acme", "platform": "ios",
+...                         "vendor_hint": 1}).model_dump(mode="json")
+{'app_id': 'x', 'name': 'Acme', 'platform': 'ios', 'vendor_hint': 1}
+>>> AuthorizedAgentBaseFields.model_validate(
+...     {"url": "https://a.example", "authorized_for": "x", "vendor_hint": 1}).model_dump(mode="json")
+{'url': 'https://a.example', 'authorized_for': 'x'}
+```
+
+*Why absent and `true` are different.* `true` says additional properties are part of the document, so
+they are retained — dropping a peer's forward-compatible key is a real cost in a protocol that
+versions by adding keys. Silence says only that additional properties are permitted, so they are
+accepted and dropped: **retaining a property the document never mentions would be the SDK adding a
+claim the schema does not make.**
+
+A consumer wanting stricter or looser behaviour sets it on a subclass. No generated class carries a
+policy that is not in its document, and nothing reads an environment variable to decide: an
+application narrowing this is the application's decision.
+
+**A class declares the `extra` the document gives it and never inherits it.** Pydantic merges
+`model_config` along the MRO, so a branch composing two bases would take whichever value the later
+base happens to carry, and an `absent → ignore` on that base would silently override an `allow` the
+document states, dropping keys the document admits. The value is read at the class's own pointer and
+written on the class, so MRO order decides nothing a document states.
+[§A.1.11](./appendix-keywords.mdx#a111-objects) has the per-position compilation, including what
+`additionalProperties` means on a mapping rather than a class.
+
+## 5.7 `deprecated` is metadata, not absence
+
+A document that states a deprecated field **states the field**. The class carries it, marked
+deprecated, because suppressing it would make the class narrower than its document — and a peer still
+sends it.
+
+```json
+{
+  "deprecated": true,
+  "x-removed-in": "4.0.0",
+  "type": "array",
+  "items": { "$ref": "…" },
+  "description": "Deprecated in AdCP 3.2; removed in AdCP 4.0. Legacy named-format compatibility path. Products MUST carry `format_ids`, `format_options`, or both during the 3.x migration window. …"
+}
+```
+
+```python
+>>> Product.model_fields["format_ids"].deprecated
+True
+```
+
+*Why this needs saying.* A deprecation reads like an instruction to remove something, and removing the
+field is the one response that breaks a conforming caller: the document still admits the key, so the
+SDK would refuse — or silently drop — a payload the protocol accepts. A deprecation is a message to an
+*author* about what to write next, not a statement about what the wire carries. The mark is rendered,
+so it is graded, and a developer's IDE warns at the call site, which is where the message is useful.
+
+Seven documents state one of the format-addressing fields as deprecated-but-present —
+`core/product.json`, `core/package.json`, `core/placement.json`, `core/product-filters.json`,
+`core/creative-filters.json`, `core/creative-manifest.json` and `core/creative-asset.json` — so a
+class suppressing them would be narrower than its document at seven subjects a buyer still sends.
+
+## 5.8 A pinned value may be a default; a choice may not
+
+Where a node admits exactly one value, the class may supply it. `core/assets/image-asset.json`
+requires `asset_type` and pins it to `"image"`:
+
+```json
+{ "const": "image", "type": "string",
+  "description": "Discriminator identifying this as an image asset. …" }
+```
+
+```python
+>>> ImageAsset.model_fields["asset_type"]
+annotation=Literal['image'] required=True … metadata=[PinnedDefault]
+>>> ImageAsset(url="https://cdn.example/a.png", width=300, height=250).model_dump(mode="json")
+{'asset_type': 'image', 'url': 'https://cdn.example/a.png', 'width': 300, 'height': 250}
+```
+
+*Why this is not a value the SDK invented.* No accepted set moves: the node admits one value, so a
+caller who supplies nothing puts on the wire the only value the document permits, and a caller who
+supplies it writes the same thing. What it buys is that constructing a branch of a union is pleasant
+— you say what the object is by naming its class, not by retyping the tag — which is the whole point
+of a parent-and-branches union. See
+[§4.2.6](./4-what-we-emit.mdx#426-a-branchs-discriminator-field-defaults-to-that-branchs-value).
+
+*Table 5.10: How many values the node admits is the line. It is not `const` versus `default`.*
+
+| # | The node admits | A default is | Why |
+|---:|---|---|---|
+| 1 | exactly one — `const`, or a single-member `enum` | **correct, and wanted** | the value cannot differ, so nothing is decided for the caller |
+| 2 | several | **a defect** | the class picks one of the caller's options, and a developer who sets nothing puts a value on the wire they never chose |
+| 3 | none that include it | **a defect** | the default is refused by the node's own keywords |
+
+*Table 5.11: Perturb the default rule. Row 4 is the case this section exists for, and no per-pair
+check can see it — the value the class supplies is a value the document admits.*
+
+| # | What happens | Check that fails | Who owns the repair |
+|---:|---|---|---|
+| 4 | a default is supplied at a node admitting several values | none: the accepted set does not move, and the caller never learns which value they sent | this rule, stated here because nothing else holds it |
+| 5 | a default is supplied that the node's own keywords refuse | `dump`: an instance built with it dumps a payload the document refuses | the emitter |
+| 6 | a branch's discriminator carries no default | none — but constructing the branch on its own gets harder, and the caller retypes the tag | the emitter: a branch whose discriminator carries no default is a gap to fill |
+| 7 | an optional pinned property publishes `default: null` into `model_json_schema()` | none: no payload demonstrates it, because the defect is on the publication surface | the renderer — `UnpublishedDefault` removes it, and the consumer generating code from the published schema is who pays |
+
+There is one surface where a pinned value and a default come apart, and it is the published schema
+rather than the wire. An **optional** property whose node pins one value publishes **no** `default`.
+Pydantic writes a field's default into `model_json_schema()`, so a node stating
+`{"const": true, "type": "boolean"}` with `= None` for omittability published
+`{"const": true, "default": null, "type": "boolean"}` — a `default` its own `const` refuses and its
+own `type` refuses, to every consumer who generates code or validators from the published schema.
+`UnpublishedDefault` removes it. Validation already refuses an incoming `null` at those positions and
+the dump already emits none, so the defect was on the publication surface alone and so is the repair.
+
+## 5.9 Format addressing is two ways, and the conversion is one way
+
+A format is addressed two ways, both live during the 3.x migration window, so **a class carrying only
+one of them is narrower than its document.**
+
+*Table 5.12: The two addressing forms and the documents that state them.*
+
+| # | | Addresses a format by | Document | State |
+|---:|---|---|---|---|
+| 1 | v1, legacy | `format_id` — a structured `{agent_url, id}`, **never a plain string** | `core/format-id.json`, titled "Format Reference (Structured Object)", requiring `agent_url` and `id` | `deprecated: true` |
+| 2 | v2, canonical | `format_kind` + `params` | `core/product-format-declaration.json`, requiring `["format_kind", "params"]`, a 16-branch `oneOf`: "Image Format Declaration", "HTML5 Format Declaration", … | live; what new products author |
+
+`core/product.json` states the choice at the field level, with an `anyOf` over
+`required: ["format_ids"]` and `required: ["format_options"]`, and says in its own words that
+products MUST carry `format_ids`, `format_options`, **or both** during the migration window. Both is
+legal, which is why the class carries both fields and a rule rather than two classes:
+
+```python
+>>> Product._adcp_rules[0]
+RequiredGroups(groups=(('format_ids',), ('format_options',)), combinator='anyOf')
+```
+
+The names follow the documents' own words. `adcp.types.Format` names the **canonical declaration**,
+whose own text says new products and creative agents author it; `adcp.types.LegacyFormat` names
+`core/format.json`, the v1 named-format definition, whose own description calls it a "Legacy
+named-format definition" retained for older peers. The rename **breaks rather than redirects**: code
+that said `Format` and meant v1 raises instead of silently retargeting to v2, because a public word
+that changes meaning while staying importable is the worst available outcome —
+[§6.5.2](./6-the-package.mdx#652-a-rename-breaks-it-does-not-redirect) is that rule. There is no
+union over the two definitions, because no document states one; see
+[§4.3.4](./4-what-we-emit.mdx#434-no-public-name-a-document-does-not-state-and-no-positional-index)
+for why a type with no node is not minted.
+
+And the conversion between the two addressing forms runs one way.
+
+*Figure 5.3: `id → kind` is derivable from a published registry. `kind → id` exists only where the
+seller asserted it on the declaration.*
+
+```mermaid
+flowchart LR
+    V1["v1 reference<br/>format_id = {agent_url, id}"]
+    V2["v2 declaration<br/>format_kind + params"]
+    V1 -->|"registries/v1-canonical-mapping.json<br/>canonical_formats/v1_to_v2"| V2
+    V2 -->|"only through v1_format_ref<br/>canonical_formats/v2_to_v1"| V1
+    V2 -.->|"no v1_format_ref"| X["v1-unreachable:<br/>FORMAT_DECLARATION_V1_AMBIGUOUS<br/>— nothing to invent"]
+```
+
+The registry says so normatively, in its own description:
+
+> **Direction of truth (normative).** This registry is authoritative for **v1 → v2 projection only**.
+> v2 → v1 projection MUST rely on `v1_format_ref` on the v2 `ProductFormatDeclaration` — sellers
+> assert the v1 pairing explicitly. SDKs MUST NOT synthesize a v1 `format_id` from the registry by
+> inverting structural matches: the registry's `id` slugs lack the `agent_url` half of a `FormatId`,
+> and registry entries with `format_id_glob: '*'` or pure-structural matches have no single literal
+> to invert to. SDKs that synthesize unilaterally produce inter-SDK divergence on structurally-equal
+> values.
+
+So the asymmetry has three independent reasons, and all three are the registry's own: the slug half
+of an identity is not the whole identity, a glob has no literal to invert to, and two SDKs
+synthesizing independently would disagree about which `agent_url` and `id` name one declaration.
+`v1_format_ref` is the only authoritative inverse, it is an array of one or more `format_id` values,
+and the **seller** asserts it:
+
+```json
+{
+  "description": "Authoritative v2 → v1 link, expressed as an array of one or more v1 `format_id` ({agent_url, id}) values. Each entry asserts that this canonical-formats declaration IS the same underlying format as the referenced v1 named format. …"
+}
+```
+
+**So never normalize a `format_kind` back to a `format_id`.** Where a declaration carries no
+`v1_format_ref` and a v1-only buyer asks for the product, the answer is to report the canonical as
+v1-unreachable and let the buyer raise it with the seller, whose path is to add the `v1_format_ref`.
+Manufacturing the mapping invents a format identity, which is a stronger failure than refusing to
+answer: the caller gets a confident wrong address rather than an actionable gap.
+
+`deprecated` on `format_ids` does not change any of this — see
+[5.7](#57-deprecated-is-metadata-not-absence). And note what each document does and does not say:
+`core/product.json`'s `format_ids` carries `x-removed-in: 4.0.0`, while `core/format-id.json` states
+`deprecated: true` and names **no** removal version at all. So "legacy" is the document's word for
+the addressing form, not a shutdown date for it, and `LegacyFormat` stays fully supported for as
+long as the documents state it.
+
+## 5.10 An adopter may tighten a subclass; loosening one leaves the spec
+
+An application can change a field's requiredness on a subclass of an emitted class, and the two
+directions are not offered symmetrically.
+
+*Table 5.13: The two directions an adopter can take a field, and where each one fails.*
+
+| # | the subclass makes a field | the accepted set | where it fails |
+|---:|---|---|---|
+| 1 | optional → **required** | a subset of what the document admits | nowhere: every payload the subclass accepts is still spec-valid |
+| 2 | required → **optional** | a superset | at the **receiver** — the adopter constructs a message that passes their own validation and the far side refuses it |
+
+*Why the asymmetry is stated rather than left to judgement.* Tightening is the adopter narrowing
+their own surface, and the cost lands on them immediately, in their own code. Loosening leaves the
+spec: the subclass accepts a document the schema rejects, the failure appears at somebody else's
+boundary, and the only evidence is a refusal from a peer. So tighten freely; loosening is the
+adopter's to own, and it is never presented as a feature of these types.
+
+The same rule, in the other keyword, is `extra` at
+[5.6](#56-extra-follows-the-schema-and-nothing-else): a consumer who wants a stricter or looser
+policy sets it on a subclass, and no generated class carries a policy its document does not state.
+
+---
+
+← [4 What we emit](./4-what-we-emit.mdx) · [Home](./index.mdx) · [6 The package](./6-the-package.mdx) →
+
+## 5.11 Why the reason is an enumeration
+
+`reason` is a value of `Reason`, and the members are named from **what could not be
+carried** — never from the keyword, and never from a place.
+
+The field it replaced was a free-text string naming a markdown file, a section number and
+a grid cell: `'docs/plan/rebuild-plan.md §5 strings/format'`. Three things were wrong with
+it.
+
+*Table 2: What a prose reference cost, and what a typed one fixes.*
+
+| # | A prose attribution | A typed reason |
+|---:|---|---|
+| 1 | Nothing can check it. No test fails when the section is renumbered, the file renamed, or the paragraph rewritten to say something else. | Checked in both directions: every member has a section here, and every member is reachable from the bundle. |
+| 2 | It was a pure function of `keyword`, which the declaration already carries — so it told a reader a grid name they could derive and a path they could not open. | A category of obstruction, which no other field holds. |
+| 3 | Keyed on the keyword, it gave **different obstructions one address**. | Members cut at the obstruction, so the mapping to keywords is neither one-to-one nor onto. |
+
+Row 3 is the one that decides the design. It is measured over the **822** declarations this
+bundle produces, and it runs in both directions.
+
+*Table 3: Three keywords whose single address covered two obstructions each.*
+
+| # | Keyword | Splits into | Sites |
+|---:|---|---|---:|
+| 1 | `additionalProperties` | §5.7 narrows / §5.8 widens | 7 / 3 |
+| 2 | `format` | §5.5 narrows / §5.4 narrows | 214 / 18 |
+| 3 | `maxLength` | §5.5 narrows / §5.9 widens | 2 / 1 |
+
+And one obstruction whose single address was split across three keywords: §5.5 is reached
+by `format` (214), `minLength` (214) and `maxLength` (2) — **430** declarations that a
+per-keyword address filed under three unrelated headings.
+
+Row 2 is the sharpest case, because both halves of it *narrow*: the `kind` field cannot
+separate them either. A reader with the old attribution in hand could not tell whether a
+`format` declaration meant "the draft defines no checker and the type checks it anyway"
+(§5.4) or "the type refuses a scheme the node never restricted" (§5.5). Those have
+different remedies and the address said neither.
+
+An enumeration whose members restated the keywords would add nothing the `keyword` field
+does not already say. These cut elsewhere, which is the whole of why they are worth having.
+
+> **1,223 strings, 822 declarations.** A declaration is rendered onto every class that
+> encloses its node, so the tree carries more rows than there are declarations. The row
+> count moves with how deeply the bundle nests; the figures on this page are **sites** —
+> `(document, pointer, keyword)` — which is section 8's own identity for a declaration.
+
+> **The reference direction.** This page cites the member. The code names no section, no
+> paragraph and no file. `tests_emit/test_approximation_reasons.py` grades the
+> correspondence both ways — a member with no section here is a failure, and a member no
+> node of the bundle can produce is a failure unless it is declared unreachable with a
+> reason.
+
+## 5.12 `no-rule-carries-the-conditional`
+
+**What could not be carried.** A conditional — `if` with `then`, `else`, or both — states a
+fact that no rule kind in `adcp.types._runtime` reaches.
+
+`ConditionalRequired` takes a list of `Match` clauses, and a condition yields clauses only
+where it states `required` together with `properties` pinned by `const` or `enum`. Three
+shapes defeat that:
+
+1. **A condition with no `required` at all.** A clause tests a key that is *present*, so a
+   condition reduced from such a node would fire on instances the document's condition does
+   not match — and the rule would then refuse what the document admits.
+2. **A consequent that narrows a value**, rather than requiring a key.
+3. **A consequent that is a whole `$ref`.**
+
+**Why the approximation is right here.** The alternative is a rule that fires on the wrong
+instances, which breaks the class in the direction that matters most: refusing a payload
+the document accepts. Dropping the fact leaves the class wider and keeps it correct on
+everything the document admits.
+
+**Declared once per conditional, under `if`.** A conditional is a triple whose members mean
+nothing apart, so the identity of the declaration is one per `(document, pointer)` and not
+one per arm — whatever arm the dropped fact actually sits in.
+
+**What still enforces it.** `strict_validate` applies the document, conditional included.
+
+## 5.13 `the-type-checks-an-unchecked-format`
+
+**What could not be carried.** The document's own *laxity*. This is a `NARROWED`
+declaration: the type this SDK selects for a `format` checks it, and the draft the document
+declares does not.
+
+Draft-07 defines no checker for `uuid`. So `{"type": "string", "format": "uuid"}` accepts
+`'yes'` on the wire, and the type selected for it does not.
+
+**Why the approximation is right here.** A `format` whose draft asserts nothing is still
+what the document *means*, and a consumer who constructs a model wants the value checked.
+The narrowing is taken deliberately; what makes it legitimate is that it is declared, so a
+reader can find the node and disagree.
+
+Because the annotation adds the constraint, `fact` is what the **type** refuses — not
+something the document states.
+
+**The line between this and §5.5, which share the `format` keyword and both narrow.** Here
+the document *states* the assertion and the draft simply does not check it, so the type
+honours what the document says. In §5.5 the document states nothing about length, scheme or
+host and the type imposes it anyway, so the type *exceeds* the document. 18 declarations
+here, 214 there — and the old per-keyword address could not tell them apart, which is §5.2
+table 3 row 2.
+
+**What still enforces it.** Nothing needs to: the class is stricter than the document here.
+`strict_validate` grades the document's own reading, which is the looser one.
+
+## 5.14 `the-selected-type-refuses-more-than-the-node`
+
+**What could not be carried.** The node's own silence. A `NARROWED` declaration: the type
+selected for a `format` refuses strings the node admits, because the type asserts things
+the node never stated.
+
+This is the largest reason in the bundle at **430** declarations, and it is reached by
+three keywords — which is the measurement behind §5.2:
+
+*Table 4: One obstruction, three keywords, two of them invisible in any JSON Schema.*
+
+| # | Keyword | What the type adds | Sites |
+|---:|---|---|---:|
+| 1 | `minLength` | `UrlConstraints` publishes `minLength: 1` | 214 |
+| 2 | `format` | `host_required`, `allowed_schemes` — refusals that appear in **no** JSON Schema keyword | 214 |
+| 3 | `maxLength` | `AdCPUrl` is `HttpUrl`, whose `max_length=2083` refuses a longer URL | 2 |
+
+Row 2 is why reading the type's published schema was not enough. `host_required` and
+`allowed_schemes` render as nothing, so a reader diffing our schema against the bundle
+cannot see them. Measured: 790 pairs reported a refusal of `"urn:ietf:rfc:3986"` — a valid
+URI under `format: uri`, with no host, which `HostedUrl` refuses with "empty host". The
+refusal is correct and decided; what was missing was the declaration.
+
+It is filed under `format` because that is the keyword the document states at those nodes.
+
+**Why the approximation is right here.** The URL type buys parsing, host validation and
+scheme enforcement that a bare `str` does not. Its extra refusals are accepted as part of
+that trade, and `AdCPUrl`'s 2,083-character cap is accepted explicitly.
+
+**The bounds are derived from the type and never listed**, so a `UrlConstraints` default
+that moves takes the declaration with it. A list would go stale silently and the
+declaration would then state the wrong number while still reading as declared.
+
+**Declared only where the document does not already state a bound at least as tight.**
+Where it does, the type narrows nothing and a declaration would be about nothing. The
+comparison runs the way the bound does: `maxLength` is an upper bound, so "already at least
+as tight" is `stated <= value`; `minLength` is a lower one, so it is `stated >= value`. One
+direction for both declared a document stating `minLength: 5` as narrowed by a type whose
+floor is 1 — a claim the annotation does not make.
+
+**What still enforces it.** Nothing needs to, for the reason §5.4 gives.
+
+## 5.15 `the-union-cannot-count-its-branches`
+
+**What could not be carried.** How many branches an instance satisfies.
+
+`oneOf` means *exactly one branch matches*. The emitted `A | B` admits an instance that
+matches two, so the class is wider than the document.
+
+**`anyOf` declares nothing here.** It means *at least one*, which `A | B` admits exactly.
+This was got wrong once in the other direction: `UNDERDETERMINED` on a `oneOf` says "admits
+exactly what the document admits" of a class that admits more, and because the declared set
+was keyed on the keyword alone, the mislabel also excused every real `oneOf` widening at the
+same pair.
+
+**Why the approximation is right here — and it is the interim, not the answer.** `oneOf`
+states a constraint the model layer *can* carry: a rule that counts the branches an
+instance satisfies and refuses unless exactly one. That rule is not written. When it lands,
+this declaration retires with it, and a surviving one is a site the rule failed to reach.
+
+**Declared at the pointer where the document writes the combinator**, which is the union's
+own node for a union stating its combinator beside its keywords, and the conjunct's for one
+writing it inside an `allOf`.
+
+**What still enforces it.** `strict_validate` applies the `oneOf`.
+
+## 5.16 `one-mapping-cannot-hold-two-value-sets`
+
+**What could not be carried.** A second value type. A `NARROWED` declaration.
+
+Where `patternProperties` sits beside a non-`false` `additionalProperties`, draft-07 is
+unambiguous — measured under `Draft7Validator` on
+`{"patternProperties": {"^x_": {"type": "string"}}, "additionalProperties": true}`:
+
+| # | Payload | Verdict |
+|---:|---|---|
+| 1 | `{"x_a": "ok"}` | accepted |
+| 2 | `{"x_a": 1}` | refused |
+| 3 | `{"other": 123}` | accepted |
+
+A key matching the pattern takes the pattern's schema; every other key is unconstrained. A
+Python mapping has one value type, so `dict[str, V]` refuses a non-matching key whose value
+is not a `V` — row 3's payload.
+
+**Why the approximation is right here.** The alternative is keeping `Any`, which buys that
+back by admitting a refused value at every *matching* key — row 2's payload, at the keys the
+document actually constrains. The trade is settled in favour of the stated type.
+
+**The key stays `str`, and that is not the widening it looks like.** A patterned key type
+would refuse a key the document admits, because a non-`false` `additionalProperties` admits
+every key already. Where the document states `additionalProperties: false`, the patterned
+key type *is* exact and is used.
+
+**What still enforces it.** `strict_validate` applies both keywords.
+
+## 5.17 `lax-mode-admits-another-type`
+
+**What could not be carried.** The document's refusal of every *other* JSON type at an
+extra key.
+
+`dict[str, bool]` states the word the document states, and pydantic's lax mode still admits
+`1` for it. So the class is wider than `additionalProperties: {"type": "boolean"}` at the
+one position a witness can land: an extra key has no field, so the undeclared-key witness
+reaches the value directly.
+
+Measured at `core/media-buy-features.json#` —
+`MediaBuyFeatures.model_validate({"<an undeclared key>": 1})` returns
+`{"<an undeclared key>": True}`, and the document refuses that value at
+`additionalProperties/type`.
+
+**Why the approximation is right here.** The widening is pydantic's coercion, not a
+decision about the type: the extras store carries the document's own value schema, and what
+leaks is the lax reading of it.
+
+**What still enforces it.** `strict_validate` applies the document, which refuses the
+coerced value.
+
+## 5.18 `no-type-to-carry-the-fact`
+
+**What could not be carried.** The fact itself — there was no type for it to bind to.
+
+Constraints bind to the type, not the field. A node stating a value constraint and no
+`type` has nothing for the constraint to attach to, so the annotation keeps the fact-free
+type and the keyword is dropped. This is the `KEYWORD` widening of Table 5.3: drop the one
+keyword, keep the type.
+
+Measured over the 1,054 portable documents, **one** node reaches this —
+`compliance/comply-test-controller-response.json` at
+`/oneOf/6/properties/recorded_calls/items/properties/payload`, which states a
+`maxLength: 65536` and no `type`. Its own description says the value is "object when
+content_type is JSON-shaped … string otherwise", so the bound is the string arm's and the
+document states no arms.
+
+**Why the approximation is right here.** The document is the thing that is underspecified.
+Inventing the arms it does not state would be deriving a keyword the bundle does not state.
+
+**What still enforces it.** `strict_validate` applies the bound.
+
+## 5.19 `no-rule-reaches-an-inherited-member`
+
+**What could not be carried.** A restriction on a member that a *base* declares.
+
+A branch property that restricts without typing — `{"required": ["brand", "operator"]}`
+over a base that declares those members — has no type of its own to become. Every rule kind
+in `adcp.types._runtime` is about its own class's keys, so no rule reaches into a child's
+members and the restriction cannot be enforced.
+
+**Why the approximation is right here, and what the alternative actually did.** Lowering it
+as a node mints a second declaration of the base's subject at this pointer — and where the
+base is a union root, the distribution crosses it with every branch and mints one class per
+branch at a position the document states no type at. Measured, that produced a class
+refusing *every* payload the pointer admits, at
+`media-buy/buy-products-request.json` and `media-buy/request-proposals-request.json`, both
+at `#/anyOf/1/properties/account`. A class that refuses everything is a worse answer than a
+class that is declared wide.
+
+So the key takes the base's decided field and the restriction is declared.
+
+**Only under a branch, never under a conjunct.** The argument for a restriction-only node
+stating no type is that *a branch does not admit on its own*, and that holds at exactly one
+of the two positions a combinator holds a subschema at.
+
+**What still enforces it.** `strict_validate` applies the branch's `required`.
+
+## 5.20 `the-count-is-over-a-different-key-set`
+
+**What could not be carried.** A property count, because the class and the document are
+counting different things.
+
+Where the class does not carry the keys the document counts, the document's
+`maxProperties` is not a bound on the class's key count: the maximum would ride on the
+smaller count and under-refuse.
+
+**The minimum is withheld, not declared.** A rule stating a minimum over a smaller key set
+would refuse what the document accepts, and that narrowing is forbidden outright. Withheld
+rather than declared because the difference would be the walk's own and not the document's.
+
+**Why the approximation is right here — and why it is nearly unreachable.** The faithful
+answer is the class *keeping* the keys the document counts, and that is what
+`lower.objects.declare_object` now does at the nodes a count rides over. The reduction is
+kept because a node reaching the lowering from a path that does not resolve an extra policy
+still must not write a minimum over a smaller key set.
+
+> **A figure that was wrong by three orders of magnitude, kept here because it was the whole
+> argument.** This drop was once reported at "5,220 pointers in 209 documents", and the
+> conclusion drawn was that a declaration set of that shape was inadmissible. The count was
+> taken over the *inlined* record, and the walk does not inline — it compiles each shared
+> node once and imports the symbol. Re-measured by recording every call at which the gate
+> fires: **5 calls at 4 distinct `(document, pointer)`**.
+
+**What still enforces it.** `strict_validate` applies the count against the document's own
+key set.
+

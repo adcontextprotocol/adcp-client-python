@@ -1312,6 +1312,14 @@
               ]
             }
           }
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "failed",
+              "type": "string"
+            }
+          }
         }
       ],
       "description": "Error response - operation failed completely, no catalogs were processed",

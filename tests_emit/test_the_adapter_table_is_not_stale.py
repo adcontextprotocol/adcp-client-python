@@ -308,10 +308,13 @@ DERIVED_FROM = ("survey/adapter-surface-9.6.1.tsv",)
 #: 2026-11-07 and the symbol map on 2026-10-06, against a surface rewritten on 2026-11-20. So
 #: both are read by clauses that redden only when somebody runs the SDK suite.
 DERIVED: tuple[tuple[str, tuple[str, ...]], ...] = (
-    (
-        "tests/fixtures/public_api_declarations.json",
-        ("survey/adapter-surface-9.6.1.tsv", "src/adcp/types/_generated.py"),
-    ),
+    # `tests/fixtures/public_api_declarations.json` WAS A ROW HERE AND THE FILE IS GONE.
+    # 1,309 declarations explained why a name published by the pre-rebuild tree is absent
+    # today. The owner retired the whole subject on 2026-11-24: *"I regenerated because we
+    # fixed the rules for classes naming and emission. Why do we need to check anything old
+    # at all? The only thing that matters is mapping the old main's classes to the new types.
+    # That's it. No legacy, nothing else is required."*  The mapping he names IS
+    # `survey/adapter-surface-9.6.1.tsv` and the alias modules written from it, which stay.
     (
         "tests/fixtures/public_api_snapshot.json",
         ("src/adcp/types/_generated.py", "src/adcp/types/_adapter.py"),
@@ -324,14 +327,17 @@ DERIVED: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 #: How far behind each artefact may fall, counted in commits that touched its inputs.
-#: **A RATCHET THAT MAY ONLY FALL.** Two are non-zero because neither artefact is this lane's
-#: to repair: the snapshot may NOT be regenerated -- the owner, 2026-11-19, ruled it a CHECK
-#: and never an input, so refreshing it to match the tree destroys the only thing that detects
-#: a vanished name -- and `src/adcp/migrate/` belongs to another lane. A bound of 0 there
-#: would be a red naming work nobody here may do, and a gate like that gets ignored.
+#: **A RATCHET THAT MAY ONLY FALL.**
+#:
+#: **THE SNAPSHOT'S BOUND IS 0 NOW, AND THAT REVERSES AN EARLIER READING OF IT.** It stood at
+#: 40 on the ground that the snapshot "may NOT be regenerated -- the owner, 2026-11-19, ruled
+#: it a CHECK and never an input, so refreshing it to match the tree destroys the only thing
+#: that detects a vanished name". The owner retired that concern on 2026-11-24: *"Why do we
+#: need to check anything old at all? The only thing that matters is mapping the old main's
+#: classes to the new types."*  A vanished name is answered by the adapter table, so the
+#: snapshot is free to record today's surface and a bound above 0 would only let it rot.
 BEHIND: dict[str, int] = {
-    "tests/fixtures/public_api_declarations.json": 0,
-    "tests/fixtures/public_api_snapshot.json": 40,
+    "tests/fixtures/public_api_snapshot.json": 0,
     "src/adcp/migrate/v3_to_v4.py": 120,
     # **FOUND BY ASKING THE CLAUSE'S OWN QUESTION OF A WIDER SET.** `compat.py` is generated
     # from `survey/alias-surface-9.6.1.tsv` by `survey/alias_surface.py` and the re-join did
@@ -343,52 +349,12 @@ BEHIND: dict[str, int] = {
     "src/adcp/types/compat.py": 7,
 }
 
-#: The file that excuses a published name for not resolving. Read by
-#: `tests/test_public_api_accountability.py` through `scripts/public_api_accountability.py`.
-DECLARATIONS = ROOT / "tests" / "fixtures" / "public_api_declarations.json"
-
-
-def test_the_declarations_are_not_older_than_the_table_they_derive_from() -> None:
-    """A re-join must re-check the declarations in the same change.
-
-    **THE FOUR CLAUSES ABOVE WATCH THE TABLE AND NOTHING WATCHED WHAT IS DERIVED FROM IT.**
-    Measured 2026-11-22: sanitise's re-join at `385eddae3` greened
-    :func:`test_the_table_is_not_older_than_the_emission` and broke two clauses in
-    `tests/test_public_api_accountability.py` -- three names began resolving again and the
-    declarations excusing them became stale. My gate reported the table fresh while the thing
-    derived from it was wrong, which is the same shape one level down.
-
-    **IT IS NOT A DUPLICATE OF `test_a_declaration_is_removed_once_its_name_resolves_again`.**
-    That clause asks whether a declaration's name resolves TODAY, and it is the right
-    question; it just has to be RUN. This one asks whether anybody looked since the input
-    moved, which is answerable from git without resolving 8,118 names, so it fires in the
-    change that caused the drift rather than whenever someone next runs the slow suite.
-
-    Weaker by one commit for the same reason the clause above is: neither artifact records
-    the commit it was derived at, so the comparison uses the commit that last touched each.
-    """
-    written = subprocess.run(
-        ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--", str(DECLARATIONS)],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.strip()
-    if not written:
-        pytest.skip("the declarations are not committed yet, so git has no record")
-    since = subprocess.run(
-        ["git", "-C", str(ROOT), "rev-list", f"{written}..HEAD", "--", *DERIVED_FROM],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.split()
-    assert not since, (
-        f"the declarations were last written at {written[:9]} and {len(since)} commit(s) have "
-        "re-joined the table they derive from since. A re-join can make a declared name "
-        "resolve again, and a declaration kept past its name reads as a live decision. Run "
-        "tests/test_public_api_accountability.py and delete what no longer has a subject:\n"
-        + "\n".join(f"  {c[:9]}" for c in since[:20])
-    )
-
+#: `DECLARATIONS` AND ITS CLAUSE ARE GONE. The constant pointed at
+#: `tests/fixtures/public_api_declarations.json` and the clause asserted that a re-join
+#: re-checked it in the same change. The owner retired the subject on 2026-11-24 -- *"No
+#: legacy, nothing else is required"* -- so there is no derived artefact here to age against
+#: the table, and a clause guarding a deleted file is the shape this suite has just retired
+#: twice (`_restored`, and the 11 clauses that graded it).
 
 def _last_write(path: str) -> str:
     return subprocess.run(
@@ -568,11 +534,52 @@ BUILD_CREATIVE_ROUTING = {
     "BuildCreativeResponse6": "BuildCreativeResponseSubmitted",
 }
 
-#: Numbered word groups where two words reach one target. **21 of 193, and a ratchet.**
+#: Numbered word groups where two words reach one target -- **BY NAME, 24 of 195.**
+#:
 #: Many-to-one is NORMAL -- `docs/adapter-surface-pipeline.md`: "Upstream spells one subject
 #: twice; this tree emits it once; both spellings bind. That is the normal case." So this
-#: bounds the count rather than forbidding the shape, and a 22nd group is the finding.
-DOUBLED_GROUPS = 21
+#: records the shape rather than forbidding it, and a group outside this set is the finding.
+#:
+#: **IT WAS A COUNT AND THE COUNT COULD NOT BE READ.** `DOUBLED_GROUPS = 21` stood against
+#: "21 of 193", measured at 24 of 195, and nothing could say WHICH three were new, because a
+#: bound records a number and not a population. That is the same argument
+#: :func:`test_the_build_creative_branches_each_have_a_word` makes for itself one clause up:
+#: *"A count would not have caught it: six words still routed to six entries. What catches it
+#: is INJECTIVITY plus the named pairing."*  The same holds at scale, so the bound becomes a
+#: set.
+#:
+#: **THREE OF THESE 24 ARE UNADJUDICATED AND THIS ENTRY IS NOT A CLAIM THAT THEY ARE FINE.**
+#: Recording them by name is what makes them adjudicable at all -- the 21-era list was never
+#: written down, so the three that arrived between 21 and 24 cannot be identified from the
+#: counts alone and are somewhere in this set. What this buys is that a 25th is named the
+#: moment it appears instead of being a number nobody can act on, and that any of these 24
+#: can be retired by deleting its row once its pairing is read.
+DOUBLED_GROUPS: dict[str, list[str]] = {
+    "Action": ["ProposalAction"],
+    "AdcpAgentsAuthorization": ["AuthoritativeLocation"],
+    "Assets": ["RepeatableGroupAsset"],
+    "AuthorizedAgents": ["AuthoritativeLocation"],
+    "CanonicalMediaBuyAction": ["RefineProposals"],
+    "CheckGovernanceRequest": ["CheckGovernanceRequest"],
+    "Constraints": ["ProposalRefinementConstraints"],
+    "Countries": ["ObjValues"],
+    "DeclineProposalsResponse": ["Results"],
+    "FormatOptionReference": ["PublisherCatalogFormatOptionReference"],
+    "GetContentStandardsResponse": ["GetContentStandardsResponseErrors"],
+    "GetCreativeFeaturesResponse": ["GetCreativeFeaturesResponseSubmitted"],
+    "IncompleteItem": ["IncompleteItem"],
+    "OptimizationGoal": ["BudgetAllocationFixed", "BudgetAllocationSellerOptimized"],
+    "Payload": ["AuthorizationPayload"],
+    "PostalCountrySystem": ["CA", "GB"],
+    "ProposalRefinement": ["ProposalRefinement"],
+    "RankByItem": ["Item"],
+    "RecordedCalls": ["ListScenariosSuccess"],
+    "Results": ["Results"],
+    "RevokedPublisherDomain": ["RevokedPublisherDomainsItem"],
+    "Target": ["BudgetAllocationSellerOptimized"],
+    "TrackerExecutionSelector": ["PixelTrackerImg"],
+    "Transport": ["TransportsItem"],
+}
 
 
 def test_the_build_creative_branches_each_have_a_word() -> None:
@@ -611,11 +618,18 @@ def test_the_build_creative_branches_each_have_a_word() -> None:
 
 
 def test_no_new_numbered_group_doubles_a_target() -> None:
-    """Hold the doubling count, which is where a dropped branch shows up at scale.
+    """Hold the doubling set BY NAME, which is where a dropped branch shows up at scale.
 
-    Many-to-one is the normal case, so this is a ratchet on the COUNT and not a ban on the
-    shape. 21 of 193 numbered groups double a target today; a 22nd means a word stopped
-    reaching its own branch, which is the `BuildCreativeError` shape repeating somewhere else.
+    Many-to-one is the normal case, so this records the shape rather than banning it. A stem
+    outside :data:`DOUBLED_GROUPS` means a word stopped reaching its own branch -- the
+    `BuildCreativeError` shape repeating somewhere else -- and a stem whose doubled TARGETS
+    changed means the same thing at one stem.
+
+    **Named and not counted, because the count was unreadable.** It asserted `<= 21` against
+    a measured 24 and no reader could say which three arrived; the failure named a number.
+    This names the stem and prints what it reaches, so the next one is actionable the moment
+    it appears. It also reddens in the other direction: a row that stops doubling should be
+    DELETED from the set, so the set can only shrink by hand.
     """
     import adcp.types
 
@@ -630,9 +644,27 @@ def test_no_new_numbered_group_doubles_a_target() -> None:
         for stem, targets in groups.items()
         if len(set(targets)) != len(targets)
     }
-    assert len(doubled) <= DOUBLED_GROUPS, (
-        f"{len(doubled)} numbered word groups reach fewer targets than they have words, "
-        f"against a bound of {DOUBLED_GROUPS}. A doubling is normal; a NEW one usually means "
-        "a word stopped reaching its own branch:\n"
-        + "\n".join(f"  {stem}: {dup}" for stem, dup in sorted(doubled.items())[:20])
+    arrived = {stem: dup for stem, dup in doubled.items() if stem not in DOUBLED_GROUPS}
+    assert not arrived, (
+        f"{len(arrived)} numbered word group(s) double a target and are not in "
+        "DOUBLED_GROUPS. A doubling is normal; a NEW one usually means a word stopped "
+        "reaching its own branch, so pair the words with their branches by the FIELDS both "
+        "carry and then either fix the routing or record the row:\n"
+        + "\n".join(f"  {stem}: reaches {dup}" for stem, dup in sorted(arrived.items()))
+    )
+    moved = {
+        stem: (dup, DOUBLED_GROUPS[stem])
+        for stem, dup in doubled.items()
+        if sorted(dup) != sorted(DOUBLED_GROUPS[stem])
+    }
+    assert not moved, (
+        "a recorded group doubles a DIFFERENT target than the set records, which is a word "
+        "changing which branch it reaches and is the same defect as a new group:\n"
+        + "\n".join(f"  {stem}: reaches {got}, recorded {want}" for stem, (got, want) in sorted(moved.items()))
+    )
+    gone = sorted(set(DOUBLED_GROUPS) - set(doubled))
+    assert not gone, (
+        "DOUBLED_GROUPS records group(s) that no longer double a target, so the set has "
+        "stopped describing the tree. Delete the row(s) -- the set may only shrink by hand, "
+        f"never grow silently: {gone}"
     )

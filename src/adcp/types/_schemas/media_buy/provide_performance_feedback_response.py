@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, StrictBool
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedNotNull, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, NegatedConditional, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrMaxLen500, StrMinLen1
@@ -62,14 +62,14 @@ class ProvidePerformanceFeedbackSuccess(ProvidePerformanceFeedbackResponse):
         ConditionalRequired((Match('application_status', True, ('not_applied',)),), require=('status_reason',), forbid=()),
     )
     success: Annotated[Literal[True], Field(description='Whether the performance feedback was successfully received'), PinnedDefault]
-    feedback_id: Annotated[StrMinLen1 | None, Field(description="Receiver-issued identifier for this immutable assertion. Orchestrator gateways and sellers declaring media_buy.performance_feedback MUST return it; legacy sellers may omit it. The identifier is local to the receiving hop. Use it in supersedes_feedback_id when revising that hop's assertion."), OmittedNotNull] = None
-    application_status: Annotated[ApplicationStatus | None, Field(description="Optimizer disposition at response time, distinct from the protocol envelope's task status. accepted means stored and eligible for evaluation, not that optimizer use is guaranteed. applied means incorporated into the seller's optimization inputs. not_applied means evaluated but not incorporated. Sellers declaring reports_application_status MUST return this field."), OmittedNotNull] = None
-    status_reason: Annotated[StrMaxLen500 | None, Field(description='Human-readable explanation when application_status is not_applied. May also explain material qualifications on accepted feedback.'), OmittedNotNull] = None
-    received_at: Annotated[WireDatetime | None, Field(description='When the receiving orchestrator gateway or seller stored the assertion.'), OmittedNotNull] = None
-    applied_at: Annotated[WireDatetime | None, Field(description='When the seller incorporated the assertion into its optimization inputs. Present only when application_status is applied.'), OmittedNotNull] = None
-    sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.'), OmittedNotNull] = None
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    feedback_id: Annotated[StrMinLen1 | None, Field(description="Receiver-issued identifier for this immutable assertion. Orchestrator gateways and sellers declaring media_buy.performance_feedback MUST return it; legacy sellers may omit it. The identifier is local to the receiving hop. Use it in supersedes_feedback_id when revising that hop's assertion.")] = None
+    application_status: Annotated[ApplicationStatus | None, Field(description="Optimizer disposition at response time, distinct from the protocol envelope's task status. accepted means stored and eligible for evaluation, not that optimizer use is guaranteed. applied means incorporated into the seller's optimization inputs. not_applied means evaluated but not incorporated. Sellers declaring reports_application_status MUST return this field.")] = None
+    status_reason: Annotated[StrMaxLen500 | None, Field(description='Human-readable explanation when application_status is not_applied. May also explain material qualifications on accepted feedback.')] = None
+    received_at: Annotated[WireDatetime | None, Field(description='When the receiving orchestrator gateway or seller stored the assertion.')] = None
+    applied_at: Annotated[WireDatetime | None, Field(description='When the seller incorporated the assertion into its optimization inputs. Present only when application_status is applied.')] = None
+    sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.')] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
 
 
 class ProvidePerformanceFeedbackError(ProvidePerformanceFeedbackResponse, FailedResponse):
@@ -84,8 +84,9 @@ class ProvidePerformanceFeedbackError(ProvidePerformanceFeedbackResponse, Failed
         ForbiddenGroups((('success',), ('sandbox',))),
     )
     errors: Annotated[list[Error], Field(description='Array of errors explaining why feedback was rejected (e.g., invalid measurement period, missing campaign data)', min_length=1)]
-    context: Annotated[ContextObject | None, OmittedNotNull] = None
-    ext: Annotated[ExtensionObject | None, OmittedNotNull] = None
+    context: ContextObject | None = None
+    ext: ExtensionObject | None = None
+    status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
 ProvidePerformanceFeedbackResponse._branch_models = (ProvidePerformanceFeedbackSuccess, ProvidePerformanceFeedbackError,)

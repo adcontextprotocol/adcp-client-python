@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 914" role="img" aria-label="Two instances, two conjunctions. The response instance is constrained by the document root, by the version envelope, by the protocol envelope which requires status, and by the oneOf branch which requires response_type and results — so the response must carry status, response_type and results. Descending through properties/results/items starts a new instance: results[0] is constrained by the items node, which requires success and creative_id, and by whichever branch it satisfies, adding response or errors. None of the response's requirements cross into the element.">
+<title>Two instances, two conjunctions.</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/>
+</marker>
+</defs>
+
+<!-- ============ BAND 1: the response ============ -->
+<rect x="16" y="32" width="4" height="374" fill="#0b5fa5"/>
+<text x="32" y="48" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" font-weight="700" fill="#0b5fa5" letter-spacing="0.6">INSTANCE 1 — THE RESPONSE</text>
+<text x="32" y="66" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">every node below constrains this one instance, and draft-07 applies all of them</text>
+
+<!-- root -->
+<rect x="150" y="78" width="400" height="46" rx="3" fill="#e8f1f9" stroke="#0b5fa5"/>
+<text x="350" y="98" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">creative/preview-creative-response.json  #</text>
+<text x="350" y="115" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">the root composes three statements about it</text>
+
+<!-- spine: root -> the three statements -> the conjunction -->
+<path d="M350,124 V138 H56 V357 M56,169 H96 M56,229 H96 M56,289 H96 M56,357 H96" fill="none" stroke="#0b5fa5" stroke-width="1.2"/>
+
+<!-- statement 1 -->
+<rect x="96" y="144" width="572" height="50" rx="3" fill="#e8f1f9" stroke="#0b5fa5"/>
+<text x="112" y="163" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">core/version-envelope.json</text>
+<text x="112" y="181" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">#/allOf/0 &#8594; $ref</text>
+<text x="350" y="163" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#1a1a1a">required: <tspan font-weight="700">(none)</tspan></text>
+<text x="350" y="181" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">in the conjunction, adds no key</text>
+
+<!-- statement 2 -->
+<rect x="96" y="204" width="572" height="50" rx="3" fill="#e8f1f9" stroke="#0b5fa5" stroke-width="2"/>
+<text x="112" y="223" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">core/protocol-envelope.json</text>
+<text x="112" y="241" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">#/allOf/1 &#8594; $ref</text>
+<text x="350" y="223" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#1a1a1a">required: <tspan font-weight="700" fill="#0b5fa5">status</tspan></text>
+<text x="350" y="241" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">a word the response document never says</text>
+
+<!-- statement 3 -->
+<rect x="96" y="264" width="572" height="50" rx="3" fill="#e8f1f9" stroke="#0b5fa5"/>
+<text x="112" y="283" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">PreviewCreativeBatchResponse</text>
+<text x="112" y="301" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#555555">#/oneOf/1 &#8594; one branch</text>
+<text x="350" y="283" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#1a1a1a">required: <tspan font-weight="700" fill="#0b5fa5">response_type, results</tspan></text>
+<text x="350" y="301" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">the branch the payload satisfies</text>
+
+<!-- conjunction 1 -->
+<rect x="96" y="330" width="360" height="54" rx="3" fill="#ffffff" stroke="#0b5fa5" stroke-width="2"/>
+<text x="112" y="351" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#1a1a1a">The conjunction: the response must carry</text>
+<text x="112" y="374" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#0b5fa5">status &#183; response_type &#183; results</text>
+
+<!-- ============ the instance boundary ============ -->
+<path d="M620,314 V516 H530" fill="none" stroke="#1a1a1a" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="608" y="342" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">properties/</text>
+<text x="608" y="359" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">results/items</text>
+<text x="608" y="381" text-anchor="end" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#a33">a new instance begins</text>
+
+<text x="32" y="400" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#a33">&#215;  these three stop here: they constrain the response, not <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">results[0]</tspan></text>
+<path d="M16,412 H604 M636,412 H684" fill="none" stroke="#d8d8d8" stroke-width="1.4" stroke-dasharray="5 4"/>
+
+<!-- ============ BAND 2: results[0] ============ -->
+<rect x="16" y="422" width="4" height="324" fill="#555555"/>
+<text x="32" y="438" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13.5" font-weight="700" fill="#555555" letter-spacing="0.6">INSTANCE 2 — results[0], ONE ARRAY ELEMENT</text>
+<text x="32" y="456" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#555555">#/oneOf/1/properties/results/items</text>
+
+<!-- items -->
+<rect x="170" y="472" width="360" height="88" rx="3" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="350" y="492" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#555555">&#8230;/results/items</text>
+<text x="350" y="512" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1a1a1a">the element node</text>
+<text x="350" y="533" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#1a1a1a">required: <tspan font-weight="700">success, creative_id</tspan></text>
+<text x="350" y="551" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" fill="#555555">holds a two-branch oneOf; both branches pin success</text>
+
+<!-- connectors items -> branches -->
+<path d="M350,560 V572 M186,572 H514 M186,572 V580 M514,572 V580" fill="none" stroke="#555555" stroke-width="1.2"/>
+
+<!-- branch: success -->
+<rect x="32" y="580" width="308" height="92" rx="3" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="48" y="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#555555">&#8230;/items/oneOf/0</text>
+<text x="48" y="620" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1a1a1a">PreviewBatchResultSuccess</text>
+<text x="48" y="641" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#1a1a1a">required: <tspan font-weight="700">response</tspan></text>
+<text x="48" y="659" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">success: const true — pinned, and not restated</text>
+
+<!-- branch: error -->
+<rect x="360" y="580" width="308" height="92" rx="3" fill="#f6f8fa" stroke="#d8d8d8"/>
+<text x="376" y="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#555555">&#8230;/items/oneOf/1</text>
+<text x="376" y="620" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1a1a1a">PreviewBatchResultError</text>
+<text x="376" y="641" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" fill="#1a1a1a">required: <tspan font-weight="700">errors</tspan></text>
+<text x="376" y="659" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" fill="#555555">success: const false — pinned, and not restated</text>
+
+<!-- conjunctions 2 -->
+<path d="M186,672 V688 M514,672 V688" fill="none" stroke="#555555" stroke-width="1.2"/>
+<rect x="32" y="688" width="308" height="54" rx="3" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+<text x="48" y="709" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#1a1a1a">as a success, the element must carry</text>
+<text x="48" y="732" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">success &#183; creative_id &#183; response</text>
+
+<rect x="360" y="688" width="308" height="54" rx="3" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+<text x="376" y="709" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#1a1a1a">as an error, the element must carry</text>
+<text x="376" y="732" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#1a1a1a">success &#183; creative_id &#183; errors</text>
+
+<!-- ============ the wrong reading ============ -->
+<rect x="16" y="754" width="668" height="152" rx="3" fill="#fdf0f0" stroke="#a33"/>
+<text x="34" y="776" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#a33" letter-spacing="0.5">THE WRONG READING — AND IT WAS FILED AS A DEFECT</text>
+<text x="34" y="797" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">Read one branch alone: <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">success</tspan> is pinned to true and is absent from that node's own <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">required</tspan>.</text>
+<text x="34" y="815" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">That reads as a pinned-and-optional discriminator. The node one level up requires it, so there was no defect:</text>
+<text x="34" y="836" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">PreviewBatchResultSuccess.model_fields["success"]</text>
+<text x="52" y="853" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" fill="#1a1a1a">&#8594;  annotation=Literal[True]   required=True</text>
+<text x="34" y="875" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a"><tspan font-weight="700">Ask, do not read:</tspan> <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">_refuse_at(SchemaRef(document, pointer), payload, &#8230;)</tspan></text>
+<text x="34" y="893" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" fill="#1a1a1a">resolves the whole conjunction — this node's <tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">required</tspan> and every ancestor's that applies.</text>
+</svg>
