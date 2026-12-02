@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import InlineMarkupMarkup
+from adcp.types.constraints import StrMinLen1MaxLen1048576
 
 from ...enums.macro_value_context import MacroValueContext
 from ..macro_bearing_url import MacroBearingURL
@@ -98,7 +98,7 @@ class InlineMarkup(DisplayTagAsset):
     provenance: Provenance | None = None
     delivery_type: Annotated[Literal['inline_markup'], PinnedDefault]
     markup_type: Annotated[MarkupType, Field(description='How the destination traffics the byte-preserved markup.')]
-    markup: Annotated[InlineMarkupMarkup, Field(description='Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle.')]
+    markup: Annotated[StrMinLen1MaxLen1048576, Field(description='Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle.')]
 
 
 class LocationField(StrEnum):

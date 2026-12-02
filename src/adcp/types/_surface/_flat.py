@@ -202,6 +202,13 @@ from .._schemas.core.agent_reporting_destination import AgentReportingDestinatio
 from .._schemas.core.agent_webhook_challenge import DeliveryAuth as DeliveryAuth
 from .._schemas.core.applicable_package_id import ApplicablePackageId as ApplicablePackageId
 from .._schemas.core.asset_group_vocabulary import AdcpAssetGroupVocabularyRegistry as AdcpAssetGroupVocabularyRegistry
+from .._schemas.core.assets.asset_union import DaastAsset1 as DaastAsset1
+from .._schemas.core.assets.asset_union import DaastAsset2 as DaastAsset2
+from .._schemas.core.assets.asset_union import DisplayTagAsset1 as DisplayTagAsset1
+from .._schemas.core.assets.asset_union import DisplayTagAsset2 as DisplayTagAsset2
+from .._schemas.core.assets.asset_union import DisplayTagAsset3 as DisplayTagAsset3
+from .._schemas.core.assets.asset_union import VastAsset1 as VastAsset1
+from .._schemas.core.assets.asset_union import VastAsset2 as VastAsset2
 from .._schemas.core.assets.css_asset import CssAsset as CssAsset
 from .._schemas.core.assets.daast_asset import DaastAsset as DaastAsset
 from .._schemas.core.assets.daast_asset import DaastAsset3 as DaastAsset3
@@ -567,7 +574,6 @@ from .._schemas.creative.list_creatives_response import AssignedPackage as Assig
 from .._schemas.creative.list_creatives_response import Creatives as Creatives
 from .._schemas.creative.list_creatives_response import Creatives1 as Creatives1
 from .._schemas.creative.list_transformers_request import ExpandPaginationItem as ExpandPaginationItem
-from .._schemas.creative.preview_creative_request import Request as Request
 from .._schemas.creative.preview_creative_response import Preview3 as Preview3
 from .._schemas.creative.preview_creative_response import PreviewCreativeResponse1 as PreviewCreativeResponse1
 from .._schemas.creative.preview_creative_response import PreviewCreativeResponse2 as PreviewCreativeResponse2
@@ -766,11 +772,10 @@ from .._schemas.media_buy.get_products_request import Fields as Fields
 from .._schemas.media_buy.get_products_request import Refine1 as Refine1
 from .._schemas.media_buy.get_products_request import Refine2 as Refine2
 from .._schemas.media_buy.get_products_request import Refine3 as Refine3
-from .._schemas.media_buy.get_products_response import ExcludedBy as ExcludedBy
+from .._schemas.media_buy.get_products_response import CacheScope as CacheScope
 from .._schemas.media_buy.get_products_response import Extensions as Extensions
-from .._schemas.media_buy.get_products_response import RefinementApplied1 as RefinementApplied1
-from .._schemas.media_buy.get_products_response import RefinementApplied2 as RefinementApplied2
-from .._schemas.media_buy.get_products_response import RefinementApplied3 as RefinementApplied3
+from .._schemas.media_buy.get_products_response import IncompleteItem as IncompleteItem
+from .._schemas.media_buy.get_products_response import Semantics as Semantics
 from .._schemas.media_buy.get_reporting_status_response import DeliveryConfigGeneration as DeliveryConfigGeneration
 from .._schemas.media_buy.log_event_response import LogEventResponse1 as LogEventResponse1
 from .._schemas.media_buy.log_event_response import LogEventResponse2 as LogEventResponse2
@@ -950,7 +955,6 @@ from .aao import (
 from .aao import (
     AAODirectoryAgentPublishersInverseLookupResponsePublisherEntryStatus as AAODirectoryAgentPublishersInverseLookupResponsePublisherEntryStatus,
 )
-from .account import Failed as Failed
 from .account import GetAccountFinancialsError as GetAccountFinancialsError
 from .account import GetAccountFinancialsRequest as GetAccountFinancialsRequest
 from .account import GetAccountFinancialsResponse as GetAccountFinancialsResponse
@@ -1317,7 +1321,7 @@ from .common import (
 )
 from .common import GetCollectionListRequestPagination as GetCollectionListRequestPagination
 from .common import GetProductsRequestBuyingMode as GetProductsRequestBuyingMode
-from .common import GetProductsResponseCacheScope as GetProductsResponseCacheScope
+from .common import GetProductsUnchangedCacheScope as GetProductsUnchangedCacheScope
 from .common import HistoryEntryType as HistoryEntryType
 from .common import HTTPMethod as HTTPMethod
 from .common import KeywordTarget as KeywordTarget
@@ -1381,7 +1385,6 @@ from .compliance import ForcedDirectiveSuccess as ForcedDirectiveSuccess
 from .compliance import ForcedDirectiveSuccessForced as ForcedDirectiveSuccessForced
 from .compliance import GetCreativeFeaturesCompletion as GetCreativeFeaturesCompletion
 from .compliance import GetCreativeFeaturesComplianceCompletion as GetCreativeFeaturesComplianceCompletion
-from .compliance import GetProductsCompletion as GetProductsCompletion
 from .compliance import GetSignalsCompletion as GetSignalsCompletion
 from .compliance import ListScenariosSuccess as ListScenariosSuccess
 from .compliance import ProvenanceAuditObservationsSuccess as ProvenanceAuditObservationsSuccess
@@ -1459,7 +1462,6 @@ from .content_standards import ServiceAccount as ServiceAccount
 from .content_standards import SignedUrl as SignedUrl
 from .content_standards import Standards as Standards
 from .content_standards import StandardsId as StandardsId
-from .content_standards import Success as Success
 from .content_standards import UpdateContentStandardsError as UpdateContentStandardsError
 from .content_standards import UpdateContentStandardsRequest as UpdateContentStandardsRequest
 from .content_standards import UpdateContentStandardsRequestScope as UpdateContentStandardsRequestScope
@@ -1532,7 +1534,6 @@ from .core import AdCPAssetGroupVocabularyRegistry as AdCPAssetGroupVocabularyRe
 from .core import AdCPAsyncResponseData as AdCPAsyncResponseData
 from .core import AdCPAsyncResponseDataCompactTaskInputRequired as AdCPAsyncResponseDataCompactTaskInputRequired
 from .core import AdCPAsyncResponseDataCompactTaskWorking as AdCPAsyncResponseDataCompactTaskWorking
-from .core import AdCPAsyncResponseDataGetProductsResponse as AdCPAsyncResponseDataGetProductsResponse
 from .core import AdCPAsyncResponseDataGetSignalsResponse as AdCPAsyncResponseDataGetSignalsResponse
 from .core import (
     AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult as AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult,
@@ -1590,6 +1591,7 @@ from .core import AssetVariantCss as AssetVariantCss
 from .core import AssetVariantDaastInline as AssetVariantDaastInline
 from .core import AssetVariantDaastTracker as AssetVariantDaastTracker
 from .core import AssetVariantDaastUrl as AssetVariantDaastUrl
+from .core import AssetVariantDisplayTagInlineMarkupMarkupType as AssetVariantDisplayTagInlineMarkupMarkupType
 from .core import AssetVariantHtml as AssetVariantHtml
 from .core import AssetVariantImage as AssetVariantImage
 from .core import AssetVariantJavascript as AssetVariantJavascript
@@ -2129,6 +2131,8 @@ from .core import GetGeographicPlaceResolutionResponse as GetGeographicPlaceReso
 from .core import GetProductsAsyncInputRequired as GetProductsAsyncInputRequired
 from .core import GetProductsAsyncSubmitted as GetProductsAsyncSubmitted
 from .core import GetProductsAsyncWorking as GetProductsAsyncWorking
+from .core import GetProductsResponseFailed as GetProductsResponseFailed
+from .core import GetProductsResponseSuccess as GetProductsResponseSuccess
 from .core import GetSignalsAsyncSubmitted as GetSignalsAsyncSubmitted
 from .core import GetSignalsAsyncWorking as GetSignalsAsyncWorking
 from .core import GroupAudioAsset as GroupAudioAsset
@@ -4007,30 +4011,82 @@ from .media_buy import (
 from .media_buy import (
     GetMediaBuysResponseMediaBuysItemPackagesItemSnapshot as GetMediaBuysResponseMediaBuysItemPackagesItemSnapshot,
 )
+from .media_buy import GetProductsFailed as GetProductsFailed
+from .media_buy import GetProductsFailedFilterDiagnostics as GetProductsFailedFilterDiagnostics
+from .media_buy import (
+    GetProductsFailedFilterDiagnosticsExcludedByValue as GetProductsFailedFilterDiagnosticsExcludedByValue,
+)
+from .media_buy import GetProductsFailedRefinementAppliedItem as GetProductsFailedRefinementAppliedItem
+from .media_buy import GetProductsFailedRefinementAppliedItemProduct as GetProductsFailedRefinementAppliedItemProduct
+from .media_buy import GetProductsFailedRefinementAppliedItemProposal as GetProductsFailedRefinementAppliedItemProposal
+from .media_buy import GetProductsFailedRefinementAppliedItemRequest as GetProductsFailedRefinementAppliedItemRequest
 from .media_buy import GetProductsInputRequired as GetProductsInputRequired
 from .media_buy import GetProductsInputRequiredReason as GetProductsInputRequiredReason
 from .media_buy import GetProductsRejected as GetProductsRejected
+from .media_buy import GetProductsRejectedResponse as GetProductsRejectedResponse
+from .media_buy import GetProductsRejectedResponseFilterDiagnostics as GetProductsRejectedResponseFilterDiagnostics
+from .media_buy import (
+    GetProductsRejectedResponseFilterDiagnosticsExcludedByValue as GetProductsRejectedResponseFilterDiagnosticsExcludedByValue,
+)
+from .media_buy import (
+    GetProductsRejectedResponseRefinementAppliedItem as GetProductsRejectedResponseRefinementAppliedItem,
+)
+from .media_buy import (
+    GetProductsRejectedResponseRefinementAppliedItemProduct as GetProductsRejectedResponseRefinementAppliedItemProduct,
+)
+from .media_buy import (
+    GetProductsRejectedResponseRefinementAppliedItemProposal as GetProductsRejectedResponseRefinementAppliedItemProposal,
+)
+from .media_buy import (
+    GetProductsRejectedResponseRefinementAppliedItemRequest as GetProductsRejectedResponseRefinementAppliedItemRequest,
+)
 from .media_buy import GetProductsRequest as GetProductsRequest
 from .media_buy import GetProductsRequestFieldsItem as GetProductsRequestFieldsItem
 from .media_buy import GetProductsRequestRefineItem as GetProductsRequestRefineItem
 from .media_buy import GetProductsRequestRefineItemProductAction as GetProductsRequestRefineItemProductAction
 from .media_buy import GetProductsRequestRefineItemProposalAction as GetProductsRequestRefineItemProposalAction
 from .media_buy import GetProductsResponse as GetProductsResponse
-from .media_buy import GetProductsResponseExtensionsValue as GetProductsResponseExtensionsValue
-from .media_buy import GetProductsResponseFilterDiagnostics as GetProductsResponseFilterDiagnostics
-from .media_buy import (
-    GetProductsResponseFilterDiagnosticsExcludedByValue as GetProductsResponseFilterDiagnosticsExcludedByValue,
-)
-from .media_buy import GetProductsResponseFilterDiagnosticsSemantics as GetProductsResponseFilterDiagnosticsSemantics
-from .media_buy import GetProductsResponseIncompleteItem as GetProductsResponseIncompleteItem
-from .media_buy import GetProductsResponseIncompleteItemScope as GetProductsResponseIncompleteItemScope
-from .media_buy import GetProductsResponseRefinementAppliedItem as GetProductsResponseRefinementAppliedItem
 from .media_buy import GetProductsSubmitted as GetProductsSubmitted
+from .media_buy import GetProductsSuccess as GetProductsSuccess
+from .media_buy import GetProductsSuccessFilterDiagnostics as GetProductsSuccessFilterDiagnostics
+from .media_buy import (
+    GetProductsSuccessFilterDiagnosticsExcludedByValue as GetProductsSuccessFilterDiagnosticsExcludedByValue,
+)
+from .media_buy import GetProductsSuccessRefinementAppliedItem as GetProductsSuccessRefinementAppliedItem
+from .media_buy import GetProductsSuccessRefinementAppliedItemProduct as GetProductsSuccessRefinementAppliedItemProduct
+from .media_buy import (
+    GetProductsSuccessRefinementAppliedItemProposal as GetProductsSuccessRefinementAppliedItemProposal,
+)
+from .media_buy import GetProductsSuccessRefinementAppliedItemRequest as GetProductsSuccessRefinementAppliedItemRequest
+from .media_buy import GetProductsUnchanged as GetProductsUnchanged
+from .media_buy import GetProductsUnchangedExtensionsValue as GetProductsUnchangedExtensionsValue
+from .media_buy import GetProductsUnchangedFilterDiagnostics as GetProductsUnchangedFilterDiagnostics
+from .media_buy import (
+    GetProductsUnchangedFilterDiagnosticsExcludedByValue as GetProductsUnchangedFilterDiagnosticsExcludedByValue,
+)
+from .media_buy import GetProductsUnchangedFilterDiagnosticsSemantics as GetProductsUnchangedFilterDiagnosticsSemantics
+from .media_buy import GetProductsUnchangedIncompleteItem as GetProductsUnchangedIncompleteItem
+from .media_buy import GetProductsUnchangedIncompleteItemScope as GetProductsUnchangedIncompleteItemScope
+from .media_buy import GetProductsUnchangedRefinementAppliedItem as GetProductsUnchangedRefinementAppliedItem
+from .media_buy import (
+    GetProductsUnchangedRefinementAppliedItemProduct as GetProductsUnchangedRefinementAppliedItemProduct,
+)
+from .media_buy import (
+    GetProductsUnchangedRefinementAppliedItemProposal as GetProductsUnchangedRefinementAppliedItemProposal,
+)
+from .media_buy import (
+    GetProductsUnchangedRefinementAppliedItemRequest as GetProductsUnchangedRefinementAppliedItemRequest,
+)
+from .media_buy import (
+    GetProductsUnchangedRefinementAppliedItemRequestStatus as GetProductsUnchangedRefinementAppliedItemRequestStatus,
+)
 from .media_buy import GetProductsWorking as GetProductsWorking
 from .media_buy import GetReportingStatusRequest as GetReportingStatusRequest
 from .media_buy import GetReportingStatusRequestReportingStatusView as GetReportingStatusRequestReportingStatusView
 from .media_buy import GetReportingStatusResponse as GetReportingStatusResponse
 from .media_buy import GoalEvent as GoalEvent
+from .media_buy import ItemProduct as ItemProduct
+from .media_buy import ItemProposal as ItemProposal
 from .media_buy import LegacyCreate as LegacyCreate
 from .media_buy import License as License
 from .media_buy import ListCreativeFormatsRequest as ListCreativeFormatsRequest
@@ -4097,11 +4153,8 @@ from .media_buy import ProductPurchase as ProductPurchase
 from .media_buy import ProductPurchaseInput as ProductPurchaseInput
 from .media_buy import ProductRefinementRequests as ProductRefinementRequests
 from .media_buy import ProductRefinementRequestsItem as ProductRefinementRequestsItem
-from .media_buy import ProductRefinementRequestsItemProduct as ProductRefinementRequestsItemProduct
 from .media_buy import ProductRefinementRequestsItemProductAction as ProductRefinementRequestsItemProductAction
-from .media_buy import ProductRefinementRequestsItemProposal as ProductRefinementRequestsItemProposal
 from .media_buy import ProductRefinementRequestsItemProposalAction as ProductRefinementRequestsItemProposalAction
-from .media_buy import ProductRefinementRequestsItemRequest as ProductRefinementRequestsItemRequest
 from .media_buy import ProductResponseFields as ProductResponseFields
 from .media_buy import ProductResponseFieldsItem as ProductResponseFieldsItem
 from .media_buy import ProductsAvailableCompleted as ProductsAvailableCompleted
@@ -4126,9 +4179,6 @@ from .media_buy import (
 from .media_buy import RecordedReportingAdjustmentReceipt as RecordedReportingAdjustmentReceipt
 from .media_buy import RecordedReportingConsumerStatus as RecordedReportingConsumerStatus
 from .media_buy import RecordedReportingReceipt as RecordedReportingReceipt
-from .media_buy import RefinementAppliedItemProduct as RefinementAppliedItemProduct
-from .media_buy import RefinementAppliedItemProposal as RefinementAppliedItemProposal
-from .media_buy import RefinementAppliedItemRequest as RefinementAppliedItemRequest
 from .media_buy import RefineProposalsInputRequired as RefineProposalsInputRequired
 from .media_buy import RefineProposalsRequest as RefineProposalsRequest
 from .media_buy import RefineProposalsResponse as RefineProposalsResponse
@@ -4145,6 +4195,7 @@ from .media_buy import RefineProposalsWorking as RefineProposalsWorking
 from .media_buy import RegistryAcceptancePolicyProfileReference as RegistryAcceptancePolicyProfileReference
 from .media_buy import RejectedCompleted as RejectedCompleted
 from .media_buy import RemoveMediaBuyFrequencyCap as RemoveMediaBuyFrequencyCap
+from .media_buy import Request as Request
 from .media_buy import RequestProposalsInputRequired as RequestProposalsInputRequired
 from .media_buy import RequestProposalsRequest as RequestProposalsRequest
 from .media_buy import RequestProposalsRequestAccount as RequestProposalsRequestAccount
@@ -4164,7 +4215,6 @@ from .media_buy import (
 from .media_buy import RequestProposalsResponseSubmitted as RequestProposalsResponseSubmitted
 from .media_buy import RequestProposalsSubmitted as RequestProposalsSubmitted
 from .media_buy import RequestProposalsWorking as RequestProposalsWorking
-from .media_buy import RequestStatus as RequestStatus
 from .media_buy import Results as Results
 from .media_buy import Revise as Revise
 from .media_buy import ReviseAlternatives as ReviseAlternatives
@@ -4238,7 +4288,6 @@ from .media_buy import TransparencyReporting as TransparencyReporting
 from .media_buy import UnavailableLookup as UnavailableLookup
 from .media_buy import UnavailableLookupAdcpError as UnavailableLookupAdcpError
 from .media_buy import UnavailableLookupErrorsItem as UnavailableLookupErrorsItem
-from .media_buy import Unchanged as Unchanged
 from .media_buy import UnchangedReportingAdjustmentReceipt as UnchangedReportingAdjustmentReceipt
 from .media_buy import (
     UnchangedReportingAdjustmentReceiptAdjustmentReceipt as UnchangedReportingAdjustmentReceiptAdjustmentReceipt,
@@ -4952,7 +5001,6 @@ __all__ = [
     'AdCPAsyncResponseData',
     'AdCPAsyncResponseDataCompactTaskInputRequired',
     'AdCPAsyncResponseDataCompactTaskWorking',
-    'AdCPAsyncResponseDataGetProductsResponse',
     'AdCPAsyncResponseDataGetSignalsResponse',
     'AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult',
     'AdCPAsyncResponseDataSubmitted',
@@ -5078,6 +5126,7 @@ __all__ = [
     'AssetVariantDaastInline',
     'AssetVariantDaastTracker',
     'AssetVariantDaastUrl',
+    'AssetVariantDisplayTagInlineMarkupMarkupType',
     'AssetVariantHtml',
     'AssetVariantImage',
     'AssetVariantJavascript',
@@ -5516,6 +5565,7 @@ __all__ = [
     'CSSAsset',
     'CSSAssetRequirements',
     'CTVAdExperience',
+    'CacheScope',
     'CalibrateContentRequest',
     'CalibrateContentResponse',
     'CalibrateContentResponse1',
@@ -6055,6 +6105,8 @@ __all__ = [
     'DAASTVersion',
     'DOOHMotionType',
     'DaastAsset',
+    'DaastAsset1',
+    'DaastAsset2',
     'DaastAsset3',
     'DaastAsset4',
     'DaastAssetRequirements',
@@ -6199,6 +6251,9 @@ __all__ = [
     'DisclosurePersistence',
     'DisclosurePosition',
     'DisplayTagAsset',
+    'DisplayTagAsset1',
+    'DisplayTagAsset2',
+    'DisplayTagAsset3',
     'DisplayTagAsset4',
     'DisplayTagAsset5',
     'DisplayTagAsset6',
@@ -6263,7 +6318,6 @@ __all__ = [
     'EventTargetCostPer',
     'EventType',
     'Excluded',
-    'ExcludedBy',
     'Exclusion',
     'Exclusivity',
     'Execution1',
@@ -6284,7 +6338,6 @@ __all__ = [
     'ExtensionsSupportedItem',
     'FRCodePostal',
     'Facet',
-    'Failed',
     'FailedLookup',
     'FailedPrincipalRead',
     'FailedPrincipalSync',
@@ -6625,10 +6678,23 @@ __all__ = [
     'GetProductsAsyncInputRequired',
     'GetProductsAsyncSubmitted',
     'GetProductsAsyncWorking',
-    'GetProductsCompletion',
+    'GetProductsFailed',
+    'GetProductsFailedFilterDiagnostics',
+    'GetProductsFailedFilterDiagnosticsExcludedByValue',
+    'GetProductsFailedRefinementAppliedItem',
+    'GetProductsFailedRefinementAppliedItemProduct',
+    'GetProductsFailedRefinementAppliedItemProposal',
+    'GetProductsFailedRefinementAppliedItemRequest',
     'GetProductsInputRequired',
     'GetProductsInputRequiredReason',
     'GetProductsRejected',
+    'GetProductsRejectedResponse',
+    'GetProductsRejectedResponseFilterDiagnostics',
+    'GetProductsRejectedResponseFilterDiagnosticsExcludedByValue',
+    'GetProductsRejectedResponseRefinementAppliedItem',
+    'GetProductsRejectedResponseRefinementAppliedItemProduct',
+    'GetProductsRejectedResponseRefinementAppliedItemProposal',
+    'GetProductsRejectedResponseRefinementAppliedItemRequest',
     'GetProductsRequest',
     'GetProductsRequestBuyingMode',
     'GetProductsRequestFieldsItem',
@@ -6636,15 +6702,29 @@ __all__ = [
     'GetProductsRequestRefineItemProductAction',
     'GetProductsRequestRefineItemProposalAction',
     'GetProductsResponse',
-    'GetProductsResponseCacheScope',
-    'GetProductsResponseExtensionsValue',
-    'GetProductsResponseFilterDiagnostics',
-    'GetProductsResponseFilterDiagnosticsExcludedByValue',
-    'GetProductsResponseFilterDiagnosticsSemantics',
-    'GetProductsResponseIncompleteItem',
-    'GetProductsResponseIncompleteItemScope',
-    'GetProductsResponseRefinementAppliedItem',
+    'GetProductsResponseFailed',
+    'GetProductsResponseSuccess',
     'GetProductsSubmitted',
+    'GetProductsSuccess',
+    'GetProductsSuccessFilterDiagnostics',
+    'GetProductsSuccessFilterDiagnosticsExcludedByValue',
+    'GetProductsSuccessRefinementAppliedItem',
+    'GetProductsSuccessRefinementAppliedItemProduct',
+    'GetProductsSuccessRefinementAppliedItemProposal',
+    'GetProductsSuccessRefinementAppliedItemRequest',
+    'GetProductsUnchanged',
+    'GetProductsUnchangedCacheScope',
+    'GetProductsUnchangedExtensionsValue',
+    'GetProductsUnchangedFilterDiagnostics',
+    'GetProductsUnchangedFilterDiagnosticsExcludedByValue',
+    'GetProductsUnchangedFilterDiagnosticsSemantics',
+    'GetProductsUnchangedIncompleteItem',
+    'GetProductsUnchangedIncompleteItemScope',
+    'GetProductsUnchangedRefinementAppliedItem',
+    'GetProductsUnchangedRefinementAppliedItemProduct',
+    'GetProductsUnchangedRefinementAppliedItemProposal',
+    'GetProductsUnchangedRefinementAppliedItemRequest',
+    'GetProductsUnchangedRefinementAppliedItemRequestStatus',
     'GetProductsWorking',
     'GetPropertyListRequest',
     'GetPropertyListResponse',
@@ -6763,6 +6843,7 @@ __all__ = [
     'ImpairmentResourceType',
     'ImpairmentTransition',
     'InViewTimer',
+    'IncompleteItem',
     'Indicator',
     'IndicatorBearingResourceState',
     'IndicatorScope',
@@ -6837,6 +6918,8 @@ __all__ = [
     'ItemNumeric',
     'ItemPlacement',
     'ItemPlatformDistribution',
+    'ItemProduct',
+    'ItemProposal',
     'ItemScalar',
     'ItemTime',
     'ItemUrl',
@@ -7460,11 +7543,8 @@ __all__ = [
     'ProductRefinementRequests3',
     'ProductRefinementRequests4',
     'ProductRefinementRequestsItem',
-    'ProductRefinementRequestsItemProduct',
     'ProductRefinementRequestsItemProductAction',
-    'ProductRefinementRequestsItemProposal',
     'ProductRefinementRequestsItemProposalAction',
-    'ProductRefinementRequestsItemRequest',
     'ProductRemovedProduct',
     'ProductResponseField',
     'ProductResponseFields',
@@ -7634,12 +7714,6 @@ __all__ = [
     'RefineProposalsResponseSubmitted',
     'RefineProposalsSubmitted',
     'RefineProposalsWorking',
-    'RefinementApplied1',
-    'RefinementApplied2',
-    'RefinementApplied3',
-    'RefinementAppliedItemProduct',
-    'RefinementAppliedItemProposal',
-    'RefinementAppliedItemRequest',
     'RegistryAcceptancePolicyProfileReference',
     'RegistryEvent',
     'RegistryEventAgentDiscoveredAgentPayload',
@@ -7872,7 +7946,6 @@ __all__ = [
     'RequestProposalsSubmitted',
     'RequestProposalsWorking',
     'RequestSigningErrorCode',
-    'RequestStatus',
     'RequiredDisclosure',
     'RequiredPerformanceStandard',
     'RequoteRequiredDetails',
@@ -8022,6 +8095,7 @@ __all__ = [
     'SellerInlinePlacementIdentity',
     'SellerPolicyDeclineReason',
     'SellerRenderedStatefulDisplayFormatDeclaration',
+    'Semantics',
     'ServiceAccount',
     'SettingsUpdateMode',
     'Setup',
@@ -8173,7 +8247,6 @@ __all__ = [
     'Structural',
     'Subject',
     'SubmittedSubmitted',
-    'Success',
     'SuccessfulLookup',
     'SuccessfulLookupObligationCounts',
     'SuccessfulLookupScope',
@@ -8467,7 +8540,6 @@ __all__ = [
     'UnavailableLookup',
     'UnavailableLookupAdcpError',
     'UnavailableLookupErrorsItem',
-    'Unchanged',
     'UnchangedReportingAdjustmentReceipt',
     'UnchangedReportingAdjustmentReceiptAdjustmentReceipt',
     'UnchangedReportingConsumerStatus',
@@ -8600,6 +8672,8 @@ __all__ = [
     'Variants1',
     'Variants2',
     'VastAsset',
+    'VastAsset1',
+    'VastAsset2',
     'VastAsset3',
     'VastAsset4',
     'VastAssetRequirements',
@@ -8762,6 +8836,7 @@ __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
     'CoordinatedPlacements': ('adagents', 'core'),
     'Custom': ('adagents', 'media_buy'),
     'DisplayTag': ('adagents', 'core', 'formats'),
+    'Failed': ('account', 'compliance'),
     'FormatKind': ('core', 'creative'),
     'Html5': ('adagents', 'core', 'formats'),
     'Image': ('adagents', 'content_standards', 'formats'),
@@ -8769,10 +8844,13 @@ __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
     'ItemText': ('content_standards', 'core'),
     'Metric': ('core', 'media_buy'),
     'NativeInFeed': ('adagents', 'core', 'formats'),
+    'RejectedResponse': ('compliance', 'core'),
     'ResponsiveCreative': ('adagents', 'core', 'formats'),
     'SellerRenderedStatefulDisplay': ('adagents', 'core', 'formats'),
     'Signals': ('adagents', 'core'),
     'SponsoredPlacement': ('adagents', 'core', 'formats'),
+    'Success': ('compliance', 'content_standards'),
+    'Unchanged': ('compliance', 'core', 'media_buy'),
     'Url': ('content_standards', 'creative'),
     'Value': ('a2ui', 'brand', 'core'),
     'Video': ('content_standards', 'sponsored_intelligence'),
@@ -8840,13 +8918,14 @@ __adcp_alias_declined__: dict[str, tuple[str, ...]] = {
     'Provider': ('core.product.ProvidersItem', 'core.product_filters.ProvidersItem', 'core.reporting_dataset_share_destination.ObjDomain'),
     'Range': ('core.signal_listing.ObjMinMax', 'protocol.get_adcp_capabilities_response.PropertyFeaturesItemRange'),
     'ReportingFrequency': ('core.reporting_webhook.ReportingWebhookReportingFrequency',),
+    'Request': ('creative.preview_creative_request.Item',),
     'RequiredVendorMetric': ('core.product_filters.RequiredVendorMetricsItem', 'core.product_offer_filters.RequiredVendorMetricsItem'),
     'Result': ('content_standards.validate_content_delivery_response.ResultsItem', 'creative.preview_creative_response.ResultsItem'),
     'Results': ('media_buy.sync_reporting_receipts_response.FailedReportingReceipt', 'media_buy.sync_reporting_status_response.RecordedReportingConsumerStatus'),
     'Right': ('brand.get_rights_response.RightsItem', 'core.signal_definition.RightsItem'),
     'Route': ('core.preview_provider.Item', 'protocol.get_adcp_capabilities_response.RoutesItem'),
     'Size': ('formats.canonical.display_tag.SizesItem', 'formats.canonical.html5.SizesItem', 'formats.canonical.image.SizesItem'),
-    'Status': ('governance.sync_plans_response.PlansItemStatus', 'media_buy.get_products_response.RequestStatus', 'sponsored_intelligence.si_sponsored_context_receipt.HostReceiptStatus'),
+    'Status': ('governance.sync_plans_response.PlansItemStatus', 'media_buy.get_products_response.GetProductsUnchangedRefinementAppliedItemRequestStatus', 'sponsored_intelligence.si_sponsored_context_receipt.HostReceiptStatus'),
     'SupportedTarget': ('core.product.MetricOptimizationSupportedTargetsItem', 'core.vendor_metric_optimization_supported_metric.Item', 'protocol.get_adcp_capabilities_response.SupportedTargetsItem'),
     'Value': ('core.signal_definition.ObjIdPathModifiers',),
     'Variant': ('media_buy.build_creative_response.VariantsItem',),

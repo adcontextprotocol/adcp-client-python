@@ -115,7 +115,7 @@ from .._schemas.media_buy.build_creative_response import (
 )
 from .._schemas.media_buy.change_term_constraints import Money as MediaBuyChangeTermConstraintsMoney
 from .._schemas.media_buy.get_products_request import BuyingMode as GetProductsRequestBuyingMode
-from .._schemas.media_buy.get_products_response import CacheScope as GetProductsResponseCacheScope
+from .._schemas.media_buy.get_products_response import GetProductsUnchangedCacheScope as GetProductsUnchangedCacheScope
 from .._schemas.protocol.get_adcp_capabilities_response import (
     DiscoveryMode as GetAdCPCapabilitiesResponseSignalsDiscoveryModesItem,
 )
@@ -155,7 +155,7 @@ __all__ = [
     'GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointPreferred',
     'GetCollectionListRequestPagination',
     'GetProductsRequestBuyingMode',
-    'GetProductsResponseCacheScope',
+    'GetProductsUnchangedCacheScope',
     'HTTPMethod',
     'HistoryEntryType',
     'KeywordTarget',

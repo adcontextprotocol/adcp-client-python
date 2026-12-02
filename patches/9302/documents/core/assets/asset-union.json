@@ -4,6 +4,9 @@
   "description": "Canonical union of all asset variant schemas. Referenced from creative-asset.json and creative-manifest.json to ensure a single named type is emitted by schema-to-TypeScript tooling. Add new asset types here and to the creative/asset-types registry.",
   "x-adcp-hoist": true,
   "type": "object",
+  "discriminator": {
+    "propertyName": "asset_type"
+  },
   "oneOf": [
     {
       "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/image-asset.json"
@@ -28,17 +31,12 @@
           "description": "Exact VAST version declared by the supplied URL response or inline document. Required by the 3.2 canonical `video_vast` and `audio_vast` manifest paths; optional only on the deprecated named-format compatibility path. Receivers MUST NOT relabel or synthesize a newer version merely because the destination accepts it."
         },
         "macro_declarations": {
+          "type": "array",
           "items": {
-            "properties": {
-              "location": {
-                "properties": {
-                  "field": {
-                    "const": "url"
-                  }
-                }
-              }
-            }
-          }
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
+          },
+          "minItems": 1,
+          "description": "One declaration per exact occurrence in a field carried by this asset. A URL-delivered asset can declare only occurrences in its locator `url`; tokens discovered later in a fetched VAST response require document validation evidence or an inline/snapshotted asset and MUST NOT be guessed from the locator. IAB tokens cite a registry namespace and revision rather than copying the live registry into AdCP."
         },
         "vpaid_enabled": {
           "type": "boolean",
@@ -103,17 +101,12 @@
           "description": "Exact VAST version declared by the supplied URL response or inline document. Required by the 3.2 canonical `video_vast` and `audio_vast` manifest paths; optional only on the deprecated named-format compatibility path. Receivers MUST NOT relabel or synthesize a newer version merely because the destination accepts it."
         },
         "macro_declarations": {
+          "type": "array",
           "items": {
-            "properties": {
-              "location": {
-                "properties": {
-                  "field": {
-                    "const": "content"
-                  }
-                }
-              }
-            }
-          }
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
+          },
+          "minItems": 1,
+          "description": "One declaration per exact occurrence in a field carried by this asset. A URL-delivered asset can declare only occurrences in its locator `url`; tokens discovered later in a fetched VAST response require document validation evidence or an inline/snapshotted asset and MUST NOT be guessed from the locator. IAB tokens cite a registry namespace and revision rather than copying the live registry into AdCP."
         },
         "vpaid_enabled": {
           "type": "boolean",
@@ -176,24 +169,10 @@
         "macro_declarations": {
           "type": "array",
           "items": {
-            "allOf": [
-              {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
-              },
-              {
-                "properties": {
-                  "location": {
-                    "properties": {
-                      "field": {
-                        "const": "url"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
           },
-          "minItems": 1
+          "minItems": 1,
+          "description": "Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them."
         },
         "provenance": {
           "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json"
@@ -226,24 +205,10 @@
         "macro_declarations": {
           "type": "array",
           "items": {
-            "allOf": [
-              {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
-              },
-              {
-                "properties": {
-                  "location": {
-                    "properties": {
-                      "field": {
-                        "const": "markup"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
           },
-          "minItems": 1
+          "minItems": 1,
+          "description": "Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them."
         },
         "provenance": {
           "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json"
@@ -288,27 +253,10 @@
         "macro_declarations": {
           "type": "array",
           "items": {
-            "allOf": [
-              {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
-              },
-              {
-                "properties": {
-                  "location": {
-                    "properties": {
-                      "field": {
-                        "enum": [
-                          "ad_request_url",
-                          "clickthrough_url"
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            ]
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
           },
-          "minItems": 1
+          "minItems": 1,
+          "description": "Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them."
         },
         "provenance": {
           "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json"
@@ -395,17 +343,12 @@
           "description": "Provenance metadata for this asset, overrides manifest-level provenance"
         },
         "macro_declarations": {
+          "type": "array",
           "items": {
-            "properties": {
-              "location": {
-                "properties": {
-                  "field": {
-                    "const": "url"
-                  }
-                }
-              }
-            }
-          }
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
+          },
+          "minItems": 1,
+          "description": "One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document."
         },
         "delivery_type": {
           "type": "string",
@@ -464,17 +407,12 @@
           "description": "Provenance metadata for this asset, overrides manifest-level provenance"
         },
         "macro_declarations": {
+          "type": "array",
           "items": {
-            "properties": {
-              "location": {
-                "properties": {
-                  "field": {
-                    "const": "content"
-                  }
-                }
-              }
-            }
-          }
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
+          },
+          "minItems": 1,
+          "description": "One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document."
         },
         "delivery_type": {
           "type": "string",
@@ -517,8 +455,5 @@
     {
       "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/daast-tracker-asset.json"
     }
-  ],
-  "discriminator": {
-    "propertyName": "asset_type"
-  }
+  ]
 }
