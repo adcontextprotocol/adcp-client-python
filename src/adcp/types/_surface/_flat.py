@@ -1575,7 +1575,6 @@ from .core import ApplicablePackageID as ApplicablePackageID
 from .core import AppliesToAccount as AppliesToAccount
 from .core import AssetImage as AssetImage
 from .core import AssetMarkdown as AssetMarkdown
-from .core import AssetPool as AssetPool
 from .core import AssetRequirements as AssetRequirements
 from .core import AssetRequirementsAudio as AssetRequirementsAudio
 from .core import AssetRequirementsImage as AssetRequirementsImage
@@ -1798,7 +1797,12 @@ from .core import Catalog as Catalog
 from .core import CatalogAsset as CatalogAsset
 from .core import CatalogExecutionRequirement as CatalogExecutionRequirement
 from .core import CatalogFieldBinding as CatalogFieldBinding
+from .core import CatalogFieldBindingAssetPool as CatalogFieldBindingAssetPool
 from .core import CatalogFieldBindingAssetPoolBinding as CatalogFieldBindingAssetPoolBinding
+from .core import (
+    CatalogFieldBindingCatalogGroupPerItemBindingsItem as CatalogFieldBindingCatalogGroupPerItemBindingsItem,
+)
+from .core import CatalogFieldBindingScalar as CatalogFieldBindingScalar
 from .core import CatalogFieldBindingScalarBinding as CatalogFieldBindingScalarBinding
 from .core import CatalogFieldMapping as CatalogFieldMapping
 from .core import CatalogFieldMappingTransform as CatalogFieldMappingTransform
@@ -2218,6 +2222,7 @@ from .core import InstallmentReference as InstallmentReference
 from .core import IntegerReportingControlTotal as IntegerReportingControlTotal
 from .core import InventoryListApplication as InventoryListApplication
 from .core import ItemAgent as ItemAgent
+from .core import ItemAssetPool as ItemAssetPool
 from .core import ItemAudio as ItemAudio
 from .core import ItemBinary as ItemBinary
 from .core import ItemCategorical as ItemCategorical
@@ -2236,6 +2241,7 @@ from .core import ItemMarkdown as ItemMarkdown
 from .core import ItemNumeric as ItemNumeric
 from .core import ItemPlacement as ItemPlacement
 from .core import ItemPlatformDistribution as ItemPlatformDistribution
+from .core import ItemScalar as ItemScalar
 from .core import ItemTime as ItemTime
 from .core import ItemUrl as ItemUrl
 from .core import ItemVastInline as ItemVastInline
@@ -2824,7 +2830,6 @@ from .core import RightsConstraintAttestationRefsItemSubject as RightsConstraint
 from .core import RightsConstraintDisclosure as RightsConstraintDisclosure
 from .core import RightsConstraintGrantStatus as RightsConstraintGrantStatus
 from .core import RightsConstraintRightsAgent as RightsConstraintRightsAgent
-from .core import Scalar as Scalar
 from .core import ScopedCreativeApproval as ScopedCreativeApproval
 from .core import SegmentId as SegmentId
 from .core import SelectedCollections as SelectedCollections
@@ -5058,7 +5063,6 @@ __all__ = [
     'AssetImage',
     'AssetMarkdown',
     'AssetOutsideAcceptedVersionIntersection',
-    'AssetPool',
     'AssetRequirements',
     'AssetRequirementsAudio',
     'AssetRequirementsImage',
@@ -5687,7 +5691,10 @@ __all__ = [
     'CatalogExecutionRequirement',
     'CatalogFieldBinding',
     'CatalogFieldBinding1',
+    'CatalogFieldBindingAssetPool',
     'CatalogFieldBindingAssetPoolBinding',
+    'CatalogFieldBindingCatalogGroupPerItemBindingsItem',
+    'CatalogFieldBindingScalar',
     'CatalogFieldBindingScalarBinding',
     'CatalogFieldMapping',
     'CatalogFieldMappingTransform',
@@ -6809,6 +6816,7 @@ __all__ = [
     'InventoryListApplication2',
     'Issue',
     'ItemAgent',
+    'ItemAssetPool',
     'ItemAudio',
     'ItemBinary',
     'ItemCategorical',
@@ -6829,6 +6837,7 @@ __all__ = [
     'ItemNumeric',
     'ItemPlacement',
     'ItemPlatformDistribution',
+    'ItemScalar',
     'ItemTime',
     'ItemUrl',
     'ItemVastInline',
@@ -7988,7 +7997,6 @@ __all__ = [
     'SIUIElementType',
     'SLAWindow',
     'SalesAssisted',
-    'Scalar',
     'ScanType',
     'ScopedCreativeApproval',
     'ScrollProgressScrollScrollLinked',

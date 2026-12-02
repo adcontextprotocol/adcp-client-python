@@ -27,20 +27,19 @@ them write the keyword down, so a gate reading the keyword would leave 16 nodes 
 with no base and would be wrong about its own subject.
 :func:`test_every_dispatching_union_has_a_base` ranges over them (:data:`DISPATCHING`).
 
-**TWO SITES ARE EXEMPT, NAMED, AND THE EXEMPTION MAY ONLY SHRINK**
-(:data:`UNBASED_AT_THEIR_OWN_POINTER`, re-pinned 2026-11-20).  The second is
+**ONE SITE IS EXEMPT, NAMED, AND THE EXEMPTION MAY ONLY SHRINK**
+(:data:`UNBASED_AT_THEIR_OWN_POINTER`, re-pinned 2026-12-01).
 ``core/performance-feedback.json#/properties/metric``, which §3a's restatement collapse
 resolves to ``core/performance-feedback-metric.json`` -- the same union, whose ROOT carries
 the base and its branches, so the contract holds through it and what has no class at its own
-pointer is a RESOLUTION rather than a gap.  The first:
-``core/requirements/catalog-field-binding.json#/oneOf/2/properties/per_item_bindings/items``
-states both branches as bare LOCAL ``$ref``s, and the derivation's resolver refuses a local
-pointer by design -- ``mod.target``'s own message is "a pointer into this document, which is
-not a binding at all -- the walk resolves one through compiler.local_reference and never
-through a binder".  The EMISSION path resolves it (``_inherited`` -> ``compiler.lower_node``,
-which has a local arm); only the pure predicate does not, and routing the predicate through
-``local_reference`` would DECLARE a symbol as a side effect of being asked.  So it is one
-named row with its blocking fact, asserted to be exactly itself, and a second one is red.
+pointer is a RESOLUTION rather than a gap.  **The site that was exempt beside it --
+``core/requirements/catalog-field-binding.json``
+``#/oneOf/2/properties/per_item_bindings/items`` -- is CLOSED**
+(``adcp-client-python-6eek``): ``union._targeted`` gained the LOCAL arm it lacked, a pure
+read of the records ``declare_object`` already wrote through ``compiler.local_target``, so
+the derivation resolves the branches' bare ``#/definitions/...`` refs exactly as the
+emission path always did.  The row is deleted rather than filtered, which is the
+allowlist's own success condition, and a second site is red.
 """
 
 from __future__ import annotations
@@ -62,11 +61,15 @@ from adcp.types._base import BranchDispatchMixin  # noqa: E402
 #: The nodes that state a ``discriminator`` and carry no class AT THEIR OWN POINTER, each
 #: with the fact that puts it here.  **A LIST THAT MAY ONLY SHRINK**, which is this repo's
 #: rule for a ratcheting allowlist: the tests below assert the set is exactly this one, so
-#: a third site cannot join it and fixing either of these two fails the assertion until the
-#: row is deleted.
+#: a second site cannot join it and fixing the site that was here fails the assertion
+#: until the row is deleted.
 #:
-#: **RE-PINNED 2026-11-20 from one row to two, and the second is not a gap**
-#: (``adcp-client-python-lfir``).  §3a's restatement collapse resolves
+#: **RE-PINNED 2026-11-20 from one row to two, and from two to one on 2026-12-01**
+#: (``adcp-client-python-lfir``).  The local-``$ref`` row left the list when
+#: ``union._targeted`` gained its LOCAL arm -- a pure read of the records
+#: ``declare_object`` already wrote, so the derivation resolves the branches' bare
+#: ``#/definitions/...`` refs exactly as the emission path always did -- and the row left
+#: is the §3a collapse, which records a resolution and not a defect.  It resolves
 #: ``core/performance-feedback.json#/properties/metric`` to
 #: ``core/performance-feedback-metric.json``, whose ROOT is the same union and DOES carry
 #: the base and its branches -- so all four obligations of the union contract hold there:
@@ -86,15 +89,6 @@ from adcp.types._base import BranchDispatchMixin  # noqa: E402
 #: that now fails first and says which module.
 UNBASED_AT_THEIR_OWN_POINTER: frozenset[tuple[str, str]] = frozenset(
     {
-        # Both branches are bare LOCAL ``$ref``s and the derivation's resolver refuses a
-        # local pointer by design -- ``mod.target``'s own words are "a pointer into this
-        # document, which is not a binding at all".  The EMISSION path resolves it; only
-        # the pure predicate does not, and routing the predicate through
-        # ``local_reference`` would DECLARE a symbol as a side effect of being asked.
-        (
-            "core/requirements/catalog-field-binding.json",
-            "#/oneOf/2/properties/per_item_bindings/items",
-        ),
         # Collapsed to its titled document by §3a; the base is at
         # ``core/performance-feedback-metric.json#`` and the contract holds through it.
         ("core/performance-feedback.json", "#/properties/metric"),
@@ -107,21 +101,12 @@ UNBASED_AT_THEIR_OWN_POINTER: frozenset[tuple[str, str]] = frozenset(
 #: own population.  Re-pinned from 40 on 2026-11-20: §3a's restatement collapse resolves
 #: ``core/performance-feedback.json#/properties/metric`` to its titled document, so that
 #: union is LOWERED once instead of twice; and from 39 to 38 the same day, when the screen
-#: in ``union.dispatches`` stopped basing a union at a pointer no document states.  Both
-#: moves are one fewer site ASKED and not one fewer union with a parent.
-DISPATCHING = 38
-
-#: Kept under its old name for the one reader outside this file, and NARROWED to what it
-#: always meant: the local-``$ref`` row alone.  A collapsed position is not a blocked one.
-LOCAL_REF_BRANCHES: frozenset[tuple[str, str]] = frozenset(
-    {
-        (
-            "core/requirements/catalog-field-binding.json",
-            "#/oneOf/2/properties/per_item_bindings/items",
-        )
-    }
-)
-
+#: in ``union.dispatches`` stopped basing a union at a pointer no document states; and
+#: from 38 back to 39 on 2026-12-01, when ``_targeted``'s LOCAL arm put
+#: ``catalog-field-binding.json``'s ``per_item_bindings`` items union back into the
+#: population its branches always derived.  Every move is a site asked or un-asked by a
+#: named cause, never a union silently losing its parent.
+DISPATCHING = 39
 
 @pytest.fixture(scope="module")
 def surface():
@@ -186,11 +171,12 @@ def test_every_node_stating_a_discriminator_has_a_class(surface) -> None:
     )
 
 
-def test_the_local_ref_exemption_is_exactly_one_node_and_still_blocked(surface) -> None:
+def test_the_exemption_is_exactly_one_node_and_it_is_a_resolution(surface) -> None:
     """The exemption SHRINKS or the test fails -- it can never silently grow.
 
     An allowlist that is allowed to grow is not a ratchet. If this fails because the site
-    now has a class, delete the row: that is the success condition.
+    now has a class, delete the row: that is the success condition -- which is exactly
+    what happened to the local-``$ref`` row on 2026-12-01.
     """
     missing = {
         (document, pointer)
