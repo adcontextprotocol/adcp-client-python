@@ -1,0 +1,524 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AssetVariant",
+  "description": "Canonical union of all asset variant schemas. Referenced from creative-asset.json and creative-manifest.json to ensure a single named type is emitted by schema-to-TypeScript tooling. Add new asset types here and to the creative/asset-types registry.",
+  "x-adcp-hoist": true,
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/image-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/video-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/audio-asset.json"
+    },
+    {
+      "type": "object",
+      "description": "VAST (Video Ad Serving Template) tag for third-party video or audio ad serving. Unlike a hosted media asset, a VAST tag carries no single `width`/`height`: a response can return multiple renditions and the player selects one at serve time. Standardized VAST audio support begins at 4.1 and uses MediaFile width and height values of 0; older audio-in-VAST versions are seller-declared legacy interoperability. Dimensional, duration, MIME-type, and codec constraints live on the format/requirements layer, not on this asset.",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "vast",
+          "description": "Discriminator identifying this as a VAST asset. See /schemas/creative/asset-types for the registry."
+        },
+        "vast_version": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/vast-version.json",
+          "description": "Exact VAST version declared by the supplied URL response or inline document. Required by the 3.2 canonical `video_vast` and `audio_vast` manifest paths; optional only on the deprecated named-format compatibility path. Receivers MUST NOT relabel or synthesize a newer version merely because the destination accepts it."
+        },
+        "macro_declarations": {
+          "items": {
+            "properties": {
+              "location": {
+                "properties": {
+                  "field": {
+                    "const": "url"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "vpaid_enabled": {
+          "type": "boolean",
+          "description": "Whether VPAID (Video Player-Ad Interface Definition) is supported"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "description": "Expected media duration in milliseconds (if known)",
+          "minimum": 0
+        },
+        "tracking_events": {
+          "type": "array",
+          "items": {
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/vast-tracking-event.json"
+          },
+          "description": "Tracking events supported by this VAST tag"
+        },
+        "captions_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to captions file (WebVTT, SRT, etc.)",
+          "x-accessibility": true
+        },
+        "audio_description_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to audio description track for visually impaired users",
+          "x-accessibility": true
+        },
+        "provenance": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json",
+          "description": "Provenance metadata for this asset, overrides manifest-level provenance"
+        },
+        "delivery_type": {
+          "type": "string",
+          "const": "url",
+          "description": "Discriminator indicating VAST is delivered via URL endpoint"
+        },
+        "url": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-bearing-url.json",
+          "description": "URL endpoint returning VAST XML. Macro delimiters remain byte-preserved; declarations distinguish occurrences in this locator URL from occurrences in inline or fetched VAST content."
+        }
+      },
+      "required": [
+        "asset_type",
+        "delivery_type",
+        "url"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "description": "VAST (Video Ad Serving Template) tag for third-party video or audio ad serving. Unlike a hosted media asset, a VAST tag carries no single `width`/`height`: a response can return multiple renditions and the player selects one at serve time. Standardized VAST audio support begins at 4.1 and uses MediaFile width and height values of 0; older audio-in-VAST versions are seller-declared legacy interoperability. Dimensional, duration, MIME-type, and codec constraints live on the format/requirements layer, not on this asset.",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "vast",
+          "description": "Discriminator identifying this as a VAST asset. See /schemas/creative/asset-types for the registry."
+        },
+        "vast_version": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/vast-version.json",
+          "description": "Exact VAST version declared by the supplied URL response or inline document. Required by the 3.2 canonical `video_vast` and `audio_vast` manifest paths; optional only on the deprecated named-format compatibility path. Receivers MUST NOT relabel or synthesize a newer version merely because the destination accepts it."
+        },
+        "macro_declarations": {
+          "items": {
+            "properties": {
+              "location": {
+                "properties": {
+                  "field": {
+                    "const": "content"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "vpaid_enabled": {
+          "type": "boolean",
+          "description": "Whether VPAID (Video Player-Ad Interface Definition) is supported"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "description": "Expected media duration in milliseconds (if known)",
+          "minimum": 0
+        },
+        "tracking_events": {
+          "type": "array",
+          "items": {
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/vast-tracking-event.json"
+          },
+          "description": "Tracking events supported by this VAST tag"
+        },
+        "captions_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to captions file (WebVTT, SRT, etc.)",
+          "x-accessibility": true
+        },
+        "audio_description_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to audio description track for visually impaired users",
+          "x-accessibility": true
+        },
+        "provenance": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json",
+          "description": "Provenance metadata for this asset, overrides manifest-level provenance"
+        },
+        "delivery_type": {
+          "type": "string",
+          "const": "inline",
+          "description": "Discriminator indicating VAST is delivered as inline XML content"
+        },
+        "content": {
+          "type": "string",
+          "description": "Inline VAST XML content"
+        }
+      },
+      "required": [
+        "asset_type",
+        "content",
+        "delivery_type"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "display_tag",
+          "description": "Discriminator identifying an atomic third-party display-tag representation."
+        },
+        "macro_declarations": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
+              },
+              {
+                "properties": {
+                  "location": {
+                    "properties": {
+                      "field": {
+                        "const": "url"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1
+        },
+        "provenance": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json"
+        },
+        "delivery_type": {
+          "type": "string",
+          "const": "tag_url"
+        },
+        "url": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-bearing-url.json",
+          "description": "Ad-request URL invoked at impression time. It is equivalent to the backward-compatible `url` asset with `url_type: \"ad_request\"`."
+        }
+      },
+      "required": [
+        "asset_type",
+        "delivery_type",
+        "url"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "display_tag",
+          "description": "Discriminator identifying an atomic third-party display-tag representation."
+        },
+        "macro_declarations": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
+              },
+              {
+                "properties": {
+                  "location": {
+                    "properties": {
+                      "field": {
+                        "const": "markup"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1
+        },
+        "provenance": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json"
+        },
+        "delivery_type": {
+          "type": "string",
+          "const": "inline_markup"
+        },
+        "markup_type": {
+          "type": "string",
+          "enum": [
+            "iframe_javascript",
+            "javascript",
+            "standard"
+          ],
+          "description": "How the destination traffics the byte-preserved markup."
+        },
+        "markup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1048576,
+          "description": "Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle."
+        }
+      },
+      "required": [
+        "asset_type",
+        "delivery_type",
+        "markup",
+        "markup_type"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "display_tag",
+          "description": "Discriminator identifying an atomic third-party display-tag representation."
+        },
+        "macro_declarations": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-declaration.json"
+              },
+              {
+                "properties": {
+                  "location": {
+                    "properties": {
+                      "field": {
+                        "enum": [
+                          "ad_request_url",
+                          "clickthrough_url"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1
+        },
+        "provenance": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json"
+        },
+        "delivery_type": {
+          "type": "string",
+          "const": "paired_redirect"
+        },
+        "ad_request_url": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-bearing-url.json",
+          "description": "Image or ad-request URL entered into the destination ad server. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates."
+        },
+        "clickthrough_url": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-bearing-url.json",
+          "description": "Click-through URL paired with `ad_request_url`. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates. The pair MUST NOT be split, mixed, or revised independently."
+        }
+      },
+      "required": [
+        "ad_request_url",
+        "asset_type",
+        "clickthrough_url",
+        "delivery_type"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/text-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/url-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/html-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/javascript-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/zip-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/webhook-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/css-asset.json"
+    },
+    {
+      "type": "object",
+      "description": "DAAST (Digital Audio Ad Serving Template) tag for third-party audio ad serving",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "daast",
+          "description": "Discriminator identifying this as a DAAST asset. See /schemas/creative/asset-types for the registry."
+        },
+        "daast_version": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/daast-version.json",
+          "description": "DAAST specification version"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "description": "Expected audio duration in milliseconds (if known)",
+          "minimum": 0
+        },
+        "tracking_events": {
+          "type": "array",
+          "items": {
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/daast-tracking-event.json"
+          },
+          "description": "Tracking events supported by this DAAST tag"
+        },
+        "companion_ads": {
+          "type": "boolean",
+          "description": "Whether companion display ads are included"
+        },
+        "transcript_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to text transcript of the audio content",
+          "x-accessibility": true
+        },
+        "provenance": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json",
+          "description": "Provenance metadata for this asset, overrides manifest-level provenance"
+        },
+        "macro_declarations": {
+          "items": {
+            "properties": {
+              "location": {
+                "properties": {
+                  "field": {
+                    "const": "url"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "delivery_type": {
+          "type": "string",
+          "const": "url",
+          "description": "Discriminator indicating DAAST is delivered via URL endpoint"
+        },
+        "url": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-bearing-url.json",
+          "description": "URL endpoint returning DAAST XML. Macro delimiters remain byte-preserved and are processed only under attached occurrence declarations."
+        }
+      },
+      "required": [
+        "asset_type",
+        "delivery_type",
+        "url"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "description": "DAAST (Digital Audio Ad Serving Template) tag for third-party audio ad serving",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "daast",
+          "description": "Discriminator identifying this as a DAAST asset. See /schemas/creative/asset-types for the registry."
+        },
+        "daast_version": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/daast-version.json",
+          "description": "DAAST specification version"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "description": "Expected audio duration in milliseconds (if known)",
+          "minimum": 0
+        },
+        "tracking_events": {
+          "type": "array",
+          "items": {
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/daast-tracking-event.json"
+          },
+          "description": "Tracking events supported by this DAAST tag"
+        },
+        "companion_ads": {
+          "type": "boolean",
+          "description": "Whether companion display ads are included"
+        },
+        "transcript_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to text transcript of the audio content",
+          "x-accessibility": true
+        },
+        "provenance": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/provenance.json",
+          "description": "Provenance metadata for this asset, overrides manifest-level provenance"
+        },
+        "macro_declarations": {
+          "items": {
+            "properties": {
+              "location": {
+                "properties": {
+                  "field": {
+                    "const": "content"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "delivery_type": {
+          "type": "string",
+          "const": "inline",
+          "description": "Discriminator indicating DAAST is delivered as inline XML content"
+        },
+        "content": {
+          "type": "string",
+          "description": "Inline DAAST XML content"
+        }
+      },
+      "required": [
+        "asset_type",
+        "content",
+        "delivery_type"
+      ],
+      "additionalProperties": true
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/markdown-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/brief-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/catalog-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/published-post-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/card-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/pixel-tracker-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/vast-tracker-asset.json"
+    },
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/daast-tracker-asset.json"
+    }
+  ],
+  "discriminator": {
+    "propertyName": "asset_type"
+  }
+}

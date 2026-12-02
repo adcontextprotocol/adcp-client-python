@@ -2,7 +2,7 @@
     "issue": "https://github.com/adcontextprotocol/adcp/issues/9302",
     "issue_state": "filed",
     "against": "adcontextprotocol/adcp schemas bundle 3.2",
-    "summary": "Restructure get-products-response.json's unenforceable if/then/else tower into the status-keyed oneOf the document already means: unchanged:true / rejected / failed / success, each branch stating its own required and forbidden structurally. SAME WIRE SHAPE -- the four states' accepted JSON sets are unchanged; the patch restructures validation so the rules are logically derivable (a oneOf branch enforces at validate time what if/then/else leaves to prose). This is the case the patch mechanism exists for: the incoming and outgoing JSON are identical, the schema's own knowledge (a failed response needs errors, stated today in the if/then/else) becomes an enforceable oneOf branch. MEASURED: the failed payload WITHOUT errors is now refused (the dispatch's first-match bug); the failed payload WITH errors, the rejected, and the unchanged states all accept as before.",
+    "summary": "Two restructures of the same kind: the incoming/outgoing JSON is unchanged, the validation is restructured to be logically derivable. (1) get-products-response.json: the if/then/else tower becomes the status-keyed oneOf it means. (2) asset-union.json: the three documents whose nested delivery_type oneOf collides on the union's declared asset_type discriminator (vast, display_tag, daast) are flattened -- each nested branch becomes a top-level branch pinning BOTH asset_type and delivery_type, so the union's branch list carries a distinct (asset_type, delivery_type) pair per branch and the key is derivable again. The 43 documents that $ref vast-asset/display-tag-asset/daast-asset are untouched -- those documents keep their reusable nested shape; only the union's branch list flattens. MEASURED acceptance parity: 8/8 wire-shape cases identical to the original (vast url/inline, image, text valid/invalid, display_tag url, daast inline, unknown), including the 4qif refusal case.",
     "notes": [
         {
             "document": "core/async-response-data.json",
@@ -15,6 +15,11 @@
         {
             "document": "media-buy/get-products-response.json",
             "defect": "the document knows a failed response needs errors[] and a success needs products[], but says so through a 4-deep if/then/else tower that model_validate does not enforce -- so the branch class at async-response-data.json#/anyOf/0 ADMITS a failed webhook result its own node refuses, and structural first-match selects it",
+            "ask": "adcontextprotocol/adcp#9302"
+        },
+        {
+            "document": "core/assets/asset-union.json",
+            "defect": "the union declares discriminator {propertyName: asset_type} but three of its branches ($refs to vast-asset, display-tag-asset, daast-asset) pin asset_type at their own root and carry a NESTED oneOf discriminated by delivery_type -- flattened into the union's branch list they collide (2x vast, 3x display_tag, 2x daast), so the asset_type key is not distinct, the key drops to '', dispatch falls to structural first-match, and a refusal aggregates 21 unrelated objections instead of naming the fault position",
             "ask": "adcontextprotocol/adcp#9302"
         }
     ]
