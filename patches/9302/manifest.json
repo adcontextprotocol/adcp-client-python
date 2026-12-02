@@ -2,19 +2,20 @@
     "issue": "https://github.com/adcontextprotocol/adcp/issues/9302",
     "issue_state": "filed",
     "against": "adcontextprotocol/adcp schemas bundle 3.2",
-    "summary": "Make a failed webhook result distinguishable in the async-response union. The 42-branch anyOf at core/async-response-data.json pins no guaranteed property, so dispatch is structural first-match; anyOf/0 (a bare $ref to get-products-response.json) carries an if/then/else chain that requires `errors` on a failed response, but model_validate does not enforce if/then/else, so the class admits the failed payload its own node refuses and structural first-match selects it. This patch carries the reasoning the union cannot express: it does not rewrite the union (acceptance-preserving is not available -- a discriminator at the root is a schema change), it records the verdict at the node so the emission and the dispatch read the document's own if/then enforcement instead of the permissive constructor.",
+    "summary": "Restructure get-products-response.json's unenforceable if/then/else tower into the status-keyed oneOf the document already means: unchanged:true / rejected / failed / success, each branch stating its own required and forbidden structurally. SAME WIRE SHAPE -- the four states' accepted JSON sets are unchanged; the patch restructures validation so the rules are logically derivable (a oneOf branch enforces at validate time what if/then/else leaves to prose). This is the case the patch mechanism exists for: the incoming and outgoing JSON are identical, the schema's own knowledge (a failed response needs errors, stated today in the if/then/else) becomes an enforceable oneOf branch. MEASURED: the failed payload WITHOUT errors is now refused (the dispatch's first-match bug); the failed payload WITH errors, the rejected, and the unchanged states all accept as before.",
     "notes": [
-        {
-            "document": "media-buy/get-products-response.json",
-            "pointer": "/allOf/2",
-            "defect": "the if/then/else chain that requires `errors` on a failed response is declared ('#','WIDENED','if') and strict_validate enforces it, but model_validate does not, so the branch class admits payloads its node refuses -- the dispatch's first-match lands here on a failed webhook result the document admits only at anyOf/18 (create-media-buy-response)",
-            "ask": "enforce the if/then/else at validate time (the branch's strict verdict is the dispatch screen), or pin a discriminator the union guarantees at the async-response root"
-        },
         {
             "document": "core/async-response-data.json",
             "pointer": "",
             "defect": "the 42-branch anyOf pins no guaranteed property, so _BRANCH_DISCRIMINATOR is '' and the branch is selected by structural first-match; a failed status is simultaneously a get-products outcome and a create-media-buy outcome and the union pins neither -- there is no single interpretation",
             "ask": "adcontextprotocol/adcp#9302: tag the union with a status/task_type discriminator at the root, or formulate each branch so its own required properties make the refusal enforceable at validate time"
+        }
+    ],
+    "replacements": [
+        {
+            "document": "media-buy/get-products-response.json",
+            "defect": "the document knows a failed response needs errors[] and a success needs products[], but says so through a 4-deep if/then/else tower that model_validate does not enforce -- so the branch class at async-response-data.json#/anyOf/0 ADMITS a failed webhook result its own node refuses, and structural first-match selects it",
+            "ask": "adcontextprotocol/adcp#9302"
         }
     ]
 }
