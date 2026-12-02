@@ -8,7 +8,12 @@ from pydantic import ConfigDict
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedWhenNone, SchemaRef
 
 from ..media_buy.create_media_buy_response import CreateMediaBuySuccess
-from ..media_buy.get_products_response import GetProductsResponse
+from ..media_buy.get_products_response import (
+    GetProductsFailed,
+    GetProductsRejectedResponse,
+    GetProductsSuccess,
+    GetProductsUnchanged,
+)
 from ..signals.get_signals_response import GetSignalsResponse
 from .get_creative_features_completion import GetCreativeFeaturesComplianceCompletion
 
@@ -26,9 +31,39 @@ class ComplianceTaskCompletionData(BranchDispatchMixin, AdCPBaseModel):
         return "anyOf"
 
 
-class GetProductsCompletion(ComplianceTaskCompletionData, GetProductsResponse):
+class Unchanged(ComplianceTaskCompletionData, GetProductsUnchanged):
     """
-    Canonical response contract for get_products, including completed results, terminal failures, wholesale unchanged responses, and the structured GetProductsRejected business outcome.
+    Wholesale-feed unchanged response: products MUST be omitted; wholesale_feed_version and cache_scope MUST be present (echoed from the cached version).
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+
+
+class RejectedResponse(ComplianceTaskCompletionData, GetProductsRejectedResponse):
+    """
+    The GetProductsRejected business outcome.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+
+
+class Failed(ComplianceTaskCompletionData, GetProductsFailed):
+    """
+    Failed response: errors[] carries the terminal failure details; products[] and cache_scope are not required because no product result was produced.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+
+
+class Success(ComplianceTaskCompletionData, GetProductsSuccess):
+    """
+    Standard response: products[] MUST be present and cache_scope MUST declare the response's cache layer. wholesale_feed_version is required by the wholesale-mode contract and verifier constraints, but is not schema-required here because this response schema is shared by non-wholesale reads.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -67,7 +102,7 @@ class GetCreativeFeaturesCompletion(ComplianceTaskCompletionData, GetCreativeFea
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/3')
 
 
-ComplianceTaskCompletionData._branch_models = (GetProductsCompletion, GetSignalsCompletion, CreateMediaBuyCompletion, GetCreativeFeaturesCompletion,)
+ComplianceTaskCompletionData._branch_models = (Unchanged, RejectedResponse, Failed, Success, GetSignalsCompletion, CreateMediaBuyCompletion, GetCreativeFeaturesCompletion,)
 ComplianceTaskCompletionData.model_rebuild(force=True)
 
 

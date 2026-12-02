@@ -22,7 +22,7 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class ProductRefinementRequestsItemRequest(Item):
+class Request(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -43,7 +43,7 @@ class ProductAction(StrEnum):
     more_like_this = MemberAlias('MORE_LIKE_THIS')
 
 
-class ProductRefinementRequestsItemProduct(Item):
+class ItemProduct(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -66,7 +66,7 @@ class ProposalAction(StrEnum):
     finalize = MemberAlias('FINALIZE')
 
 
-class ProductRefinementRequestsItemProposal(Item):
+class ItemProposal(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -77,7 +77,7 @@ class ProductRefinementRequestsItemProposal(Item):
     ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this proposal.')] = None
 
 
-Item._branch_models = (ProductRefinementRequestsItemRequest, ProductRefinementRequestsItemProduct, ProductRefinementRequestsItemProposal,)
+Item._branch_models = (Request, ItemProduct, ItemProposal,)
 Item.model_rebuild(force=True)
 
 
@@ -93,13 +93,13 @@ Action = ProductAction
 Action11 = ProposalAction
 
 
-ProductRefinementRequests2 = ProductRefinementRequestsItemRequest
+ProductRefinementRequests2 = Request
 
 
-ProductRefinementRequests3 = ProductRefinementRequestsItemProduct
+ProductRefinementRequests3 = ItemProduct
 
 
-ProductRefinementRequests4 = ProductRefinementRequestsItemProposal
+ProductRefinementRequests4 = ItemProposal
 
 
 __all__ = ["ProductRefinementRequests"]

@@ -10,7 +10,7 @@ from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, 
 from adcp.types._wire import WireDatetime, WireUuid
 from adcp.types.constraints import AccountChangeRecordedWebhookSubscriberId
 
-from ..media_buy.get_products_response import CacheScope
+from ..media_buy.get_products_response import GetProductsUnchangedCacheScope
 from .ext import ExtensionObject
 from .idempotency_key import IdempotencyKey
 from .notification_config import ProductPayloadView
@@ -52,7 +52,7 @@ class WholesaleFeedWebhook(AdCPBaseModel):
     wholesale_feed_version: Annotated[str, Field(description='Opaque post-change version token for the affected wholesale feed. Store it only after applying the event. A stale mirror repairs with its last applied version; uncertain or bulk repair omits the conditional token.')]
     product_payload_view: Annotated[ProductPayloadView | None, Field(description='Product representation selected by the receiving notification config. Present on product.* fires; canonical uses canonical_product/canonical_pricing_options and legacy uses product/pricing_options.')] = None
     previous_wholesale_feed_version: Annotated[str | None, Field(description='Opaque version token for the affected wholesale feed before this change, when the seller can cheaply provide it. Receivers MAY use this to detect obvious gaps, but MUST NOT require it.')] = None
-    cache_scope: Annotated[CacheScope, Field(description='Cache layer affected by this change. MUST equal event.payload.applies_to.scope. Mirrors the cache_scope returned by list_products / get_signals for the affected wholesale feed.')]
+    cache_scope: Annotated[GetProductsUnchangedCacheScope, Field(description='Cache layer affected by this change. MUST equal event.payload.applies_to.scope. Mirrors the cache_scope returned by list_products / get_signals for the affected wholesale feed.')]
     event: Annotated[WholesaleFeedEvent, Field(description='The actual product, signal, or bulk-change event. Consumers MAY apply this payload to their local mirror. Before any binding action, or when ordering/gap checks fail, consumers MUST reconcile through list_products / get_signals.')]
     ext: ExtensionObject | None = None
 

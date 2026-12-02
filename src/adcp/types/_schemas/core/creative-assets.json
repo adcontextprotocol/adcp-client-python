@@ -97,78 +97,11 @@
           "type": "object"
         },
         {
-          "$schema": "http://json-schema.org/draft-07/schema#",
           "additionalProperties": true,
           "description": "VAST (Video Ad Serving Template) tag for third-party video or audio ad serving. Unlike a hosted media asset, a VAST tag carries no single `width`/`height`: a response can return multiple renditions and the player selects one at serve time. Standardized VAST audio support begins at 4.1 and uses MediaFile width and height values of 0; older audio-in-VAST versions are seller-declared legacy interoperability. Dimensional, duration, MIME-type, and codec constraints live on the format/requirements layer, not on this asset.",
-          "discriminator": {
-            "propertyName": "delivery_type"
-          },
-          "oneOf": [
-            {
-              "properties": {
-                "delivery_type": {
-                  "const": "url",
-                  "description": "Discriminator indicating VAST is delivered via URL endpoint",
-                  "type": "string"
-                },
-                "macro_declarations": {
-                  "$ref": "#/definitions/Shared34"
-                },
-                "url": {
-                  "$schema": "http://json-schema.org/draft-07/schema#",
-                  "anyOf": [
-                    {
-                      "$ref": "#/definitions/Shared38"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared39"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared40"
-                    }
-                  ],
-                  "description": "URL endpoint returning VAST XML. Macro delimiters remain byte-preserved; declarations distinguish occurrences in this locator URL from occurrences in inline or fetched VAST content.",
-                  "title": "Macro-bearing URL",
-                  "type": "string",
-                  "x-adcp-validation": {
-                    "spec": "docs/creative/universal-macros.mdx#template-syntax",
-                    "verifier_constraints": {
-                      "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
-                    }
-                  }
-                }
-              },
-              "required": [
-                "delivery_type",
-                "url"
-              ]
-            },
-            {
-              "properties": {
-                "content": {
-                  "description": "Inline VAST XML content",
-                  "type": "string"
-                },
-                "delivery_type": {
-                  "const": "inline",
-                  "description": "Discriminator indicating VAST is delivered as inline XML content",
-                  "type": "string"
-                },
-                "macro_declarations": {
-                  "$ref": "#/definitions/Shared35"
-                }
-              },
-              "required": [
-                "delivery_type",
-                "content"
-              ]
-            }
-          ],
           "properties": {
             "asset_type": {
-              "const": "vast",
-              "description": "Discriminator identifying this as a VAST asset. See /schemas/creative/asset-types for the registry.",
-              "type": "string"
+              "$ref": "#/definitions/Shared10"
             },
             "audio_description_url": {
               "$ref": "#/definitions/Shared8"
@@ -176,369 +109,267 @@
             "captions_url": {
               "$ref": "#/definitions/Shared7"
             },
+            "delivery_type": {
+              "const": "url",
+              "description": "Discriminator indicating VAST is delivered via URL endpoint",
+              "type": "string"
+            },
             "duration_ms": {
-              "description": "Expected media duration in milliseconds (if known)",
-              "minimum": 0,
-              "type": "integer"
+              "$ref": "#/definitions/Shared14"
             },
             "macro_declarations": {
-              "description": "One declaration per exact occurrence in a field carried by this asset. A URL-delivered asset can declare only occurrences in its locator `url`; tokens discovered later in a fetched VAST response require document validation evidence or an inline/snapshotted asset and MUST NOT be guessed from the locator. IAB tokens cite a registry namespace and revision rather than copying the live registry into AdCP.",
-              "items": {
-                "$ref": "#/definitions/Shared32"
-              },
-              "minItems": 1,
-              "type": "array"
+              "$ref": "#/definitions/Shared12"
             },
             "provenance": {
               "$ref": "#/definitions/Shared3"
             },
             "tracking_events": {
-              "description": "Tracking events supported by this VAST tag",
-              "items": {
-                "$ref": "#/definitions/Shared33"
-              },
-              "type": "array"
+              "$ref": "#/definitions/Shared15"
+            },
+            "url": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Shared49"
+                },
+                {
+                  "$ref": "#/definitions/Shared50"
+                },
+                {
+                  "$ref": "#/definitions/Shared51"
+                }
+              ],
+              "description": "URL endpoint returning VAST XML. Macro delimiters remain byte-preserved; declarations distinguish occurrences in this locator URL from occurrences in inline or fetched VAST content.",
+              "title": "Macro-bearing URL",
+              "type": "string",
+              "x-adcp-validation": {
+                "spec": "docs/creative/universal-macros.mdx#template-syntax",
+                "verifier_constraints": {
+                  "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
+                }
+              }
             },
             "vast_version": {
-              "$comment": "VAST 4.3 ships no XSD of its own: IAB's `vast_4.2.xsd` remains the authoritative schema for 4.3 documents, so a validator MUST NOT reject a tag declaring `version=\"4.3\"` for want of a 4.3 schema. VAST 4.4 is deliberately absent because `vast_4.4.xsd` is annotated 'DRAFT for working group discussion' and is not a published specification; add it once IAB publishes it, not before. This file is the single source of truth for the roster, per the Enum Consolidation rule in docs/spec-guidelines.md, and other schemas `$ref` it rather than restating the list.",
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Exact VAST version declared by the supplied URL response or inline document. Required by the 3.2 canonical `video_vast` and `audio_vast` manifest paths; optional only on the deprecated named-format compatibility path. Receivers MUST NOT relabel or synthesize a newer version merely because the destination accepts it.",
-              "enum": [
-                "2.0",
-                "3.0",
-                "4.0",
-                "4.1",
-                "4.2",
-                "4.3"
-              ],
-              "title": "VAST Version",
-              "type": "string"
+              "$ref": "#/definitions/Shared11"
             },
             "vpaid_enabled": {
-              "description": "Whether VPAID (Video Player-Ad Interface Definition) is supported",
-              "type": "boolean"
+              "$ref": "#/definitions/Shared13"
             }
           },
           "required": [
-            "asset_type"
+            "asset_type",
+            "delivery_type",
+            "url"
           ],
-          "title": "VAST Asset",
           "type": "object"
         },
         {
-          "$schema": "http://json-schema.org/draft-07/schema#",
           "additionalProperties": true,
-          "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
-          "discriminator": {
-            "propertyName": "delivery_type"
-          },
-          "oneOf": [
-            {
-              "not": {
-                "anyOf": [
-                  {
-                    "$ref": "#/definitions/Shared55"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared56"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared57"
-                  }
-                ]
-              },
-              "properties": {
-                "asset_type": {
-                  "$ref": "#/definitions/Shared36"
-                },
-                "delivery_type": {
-                  "const": "tag_url",
-                  "type": "string"
-                },
-                "macro_declarations": {
-                  "items": {
-                    "$ref": "#/definitions/Shared41"
-                  },
-                  "minItems": 1,
-                  "type": "array"
-                },
-                "provenance": {
-                  "$ref": "#/definitions/Shared37"
-                },
-                "url": {
-                  "$schema": "http://json-schema.org/draft-07/schema#",
-                  "anyOf": [
-                    {
-                      "$ref": "#/definitions/Shared38"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared39"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared40"
-                    }
-                  ],
-                  "description": "Ad-request URL invoked at impression time. It is equivalent to the backward-compatible `url` asset with `url_type: \"ad_request\"`.",
-                  "title": "Macro-bearing URL",
-                  "type": "string",
-                  "x-adcp-validation": {
-                    "spec": "docs/creative/universal-macros.mdx#template-syntax",
-                    "verifier_constraints": {
-                      "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
-                    }
-                  }
-                }
-              },
-              "required": [
-                "asset_type",
-                "delivery_type",
-                "url"
-              ],
-              "title": "Tag URL",
-              "type": "object"
-            },
-            {
-              "not": {
-                "anyOf": [
-                  {
-                    "$ref": "#/definitions/Shared58"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared56"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared57"
-                  }
-                ]
-              },
-              "properties": {
-                "asset_type": {
-                  "$ref": "#/definitions/Shared36"
-                },
-                "delivery_type": {
-                  "const": "inline_markup",
-                  "type": "string"
-                },
-                "macro_declarations": {
-                  "items": {
-                    "allOf": [
-                      {
-                        "$ref": "#/definitions/Shared32"
-                      },
-                      {
-                        "properties": {
-                          "location": {
-                            "properties": {
-                              "field": {
-                                "const": "markup"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "minItems": 1,
-                  "type": "array"
-                },
-                "markup": {
-                  "description": "Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle.",
-                  "maxLength": 1048576,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "markup_type": {
-                  "description": "How the destination traffics the byte-preserved markup.",
-                  "enum": [
-                    "iframe_javascript",
-                    "javascript",
-                    "standard"
-                  ],
-                  "type": "string"
-                },
-                "provenance": {
-                  "$ref": "#/definitions/Shared37"
-                }
-              },
-              "required": [
-                "asset_type",
-                "delivery_type",
-                "markup_type",
-                "markup"
-              ],
-              "title": "Inline markup",
-              "type": "object"
-            },
-            {
-              "not": {
-                "anyOf": [
-                  {
-                    "$ref": "#/definitions/Shared58"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared55"
-                  }
-                ]
-              },
-              "properties": {
-                "ad_request_url": {
-                  "$schema": "http://json-schema.org/draft-07/schema#",
-                  "anyOf": [
-                    {
-                      "$ref": "#/definitions/Shared38"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared39"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared40"
-                    }
-                  ],
-                  "description": "Image or ad-request URL entered into the destination ad server. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates.",
-                  "title": "Macro-bearing URL",
-                  "type": "string",
-                  "x-adcp-validation": {
-                    "spec": "docs/creative/universal-macros.mdx#template-syntax",
-                    "verifier_constraints": {
-                      "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
-                    }
-                  }
-                },
-                "asset_type": {
-                  "$ref": "#/definitions/Shared36"
-                },
-                "clickthrough_url": {
-                  "$schema": "http://json-schema.org/draft-07/schema#",
-                  "anyOf": [
-                    {
-                      "$ref": "#/definitions/Shared38"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared39"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared40"
-                    }
-                  ],
-                  "description": "Click-through URL paired with `ad_request_url`. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates. The pair MUST NOT be split, mixed, or revised independently.",
-                  "title": "Macro-bearing URL",
-                  "type": "string",
-                  "x-adcp-validation": {
-                    "spec": "docs/creative/universal-macros.mdx#template-syntax",
-                    "verifier_constraints": {
-                      "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
-                    }
-                  }
-                },
-                "delivery_type": {
-                  "const": "paired_redirect",
-                  "type": "string"
-                },
-                "macro_declarations": {
-                  "items": {
-                    "allOf": [
-                      {
-                        "$ref": "#/definitions/Shared32"
-                      },
-                      {
-                        "properties": {
-                          "location": {
-                            "properties": {
-                              "field": {
-                                "enum": [
-                                  "ad_request_url",
-                                  "clickthrough_url"
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "minItems": 1,
-                  "type": "array"
-                },
-                "provenance": {
-                  "$ref": "#/definitions/Shared37"
-                }
-              },
-              "required": [
-                "asset_type",
-                "delivery_type",
-                "ad_request_url",
-                "clickthrough_url"
-              ],
-              "title": "Paired redirect",
-              "type": "object"
-            }
-          ],
+          "description": "VAST (Video Ad Serving Template) tag for third-party video or audio ad serving. Unlike a hosted media asset, a VAST tag carries no single `width`/`height`: a response can return multiple renditions and the player selects one at serve time. Standardized VAST audio support begins at 4.1 and uses MediaFile width and height values of 0; older audio-in-VAST versions are seller-declared legacy interoperability. Dimensional, duration, MIME-type, and codec constraints live on the format/requirements layer, not on this asset.",
           "properties": {
             "asset_type": {
-              "const": "display_tag",
-              "description": "Discriminator identifying an atomic third-party display-tag representation.",
+              "$ref": "#/definitions/Shared10"
+            },
+            "audio_description_url": {
+              "$ref": "#/definitions/Shared8"
+            },
+            "captions_url": {
+              "$ref": "#/definitions/Shared7"
+            },
+            "content": {
+              "description": "Inline VAST XML content",
               "type": "string"
             },
+            "delivery_type": {
+              "const": "inline",
+              "description": "Discriminator indicating VAST is delivered as inline XML content",
+              "type": "string"
+            },
+            "duration_ms": {
+              "$ref": "#/definitions/Shared14"
+            },
             "macro_declarations": {
-              "description": "Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.",
-              "items": {
-                "$ref": "#/definitions/Shared32"
-              },
-              "minItems": 1,
-              "type": "array"
+              "$ref": "#/definitions/Shared12"
             },
             "provenance": {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Provenance metadata for this asset, overriding manifest-level provenance.",
-              "properties": {
-                "ai_tool": {
-                  "$ref": "#/definitions/Shared21"
-                },
-                "c2pa": {
-                  "$ref": "#/definitions/Shared26"
-                },
-                "created_time": {
-                  "$ref": "#/definitions/Shared25"
-                },
-                "declared_at": {
-                  "$ref": "#/definitions/Shared24"
-                },
-                "declared_by": {
-                  "$ref": "#/definitions/Shared23"
-                },
-                "digital_source_type": {
-                  "$ref": "#/definitions/Shared19"
-                },
-                "disclosure": {
-                  "$ref": "#/definitions/Shared29"
-                },
-                "embedded_provenance": {
-                  "$ref": "#/definitions/Shared27"
-                },
-                "ext": {
-                  "$ref": "#/definitions/Shared31"
-                },
-                "human_oversight": {
-                  "$ref": "#/definitions/Shared22"
-                },
-                "synthetic_depiction": {
-                  "$ref": "#/definitions/Shared20"
-                },
-                "verification": {
-                  "$ref": "#/definitions/Shared30"
-                },
-                "watermarks": {
-                  "$ref": "#/definitions/Shared28"
-                }
-              },
-              "title": "Provenance",
-              "type": "object"
+              "$ref": "#/definitions/Shared3"
+            },
+            "tracking_events": {
+              "$ref": "#/definitions/Shared15"
+            },
+            "vast_version": {
+              "$ref": "#/definitions/Shared11"
+            },
+            "vpaid_enabled": {
+              "$ref": "#/definitions/Shared13"
             }
           },
           "required": [
-            "asset_type"
+            "asset_type",
+            "content",
+            "delivery_type"
           ],
-          "title": "Display Tag Asset",
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
+          "properties": {
+            "asset_type": {
+              "$ref": "#/definitions/Shared16"
+            },
+            "delivery_type": {
+              "const": "tag_url",
+              "type": "string"
+            },
+            "macro_declarations": {
+              "$ref": "#/definitions/Shared17"
+            },
+            "provenance": {
+              "$ref": "#/definitions/Shared18"
+            },
+            "url": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Shared49"
+                },
+                {
+                  "$ref": "#/definitions/Shared50"
+                },
+                {
+                  "$ref": "#/definitions/Shared51"
+                }
+              ],
+              "description": "Ad-request URL invoked at impression time. It is equivalent to the backward-compatible `url` asset with `url_type: \"ad_request\"`.",
+              "title": "Macro-bearing URL",
+              "type": "string",
+              "x-adcp-validation": {
+                "spec": "docs/creative/universal-macros.mdx#template-syntax",
+                "verifier_constraints": {
+                  "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
+                }
+              }
+            }
+          },
+          "required": [
+            "asset_type",
+            "delivery_type",
+            "url"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
+          "properties": {
+            "asset_type": {
+              "$ref": "#/definitions/Shared16"
+            },
+            "delivery_type": {
+              "const": "inline_markup",
+              "type": "string"
+            },
+            "macro_declarations": {
+              "$ref": "#/definitions/Shared17"
+            },
+            "markup": {
+              "description": "Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle.",
+              "maxLength": 1048576,
+              "minLength": 1,
+              "type": "string"
+            },
+            "markup_type": {
+              "description": "How the destination traffics the byte-preserved markup.",
+              "enum": [
+                "iframe_javascript",
+                "javascript",
+                "standard"
+              ],
+              "type": "string"
+            },
+            "provenance": {
+              "$ref": "#/definitions/Shared18"
+            }
+          },
+          "required": [
+            "asset_type",
+            "delivery_type",
+            "markup",
+            "markup_type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
+          "properties": {
+            "ad_request_url": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Shared49"
+                },
+                {
+                  "$ref": "#/definitions/Shared50"
+                },
+                {
+                  "$ref": "#/definitions/Shared51"
+                }
+              ],
+              "description": "Image or ad-request URL entered into the destination ad server. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates.",
+              "title": "Macro-bearing URL",
+              "type": "string",
+              "x-adcp-validation": {
+                "spec": "docs/creative/universal-macros.mdx#template-syntax",
+                "verifier_constraints": {
+                  "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
+                }
+              }
+            },
+            "asset_type": {
+              "$ref": "#/definitions/Shared16"
+            },
+            "clickthrough_url": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Shared49"
+                },
+                {
+                  "$ref": "#/definitions/Shared50"
+                },
+                {
+                  "$ref": "#/definitions/Shared51"
+                }
+              ],
+              "description": "Click-through URL paired with `ad_request_url`. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates. The pair MUST NOT be split, mixed, or revised independently.",
+              "title": "Macro-bearing URL",
+              "type": "string",
+              "x-adcp-validation": {
+                "spec": "docs/creative/universal-macros.mdx#template-syntax",
+                "verifier_constraints": {
+                  "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
+                }
+              }
+            },
+            "delivery_type": {
+              "const": "paired_redirect",
+              "type": "string"
+            },
+            "macro_declarations": {
+              "$ref": "#/definitions/Shared17"
+            },
+            "provenance": {
+              "$ref": "#/definitions/Shared18"
+            }
+          },
+          "required": [
+            "ad_request_url",
+            "asset_type",
+            "clickthrough_url",
+            "delivery_type"
+          ],
           "type": "object"
         },
         {
@@ -577,25 +408,25 @@
           "description": "URL reference asset. `url_type` declares the mechanism a receiver uses to invoke the URL (`clickthrough`, display `ad_request`, `tracker_pixel`, or `tracker_script`) and is distinct from the URL's purpose, which the format declares in `url-asset-requirements.role`. Senders SHOULD include `url_type` on every URL asset. When `url_type` is absent, receivers SHOULD fall back to the format's role: clickthrough/landing_page \u2192 `clickthrough`; impression_tracker/click_tracker \u2192 `tracker_pixel`; viewability_tracker \u2192 `tracker_script`; third_party_tracker and display ad requests have no safe fallback. When neither `url_type` nor a format-side role is available, receivers MUST NOT silently pick a mechanism. VAST/DAAST tag URLs are not URL assets \u2014 use `asset_type: \"vast\"` or `asset_type: \"daast\"`.",
           "properties": {
             "asset_type": {
-              "$ref": "#/definitions/Shared10"
+              "$ref": "#/definitions/Shared19"
             },
             "description": {
-              "$ref": "#/definitions/Shared14"
+              "$ref": "#/definitions/Shared23"
             },
             "macro_declarations": {
-              "$ref": "#/definitions/Shared13"
+              "$ref": "#/definitions/Shared22"
             },
             "provenance": {
               "$ref": "#/definitions/Shared3"
             },
             "state_id": {
-              "$ref": "#/definitions/Shared15"
+              "$ref": "#/definitions/Shared24"
             },
             "url": {
-              "$ref": "#/definitions/Shared11"
+              "$ref": "#/definitions/Shared20"
             },
             "url_type": {
-              "$ref": "#/definitions/Shared12"
+              "$ref": "#/definitions/Shared21"
             }
           },
           "required": [
@@ -611,7 +442,7 @@
           "description": "Inline HTML content asset. For seller-hosted HTML5 banner bundles, use the zip asset type. For third-party display markup or paired redirects, use the display_tag asset so the trafficking representation remains explicit.",
           "properties": {
             "accessibility": {
-              "$ref": "#/definitions/Shared16"
+              "$ref": "#/definitions/Shared25"
             },
             "asset_type": {
               "const": "html",
@@ -643,7 +474,7 @@
           "description": "Inline JavaScript content asset. For third-party display ad markup, use the display_tag asset with delivery_type `inline_markup`; for measurement scripts use a typed tracker; for seller-hosted HTML5 bundles use zip.",
           "properties": {
             "accessibility": {
-              "$ref": "#/definitions/Shared16"
+              "$ref": "#/definitions/Shared25"
             },
             "asset_type": {
               "const": "javascript",
@@ -704,12 +535,12 @@
           ],
           "properties": {
             "accessibility": {
-              "$ref": "#/definitions/Shared16"
+              "$ref": "#/definitions/Shared25"
             },
             "allowed_inner_extensions": {
               "description": "File extensions permitted inside the zip (e.g., ['html', 'css', 'js', 'png', 'jpg', 'svg', 'webp', 'json', 'woff2']). Receivers may reject zips containing other extensions.",
               "items": {
-                "$ref": "#/definitions/Shared42"
+                "$ref": "#/definitions/Shared53"
               },
               "type": "array"
             },
@@ -780,7 +611,7 @@
             "required_macros": {
               "description": "Universal macros that must be provided for webhook to function",
               "items": {
-                "$ref": "#/definitions/Shared43"
+                "$ref": "#/definitions/Shared54"
               },
               "type": "array"
             },
@@ -827,7 +658,7 @@
             "supported_macros": {
               "description": "Universal macros that can be passed to webhook (e.g., DEVICE_TYPE, COUNTRY). See docs/creative/universal-macros.mdx for full list.",
               "items": {
-                "$ref": "#/definitions/Shared43"
+                "$ref": "#/definitions/Shared54"
               },
               "type": "array"
             },
@@ -883,124 +714,112 @@
           "type": "object"
         },
         {
-          "$schema": "http://json-schema.org/draft-07/schema#",
           "additionalProperties": true,
           "description": "DAAST (Digital Audio Ad Serving Template) tag for third-party audio ad serving",
-          "discriminator": {
-            "propertyName": "delivery_type"
-          },
-          "oneOf": [
-            {
-              "properties": {
-                "delivery_type": {
-                  "const": "url",
-                  "description": "Discriminator indicating DAAST is delivered via URL endpoint",
-                  "type": "string"
-                },
-                "macro_declarations": {
-                  "$ref": "#/definitions/Shared34"
-                },
-                "url": {
-                  "$schema": "http://json-schema.org/draft-07/schema#",
-                  "anyOf": [
-                    {
-                      "$ref": "#/definitions/Shared38"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared39"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared40"
-                    }
-                  ],
-                  "description": "URL endpoint returning DAAST XML. Macro delimiters remain byte-preserved and are processed only under attached occurrence declarations.",
-                  "title": "Macro-bearing URL",
-                  "type": "string",
-                  "x-adcp-validation": {
-                    "spec": "docs/creative/universal-macros.mdx#template-syntax",
-                    "verifier_constraints": {
-                      "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
-                    }
-                  }
-                }
-              },
-              "required": [
-                "delivery_type",
-                "url"
-              ]
-            },
-            {
-              "properties": {
-                "content": {
-                  "description": "Inline DAAST XML content",
-                  "type": "string"
-                },
-                "delivery_type": {
-                  "const": "inline",
-                  "description": "Discriminator indicating DAAST is delivered as inline XML content",
-                  "type": "string"
-                },
-                "macro_declarations": {
-                  "$ref": "#/definitions/Shared35"
-                }
-              },
-              "required": [
-                "delivery_type",
-                "content"
-              ]
-            }
-          ],
           "properties": {
             "asset_type": {
-              "const": "daast",
-              "description": "Discriminator identifying this as a DAAST asset. See /schemas/creative/asset-types for the registry.",
-              "type": "string"
+              "$ref": "#/definitions/Shared26"
             },
             "companion_ads": {
-              "description": "Whether companion display ads are included",
-              "type": "boolean"
+              "$ref": "#/definitions/Shared30"
             },
             "daast_version": {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "DAAST specification version",
-              "enum": [
-                "1.0",
-                "1.1"
-              ],
-              "title": "DAAST Version",
+              "$ref": "#/definitions/Shared27"
+            },
+            "delivery_type": {
+              "const": "url",
+              "description": "Discriminator indicating DAAST is delivered via URL endpoint",
               "type": "string"
             },
             "duration_ms": {
-              "description": "Expected audio duration in milliseconds (if known)",
-              "minimum": 0,
-              "type": "integer"
+              "$ref": "#/definitions/Shared28"
             },
             "macro_declarations": {
-              "description": "One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.",
-              "items": {
-                "$ref": "#/definitions/Shared32"
-              },
-              "minItems": 1,
-              "type": "array"
+              "$ref": "#/definitions/Shared31"
             },
             "provenance": {
               "$ref": "#/definitions/Shared3"
             },
             "tracking_events": {
-              "description": "Tracking events supported by this DAAST tag",
-              "items": {
-                "$ref": "#/definitions/Shared44"
-              },
-              "type": "array"
+              "$ref": "#/definitions/Shared29"
+            },
+            "transcript_url": {
+              "$ref": "#/definitions/Shared9"
+            },
+            "url": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Shared49"
+                },
+                {
+                  "$ref": "#/definitions/Shared50"
+                },
+                {
+                  "$ref": "#/definitions/Shared51"
+                }
+              ],
+              "description": "URL endpoint returning DAAST XML. Macro delimiters remain byte-preserved and are processed only under attached occurrence declarations.",
+              "title": "Macro-bearing URL",
+              "type": "string",
+              "x-adcp-validation": {
+                "spec": "docs/creative/universal-macros.mdx#template-syntax",
+                "verifier_constraints": {
+                  "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
+                }
+              }
+            }
+          },
+          "required": [
+            "asset_type",
+            "delivery_type",
+            "url"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "DAAST (Digital Audio Ad Serving Template) tag for third-party audio ad serving",
+          "properties": {
+            "asset_type": {
+              "$ref": "#/definitions/Shared26"
+            },
+            "companion_ads": {
+              "$ref": "#/definitions/Shared30"
+            },
+            "content": {
+              "description": "Inline DAAST XML content",
+              "type": "string"
+            },
+            "daast_version": {
+              "$ref": "#/definitions/Shared27"
+            },
+            "delivery_type": {
+              "const": "inline",
+              "description": "Discriminator indicating DAAST is delivered as inline XML content",
+              "type": "string"
+            },
+            "duration_ms": {
+              "$ref": "#/definitions/Shared28"
+            },
+            "macro_declarations": {
+              "$ref": "#/definitions/Shared31"
+            },
+            "provenance": {
+              "$ref": "#/definitions/Shared3"
+            },
+            "tracking_events": {
+              "$ref": "#/definitions/Shared29"
             },
             "transcript_url": {
               "$ref": "#/definitions/Shared9"
             }
           },
           "required": [
-            "asset_type"
+            "asset_type",
+            "content",
+            "delivery_type"
           ],
-          "title": "DAAST Asset",
           "type": "object"
         },
         {
@@ -1064,7 +883,7 @@
                     "prohibited_claims": {
                       "description": "Claims that must not appear in creatives for this campaign. Creative agents should ensure generated content avoids these claims.",
                       "items": {
-                        "$ref": "#/definitions/Shared42"
+                        "$ref": "#/definitions/Shared53"
                       },
                       "minItems": 1,
                       "type": "array"
@@ -1159,7 +978,7 @@
                     "key_messages": {
                       "description": "Key messages to communicate in priority order",
                       "items": {
-                        "$ref": "#/definitions/Shared42"
+                        "$ref": "#/definitions/Shared53"
                       },
                       "type": "array"
                     },
@@ -1599,7 +1418,7 @@
                         "description": "Fallback value to use when feed_field is absent, null, or empty. Applied after any transform would have been applied. Allows optional feed fields to have a guaranteed baseline value."
                       },
                       "ext": {
-                        "$ref": "#/definitions/Shared31"
+                        "$ref": "#/definitions/Shared46"
                       },
                       "feed_field": {
                         "description": "Field name in the external feed record. Omit when injecting a static literal value (use the value property instead).",
@@ -1676,7 +1495,7 @@
                 "ids": {
                   "description": "Filter catalog to exact canonical item keys. The key field is offering_id for offering, store_id for store, hotel_id for hotel, flight_id for flight, job_id for job, vehicle_id for vehicle, listing_id for real_estate, program_id for education, destination_id for destination, and app_id for app. Product, inventory, and promotion catalogs use the stable normalized source identifier retained during ingestion (for example a retailer SKU). The same canonical key is used by catalog availability item_id.",
                   "items": {
-                    "$ref": "#/definitions/Shared42"
+                    "$ref": "#/definitions/Shared53"
                   },
                   "minItems": 1,
                   "type": "array"
@@ -1700,7 +1519,7 @@
                 "tags": {
                   "description": "Filter catalog to items with these tags. Tags are matched using OR logic \u2014 items matching any tag are included.",
                   "items": {
-                    "$ref": "#/definitions/Shared42"
+                    "$ref": "#/definitions/Shared53"
                   },
                   "minItems": 1,
                   "type": "array"
@@ -1825,43 +1644,43 @@
               "description": "Provenance metadata for this reference asset, overrides manifest-level provenance.",
               "properties": {
                 "ai_tool": {
-                  "$ref": "#/definitions/Shared21"
+                  "$ref": "#/definitions/Shared36"
                 },
                 "c2pa": {
-                  "$ref": "#/definitions/Shared26"
+                  "$ref": "#/definitions/Shared41"
                 },
                 "created_time": {
-                  "$ref": "#/definitions/Shared25"
+                  "$ref": "#/definitions/Shared40"
                 },
                 "declared_at": {
-                  "$ref": "#/definitions/Shared24"
+                  "$ref": "#/definitions/Shared39"
                 },
                 "declared_by": {
-                  "$ref": "#/definitions/Shared23"
+                  "$ref": "#/definitions/Shared38"
                 },
                 "digital_source_type": {
-                  "$ref": "#/definitions/Shared19"
+                  "$ref": "#/definitions/Shared34"
                 },
                 "disclosure": {
-                  "$ref": "#/definitions/Shared29"
+                  "$ref": "#/definitions/Shared44"
                 },
                 "embedded_provenance": {
-                  "$ref": "#/definitions/Shared27"
+                  "$ref": "#/definitions/Shared42"
                 },
                 "ext": {
-                  "$ref": "#/definitions/Shared31"
+                  "$ref": "#/definitions/Shared46"
                 },
                 "human_oversight": {
-                  "$ref": "#/definitions/Shared22"
+                  "$ref": "#/definitions/Shared37"
                 },
                 "synthetic_depiction": {
-                  "$ref": "#/definitions/Shared20"
+                  "$ref": "#/definitions/Shared35"
                 },
                 "verification": {
-                  "$ref": "#/definitions/Shared30"
+                  "$ref": "#/definitions/Shared45"
                 },
                 "watermarks": {
-                  "$ref": "#/definitions/Shared28"
+                  "$ref": "#/definitions/Shared43"
                 }
               },
               "title": "Provenance",
@@ -1950,25 +1769,25 @@
               "description": "Optional per-card click-through URL. URL asset with `url_type: \"clickthrough\"`.",
               "properties": {
                 "asset_type": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared19"
                 },
                 "description": {
-                  "$ref": "#/definitions/Shared14"
+                  "$ref": "#/definitions/Shared23"
                 },
                 "macro_declarations": {
-                  "$ref": "#/definitions/Shared13"
+                  "$ref": "#/definitions/Shared22"
                 },
                 "provenance": {
                   "$ref": "#/definitions/Shared3"
                 },
                 "state_id": {
-                  "$ref": "#/definitions/Shared15"
+                  "$ref": "#/definitions/Shared24"
                 },
                 "url": {
-                  "$ref": "#/definitions/Shared11"
+                  "$ref": "#/definitions/Shared20"
                 },
                 "url_type": {
-                  "$ref": "#/definitions/Shared12"
+                  "$ref": "#/definitions/Shared21"
                 }
               },
               "required": [
@@ -2033,43 +1852,43 @@
               "description": "Provenance metadata for this card, overrides manifest-level provenance.",
               "properties": {
                 "ai_tool": {
-                  "$ref": "#/definitions/Shared21"
+                  "$ref": "#/definitions/Shared36"
                 },
                 "c2pa": {
-                  "$ref": "#/definitions/Shared26"
+                  "$ref": "#/definitions/Shared41"
                 },
                 "created_time": {
-                  "$ref": "#/definitions/Shared25"
+                  "$ref": "#/definitions/Shared40"
                 },
                 "declared_at": {
-                  "$ref": "#/definitions/Shared24"
+                  "$ref": "#/definitions/Shared39"
                 },
                 "declared_by": {
-                  "$ref": "#/definitions/Shared23"
+                  "$ref": "#/definitions/Shared38"
                 },
                 "digital_source_type": {
-                  "$ref": "#/definitions/Shared19"
+                  "$ref": "#/definitions/Shared34"
                 },
                 "disclosure": {
-                  "$ref": "#/definitions/Shared29"
+                  "$ref": "#/definitions/Shared44"
                 },
                 "embedded_provenance": {
-                  "$ref": "#/definitions/Shared27"
+                  "$ref": "#/definitions/Shared42"
                 },
                 "ext": {
-                  "$ref": "#/definitions/Shared31"
+                  "$ref": "#/definitions/Shared46"
                 },
                 "human_oversight": {
-                  "$ref": "#/definitions/Shared22"
+                  "$ref": "#/definitions/Shared37"
                 },
                 "synthetic_depiction": {
-                  "$ref": "#/definitions/Shared20"
+                  "$ref": "#/definitions/Shared35"
                 },
                 "verification": {
-                  "$ref": "#/definitions/Shared30"
+                  "$ref": "#/definitions/Shared45"
                 },
                 "watermarks": {
-                  "$ref": "#/definitions/Shared28"
+                  "$ref": "#/definitions/Shared43"
                 }
               },
               "title": "Provenance",
@@ -2090,7 +1909,7 @@
             {
               "else": {
                 "not": {
-                  "$ref": "#/definitions/Shared45"
+                  "$ref": "#/definitions/Shared56"
                 }
               },
               "if": {
@@ -2104,7 +1923,7 @@
                 ]
               },
               "then": {
-                "$ref": "#/definitions/Shared45"
+                "$ref": "#/definitions/Shared56"
               }
             }
           ],
@@ -2176,7 +1995,7 @@
             "macro_declarations": {
               "description": "One declaration per token occurrence in `url`; declaration_id values MUST be unique and locations MUST resolve. When omitted, legacy behavior applies.",
               "items": {
-                "$ref": "#/definitions/Shared41"
+                "$ref": "#/definitions/Shared52"
               },
               "minItems": 1,
               "type": "array"
@@ -2191,19 +2010,19 @@
               "type": "string"
             },
             "provenance": {
-              "$ref": "#/definitions/Shared17"
+              "$ref": "#/definitions/Shared32"
             },
             "url": {
               "$schema": "http://json-schema.org/draft-07/schema#",
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared38"
+                  "$ref": "#/definitions/Shared49"
                 },
                 {
-                  "$ref": "#/definitions/Shared39"
+                  "$ref": "#/definitions/Shared50"
                 },
                 {
-                  "$ref": "#/definitions/Shared40"
+                  "$ref": "#/definitions/Shared51"
                 }
               ],
               "description": "Tracker URL fired when `event` occurs. Macro processing and encoding follow an attached occurrence declaration; absent declarations retain the legacy universal-macro path.",
@@ -2233,7 +2052,7 @@
               "if": {
                 "properties": {
                   "vast_event": {
-                    "$ref": "#/definitions/Shared60"
+                    "$ref": "#/definitions/Shared66"
                   }
                 },
                 "required": [
@@ -2241,7 +2060,7 @@
                 ]
               },
               "then": {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared58"
               }
             }
           ],
@@ -2253,7 +2072,7 @@
               "type": "string"
             },
             "macro_declarations": {
-              "$ref": "#/definitions/Shared18"
+              "$ref": "#/definitions/Shared33"
             },
             "offset": {
               "description": "VAST `offset` attribute. Required when `vast_event` is `progress`; ignored otherwise for compatibility with existing 3.x manifests. Format matches the VAST 4.2 XSD `Tracking@offset` pattern: `HH:MM:SS` or `HH:MM:SS.mmm` for absolute time (two-digit hours, minutes 00\u201359, seconds 00\u201359), or an integer percentage 0\u2013100 suffixed with `%`. Negative offsets are NOT permitted \u2014 the VAST 4.2 XSD pattern does not allow a leading minus.",
@@ -2261,7 +2080,7 @@
               "type": "string"
             },
             "provenance": {
-              "$ref": "#/definitions/Shared17"
+              "$ref": "#/definitions/Shared32"
             },
             "target": {
               "default": "linear",
@@ -2277,13 +2096,13 @@
               "$schema": "http://json-schema.org/draft-07/schema#",
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared38"
+                  "$ref": "#/definitions/Shared49"
                 },
                 {
-                  "$ref": "#/definitions/Shared39"
+                  "$ref": "#/definitions/Shared50"
                 },
                 {
-                  "$ref": "#/definitions/Shared40"
+                  "$ref": "#/definitions/Shared51"
                 }
               ],
               "description": "Tracker URL fired for the VAST event. Attached declarations identify each macro occurrence, registry revision, processing actor, and exact encoding profile.",
@@ -2299,10 +2118,10 @@
             "vast_event": {
               "allOf": [
                 {
-                  "$ref": "#/definitions/Shared33"
+                  "$ref": "#/definitions/Shared48"
                 },
                 {
-                  "$ref": "#/definitions/Shared46"
+                  "$ref": "#/definitions/Shared57"
                 }
               ],
               "description": "The VAST tracking event this URL fires on. Maps 1:1 to the VAST `Tracking event=\"...\"` attribute inside `TrackingEvents`. MUST NOT be `impression` (belongs in the VAST `Impression` element \u2014 model as a `url` asset with `url_type: \"tracker_pixel\"`), `clickTracking` / `customClick` (belong in `VideoClicks`), `error` (VAST `Error` element), or any of `viewable` / `notViewable` / `viewUndetermined` / `measurableImpression` / `viewableImpression` (children of the VAST `ViewableImpression` element, not `TrackingEvents`)."
@@ -2324,7 +2143,7 @@
               "if": {
                 "properties": {
                   "daast_event": {
-                    "$ref": "#/definitions/Shared60"
+                    "$ref": "#/definitions/Shared66"
                   }
                 },
                 "required": [
@@ -2332,7 +2151,7 @@
                 ]
               },
               "then": {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared58"
               }
             }
           ],
@@ -2346,16 +2165,16 @@
             "daast_event": {
               "allOf": [
                 {
-                  "$ref": "#/definitions/Shared44"
+                  "$ref": "#/definitions/Shared55"
                 },
                 {
-                  "$ref": "#/definitions/Shared46"
+                  "$ref": "#/definitions/Shared57"
                 }
               ],
               "description": "The DAAST tracking event this URL fires on. MUST NOT be `impression` (model as `url` asset with `url_type: \"tracker_pixel\"`), `clickTracking` / `customClick` (click-tracking trackers go on their own URL asset), `error`, or any of the `ViewableImpression`-element children (`viewable`, `notViewable`, `viewUndetermined`, `measurableImpression`, `viewableImpression`)."
             },
             "macro_declarations": {
-              "$ref": "#/definitions/Shared18"
+              "$ref": "#/definitions/Shared33"
             },
             "offset": {
               "description": "DAAST `offset` attribute. Required when `daast_event` is `progress` (DAAST 1.1 \u00a73.2.4.3); ignored otherwise for compatibility with existing 3.x manifests. Same format as VAST 4.2 `Tracking@offset`: `HH:MM:SS` or `HH:MM:SS.mmm` for absolute time (two-digit hours, minutes 00\u201359, seconds 00\u201359), or an integer percentage 0\u2013100 suffixed with `%`. Negative offsets are NOT permitted.",
@@ -2363,7 +2182,7 @@
               "type": "string"
             },
             "provenance": {
-              "$ref": "#/definitions/Shared17"
+              "$ref": "#/definitions/Shared32"
             },
             "target": {
               "default": "linear",
@@ -2378,13 +2197,13 @@
               "$schema": "http://json-schema.org/draft-07/schema#",
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared38"
+                  "$ref": "#/definitions/Shared49"
                 },
                 {
-                  "$ref": "#/definitions/Shared39"
+                  "$ref": "#/definitions/Shared50"
                 },
                 {
-                  "$ref": "#/definitions/Shared40"
+                  "$ref": "#/definitions/Shared51"
                 }
               ],
               "description": "Tracker URL fired for the DAAST event. Attached declarations identify each macro occurrence, processing actor, and exact encoding profile.",
@@ -2488,165 +2307,112 @@
       "type": "object"
     },
     "Shared10": {
-      "const": "url",
-      "description": "Discriminator identifying this as a URL asset. See /schemas/creative/asset-types for the registry.",
+      "const": "vast",
+      "description": "Discriminator identifying this as a VAST asset. See /schemas/creative/asset-types for the registry.",
       "type": "string"
     },
     "Shared11": {
+      "$comment": "VAST 4.3 ships no XSD of its own: IAB's `vast_4.2.xsd` remains the authoritative schema for 4.3 documents, so a validator MUST NOT reject a tag declaring `version=\"4.3\"` for want of a 4.3 schema. VAST 4.4 is deliberately absent because `vast_4.4.xsd` is annotated 'DRAFT for working group discussion' and is not a published specification; add it once IAB publishes it, not before. This file is the single source of truth for the roster, per the Enum Consolidation rule in docs/spec-guidelines.md, and other schemas `$ref` it rather than restating the list.",
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "anyOf": [
-        {
-          "$ref": "#/definitions/Shared38"
-        },
-        {
-          "$ref": "#/definitions/Shared39"
-        },
-        {
-          "$ref": "#/definitions/Shared40"
-        }
-      ],
-      "description": "URL reference carrying plain, AdCP, IAB, or declared vendor macro syntax. Buyers preserve token delimiters; the authoritative declaration determines the processing operation and encoding.",
-      "title": "Macro-bearing URL",
-      "type": "string",
-      "x-adcp-validation": {
-        "spec": "docs/creative/universal-macros.mdx#template-syntax",
-        "verifier_constraints": {
-          "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
-        }
-      }
-    },
-    "Shared12": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Mechanism a receiver uses to invoke this URL: `clickthrough` for a user destination, `ad_request` for a third-party display creative request, `tracker_pixel` for an event HTTP request, or `tracker_script` for a script include. SHOULD be present on every URL asset.",
+      "description": "Exact VAST version declared by the supplied URL response or inline document. Required by the 3.2 canonical `video_vast` and `audio_vast` manifest paths; optional only on the deprecated named-format compatibility path. Receivers MUST NOT relabel or synthesize a newer version merely because the destination accepts it.",
       "enum": [
-        "clickthrough",
-        "ad_request",
-        "tracker_pixel",
-        "tracker_script"
+        "2.0",
+        "3.0",
+        "4.0",
+        "4.1",
+        "4.2",
+        "4.3"
       ],
-      "title": "URL Asset Type",
+      "title": "VAST Version",
       "type": "string"
     },
-    "Shared13": {
-      "description": "One declaration per token occurrence in `url`; declaration_id values MUST be unique and every location MUST identify an existing occurrence. Absence retains legacy opaque transport behavior.",
+    "Shared12": {
+      "description": "One declaration per exact occurrence in a field carried by this asset. A URL-delivered asset can declare only occurrences in its locator `url`; tokens discovered later in a fetched VAST response require document validation evidence or an inline/snapshotted asset and MUST NOT be guessed from the locator. IAB tokens cite a registry namespace and revision rather than copying the live registry into AdCP.",
       "items": {
-        "$ref": "#/definitions/Shared41"
+        "$ref": "#/definitions/Shared47"
       },
       "minItems": 1,
       "type": "array"
     },
+    "Shared13": {
+      "description": "Whether VPAID (Video Player-Ad Interface Definition) is supported",
+      "type": "boolean"
+    },
     "Shared14": {
-      "description": "Description of what this URL points to",
-      "type": "string"
+      "description": "Expected media duration in milliseconds (if known)",
+      "minimum": 0,
+      "type": "integer"
     },
     "Shared15": {
-      "description": "Binding used only when this URL populates a `seller_rendered_stateful_display` `state_click_urls` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it); at most one entry per state. Omit for ordinary URL slots.",
-      "type": "string"
+      "description": "Tracking events supported by this VAST tag",
+      "items": {
+        "$ref": "#/definitions/Shared48"
+      },
+      "type": "array"
     },
     "Shared16": {
-      "description": "Self-declared accessibility properties for this opaque creative",
-      "properties": {
-        "alt_text": {
-          "description": "Text alternative describing the creative content",
-          "type": "string"
-        },
-        "keyboard_navigable": {
-          "description": "Whether the creative can be fully operated via keyboard",
-          "type": "boolean"
-        },
-        "motion_control": {
-          "description": "Whether the creative respects prefers-reduced-motion or provides pause/stop controls",
-          "type": "boolean"
-        },
-        "screen_reader_tested": {
-          "description": "Whether the creative has been tested with screen readers",
-          "type": "boolean"
-        }
-      },
-      "type": "object",
-      "x-accessibility": true
+      "const": "display_tag",
+      "description": "Discriminator identifying an atomic third-party display-tag representation.",
+      "type": "string"
     },
     "Shared17": {
+      "description": "Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.",
+      "items": {
+        "$ref": "#/definitions/Shared47"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "Shared18": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Provenance metadata for this asset, overrides manifest-level provenance.",
+      "description": "Declares how content was produced, whether AI was involved, and what disclosure obligations apply. Attaches to creative manifests, individual assets, or content-standards artifacts. When present at multiple levels, the most specific provenance object replaces the inherited one entirely (no field-level merging). Provenance is a claim by the declaring party \u2014 receiving parties should verify claims independently via their own detection tools.",
       "properties": {
         "ai_tool": {
-          "$ref": "#/definitions/Shared21"
+          "$ref": "#/definitions/Shared36"
         },
         "c2pa": {
-          "$ref": "#/definitions/Shared26"
+          "$ref": "#/definitions/Shared41"
         },
         "created_time": {
-          "$ref": "#/definitions/Shared25"
+          "$ref": "#/definitions/Shared40"
         },
         "declared_at": {
-          "$ref": "#/definitions/Shared24"
+          "$ref": "#/definitions/Shared39"
         },
         "declared_by": {
-          "$ref": "#/definitions/Shared23"
+          "$ref": "#/definitions/Shared38"
         },
         "digital_source_type": {
-          "$ref": "#/definitions/Shared19"
+          "$ref": "#/definitions/Shared34"
         },
         "disclosure": {
-          "$ref": "#/definitions/Shared29"
+          "$ref": "#/definitions/Shared44"
         },
         "embedded_provenance": {
-          "$ref": "#/definitions/Shared27"
+          "$ref": "#/definitions/Shared42"
         },
         "ext": {
-          "$ref": "#/definitions/Shared31"
+          "$ref": "#/definitions/Shared46"
         },
         "human_oversight": {
-          "$ref": "#/definitions/Shared22"
+          "$ref": "#/definitions/Shared37"
         },
         "synthetic_depiction": {
-          "$ref": "#/definitions/Shared20"
+          "$ref": "#/definitions/Shared35"
         },
         "verification": {
-          "$ref": "#/definitions/Shared30"
+          "$ref": "#/definitions/Shared45"
         },
         "watermarks": {
-          "$ref": "#/definitions/Shared28"
+          "$ref": "#/definitions/Shared43"
         }
       },
       "title": "Provenance",
       "type": "object"
     },
-    "Shared18": {
-      "description": "Exact tokens in `url` and their resolver/encoding contracts.",
-      "items": {
-        "$ref": "#/definitions/Shared41"
-      },
-      "minItems": 1,
-      "type": "array"
-    },
     "Shared19": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "IPTC-aligned classification of AI involvement in producing this content",
-      "enum": [
-        "digital_capture",
-        "digital_creation",
-        "trained_algorithmic_media",
-        "composite_with_trained_algorithmic_media",
-        "algorithmic_media",
-        "composite_capture",
-        "composite_synthetic",
-        "human_edits",
-        "data_driven_media"
-      ],
-      "enumDescriptions": {
-        "algorithmic_media": "Produced by deterministic algorithms without machine learning (procedural generation, rule-based systems)",
-        "composite_capture": "Multiple digital captures composited together without AI",
-        "composite_synthetic": "Composite of multiple elements where at least one is AI-generated (e.g., stock photo composited with AI-generated background)",
-        "composite_with_trained_algorithmic_media": "Human-created content combined with AI-generated elements (e.g., photo with AI background)",
-        "data_driven_media": "Assembled from structured data feeds (DCO templates, product catalogs, weather-triggered variants)",
-        "digital_capture": "Captured by a digital device (camera, scanner, screen recording) with no AI involvement",
-        "digital_creation": "Created by a human using digital tools (Photoshop, Illustrator, After Effects) without AI generation",
-        "human_edits": "Content augmented, corrected, or enhanced by humans using non-generative tools",
-        "trained_algorithmic_media": "Generated entirely by a trained AI model (DALL-E, Midjourney, Stable Diffusion, Sora)"
-      },
-      "title": "Digital Source Type",
+      "const": "url",
+      "description": "Discriminator identifying this as a URL asset. See /schemas/creative/asset-types for the registry.",
       "type": "string"
     },
     "Shared2": {
@@ -2870,10 +2636,253 @@
       "type": "object"
     },
     "Shared20": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared49"
+        },
+        {
+          "$ref": "#/definitions/Shared50"
+        },
+        {
+          "$ref": "#/definitions/Shared51"
+        }
+      ],
+      "description": "URL reference carrying plain, AdCP, IAB, or declared vendor macro syntax. Buyers preserve token delimiters; the authoritative declaration determines the processing operation and encoding.",
+      "title": "Macro-bearing URL",
+      "type": "string",
+      "x-adcp-validation": {
+        "spec": "docs/creative/universal-macros.mdx#template-syntax",
+        "verifier_constraints": {
+          "macro_aware_uri": "mask recognized token lexical forms with an RFC3986 unreserved sentinel, whether declared or on the undeclared 3.x compatibility path, then require a valid absolute HTTP or HTTPS URI; masking assigns no semantics"
+        }
+      }
+    },
+    "Shared21": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Mechanism a receiver uses to invoke this URL: `clickthrough` for a user destination, `ad_request` for a third-party display creative request, `tracker_pixel` for an event HTTP request, or `tracker_script` for a script include. SHOULD be present on every URL asset.",
+      "enum": [
+        "clickthrough",
+        "ad_request",
+        "tracker_pixel",
+        "tracker_script"
+      ],
+      "title": "URL Asset Type",
+      "type": "string"
+    },
+    "Shared22": {
+      "description": "One declaration per token occurrence in `url`; declaration_id values MUST be unique and every location MUST identify an existing occurrence. Absence retains legacy opaque transport behavior.",
+      "items": {
+        "$ref": "#/definitions/Shared52"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "Shared23": {
+      "description": "Description of what this URL points to",
+      "type": "string"
+    },
+    "Shared24": {
+      "description": "Binding used only when this URL populates a `seller_rendered_stateful_display` `state_click_urls` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it); at most one entry per state. Omit for ordinary URL slots.",
+      "type": "string"
+    },
+    "Shared25": {
+      "description": "Self-declared accessibility properties for this opaque creative",
+      "properties": {
+        "alt_text": {
+          "description": "Text alternative describing the creative content",
+          "type": "string"
+        },
+        "keyboard_navigable": {
+          "description": "Whether the creative can be fully operated via keyboard",
+          "type": "boolean"
+        },
+        "motion_control": {
+          "description": "Whether the creative respects prefers-reduced-motion or provides pause/stop controls",
+          "type": "boolean"
+        },
+        "screen_reader_tested": {
+          "description": "Whether the creative has been tested with screen readers",
+          "type": "boolean"
+        }
+      },
+      "type": "object",
+      "x-accessibility": true
+    },
+    "Shared26": {
+      "const": "daast",
+      "description": "Discriminator identifying this as a DAAST asset. See /schemas/creative/asset-types for the registry.",
+      "type": "string"
+    },
+    "Shared27": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "DAAST specification version",
+      "enum": [
+        "1.0",
+        "1.1"
+      ],
+      "title": "DAAST Version",
+      "type": "string"
+    },
+    "Shared28": {
+      "description": "Expected audio duration in milliseconds (if known)",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Shared29": {
+      "description": "Tracking events supported by this DAAST tag",
+      "items": {
+        "$ref": "#/definitions/Shared55"
+      },
+      "type": "array"
+    },
+    "Shared3": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Provenance metadata for this asset, overrides manifest-level provenance",
+      "properties": {
+        "ai_tool": {
+          "$ref": "#/definitions/Shared36"
+        },
+        "c2pa": {
+          "$ref": "#/definitions/Shared41"
+        },
+        "created_time": {
+          "$ref": "#/definitions/Shared40"
+        },
+        "declared_at": {
+          "$ref": "#/definitions/Shared39"
+        },
+        "declared_by": {
+          "$ref": "#/definitions/Shared38"
+        },
+        "digital_source_type": {
+          "$ref": "#/definitions/Shared34"
+        },
+        "disclosure": {
+          "$ref": "#/definitions/Shared44"
+        },
+        "embedded_provenance": {
+          "$ref": "#/definitions/Shared42"
+        },
+        "ext": {
+          "$ref": "#/definitions/Shared46"
+        },
+        "human_oversight": {
+          "$ref": "#/definitions/Shared37"
+        },
+        "synthetic_depiction": {
+          "$ref": "#/definitions/Shared35"
+        },
+        "verification": {
+          "$ref": "#/definitions/Shared45"
+        },
+        "watermarks": {
+          "$ref": "#/definitions/Shared43"
+        }
+      },
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Shared30": {
+      "description": "Whether companion display ads are included",
+      "type": "boolean"
+    },
+    "Shared31": {
+      "description": "One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.",
+      "items": {
+        "$ref": "#/definitions/Shared47"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "Shared32": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Provenance metadata for this asset, overrides manifest-level provenance.",
+      "properties": {
+        "ai_tool": {
+          "$ref": "#/definitions/Shared36"
+        },
+        "c2pa": {
+          "$ref": "#/definitions/Shared41"
+        },
+        "created_time": {
+          "$ref": "#/definitions/Shared40"
+        },
+        "declared_at": {
+          "$ref": "#/definitions/Shared39"
+        },
+        "declared_by": {
+          "$ref": "#/definitions/Shared38"
+        },
+        "digital_source_type": {
+          "$ref": "#/definitions/Shared34"
+        },
+        "disclosure": {
+          "$ref": "#/definitions/Shared44"
+        },
+        "embedded_provenance": {
+          "$ref": "#/definitions/Shared42"
+        },
+        "ext": {
+          "$ref": "#/definitions/Shared46"
+        },
+        "human_oversight": {
+          "$ref": "#/definitions/Shared37"
+        },
+        "synthetic_depiction": {
+          "$ref": "#/definitions/Shared35"
+        },
+        "verification": {
+          "$ref": "#/definitions/Shared45"
+        },
+        "watermarks": {
+          "$ref": "#/definitions/Shared43"
+        }
+      },
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Shared33": {
+      "description": "Exact tokens in `url` and their resolver/encoding contracts.",
+      "items": {
+        "$ref": "#/definitions/Shared52"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "Shared34": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "IPTC-aligned classification of AI involvement in producing this content",
+      "enum": [
+        "digital_capture",
+        "digital_creation",
+        "trained_algorithmic_media",
+        "composite_with_trained_algorithmic_media",
+        "algorithmic_media",
+        "composite_capture",
+        "composite_synthetic",
+        "human_edits",
+        "data_driven_media"
+      ],
+      "enumDescriptions": {
+        "algorithmic_media": "Produced by deterministic algorithms without machine learning (procedural generation, rule-based systems)",
+        "composite_capture": "Multiple digital captures composited together without AI",
+        "composite_synthetic": "Composite of multiple elements where at least one is AI-generated (e.g., stock photo composited with AI-generated background)",
+        "composite_with_trained_algorithmic_media": "Human-created content combined with AI-generated elements (e.g., photo with AI background)",
+        "data_driven_media": "Assembled from structured data feeds (DCO templates, product catalogs, weather-triggered variants)",
+        "digital_capture": "Captured by a digital device (camera, scanner, screen recording) with no AI involvement",
+        "digital_creation": "Created by a human using digital tools (Photoshop, Illustrator, After Effects) without AI generation",
+        "human_edits": "Content augmented, corrected, or enhanced by humans using non-generative tools",
+        "trained_algorithmic_media": "Generated entirely by a trained AI model (DALL-E, Midjourney, Stable Diffusion, Sora)"
+      },
+      "title": "Digital Source Type",
+      "type": "string"
+    },
+    "Shared35": {
       "description": "Assessed declaration of whether the content synthetically depicts a real or fictional person performing or appearing in a way that was generated or materially manipulated rather than captured as depicted. `true` covers both a fully synthetic performer and material manipulation of a real performer; `false` is an assessed declaration that the content does not contain such a depiction. Absence means the content has not been assessed for synthetic depiction. This field does not claim consent, legality, or independent verification, and receivers MUST NOT derive it solely from `digital_source_type`.",
       "type": "boolean"
     },
-    "Shared21": {
+    "Shared36": {
       "description": "AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.",
       "properties": {
         "name": {
@@ -2894,7 +2903,7 @@
       ],
       "type": "object"
     },
-    "Shared22": {
+    "Shared37": {
       "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
       "enum": [
         "none",
@@ -2912,7 +2921,7 @@
       },
       "type": "string"
     },
-    "Shared23": {
+    "Shared38": {
       "description": "Party declaring this provenance. Identifies who attached the provenance claim, enabling receiving parties to assess trust.",
       "properties": {
         "agent_url": {
@@ -2944,17 +2953,22 @@
       ],
       "type": "object"
     },
-    "Shared24": {
+    "Shared39": {
       "description": "When this provenance claim was made (ISO 8601). Distinct from created_time, which records when the content itself was produced. A provenance claim may be attached well after content creation, for example when retroactively declaring AI involvement for regulatory compliance.",
       "format": "date-time",
       "type": "string"
     },
-    "Shared25": {
+    "Shared4": {
+      "description": "File size in bytes",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "Shared40": {
       "description": "When this content was created or generated (ISO 8601)",
       "format": "date-time",
       "type": "string"
     },
-    "Shared26": {
+    "Shared41": {
       "description": "C2PA sidecar manifest reference. Links to a detached cryptographic provenance manifest for this content. Note: file-level C2PA bindings break when ad servers transcode, resize, or re-encode assets. For pipelines with intermediaries, consider embedded_provenance as the primary provenance mechanism.",
       "properties": {
         "manifest_url": {
@@ -2968,7 +2982,7 @@
       ],
       "type": "object"
     },
-    "Shared27": {
+    "Shared42": {
       "description": "Provenance metadata embedded within the content stream. Each entry declares one embedding layer: structured provenance data carried inside the content itself, as distinct from sidecar references (c2pa.manifest_url). Embedded provenance survives operations that break sidecar and file-level bindings: ad-server transcoding, CMS ingestion, copy-paste, reformatting, and CDN re-encoding. For ad-tech pipelines where content passes through multiple intermediaries, embedded provenance is the reliable path for provenance that persists from declaration through delivery. This is a declaration by the embedding party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
       "items": {
         "properties": {
@@ -3031,7 +3045,7 @@
       "minItems": 1,
       "type": "array"
     },
-    "Shared28": {
+    "Shared43": {
       "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
       "items": {
         "properties": {
@@ -3108,7 +3122,7 @@
       "minItems": 1,
       "type": "array"
     },
-    "Shared29": {
+    "Shared44": {
       "description": "Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.",
       "properties": {
         "jurisdictions": {
@@ -3136,7 +3150,7 @@
                 "minProperties": 1,
                 "properties": {
                   "ext": {
-                    "$ref": "#/definitions/Shared31"
+                    "$ref": "#/definitions/Shared46"
                   },
                   "min_duration_ms": {
                     "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
@@ -3204,54 +3218,7 @@
       ],
       "type": "object"
     },
-    "Shared3": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Provenance metadata for this asset, overrides manifest-level provenance",
-      "properties": {
-        "ai_tool": {
-          "$ref": "#/definitions/Shared21"
-        },
-        "c2pa": {
-          "$ref": "#/definitions/Shared26"
-        },
-        "created_time": {
-          "$ref": "#/definitions/Shared25"
-        },
-        "declared_at": {
-          "$ref": "#/definitions/Shared24"
-        },
-        "declared_by": {
-          "$ref": "#/definitions/Shared23"
-        },
-        "digital_source_type": {
-          "$ref": "#/definitions/Shared19"
-        },
-        "disclosure": {
-          "$ref": "#/definitions/Shared29"
-        },
-        "embedded_provenance": {
-          "$ref": "#/definitions/Shared27"
-        },
-        "ext": {
-          "$ref": "#/definitions/Shared31"
-        },
-        "human_oversight": {
-          "$ref": "#/definitions/Shared22"
-        },
-        "synthetic_depiction": {
-          "$ref": "#/definitions/Shared20"
-        },
-        "verification": {
-          "$ref": "#/definitions/Shared30"
-        },
-        "watermarks": {
-          "$ref": "#/definitions/Shared28"
-        }
-      },
-      "title": "Provenance",
-      "type": "object"
-    },
-    "Shared30": {
+    "Shared45": {
       "description": "Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim \u2014 verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.",
       "items": {
         "properties": {
@@ -3295,62 +3262,62 @@
       "minItems": 1,
       "type": "array"
     },
-    "Shared31": {
+    "Shared46": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
       "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
       "title": "Extension Object",
       "type": "object"
     },
-    "Shared32": {
+    "Shared47": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": false,
       "allOf": [
         {
-          "$ref": "#/definitions/Shared50"
+          "$ref": "#/definitions/Shared61"
         },
         {
-          "$ref": "#/definitions/Shared51"
+          "$ref": "#/definitions/Shared62"
         },
         {
-          "$ref": "#/definitions/Shared52"
+          "$ref": "#/definitions/Shared63"
         },
         {
-          "$ref": "#/definitions/Shared53"
+          "$ref": "#/definitions/Shared64"
         },
         {
           "if": {
-            "$ref": "#/definitions/Shared68"
+            "$ref": "#/definitions/Shared74"
           },
           "then": {
             "not": {
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared85"
+                  "$ref": "#/definitions/Shared91"
                 },
                 {
-                  "$ref": "#/definitions/Shared77"
+                  "$ref": "#/definitions/Shared83"
                 },
                 {
-                  "$ref": "#/definitions/Shared67"
+                  "$ref": "#/definitions/Shared73"
                 }
               ]
             },
             "properties": {
               "encoding": {
-                "$ref": "#/definitions/Shared73"
+                "$ref": "#/definitions/Shared79"
               },
               "mapping_status": {
                 "const": "unresolved"
               },
               "operation": {
-                "$ref": "#/definitions/Shared72"
+                "$ref": "#/definitions/Shared78"
               },
               "required": {
-                "$ref": "#/definitions/Shared74"
+                "$ref": "#/definitions/Shared80"
               },
               "unavailable_behavior": {
-                "$ref": "#/definitions/Shared72"
+                "$ref": "#/definitions/Shared78"
               }
             }
           }
@@ -3369,10 +3336,10 @@
           "then": {
             "properties": {
               "encoding": {
-                "$ref": "#/definitions/Shared73"
+                "$ref": "#/definitions/Shared79"
               },
               "mapping_status": {
-                "$ref": "#/definitions/Shared75"
+                "$ref": "#/definitions/Shared81"
               }
             },
             "required": [
@@ -3385,7 +3352,7 @@
           "if": {
             "properties": {
               "operation": {
-                "$ref": "#/definitions/Shared76"
+                "$ref": "#/definitions/Shared82"
               }
             },
             "required": [
@@ -3394,11 +3361,11 @@
           },
           "then": {
             "not": {
-              "$ref": "#/definitions/Shared77"
+              "$ref": "#/definitions/Shared83"
             },
             "properties": {
               "mapping_status": {
-                "$ref": "#/definitions/Shared75"
+                "$ref": "#/definitions/Shared81"
               }
             },
             "required": [
@@ -3410,10 +3377,10 @@
           "if": {
             "properties": {
               "dialect": {
-                "$ref": "#/definitions/Shared78"
+                "$ref": "#/definitions/Shared84"
               },
               "operation": {
-                "$ref": "#/definitions/Shared76"
+                "$ref": "#/definitions/Shared82"
               }
             },
             "required": [
@@ -3422,14 +3389,14 @@
             ]
           },
           "then": {
-            "$ref": "#/definitions/Shared69"
+            "$ref": "#/definitions/Shared75"
           }
         },
         {
           "if": {
             "properties": {
               "operation": {
-                "$ref": "#/definitions/Shared72"
+                "$ref": "#/definitions/Shared78"
               }
             },
             "required": [
@@ -3440,22 +3407,22 @@
             "not": {
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared85"
+                  "$ref": "#/definitions/Shared91"
                 },
                 {
-                  "$ref": "#/definitions/Shared77"
+                  "$ref": "#/definitions/Shared83"
                 }
               ]
             },
             "properties": {
               "encoding": {
-                "$ref": "#/definitions/Shared73"
+                "$ref": "#/definitions/Shared79"
               },
               "required": {
-                "$ref": "#/definitions/Shared74"
+                "$ref": "#/definitions/Shared80"
               },
               "unavailable_behavior": {
-                "$ref": "#/definitions/Shared72"
+                "$ref": "#/definitions/Shared78"
               }
             }
           }
@@ -3481,28 +3448,28 @@
           "then": {
             "properties": {
               "encoding": {
-                "$ref": "#/definitions/Shared73"
+                "$ref": "#/definitions/Shared79"
               },
               "operation": {
-                "$ref": "#/definitions/Shared72"
+                "$ref": "#/definitions/Shared78"
               },
               "required": {
-                "$ref": "#/definitions/Shared74"
+                "$ref": "#/definitions/Shared80"
               },
               "unavailable_behavior": {
-                "$ref": "#/definitions/Shared72"
+                "$ref": "#/definitions/Shared78"
               }
             }
           }
         },
         {
           "if": {
-            "$ref": "#/definitions/Shared70"
+            "$ref": "#/definitions/Shared76"
           },
           "then": {
             "properties": {
               "encoding": {
-                "$ref": "#/definitions/Shared80"
+                "$ref": "#/definitions/Shared86"
               },
               "location": {
                 "properties": {
@@ -3515,10 +3482,10 @@
                 }
               },
               "operation": {
-                "$ref": "#/definitions/Shared76"
+                "$ref": "#/definitions/Shared82"
               },
               "performed_by": {
-                "$ref": "#/definitions/Shared79"
+                "$ref": "#/definitions/Shared85"
               }
             }
           }
@@ -3563,7 +3530,7 @@
                 }
               },
               "operation": {
-                "$ref": "#/definitions/Shared76"
+                "$ref": "#/definitions/Shared82"
               }
             }
           }
@@ -3572,7 +3539,7 @@
           "if": {
             "properties": {
               "unavailable_behavior": {
-                "$ref": "#/definitions/Shared72"
+                "$ref": "#/definitions/Shared78"
               }
             },
             "required": [
@@ -3582,7 +3549,7 @@
           "then": {
             "properties": {
               "operation": {
-                "$ref": "#/definitions/Shared72"
+                "$ref": "#/definitions/Shared78"
               }
             }
           }
@@ -3604,10 +3571,10 @@
                 "const": "iab_vast"
               },
               "operation": {
-                "$ref": "#/definitions/Shared76"
+                "$ref": "#/definitions/Shared82"
               },
               "required": {
-                "$ref": "#/definitions/Shared74"
+                "$ref": "#/definitions/Shared80"
               }
             }
           }
@@ -3623,7 +3590,7 @@
           "x-entity": "macro_declaration"
         },
         "dialect": {
-          "$ref": "#/definitions/Shared48"
+          "$ref": "#/definitions/Shared59"
         },
         "dialect_namespace": {
           "description": "Authority-controlled registry or mapping URI. Required for IAB VAST, IAB DAAST, and vendor dialects.",
@@ -3645,22 +3612,22 @@
           "additionalProperties": false,
           "allOf": [
             {
-              "$ref": "#/definitions/Shared64"
+              "$ref": "#/definitions/Shared70"
             },
             {
-              "$ref": "#/definitions/Shared65"
+              "$ref": "#/definitions/Shared71"
             },
             {
-              "$ref": "#/definitions/Shared66"
+              "$ref": "#/definitions/Shared72"
             }
           ],
           "description": "Encoding for the concrete value. Translation/preservation uses `none` at depth zero.",
           "properties": {
             "depth": {
-              "$ref": "#/definitions/Shared63"
+              "$ref": "#/definitions/Shared69"
             },
             "kind": {
-              "$ref": "#/definitions/Shared62"
+              "$ref": "#/definitions/Shared68"
             }
           },
           "required": [
@@ -3709,7 +3676,7 @@
           "type": "object"
         },
         "mapping_status": {
-          "$ref": "#/definitions/Shared49"
+          "$ref": "#/definitions/Shared60"
         },
         "operation": {
           "$schema": "http://json-schema.org/draft-07/schema#",
@@ -3761,25 +3728,25 @@
           "additionalProperties": false,
           "allOf": [
             {
-              "$ref": "#/definitions/Shared50"
+              "$ref": "#/definitions/Shared61"
             },
             {
-              "$ref": "#/definitions/Shared51"
+              "$ref": "#/definitions/Shared62"
             },
             {
               "if": {
-                "$ref": "#/definitions/Shared68"
+                "$ref": "#/definitions/Shared74"
               },
               "then": false
             },
             {
-              "$ref": "#/definitions/Shared52"
+              "$ref": "#/definitions/Shared63"
             },
             {
               "if": {
                 "properties": {
                   "dialect": {
-                    "$ref": "#/definitions/Shared78"
+                    "$ref": "#/definitions/Shared84"
                   }
                 },
                 "required": [
@@ -3787,23 +3754,23 @@
                 ]
               },
               "then": {
-                "$ref": "#/definitions/Shared69"
+                "$ref": "#/definitions/Shared75"
               }
             },
             {
-              "$ref": "#/definitions/Shared53"
+              "$ref": "#/definitions/Shared64"
             },
             {
               "if": {
-                "$ref": "#/definitions/Shared70"
+                "$ref": "#/definitions/Shared76"
               },
               "then": {
                 "properties": {
                   "encoding": {
-                    "$ref": "#/definitions/Shared80"
+                    "$ref": "#/definitions/Shared86"
                   },
                   "performed_by": {
-                    "$ref": "#/definitions/Shared79"
+                    "$ref": "#/definitions/Shared85"
                   }
                 }
               }
@@ -3812,39 +3779,39 @@
           "description": "Required only for `translate_to_native`. The output token contract that replaces this declaration after translation.",
           "properties": {
             "dialect": {
-              "$ref": "#/definitions/Shared48"
+              "$ref": "#/definitions/Shared59"
             },
             "dialect_namespace": {
               "format": "uri",
               "type": "string"
             },
             "dialect_revision": {
-              "$ref": "#/definitions/Shared61"
+              "$ref": "#/definitions/Shared67"
             },
             "dialect_semantic": {
-              "$ref": "#/definitions/Shared61"
+              "$ref": "#/definitions/Shared67"
             },
             "encoding": {
               "$schema": "http://json-schema.org/draft-07/schema#",
               "additionalProperties": false,
               "allOf": [
                 {
-                  "$ref": "#/definitions/Shared64"
+                  "$ref": "#/definitions/Shared70"
                 },
                 {
-                  "$ref": "#/definitions/Shared65"
+                  "$ref": "#/definitions/Shared71"
                 },
                 {
-                  "$ref": "#/definitions/Shared66"
+                  "$ref": "#/definitions/Shared72"
                 }
               ],
               "description": "Exact encoding profile applied to a concrete substitution value. `rfc3986` encodes UTF-8 bytes outside the RFC 3986 unreserved set once per depth. `iab_vast_uri` follows the cited IAB VAST macro registry, including its array serialization rules, and is exactly one pass.",
               "properties": {
                 "depth": {
-                  "$ref": "#/definitions/Shared63"
+                  "$ref": "#/definitions/Shared69"
                 },
                 "kind": {
-                  "$ref": "#/definitions/Shared62"
+                  "$ref": "#/definitions/Shared68"
                 }
               },
               "required": [
@@ -3855,7 +3822,7 @@
               "type": "object"
             },
             "mapping_status": {
-              "$ref": "#/definitions/Shared49"
+              "$ref": "#/definitions/Shared60"
             },
             "next_operation": {
               "const": "resolve_value",
@@ -3882,10 +3849,10 @@
               "type": "string"
             },
             "token": {
-              "$ref": "#/definitions/Shared61"
+              "$ref": "#/definitions/Shared67"
             },
             "universal_semantic": {
-              "$ref": "#/definitions/Shared59"
+              "$ref": "#/definitions/Shared65"
             }
           },
           "required": [
@@ -4097,7 +4064,7 @@
         }
       }
     },
-    "Shared33": {
+    "Shared48": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Tracking events for VAST video and audio ads. Includes the IAB VAST 4.2 `Tracking@event` enumeration (vast_4.2.xsd `TrackingEvents_type`, lines 112\u2013136), plus AdCP-flattened representations of the `Impression`, `Error`, `VideoClicks`, and `ViewableImpression` elements (which live in dedicated VAST elements, not under `<TrackingEvents>` \u2014 they are surfaced here so a single declared list can cover everything a measurement vendor wants to track). Audio players execute only events applicable to and present in the audio VAST document; visual viewability, fullscreen, expand, collapse, and interactive events are not implied by `audio_vast`. `fullscreen` / `exitFullscreen` are retained for VAST 2.x / 3.x video compatibility (VAST 4.0+ replaced them with `playerExpand` / `playerCollapse`). `measurableImpression` is an AdCP extension for MRC measurability signals.",
       "enum": [
@@ -4141,108 +4108,46 @@
       "title": "VAST Tracking Event",
       "type": "string"
     },
-    "Shared34": {
-      "items": {
-        "$ref": "#/definitions/Shared54"
-      }
+    "Shared49": {
+      "format": "uri-template"
     },
-    "Shared35": {
-      "items": {
-        "properties": {
-          "location": {
-            "properties": {
-              "field": {
-                "const": "content"
+    "Shared5": {
+      "description": "Integrated loudness in LUFS",
+      "type": "number"
+    },
+    "Shared50": {
+      "format": "uri",
+      "pattern": "^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#]|$)"
+    },
+    "Shared51": {
+      "pattern": "^https?://(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#](?:[^%\\s\\u0000-\\u001F\\u007F\"<>`\\\\]|%[0-9A-Fa-f]{2}|%%[A-Za-z0-9_.:-]+%%)*)?$"
+    },
+    "Shared52": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Shared47"
+        },
+        {
+          "properties": {
+            "location": {
+              "properties": {
+                "field": {
+                  "const": "url"
+                }
               }
             }
           }
         }
-      }
-    },
-    "Shared36": {
-      "const": "display_tag",
-      "type": "string"
-    },
-    "Shared37": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Declares how content was produced, whether AI was involved, and what disclosure obligations apply. Attaches to creative manifests, individual assets, or content-standards artifacts. When present at multiple levels, the most specific provenance object replaces the inherited one entirely (no field-level merging). Provenance is a claim by the declaring party \u2014 receiving parties should verify claims independently via their own detection tools.",
-      "properties": {
-        "ai_tool": {
-          "$ref": "#/definitions/Shared21"
-        },
-        "c2pa": {
-          "$ref": "#/definitions/Shared26"
-        },
-        "created_time": {
-          "$ref": "#/definitions/Shared25"
-        },
-        "declared_at": {
-          "$ref": "#/definitions/Shared24"
-        },
-        "declared_by": {
-          "$ref": "#/definitions/Shared23"
-        },
-        "digital_source_type": {
-          "$ref": "#/definitions/Shared19"
-        },
-        "disclosure": {
-          "$ref": "#/definitions/Shared29"
-        },
-        "embedded_provenance": {
-          "$ref": "#/definitions/Shared27"
-        },
-        "ext": {
-          "$ref": "#/definitions/Shared31"
-        },
-        "human_oversight": {
-          "$ref": "#/definitions/Shared22"
-        },
-        "synthetic_depiction": {
-          "$ref": "#/definitions/Shared20"
-        },
-        "verification": {
-          "$ref": "#/definitions/Shared30"
-        },
-        "watermarks": {
-          "$ref": "#/definitions/Shared28"
-        }
-      },
-      "title": "Provenance",
-      "type": "object"
-    },
-    "Shared38": {
-      "format": "uri-template"
-    },
-    "Shared39": {
-      "format": "uri",
-      "pattern": "^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#]|$)"
-    },
-    "Shared4": {
-      "description": "File size in bytes",
-      "minimum": 1,
-      "type": "integer"
-    },
-    "Shared40": {
-      "pattern": "^https?://(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#](?:[^%\\s\\u0000-\\u001F\\u007F\"<>`\\\\]|%[0-9A-Fa-f]{2}|%%[A-Za-z0-9_.:-]+%%)*)?$"
-    },
-    "Shared41": {
-      "allOf": [
-        {
-          "$ref": "#/definitions/Shared32"
-        },
-        {
-          "$ref": "#/definitions/Shared54"
-        }
       ],
       "title": "URL Macro Declaration"
     },
-    "Shared42": {
+    "Shared53": {
       "type": "string"
     },
-    "Shared43": {
+    "Shared54": {
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared59"
+          "$ref": "#/definitions/Shared65"
         },
         {
           "description": "Custom or publisher-specific macro name",
@@ -4250,7 +4155,7 @@
         }
       ]
     },
-    "Shared44": {
+    "Shared55": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Tracking events for audio ads. Aligned to the IAB DAAST 1.1 `Tracking@event` enumeration from \u00a73.2.1.7 of the spec (creativeView, start, firstQuartile, midpoint, thirdQuartile, complete, mute, unmute, pause, rewind, resume, skip, progress) \u2014 plus `close` (referenced descriptively in DAAST 1.1 \u00a73.2.4.2 contrasting it with `skip`), and AdCP-flattened representations of the `Impression`, `Error`, and click elements (`<Impression>`, `<Error>`, and the click children of `<AdInteractions>`) so a single declared list can cover everything a measurement vendor wants to track. `viewable` / `notViewable` / `viewUndetermined` and `measurableImpression` / `viewableImpression` are AdCP extensions for OM-SDK Audio measurability signals (DAAST 1.1 itself does not define a `<ViewableImpression>` element). DAAST 1.1 audio-incompatible video events are deliberately omitted: no `loaded`, `playerExpand` / `playerCollapse`, `fullscreen` / `exitFullscreen`, `acceptInvitation`, `adExpand` / `adCollapse`, `minimize`, `overlayViewDuration`, or `interactiveStart`.",
       "enum": [
@@ -4281,12 +4186,12 @@
       "title": "DAAST Tracking Event",
       "type": "string"
     },
-    "Shared45": {
+    "Shared56": {
       "required": [
         "custom_event_name"
       ]
     },
-    "Shared46": {
+    "Shared57": {
       "not": {
         "enum": [
           "impression",
@@ -4301,12 +4206,12 @@
         ]
       }
     },
-    "Shared47": {
+    "Shared58": {
       "required": [
         "offset"
       ]
     },
-    "Shared48": {
+    "Shared59": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Governed family for a creative macro token. `vendor` is qualified by an authority-controlled namespace and immutable revision on the declaration/capability; AdCP does not enumerate companies as dialects. `unknown` is declaration-only and always byte-preserved.",
       "enum": [
@@ -4326,7 +4231,11 @@
       "title": "Macro Dialect Family",
       "type": "string"
     },
-    "Shared49": {
+    "Shared6": {
+      "description": "True peak level in dBFS",
+      "type": "number"
+    },
+    "Shared60": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Evidence level connecting a dialect-local macro meaning to the AdCP universal vocabulary.",
       "enum": [
@@ -4342,11 +4251,7 @@
       "title": "Macro Mapping Status",
       "type": "string"
     },
-    "Shared5": {
-      "description": "Integrated loudness in LUFS",
-      "type": "number"
-    },
-    "Shared50": {
+    "Shared61": {
       "if": {
         "properties": {
           "dialect": {
@@ -4368,7 +4273,7 @@
         ]
       }
     },
-    "Shared51": {
+    "Shared62": {
       "if": {
         "properties": {
           "dialect": {
@@ -4399,16 +4304,16 @@
         }
       }
     },
-    "Shared52": {
+    "Shared63": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared67"
+          "$ref": "#/definitions/Shared73"
         }
       },
       "if": {
         "properties": {
           "mapping_status": {
-            "$ref": "#/definitions/Shared71"
+            "$ref": "#/definitions/Shared77"
           }
         },
         "required": [
@@ -4416,10 +4321,10 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared67"
+        "$ref": "#/definitions/Shared73"
       }
     },
-    "Shared53": {
+    "Shared64": {
       "if": {
         "properties": {
           "dialect": {
@@ -4433,10 +4338,10 @@
       "then": {
         "properties": {
           "dialect_semantic": {
-            "$ref": "#/definitions/Shared59"
+            "$ref": "#/definitions/Shared65"
           },
           "mapping_status": {
-            "$ref": "#/definitions/Shared71"
+            "$ref": "#/definitions/Shared77"
           }
         },
         "required": [
@@ -4444,38 +4349,7 @@
         ]
       }
     },
-    "Shared54": {
-      "properties": {
-        "location": {
-          "properties": {
-            "field": {
-              "const": "url"
-            }
-          }
-        }
-      }
-    },
-    "Shared55": {
-      "required": [
-        "markup"
-      ]
-    },
-    "Shared56": {
-      "required": [
-        "ad_request_url"
-      ]
-    },
-    "Shared57": {
-      "required": [
-        "clickthrough_url"
-      ]
-    },
-    "Shared58": {
-      "required": [
-        "url"
-      ]
-    },
-    "Shared59": {
+    "Shared65": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Standardized macro placeholders for dynamic value substitution in creative tracking URLs. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enum": [
@@ -4635,18 +4509,14 @@
       "title": "Universal Macro",
       "type": "string"
     },
-    "Shared6": {
-      "description": "True peak level in dBFS",
-      "type": "number"
-    },
-    "Shared60": {
+    "Shared66": {
       "const": "progress"
     },
-    "Shared61": {
+    "Shared67": {
       "minLength": 1,
       "type": "string"
     },
-    "Shared62": {
+    "Shared68": {
       "enum": [
         "none",
         "rfc3986",
@@ -4654,15 +4524,21 @@
       ],
       "type": "string"
     },
-    "Shared63": {
+    "Shared69": {
       "minimum": 0,
       "type": "integer"
     },
-    "Shared64": {
+    "Shared7": {
+      "description": "URL to captions file (WebVTT, SRT, etc.)",
+      "format": "uri",
+      "type": "string",
+      "x-accessibility": true
+    },
+    "Shared70": {
       "if": {
         "properties": {
           "kind": {
-            "$ref": "#/definitions/Shared81"
+            "$ref": "#/definitions/Shared87"
           }
         },
         "required": [
@@ -4672,16 +4548,16 @@
       "then": {
         "properties": {
           "depth": {
-            "$ref": "#/definitions/Shared82"
+            "$ref": "#/definitions/Shared88"
           }
         }
       }
     },
-    "Shared65": {
+    "Shared71": {
       "if": {
         "properties": {
           "kind": {
-            "$ref": "#/definitions/Shared83"
+            "$ref": "#/definitions/Shared89"
           }
         },
         "required": [
@@ -4696,7 +4572,7 @@
         }
       }
     },
-    "Shared66": {
+    "Shared72": {
       "if": {
         "properties": {
           "kind": {
@@ -4710,17 +4586,17 @@
       "then": {
         "properties": {
           "depth": {
-            "$ref": "#/definitions/Shared84"
+            "$ref": "#/definitions/Shared90"
           }
         }
       }
     },
-    "Shared67": {
+    "Shared73": {
       "required": [
         "universal_semantic"
       ]
     },
-    "Shared68": {
+    "Shared74": {
       "properties": {
         "dialect": {
           "const": "unknown"
@@ -4730,20 +4606,14 @@
         "dialect"
       ]
     },
-    "Shared69": {
+    "Shared75": {
       "properties": {
         "performed_by": {
           "const": "request_executor"
         }
       }
     },
-    "Shared7": {
-      "description": "URL to captions file (WebVTT, SRT, etc.)",
-      "format": "uri",
-      "type": "string",
-      "x-accessibility": true
-    },
-    "Shared70": {
+    "Shared76": {
       "properties": {
         "universal_semantic": {
           "enum": [
@@ -4771,47 +4641,21 @@
         "universal_semantic"
       ]
     },
-    "Shared71": {
+    "Shared77": {
       "const": "verified_universal"
     },
-    "Shared72": {
+    "Shared78": {
       "const": "preserve"
     },
-    "Shared73": {
+    "Shared79": {
       "properties": {
         "depth": {
-          "$ref": "#/definitions/Shared82"
+          "$ref": "#/definitions/Shared88"
         },
         "kind": {
-          "$ref": "#/definitions/Shared81"
+          "$ref": "#/definitions/Shared87"
         }
       }
-    },
-    "Shared74": {
-      "const": false
-    },
-    "Shared75": {
-      "enum": [
-        "verified_universal",
-        "dialect_defined"
-      ]
-    },
-    "Shared76": {
-      "const": "resolve_value"
-    },
-    "Shared77": {
-      "required": [
-        "translation_target"
-      ]
-    },
-    "Shared78": {
-      "enum": [
-        "iab_vast",
-        "iab_daast"
-      ]
-    },
-    "Shared79": {
-      "const": "seller"
     },
     "Shared8": {
       "description": "URL to audio description track for visually impaired users",
@@ -4820,37 +4664,63 @@
       "x-accessibility": true
     },
     "Shared80": {
+      "const": false
+    },
+    "Shared81": {
+      "enum": [
+        "verified_universal",
+        "dialect_defined"
+      ]
+    },
+    "Shared82": {
+      "const": "resolve_value"
+    },
+    "Shared83": {
+      "required": [
+        "translation_target"
+      ]
+    },
+    "Shared84": {
+      "enum": [
+        "iab_vast",
+        "iab_daast"
+      ]
+    },
+    "Shared85": {
+      "const": "seller"
+    },
+    "Shared86": {
       "properties": {
         "depth": {
-          "$ref": "#/definitions/Shared84"
+          "$ref": "#/definitions/Shared90"
         },
         "kind": {
-          "$ref": "#/definitions/Shared83"
+          "$ref": "#/definitions/Shared89"
         }
       }
     },
-    "Shared81": {
+    "Shared87": {
       "const": "none"
     },
-    "Shared82": {
+    "Shared88": {
       "const": 0
     },
-    "Shared83": {
+    "Shared89": {
       "const": "rfc3986"
-    },
-    "Shared84": {
-      "const": 1
-    },
-    "Shared85": {
-      "required": [
-        "performed_by"
-      ]
     },
     "Shared9": {
       "description": "URL to text transcript of the audio content",
       "format": "uri",
       "type": "string",
       "x-accessibility": true
+    },
+    "Shared90": {
+      "const": 1
+    },
+    "Shared91": {
+      "required": [
+        "performed_by"
+      ]
     }
   },
   "description": "Map of canonical asset-group or legacy asset identifiers to supplied creative assets. Values are either a single discriminated asset or a non-empty repeatable asset array.",

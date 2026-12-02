@@ -117,6 +117,7 @@ from .._schemas.core.assets.asset_union import Card as Card
 from .._schemas.core.assets.asset_union import DisplayTagInlineMarkup as DisplayTagInlineMarkup
 from .._schemas.core.assets.asset_union import DisplayTagPairedRedirect as DisplayTagPairedRedirect
 from .._schemas.core.assets.asset_union import DisplayTagTagUrl as DisplayTagTagUrl
+from .._schemas.core.assets.asset_union import MarkupType as AssetVariantDisplayTagInlineMarkupMarkupType
 from .._schemas.core.assets.asset_union import PixelTracker as PixelTracker
 from .._schemas.core.assets.asset_union import PublishedPost as PublishedPost
 from .._schemas.core.assets.audio_asset import AudioAsset as AudioAsset
@@ -191,9 +192,6 @@ from .._schemas.core.async_response_data import (
     AdCPAsyncResponseDataCompactTaskWorking as AdCPAsyncResponseDataCompactTaskWorking,
 )
 from .._schemas.core.async_response_data import (
-    AdCPAsyncResponseDataGetProductsResponse as AdCPAsyncResponseDataGetProductsResponse,
-)
-from .._schemas.core.async_response_data import (
     AdCPAsyncResponseDataGetSignalsResponse as AdCPAsyncResponseDataGetSignalsResponse,
 )
 from .._schemas.core.async_response_data import (
@@ -232,6 +230,8 @@ from .._schemas.core.async_response_data import (
 from .._schemas.core.async_response_data import GetProductsAsyncInputRequired as GetProductsAsyncInputRequired
 from .._schemas.core.async_response_data import GetProductsAsyncSubmitted as GetProductsAsyncSubmitted
 from .._schemas.core.async_response_data import GetProductsAsyncWorking as GetProductsAsyncWorking
+from .._schemas.core.async_response_data import GetProductsResponseFailed as GetProductsResponseFailed
+from .._schemas.core.async_response_data import GetProductsResponseSuccess as GetProductsResponseSuccess
 from .._schemas.core.async_response_data import GetSignalsAsyncSubmitted as GetSignalsAsyncSubmitted
 from .._schemas.core.async_response_data import GetSignalsAsyncWorking as GetSignalsAsyncWorking
 from .._schemas.core.async_response_data import (
@@ -248,6 +248,7 @@ from .._schemas.core.async_response_data import (
 )
 from .._schemas.core.async_response_data import RefineProposalsResponseCompleted as RefineProposalsResponseCompleted
 from .._schemas.core.async_response_data import Rejected as Rejected
+from .._schemas.core.async_response_data import RejectedResponse as RejectedResponse
 from .._schemas.core.async_response_data import RequestProposalsAsyncSubmitted as RequestProposalsAsyncSubmitted
 from .._schemas.core.async_response_data import (
     RequestProposalsResponseCompactTaskSubmitted as RequestProposalsResponseCompactTaskSubmitted,
@@ -275,6 +276,7 @@ from .._schemas.core.async_response_data import SyncCreativesAsyncWorking as Syn
 from .._schemas.core.async_response_data import SyncCreativesResponseError as SyncCreativesResponseError
 from .._schemas.core.async_response_data import SyncCreativesResponseStatusTaskId as SyncCreativesResponseStatusTaskId
 from .._schemas.core.async_response_data import SyncCreativesResponseSuccess as SyncCreativesResponseSuccess
+from .._schemas.core.async_response_data import Unchanged as Unchanged
 from .._schemas.core.async_response_data import UpdateMediaBuyAsyncInputRequired as UpdateMediaBuyAsyncInputRequired
 from .._schemas.core.async_response_data import UpdateMediaBuyAsyncSubmitted as UpdateMediaBuyAsyncSubmitted
 from .._schemas.core.async_response_data import UpdateMediaBuyAsyncWorking as UpdateMediaBuyAsyncWorking
@@ -2042,7 +2044,6 @@ __all__ = [
     'AdCPAsyncResponseData',
     'AdCPAsyncResponseDataCompactTaskInputRequired',
     'AdCPAsyncResponseDataCompactTaskWorking',
-    'AdCPAsyncResponseDataGetProductsResponse',
     'AdCPAsyncResponseDataGetSignalsResponse',
     'AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult',
     'AdCPAsyncResponseDataSubmitted',
@@ -2100,6 +2101,7 @@ __all__ = [
     'AssetVariantDaastInline',
     'AssetVariantDaastTracker',
     'AssetVariantDaastUrl',
+    'AssetVariantDisplayTagInlineMarkupMarkupType',
     'AssetVariantHtml',
     'AssetVariantImage',
     'AssetVariantJavascript',
@@ -2614,6 +2616,8 @@ __all__ = [
     'GetProductsAsyncInputRequired',
     'GetProductsAsyncSubmitted',
     'GetProductsAsyncWorking',
+    'GetProductsResponseFailed',
+    'GetProductsResponseSuccess',
     'GetSignalsAsyncSubmitted',
     'GetSignalsAsyncWorking',
     'GroupAudioAsset',
@@ -3134,6 +3138,7 @@ __all__ = [
     'RegistryFeedResponse',
     'RegistryFeedResponseFreshness',
     'Rejected',
+    'RejectedResponse',
     'RemoveTargetingSetValues',
     'RemoveTargetingSetValuesPath',
     'RemoveTargetingSetValuesSelector',
@@ -3454,6 +3459,7 @@ __all__ = [
     'URLAssetRequirements',
     'URLAssetRequirementsProtocolsItem',
     'URLAssetRequirementsRole',
+    'Unchanged',
     'Uniform',
     'Untrusted',
     'UpdateMediaBuyAsyncInputRequired',

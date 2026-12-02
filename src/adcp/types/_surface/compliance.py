@@ -69,9 +69,12 @@ from .._schemas.compliance.get_creative_features_completion import (
 )
 from .._schemas.compliance.task_completion_data import ComplianceTaskCompletionData as ComplianceTaskCompletionData
 from .._schemas.compliance.task_completion_data import CreateMediaBuyCompletion as CreateMediaBuyCompletion
+from .._schemas.compliance.task_completion_data import Failed as Failed
 from .._schemas.compliance.task_completion_data import GetCreativeFeaturesCompletion as GetCreativeFeaturesCompletion
-from .._schemas.compliance.task_completion_data import GetProductsCompletion as GetProductsCompletion
 from .._schemas.compliance.task_completion_data import GetSignalsCompletion as GetSignalsCompletion
+from .._schemas.compliance.task_completion_data import RejectedResponse as RejectedResponse
+from .._schemas.compliance.task_completion_data import Success as Success
+from .._schemas.compliance.task_completion_data import Unchanged as Unchanged
 
 __all__ = [
     'ComplianceTaskCompletionData',
@@ -87,18 +90,21 @@ __all__ = [
     'ControllerErrorError',
     'CreateMediaBuyCompletion',
     'DigestAttestation',
+    'Failed',
     'ForcedDirectiveSuccess',
     'ForcedDirectiveSuccessForced',
     'GetCreativeFeaturesCompletion',
     'GetCreativeFeaturesComplianceCompletion',
-    'GetProductsCompletion',
     'GetSignalsCompletion',
     'ListScenariosSuccess',
     'ProvenanceAuditObservationsSuccess',
     'RawAttestation',
+    'RejectedResponse',
     'SeedSuccess',
     'SimulationSuccess',
     'StateTransitionSuccess',
+    'Success',
+    'Unchanged',
     'UpstreamTrafficSuccess',
     'UpstreamTrafficSuccessRecordedCallsItem',
     'UpstreamTrafficSuccessRecordedCallsItemAttestationMode',
