@@ -197,6 +197,7 @@ from .._schemas.core.async_response_data import (
 from .._schemas.core.async_response_data import (
     AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult as AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult,
 )
+from .._schemas.core.async_response_data import AdCPAsyncResponseDataRejected as AdCPAsyncResponseDataRejected
 from .._schemas.core.async_response_data import AdCPAsyncResponseDataSubmitted as AdCPAsyncResponseDataSubmitted
 from .._schemas.core.async_response_data import Batch as Batch
 from .._schemas.core.async_response_data import BuildCreativeAsyncInputRequired as BuildCreativeAsyncInputRequired
@@ -231,6 +232,7 @@ from .._schemas.core.async_response_data import GetProductsAsyncInputRequired as
 from .._schemas.core.async_response_data import GetProductsAsyncSubmitted as GetProductsAsyncSubmitted
 from .._schemas.core.async_response_data import GetProductsAsyncWorking as GetProductsAsyncWorking
 from .._schemas.core.async_response_data import GetProductsResponseFailed as GetProductsResponseFailed
+from .._schemas.core.async_response_data import GetProductsResponseRejected as GetProductsResponseRejected
 from .._schemas.core.async_response_data import GetProductsResponseSuccess as GetProductsResponseSuccess
 from .._schemas.core.async_response_data import GetSignalsAsyncSubmitted as GetSignalsAsyncSubmitted
 from .._schemas.core.async_response_data import GetSignalsAsyncWorking as GetSignalsAsyncWorking
@@ -247,8 +249,6 @@ from .._schemas.core.async_response_data import (
     RefineProposalsResponseCompactTaskSubmitted as RefineProposalsResponseCompactTaskSubmitted,
 )
 from .._schemas.core.async_response_data import RefineProposalsResponseCompleted as RefineProposalsResponseCompleted
-from .._schemas.core.async_response_data import Rejected as Rejected
-from .._schemas.core.async_response_data import RejectedResponse as RejectedResponse
 from .._schemas.core.async_response_data import RequestProposalsAsyncSubmitted as RequestProposalsAsyncSubmitted
 from .._schemas.core.async_response_data import (
     RequestProposalsResponseCompactTaskSubmitted as RequestProposalsResponseCompactTaskSubmitted,
@@ -2046,6 +2046,7 @@ __all__ = [
     'AdCPAsyncResponseDataCompactTaskWorking',
     'AdCPAsyncResponseDataGetSignalsResponse',
     'AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult',
+    'AdCPAsyncResponseDataRejected',
     'AdCPAsyncResponseDataSubmitted',
     'AdCPAudienceSync',
     'AdCPFormatShapeVocabularyRegistry',
@@ -2617,6 +2618,7 @@ __all__ = [
     'GetProductsAsyncSubmitted',
     'GetProductsAsyncWorking',
     'GetProductsResponseFailed',
+    'GetProductsResponseRejected',
     'GetProductsResponseSuccess',
     'GetSignalsAsyncSubmitted',
     'GetSignalsAsyncWorking',
@@ -3137,8 +3139,6 @@ __all__ = [
     'RegistryEventStoryboardStatus',
     'RegistryFeedResponse',
     'RegistryFeedResponseFreshness',
-    'Rejected',
-    'RejectedResponse',
     'RemoveTargetingSetValues',
     'RemoveTargetingSetValuesPath',
     'RemoveTargetingSetValuesSelector',

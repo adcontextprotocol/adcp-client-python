@@ -1,46 +1,88 @@
 {
- "causes": {},
- "graded": 2701,
- "not_pass": 0,
- "not_pass_rows": [],
- "pass": 2701,
+ "causes": {
+  "fail:undeclared:widened_undeclared": 3
+ },
+ "graded": 2683,
+ "not_pass": 3,
+ "not_pass_rows": [
+  {
+   "accepts": "accepts=pass",
+   "admits": "admits=pass",
+   "class": "Rejected",
+   "document": "compliance/task-completion-data.json",
+   "dump": "dump=pass",
+   "note": "undeclared widening on required: the class admitted {\"status\": \"rejected\"} which the document refuses on required; screened against the distributed node; narrower than its document [url_parsing at ('targeting_resolution', 'brief_targeting', 'property_list', 'agent_url')] on format: at ('targeting_resolution',): at ('brief_targeting',): at ('property_list',): at ('agent_url',): uri case 2; the clas",
+   "pointer": "#/anyOf/0",
+   "refuses": "refuses=pass",
+   "undeclared": "undeclared=fail:widened_undeclared",
+   "verdict": "verdict=fail:undeclared:widened_undeclared",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=pass",
+   "admits": "admits=pass",
+   "class": "GetProductsResponseRejected",
+   "document": "core/async-response-data.json",
+   "dump": "dump=pass",
+   "note": "undeclared widening on required: the class admitted {\"status\": \"rejected\"} which the document refuses on required; screened against the distributed node; narrower than its document [url_parsing at ('targeting_resolution', 'brief_targeting', 'property_list', 'agent_url')] on format: at ('targeting_resolution',): at ('brief_targeting',): at ('property_list',): at ('agent_url',): uri case 2; the clas",
+   "pointer": "#/anyOf/0",
+   "refuses": "refuses=pass",
+   "undeclared": "undeclared=fail:widened_undeclared",
+   "verdict": "verdict=fail:undeclared:widened_undeclared",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=pass",
+   "admits": "admits=pass",
+   "class": "GetProductsRejectedResponse",
+   "document": "media-buy/get-products-response.json",
+   "dump": "dump=pass",
+   "note": "undeclared widening on required: the class admitted {\"status\": \"rejected\"} which the document refuses on required; narrower than its document [url_parsing at ('targeting_resolution', 'brief_targeting', 'property_list', 'agent_url')] on format: at ('targeting_resolution',): at ('brief_targeting',): at ('property_list',): at ('agent_url',): uri case 2; the class refused it with 1 validation error fo",
+   "pointer": "#/oneOf/1",
+   "refuses": "refuses=pass",
+   "undeclared": "undeclared=fail:widened_undeclared",
+   "verdict": "verdict=fail:undeclared:widened_undeclared",
+   "widening": "widening=absent:no_declarations"
+  }
+ ],
+ "pass": 2680,
  "per_check": {
   "accepts": {
    "absent": 0,
    "fail": 0,
-   "pass": 2701
+   "pass": 2683
   },
   "admits": {
    "absent": 0,
    "fail": 0,
-   "pass": 2701
+   "pass": 2683
   },
   "dump": {
    "absent": 0,
    "fail": 0,
-   "pass": 2701
+   "pass": 2683
   },
   "refuses": {
    "absent": 0,
    "fail": 0,
-   "pass": 2697
+   "pass": 2679
   },
   "undeclared": {
-   "absent": 101,
-   "fail": 0,
-   "pass": 2600
+   "absent": 102,
+   "fail": 3,
+   "pass": 2578
   },
   "widening": {
-   "absent": 2516,
+   "absent": 2497,
    "fail": 0,
-   "pass": 185
+   "pass": 186
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/5a3d984186cbe4abd7098b8db4ea01d6894aac2ce3c02505ae55eea5ab3ca6fd",
-  "head": "9c4497c10+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/1d719c9de39c0b2503f9d6429917bfb2660afaabb25a66427a02efe51b18daa7",
+  "head": "ebe6fd56a+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 550.0,
- "seconds_per_pair": 0.2036
+ "seconds": 653.7,
+ "seconds_per_pair": 0.2437
 }

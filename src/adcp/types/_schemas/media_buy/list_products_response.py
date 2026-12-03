@@ -15,7 +15,7 @@ from ..core.canonical_product import CanonicalProduct
 from ..core.context import ContextObject
 from ..core.duration import Duration
 from ..core.ext import ExtensionObject
-from .get_products_response import GetProductsUnchangedCacheScope
+from .get_products_response import CacheScope
 
 
 class Outcome(StrEnum):
@@ -71,7 +71,7 @@ class ListProductsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
     next_cursor: Annotated[StrMinLen1 | None, Field(description='Cursor for the next page. Omitted when this is the last page.')] = None
     feed_version: Annotated[str | None, Field(description='Opaque version of the selected offer feed. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')] = None
     pricing_version: Annotated[str | None, Field(description='Opaque version of the selected pricing layer.')] = None
-    cache_scope: GetProductsUnchangedCacheScope | None = None
+    cache_scope: CacheScope | None = None
     incomplete: Annotated[list[Item] | None, Field(description='Usable partial response with explicitly missing product-list scopes.', min_length=1)] = None
     replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
     context: ContextObject | None = None
@@ -84,7 +84,7 @@ class Listed(ListProductsResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/list-products-response.json', pointer='#/oneOf/0')
     outcome: Annotated[Literal[Outcome.LISTED], Field(description='Whether this response carries a product page or confirms that the selected feed has not changed.'), PinnedDefault]
-    cache_scope: GetProductsUnchangedCacheScope
+    cache_scope: CacheScope
     feed_version: Annotated[str, Field(description='Opaque version of the selected offer feed. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')]
     products: list[CanonicalProduct]
 
@@ -98,7 +98,7 @@ class Unchanged(ListProductsResponse):
         ForbiddenGroups((('products',),)),
     )
     outcome: Annotated[Literal[Outcome.UNCHANGED], Field(description='Whether this response carries a product page or confirms that the selected feed has not changed.'), PinnedDefault]
-    cache_scope: GetProductsUnchangedCacheScope
+    cache_scope: CacheScope
     feed_version: Annotated[str, Field(description='Opaque version of the selected offer feed. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')]
 
 

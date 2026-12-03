@@ -327,96 +327,25 @@ from .._schemas.media_buy.get_products_request import ProductAction as GetProduc
 from .._schemas.media_buy.get_products_request import ProposalAction as GetProductsRequestRefineItemProposalAction
 from .._schemas.media_buy.get_products_request import RefineItem as GetProductsRequestRefineItem
 from .._schemas.media_buy.get_products_request import String as String
+from .._schemas.media_buy.get_products_response import (
+    ExcludedByValue as GetProductsResponseFilterDiagnosticsExcludedByValue,
+)
+from .._schemas.media_buy.get_products_response import ExtensionsValue as GetProductsResponseExtensionsValue
+from .._schemas.media_buy.get_products_response import FilterDiagnostics as GetProductsResponseFilterDiagnostics
 from .._schemas.media_buy.get_products_response import GetProductsFailed as GetProductsFailed
-from .._schemas.media_buy.get_products_response import (
-    GetProductsFailedFilterDiagnostics as GetProductsFailedFilterDiagnostics,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsFailedFilterDiagnosticsExcludedByValue as GetProductsFailedFilterDiagnosticsExcludedByValue,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsFailedRefinementAppliedItem as GetProductsFailedRefinementAppliedItem,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsFailedRefinementAppliedItemProduct as GetProductsFailedRefinementAppliedItemProduct,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsFailedRefinementAppliedItemProposal as GetProductsFailedRefinementAppliedItemProposal,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsFailedRefinementAppliedItemRequest as GetProductsFailedRefinementAppliedItemRequest,
-)
 from .._schemas.media_buy.get_products_response import GetProductsRejectedResponse as GetProductsRejectedResponse
-from .._schemas.media_buy.get_products_response import (
-    GetProductsRejectedResponseFilterDiagnostics as GetProductsRejectedResponseFilterDiagnostics,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsRejectedResponseFilterDiagnosticsExcludedByValue as GetProductsRejectedResponseFilterDiagnosticsExcludedByValue,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsRejectedResponseRefinementAppliedItem as GetProductsRejectedResponseRefinementAppliedItem,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsRejectedResponseRefinementAppliedItemProduct as GetProductsRejectedResponseRefinementAppliedItemProduct,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsRejectedResponseRefinementAppliedItemProposal as GetProductsRejectedResponseRefinementAppliedItemProposal,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsRejectedResponseRefinementAppliedItemRequest as GetProductsRejectedResponseRefinementAppliedItemRequest,
-)
 from .._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsResponse
 from .._schemas.media_buy.get_products_response import GetProductsSuccess as GetProductsSuccess
-from .._schemas.media_buy.get_products_response import (
-    GetProductsSuccessFilterDiagnostics as GetProductsSuccessFilterDiagnostics,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsSuccessFilterDiagnosticsExcludedByValue as GetProductsSuccessFilterDiagnosticsExcludedByValue,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsSuccessRefinementAppliedItem as GetProductsSuccessRefinementAppliedItem,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsSuccessRefinementAppliedItemProduct as GetProductsSuccessRefinementAppliedItemProduct,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsSuccessRefinementAppliedItemProposal as GetProductsSuccessRefinementAppliedItemProposal,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsSuccessRefinementAppliedItemRequest as GetProductsSuccessRefinementAppliedItemRequest,
-)
+from .._schemas.media_buy.get_products_response import GetProductsSuccessStatus as GetProductsSuccessStatus
 from .._schemas.media_buy.get_products_response import GetProductsUnchanged as GetProductsUnchanged
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedExtensionsValue as GetProductsUnchangedExtensionsValue,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedFilterDiagnostics as GetProductsUnchangedFilterDiagnostics,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedFilterDiagnosticsExcludedByValue as GetProductsUnchangedFilterDiagnosticsExcludedByValue,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedFilterDiagnosticsSemantics as GetProductsUnchangedFilterDiagnosticsSemantics,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedIncompleteItem as GetProductsUnchangedIncompleteItem,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedRefinementAppliedItem as GetProductsUnchangedRefinementAppliedItem,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedRefinementAppliedItemProduct as GetProductsUnchangedRefinementAppliedItemProduct,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedRefinementAppliedItemProposal as GetProductsUnchangedRefinementAppliedItemProposal,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedRefinementAppliedItemRequest as GetProductsUnchangedRefinementAppliedItemRequest,
-)
-from .._schemas.media_buy.get_products_response import (
-    GetProductsUnchangedRefinementAppliedItemRequestStatus as GetProductsUnchangedRefinementAppliedItemRequestStatus,
-)
-from .._schemas.media_buy.get_products_response import Scope as GetProductsUnchangedIncompleteItemScope
+from .._schemas.media_buy.get_products_response import IncompleteItem as GetProductsResponseIncompleteItem
+from .._schemas.media_buy.get_products_response import RefinementAppliedItem as GetProductsResponseRefinementAppliedItem
+from .._schemas.media_buy.get_products_response import RefinementAppliedItemProduct as RefinementAppliedItemProduct
+from .._schemas.media_buy.get_products_response import RefinementAppliedItemProposal as RefinementAppliedItemProposal
+from .._schemas.media_buy.get_products_response import RefinementAppliedItemRequest as RefinementAppliedItemRequest
+from .._schemas.media_buy.get_products_response import RequestStatus as RequestStatus
+from .._schemas.media_buy.get_products_response import Scope as GetProductsResponseIncompleteItemScope
+from .._schemas.media_buy.get_products_response import Semantics as GetProductsResponseFilterDiagnosticsSemantics
 from .._schemas.media_buy.get_products_targeting_resolution import (
     ProductDiscoveryTargetingResolution as ProductDiscoveryTargetingResolution,
 )
@@ -520,12 +449,18 @@ from .._schemas.media_buy.product_purchase import ProductPurchase as ProductPurc
 from .._schemas.media_buy.product_purchase import StartTime as StartTime
 from .._schemas.media_buy.product_purchase_input import ProductPurchaseInput as ProductPurchaseInput
 from .._schemas.media_buy.product_refinement import Item as ProductRefinementRequestsItem
-from .._schemas.media_buy.product_refinement import ItemProduct as ItemProduct
-from .._schemas.media_buy.product_refinement import ItemProposal as ItemProposal
 from .._schemas.media_buy.product_refinement import ProductAction as ProductRefinementRequestsItemProductAction
 from .._schemas.media_buy.product_refinement import ProductRefinementRequests as ProductRefinementRequests
+from .._schemas.media_buy.product_refinement import (
+    ProductRefinementRequestsItemProduct as ProductRefinementRequestsItemProduct,
+)
+from .._schemas.media_buy.product_refinement import (
+    ProductRefinementRequestsItemProposal as ProductRefinementRequestsItemProposal,
+)
+from .._schemas.media_buy.product_refinement import (
+    ProductRefinementRequestsItemRequest as ProductRefinementRequestsItemRequest,
+)
 from .._schemas.media_buy.product_refinement import ProposalAction as ProductRefinementRequestsItemProposalAction
-from .._schemas.media_buy.product_refinement import Request as Request
 from .._schemas.media_buy.proposal_budget_constraint import ProposalBudgetConstraint as ProposalBudgetConstraint
 from .._schemas.media_buy.proposal_decline import ProposalDecline as ProposalDecline
 from .._schemas.media_buy.proposal_refinement import Action as ProposalRefinementAction
@@ -906,55 +841,32 @@ __all__ = [
     'GetMediaBuysResponseMediaBuysItemPackagesItemIndicatorsItem',
     'GetMediaBuysResponseMediaBuysItemPackagesItemSnapshot',
     'GetProductsFailed',
-    'GetProductsFailedFilterDiagnostics',
-    'GetProductsFailedFilterDiagnosticsExcludedByValue',
-    'GetProductsFailedRefinementAppliedItem',
-    'GetProductsFailedRefinementAppliedItemProduct',
-    'GetProductsFailedRefinementAppliedItemProposal',
-    'GetProductsFailedRefinementAppliedItemRequest',
     'GetProductsInputRequired',
     'GetProductsInputRequiredReason',
     'GetProductsRejected',
     'GetProductsRejectedResponse',
-    'GetProductsRejectedResponseFilterDiagnostics',
-    'GetProductsRejectedResponseFilterDiagnosticsExcludedByValue',
-    'GetProductsRejectedResponseRefinementAppliedItem',
-    'GetProductsRejectedResponseRefinementAppliedItemProduct',
-    'GetProductsRejectedResponseRefinementAppliedItemProposal',
-    'GetProductsRejectedResponseRefinementAppliedItemRequest',
     'GetProductsRequest',
     'GetProductsRequestFieldsItem',
     'GetProductsRequestRefineItem',
     'GetProductsRequestRefineItemProductAction',
     'GetProductsRequestRefineItemProposalAction',
     'GetProductsResponse',
+    'GetProductsResponseExtensionsValue',
+    'GetProductsResponseFilterDiagnostics',
+    'GetProductsResponseFilterDiagnosticsExcludedByValue',
+    'GetProductsResponseFilterDiagnosticsSemantics',
+    'GetProductsResponseIncompleteItem',
+    'GetProductsResponseIncompleteItemScope',
+    'GetProductsResponseRefinementAppliedItem',
     'GetProductsSubmitted',
     'GetProductsSuccess',
-    'GetProductsSuccessFilterDiagnostics',
-    'GetProductsSuccessFilterDiagnosticsExcludedByValue',
-    'GetProductsSuccessRefinementAppliedItem',
-    'GetProductsSuccessRefinementAppliedItemProduct',
-    'GetProductsSuccessRefinementAppliedItemProposal',
-    'GetProductsSuccessRefinementAppliedItemRequest',
+    'GetProductsSuccessStatus',
     'GetProductsUnchanged',
-    'GetProductsUnchangedExtensionsValue',
-    'GetProductsUnchangedFilterDiagnostics',
-    'GetProductsUnchangedFilterDiagnosticsExcludedByValue',
-    'GetProductsUnchangedFilterDiagnosticsSemantics',
-    'GetProductsUnchangedIncompleteItem',
-    'GetProductsUnchangedIncompleteItemScope',
-    'GetProductsUnchangedRefinementAppliedItem',
-    'GetProductsUnchangedRefinementAppliedItemProduct',
-    'GetProductsUnchangedRefinementAppliedItemProposal',
-    'GetProductsUnchangedRefinementAppliedItemRequest',
-    'GetProductsUnchangedRefinementAppliedItemRequestStatus',
     'GetProductsWorking',
     'GetReportingStatusRequest',
     'GetReportingStatusRequestReportingStatusView',
     'GetReportingStatusResponse',
     'GoalEvent',
-    'ItemProduct',
-    'ItemProposal',
     'LegacyCreate',
     'License',
     'ListCreativeFormatsRequest',
@@ -1014,8 +926,11 @@ __all__ = [
     'ProductPurchaseInput',
     'ProductRefinementRequests',
     'ProductRefinementRequestsItem',
+    'ProductRefinementRequestsItemProduct',
     'ProductRefinementRequestsItemProductAction',
+    'ProductRefinementRequestsItemProposal',
     'ProductRefinementRequestsItemProposalAction',
+    'ProductRefinementRequestsItemRequest',
     'ProductResponseFields',
     'ProductResponseFieldsItem',
     'ProductsAvailableCompleted',
@@ -1049,10 +964,12 @@ __all__ = [
     'RefineProposalsResponseSubmitted',
     'RefineProposalsSubmitted',
     'RefineProposalsWorking',
+    'RefinementAppliedItemProduct',
+    'RefinementAppliedItemProposal',
+    'RefinementAppliedItemRequest',
     'RegistryAcceptancePolicyProfileReference',
     'RejectedCompleted',
     'RemoveMediaBuyFrequencyCap',
-    'Request',
     'RequestProposalsInputRequired',
     'RequestProposalsRequest',
     'RequestProposalsRequestAccount',
@@ -1068,6 +985,7 @@ __all__ = [
     'RequestProposalsResponseSubmitted',
     'RequestProposalsSubmitted',
     'RequestProposalsWorking',
+    'RequestStatus',
     'Results',
     'Revise',
     'ReviseAlternatives',

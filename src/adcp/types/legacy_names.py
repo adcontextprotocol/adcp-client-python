@@ -2812,15 +2812,15 @@ from adcp.types._schemas.media_buy.get_products_request import GetProductsReques
 from adcp.types._schemas.media_buy.get_products_request import Refine1 as Refine1
 from adcp.types._schemas.media_buy.get_products_request import Refine2 as Refine2
 from adcp.types._schemas.media_buy.get_products_request import Refine3 as Refine3
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessFilterDiagnosticsExcludedByValue as ExcludedBy
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessFilterDiagnostics as FilterDiagnostics  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.get_products_response import ExcludedBy as ExcludedBy
+from adcp.types._schemas.media_buy.get_products_response import FilterDiagnostics as FilterDiagnostics  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsSuccessResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as LegacyGetProductsResponse  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessRefinementAppliedItemRequest as RefinementApplied1  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessRefinementAppliedItemProduct as RefinementApplied2  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessRefinementAppliedItemProposal as RefinementApplied3  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessFilterDiagnosticsSemantics as Semantics
+from adcp.types._schemas.media_buy.get_products_response import RefinementApplied1 as RefinementApplied1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.get_products_response import RefinementApplied2 as RefinementApplied2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.get_products_response import RefinementApplied3 as RefinementApplied3  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.get_products_response import Semantics as Semantics
 from adcp.types._schemas.media_buy.get_products_targeting_resolution import ProductDiscoveryTargetingResolution as ProductDiscoveryTargetingResolution  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_reporting_status_request import GetReportingStatusRequest as GetReportingStatusRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_reporting_status_request import ReportingStatusView as ReportingStatusView  # noqa: E501 -- upstream published this spelling

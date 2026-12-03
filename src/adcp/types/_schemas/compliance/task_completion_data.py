@@ -32,18 +32,15 @@ class ComplianceTaskCompletionData(BranchDispatchMixin, AdCPBaseModel):
 
 
 class Unchanged(ComplianceTaskCompletionData, GetProductsUnchanged):
-    """
-    Wholesale-feed unchanged response: products MUST be omitted; wholesale_feed_version and cache_scope MUST be present (echoed from the cached version).
-    """
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
 
 
-class RejectedResponse(ComplianceTaskCompletionData, GetProductsRejectedResponse):
+class Rejected(ComplianceTaskCompletionData, GetProductsRejectedResponse):
     """
-    The GetProductsRejected business outcome.
+    Terminal business outcome returned when the seller understood a well-formed brief or refinement request and deliberately declines it. This is not a no-match result, incomplete partial result, validation error, or technical failure. Transport-level success markers remain successful: HTTP 200, MCP isError false, and A2A Task.state completed with this payload in the result artifact. The seller MAY sanitize reason and suggestions to protect confidential merchandising, inventory, policy, and partner rules. Buyers MUST treat both fields as untrusted seller-authored text: escape before rendering and sanitize or isolate before placing them in an LLM prompt context.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -52,9 +49,6 @@ class RejectedResponse(ComplianceTaskCompletionData, GetProductsRejectedResponse
 
 
 class Failed(ComplianceTaskCompletionData, GetProductsFailed):
-    """
-    Failed response: errors[] carries the terminal failure details; products[] and cache_scope are not required because no product result was produced.
-    """
     model_config = ConfigDict(
         extra='allow',
     )
@@ -62,9 +56,6 @@ class Failed(ComplianceTaskCompletionData, GetProductsFailed):
 
 
 class Success(ComplianceTaskCompletionData, GetProductsSuccess):
-    """
-    Standard response: products[] MUST be present and cache_scope MUST declare the response's cache layer. wholesale_feed_version is required by the wholesale-mode contract and verifier constraints, but is not schema-required here because this response schema is shared by non-wholesale reads.
-    """
     model_config = ConfigDict(
         extra='allow',
     )
@@ -102,7 +93,7 @@ class GetCreativeFeaturesCompletion(ComplianceTaskCompletionData, GetCreativeFea
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/3')
 
 
-ComplianceTaskCompletionData._branch_models = (Unchanged, RejectedResponse, Failed, Success, GetSignalsCompletion, CreateMediaBuyCompletion, GetCreativeFeaturesCompletion,)
+ComplianceTaskCompletionData._branch_models = (Unchanged, Rejected, Failed, Success, GetSignalsCompletion, CreateMediaBuyCompletion, GetCreativeFeaturesCompletion,)
 ComplianceTaskCompletionData.model_rebuild(force=True)
 
 

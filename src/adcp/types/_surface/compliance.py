@@ -72,7 +72,7 @@ from .._schemas.compliance.task_completion_data import CreateMediaBuyCompletion 
 from .._schemas.compliance.task_completion_data import Failed as Failed
 from .._schemas.compliance.task_completion_data import GetCreativeFeaturesCompletion as GetCreativeFeaturesCompletion
 from .._schemas.compliance.task_completion_data import GetSignalsCompletion as GetSignalsCompletion
-from .._schemas.compliance.task_completion_data import RejectedResponse as RejectedResponse
+from .._schemas.compliance.task_completion_data import Rejected as Rejected
 from .._schemas.compliance.task_completion_data import Success as Success
 from .._schemas.compliance.task_completion_data import Unchanged as Unchanged
 
@@ -99,7 +99,7 @@ __all__ = [
     'ListScenariosSuccess',
     'ProvenanceAuditObservationsSuccess',
     'RawAttestation',
-    'RejectedResponse',
+    'Rejected',
     'SeedSuccess',
     'SimulationSuccess',
     'StateTransitionSuccess',

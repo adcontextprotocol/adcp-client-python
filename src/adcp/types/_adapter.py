@@ -131,9 +131,9 @@ from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaB
 from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuyResponse1
 from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuySuccessResponse
 from adcp.types._schemas.media_buy.get_media_buy_delivery_response import MediaBuyDeliveriesItemByPackageItem as ByPackageItem
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessRefinementAppliedItemProduct as RefinementApplied2
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessRefinementAppliedItemProposal as RefinementApplied3
-from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessRefinementAppliedItemRequest as RefinementApplied1
+from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemProduct as RefinementApplied2
+from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemProposal as RefinementApplied3
+from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItemRequest as RefinementApplied1
 from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductDiscoveryProductId
 from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductId
 from adcp.types._schemas.media_buy.product_purchase import ProductId as RequestProposalsProductId
