@@ -9,13 +9,61 @@
   },
   "oneOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/image-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "image",
+          "description": "Discriminator identifying this as an image asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/image-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/video-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "video",
+          "description": "Discriminator identifying this as a video asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/video-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/audio-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "audio",
+          "description": "Discriminator identifying this as an audio asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/audio-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
       "type": "object",
@@ -283,25 +331,137 @@
       "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/text-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "text",
+          "description": "Discriminator identifying this as a text asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/text-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/url-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "url",
+          "description": "Discriminator identifying this as a URL asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/url-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/html-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "html",
+          "description": "Discriminator identifying this as an HTML asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/html-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/javascript-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "javascript",
+          "description": "Discriminator identifying this as a JavaScript asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/javascript-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/zip-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "zip",
+          "description": "Discriminator identifying this as a zip-bundled asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/zip-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/webhook-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "webhook",
+          "description": "Discriminator identifying this as a webhook asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/webhook-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/css-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "css",
+          "description": "Discriminator identifying this as a CSS asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/css-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
       "type": "object",
@@ -432,28 +592,156 @@
       "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/markdown-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "markdown",
+          "description": "Discriminator identifying this as a markdown asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/markdown-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/brief-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "brief",
+          "description": "Discriminator identifying this as a brief asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/brief-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/catalog-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "catalog",
+          "description": "Discriminator identifying this as a catalog asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/catalog-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/published-post-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "published_post",
+          "description": "Discriminator identifying this as a published-post reference asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/published-post-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/card-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "card",
+          "description": "Discriminator identifying this as a card asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/card-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/pixel-tracker-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "pixel_tracker",
+          "description": "Discriminator identifying this as a renderer-fired pixel tracker asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/pixel-tracker-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/vast-tracker-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "vast_tracker",
+          "description": "Discriminator identifying this as a VAST tracker asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/vast-tracker-asset.json"
+        }
+      ],
+      "additionalProperties": true
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/daast-tracker-asset.json"
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "daast_tracker",
+          "description": "Discriminator identifying this as a DAAST tracker asset. See /schemas/creative/asset-types for the registry."
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/daast-tracker-asset.json"
+        }
+      ],
+      "additionalProperties": true
     }
   ]
 }
