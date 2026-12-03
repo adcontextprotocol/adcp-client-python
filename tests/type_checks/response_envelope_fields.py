@@ -57,7 +57,7 @@ assert echo_envelope(synced) == "task_1"
 
 created = CreateMediaBuyResponse1(
     media_buy_id="mb_1",
-    status="completed",
+    status=GeneratedTaskStatus.completed,
     confirmed_at=None,
     revision=1,
     packages=[],
@@ -79,8 +79,11 @@ assert echo_envelope(rejected) is None
 # proves that relaxation does not leak: an annotation like ``pinned: str =
 # created.status`` would pass silently from ``Any`` and prove nothing.
 
-# Pinned to the single synchronous outcome by the 3.2 schema arm.
-assert_type(created.status, Literal["completed"])
+# The sync media-buy success arm declares no ``status`` of its own from 3.2
+# (adcp#4906), so it carries the envelope's enum, defaulted to ``completed``.
+# It was pinned to ``Literal["completed"]``, which refused terminal results
+# the arm's own schema admits (adcp#9302).
+assert_type(created.status, GeneratedTaskStatus)
 
 # Ordinary arm — the wide envelope enum, no narrowing in the schema.
 products = GetProductsResponse()

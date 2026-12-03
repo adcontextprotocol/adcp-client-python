@@ -6366,8 +6366,21 @@ def restore_response_variant_aliases() -> None:
                 # this arm. The SDK still declares it for negotiated 3.0/3.1
                 # compatibility and so the legacy normalizer never injects an
                 # unknown extra into ``extra='forbid'`` subclasses.
-                self.typing_imports.add("Literal")
-                lines.append("    status: Literal['completed'] = 'completed'")
+                #
+                # It is declared at the envelope's own width, NOT pinned to
+                # ``completed`` (adcp#9302). With no local ``status``, the only
+                # constraint the document places on this arm is the root
+                # ``allOf`` -> ``core/protocol-envelope.json``, whose ``status``
+                # is the whole ``TaskStatus`` enum. A pinned literal made the
+                # class REFUSE payloads its own schema admits -- a terminal
+                # ``status: "failed"`` carrying the success arm's required
+                # members validates against the document and failed here. The
+                # default stays ``completed`` so the legacy normalizer and
+                # status-free construction are unchanged.
+                alias = self.import_alias(
+                    "from ..enums import task_status as {alias}", "task_status"
+                )
+                lines.append(f"    status: {alias}.TaskStatus = {alias}.TaskStatus.completed")
             for prop_name, prop_schema in props.items():
                 if is_submitted and prop_name == "status":
                     alias = self.import_alias(
