@@ -173,6 +173,7 @@ def read(bundle_dir: Path, document: str) -> dict:
 
 COLUMNS = (
     "bucket",
+    "shape",
     "document",
     "pointer",
     "keyword",
@@ -196,6 +197,7 @@ class Row(NamedTuple):
     """One keyword occurrence, the document's facts about it and ours."""
 
     bucket: str
+    shape: str
     document: str
     pointer: str
     keyword: str
@@ -465,6 +467,26 @@ def branch_pointers(pointer: str, keyword: str, count: int) -> frozenset[str]:
 # --------------------------------------------------------------------------- #
 # the join and the buckets
 # --------------------------------------------------------------------------- #
+#: **THE BUCKET'S NAME, because a letter is not one.**  The seven letters partition
+#: correctly and say nothing: a reader of the artifact, the summary JSON or a sentence about
+#: a bucket has to come back to this module's docstring to learn what ``C`` means, and a
+#: shift reported as "C 54 -> 15" carries no meaning at all.  The same shift named is "39
+#: ``oneOf`` nodes gained a parent", which is the union contract being met in 39 more places.
+#:
+#: Written beside :func:`bucket_of` and keyed on its own return value, so a bucket cannot be
+#: added without a name and the two cannot drift.  ``FLATTENED`` is this module's own word
+#: for the middle row (a class at the pointer with no branch child) and is kept.
+SHAPES: Mapping[str, str] = {
+    "A": "oneOf/parent+branches",
+    "B": "oneOf/flattened",
+    "C": "oneOf/no-class-at-the-node",
+    "D": "anyOf/parent+branches",
+    "E": "anyOf/flattened",
+    "F": "anyOf/no-class-at-the-node",
+    "G": "not-an-object-union",
+}
+
+
 def bucket_of(
     keyword: str, object_ish_branches: int, *, has_class: bool, has_branch_child: bool
 ) -> str:
@@ -495,7 +517,15 @@ def census(bundle_dir: Path) -> list[Row]:
     for document in documents(bundle_dir):
         for pointer, node, keyword, branches, position in occurrences(bundle_dir, document):
             here = index.get((document, pointer), [])
-            branches = branch_pointers(pointer, keyword, len(branches))
+            #: **TWO READINGS OF ONE OCCURRENCE'S BRANCHES, AND THEY MUST NOT SHARE A NAME.**
+            #: ``branches`` is the branch NODES, which ``object_ish``, the ``title`` count and
+            #: :func:`const_keyed` all read as mappings; ``pointers`` is their ADDRESSES, which
+            #: the class lookup and the reference test read as strings.  Rebinding the first to
+            #: the second left every node-reader holding a ``str``, and ``object_ish``'s own
+            #: ``isinstance(branch, Mapping)`` guard is False for one -- so every occurrence
+            #: fell through to bucket ``G``: measured 656 of 656, against the committed
+            #: artifact's A 115 / B 9 / C 54 / D 16 / E 68 / F 287 / G 107.
+            pointers = branch_pointers(pointer, keyword, len(branches))
             #: THE BRANCHES, asked of the pointer index and not of the base's subclasses, which
             #: is how a bucket name stops being the whole answer: 37 of ``C``'s 54 and 17 of
             #: ``F``'s 287 emit a class AT A BRANCH POINTER while emitting nothing at the
@@ -503,7 +533,7 @@ def census(bundle_dir: Path) -> list[Row]:
             #: nothing of ours states that they are alternatives -- and keying the column on
             #: ``__bases__`` alone would have reported them as "no class at that pointer"
             #: full stop, which is true of the pointer and false of the union.
-            branch_classes = [cls.__name__ for branch in sorted(branches) for cls in index.get((document, branch), [])]
+            branch_classes = [cls.__name__ for branch in sorted(pointers) for cls in index.get((document, branch), [])]
             branch_children, other_children = [], []
             for cls in here:
                 for child in children.get(cls, []):
@@ -511,15 +541,23 @@ def census(bundle_dir: Path) -> list[Row]:
                     named = (
                         isinstance(reference, SchemaRef)
                         and reference.document == document
-                        and reference.pointer in branches
+                        and reference.pointer in pointers
                     )
                     (branch_children if named else other_children).append(child.__name__)
             count = sum(object_ish(branch) for branch in branches)
             rows.append(
                 Row(
-                    bucket=bucket_of(
-                        keyword, count, has_class=bool(here), has_branch_child=bool(branch_children)
+                    bucket=(
+                        bucket := bucket_of(
+                            keyword,
+                            count,
+                            has_class=bool(here),
+                            has_branch_child=bool(branch_children),
+                        )
                     ),
+                    # The bucket's NAME, read off :data:`SHAPES` and never spelled here, so
+                    # the letter and the word are one decision.
+                    shape=SHAPES[bucket],
                     document=document,
                     pointer=pointer,
                     keyword=keyword,
