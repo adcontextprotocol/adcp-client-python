@@ -453,7 +453,7 @@ class _MCPHandler(BaseHTTPRequestHandler):
                         {
                             "type": "text",
                             "text": json.dumps(
-                                {"status": "completed", "products": [], "padding": padding}
+                                {"status": "completed", "products": [], "cache_scope": "public", "padding": padding}
                             ),
                         }
                     ]
@@ -461,7 +461,7 @@ class _MCPHandler(BaseHTTPRequestHandler):
             else:
                 result = {
                     "content": [{"type": "text", "text": padding}],
-                    "structuredContent": {"status": "completed", "products": []},
+                    "structuredContent": {"status": "completed", "products": [], "cache_scope": "public"},
                 }
         else:
             result = {
@@ -543,7 +543,7 @@ async def test_mcp_tool_call_under_cap_succeeds(mcp_agent):
     finally:
         await adapter.close()
 
-    assert result.data == {"status": "completed", "products": []}
+    assert result.data == {"status": "completed", "products": [], "cache_scope": "public"}
 
 
 @pytest.mark.asyncio
@@ -581,7 +581,7 @@ async def test_mcp_opt_out_disables_the_budget(mcp_agent):
     finally:
         await adapter.close()
 
-    assert result.data == {"status": "completed", "products": []}
+    assert result.data == {"status": "completed", "products": [], "cache_scope": "public"}
 
 
 # ---------------------------------------------------------------------------
@@ -926,7 +926,7 @@ async def _injected_session(text: str):
 @pytest.mark.asyncio
 async def test_injected_session_text_is_bounded_by_the_extraction_budget():
     """`from_mcp_client` has no transport budget; this is its only bound."""
-    payload = json.dumps({"status": "completed", "products": [], "padding": "x" * 200_000})
+    payload = json.dumps({"status": "completed", "products": [], "cache_scope": "public", "padding": "x" * 200_000})
     client = ADCPClient.from_mcp_client(
         await _injected_session(payload),
         validation=ValidationHookConfig(responses="warn"),
@@ -945,7 +945,7 @@ async def test_injected_session_text_is_bounded_by_the_extraction_budget():
 @pytest.mark.asyncio
 async def test_injected_session_budget_is_configurable():
     """Raising it accepts the same response; `None` removes the bound."""
-    payload = json.dumps({"status": "completed", "products": [], "padding": "x" * 200_000})
+    payload = json.dumps({"status": "completed", "products": [], "cache_scope": "public", "padding": "x" * 200_000})
 
     for budget in (4 * 1024 * 1024, None):
         client = ADCPClient.from_mcp_client(

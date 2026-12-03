@@ -223,7 +223,7 @@ async def test_get_products():
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        data=GetProductsResponse(status="completed", products=[]),  # Properly typed result
+        data=GetProductsResponse(status="completed", products=[], cache_scope="public"),  # Properly typed result
         success=True,
     )
 
@@ -976,7 +976,7 @@ async def test_multi_agent_parallel_execution():
 
     mock_result = TaskResult(
         status=TaskStatus.COMPLETED,
-        data={"status": "completed", "products": []},
+        data={"status": "completed", "products": [], "cache_scope": "public"},
         success=True,
     )
 

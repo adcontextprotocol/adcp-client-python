@@ -446,6 +446,7 @@ class TestMaybeApplyPropertyListFilter:
         # the member the envelope names for a synchronous read.
         payload = {
             "status": "completed",
+            "cache_scope": "public",
             "products": [p_pass, p_fail],
             "seller_extra": {"retained": True},
         }
@@ -544,6 +545,7 @@ async def test_platform_filter_mode_leaves_response_and_fetcher_untouched(
     # "completed" chosen for a synchronous read.
     payload = {
         "status": "completed",
+        "cache_scope": "public",
         "products": [],
         "property_list_applied": applied,
         "seller_extra": "keep",

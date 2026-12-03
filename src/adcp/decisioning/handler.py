@@ -2660,9 +2660,24 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             # finish is carried by ``incomplete[]``, which is the field the
             # spec provides for exactly that, and which
             # ``project_incomplete_response`` fills.
+            # ``cache_scope`` is REQUIRED on this arm and we were not setting it.
+            # ``media-buy/get-products-response.json``'s innermost ``else`` requires
+            # ``['products', 'cache_scope']`` of every response that is neither
+            # ``rejected`` nor ``failed``, which is this one -- and ``model_validate``
+            # never enforced the document's ``if/then/else``, so the omission was
+            # invisible until the tower became a status-keyed ``oneOf``
+            # (``patches/9302``).  The timeout response carried no scope at all.
+            #
+            # ``public`` is the value this branch knows to be true rather than a
+            # placeholder: ``products`` is EMPTY, so nothing account-specific is being
+            # returned and there is nothing an ``account`` scope would protect.  A
+            # seller that finishes the request and returns account-scoped products says
+            # so on the success path; a deadline that fired before any product was
+            # assembled has no account-scoped content to declare.
             return GetProductsResponse.model_validate(
                 {
                     "status": "completed",
+                    "cache_scope": "public",
                     **project_incomplete_response(interval=interval, unit=unit),
                 }
             )

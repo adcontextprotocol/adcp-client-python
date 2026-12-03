@@ -91,6 +91,7 @@ def make_client(
             data=GetProductsResponse(
                 status="completed",
                 products=[],
+                cache_scope="public",
             ),
         )
     )
@@ -530,7 +531,7 @@ def make_handler(store, *, required=False, executor):
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     return PlatformHandler(Seller(), executor=executor, registry=InMemoryTaskRegistry())
 

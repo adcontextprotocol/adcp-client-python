@@ -299,7 +299,7 @@ def test_context_object_dump_keeps_null_values() -> None:
     # `status` is required by core/protocol-envelope.json, which this
     # document composes via allOf. Upstream's generator dropped
     # allOf-composed required fields, so their fixtures omit it.
-    response = GetProductsResponse(status="completed", products=[], context=context)
+    response = GetProductsResponse(status="completed", products=[], context=context, cache_scope="public")
     assert response.model_dump(mode="json")["context"] == context
     assert json.loads(response.model_dump_json())["context"] == context
     assert response.model_dump(exclude_none=True)["context"] == context
@@ -320,7 +320,7 @@ class _TypedEchoHandler(ADCPHandler[Any]):
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[], context=raw.get("context"))
+        return GetProductsResponse(status="completed", products=[], context=raw.get("context"), cache_scope="public")
 
 
 @pytest.mark.parametrize("transport", ["mcp", "a2a"])

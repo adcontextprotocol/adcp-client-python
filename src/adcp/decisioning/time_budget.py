@@ -255,9 +255,19 @@ def project_incomplete_response(*, interval: int, unit: str) -> dict[str, Any]:
     follow-up that ships the incremental protocol can enumerate additional
     scopes when the adopter provides partial data.
 
-    ``estimated_wait`` is omitted (``None``) when the plain adopter path is
-    used, since the framework has no visibility into how much longer the call
-    would have taken.
+    ``estimated_wait`` is OMITTED -- the key is absent, not present and null --
+    when the plain adopter path is used, since the framework has no visibility
+    into how much longer the call would have taken.
+
+    **The key used to be present with a ``None`` value, and that is a null on the
+    wire rather than an absence.**  ``incomplete[].estimated_wait`` is an OBJECT in
+    ``media-buy/get-products-response.json`` with no null arm, so the document
+    refuses an explicit null there; this dict goes to ``model_validate``, where a
+    key set to ``None`` is a stated null and not a missing key.  Nothing caught it
+    because the response was never validated against a branch whose document was
+    consulted -- the tower's ``if/then/else`` was unenforceable, so the success arm
+    was never really put to the payload.  With ``patches/9302``'s status-keyed
+    ``oneOf`` the branch IS consulted and the null is refused by name.
     """
     description = (
         f"time_budget exhausted ({interval} {unit}); "
@@ -270,7 +280,6 @@ def project_incomplete_response(*, interval: int, unit: str) -> dict[str, Any]:
             {
                 "scope": "products",
                 "description": description,
-                "estimated_wait": None,
             }
         ],
     }

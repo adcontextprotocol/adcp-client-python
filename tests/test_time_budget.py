@@ -105,7 +105,12 @@ def test_project_incomplete_response_shape():
     item = resp["incomplete"][0]
     assert item["scope"] == "products"
     assert isinstance(item["description"], str) and item["description"]
-    assert "estimated_wait" in item
+    # ABSENT, not present-and-null.  ``incomplete[].estimated_wait`` is an object in
+    # ``media-buy/get-products-response.json`` with no null arm, and this dict is handed
+    # to ``model_validate`` -- where a key set to ``None`` is a stated null the document
+    # refuses, not a missing key.  The old assertion was ``"estimated_wait" in item``,
+    # which passed on the null and is what let the refusal reach a caller.
+    assert "estimated_wait" not in item
 
 
 def test_project_incomplete_response_contains_budget_info():

@@ -245,7 +245,7 @@ class _PlatformWithRefine(DecisioningPlatform):
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[])
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     def refine_get_products(self, req, ctx):
         return RefineResult(
@@ -265,7 +265,7 @@ class _PlatformNoRefine(DecisioningPlatform):
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[])
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
 
 def test_has_refine_support_true_when_method_present() -> None:
@@ -329,7 +329,7 @@ async def test_handler_brief_mode_unaffected(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
         def refine_get_products(self, req, ctx):  # not called
             raise AssertionError("refine_get_products should not be called for brief mode")

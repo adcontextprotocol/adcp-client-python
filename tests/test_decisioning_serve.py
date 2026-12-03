@@ -754,6 +754,7 @@ async def test_platform_property_filter_boot_and_wire_call(
             # validates a dict on the way out.
             payload = {
                 "status": "completed",
+                "cache_scope": "public",
                 "products": [],
                 "property_list_applied": True,
                 "seller_extra": "retained",

@@ -507,6 +507,7 @@ async def test_get_products_with_preview_urls():
     mock_products_response = GetProductsResponse(
         status="completed",
         products=[product],
+        cache_scope="public",
         errors=None,
     )
     mock_parsed_result = TaskResult(

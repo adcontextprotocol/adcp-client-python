@@ -416,7 +416,7 @@ async def test_authinfo_from_verified_signer_dispatches_through_registry(
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = PlatformHandler(
         _Platform(),
@@ -552,7 +552,7 @@ async def test_signed_request_dispatches_through_registry_by_agent_url(
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler_with_registry(_Platform(), executor, registry)
     tool_ctx = ToolContext(
@@ -599,7 +599,7 @@ async def test_bearer_request_dispatches_through_registry_by_credential(
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler_with_registry(_Platform(), executor, registry)
     tool_ctx = ToolContext(
@@ -852,7 +852,7 @@ async def test_no_registry_wired_skips_buyer_agent_resolution(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = PlatformHandler(
         _Platform(),
@@ -940,7 +940,7 @@ async def test_mixed_registry_routes_signed_and_bearer_correctly(executor) -> No
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler_with_registry(_Platform(), executor, registry)
 

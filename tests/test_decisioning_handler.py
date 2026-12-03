@@ -82,7 +82,7 @@ async def test_get_products_routes_through_platform(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler(_Platform(), executor)
     req = GetProductsRequest(buying_mode="brief", brief="any inventory")
@@ -112,7 +112,7 @@ async def test_get_products_threads_auth_info_to_account(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler(_Platform(), executor)
     ctx = ToolContext(
@@ -414,7 +414,7 @@ async def test_handler_awaits_async_account_resolver(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler(_Platform(), executor)
     await handler.get_products(GetProductsRequest(buying_mode="brief", brief="any"), ToolContext())
@@ -439,7 +439,7 @@ async def test_handler_extract_auth_info_from_dict(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler(_Platform(), executor)
     ctx = ToolContext(

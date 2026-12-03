@@ -189,7 +189,7 @@ async def test_authorized_request_runs_platform_method(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = PlatformHandler(
         _Platform(),
@@ -240,7 +240,7 @@ async def test_authorized_propagates_brand_id_when_extractor_returns_it(executor
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = PlatformHandler(
         _Platform(),
@@ -294,7 +294,7 @@ async def test_denied_request_raises_permission_denied(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = PlatformHandler(
         _Platform(),
@@ -392,7 +392,7 @@ async def test_no_buyer_agent_skips_gate(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = PlatformHandler(
         _Platform(),
@@ -443,7 +443,7 @@ async def test_extractor_returns_none_skips_gate(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = PlatformHandler(
         _Platform(),
@@ -501,7 +501,7 @@ async def test_async_extractor_is_awaited(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = PlatformHandler(
         _Platform(),

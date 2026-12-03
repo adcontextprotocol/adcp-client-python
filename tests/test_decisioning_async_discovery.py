@@ -168,7 +168,7 @@ async def test_get_products_handoff_returns_submitted_envelope(executor) -> None
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[])
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     class _Platform(DecisioningPlatform):
         capabilities = DecisioningCapabilities()
@@ -204,7 +204,7 @@ async def test_get_products_handoff_completion_lands_in_registry(executor) -> No
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[])
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     class _Platform(DecisioningPlatform):
         capabilities = DecisioningCapabilities()
@@ -310,7 +310,7 @@ async def test_get_products_sync_path_no_task_id(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler(_Platform(), executor)
     resp = await handler.get_products(
@@ -396,7 +396,7 @@ def _store_backed_platform(store: _RecordingStore, handoff: bool):
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=_products, proposals=_proposals)
+        return GetProductsResponse(status="completed", products=_products, proposals=_proposals, cache_scope="public")
 
     class _Platform(DecisioningPlatform):
         capabilities = DecisioningCapabilities()
@@ -411,7 +411,7 @@ def _store_backed_platform(store: _RecordingStore, handoff: bool):
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=_products, proposals=_proposals)
+            return GetProductsResponse(status="completed", products=_products, proposals=_proposals, cache_scope="public")
 
     return _Platform()
 
@@ -603,7 +603,7 @@ async def test_get_products_push_unresolved_account_rejected(executor) -> None:
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     handler = _make_handler(_Platform(), executor)
     with pytest.raises(AdcpError) as exc:
@@ -808,6 +808,7 @@ async def test_persisted_draft_keeps_full_product_data_under_projection(executor
                 status="completed",
                 products=rich_products,
                 proposals=proposals,
+                cache_scope="public",
             )
 
     store = _RecordingStore()
@@ -853,7 +854,7 @@ async def test_get_products_handoff_unresolved_account_no_push_rejected(executor
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[])
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     class _Platform(DecisioningPlatform):
         capabilities = DecisioningCapabilities()
@@ -895,7 +896,7 @@ async def test_wholesale_handoff_rejected_leaves_no_registry_row(executor) -> No
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[])
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     class _Platform(DecisioningPlatform):
         capabilities = DecisioningCapabilities()
@@ -1028,7 +1029,7 @@ async def test_get_products_external_push_owner_suppresses_sdk_sender(executor) 
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[])
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     class _Platform(DecisioningPlatform):
         capabilities = _external_push_capabilities()
@@ -1190,7 +1191,7 @@ async def test_get_products_handoff_no_push_no_webhook(executor) -> None:
         # `status` is required by core/protocol-envelope.json, which this
         # document composes via allOf. Upstream's generator dropped
         # allOf-composed required fields, so their fixtures omit it.
-        return GetProductsResponse(status="completed", products=[])
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     class _Platform(DecisioningPlatform):
         capabilities = DecisioningCapabilities()

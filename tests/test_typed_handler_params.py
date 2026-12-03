@@ -350,7 +350,7 @@ async def test_handler_returning_already_typed_params_no_double_validation():
             # `status` is required by core/protocol-envelope.json, which this
             # document composes via allOf. Upstream's generator dropped
             # allOf-composed required fields, so their fixtures omit it.
-            return GetProductsResponse(status="completed", products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     caller = create_tool_caller(_Agent(), "get_products")
     await caller({"buying_mode": "brief"})

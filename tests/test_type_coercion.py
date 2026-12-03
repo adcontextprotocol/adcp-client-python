@@ -725,6 +725,7 @@ class TestResponseTypeCoercion:
         # allOf-composed required fields, so their fixtures omit it.
         response = GetProductsResponse(
             status="completed",
+            cache_scope="public",
             products=[product],  # type: ignore[list-item]  # Ignoring due to Python list covariance limitation
         )
 
