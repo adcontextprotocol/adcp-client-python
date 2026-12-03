@@ -19,10 +19,17 @@ The webhook envelope already carries the answer: ``task_type`` is REQUIRED on
 ``core/mcp-webhook-payload.json``. This module resolves it to the branches of
 the union that belong to that task, so ``McpWebhookPayload.result`` is typed by
 the envelope's own statement of what the task was rather than by the shape of
-the payload. Structural selection stays as the fallback for a ``task_type``
-the union carries no branch for, and for a payload with no ``task_type`` at
-all; both are logged on the ``adcp.webhooks`` logger under
-:data:`ASYNC_RESULT_DISPATCH_FALLBACK`.
+the payload. Structural selection stays as the fallback, logged on the ``adcp.webhooks``
+logger, in two cases: the envelope names no ``task_type`` the union carries a
+branch for (INFO, :data:`ASYNC_RESULT_DISPATCH_FALLBACK`), or it names one
+whose branches all refuse the result (WARNING,
+:data:`ASYNC_RESULT_TASK_MISMATCH`). The second is a sender contradicting its
+own ``task_type``; the delivery is not failed over result shape, because the
+union itself tells callers to "also validate a terminal result against that
+task or event's specific schema" — it is not the authority for one — and
+because refusing it would tighten what the receiver accepts far beyond this
+defect. What the fix removes is the *silence*: the wrong class used to be
+handed to the application with nothing said.
 
 **The mapping is derived, never listed.** Two canonical sources, no table:
 
@@ -56,15 +63,24 @@ from collections.abc import Mapping
 from functools import cache, lru_cache
 from typing import Annotated, Any, Final, get_args, get_origin
 
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic_core import core_schema
 
 logger = logging.getLogger("adcp.webhooks")
 
-#: Structured ``adcp_event`` value logged when an async webhook ``result``
-#: could not be dispatched by ``task_type`` and fell back to selecting a
-#: branch of ``core/async-response-data.json`` structurally.
+#: Structured ``adcp_event`` value logged at INFO when an async webhook
+#: ``result`` could not be dispatched by ``task_type`` — absent, outside the
+#: enum, or naming a task the union carries no branch for — and fell back to
+#: selecting a branch of ``core/async-response-data.json`` structurally.
 ASYNC_RESULT_DISPATCH_FALLBACK: Final = "webhook.async_result_dispatch_fallback"
+
+#: Structured ``adcp_event`` value logged at WARNING when the envelope named a
+#: task the union does carry branches for and the result validated against
+#: none of them. The sender's result contradicts its own ``task_type``: the
+#: SDK falls back to structural selection so the delivery is still processed,
+#: but the model it lands on then belongs to some other task's shape, and the
+#: log record carries the per-branch reasons. Operators chase the sender.
+ASYNC_RESULT_TASK_MISMATCH: Final = "webhook.async_result_task_mismatch"
 
 #: Suffixes that attribute a schema document to a task, beyond the task's own
 #: ``<task>-response.json``. Mirrors ``schema_loader._build_index``.
@@ -289,12 +305,28 @@ def dispatch_async_result(
             },
         )
         return handler(value)
-    # No structural fallback once the task is known: the union admits branches
-    # whose own document refuses the payload, and falling through to them is
-    # the mis-typing this dispatch exists to prevent (adcp#9302). A result that
-    # does not validate against its own task's branches is a sender bug, and
-    # the receiver reports it as one.
-    return adapter.validate_python(value)
+    try:
+        return adapter.validate_python(value)
+    except ValidationError as exc:
+        # The envelope named a task whose branches all refuse this result, so
+        # there is no branch the document admits and no dispatch to make. The
+        # union is explicitly not the authority for a terminal result — it
+        # tells callers to "also validate a terminal result against that task
+        # or event's specific schema" — so the delivery is not failed here
+        # over result shape, which is the receiver's existing contract. It
+        # falls through to structural selection and says so loudly: the model
+        # the caller gets belongs to some other task's shape.
+        logger.warning(
+            "async webhook result does not match its task_type %r; dispatched "
+            "structurally instead: %s",
+            task_type,
+            exc.errors(include_url=False),
+            extra={
+                "adcp_event": ASYNC_RESULT_TASK_MISMATCH,
+                "task_type": task_type,
+            },
+        )
+        return handler(value)
 
 
 def install_task_type_dispatch(model: type[BaseModel], field_name: str = "result") -> None:
@@ -327,6 +359,7 @@ def install_task_type_dispatch(model: type[BaseModel], field_name: str = "result
 
 __all__ = [
     "ASYNC_RESULT_DISPATCH_FALLBACK",
+    "ASYNC_RESULT_TASK_MISMATCH",
     "async_result_branches",
     "dispatch_async_result",
     "install_task_type_dispatch",

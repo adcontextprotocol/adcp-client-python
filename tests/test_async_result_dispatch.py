@@ -32,6 +32,7 @@ import pytest
 from adcp.types import McpWebhookPayload
 from adcp.types.async_result_dispatch import (
     ASYNC_RESULT_DISPATCH_FALLBACK,
+    ASYNC_RESULT_TASK_MISMATCH,
     _attributed_branches,
     async_result_branches,
 )
@@ -140,18 +141,32 @@ def test_a_task_type_the_union_does_not_carry_falls_back_and_says_so(
     assert ASYNC_RESULT_DISPATCH_FALLBACK in events
 
 
-def test_a_result_that_contradicts_its_task_type_is_refused() -> None:
-    """A known ``task_type`` does not fall through to another task's branch.
+def test_a_result_that_contradicts_its_task_type_is_typed_structurally_and_warned(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A sender whose result matches none of its task's branches is reported.
 
-    Admitting the payload under a branch the document refuses is the defect;
-    the receiver reports a sender's mismatch instead of inventing a type for
-    it. ``WebhookReceiver`` turns this into ``payload_invalid``.
+    There is no branch to dispatch to, so the value is still typed
+    structurally — the union is explicitly not the authority for a terminal
+    result, and refusing the delivery over result shape would tighten what the
+    receiver accepts well beyond this defect. What changes is that the
+    condition is no longer silent: the structural class the application ends
+    up with belongs to another task's shape, and the log says exactly that.
     """
-    with pytest.raises(Exception) as excinfo:
-        McpWebhookPayload.model_validate(
-            _envelope("create_media_buy", {"status": "failed", "signals": []})
-        )
-    assert "CreateMediaBuy" in str(excinfo.value)
+    truncated = {"status": "completed", "media_buy_id": "mb-1"}
+    # Guard the premise: this is not a conformant create_media_buy result.
+    assert not validate_response("create_media_buy", truncated).valid
+    with caplog.at_level(logging.WARNING, logger="adcp.webhooks"):
+        payload = McpWebhookPayload.model_validate(_envelope("create_media_buy", truncated))
+    assert payload.result is not None
+    mismatches = [
+        record
+        for record in caplog.records
+        if getattr(record, "adcp_event", None) == ASYNC_RESULT_TASK_MISMATCH
+    ]
+    assert mismatches, [getattr(r, "adcp_event", None) for r in caplog.records]
+    assert mismatches[0].levelno == logging.WARNING
+    assert getattr(mismatches[0], "task_type", None) == "create_media_buy"
 
 
 # ---------------------------------------------------------------------------

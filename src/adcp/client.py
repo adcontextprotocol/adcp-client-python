@@ -6892,11 +6892,11 @@ class ADCPClient:
         # this parse exists to authenticate the envelope fields read below, and
         # the authenticated wire mapping — not the parsed result — is what
         # ``_parse_webhook_result`` receives (see its ``result=`` argument).
-        # Since adcp#9302 the envelope types ``result`` by ``task_type``, so a
-        # result its own task schema refuses raises here; this path reports
-        # that through ``_parse_webhook_result``'s schema validation, as an
-        # unsuccessful ``TaskResult`` carrying the authenticated correlation
-        # fields, rather than as an exception out of the envelope parse.
+        # Since adcp#9302 the envelope types ``result`` by ``task_type``, which
+        # on this path would build a task's branch union only to discard the
+        # model, and would warn about a mismatched result that
+        # ``_parse_webhook_result`` already validates against the task schema
+        # and reports as an unsuccessful ``TaskResult``.
         webhook = McpWebhookPayload.model_validate(
             {key: value for key, value in payload.items() if key != "result"}
         )
