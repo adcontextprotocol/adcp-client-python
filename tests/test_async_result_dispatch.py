@@ -26,6 +26,7 @@ the adcp repo.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -34,6 +35,8 @@ from adcp.types.async_result_dispatch import (
     ASYNC_RESULT_DISPATCH_FALLBACK,
     ASYNC_RESULT_TASK_MISMATCH,
     _attributed_branches,
+    _branch_adapter,
+    _task_response_stems,
     async_result_branches,
 )
 from adcp.types.domains.enums.task_status import TaskStatus
@@ -326,6 +329,86 @@ def test_a_shared_result_document_is_attributed_to_every_task_that_names_it() ->
     for task in ("buy_products", "accept_proposal"):
         names = {branch.__name__ for branch in async_result_branches(task)}
         assert any(name.startswith("MediaBuyCommitmentResponse") for name in names), task
+
+
+def _reset_dispatch_caches() -> None:
+    """Drop every memo the dispatch builds on first use.
+
+    The derivation and each task's validator are cached for the process, so a
+    test that changes what the bundle looks like has to clear them going in
+    and coming back out — otherwise it either reads the real mapping or
+    leaves the degraded one behind for whatever runs next.
+    """
+    for cached in (_task_response_stems, _attributed_branches, _branch_adapter):
+        cached.cache_clear()
+
+
+def test_an_unreadable_bundle_index_degrades_to_the_naming_convention(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Losing the registry costs only the tasks the convention cannot name.
+
+    The registry half of the derivation exists for one thing: shared results,
+    where several tasks name one document. The naming-convention half needs no
+    bundle at all. So a bundle whose ``index.json`` cannot be read must leave
+    the other 14 task types dispatching and drop only ``buy_products`` and
+    ``accept_proposal`` — the two that resolve to
+    ``media-buy-commitment-response.json`` — to structural selection, with the
+    fallback on the record rather than silent.
+    """
+    from adcp.validation import schema_loader
+
+    # ``tmp_path`` holds no ``index.json``, so the registry read raises
+    # ``FileNotFoundError`` and that half of the derivation yields nothing.
+    monkeypatch.setattr(
+        schema_loader,
+        "_resolve_schema_root",
+        lambda *_args, **_kwargs: schema_loader._SchemaRoot(tmp_path),
+    )
+    _reset_dispatch_caches()
+    try:
+        assert not (tmp_path / "index.json").exists()
+        assert _task_response_stems() == {}
+
+        # The convention half is untouched: a task whose own document carries
+        # its name still dispatches.
+        assert any(
+            branch.__name__ == "CreateMediaBuyResponse1"
+            for branch in async_result_branches("create_media_buy")
+        )
+        payload = McpWebhookPayload.model_validate(
+            _envelope("create_media_buy", FAILED_CREATE_MEDIA_BUY)
+        )
+        assert type(payload.result).__name__ == "CreateMediaBuyResponse1"
+
+        # The shared-result tasks are the ones that lose their dispatch.
+        for task in ("buy_products", "accept_proposal"):
+            assert async_result_branches(task) == (), task
+
+        with caplog.at_level(logging.INFO, logger="adcp.webhooks"):
+            fell_back = McpWebhookPayload.model_validate(
+                _envelope("buy_products", FAILED_SYNC_CREATIVES)
+            )
+        assert fell_back.result is not None
+        fallbacks = [
+            record
+            for record in caplog.records
+            if getattr(record, "adcp_event", None) == ASYNC_RESULT_DISPATCH_FALLBACK
+        ]
+        assert fallbacks, [getattr(r, "adcp_event", None) for r in caplog.records]
+        assert fallbacks[0].levelno == logging.INFO
+        assert getattr(fallbacks[0], "task_type", None) == "buy_products"
+    finally:
+        # Put the real bundle back BEFORE dropping the memos: ``monkeypatch``
+        # unwinds only after the test returns, so clearing them first would
+        # just re-derive the degraded mapping and leave it for the next test.
+        monkeypatch.undo()
+        _reset_dispatch_caches()
+
+    # Cleared against the real bundle, the registry half resolves again.
+    assert async_result_branches("buy_products")
 
 
 def test_the_task_types_the_union_covers_all_name_real_tasks() -> None:
