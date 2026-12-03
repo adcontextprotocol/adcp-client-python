@@ -1336,6 +1336,38 @@ def lower_composition(
     conjoined: list[tuple[str, compiler.Target, nodes.Reference]] = []
     inherited: dict[str, dict] = {}
     inherited_required: set[str] = set()
+    #: **Requiredness as the MRO RESOLVES it, which is not the union of the bases'**
+    #: (``adcp-client-python-fnus``).  ``inherited_required`` is a union over every base,
+    #: and the requiredness overlay subtracts it on the reading "some base requires this
+    #: key, so the inherited field already satisfies it".  That holds for ONE base and
+    #: fails for two: ``bases=(*bases, *conjunct_bases)`` below puts the caller's own base
+    #: FIRST, python resolves a field from the first base that declares it, and a key the
+    #: caller's base declares OPTIONAL while a later ``$ref`` conjunct requires it
+    #: resolves to the optional field -- so no overlay was written and the class accepted
+    #: a payload the document refuses, which is the very defect the overlay exists for.
+    #:
+    #: Measured at ``media-buy/get-products-response.json#/oneOf/1``: the branch states
+    #: ``required: ['status','reason']`` and ``allOf``-``$ref``s
+    #: ``media-buy/get-products-rejected.json``, which states the same pair; the emitted
+    #: branch required ``['status']`` alone and admitted ``{"status": "rejected"}``, which
+    #: three of ``./verify``'s pairs reported as an undeclared widening.
+    #:
+    #: Keyed on the FIRST base to declare the key, in the same order the bases are built:
+    #: ``inherits`` seeds it here and each ``$ref`` conjunct fills only the keys no
+    #: earlier base declared, so this set answers "will the field python resolves be
+    #: required" rather than "does anything require it".
+    mro_required: set[str] = set()
+    mro_seen: set[str] = set()
+
+    def _note_mro(properties: Mapping[str, Any], base_required: AbstractSet[str]) -> None:
+        """Record this base's requiredness for the keys no earlier base declared."""
+        for key in properties:
+            if key in mro_seen:
+                continue
+            mro_seen.add(key)
+            if key in base_required:
+                mro_required.add(key)
+
     #: The ``extra`` policy the FIRST of this node's bases that resolved one resolved, in
     #: the order the document composes them -- the caller's own base first and the ``$ref``
     #: conjuncts after, which is the order :attr:`Shape.description` is gap-filled in and
@@ -1376,6 +1408,7 @@ def lower_composition(
         inherited_fields.update(inherits.decided)
         inherited_nested.update(inherits.nested)
         inherited_required |= inherits.required
+        _note_mro(inherits.properties, inherits.required)
         if inherited_extra is None:
             inherited_extra = inherits.extra
     #: Every LOCAL declaration that won its key, and where it was declared.  The
@@ -1686,6 +1719,7 @@ def lower_composition(
             inherited_nested.update(target.declares.nested)
             inherited_from.update(dict.fromkeys(target.declares.properties, target))
             inherited_required |= target.declares.required
+            _note_mro(target.declares.properties, target.declares.required)
             if inherited_extra is None:
                 inherited_extra = target.declares.extra
             if inherited_description is None:
@@ -2161,6 +2195,7 @@ def lower_composition(
         pointer=pointer,
         required=required,
         inherited_required=inherited_required,
+        mro_required=frozenset(mro_required),
         inherited_fields=inherited_fields,
         inherited_nested=inherited_nested,
         inherited_from=inherited_from,

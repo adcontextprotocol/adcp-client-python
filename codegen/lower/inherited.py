@@ -206,6 +206,7 @@ def merge(
     pointer: str,
     required: AbstractSet[str],
     inherited_required: AbstractSet[str],
+    mro_required: AbstractSet[str] | None = None,
     inherited_fields: Mapping[str, ir.Field],
     inherited_nested: Mapping[str, compiler.Shape],
     inherited_from: Mapping[str, compiler.Target],
@@ -606,7 +607,17 @@ def merge(
     # document BY NAME -- "a default on a REQUIRED property has no rendering that does
     # not also make the property optional" -- which is the accurate answer and already
     # written.
-    for key in sorted(required - inherited_required - set(out.own)):
+    # **SUBTRACTED BY MRO AND NOT BY THE UNION OF THE BASES** (``adcp-client-python-fnus``).
+    # ``inherited_required`` answers "does ANY base require this key"; what decides whether
+    # an overlay is owed is whether the field PYTHON RESOLVES is required, which is the
+    # first base to declare it.  The two differ exactly where one base declares a key
+    # optional and a later one requires it -- a union branch whose ``allOf`` ``$ref``s a
+    # document that requires a property the branch's own union root declares optional --
+    # and there the union reading suppressed the overlay and left the optional field
+    # standing.  ``mro_required`` is the caller's per-key first-declarer reading; absent,
+    # the old reading stands, which is what keeps every caller that passes no bases alike.
+    owed = required - (mro_required if mro_required is not None else inherited_required)
+    for key in sorted(owed - set(out.own)):
         if key not in inherited:
             continue  # ``fields`` refuses a required name no view declares, by name
         # **The pointer names the PROPERTY and not the composing node.**  An overlay's

@@ -238,6 +238,7 @@ class GetProductsRejectedResponse(GetProductsResponse, GetProductsRejected):
         ForbiddenGroups((('unchanged',),)),
     )
     status: Annotated[Literal['rejected'], Field(description='Task-level business-outcome discriminator. The request was understood and processed, but the seller declined to offer products.'), PinnedDefault]
+    reason: Annotated[StrMinLen1MaxLen2000, Field(description="Buyer-facing market explanation for the decline. MAY be sanitized to protect confidential seller rules; for example, 'The requested budget is below the minimum for this inventory' rather than naming the internal rule, candidate products, inventory identifiers, or upstream partners that caused the decision. Plain text only.")]
 
 
 class GetProductsFailed(GetProductsResponse):
