@@ -56,82 +56,57 @@ def test_a_media_buys_package_is_named_by_the_document_that_declares_it():
     )
 
 
-#: ``core/assets/asset-union.json``'s own arm order, ``#/oneOf/0`` .. ``#/oneOf/20``: the
-#: POINTER, the ``asset_type`` that arm pins, every branch class stamped at it, and the
-#: ``core/assets/*.json`` root the arm ``$ref``s. Every arm is a bare ``$ref``, so the
-#: asset's own class is a BASE of the branch and the branch carries the union's pointer.
+#: ``core/assets/asset-union.json``'s own branch order, ``#/oneOf/0`` .. ``#/oneOf/24``:
+#: the POINTER, the ``asset_type`` that branch pins, every branch class stamped at it, and
+#: the ``core/assets/*.json`` root the branch composes.
 #:
-#: Twenty-one ARMS and twenty-five CLASSES, and the two figures are different questions --
-#: the arms are what the document states and the classes are what §4 emits for them.
+#: **TWENTY-FIVE BRANCHES AND TWENTY-FIVE CLASSES, one each, and that is new.** It was 21
+#: branches and 25 classes, because three of the document's branches were bare ``$ref``s to
+#: targets carrying their own ``delivery_type`` ``oneOf`` and DISTRIBUTED -- so
+#: ``DisplayTagTagUrl``, ``DisplayTagInlineMarkup`` and ``DisplayTagPairedRedirect`` were
+#: all stamped ``#/oneOf/4``, and both daast products at ``#/oneOf/12``. Three classes at
+#: one node made ``__adcp_schema__`` ambiguous as a subject key.
 #:
-#: Twenty-one, not twenty. ``#/oneOf/4`` is ``display-tag-asset.json``, not deprecated,
-#: ``const: "display_tag"`` — a wire value upstream's hand-written ``AssetInstance``
-#: union omitted, which is why that name has no counterpart here and this list is one
-#: arm wider than the set it replaces.
+#: ``patches/9302`` flattens those three into seven branches of their own, each pinning
+#: both ``asset_type`` and ``delivery_type`` and composing its asset root through an
+#: ``allOf`` conjunct -- so every class now has its own pointer, and
+#: ``issubclass(branch, root)`` below still holds because the conjunct's target is the base.
 #:
-#: **THE ARM IS KEYED BY ITS POINTER AND CARRIES EVERY CLASS STAMPED THERE**, because three
-#: arms now carry more than one. §4's distribution clause makes a ``$ref`` arm onto a union
-#: ROOT one class per branch of the target, so ``#/oneOf/3`` over ``vast-asset.json`` is
-#: ``AssetVariantVastUrl`` and ``AssetVariantVastInline`` rather than one ``AssetVariantVast``
-#: (``docs/plan/the-nine-undeclared-widenings.md`` §29; the arm used to be a two-base class
-#: with no branches of its own, which admitted a payload its own target refuses).
-#:
-#: **THE POINTER IS THE SUBJECT AND THE SPELLING IS NOT.** The clause below asserts the
-#: ``(document, pointer)`` each class is stamped at, so a later CORRECT rename moves a word
-#: here and nothing else -- which is what the ``Status`` decline at ``5aa37d504`` established
-#: as the pattern. Keyed on the name alone, this table went stale the moment a name split and
-#: the failure read as a missing export rather than as a subject gaining classes.
-ASSET_UNION_ARMS = (
+#: The pointers from ``#/oneOf/3`` on are therefore NOT the published document's: the
+#: flatten renumbers them, cumulatively by +4 at the tail. No class name moves, which is
+#: what says this table was renumbered and not rewritten.
+
+ASSET_UNION_BRANCHES = (
     ("#/oneOf/0", "image", ("AssetVariantImage",), "ImageAsset"),
     ("#/oneOf/1", "video", ("AssetVariantVideo",), "VideoAsset"),
     ("#/oneOf/2", "audio", ("AssetVariantAudio",), "AudioAsset"),
-    # **THE THREE ARMS THAT DISTRIBUTE**, and each target's own `oneOf` is why: `vast-asset`
-    # and `daast-asset` split on `delivery_type` url/inline, `display-tag-asset` on
-    # tag_url/inline_markup/paired_redirect. Every product still pins the arm's own
-    # `asset_type`, which is the fact the union dispatched on and the reason the three could
-    # not stay one class each: two products sharing a tag value is what
-    # `lower.union.discriminator`'s DISTINCT clause refuses.
-    ("#/oneOf/3", "vast", ("AssetVariantVastUrl", "AssetVariantVastInline"), "VASTAsset"),
-    (
-        "#/oneOf/4",
-        "display_tag",
-        ("DisplayTagTagUrl", "DisplayTagInlineMarkup", "DisplayTagPairedRedirect"),
-        "DisplayTagAsset",
-    ),
-    ("#/oneOf/5", "text", ("AssetVariantText",), "TextAsset"),
-    ("#/oneOf/6", "url", ("AssetVariantUrl",), "URLAsset"),
-    ("#/oneOf/7", "html", ("AssetVariantHtml",), "HTMLAsset"),
-    ("#/oneOf/8", "javascript", ("AssetVariantJavascript",), "JavaScriptAsset"),
-    ("#/oneOf/9", "zip", ("AssetVariantZip",), "ZipAsset"),
-    ("#/oneOf/10", "webhook", ("AssetVariantWebhook",), "WebhookAsset"),
-    ("#/oneOf/11", "css", ("AssetVariantCss",), "CSSAsset"),
-    ("#/oneOf/12", "daast", ("AssetVariantDaastUrl", "AssetVariantDaastInline"), "DAASTAsset"),
-    ("#/oneOf/13", "markdown", ("AssetVariantMarkdown",), "MarkdownAsset"),
-    # **FOUR OF THE TWENTY-ONE MOVED IN THE LEAF-SCOPED RENAME, AND SEVENTEEN DID NOT.**
-    # The owner's DX ruling of 2026-11-23 made a position's name its LEAF WORD
-    # (``codegen.lower.names._suffixed``), so these four branches are now ``Brief``,
-    # ``PublishedPost``, ``Card`` and ``PixelTracker``. The other seventeen kept
-    # ``AssetVariant<Kind>`` because their leaf word COLLIDED -- ``Image``, ``Video``,
-    # ``Text`` and the rest are claimed elsewhere in ``core/`` -- and §4's collision rule
-    # spent a segment to restore exactly the name they already had.
-    #
-    # DERIVED PER ARM BY NODE and never by substitution: each old word was looked up in a
-    # dump of the previous tree for its ``(document, pointer)``, and the new word is what
-    # the current tree declares at that same pointer. A ``AssetVariant`` -> leaf sweep would
-    # have rewritten all twenty-one and broken seventeen of them, which is the mistake
-    # ``MEMORY``'s "arm is two words, not one rename" records from the other direction.
-    ("#/oneOf/14", "brief", ("Brief",), "BriefAsset"),
-    ("#/oneOf/15", "catalog", ("AssetVariantCatalog",), "CatalogAsset"),
-    ("#/oneOf/16", "published_post", ("PublishedPost",), "PublishedPostAsset"),
-    ("#/oneOf/17", "card", ("Card",), "CardAsset"),
-    ("#/oneOf/18", "pixel_tracker", ("PixelTracker",), "PixelTrackerAsset"),
-    ("#/oneOf/19", "vast_tracker", ("AssetVariantVastTracker",), "VASTTrackerAsset"),
-    ("#/oneOf/20", "daast_tracker", ("AssetVariantDaastTracker",), "DAASTTrackerAsset"),
+    ("#/oneOf/3", "vast", ("AssetVariantVastUrl",), "VASTAsset"),
+    ("#/oneOf/4", "vast", ("AssetVariantVastInline",), "VASTAsset"),
+    ("#/oneOf/5", "display_tag", ("DisplayTagTagUrl",), "DisplayTagAsset"),
+    ("#/oneOf/6", "display_tag", ("DisplayTagInlineMarkup",), "DisplayTagAsset"),
+    ("#/oneOf/7", "display_tag", ("DisplayTagPairedRedirect",), "DisplayTagAsset"),
+    ("#/oneOf/8", "text", ("AssetVariantText",), "TextAsset"),
+    ("#/oneOf/9", "url", ("AssetVariantUrl",), "URLAsset"),
+    ("#/oneOf/10", "html", ("AssetVariantHtml",), "HTMLAsset"),
+    ("#/oneOf/11", "javascript", ("AssetVariantJavascript",), "JavaScriptAsset"),
+    ("#/oneOf/12", "zip", ("AssetVariantZip",), "ZipAsset"),
+    ("#/oneOf/13", "webhook", ("AssetVariantWebhook",), "WebhookAsset"),
+    ("#/oneOf/14", "css", ("AssetVariantCss",), "CSSAsset"),
+    ("#/oneOf/15", "daast", ("AssetVariantDaastUrl",), "DAASTAsset"),
+    ("#/oneOf/16", "daast", ("AssetVariantDaastInline",), "DAASTAsset"),
+    ("#/oneOf/17", "markdown", ("AssetVariantMarkdown",), "MarkdownAsset"),
+    ("#/oneOf/18", "brief", ("Brief",), "BriefAsset"),
+    ("#/oneOf/19", "catalog", ("AssetVariantCatalog",), "CatalogAsset"),
+    ("#/oneOf/20", "published_post", ("PublishedPost",), "PublishedPostAsset"),
+    ("#/oneOf/21", "card", ("Card",), "CardAsset"),
+    ("#/oneOf/22", "pixel_tracker", ("PixelTracker",), "PixelTrackerAsset"),
+    ("#/oneOf/23", "vast_tracker", ("AssetVariantVastTracker",), "VASTTrackerAsset"),
+    ("#/oneOf/24", "daast_tracker", ("AssetVariantDaastTracker",), "DAASTTrackerAsset"),
 )
 
 
 def test_complete_asset_union_is_exported():
-    """Every arm of ``core/assets/asset-union.json`` is on a stable import path.
+    """Every branch of ``core/assets/asset-union.json`` is on a stable import path.
 
     The assets are ``core/assets/*.json`` documents, so the domain surface that
     publishes them is ``adcp.types.core`` — not ``adcp.types.creative``, which
@@ -140,9 +115,9 @@ def test_complete_asset_union_is_exported():
     """
     from adcp.types import core
 
-    assert len(ASSET_UNION_ARMS) == 21
+    assert len(ASSET_UNION_BRANCHES) == 25
 
-    for pointer, asset_type, branch_names, root_name in ASSET_UNION_ARMS:
+    for pointer, asset_type, branch_names, root_name in ASSET_UNION_BRANCHES:
         assert hasattr(core, root_name), f"{root_name} not exported from adcp.types.core"
         root = getattr(core, root_name)
         for branch_name in branch_names:
@@ -168,7 +143,7 @@ def test_complete_asset_union_is_exported():
     # cannot pass unnoticed.** Without this the table is a lower bound: the loop above
     # would stay green while a twenty-sixth branch appeared at a pointer nobody listed,
     # which is exactly how the three distributing arms arrived.
-    listed = {name for _, _, names, _ in ASSET_UNION_ARMS for name in names}
+    listed = {name for _, _, names, _ in ASSET_UNION_BRANCHES for name in names}
     emitted = {branch.__name__ for branch in core.AssetVariant._branch_models}
     assert emitted == listed, {
         "the union dispatches to classes this table does not list": sorted(emitted - listed),
@@ -204,7 +179,7 @@ def test_upstream_asset_spellings_resolve_to_the_documents_own_class():
         "VastTrackerAsset": "VASTTrackerAsset",
         "DaastTrackerAsset": "DAASTTrackerAsset",
     }
-    roots = {root for *_, root in ASSET_UNION_ARMS}
+    roots = {root for *_, root in ASSET_UNION_BRANCHES}
     assert set(upstream_spellings.values()) <= roots
 
     for spelling, root_name in upstream_spellings.items():

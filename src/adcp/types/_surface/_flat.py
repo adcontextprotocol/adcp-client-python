@@ -202,13 +202,6 @@ from .._schemas.core.agent_reporting_destination import AgentReportingDestinatio
 from .._schemas.core.agent_webhook_challenge import DeliveryAuth as DeliveryAuth
 from .._schemas.core.applicable_package_id import ApplicablePackageId as ApplicablePackageId
 from .._schemas.core.asset_group_vocabulary import AdcpAssetGroupVocabularyRegistry as AdcpAssetGroupVocabularyRegistry
-from .._schemas.core.assets.asset_union import DaastAsset1 as DaastAsset1
-from .._schemas.core.assets.asset_union import DaastAsset2 as DaastAsset2
-from .._schemas.core.assets.asset_union import DisplayTagAsset1 as DisplayTagAsset1
-from .._schemas.core.assets.asset_union import DisplayTagAsset2 as DisplayTagAsset2
-from .._schemas.core.assets.asset_union import DisplayTagAsset3 as DisplayTagAsset3
-from .._schemas.core.assets.asset_union import VastAsset1 as VastAsset1
-from .._schemas.core.assets.asset_union import VastAsset2 as VastAsset2
 from .._schemas.core.assets.css_asset import CssAsset as CssAsset
 from .._schemas.core.assets.daast_asset import DaastAsset as DaastAsset
 from .._schemas.core.assets.daast_asset import DaastAsset3 as DaastAsset3
@@ -1595,7 +1588,6 @@ from .core import AssetVariantCss as AssetVariantCss
 from .core import AssetVariantDaastInline as AssetVariantDaastInline
 from .core import AssetVariantDaastTracker as AssetVariantDaastTracker
 from .core import AssetVariantDaastUrl as AssetVariantDaastUrl
-from .core import AssetVariantDisplayTagInlineMarkupMarkupType as AssetVariantDisplayTagInlineMarkupMarkupType
 from .core import AssetVariantHtml as AssetVariantHtml
 from .core import AssetVariantImage as AssetVariantImage
 from .core import AssetVariantJavascript as AssetVariantJavascript
@@ -5090,7 +5082,6 @@ __all__ = [
     'AssetVariantDaastInline',
     'AssetVariantDaastTracker',
     'AssetVariantDaastUrl',
-    'AssetVariantDisplayTagInlineMarkupMarkupType',
     'AssetVariantHtml',
     'AssetVariantImage',
     'AssetVariantJavascript',
@@ -6068,8 +6059,6 @@ __all__ = [
     'DAASTVersion',
     'DOOHMotionType',
     'DaastAsset',
-    'DaastAsset1',
-    'DaastAsset2',
     'DaastAsset3',
     'DaastAsset4',
     'DaastAssetRequirements',
@@ -6214,9 +6203,6 @@ __all__ = [
     'DisclosurePersistence',
     'DisclosurePosition',
     'DisplayTagAsset',
-    'DisplayTagAsset1',
-    'DisplayTagAsset2',
-    'DisplayTagAsset3',
     'DisplayTagAsset4',
     'DisplayTagAsset5',
     'DisplayTagAsset6',
@@ -8622,8 +8608,6 @@ __all__ = [
     'Variants1',
     'Variants2',
     'VastAsset',
-    'VastAsset1',
-    'VastAsset2',
     'VastAsset3',
     'VastAsset4',
     'VastAssetRequirements',

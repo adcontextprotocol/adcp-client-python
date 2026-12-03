@@ -117,7 +117,6 @@ from .._schemas.core.assets.asset_union import Card as Card
 from .._schemas.core.assets.asset_union import DisplayTagInlineMarkup as DisplayTagInlineMarkup
 from .._schemas.core.assets.asset_union import DisplayTagPairedRedirect as DisplayTagPairedRedirect
 from .._schemas.core.assets.asset_union import DisplayTagTagUrl as DisplayTagTagUrl
-from .._schemas.core.assets.asset_union import MarkupType as AssetVariantDisplayTagInlineMarkupMarkupType
 from .._schemas.core.assets.asset_union import PixelTracker as PixelTracker
 from .._schemas.core.assets.asset_union import PublishedPost as PublishedPost
 from .._schemas.core.assets.audio_asset import AudioAsset as AudioAsset
@@ -2102,7 +2101,6 @@ __all__ = [
     'AssetVariantDaastInline',
     'AssetVariantDaastTracker',
     'AssetVariantDaastUrl',
-    'AssetVariantDisplayTagInlineMarkupMarkupType',
     'AssetVariantHtml',
     'AssetVariantImage',
     'AssetVariantJavascript',

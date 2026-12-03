@@ -1,5 +1,5 @@
 {
-  "_recorded_at": "fea39f58f18832b4dd3fa2a46db4e7446c7e9ced",
+  "_recorded_at": "c07e53d2d01291c6f7b5a00b53c21516bcbd3127",
   "adcp": {
     "resolves": {
       "ADCPAuthenticationError": "adcp.exceptions",
@@ -1300,7 +1300,7 @@
       "AssetVariantDaastInline": "core.assets.asset_union",
       "AssetVariantDaastTracker": "core.assets.asset_union",
       "AssetVariantDaastUrl": "core.assets.asset_union",
-      "AssetVariantDisplayTagInlineMarkupMarkupType": "core.assets.asset_union:MarkupType",
+      "AssetVariantDisplayTagInlineMarkupMarkupType": "<missing>",
       "AssetVariantHtml": "core.assets.asset_union",
       "AssetVariantImage": "core.assets.asset_union",
       "AssetVariantJavascript": "core.assets.asset_union",
@@ -6272,7 +6272,6 @@
       "AssetVariantDaastInline": "core.assets.asset_union",
       "AssetVariantDaastTracker": "core.assets.asset_union",
       "AssetVariantDaastUrl": "core.assets.asset_union",
-      "AssetVariantDisplayTagInlineMarkupMarkupType": "core.assets.asset_union:MarkupType",
       "AssetVariantHtml": "core.assets.asset_union",
       "AssetVariantImage": "core.assets.asset_union",
       "AssetVariantJavascript": "core.assets.asset_union",
