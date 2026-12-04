@@ -52,6 +52,25 @@ jobs:
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
           RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
         run: gh workflow run release-publish.yml --ref main -f package=adcp -f release_sha="$RELEASE_SHA" -f tag_name="$RELEASE_TAG"
+      - name: Keep the newest adcp major as the Latest release
+        # GitHub marks every new release Latest, so a maintenance release from
+        # main would take the badge from a newer major released from next or a
+        # release branch. release-please's make-latest option (17.12) is newer
+        # than the release-please this action bundles (17.6), so re-mark the
+        # highest stable adcp release (vX.Y.Z tags only; storage tags carry a
+        # component prefix) after the release is created.
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          newest="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName \
+            --jq '[.[].tagName | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | max_by(ltrimstr("v") | split(".") | map(tonumber)) // empty')"
+          if [ -z "$newest" ]; then
+            echo "::error::No stable adcp release found to mark Latest"
+            exit 1
+          fi
+          gh release edit "$newest" --repo "$GITHUB_REPOSITORY" --latest
+          echo "Latest release: $newest"
       - name: Queue publication for the created adcp-reporting-storage release
         # Manifest mode prefixes every non-root package's outputs with its path.
         if: steps.release.outputs['packages/adcp-reporting-storage--release_created'] == 'true'
