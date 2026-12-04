@@ -1,5 +1,26 @@
 # Changelog
 
+## [10.0.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.9...v10.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **protocol:** the SDK pins AdCP 3.3.0 and speaks "3.3". It no longer advertises or accepts 3.3-rc.3: get_supported_adcp_versions is 3.0, 3.1, 3.2, 3.3 and 3.2-rc.7; an adcp_version pin of 3.3-rc.3 or 3.3.0-rc.3 raises ConfigurationError, and a peer that advertises only 3.3-rc.3 negotiates down to 3.2. Re-pin to 3.3 or omit the pin. The generated models enforce the 3.3.0 maxItems/maxLength bounds on new and experimental fields, so payloads over them fail validation. find_declaration_by_kind raises FormatOptionRefRequiredError when several declarations share the kind and no format_option_id is given. core.reporting_subscription.AccountId7 is removed; destination overrides use AccountId.
+
+### chore
+
+* **release:** leave the rc channel for SDK 10.0.0 GA on next ([#2003](https://github.com/adcontextprotocol/adcp-client-python/issues/2003)) ([db4d651](https://github.com/adcontextprotocol/adcp-client-python/commit/db4d6515a107594ea5684ed9d3c596bbd8d41934))
+
+
+### Features
+
+* **protocol:** adopt the signed AdCP 3.3.0 bundle ([#2002](https://github.com/adcontextprotocol/adcp-client-python/issues/2002)) ([a52e164](https://github.com/adcontextprotocol/adcp-client-python/commit/a52e164279aa0e97c5230186eb827f6920ce6e5d))
+
+
+### Bug Fixes
+
+* **webhooks:** dispatch async results by task_type and accept schema-valid create_media_buy results ([#2001](https://github.com/adcontextprotocol/adcp-client-python/issues/2001)) ([83eb28e](https://github.com/adcontextprotocol/adcp-client-python/commit/83eb28eedcb7182aca34686abab074c7c68afd2b))
+
 ## [10.0.0-rc.9](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.8...v10.0.0-rc.9) (2026-12-01)
 
 
