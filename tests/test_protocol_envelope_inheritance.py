@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Literal
 
 import pytest
 from pydantic import BaseModel
@@ -228,16 +227,29 @@ def test_canonical_model_still_round_trips_extension_keys() -> None:
     assert request.promoted_offering == "test"
 
 
-def test_canonical_response_keeps_its_schema_pinned_status() -> None:
-    """Adding the envelope base must not relax an arm's pinned ``status``."""
+def test_canonical_response_keeps_its_defaulted_envelope_status() -> None:
+    """Adding the envelope base must not drop the arm's ``status`` default.
+
+    The arm's ``status`` is the envelope's, at the envelope's own width: 3.2
+    removed ``status`` from the sync media-buy success arm (adcp#4906), so the
+    only constraint the document places on it is the root ``allOf`` ->
+    ``core/protocol-envelope.json``, whose ``status`` is the whole
+    ``TaskStatus`` enum. It used to be emitted as ``Literal['completed']``,
+    which made the class refuse terminal results its own schema admits
+    (adcp#9302, ``tests/test_async_result_dispatch.py``). Only the default is
+    ``completed``.
+    """
     response = canonical_creative.UpdateMediaBuyResponse1.model_validate(
         {"media_buy_id": "mb_1", "revision": 2}
     )
     assert response.status == "completed"
-    assert (
-        canonical_creative.UpdateMediaBuyResponse1.model_fields["status"].annotation
-        == Literal["completed"]
+    field = canonical_creative.UpdateMediaBuyResponse1.model_fields["status"]
+    assert field.annotation is TaskStatus
+    assert field.default == TaskStatus.completed
+    failed = canonical_creative.UpdateMediaBuyResponse1.model_validate(
+        {"media_buy_id": "mb_1", "revision": 2, "status": "failed"}
     )
+    assert failed.status == TaskStatus.failed
 
 
 def test_canonical_responses_construct_without_status() -> None:
