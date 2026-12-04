@@ -39,7 +39,8 @@ from adcp.reporting.subscriptions import (
 
 SPEC = Path(__file__).parent / "fixtures" / "reporting_subscriptions" / "spec"
 #: adcontextprotocol/adcp commit the vendored files come from: the signed
-#: 3.3.0-rc.3 source. The other four files are unchanged since 3.3.0-beta.4.
+#: 3.3.0-rc.3 source; the 3.3.0 release ships the same bytes. The other four
+#: files are unchanged since 3.3.0-beta.4.
 SPEC_COMMIT = "6043df676d2176a19c8d69923a654234c83f70cb"
 PINNED = {
     "vectors.json": "6446d9b4015b9d7857936bf6680460f933aa210bb807a939cc3d1e692a408524",
@@ -264,7 +265,7 @@ def _wire_errors(validator, value) -> list[str]:
 
 
 def test_every_vector_wire_object_is_schema_valid() -> None:
-    """Each input's wire objects validate against the 3.3.0-rc.3 schemas.
+    """Each input's wire objects validate against the 3.3.0 schemas.
 
     Subscriptions against ``core/reporting-subscription.json``, offerings
     (with ``available_from`` / ``withdrawn_at``) against
@@ -274,7 +275,7 @@ def test_every_vector_wire_object_is_schema_valid() -> None:
     """
     from adcp.validation import schema_loader
 
-    version = "3.3.0-rc.3"
+    version = "3.3.0"
     subscription = schema_loader.get_named_validator(
         "core/reporting-subscription.json", version=version
     )

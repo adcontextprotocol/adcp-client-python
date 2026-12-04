@@ -63,7 +63,7 @@ SALES_PAGE: tuple[str, ...] = (
     "provide_performance_feedback",
 )
 
-PINNED = "3.3-rc.3"
+PINNED = "3.3"
 VERSIONS: tuple[str | None, ...] = ("3.2", PINNED, None)
 IDEMPOTENCY_KEY = "idem-key-0123456789"
 
@@ -381,7 +381,7 @@ def test_x_adcp_schema_names_the_published_schema_at_each_pin() -> None:
     old = _page("3.2")["create_media_buy"]["inputSchema"]
 
     assert rc["x-adcp-schema"] == (
-        "https://adcontextprotocol.org/schemas/3.3.0-rc.3/media-buy/create-media-buy-request.json"
+        "https://adcontextprotocol.org/schemas/3.3.0/media-buy/create-media-buy-request.json"
     )
     assert old["x-adcp-schema"] == (
         "https://adcontextprotocol.org/schemas/3.2.7/media-buy/create-media-buy-request.json"

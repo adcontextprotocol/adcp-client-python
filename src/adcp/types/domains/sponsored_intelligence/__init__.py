@@ -16,7 +16,7 @@ schema module's ``from ...<domain> import <sibling>`` from re-entering a
 half-initialized module through this package (#1784).
 
 Auto-generated from the generated domain tree. DO NOT EDIT MANUALLY.
-Generation date: 2026-11-05 09:51:36 UTC
+Generation date: 2026-12-04 06:15:54 UTC
 """
 
 # ruff: noqa: E501, I001
@@ -43,6 +43,7 @@ if TYPE_CHECKING:
         SiGetOfferingRequest,
     )
     from adcp.types.domains.sponsored_intelligence.si_get_offering_response import (
+        AlternativeOfferingId,
         MatchingProduct,
         Offering,
         SiGetOfferingResponse,
@@ -65,6 +66,7 @@ if TYPE_CHECKING:
         SiSendMessageRequest,
     )
     from adcp.types.domains.sponsored_intelligence.si_send_message_response import (
+        AppliedOffer,
         ContextForCheckout,
         Handoff,
         Intent,
@@ -108,6 +110,8 @@ __all__ = [
     "Account",
     "AcpHandoff",
     "ActionResponse",
+    "AlternativeOfferingId",
+    "AppliedOffer",
     "Avatar",
     "Catalog",
     "Commerce",
@@ -165,6 +169,8 @@ _DECLARED_IN = {
     "Account": "adcp.types.domains.sponsored_intelligence.si_sponsored_context",
     "AcpHandoff": "adcp.types.domains.sponsored_intelligence.si_terminate_session_response",
     "ActionResponse": "adcp.types.domains.sponsored_intelligence.si_send_message_request",
+    "AlternativeOfferingId": "adcp.types.domains.sponsored_intelligence.si_get_offering_response",
+    "AppliedOffer": "adcp.types.domains.sponsored_intelligence.si_send_message_response",
     "Avatar": "adcp.types.domains.sponsored_intelligence.si_capabilities",
     "Catalog": "adcp.types.domains.sponsored_intelligence.si_capabilities",
     "Commerce": "adcp.types.domains.sponsored_intelligence.si_capabilities",

@@ -112,9 +112,9 @@ class Rights(AdcpVersionEnvelope):
 
 class Collection(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
-    publisher_domain: Annotated[str, StringConstraints(pattern='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$')]
-    collection_id: str
-    name: str
+    publisher_domain: Annotated[str, StringConstraints(pattern='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$', max_length=253)]
+    collection_id: Annotated[str, StringConstraints(max_length=255)]
+    name: Annotated[str, StringConstraints(max_length=255)]
     role: Annotated[talent_role_1.TalentRole | None, NoExplicitNull] = None
     seller_agent_url: Annotated[WireAnyUrl | None, NoExplicitNull] = None
 

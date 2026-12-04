@@ -78,7 +78,7 @@ class CatalogItemRef(AdcpVersionEnvelope):
 
 class Eval(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
-    features: Annotated[list[creative_feature_result_1.CreativeFeatureResult] | None, NoExplicitNull] = None
+    features: Annotated[Annotated[list[creative_feature_result_1.CreativeFeatureResult], Field(max_length=32)] | None, NoExplicitNull] = None
     ranked_against: Annotated[Annotated[int, Field(ge=1)] | None, NoExplicitNull] = None
     calls_used: Annotated[Annotated[int, Field(ge=0)] | None, NoExplicitNull] = None
     seconds_used: Annotated[Annotated[float, Field(ge=0)] | None, NoExplicitNull] = None

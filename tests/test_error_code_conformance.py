@@ -180,7 +180,7 @@ def test_canonical_enum_is_loaded() -> None:
     assert "COMMITTED_RESOURCE_PURGED" in CANONICAL_CODES
     # AdCP 3.3.0-beta.3: live creative updates.
     assert "CREATIVE_LIVE_UPDATE_UNSUPPORTED" in CANONICAL_CODES
-    # AdCP 3.3.0-rc.3: a proposal's terms changed under the buyer.
+    # AdCP 3.3.0: a proposal's terms changed under the buyer.
     assert "PROPOSAL_TERMS_CHANGED" in CANONICAL_CODES
     # Spot-check a non-spec code that historically got misnamed and is
     # still not in the canonical enum:

@@ -33,7 +33,7 @@ class EventSource(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
     event_source_id: str
     name: Annotated[str | None, NoExplicitNull] = None
-    platform_id: Annotated[str | None, NoExplicitNull] = None
+    platform_id: Annotated[Annotated[str, StringConstraints(max_length=255)] | None, NoExplicitNull] = None
     seller_id: Annotated[str | None, NoExplicitNull] = None
     event_types: Annotated[list[event_type_1.EventType] | None, NoExplicitNull] = None
     value_currencies: Annotated[Annotated[list[Annotated[str, StringConstraints(pattern='^[A-Z]{3}$')]], Field(min_length=1)] | None, NoExplicitNull] = None

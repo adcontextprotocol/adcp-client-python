@@ -59,8 +59,8 @@ class Invoice(AdcpVersionEnvelope):
     due_date: Annotated[date | None, NoExplicitNull] = None
     paid_date: Annotated[date | None, NoExplicitNull] = None
     invoice_kind: Annotated[invoice_kind_1.InvoiceKind | None, NoExplicitNull] = None
-    adjusts_invoice_id: Annotated[Annotated[str, StringConstraints(min_length=1)] | None, NoExplicitNull] = None
-    lines: Annotated[list[invoice_line_1.InvoiceLine] | None, NoExplicitNull] = None
+    adjusts_invoice_id: Annotated[Annotated[str, StringConstraints(min_length=1, max_length=255)] | None, NoExplicitNull] = None
+    lines: Annotated[Annotated[list[invoice_line_1.InvoiceLine], Field(max_length=100)] | None, NoExplicitNull] = None
 
 
 class GetAccountFinancialsResponse1(AdcpResponse, ProtocolEnvelope):

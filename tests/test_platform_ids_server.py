@@ -22,7 +22,7 @@ from adcp.exceptions import ADCPTaskError
 from adcp.server import ADCPHandler, ToolContext
 from adcp.server.mcp_tools import create_tool_caller
 
-BUYER_DUAL = "3.3-rc.3"
+BUYER_DUAL = "3.3"
 BUYER_LEGACY = "3.2"
 
 AUDIENCE_REQUEST: dict[str, Any] = {

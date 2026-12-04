@@ -49,9 +49,9 @@ class Creative(AdcpVersionEnvelope):
 
 class Merge(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
-    creative_id: Annotated[str, StringConstraints(min_length=1)]
-    package_id: Annotated[str, StringConstraints(min_length=1)]
-    merged_creative_id: Annotated[str, StringConstraints(min_length=1)]
+    creative_id: Annotated[str, StringConstraints(min_length=1, max_length=255)]
+    package_id: Annotated[str, StringConstraints(min_length=1, max_length=255)]
+    merged_creative_id: Annotated[str, StringConstraints(min_length=1, max_length=255)]
     approval_status: creative_approval_status_1.CreativeApprovalStatus
 
 
@@ -59,7 +59,7 @@ class SyncCreativesResponse1(AdcpResponse, ProtocolEnvelope):
     model_config = ConfigDict(extra='allow')
     dry_run: Annotated[bool | None, NoExplicitNull] = None
     creatives: list[Creative]
-    merges: Annotated[list[Merge] | None, NoExplicitNull] = None
+    merges: Annotated[Annotated[list[Merge], Field(max_length=100)] | None, NoExplicitNull] = None
     sandbox: Annotated[bool | None, NoExplicitNull] = None
     context: Annotated[context_1.ContextObject | None, NoExplicitNull] = None
     ext: Annotated[ext_1.ExtensionObject | None, NoExplicitNull] = None

@@ -16,7 +16,7 @@ schema module's ``from ...<domain> import <sibling>`` from re-entering a
 half-initialized module through this package (#1784).
 
 Auto-generated from the generated domain tree. DO NOT EDIT MANUALLY.
-Generation date: 2026-11-22 21:07:06 UTC
+Generation date: 2026-12-04 06:15:54 UTC
 """
 
 # ruff: noqa: E501, I001
@@ -492,7 +492,7 @@ if TYPE_CHECKING:
     )
     from adcp.types.domains.core.canonical_format_kind import CanonicalFormatKind
     from adcp.types.domains.core.canonical_format_option import CanonicalFormatOption, FormatKind
-    from adcp.types.domains.core.canonical_installment import CanonicalInstallment
+    from adcp.types.domains.core.canonical_installment import CanonicalInstallment, Topic
     from adcp.types.domains.core.canonical_installment_ref import (
         CanonicalInstallmentReference,
         CollectionRef,
@@ -722,6 +722,7 @@ if TYPE_CHECKING:
         Execution4,
         Gender2,
         IntervalId,
+        IntervalId1,
     )
     from adcp.types.domains.core.deployment import (
         Delivery,
@@ -1591,7 +1592,6 @@ if TYPE_CHECKING:
     )
     from adcp.types.domains.core.reporting_subscription import (
         AccountId,
-        AccountId7,
         Alignment,
         DestinationOverride,
         ExcludeAccountId,
@@ -1999,7 +1999,6 @@ __all__ = [
     "AccountChange",
     "AccountChangeRecordedWebhook",
     "AccountId",
-    "AccountId7",
     "AccountIdentityChange",
     "AccountIdentityChange1",
     "AccountIdentityChange2",
@@ -2686,6 +2685,7 @@ __all__ = [
     "InstallmentReference",
     "Intent",
     "IntervalId",
+    "IntervalId1",
     "InventoryListApplication",
     "InventoryListApplication1",
     "InventoryListApplication2",
@@ -3441,6 +3441,7 @@ __all__ = [
     "TimeBasedView",
     "TimeForecastDimension",
     "TimezoneCutover",
+    "Topic",
     "TotalBudget",
     "TrackerExecutionContract",
     "TrackerExecutionSelector",
@@ -3580,7 +3581,6 @@ _DECLARED_IN = {
     "AccountChange": "adcp.types.domains.core.account_change",
     "AccountChangeRecordedWebhook": "adcp.types.domains.core.account_change_recorded_webhook",
     "AccountId": "adcp.types.domains.core.reporting_subscription",
-    "AccountId7": "adcp.types.domains.core.reporting_subscription",
     "AccountIdentityChange": "adcp.types.domains.core.account_identity_change",
     "AccountIdentityChange1": "adcp.types.domains.core.account_identity_change",
     "AccountIdentityChange2": "adcp.types.domains.core.account_identity_change",
@@ -4267,6 +4267,7 @@ _DECLARED_IN = {
     "InstallmentReference": "adcp.types.domains.core.installment_ref",
     "Intent": "adcp.types.domains.core.opportunity_context",
     "IntervalId": "adcp.types.domains.core.demographic_targeting_resolution",
+    "IntervalId1": "adcp.types.domains.core.demographic_targeting_resolution",
     "InventoryListApplication": "adcp.types.domains.core.inventory_list_application",
     "InventoryListApplication1": "adcp.types.domains.core.inventory_list_application",
     "InventoryListApplication2": "adcp.types.domains.core.inventory_list_application",
@@ -5022,6 +5023,7 @@ _DECLARED_IN = {
     "TimeBasedView": "adcp.types.domains.core.delivery_metrics",
     "TimeForecastDimension": "adcp.types.domains.core.forecast_dimension_time",
     "TimezoneCutover": "adcp.types.domains.core.reporting_subscription_coverage",
+    "Topic": "adcp.types.domains.core.canonical_installment",
     "TotalBudget": "adcp.types.domains.core.insertion_order",
     "TrackerExecutionContract": "adcp.types.domains.core.tracker_execution_contract",
     "TrackerExecutionSelector": "adcp.types.domains.core.tracker_execution_selector",

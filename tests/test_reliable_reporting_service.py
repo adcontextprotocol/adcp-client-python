@@ -403,10 +403,10 @@ async def test_context_offerings_are_shared_and_deduplicated_across_callers() ->
 
     handler = service.install(Seller())
     first = await handler.get_adcp_capabilities(
-        {}, SimpleNamespace(account_id="account-a", resolved_adcp_version="3.3-rc.3")
+        {}, SimpleNamespace(account_id="account-a", resolved_adcp_version="3.3")
     )
     second = await handler.get_adcp_capabilities(
-        {}, SimpleNamespace(account_id="account-b", resolved_adcp_version="3.3-rc.3")
+        {}, SimpleNamespace(account_id="account-b", resolved_adcp_version="3.3")
     )
     expected = [_capability_offering("freewheel"), _capability_offering("gam")]
     assert first["media_buy"]["reporting_delivery"]["offerings"] == expected
@@ -566,11 +566,11 @@ async def test_decisioning_capabilities_are_identical_for_two_accounts() -> None
     try:
         first_response = await handler.get_adcp_capabilities(
             {},
-            AccountAwareToolContext(account_id=first.account_id, resolved_adcp_version="3.3-rc.3"),
+            AccountAwareToolContext(account_id=first.account_id, resolved_adcp_version="3.3"),
         )
         second_response = await handler.get_adcp_capabilities(
             {},
-            AccountAwareToolContext(account_id="account-other", resolved_adcp_version="3.3-rc.3"),
+            AccountAwareToolContext(account_id="account-other", resolved_adcp_version="3.3"),
         )
     finally:
         executor.shutdown(wait=True)

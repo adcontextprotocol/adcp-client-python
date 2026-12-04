@@ -58,7 +58,7 @@ from adcp.webhooks import (
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGED = resolve_adcp_version(None)
-SCHEMAS = ROOT / "schemas" / "cache" / "3.3.0-rc.3"
+SCHEMAS = ROOT / "schemas" / "cache" / "3.3"
 
 _KEYS = json.loads(
     (

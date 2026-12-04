@@ -36,9 +36,9 @@ class Source(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
     kind: Literal['dataset', 'platform_segment']
     vendor: brand_ref_1.BrandReference
-    locator: Annotated[str | None, NoExplicitNull] = None
-    segment_ref: Annotated[str | None, NoExplicitNull] = None
-    columns_read: Annotated[Annotated[list[str], Field(min_length=1)] | None, NoExplicitNull] = None
+    locator: Annotated[Annotated[str, StringConstraints(max_length=2048)] | None, NoExplicitNull] = None
+    segment_ref: Annotated[Annotated[str, StringConstraints(max_length=255)] | None, NoExplicitNull] = None
+    columns_read: Annotated[Annotated[list[Annotated[str, StringConstraints(max_length=500)]], Field(min_length=1, max_length=100)] | None, NoExplicitNull] = None
     access_status: Annotated[Literal['active', 'unavailable'] | None, NoExplicitNull] = None
 
 
@@ -46,7 +46,7 @@ class Audience(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
     audience_id: str
     name: Annotated[str | None, NoExplicitNull] = None
-    platform_id: Annotated[str | None, NoExplicitNull] = None
+    platform_id: Annotated[Annotated[str, StringConstraints(max_length=255)] | None, NoExplicitNull] = None
     seller_id: Annotated[str | None, NoExplicitNull] = None
     action: Literal['created', 'updated', 'unchanged', 'deleted', 'failed']
     status: Annotated[audience_status_1.AudienceStatus | None, NoExplicitNull] = None

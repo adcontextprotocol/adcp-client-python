@@ -382,18 +382,20 @@ Guides: [seller](docs/reporting-subscriptions-seller.md) · [buyer](docs/reporti
 
 ## AdCP version support
 
-SDK 8 is built against **AdCP 3.2.1**, the AdCP 3.2 general-availability
-release, and makes canonical creatives the primary Python contract. It
-negotiates AdCP 3.0, 3.1, and 3.2. On the wire, 3.2 is `"3.2"`, because
-`adcp_version` carries release precision only. AdCP 3.2.0 was withdrawn and
-is not a supported target. The SDK package version and protocol version are
+SDK 10 is built against **AdCP 3.3.0**, the AdCP 3.3 general-availability
+release, and keeps canonical creatives the primary Python contract. It
+negotiates AdCP 3.0, 3.1, 3.2 and 3.3. On the wire, 3.3 is `"3.3"`, because
+`adcp_version` carries release precision only. The 3.3 release candidates
+(`"3.3-rc.3"` and earlier) are not accepted pins; a peer that advertises only
+one of them negotiates down to `"3.2"`. AdCP 3.2.0 was withdrawn and is not a
+supported target. The SDK package version and protocol version are
 intentionally independent:
 
 ```python
 import adcp
 
-adcp.get_adcp_sdk_version()   # SDK package version, e.g. "8.0.0"
-adcp.get_adcp_spec_version()  # AdCP spec this build targets, e.g. "3.2.1"
+adcp.get_adcp_sdk_version()   # SDK package version, e.g. "10.0.0"
+adcp.get_adcp_spec_version()  # AdCP spec this build targets, e.g. "3.3.0"
 ```
 
 Client calls and server handlers use current application models while the SDK

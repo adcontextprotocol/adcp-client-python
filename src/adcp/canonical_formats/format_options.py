@@ -16,9 +16,11 @@ Two helpers:
   :class:`FormatKindNotInClosedSetError` when the kind is absent.
   Seller-side check; pair with an ``UNSUPPORTED_FEATURE`` error
   emitted on the wire response.
-* :func:`find_declaration_by_kind` — looks up the matching declaration
-  (with optional ``format_option_id`` disambiguation when the closed set
-  carries multiple declarations of the same kind).
+* :func:`find_declaration_by_kind` — looks up the matching declaration.
+  When the closed set carries two or more declarations of the kind, the
+  caller must name one with ``format_option_id``: AdCP 3.3 requires a
+  seller to reject a manifest without ``format_option_ref`` there, and
+  never to infer the option (adcontextprotocol/adcp#8625).
 """
 
 from __future__ import annotations
@@ -83,6 +85,46 @@ class FormatKindNotInClosedSetError(ValueError):
         )
 
 
+class FormatOptionRefRequiredError(ValueError):
+    """Raised when a ``format_kind`` names several declarations and no option is chosen.
+
+    AdCP 3.3: when two or more of a product's ``format_options`` share the
+    manifest's ``format_kind``, ``format_option_ref`` is required, and a
+    seller MUST reject the manifest without it rather than infer the option
+    from which declaration the assets fit (adcontextprotocol/adcp#8625).
+    Use :meth:`to_wire_error` to build the response ``Error``.
+    """
+
+    def __init__(self, format_kind: str, format_option_ids: list[str | None]) -> None:
+        self.format_kind = format_kind
+        self.format_option_ids = format_option_ids
+        super().__init__(
+            f"format_kind={format_kind!r} matches {len(format_option_ids)} declarations in the "
+            "product's format_options[]; the manifest must name one with format_option_ref."
+        )
+
+    def to_wire_error(
+        self,
+        *,
+        field: str = "manifest.format_option_ref",
+        message: str | None = None,
+    ) -> Error:
+        """Build the ``VALIDATION_ERROR`` ``Error`` for the response.
+
+        ``details.accepted_values`` lists the ``format_option_id`` values the
+        manifest may reference, so the buyer can retry with one of them.
+        """
+        return Error(
+            code="VALIDATION_ERROR",
+            message=message or str(self),
+            field=field,
+            details={
+                "format_kind": self.format_kind,
+                "accepted_values": sorted({i for i in self.format_option_ids if i is not None}),
+            },
+        )
+
+
 def _coerce_kind(value: str | CanonicalFormatKind) -> str:
     """Normalise the input to the wire string the schema uses."""
     if isinstance(value, CanonicalFormatKind):
@@ -123,30 +165,34 @@ def find_declaration_by_kind(
     """Look up the declaration in ``format_options[]`` matching the kind.
 
     Disambiguates with ``format_option_id`` when the closed set carries
-    multiple declarations sharing the same ``format_kind`` (the case
-    where ``format_option_id`` is required by the canonical contract.
+    multiple declarations sharing the same ``format_kind``, the case where
+    the manifest's ``format_option_ref`` is required by the canonical
+    contract.
 
     Args:
         format_kind: The kind to match. Accepts string or enum.
         format_options: The product's ``format_options[]``.
         format_option_id: When provided, only declarations whose
             ``format_option_id`` equals this value are considered a match.
-            When omitted, the first kind match wins; this is unambiguous
-            only when every declaration of that kind shares the same
-            ``format_option_id``.
+            Pass the manifest's ``format_option_ref.format_option_id``.
 
     Returns:
         The matching declaration, or ``None`` when no declaration in the
         closed set satisfies the query.
+
+    Raises:
+        FormatOptionRefRequiredError: when ``format_option_id`` is omitted
+            and two or more declarations carry ``format_kind``. AdCP 3.3
+            requires the seller to reject that manifest, never to pick one
+            (adcontextprotocol/adcp#8625).
     """
     wanted = _coerce_kind(format_kind)
-    for d in format_options:
-        if _coerce_kind(d.format_kind) != wanted:
-            continue
-        if format_option_id is not None and d.format_option_id != format_option_id:
-            continue
-        return d
-    return None
+    matches = [d for d in format_options if _coerce_kind(d.format_kind) == wanted]
+    if format_option_id is None:
+        if len(matches) > 1:
+            raise FormatOptionRefRequiredError(wanted, [d.format_option_id for d in matches])
+        return matches[0] if matches else None
+    return next((d for d in matches if d.format_option_id == format_option_id), None)
 
 
 def find_declaration_by_v1_format_id(
@@ -192,6 +238,7 @@ def find_declaration_by_v1_format_id(
 
 __all__ = [
     "FormatKindNotInClosedSetError",
+    "FormatOptionRefRequiredError",
     "find_declaration_by_kind",
     "find_declaration_by_v1_format_id",
     "validate_format_kind_in_options",

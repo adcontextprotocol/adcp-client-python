@@ -9,7 +9,7 @@ from adcp.types.base import AdcpResponse
 from typing import Annotated, Any, TypeAlias
 
 from adcp.types.base import NoExplicitNull, WireDatetime
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, StringConstraints
 
 from . import rights_terms as rights_terms_1
 from ..core import context as context_1
@@ -21,7 +21,7 @@ from ..core.protocol_envelope import ProtocolEnvelope
 
 class UpdateRightsResponse1(AdcpResponse, ProtocolEnvelope):
     model_config = ConfigDict(extra='allow')
-    rights_id: str
+    rights_id: Annotated[str, StringConstraints(max_length=255)]
     terms: rights_terms_1.RightsTerms
     generation_credentials: list[generation_credential_1.GenerationCredential] = Field(
         default_factory=list
@@ -35,7 +35,7 @@ class UpdateRightsResponse1(AdcpResponse, ProtocolEnvelope):
 
 class UpdateRightsResponse2(AdcpResponse, ProtocolEnvelope):
     model_config = ConfigDict(extra='allow')
-    errors: Annotated[list[error_1.Error], Field(min_length=1)]
+    errors: Annotated[list[error_1.Error], Field(min_length=1, max_length=100)]
     context: Annotated[context_1.ContextObject | None, NoExplicitNull] = None
     ext: Annotated[ext_1.ExtensionObject | None, NoExplicitNull] = None
 

@@ -215,7 +215,7 @@ class ReferenceReportingSeller(ADCPHandler[ToolContext]):
                 "major_versions": [3],
                 # Reporting subscriptions need the 3.3 line; advertise it so a
                 # runner negotiates it rather than falling back to 3.0.
-                "supported_versions": ["3.3-rc.3"],
+                "supported_versions": ["3.3"],
                 "idempotency": {"supported": True, "replay_ttl_seconds": 86_400},
             },
             "supported_protocols": ["media_buy"],
@@ -692,7 +692,7 @@ def _boundaries(seller: ReferenceSeller, after: datetime, through: datetime) -> 
         for zone in zones:
             try:
                 calendar = offering.calendar(zone)
-            except Exception:  # noqa: BLE001 - a zone the offering cannot use
+            except Exception:  # noqa: BLE001 - a zone the offering cannot use  # nosec B112
                 continue
             for start, end in calendar.periods(
                 starts_from=calendar.floor(after), starts_before=through

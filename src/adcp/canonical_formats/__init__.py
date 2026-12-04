@@ -24,8 +24,9 @@ Public surface
 * :func:`validate_format_kind_in_options` — closed-set guard: rejects a
   ``format_kind`` that isn't published in the seller's ``format_options[]``.
   Sellers call this before accepting a ``create_media_buy``.
-* :func:`find_declaration_by_kind` — looks up the matching declaration
-  (with optional ``capability_id`` disambiguation).
+* :func:`find_declaration_by_kind` — looks up the matching declaration;
+  raises :class:`FormatOptionRefRequiredError` when several declarations
+  share the kind and no ``format_option_id`` is given.
 * :func:`upgrade_legacy_format_id` — upgrades common legacy named
   format IDs such as ``display_300x250`` to parameterized canonical
   ``FormatId`` values.
@@ -71,6 +72,7 @@ from adcp.canonical_formats.dialect import (
 )
 from adcp.canonical_formats.format_options import (
     FormatKindNotInClosedSetError,
+    FormatOptionRefRequiredError,
     find_declaration_by_kind,
     find_declaration_by_v1_format_id,
     validate_format_kind_in_options,
@@ -157,6 +159,7 @@ __all__ = [
     "CanonicalProductProjection",
     "CatalogIndex",
     "FormatKindNotInClosedSetError",
+    "FormatOptionRefRequiredError",
     "LegacyFormatConversionContext",
     "LegacyFormatConverter",
     "LegacyCreativeProjectionError",

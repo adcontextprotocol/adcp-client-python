@@ -11,6 +11,7 @@ import pytest
 
 from adcp.canonical_formats import (
     FormatKindNotInClosedSetError,
+    FormatOptionRefRequiredError,
     find_declaration_by_kind,
     validate_format_kind_in_options,
 )
@@ -97,14 +98,33 @@ def test_lookup_disambiguates_with_format_option_id() -> None:
     assert find_declaration_by_kind("image", options, format_option_id="cap_c") is None
 
 
-def test_lookup_without_capability_id_returns_first_kind_match() -> None:
-    """When ``capability_id`` is omitted and multiple kinds match, the first
-    in declaration order wins — same precedence the registry uses elsewhere."""
+def test_lookup_without_format_option_id_refuses_a_repeated_kind() -> None:
+    """AdCP 3.3 (adcontextprotocol/adcp#8625): with two declarations of the
+    manifest's kind, ``format_option_ref`` is required and the seller MUST NOT
+    infer the option, so the lookup refuses rather than picking the first."""
     image_a = _decl(CanonicalFormatKind.image, capability_id="cap_a")
     image_b = _decl(CanonicalFormatKind.image, capability_id="cap_b")
-    options = [image_a, image_b]
+    options = [image_a, _decl(CanonicalFormatKind.video_vast), image_b]
 
-    assert find_declaration_by_kind("image", options) is image_a
+    with pytest.raises(FormatOptionRefRequiredError) as excinfo:
+        find_declaration_by_kind("image", options)
+
+    assert excinfo.value.format_kind == "image"
+    assert excinfo.value.format_option_ids == ["cap_a", "cap_b"]
+    # A kind declared once still resolves without a reference.
+    assert find_declaration_by_kind("video_vast", options) is options[1]
+
+
+def test_repeated_kind_wire_error_lists_the_referenceable_options() -> None:
+    err = FormatOptionRefRequiredError("image", ["cap_b", "cap_a", None])
+    wire = err.to_wire_error()
+
+    assert wire.code == "VALIDATION_ERROR"
+    assert wire.field == "manifest.format_option_ref"
+    assert wire.details == {"format_kind": "image", "accepted_values": ["cap_a", "cap_b"]}
+    assert err.to_wire_error(field="creatives[0].format_option_ref").field == (
+        "creatives[0].format_option_ref"
+    )
 
 
 # ---------------------------------------------------------------------------
