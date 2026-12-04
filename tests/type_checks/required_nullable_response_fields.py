@@ -24,7 +24,7 @@ from datetime import datetime
 
 from typing_extensions import assert_type
 
-from adcp.types import CreateMediaBuySuccessResponse
+from adcp.types import CreateMediaBuySuccessResponse, GeneratedTaskStatus
 from adcp.types.legacy import LegacyCreateMediaBuyResponse1
 
 # --- Public canonical alias ---
@@ -40,7 +40,7 @@ def build_provisional_buy() -> CreateMediaBuySuccessResponse:
     """``confirmed_at=None`` is a valid constructor argument, not an error."""
     return CreateMediaBuySuccessResponse(
         media_buy_id="mb_1",
-        status="completed",
+        status=GeneratedTaskStatus.completed,
         confirmed_at=None,
         revision=1,
         packages=[],
@@ -51,7 +51,7 @@ def build_committed_buy(confirmed_at: datetime) -> CreateMediaBuySuccessResponse
     """A real commitment timestamp still satisfies the same parameter."""
     return CreateMediaBuySuccessResponse(
         media_buy_id="mb_1",
-        status="completed",
+        status=GeneratedTaskStatus.completed,
         confirmed_at=confirmed_at,
         revision=1,
         packages=[],

@@ -58,6 +58,7 @@ from pydantic.json_schema import SkipJsonSchema
 from pydantic_core import CoreSchema, InitErrorDetails, PydanticCustomError, core_schema
 from pydantic_core.core_schema import ErrorType
 
+from adcp.types.async_result_dispatch import install_task_type_dispatch
 from adcp.types.base import AdCPBaseModel, defer_model_rebuild
 from adcp.types.canonical_creative import CreateMediaBuyRequest as _PublicCreateMediaBuyRequest
 from adcp.types.canonical_creative import PackageRequest as PublicPackageRequest
@@ -502,6 +503,14 @@ def _apply_forward_compat() -> None:
     for response in (ContextMatchResponseRouterPublisher, ContextMatchResponseProviderRouter):
         _patch_model_field(response, "offers", GenericAlias(list, _ReadbackOffer))
         defer_model_rebuild(response)
+
+    # Type the webhook ``result`` by the envelope's own ``task_type`` rather
+    # than by the shape of the payload (adcp#9302). The shared async-response
+    # union pins no discriminator and Pydantic cannot enforce the
+    # if/then/else chains some of its branches refuse a payload with, so
+    # structural selection lands a failed create_media_buy result on
+    # GetProductsResponse — whose own document refuses it.
+    install_task_type_dispatch(McpWebhookPayload)
 
     # This wrapper nests the build/preview responses patched above.
     # Invalidating it re-resolves AdcpAsyncResponseData, a union type alias,

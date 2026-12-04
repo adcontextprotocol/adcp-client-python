@@ -31,7 +31,7 @@ from adcp.types.media_buy_status_helpers import MEDIA_BUY_LEGACY_STATUS_VALUES, 
 
 class CreateMediaBuyResponse1(AdcpResponse, ProtocolEnvelope):
     model_config = ConfigDict(extra='allow')
-    status: Literal['completed'] = 'completed'
+    status: task_status_1.TaskStatus = task_status_1.TaskStatus.completed
     proposal_id: Annotated[Annotated[str, StringConstraints(min_length=1)] | None, NoExplicitNull] = None
     media_buy_id: str
     name: Annotated[Annotated[str, StringConstraints(pattern='\\S', min_length=1, max_length=255)] | None, NoExplicitNull] = None

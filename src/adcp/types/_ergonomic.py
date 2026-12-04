@@ -543,6 +543,7 @@ def _apply_coercion() -> None:
 
     # Apply coercion to CreateMediaBuyResponse1
     # - context: ContextObject | dict | None
+    # - status: TaskStatus | str | None
     # - media_buy_status: MediaBuyStatus | str | None
     # - pacing: Pacing | str | None
     # - valid_actions: list[MediaBuyValidAction | str] | None
@@ -552,6 +553,11 @@ def _apply_coercion() -> None:
         CreateMediaBuyResponse1,
         "context",
         Annotated[ContextObject | None, BeforeValidator(coerce_to_model(ContextObject))],
+    )
+    _patch_field_annotation(
+        CreateMediaBuyResponse1,
+        "status",
+        Annotated[TaskStatus | None, BeforeValidator(coerce_to_enum(TaskStatus))],
     )
     _patch_field_annotation(
         CreateMediaBuyResponse1,
@@ -588,6 +594,7 @@ def _apply_coercion() -> None:
 
     # Apply coercion to UpdateMediaBuyResponse1
     # - context: ContextObject | dict | None
+    # - status: TaskStatus | str | None
     # - media_buy_status: MediaBuyStatus | str | None
     # - pacing: Pacing | str | None
     # - affected_packages: Sequence[Package] (accepts subclass instances)
@@ -597,6 +604,11 @@ def _apply_coercion() -> None:
         UpdateMediaBuyResponse1,
         "context",
         Annotated[ContextObject | None, BeforeValidator(coerce_to_model(ContextObject))],
+    )
+    _patch_field_annotation(
+        UpdateMediaBuyResponse1,
+        "status",
+        Annotated[TaskStatus | None, BeforeValidator(coerce_to_enum(TaskStatus))],
     )
     _patch_field_annotation(
         UpdateMediaBuyResponse1,

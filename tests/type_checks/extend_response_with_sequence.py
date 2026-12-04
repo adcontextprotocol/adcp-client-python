@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from adcp.types import Package, UpdateMediaBuyResponse1
+from adcp.types import GeneratedTaskStatus, Package, UpdateMediaBuyResponse1
 
 # --- Optional parent → Optional child (narrower element) ---
 
@@ -56,7 +56,7 @@ class _ExtendedUpdateMediaBuyResponse(UpdateMediaBuyResponse1):
 # Construction + .append() prove runtime ergonomics survive the widening.
 resp = _ExtendedUpdateMediaBuyResponse(
     media_buy_id="mb_1",
-    status="completed",
+    status=GeneratedTaskStatus.completed,
     revision=2,
     affected_packages=[_InternalPackage(package_id="p1", internal_state="active")],
 )

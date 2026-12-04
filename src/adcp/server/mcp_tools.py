@@ -247,7 +247,16 @@ def _widen_media_buy_output_schema_for_legacy_statuses(
             continue
 
         status_schema = properties.get("status")
-        if not (isinstance(status_schema, dict) and status_schema.get("const") == "completed"):
+        if not isinstance(status_schema, dict):
+            continue
+        # ``completed`` is the marker that tells this arm from the submitted
+        # one, whichever way the generated arm spells it: as a default beside
+        # the protocol envelope's ``TaskStatus`` reference, which is what it
+        # carries since adcp#9302, or pinned as a ``completed`` const, which
+        # it carried before and would again if the schema ever narrowed it.
+        # An already-widened arm has neither and is skipped, so this is
+        # idempotent.
+        if "completed" not in {status_schema.get("const"), status_schema.get("default")}:
             continue
 
         if source_name is not None:
@@ -2662,10 +2671,11 @@ def _generate_pydantic_output_schemas(
         if _widen_media_buy_output_schema_for_legacy_statuses(tool_name, schema):
             # Widening repoints an arm at a new definition, which strands the
             # one it was pointing at. Leaving it published is not just dead
-            # weight: the stranded twin still carries the narrow
-            # ``status: {"const": "completed"}``, so a client that resolves
-            # definitions by model name rather than by following ``$ref``
-            # would pick the shape this widening exists to replace.
+            # weight: the stranded twin still carries the un-widened
+            # ``status``, which admits no 3.0 lifecycle value, so a client
+            # that resolves definitions by model name rather than by
+            # following ``$ref`` would pick the shape this widening exists to
+            # replace.
             schema = _drop_unreachable_defs(schema)
         schemas[tool_name] = schema
 
