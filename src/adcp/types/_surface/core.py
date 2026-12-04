@@ -230,11 +230,12 @@ from .._schemas.core.async_response_data import (
 from .._schemas.core.async_response_data import GetProductsAsyncInputRequired as GetProductsAsyncInputRequired
 from .._schemas.core.async_response_data import GetProductsAsyncSubmitted as GetProductsAsyncSubmitted
 from .._schemas.core.async_response_data import GetProductsAsyncWorking as GetProductsAsyncWorking
+from .._schemas.core.async_response_data import GetProductsResponseCompleted as GetProductsResponseCompleted
 from .._schemas.core.async_response_data import GetProductsResponseFailed as GetProductsResponseFailed
 from .._schemas.core.async_response_data import GetProductsResponseRejected as GetProductsResponseRejected
-from .._schemas.core.async_response_data import GetProductsResponseSuccess as GetProductsResponseSuccess
 from .._schemas.core.async_response_data import GetSignalsAsyncSubmitted as GetSignalsAsyncSubmitted
 from .._schemas.core.async_response_data import GetSignalsAsyncWorking as GetSignalsAsyncWorking
+from .._schemas.core.async_response_data import InFlight as InFlight
 from .._schemas.core.async_response_data import (
     MediaBuyCommitmentResponseCompleted as MediaBuyCommitmentResponseCompleted,
 )
@@ -262,6 +263,7 @@ from .._schemas.core.async_response_data import (
     RequestProposalsResponseRejectedCompleted as RequestProposalsResponseRejectedCompleted,
 )
 from .._schemas.core.async_response_data import Single as Single
+from .._schemas.core.async_response_data import SubmittedResponse as SubmittedResponse
 from .._schemas.core.async_response_data import SubmittedSubmitted as SubmittedSubmitted
 from .._schemas.core.async_response_data import SyncCatalogsAsyncInputRequired as SyncCatalogsAsyncInputRequired
 from .._schemas.core.async_response_data import SyncCatalogsAsyncSubmitted as SyncCatalogsAsyncSubmitted
@@ -2615,9 +2617,9 @@ __all__ = [
     'GetProductsAsyncInputRequired',
     'GetProductsAsyncSubmitted',
     'GetProductsAsyncWorking',
+    'GetProductsResponseCompleted',
     'GetProductsResponseFailed',
     'GetProductsResponseRejected',
-    'GetProductsResponseSuccess',
     'GetSignalsAsyncSubmitted',
     'GetSignalsAsyncWorking',
     'GroupAudioAsset',
@@ -2667,6 +2669,7 @@ __all__ = [
     'Impairment',
     'ImpairmentResourceType',
     'ImpairmentTransition',
+    'InFlight',
     'Indicator',
     'IndicatorBearingResourceState',
     'IndicatorScope',
@@ -3376,6 +3379,7 @@ __all__ = [
     'StoreCatchments',
     'StoreItem',
     'StringArray',
+    'SubmittedResponse',
     'SubmittedSubmitted',
     'Supported',
     'SyncAudiences',

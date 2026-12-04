@@ -498,7 +498,6 @@ __all__ = [
     "AssetVariantDaastInline",
     "AssetVariantDaastTracker",
     "AssetVariantDaastUrl",
-    "AssetVariantDisplayTagInlineMarkupMarkupType",
     "AssetVariantHtml",
     "AssetVariantImage",
     "AssetVariantJavascript",
@@ -1783,9 +1782,6 @@ __all__ = [
     "DisclosurePosition",
     "DiscoveryMethod",
     "DisplayTagAsset",
-    "DisplayTagAsset1",
-    "DisplayTagAsset2",
-    "DisplayTagAsset3",
     "DisplayTagAsset4",
     "DisplayTagAsset5",
     "DisplayTagAsset6",
@@ -2259,6 +2255,8 @@ __all__ = [
     "GetProductsBriefRequest",
     "GetProductsFailed",
     "GetProductsField",
+    "GetProductsInFlight",
+    "GetProductsInFlightStatus",
     "GetProductsInputRequired",
     "GetProductsInputRequiredReason",
     "GetProductsInputRequiredResponse",
@@ -2273,6 +2271,7 @@ __all__ = [
     "GetProductsRequestRefineItemProposalAction",
     "GetProductsResponse",
     "GetProductsResponseCacheScope",
+    "GetProductsResponseCompleted",
     "GetProductsResponseExtensionsValue",
     "GetProductsResponseFailed",
     "GetProductsResponseFilterDiagnostics",
@@ -2282,13 +2281,11 @@ __all__ = [
     "GetProductsResponseIncompleteItemScope",
     "GetProductsResponseRefinementAppliedItem",
     "GetProductsResponseRejected",
-    "GetProductsResponseSuccess",
     "GetProductsResponseUnion",
     "GetProductsSubmitted",
     "GetProductsSubmittedResponse",
     "GetProductsSuccess",
     "GetProductsSuccessResponse",
-    "GetProductsSuccessStatus",
     "GetProductsUnchanged",
     "GetProductsWholesaleRequest",
     "GetProductsWorking",
@@ -2597,6 +2594,7 @@ __all__ = [
     "LegacyGetMediaBuysResponse",
     "LegacyGetProductsRequest",
     "LegacyGetProductsResponse",
+    "LegacyGetProductsSubmittedResponse",
     "LegacyListCreativeFormatsRequest",
     "LegacyListCreativeFormatsResponse",
     "LegacyListCreativesRequest",
@@ -4109,6 +4107,7 @@ __all__ = [
     "Structural",
     "Subject",
     "SubmittedSubmitted",
+    "Success",
     "SuccessLiteral",
     "SuccessfulLookup",
     "SuccessfulLookupObligationCounts",
@@ -5532,6 +5531,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetContentStandardsResponse2",
         "GetContentStandardsResponseErrors",
         "GetContentStandardsSuccessResponse",
+        "Success",
     ),
     "adcp.types._schemas.content_standards.get_media_buy_artifacts_request": (
         "GetMediaBuyArtifactsRequest",
@@ -5747,7 +5747,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AssetVariantDaastInline",
         "AssetVariantDaastTracker",
         "AssetVariantDaastUrl",
-        "AssetVariantDisplayTagInlineMarkupMarkupType",
         "AssetVariantHtml",
         "AssetVariantImage",
         "AssetVariantJavascript",
@@ -5958,9 +5957,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetProductsAsyncInputRequired",
         "GetProductsAsyncSubmitted",
         "GetProductsAsyncWorking",
+        "GetProductsResponseCompleted",
         "GetProductsResponseFailed",
         "GetProductsResponseRejected",
-        "GetProductsResponseSuccess",
         "GetSignalsAsyncSubmitted",
         "GetSignalsAsyncWorking",
         "MediaBuyCommitmentResponseCompleted",
@@ -10067,6 +10066,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Extensions",
         "FilterDiagnostics",
         "GetProductsFailed",
+        "GetProductsInFlight",
+        "GetProductsInFlightStatus",
         "GetProductsRejectedResponse",
         "GetProductsResponse",
         "GetProductsResponseCacheScope",
@@ -10079,9 +10080,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetProductsResponseRefinementAppliedItem",
         "GetProductsSuccess",
         "GetProductsSuccessResponse",
-        "GetProductsSuccessStatus",
         "GetProductsUnchanged",
         "LegacyGetProductsResponse",
+        "LegacyGetProductsSubmittedResponse",
         "RefinementApplied1",
         "RefinementApplied2",
         "RefinementApplied3",
@@ -11565,7 +11566,6 @@ _SPELLED: dict[str, str] = {
     "AssetAccess3": "SignedUrl",
     "AssetInstance": "AssetVariant",
     "AssetType": "AssetContentType",
-    "AssetVariantDisplayTagInlineMarkupMarkupType": "MarkupType",
     "Assets": "IndividualImageAsset",
     "Assets1": "ItemText",
     "Assets10": "IndividualAudioAsset",
@@ -12296,9 +12296,9 @@ _SPELLED: dict[str, str] = {
     "Dimensions1": "Dimensions",
     "Direction": "DirectionsItem",
     "DisclosureCapability": "DisclosureCapabilitiesItem",
-    "DisplayTagAsset1": "DisplayTagTagUrl",
-    "DisplayTagAsset2": "DisplayTagInlineMarkup",
-    "DisplayTagAsset3": "DisplayTagPairedRedirect",
+    "DisplayTagAsset1": "AssetVariantImage",
+    "DisplayTagAsset2": "AssetVariantVideo",
+    "DisplayTagAsset3": "AssetVariantAudio",
     "DisplayTagAsset4": "TagURL",
     "DisplayTagAsset5": "InlineMarkup",
     "DisplayTagAsset6": "PairedRedirect",
@@ -12740,6 +12740,7 @@ _SPELLED: dict[str, str] = {
     "LegacyGetMediaBuysResponse": "GetMediaBuysResponse",
     "LegacyGetProductsRequest": "GetProductsRequest",
     "LegacyGetProductsResponse": "GetProductsResponse",
+    "LegacyGetProductsSubmittedResponse": "GetProductsSubmittedResponse",
     "LegacyListCreativeFormatsRequest": "ListCreativeFormatsRequest",
     "LegacyListCreativeFormatsResponse": "ListCreativeFormatsResponse",
     "LegacyListCreativesRequest": "ListCreativesRequest",
@@ -14072,6 +14073,7 @@ _PUBLISHER_ROUTED: frozenset[str] = frozenset({
     "GeoProximity",
     "Idempotency3",
     "LegacyCreateMediaBuyResponse",
+    "LegacyGetProductsSubmittedResponse",
     "LegacySyncCreativesResponse",
     "LegacyUpdateMediaBuyResponse",
     "Metric",
@@ -15705,6 +15707,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponseErrors as GetContentStandardsResponse2
     from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponseErrors as GetContentStandardsResponseErrors
     from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponseErrors as GetContentStandardsSuccessResponse
+    from adcp.types._schemas.content_standards.get_content_standards_response import Success as Success
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_request import GetMediaBuyArtifactsRequest as GetMediaBuyArtifactsRequest
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_request import TimeRange as GetMediaBuyArtifactsRequestTimeRange
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_request import TimeRange as TimeRange
@@ -16303,6 +16306,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariant as AssetInstance
     from adcp.types._schemas.core.assets.asset_union import AssetVariant as AssetVariant
     from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as AssetVariantAudio
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as DisplayTagAsset3
     from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as MacroDeclaration3
     from adcp.types._schemas.core.assets.asset_union import AssetVariantCatalog as AssetVariantCatalog
     from adcp.types._schemas.core.assets.asset_union import AssetVariantCss as AssetVariantCss
@@ -16315,6 +16319,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as Location8
     from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as MacroDeclaration8
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as AssetVariantImage
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DisplayTagAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as Location1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as MacroBearingUrl1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as MacroDeclaration1
@@ -16337,6 +16342,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastUrl as AssetVariantVastUrl
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastUrl as VastAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as AssetVariantVideo
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DisplayTagAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Jurisdiction2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Location2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as MacroBearingUrl2
@@ -16348,13 +16354,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantZip as MacroDeclaration10
     from adcp.types._schemas.core.assets.asset_union import Brief as Brief
     from adcp.types._schemas.core.assets.asset_union import Card as Card
-    from adcp.types._schemas.core.assets.asset_union import DisplayTagInlineMarkup as DisplayTagAsset2
     from adcp.types._schemas.core.assets.asset_union import DisplayTagInlineMarkup as DisplayTagInlineMarkup
-    from adcp.types._schemas.core.assets.asset_union import DisplayTagPairedRedirect as DisplayTagAsset3
     from adcp.types._schemas.core.assets.asset_union import DisplayTagPairedRedirect as DisplayTagPairedRedirect
-    from adcp.types._schemas.core.assets.asset_union import DisplayTagTagUrl as DisplayTagAsset1
     from adcp.types._schemas.core.assets.asset_union import DisplayTagTagUrl as DisplayTagTagUrl
-    from adcp.types._schemas.core.assets.asset_union import MarkupType as AssetVariantDisplayTagInlineMarkupMarkupType
     from adcp.types._schemas.core.assets.asset_union import PixelTracker as PixelTracker
     from adcp.types._schemas.core.assets.asset_union import PublishedPost as PublishedPost
     from adcp.types._schemas.core.assets.audio_asset import AudioAsset as AudioAsset
@@ -16483,9 +16485,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.async_response_data import GetProductsAsyncInputRequired as GetProductsAsyncInputRequired
     from adcp.types._schemas.core.async_response_data import GetProductsAsyncSubmitted as GetProductsAsyncSubmitted
     from adcp.types._schemas.core.async_response_data import GetProductsAsyncWorking as GetProductsAsyncWorking
+    from adcp.types._schemas.core.async_response_data import GetProductsResponseCompleted as GetProductsResponseCompleted
     from adcp.types._schemas.core.async_response_data import GetProductsResponseFailed as GetProductsResponseFailed
     from adcp.types._schemas.core.async_response_data import GetProductsResponseRejected as GetProductsResponseRejected
-    from adcp.types._schemas.core.async_response_data import GetProductsResponseSuccess as GetProductsResponseSuccess
     from adcp.types._schemas.core.async_response_data import GetSignalsAsyncSubmitted as GetSignalsAsyncSubmitted
     from adcp.types._schemas.core.async_response_data import GetSignalsAsyncWorking as GetSignalsAsyncWorking
     from adcp.types._schemas.core.async_response_data import MediaBuyCommitmentResponseCompleted as MediaBuyCommitmentResponseCompleted
@@ -20076,12 +20078,14 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.get_products_response import FilterDiagnostics as FilterDiagnostics
     from adcp.types._schemas.media_buy.get_products_response import FilterDiagnostics as GetProductsResponseFilterDiagnostics
     from adcp.types._schemas.media_buy.get_products_response import GetProductsFailed as GetProductsFailed
+    from adcp.types._schemas.media_buy.get_products_response import GetProductsInFlight as GetProductsInFlight
+    from adcp.types._schemas.media_buy.get_products_response import GetProductsInFlightStatus as GetProductsInFlightStatus
     from adcp.types._schemas.media_buy.get_products_response import GetProductsRejectedResponse as GetProductsRejectedResponse
     from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsResponse
     from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsSuccessResponse
     from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as LegacyGetProductsResponse
+    from adcp.types._schemas.media_buy.get_products_response import GetProductsSubmittedResponse as LegacyGetProductsSubmittedResponse
     from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccess as GetProductsSuccess
-    from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccessStatus as GetProductsSuccessStatus
     from adcp.types._schemas.media_buy.get_products_response import GetProductsUnchanged as GetProductsUnchanged
     from adcp.types._schemas.media_buy.get_products_response import IncompleteItem as GetProductsResponseIncompleteItem
     from adcp.types._schemas.media_buy.get_products_response import RefinementAppliedItem as GetProductsResponseRefinementAppliedItem

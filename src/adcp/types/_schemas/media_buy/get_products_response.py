@@ -20,6 +20,7 @@ from ..core.product import Product
 from ..core.proposal import Proposal
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.version_envelope import AdCPVersionEnvelope
+from .get_products_async_response_submitted import GetProductsSubmitted
 from .get_products_rejected import GetProductsRejected
 from .get_products_targeting_resolution import ProductDiscoveryTargetingResolution
 
@@ -188,6 +189,7 @@ class GetProductsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnve
         ConditionalRequired((Match('status', True, None, forbidden=('rejected',)),), require=(), forbid=('reason', 'suggestions')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='media-buy/get-products-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'title': 'GetProductsUnchanged', 'properties': {'unchanged': {'const': True}}, 'required': ['unchanged', 'wholesale_feed_version', 'cache_scope'], 'not': {'required': ['products']}}, {'title': 'GetProductsRejectedResponse', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-rejected.json'}], 'not': {'required': ['unchanged']}, 'properties': {'status': {'type': 'string', 'const': 'rejected'}}, 'required': ['status', 'reason']}, {'title': 'GetProductsFailed', 'properties': {'status': {'type': 'string', 'const': 'failed'}}, 'required': ['status', 'errors'], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsSuccess', 'properties': {'status': {'type': 'string', 'const': 'completed'}}, 'required': ['status', 'products', 'cache_scope'], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsSubmittedResponse', 'description': 'Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-async-response-submitted.json'}], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsInFlight', 'description': 'A task state that produced no product result: a progress update, a pause for buyer input, a cancellation, an authentication demand, or an indeterminate state. products[] and cache_scope are not required because no product result was produced, and task_id is not required because no document requires it of these states.', 'properties': {'status': {'type': 'string', 'enum': ['working', 'input-required', 'canceled', 'auth-required', 'unknown'], 'description': 'Task-level status literal for a response that carries no product result. See task-status.json for the full task-status enum.'}}, 'required': ['status'], 'not': {'anyOf': [{'required': ['unchanged']}, {'required': ['products']}]}}), reason='the-union-cannot-count-its-branches'),
         Approximation(document='media-buy/get-products-response.json', pointer='#/properties/extensions', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
         Approximation(document='media-buy/get-products-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
     )
@@ -253,26 +255,6 @@ class GetProductsFailed(GetProductsResponse):
     errors: Annotated[list[Error], Field(description='Task-specific errors and warnings (e.g., product filtering issues)')]
 
 
-class GetProductsSuccessStatus(StrEnum):
-    """
-    Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.
-    """
-    SUBMITTED = 'submitted'
-    submitted = MemberAlias('SUBMITTED')
-    WORKING = 'working'
-    working = MemberAlias('WORKING')
-    INPUT_REQUIRED = 'input-required'
-    input_required = MemberAlias('INPUT_REQUIRED')
-    COMPLETED = 'completed'
-    completed = MemberAlias('COMPLETED')
-    CANCELED = 'canceled'
-    canceled = MemberAlias('CANCELED')
-    AUTH_REQUIRED = 'auth-required'
-    auth_required = MemberAlias('AUTH_REQUIRED')
-    UNKNOWN = 'unknown'
-    unknown = MemberAlias('UNKNOWN')
-
-
 class GetProductsSuccess(GetProductsResponse):
     model_config = ConfigDict(
         extra='allow',
@@ -281,12 +263,56 @@ class GetProductsSuccess(GetProductsResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('unchanged',),)),
     )
-    status: Annotated[GetProductsSuccessStatus, Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.')]
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     cache_scope: Annotated[CacheScope, Field(description="Declares whether the wholesale_feed_version and pricing_version on this response describe a universal layer or an account-specific overlay. REQUIRED on every 3.1+ response (the 3.1 schema enforces this — the safety property of the two-layer cache model depends on it). 'public': this response describes the seller's published rate card; the buyer MAY dedupe under (agent, buying_mode, filters, targeting_overlay, media_buy_frequency_cap, required_overlay_support, required_media_buy_support, deprecated property_list, catalog) without scoping by account. 'account': this response includes account-specific overrides; the buyer MUST cache the version under that tuple plus account_id. When the request did NOT include `account`, the seller MUST return `cache_scope: 'public'`. When the request included `account`, the seller MUST return either: 'public' (this account prices off the public rate card — buyer dedupes) or 'account' (account-specific overrides exist — buyer caches under the account key). Sellers MAY return 'public' on an account-scoped request that previously had overrides — buyers SHOULD interpret this as a downgrade and drop their account-overlay. Without schema-required cache_scope, a seller silently omitting the field on an account-scoped response would cause buyers to mis-key the cache and serve account-overlay payloads to other accounts. **Backward-compatibility note for 3.1 validators:** SDKs that validate strictly against the 3.1 schema MUST select the validator based on the server-declared `adcp_version` (release-precision version negotiation, 3.1). For responses with `adcp_version` starting `3.0`, the 3.1 cache_scope-required constraint MUST be relaxed.")]
     products: Annotated[list[Product], Field(description='Array of matching products')]
 
 
-GetProductsResponse._branch_models = (GetProductsUnchanged, GetProductsRejectedResponse, GetProductsFailed, GetProductsSuccess,)
+class GetProductsSubmittedResponse(GetProductsResponse, GetProductsSubmitted):
+    """
+    Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/oneOf/4')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('unchanged',),)),
+    )
+    task_id: Annotated[str, Field(description='Task handle the buyer uses with get_task_status (or the legacy AdCP tasks/get alias), and that the seller references on push-notification callbacks. The products array is issued on the completion artifact, not here. This AdCP application-layer handle remains the snake_case task_id in every transport payload and is distinct from any transport-native A2A Task id.')]
+
+
+class GetProductsInFlightStatus(StrEnum):
+    """
+    Task-level status literal for a response that carries no product result. See task-status.json for the full task-status enum.
+    """
+    WORKING = 'working'
+    working = MemberAlias('WORKING')
+    INPUT_REQUIRED = 'input-required'
+    input_required = MemberAlias('INPUT_REQUIRED')
+    CANCELED = 'canceled'
+    canceled = MemberAlias('CANCELED')
+    AUTH_REQUIRED = 'auth-required'
+    auth_required = MemberAlias('AUTH_REQUIRED')
+    UNKNOWN = 'unknown'
+    unknown = MemberAlias('UNKNOWN')
+
+
+class GetProductsInFlight(GetProductsResponse):
+    """
+    A task state that produced no product result: a progress update, a pause for buyer input, a cancellation, an authentication demand, or an indeterminate state. products[] and cache_scope are not required because no product result was produced, and task_id is not required because no document requires it of these states.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/oneOf/5')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('unchanged',), ('products',))),
+    )
+    status: Annotated[GetProductsInFlightStatus, Field(description='Task-level status literal for a response that carries no product result. See task-status.json for the full task-status enum.')]
+
+
+GetProductsResponse._branch_models = (GetProductsUnchanged, GetProductsRejectedResponse, GetProductsFailed, GetProductsSuccess, GetProductsSubmittedResponse, GetProductsInFlight,)
 GetProductsResponse.model_rebuild(force=True)
 
 

@@ -1458,6 +1458,7 @@ from .content_standards import ServiceAccount as ServiceAccount
 from .content_standards import SignedUrl as SignedUrl
 from .content_standards import Standards as Standards
 from .content_standards import StandardsId as StandardsId
+from .content_standards import Success as Success
 from .content_standards import UpdateContentStandardsError as UpdateContentStandardsError
 from .content_standards import UpdateContentStandardsRequest as UpdateContentStandardsRequest
 from .content_standards import UpdateContentStandardsRequestScope as UpdateContentStandardsRequestScope
@@ -2127,9 +2128,9 @@ from .core import GetGeographicPlaceResolutionResponse as GetGeographicPlaceReso
 from .core import GetProductsAsyncInputRequired as GetProductsAsyncInputRequired
 from .core import GetProductsAsyncSubmitted as GetProductsAsyncSubmitted
 from .core import GetProductsAsyncWorking as GetProductsAsyncWorking
+from .core import GetProductsResponseCompleted as GetProductsResponseCompleted
 from .core import GetProductsResponseFailed as GetProductsResponseFailed
 from .core import GetProductsResponseRejected as GetProductsResponseRejected
-from .core import GetProductsResponseSuccess as GetProductsResponseSuccess
 from .core import GetSignalsAsyncSubmitted as GetSignalsAsyncSubmitted
 from .core import GetSignalsAsyncWorking as GetSignalsAsyncWorking
 from .core import GroupAudioAsset as GroupAudioAsset
@@ -4008,6 +4009,8 @@ from .media_buy import (
     GetMediaBuysResponseMediaBuysItemPackagesItemSnapshot as GetMediaBuysResponseMediaBuysItemPackagesItemSnapshot,
 )
 from .media_buy import GetProductsFailed as GetProductsFailed
+from .media_buy import GetProductsInFlight as GetProductsInFlight
+from .media_buy import GetProductsInFlightStatus as GetProductsInFlightStatus
 from .media_buy import GetProductsInputRequired as GetProductsInputRequired
 from .media_buy import GetProductsInputRequiredReason as GetProductsInputRequiredReason
 from .media_buy import GetProductsRejected as GetProductsRejected
@@ -4028,8 +4031,8 @@ from .media_buy import GetProductsResponseIncompleteItem as GetProductsResponseI
 from .media_buy import GetProductsResponseIncompleteItemScope as GetProductsResponseIncompleteItemScope
 from .media_buy import GetProductsResponseRefinementAppliedItem as GetProductsResponseRefinementAppliedItem
 from .media_buy import GetProductsSubmitted as GetProductsSubmitted
+from .media_buy import GetProductsSubmittedResponse as GetProductsSubmittedResponse
 from .media_buy import GetProductsSuccess as GetProductsSuccess
-from .media_buy import GetProductsSuccessStatus as GetProductsSuccessStatus
 from .media_buy import GetProductsUnchanged as GetProductsUnchanged
 from .media_buy import GetProductsWorking as GetProductsWorking
 from .media_buy import GetReportingStatusRequest as GetReportingStatusRequest
@@ -6629,6 +6632,8 @@ __all__ = [
     'GetProductsAsyncSubmitted',
     'GetProductsAsyncWorking',
     'GetProductsFailed',
+    'GetProductsInFlight',
+    'GetProductsInFlightStatus',
     'GetProductsInputRequired',
     'GetProductsInputRequiredReason',
     'GetProductsRejected',
@@ -6641,6 +6646,7 @@ __all__ = [
     'GetProductsRequestRefineItemProposalAction',
     'GetProductsResponse',
     'GetProductsResponseCacheScope',
+    'GetProductsResponseCompleted',
     'GetProductsResponseExtensionsValue',
     'GetProductsResponseFailed',
     'GetProductsResponseFilterDiagnostics',
@@ -6650,10 +6656,9 @@ __all__ = [
     'GetProductsResponseIncompleteItemScope',
     'GetProductsResponseRefinementAppliedItem',
     'GetProductsResponseRejected',
-    'GetProductsResponseSuccess',
     'GetProductsSubmitted',
+    'GetProductsSubmittedResponse',
     'GetProductsSuccess',
-    'GetProductsSuccessStatus',
     'GetProductsUnchanged',
     'GetProductsWorking',
     'GetPropertyListRequest',
@@ -8183,6 +8188,7 @@ __all__ = [
     'Structural',
     'Subject',
     'SubmittedSubmitted',
+    'Success',
     'SuccessfulLookup',
     'SuccessfulLookupObligationCounts',
     'SuccessfulLookupScope',
@@ -8765,7 +8771,7 @@ __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
     'AudioDaast': ('adagents', 'core', 'formats'),
     'AudioHosted': ('adagents', 'core', 'formats'),
     'AudioVast': ('adagents', 'core'),
-    'Completed': ('account', 'creative', 'media_buy'),
+    'Completed': ('account', 'compliance', 'creative', 'media_buy'),
     'ControlMediaBuy': ('core', 'protocol'),
     'CoordinatedPlacements': ('adagents', 'core'),
     'Custom': ('adagents', 'media_buy'),
@@ -8775,6 +8781,7 @@ __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
     'Html5': ('adagents', 'core', 'formats'),
     'Image': ('adagents', 'content_standards', 'formats'),
     'ImageCarousel': ('adagents', 'core', 'formats'),
+    'InFlight': ('compliance', 'core'),
     'ItemText': ('content_standards', 'core'),
     'Metric': ('core', 'media_buy'),
     'NativeInFeed': ('adagents', 'core', 'formats'),
@@ -8782,7 +8789,7 @@ __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
     'SellerRenderedStatefulDisplay': ('adagents', 'core', 'formats'),
     'Signals': ('adagents', 'core'),
     'SponsoredPlacement': ('adagents', 'core', 'formats'),
-    'Success': ('compliance', 'content_standards'),
+    'SubmittedResponse': ('compliance', 'core'),
     'Unchanged': ('compliance', 'core', 'media_buy'),
     'Url': ('content_standards', 'creative'),
     'Value': ('a2ui', 'brand', 'core'),

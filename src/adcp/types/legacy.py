@@ -114,6 +114,9 @@ from adcp.types.media_buy import GetProductsRequest as GetProductsRequest
 from adcp.types.media_buy import GetProductsRequest as LegacyGetProductsRequest
 from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
 from adcp.types.media_buy import GetProductsResponse as LegacyGetProductsResponse
+from adcp.types.media_buy import (
+    GetProductsSubmittedResponse as LegacyGetProductsSubmittedResponse,
+)
 from adcp.types.media_buy import ListCreativeFormatsRequest as LegacyListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsRequest as ListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsResponse as LegacyListCreativeFormatsResponse
@@ -183,6 +186,7 @@ __all__ = [
     "LegacyGetMediaBuysResponse",
     "LegacyGetProductsRequest",
     "LegacyGetProductsResponse",
+    "LegacyGetProductsSubmittedResponse",
     "LegacyListCreativeFormatsRequest",
     "LegacyListCreativeFormatsResponse",
     "LegacyListCreativesRequest",

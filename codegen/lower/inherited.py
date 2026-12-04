@@ -616,7 +616,28 @@ def merge(
     # and there the union reading suppressed the overlay and left the optional field
     # standing.  ``mro_required`` is the caller's per-key first-declarer reading; absent,
     # the old reading stands, which is what keeps every caller that passes no bases alike.
-    owed = required - (mro_required if mro_required is not None else inherited_required)
+    # **AND THE NODE'S OWN ``required`` IS NOT THE WHOLE OF WHAT IS OWED**, which is the
+    # other half of the same defect and was found the same week.  A key a ``$ref`` conjunct's
+    # TARGET requires, where the node itself states no ``required`` at all, is in
+    # ``inherited_required`` and never in ``required`` -- so subtracting ``mro_required`` from
+    # ``required`` alone could not reach it, and the MRO-winning base's optional field stood.
+    #
+    # Measured at ``media-buy/get-products-response.json#/oneOf/4``: the branch is
+    # ``allOf: [{$ref: .../get-products-async-response-submitted.json}]`` and states no
+    # ``required`` of its own; the target requires ``['status', 'task_id']``; the emitted
+    # branch required ``status`` alone and admitted ``{"status": "submitted"}``, which three
+    # of ``./verify``'s pairs reported as an undeclared widening -- the same sentence, at the
+    # same three documents, as the first half.
+    #
+    # So the question is the same one asked of a wider set: of every key ANY base requires,
+    # which does the MRO resolve to a field that is NOT required?  A key in both
+    # ``mro_required`` and ``inherited_required`` needs no overlay, because the base python
+    # reaches first already requires it.
+    owed = (
+        (required | inherited_required) - mro_required
+        if mro_required is not None
+        else required - inherited_required
+    )
     for key in sorted(owed - set(out.own)):
         if key not in inherited:
             continue  # ``fields`` refuses a required name no view declares, by name

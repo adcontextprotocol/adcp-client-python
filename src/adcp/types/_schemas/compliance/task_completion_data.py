@@ -10,7 +10,9 @@ from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedWhenNone
 from ..media_buy.create_media_buy_response import CreateMediaBuySuccess
 from ..media_buy.get_products_response import (
     GetProductsFailed,
+    GetProductsInFlight,
     GetProductsRejectedResponse,
+    GetProductsSubmittedResponse,
     GetProductsSuccess,
     GetProductsUnchanged,
 )
@@ -55,7 +57,27 @@ class Failed(ComplianceTaskCompletionData, GetProductsFailed):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
 
 
-class Success(ComplianceTaskCompletionData, GetProductsSuccess):
+class Completed(ComplianceTaskCompletionData, GetProductsSuccess):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+
+
+class SubmittedResponse(ComplianceTaskCompletionData, GetProductsSubmittedResponse):
+    """
+    Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+
+
+class InFlight(ComplianceTaskCompletionData, GetProductsInFlight):
+    """
+    A task state that produced no product result: a progress update, a pause for buyer input, a cancellation, an authentication demand, or an indeterminate state. products[] and cache_scope are not required because no product result was produced, and task_id is not required because no document requires it of these states.
+    """
     model_config = ConfigDict(
         extra='allow',
     )
@@ -93,7 +115,7 @@ class GetCreativeFeaturesCompletion(ComplianceTaskCompletionData, GetCreativeFea
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/3')
 
 
-ComplianceTaskCompletionData._branch_models = (Unchanged, Rejected, Failed, Success, GetSignalsCompletion, CreateMediaBuyCompletion, GetCreativeFeaturesCompletion,)
+ComplianceTaskCompletionData._branch_models = (Unchanged, Rejected, Failed, Completed, SubmittedResponse, InFlight, GetSignalsCompletion, CreateMediaBuyCompletion, GetCreativeFeaturesCompletion,)
 ComplianceTaskCompletionData.model_rebuild(force=True)
 
 

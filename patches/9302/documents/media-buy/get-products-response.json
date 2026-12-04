@@ -474,15 +474,7 @@
       "properties": {
         "status": {
           "type": "string",
-          "enum": [
-            "submitted",
-            "working",
-            "input-required",
-            "completed",
-            "canceled",
-            "auth-required",
-            "unknown"
-          ]
+          "const": "completed"
         }
       },
       "required": [
@@ -493,6 +485,54 @@
       "not": {
         "required": [
           "unchanged"
+        ]
+      }
+    },
+    {
+      "title": "GetProductsSubmittedResponse",
+      "description": "Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.",
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-async-response-submitted.json"
+        }
+      ],
+      "not": {
+        "required": [
+          "unchanged"
+        ]
+      }
+    },
+    {
+      "title": "GetProductsInFlight",
+      "description": "A task state that produced no product result: a progress update, a pause for buyer input, a cancellation, an authentication demand, or an indeterminate state. products[] and cache_scope are not required because no product result was produced, and task_id is not required because no document requires it of these states.",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "working",
+            "input-required",
+            "canceled",
+            "auth-required",
+            "unknown"
+          ],
+          "description": "Task-level status literal for a response that carries no product result. See task-status.json for the full task-status enum."
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "unchanged"
+            ]
+          },
+          {
+            "required": [
+              "products"
+            ]
+          }
         ]
       }
     }

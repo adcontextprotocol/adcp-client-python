@@ -67,16 +67,19 @@ from .._schemas.compliance.comply_test_controller_response import UpstreamTraffi
 from .._schemas.compliance.get_creative_features_completion import (
     GetCreativeFeaturesComplianceCompletion as GetCreativeFeaturesComplianceCompletion,
 )
+from .._schemas.compliance.task_completion_data import Completed as Completed
 from .._schemas.compliance.task_completion_data import ComplianceTaskCompletionData as ComplianceTaskCompletionData
 from .._schemas.compliance.task_completion_data import CreateMediaBuyCompletion as CreateMediaBuyCompletion
 from .._schemas.compliance.task_completion_data import Failed as Failed
 from .._schemas.compliance.task_completion_data import GetCreativeFeaturesCompletion as GetCreativeFeaturesCompletion
 from .._schemas.compliance.task_completion_data import GetSignalsCompletion as GetSignalsCompletion
+from .._schemas.compliance.task_completion_data import InFlight as InFlight
 from .._schemas.compliance.task_completion_data import Rejected as Rejected
-from .._schemas.compliance.task_completion_data import Success as Success
+from .._schemas.compliance.task_completion_data import SubmittedResponse as SubmittedResponse
 from .._schemas.compliance.task_completion_data import Unchanged as Unchanged
 
 __all__ = [
+    'Completed',
     'ComplianceTaskCompletionData',
     'ComplyTestControllerRequest',
     'ComplyTestControllerRequestAccount',
@@ -96,6 +99,7 @@ __all__ = [
     'GetCreativeFeaturesCompletion',
     'GetCreativeFeaturesComplianceCompletion',
     'GetSignalsCompletion',
+    'InFlight',
     'ListScenariosSuccess',
     'ProvenanceAuditObservationsSuccess',
     'RawAttestation',
@@ -103,7 +107,7 @@ __all__ = [
     'SeedSuccess',
     'SimulationSuccess',
     'StateTransitionSuccess',
-    'Success',
+    'SubmittedResponse',
     'Unchanged',
     'UpstreamTrafficSuccess',
     'UpstreamTrafficSuccessRecordedCallsItem',

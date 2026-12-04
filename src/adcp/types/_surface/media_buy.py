@@ -333,10 +333,12 @@ from .._schemas.media_buy.get_products_response import (
 from .._schemas.media_buy.get_products_response import ExtensionsValue as GetProductsResponseExtensionsValue
 from .._schemas.media_buy.get_products_response import FilterDiagnostics as GetProductsResponseFilterDiagnostics
 from .._schemas.media_buy.get_products_response import GetProductsFailed as GetProductsFailed
+from .._schemas.media_buy.get_products_response import GetProductsInFlight as GetProductsInFlight
+from .._schemas.media_buy.get_products_response import GetProductsInFlightStatus as GetProductsInFlightStatus
 from .._schemas.media_buy.get_products_response import GetProductsRejectedResponse as GetProductsRejectedResponse
 from .._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsResponse
+from .._schemas.media_buy.get_products_response import GetProductsSubmittedResponse as GetProductsSubmittedResponse
 from .._schemas.media_buy.get_products_response import GetProductsSuccess as GetProductsSuccess
-from .._schemas.media_buy.get_products_response import GetProductsSuccessStatus as GetProductsSuccessStatus
 from .._schemas.media_buy.get_products_response import GetProductsUnchanged as GetProductsUnchanged
 from .._schemas.media_buy.get_products_response import IncompleteItem as GetProductsResponseIncompleteItem
 from .._schemas.media_buy.get_products_response import RefinementAppliedItem as GetProductsResponseRefinementAppliedItem
@@ -841,6 +843,8 @@ __all__ = [
     'GetMediaBuysResponseMediaBuysItemPackagesItemIndicatorsItem',
     'GetMediaBuysResponseMediaBuysItemPackagesItemSnapshot',
     'GetProductsFailed',
+    'GetProductsInFlight',
+    'GetProductsInFlightStatus',
     'GetProductsInputRequired',
     'GetProductsInputRequiredReason',
     'GetProductsRejected',
@@ -859,8 +863,8 @@ __all__ = [
     'GetProductsResponseIncompleteItemScope',
     'GetProductsResponseRefinementAppliedItem',
     'GetProductsSubmitted',
+    'GetProductsSubmittedResponse',
     'GetProductsSuccess',
-    'GetProductsSuccessStatus',
     'GetProductsUnchanged',
     'GetProductsWorking',
     'GetReportingStatusRequest',
