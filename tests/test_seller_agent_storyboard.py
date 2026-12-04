@@ -1280,9 +1280,7 @@ async def test_viewability_under_two_standards_has_no_flat_total() -> None:
     assert "viewability" not in totals
 
 
-@pytest.mark.parametrize(
-    ("version", "expect_rows"), [("3.3-rc.3", True), ("3.2", False), (None, True)]
-)
+@pytest.mark.parametrize(("version", "expect_rows"), [("3.3", True), ("3.2", False), (None, True)])
 def test_impressionless_rows_are_served_only_from_33(version, expect_rows) -> None:
     from types import SimpleNamespace
 
@@ -1384,7 +1382,7 @@ async def test_injected_breakdowns_follow_the_33_property_storyboards(
         },
     )
     validator = get_named_validator(
-        "media-buy/get-media-buy-delivery-response.json", version="3.3.0-rc.3"
+        "media-buy/get-media-buy-delivery-response.json", version="3.3.0"
     )
     top = await _seller().get_media_buy_delivery(
         {

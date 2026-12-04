@@ -24,52 +24,52 @@ from ..enums import right_use as right_use_1
 class ExclusivityStatus(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
     available: Annotated[bool | None, NoExplicitNull] = None
-    existing_exclusives: Annotated[list[str] | None, NoExplicitNull] = None
+    existing_exclusives: Annotated[Annotated[list[Annotated[str, StringConstraints(max_length=500)]], Field(max_length=100)] | None, NoExplicitNull] = None
 
 
 class PreviewAsset(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
     url: WireAnyUrl
-    usage: Annotated[str | None, NoExplicitNull] = None
+    usage: Annotated[Annotated[str, StringConstraints(max_length=2000)] | None, NoExplicitNull] = None
 
 
 class Right(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
-    rights_id: str
-    brand_id: str
-    name: str
-    description: Annotated[str | None, NoExplicitNull] = None
+    rights_id: Annotated[str, StringConstraints(max_length=255)]
+    brand_id: Annotated[str, StringConstraints(max_length=255)]
+    name: Annotated[str, StringConstraints(max_length=255)]
+    description: Annotated[Annotated[str, StringConstraints(max_length=2000)] | None, NoExplicitNull] = None
     right_type: Annotated[right_type_1.RightType | None, NoExplicitNull] = None
     match_score: Annotated[Annotated[float, Field(ge=0, le=1)] | None, NoExplicitNull] = None
-    match_reasons: Annotated[list[str] | None, NoExplicitNull] = None
-    available_uses: list[right_use_1.RightUse]
-    countries: Annotated[list[Annotated[str, StringConstraints(pattern='^[A-Z]{2}$')]] | None, NoExplicitNull] = None
-    excluded_countries: Annotated[list[Annotated[str, StringConstraints(pattern='^[A-Z]{2}$')]] | None, NoExplicitNull] = None
+    match_reasons: Annotated[Annotated[list[Annotated[str, StringConstraints(max_length=2000)]], Field(max_length=100)] | None, NoExplicitNull] = None
+    available_uses: Annotated[list[right_use_1.RightUse], Field(max_length=32)]
+    countries: Annotated[Annotated[list[Annotated[str, StringConstraints(pattern='^[A-Z]{2}$')]], Field(max_length=256)] | None, NoExplicitNull] = None
+    excluded_countries: Annotated[Annotated[list[Annotated[str, StringConstraints(pattern='^[A-Z]{2}$')]], Field(max_length=256)] | None, NoExplicitNull] = None
     exclusivity_status: Annotated[ExclusivityStatus | None, NoExplicitNull] = None
-    pricing_options: Annotated[list[rights_pricing_option_1.RightsPricingOption], Field(min_length=1)]
-    content_restrictions: Annotated[list[str] | None, NoExplicitNull] = None
-    preview_assets: Annotated[list[PreviewAsset] | None, NoExplicitNull] = None
+    pricing_options: Annotated[list[rights_pricing_option_1.RightsPricingOption], Field(min_length=1, max_length=100)]
+    content_restrictions: Annotated[Annotated[list[Annotated[str, StringConstraints(max_length=500)]], Field(max_length=100)] | None, NoExplicitNull] = None
+    preview_assets: Annotated[Annotated[list[PreviewAsset], Field(max_length=100)] | None, NoExplicitNull] = None
 
 
 class Excluded(AdcpVersionEnvelope):
     model_config = ConfigDict(extra='allow')
-    brand_id: str
-    name: Annotated[str | None, NoExplicitNull] = None
-    reason: str
-    suggestions: Annotated[list[str] | None, NoExplicitNull] = None
+    brand_id: Annotated[str, StringConstraints(max_length=255)]
+    name: Annotated[Annotated[str, StringConstraints(max_length=255)] | None, NoExplicitNull] = None
+    reason: Annotated[str, StringConstraints(max_length=2000)]
+    suggestions: Annotated[Annotated[list[Annotated[str, StringConstraints(max_length=2000)]], Field(max_length=100)] | None, NoExplicitNull] = None
 
 
 class GetRightsResponse1(AdcpResponse, ProtocolEnvelope):
     model_config = ConfigDict(extra='allow')
-    rights: list[Right]
-    excluded: Annotated[list[Excluded] | None, NoExplicitNull] = None
+    rights: Annotated[list[Right], Field(max_length=100)]
+    excluded: Annotated[Annotated[list[Excluded], Field(max_length=100)] | None, NoExplicitNull] = None
     context: Annotated[context_1.ContextObject | None, NoExplicitNull] = None
     ext: Annotated[ext_1.ExtensionObject | None, NoExplicitNull] = None
 
 
 class GetRightsResponse2(AdcpResponse, ProtocolEnvelope):
     model_config = ConfigDict(extra='allow')
-    errors: Annotated[list[error_1.Error], Field(min_length=1)]
+    errors: Annotated[list[error_1.Error], Field(min_length=1, max_length=100)]
     context: Annotated[context_1.ContextObject | None, NoExplicitNull] = None
     ext: Annotated[ext_1.ExtensionObject | None, NoExplicitNull] = None
 

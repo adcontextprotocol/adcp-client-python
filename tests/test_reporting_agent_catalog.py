@@ -49,9 +49,9 @@ async def test_agent_catalog_changes_capability_version_without_cross_agent_leak
         service.inject_capabilities(base)
     with pytest.raises(ReliableReportingConfigurationError, match="inject_agent_capabilities"):
         service.capability_block()
-    a1 = await service.inject_agent_capabilities(base, agent_id="agent-a", adcp_version="3.3-rc.3")
-    a2 = await service.inject_agent_capabilities(base, agent_id="agent-a", adcp_version="3.3-rc.3")
-    b = await service.inject_agent_capabilities(base, agent_id="agent-b", adcp_version="3.3-rc.3")
+    a1 = await service.inject_agent_capabilities(base, agent_id="agent-a", adcp_version="3.3")
+    a2 = await service.inject_agent_capabilities(base, agent_id="agent-a", adcp_version="3.3")
+    b = await service.inject_agent_capabilities(base, agent_id="agent-b", adcp_version="3.3")
     assert a1 == a2
     older = await service.inject_agent_capabilities(base, agent_id="agent-a", adcp_version="3.2.1")
     assert older["adcp"]["capability_changes"]["capabilities_version"] == (
@@ -65,15 +65,12 @@ async def test_agent_catalog_changes_capability_version_without_cross_agent_leak
     assert b["media_buy"]["reporting_delivery"]["offerings"] == [second]
 
     catalogs["agent-a"] = [replace_offering(first)]
-    updated = await service.inject_agent_capabilities(
-        base, agent_id="agent-a", adcp_version="3.3-rc.3"
-    )
+    updated = await service.inject_agent_capabilities(base, agent_id="agent-a", adcp_version="3.3")
     assert updated["adcp"]["capability_changes"]["capabilities_version"] != (
         a1["adcp"]["capability_changes"]["capabilities_version"]
     )
     assert (
-        await service.inject_agent_capabilities(base, agent_id="agent-b", adcp_version="3.3-rc.3")
-        == b
+        await service.inject_agent_capabilities(base, agent_id="agent-b", adcp_version="3.3") == b
     )
     catalogs["agent-a"] = []
     empty = await service.inject_agent_capabilities(
@@ -82,7 +79,7 @@ async def test_agent_catalog_changes_capability_version_without_cross_agent_leak
             "media_buy": {"reporting_delivery": {"offerings": [second]}},
         },
         agent_id="agent-a",
-        adcp_version="3.3-rc.3",
+        adcp_version="3.3",
     )
     assert "reporting_delivery" not in empty.get("media_buy", {})
     assert empty["adcp"]["capability_changes"]["capabilities_version"] != (
@@ -142,7 +139,7 @@ async def test_installed_handler_uses_serving_agent_not_caller_account() -> None
             tool_name="get_adcp_capabilities", transport="mcp", request_context=request
         )
         ctx = auth_context_factory(metadata)
-        ctx.resolved_adcp_version = "3.3-rc.3"
+        ctx.resolved_adcp_version = "3.3"
         return AccountAwareToolContext(**vars(ctx), account_id=account)
 
     a1 = await handler.get_adcp_capabilities({}, context("agent-a", "account-a"))
@@ -176,9 +173,7 @@ async def test_live_definition_versions_are_negotiated() -> None:
     assert unknown["media_buy"]["reporting_delivery"]["offerings"] == [first]
     versions[second["report_definition_sha256"]] = "1.2"
     older = await service.inject_agent_capabilities(base, agent_id="agent-a", adcp_version="3.2.1")
-    current = await service.inject_agent_capabilities(
-        base, agent_id="agent-a", adcp_version="3.3-rc.3"
-    )
+    current = await service.inject_agent_capabilities(base, agent_id="agent-a", adcp_version="3.3")
     assert older["media_buy"]["reporting_delivery"]["offerings"] == [first]
     assert current["media_buy"]["reporting_delivery"]["offerings"] == [first, second]
     assert before["adcp"]["capability_changes"]["capabilities_version"] != (

@@ -404,7 +404,8 @@ def test_pinned_mcp_discovery_remains_context_bounded(version: str) -> None:
 
 def test_mcp_tools_reject_missing_schema_bundle() -> None:
     with pytest.raises(ValueError, match="no bundled AdCP schemas"):
-        get_tools_for_handler(ADCPHandler, advertise_all=True, adcp_version="3.3")
+        # 3.3 ships with the GA pin; 3.4 has no bundled schemas.
+        get_tools_for_handler(ADCPHandler, advertise_all=True, adcp_version="3.4")
 
 
 class _VersionCapturingHandler(ADCPHandler):

@@ -29,7 +29,6 @@ from adcp._version import _read_packaged_version
 from adcp.types.base import AdcpRequest, AdcpResponse, _AdcpMessage
 from adcp.types.domains.core.protocol_envelope import ProtocolEnvelope
 from adcp.types.domains.core.version_envelope import AdcpVersionEnvelope
-from adcp.validation.version import resolve_bundle_key
 from scripts.generate_types import normalize_version_envelope_composition
 from scripts.post_generate_fixes import OUTPUT_DIR, SCHEMA_DIR
 from scripts.task_message_lattice import task_message_roots
@@ -51,10 +50,10 @@ _RESPONSE_PROTOCOL_RESIDUE: frozenset[str] = frozenset()
 #: (task, kind, schema path, the root classes the message validates into)
 _TaskMessage = tuple[str, str, str, tuple[type[BaseModel], ...]]
 
-# The pinned bundle's canonical schema base: a prerelease keeps its full identifier.
-_SCHEMA_BASE = (
-    f"https://adcontextprotocol.org/schemas/{resolve_bundle_key(_read_packaged_version())}"
-)
+# The pinned bundle's canonical schema base names the exact release, as the bundle's
+# own references do: ``3.3.0`` for the stable pin (cached under ``3.3``), and the
+# full identifier for a prerelease.
+_SCHEMA_BASE = f"https://adcontextprotocol.org/schemas/{_read_packaged_version()}"
 _VERSION_ENVELOPE_REF = f"{_SCHEMA_BASE}/core/version-envelope.json"
 
 

@@ -119,23 +119,23 @@ def test_dual_emit_leaves_unrelated_input_alone() -> None:
     before = {
         "audiences": [dict(audiences["audiences"][0]), "not-a-row", None, {"platform_id": None}]
     }
-    _dual_emit_platform_ids("sync_audiences", audiences, adcp_version="3.3-rc.3")
+    _dual_emit_platform_ids("sync_audiences", audiences, adcp_version="3.3")
     assert audiences == before
 
     other = {"audiences": [{"platform_id": "p1"}], "event_sources": [{"platform_id": "p1"}]}
     snapshot = {k: [dict(r) for r in v] for k, v in other.items()}
-    _dual_emit_platform_ids("get_products", other, adcp_version="3.3-rc.3")
+    _dual_emit_platform_ids("get_products", other, adcp_version="3.3")
     assert other == snapshot
 
     # Each task only touches its own array.
-    _dual_emit_platform_ids("sync_audiences", other, adcp_version="3.3-rc.3")
+    _dual_emit_platform_ids("sync_audiences", other, adcp_version="3.3")
     assert other["audiences"] == [{"platform_id": "p1", "seller_id": "p1"}]
     assert other["event_sources"] == [{"platform_id": "p1"}]
 
 
 @pytest.mark.parametrize("payload", [{}, {"audiences": None}, {"audiences": "x"}, [], None, "s"])
 def test_dual_emit_tolerates_missing_or_malformed_array(payload: Any) -> None:
-    _dual_emit_platform_ids("sync_audiences", payload, adcp_version="3.3-rc.3")
+    _dual_emit_platform_ids("sync_audiences", payload, adcp_version="3.3")
 
 
 # ---- _dual_emitted: the stored-artifact projection ----

@@ -20,7 +20,7 @@ from ..core.protocol_envelope import ProtocolEnvelope
 class ProvidePerformanceFeedbackResponse1(AdcpResponse, ProtocolEnvelope):
     model_config = ConfigDict(extra='allow')
     success: Literal[True]
-    feedback_id: Annotated[Annotated[str, StringConstraints(min_length=1)] | None, NoExplicitNull] = None
+    feedback_id: Annotated[Annotated[str, StringConstraints(min_length=1, max_length=255)] | None, NoExplicitNull] = None
     application_status: Annotated[Literal['accepted', 'applied', 'not_applied'] | None, NoExplicitNull] = None
     status_reason: Annotated[Annotated[str, StringConstraints(max_length=500)] | None, NoExplicitNull] = None
     received_at: Annotated[WireDatetime | None, NoExplicitNull] = None

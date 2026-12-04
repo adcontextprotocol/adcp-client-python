@@ -315,7 +315,7 @@ def _capabilities() -> dict[str, Any]:
 async def test_capabilities_follow_the_served_release() -> None:
     seller = _Seller()
     await seller.service.configure(_configuration())
-    beta_3 = seller.service.inject_capabilities(_capabilities(), adcp_version="3.3-rc.3")
+    beta_3 = seller.service.inject_capabilities(_capabilities(), adcp_version="3.3")
     block = beta_3["media_buy"]["reporting_delivery"]
     assert block["configuration_tasks"] == ["sync_principal", "sync_accounts"]
     assert block["configuration_task"] == "sync_accounts"
@@ -341,9 +341,7 @@ async def test_coverage_is_served_from_3_3_only() -> None:
         AGENCY, [_buy("media-buy-a1", "2026-11-01T01:00:00Z", "2026-11-01T03:00:00Z")]
     )
     await seller.service.run_worker(now=NOW)
-    served = await seller.status(
-        AGENCY, "summary", SimpleNamespace(resolved_adcp_version="3.3-rc.3")
-    )
+    served = await seller.status(AGENCY, "summary", SimpleNamespace(resolved_adcp_version="3.3"))
     assert served["subscription_coverage"][0]["status"] == "active"
     older = await seller.status(AGENCY, "summary", SimpleNamespace(resolved_adcp_version="3.2"))
     assert "subscription_coverage" not in older
@@ -403,7 +401,7 @@ async def test_without_the_option_nothing_changes() -> None:
     await service.configure(_configuration())
     turn = await service.run_worker(now=NOW)
     assert turn.subscription_obligations_written == 0 and turn.subscription_errors == {}
-    capabilities = service.inject_capabilities(_capabilities(), adcp_version="3.3-rc.3")
+    capabilities = service.inject_capabilities(_capabilities(), adcp_version="3.3")
     block = capabilities["media_buy"]["reporting_delivery"]
     assert "configuration_tasks" not in block and "subscriptions" not in block
     assert "standard_dimensions" not in block["offerings"][0]

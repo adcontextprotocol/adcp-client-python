@@ -20,9 +20,9 @@ def test_installed_schema_input_retains_only_the_current_pin():
 
     schemas = production_schema_hashes()
     pinned = schema_loader._sdk_pinned_bundle_key()
-    # A prerelease pin keeps its full identifier as the bundle key; the 3.2
+    # The stable 3.3.0 pin collapses to its MAJOR.MINOR bundle key; the 3.2
     # cache is a preview bundle for negotiation, not a production schema input.
-    assert pinned == "3.3.0-rc.3"
+    assert pinned == "3.3"
     assert_installed_schema_keys(schemas, pinned)
     with pytest.raises(AssertionError):
         assert_installed_schema_keys({}, pinned)

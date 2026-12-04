@@ -39,7 +39,7 @@ from tests.test_reliable_reporting_service import (
 SHA_11 = DEFINITION.report_definition_sha256  # "a" * 64
 SHA_12 = "d" * 64
 URI_12 = "https://contracts.example.test/reporting/paid-media-daily-v1-2"
-CALLER_33 = "3.3-rc.3"
+CALLER_33 = "3.3"
 CALLER_32 = "3.2"
 
 

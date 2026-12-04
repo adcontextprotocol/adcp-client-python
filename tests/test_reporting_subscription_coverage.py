@@ -1757,15 +1757,17 @@ class TestSubDailyLocalPeriods:
         ]
 
 
-def test_a_bare_3_3_version_cannot_be_served_while_beta_1_is_pinned() -> None:
-    # The gate would serve 3.3 the adcp#8585 fields, but the dispatcher never
-    # resolves a bare "3.3" while only the 3.3.0-beta.1 bundle is pinned.
+def test_a_bare_3_3_version_is_served_once_the_ga_bundle_is_pinned() -> None:
+    # The gate serves 3.3 the adcp#8585 fields. A bare "3.3" was refused while a
+    # 3.3 prerelease bundle was pinned; the 3.3.0 GA pin serves it, and refuses
+    # the release candidate it replaced.
     from adcp._version import get_supported_adcp_versions, resolve_adcp_version
     from adcp.exceptions import ConfigurationError
 
+    assert resolve_adcp_version("3.3") == "3.3"
+    assert "3.3" in get_supported_adcp_versions()
     with pytest.raises(ConfigurationError):
-        resolve_adcp_version("3.3")
-    assert "3.3" not in get_supported_adcp_versions()
+        resolve_adcp_version("3.3-rc.3")
 
 
 # -- the budget ----------------------------------------------------------------

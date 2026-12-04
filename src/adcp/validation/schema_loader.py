@@ -1135,7 +1135,7 @@ def get_schema_url(
     """Return the published URL of a tool's schema in a resolved bundle.
 
     The URL names the bundle's exact release
-    (``https://adcontextprotocol.org/schemas/3.3.0-rc.3/media-buy/...``), the
+    (``https://adcontextprotocol.org/schemas/3.3.0/media-buy/...``), the
     same form the bundle's own cross-document ``$ref`` values use. ``None``
     when the bundle or the tool's source schema is not available.
     """

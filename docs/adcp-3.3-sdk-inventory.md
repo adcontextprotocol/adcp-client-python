@@ -22,8 +22,8 @@ it adopted the bundle, and what is left to the codegen/wire-fidelity (2) and
 
 | Item | Detail | SDK status |
 | --- | --- | --- |
-| Wire pin | `src/adcp/ADCP_VERSION` is `3.3.0-rc.3` (was `3.3.0-beta.0`, then `3.3.0-beta.1` through `3.3.0-beta.6` and `3.3.0-rc.0`; see sections 11 to 18); bundle key `3.3.0-rc.3` (prereleases keep their full identifier, `resolve_bundle_key`). The 3.2 cache stays synced from the signed 3.2.4 release as a preview bundle (`PREVIEW_VERSIONS`), beside 3.1.27. | done (1) |
-| Advertised versions | `COMPATIBLE_ADCP_VERSIONS = ("3.0", "3.1", "3.2", "3.3")`; `get_supported_adcp_versions()` advertises the exact prerelease `3.3-rc.3`, never a stable `3.3`, so buyers opt into the prerelease they validated against (DR-0024). Full set: `3.0, 3.1, 3.2, 3.3-rc.3, 3.2-rc.7`. | done (1) |
+| Wire pin | `src/adcp/ADCP_VERSION` is `3.3.0`, the GA release (was `3.3.0-beta.0`, then `3.3.0-beta.1` through `3.3.0-beta.6`, `3.3.0-rc.0` and `3.3.0-rc.3`; see sections 11 to 19); bundle key `3.3` (a stable release collapses to `MAJOR.MINOR`, `resolve_bundle_key`). The 3.2 cache stays synced from the signed 3.2.4 release as a preview bundle (`PREVIEW_VERSIONS`), beside 3.1.27. | done (1) |
+| Advertised versions | `COMPATIBLE_ADCP_VERSIONS = ("3.0", "3.1", "3.2", "3.3")`; `get_supported_adcp_versions()` advertised the exact prerelease while the pin was one, never a stable `3.3`, so buyers opted into the prerelease they validated against (DR-0024). With the GA pin it advertises `3.3`. Full set: `3.0, 3.1, 3.2, 3.3, 3.2-rc.7`. | done (1) |
 | Negotiation | `negotiate_version` matches prereleases exactly. The client's outgoing conversion treats the SDK's served prerelease as its line (`is_convertible_version`), so a 3.3-beta.0 buyer still negotiates down to a 3.1 or 3.2 seller. | done (1) |
 | Translation | `convert_payload` steps 3.3-beta.0 ↔ 3.2 ↔ 3.1 ↔ 3.0 through the bundled schemas; the 3.3 step uses the `3.3.0-beta.0` bundle. Downgrades go through `_require_target_valid`, so a converted payload the older schema refuses fails as `ADCPVersionConversionError` (#1621 / #1630). | done (1); per-field rules below are (3) |
 | Restricted servers | A server that lists `supported_versions` without `adcp_version` now pins to the newest listed release (`version_policy.default_adcp_version`), instead of refusing because the SDK default (3.3-beta.0) is outside the list. | done (1) |
@@ -389,3 +389,25 @@ adcontextprotocol/adcp#8854, #8736, #9049, #9123, #9168, #9170, #9006 and #9015.
 | Scalar-or-list deprecation (#9123) | The single-value branch of 17 unions carries `deprecated: true`; senders send a one-item array. No payload validates differently. | generated |
 | `oneOf` disambiguation (#9170) | Branches that both matched now refuse each other with `not`: property IDs in `property-feature-result`, content-standards success bodies with `errors`, `adagents.json` with both `authoritative_location` and inline agents, and calibration exemplars. | The generated models ignore `not`, so parsing is unchanged; schema validation follows the bundle |
 | Campaign governance (#9006, #9015) | Normative rules settled within the 3.3 prerelease (budget cut below committed spend, `PLAN_NOT_FOUND` for inaccessible plans, human review in every mode); descriptions only on the wire. | descriptions regenerated; the SDK ships no governance agent logic that these change |
+
+## 19. 3.3.0 GA delta
+
+Adopted from the signed `3.3.0` bundle, the AdCP 3.3 GA release (pinned in
+`schemas/releases/3.3.0.json`, source commit
+`90c34432d990439b3232f4a40c604ccea1b0c900` from the Fulcio certificate; the
+`v3.3.0` tag, `77d5bcd5`, is its "Version Packages" descendant through one
+training-agent commit; bundle sha256
+`4592b26a4467ea7609aee29f4fd6427b6072db49f57accc87db13c386296aa89`). This is
+the whole rc.3 → 3.3.0 delta. Sources: the bundle's `CHANGELOG.md` and
+adcontextprotocol/adcp#8913 (PR #8951), #8625 (PR #8876), #8512, #8956,
+#7929 and #9167.
+
+| Item | Detail | SDK status |
+| --- | --- | --- |
+| Wire pin | `3.3.0` / `3.3`; bundle key `3.3`. `3.3-rc.3` is no longer advertised or accepted as a pin and gets no alias, because 3.3.0 bounds fields rc.3 left unbounded. Its cache and compliance trees stay in the source tree and leave the wheel. | done |
+| Bounds on new and experimental fields (#8512) | 657 `maxItems` / `maxLength` keywords on 158 schemas, only on fields absent from 3.2.12 or experimental; `get_adcp_capabilities` and stable fields are untouched. This includes the TMP `targeting_kvs` `key` and `value` (255 characters). | generated: the models enforce the bounds, and constrained string items are `ScalarStr` subclasses (still `str`). No carve-out: the SDK ships no TMP router, so the `targeting_kvs` bounds only reach the generated `TargetingKv` model. `core.reporting_subscription.AccountId7` is folded into `AccountId` |
+| Operator is a registrable domain (#8913) | `operator` in `account-ref`, `canonical-account-ref`, `sync_accounts`, `request_account`, brand.json `authorized_operator.domain`, `operator-identity` and the SI `paying_principal` is the eTLD+1 of the operating organization; a seller MAY refuse a subdomain. The patterns are unchanged. | descriptions regenerated; the SDK does not refuse a subdomain operator |
+| Repeated `format_kind` needs `format_option_ref` (#8625) | A seller MUST reject a manifest without `format_option_ref` when two or more `format_options` share its `format_kind`, and MUST NOT infer the option. The `canonical_formats` storyboard (1.2.0) checks it for sellers with `inline_creative_management`. | `find_declaration_by_kind` raises `FormatOptionRefRequiredError` (`VALIDATION_ERROR` on `format_option_ref`) instead of returning the first match. The legacy `format_id` projection already sets `format_option_ref` |
+| `SIGNAL_NOT_FOUND` scope (#8956) | Covers `signal_id` only; an unresolvable `signal_agent_segment_id` is `REFERENCE_NOT_FOUND`. | `SignalsPlatform.activate_signal`'s docstring names `REFERENCE_NOT_FOUND` |
+| `format_kind` projection scope (#7929) | Projection of a newer `format_kind` applies to product format declarations only; elsewhere a newer kind is a tolerated enum value. | description only |
+| Bundled enum hoisting (#9167) | `bundled/` schemas keep call-site annotations on hoisted enums and hoist inside `definitions`. | `bundled/protocol/get_adcp_capabilities_response.py` regains field descriptions; no type change |

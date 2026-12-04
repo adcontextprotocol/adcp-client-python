@@ -278,7 +278,7 @@ adcp = [
     "_schemas/3.1/**/*.json",
     "_schemas/3.1.15/**/*.json",
     "_schemas/3.2/**/*.json",
-    "_schemas/3.3.0-rc.3/**/*.json",
+    "_schemas/3.3/**/*.json",
     # Exact signed compliance inputs plus their immutable release provenance.
     "_compliance/3.2.1/**/*.json",
     "_compliance/3.2.1/**/*.jsonl",
@@ -288,10 +288,10 @@ adcp = [
     "_compliance/3.2.4/**/*.jsonl",
     "_compliance/3.2.4/**/*.yaml",
     "_compliance/3.2.4/**/*.md",
-    "_compliance/3.3.0-rc.3/**/*.json",
-    "_compliance/3.3.0-rc.3/**/*.jsonl",
-    "_compliance/3.3.0-rc.3/**/*.yaml",
-    "_compliance/3.3.0-rc.3/**/*.md",
+    "_compliance/3.3.0/**/*.json",
+    "_compliance/3.3.0/**/*.jsonl",
+    "_compliance/3.3.0/**/*.yaml",
+    "_compliance/3.3.0/**/*.md",
     "_compliance/3.2.7/**/*.json",
     "_compliance/3.2.7/**/*.jsonl",
     "_compliance/3.2.7/**/*.yaml",
@@ -464,7 +464,9 @@ fail_under = 80
 directory = "htmlcov"
 
 [tool.bandit]
-exclude_dirs = ["tests", "scripts"]
+# The generated domain tree is emitted from the signed schemas; enum members such
+# as ``validated_pass`` trip name heuristics (B105) and cannot carry ``# nosec``.
+exclude_dirs = ["tests", "scripts", "src/adcp/types/domains"]
 skips = ["B101"]  # Allow assert in code (we're not using -O optimization)
 
 [tool.uv.workspace]

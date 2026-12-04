@@ -150,10 +150,11 @@ def _line(version: str) -> tuple[int, int] | None:
 def _wire_for_line(major: int, minor: int) -> str:
     """The release-precision value this SDK serves for a minor line.
 
-    A line whose packaged spec is a prerelease (``3.3-rc.3`` on the 3.3
-    line) is spoken, converted and validated as that exact prerelease: its
-    schemas are the only 3.3 contract this wheel ships. Every other line is
-    its stable release.
+    A line whose packaged spec is a prerelease (``3.3-rc.3`` while SDK 10
+    pinned that release candidate) is spoken, converted and validated as
+    that exact prerelease: its schemas are the only contract for the line
+    the wheel ships. Every other line, the stable 3.3 pin included, is its
+    stable release.
     """
     stable = f"{major}.{minor}"
     for supported in get_supported_adcp_versions():
@@ -182,7 +183,7 @@ def is_convertible_version(version: str) -> bool:
     """Whether minor-release translation applies to ``version``.
 
     Stable releases of the SDK's major convert, as does the exact prerelease
-    the SDK serves for a line (``3.3-rc.3`` while the pin is that prerelease).
+    the SDK serves for a line (none while the pin is the stable ``3.3.0``).
     Any other prerelease keeps its own schema contract and gates: the
     translators must not guess prerelease semantics.
     """

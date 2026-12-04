@@ -75,8 +75,10 @@ def _envelope(task_type: str, result: object, *, status: str = "failed") -> dict
 
 
 def test_the_bundle_under_test_is_the_reported_one() -> None:
-    """Guard the premise: both defects were reported against 3.3.0-rc.3."""
-    assert get_bundle_adcp_version() == "3.3.0-rc.3"
+    """Guard the premise: both defects were reported against 3.3.0-rc.3, and
+    3.3.0 GA keeps the undiscriminated async-response union, so the
+    regressions below run against the GA bundle."""
+    assert get_bundle_adcp_version() == "3.3.0"
 
 
 # ---------------------------------------------------------------------------

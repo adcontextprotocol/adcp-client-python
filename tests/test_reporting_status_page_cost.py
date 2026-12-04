@@ -263,17 +263,20 @@ def _digest(pages: list[dict[str, Any]]) -> str:
 
 
 # SHA-256 of each walk's pages as JSON, captured on the code before the
-# projection was indexed. A digest changes only with an intended wire change.
+# projection was indexed. A digest changes only with an intended wire change:
+# the snapshot id binds the served adcp_version, so the 3.3.0 pin (served as
+# "3.3", was "3.3-rc.3") moved every digest through ledger_snapshot_id and the
+# cursors that carry it, and nothing else.
 _PAGES_BEFORE_INDEXING: dict[str, str] = {
-    "periods": "2ff4960311b63eff918291212ea058253ecebe0a547b6a164cf83733c1e914b8",
-    "periods_without_statuses": "584617f392be58cae1d0ab8ab39702a8057255855b752e550bcbc17062dcdbff",
-    "periods_node_budget": "4b7eef957d2725e333904ea77968ce6540bc1ea1eee228f3edf60e2cf251a01b",
-    "periods_filtered": "c598597cce6c63870cd457965d287be84fa614a6674625a34fb839da40c8e8c4",
-    "periods_buy_horizon": "fcee240594341b570254a696c777a886952de8a1569e559b0eaf87371b89b099",
-    "periods_incremental": "64b963b64eb463c125c436f8fab529436728921d7dab3108c533c81e7e88f6a1",
-    "summary": "0da0365791bde455da0f9e9dfaa62eed8085e14e9d90112a95e72ea077015b22",
-    "summary_filtered": "9e8718fb23e20ca07fd73eb5fb1706a57c0fe3d66de511cb85dd0001cdf524b9",
-    "revision": "08c29361b8a6e1785dd49d4124210f03e83f2260098be5fb06cdbec7b37989e8",
+    "periods": "c0ddf6b4d095ec8803146ca403a5094ad7a1702024440451e81a5fb50b0b7cfc",
+    "periods_without_statuses": "083b7ede5117863fb784f5e557fd0f891e1453e9a9d64f20451f070676f539ae",
+    "periods_node_budget": "54610f26da2611f1a7dbbe678cdf1dea7982a68ae0c785646478ed11e1157553",
+    "periods_filtered": "adbb513a401fad27c1f64f3c34135c83b880b69971de42e895362ddcb91429af",
+    "periods_buy_horizon": "5e5eee3b09dcd0f89c6a1db1e2645c2cca49b14deda97edb40b286e2356c473e",
+    "periods_incremental": "95e32c3c66142db827290976339c4e99fa7ea466539fe813f83eda2ef54024e2",
+    "summary": "cbec158182ce3ee06ed7f44064072b1aa4706482b188c273ca497c14aa47ccbb",
+    "summary_filtered": "1dc6cd549556afc710ab80b4726337b76b0165fcf99a65606c3f1029eafb2dd0",
+    "revision": "d373d0d8dc601c7e0a7e61745bd7f1137a63d1c15b8af95fdfdcdef1a64fccbb",
 }
 
 

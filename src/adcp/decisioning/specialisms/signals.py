@@ -139,8 +139,9 @@ class SignalsPlatform(OwnedSignalsPlatform[TMeta], Protocol, Generic[TMeta]):
         Use ``req.action='deactivate'`` for GDPR/CCPA-compliant
         teardown when campaigns end.
 
-        :raises adcp.decisioning.AdcpError: ``code='SIGNAL_NOT_FOUND'``
-            (unknown ``signal_agent_segment_id``),
+        :raises adcp.decisioning.AdcpError: ``code='REFERENCE_NOT_FOUND'``
+            (unknown ``signal_agent_segment_id``; AdCP 3.3 keeps
+            ``SIGNAL_NOT_FOUND`` for an unknown ``signal_id``),
             ``code='POLICY_VIOLATION'`` (buyer lacks rights to activate
             this data), or ``code='INVALID_REQUEST'`` (missing or
             unrecognized destination).

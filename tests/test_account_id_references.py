@@ -46,7 +46,7 @@ from tests.test_account_lifecycle import KEY, sync_result
 REF = {"account_id": "seller-handle"}
 
 
-def make_client(*, versions=("3.3-rc.3",), **kwargs):
+def make_client(*, versions=("3.3",), **kwargs):
     """A client whose seller declares ``versions`` (None: majors only, so 3.0)."""
     adcp_caps: dict = {"major_versions": [3], "idempotency": {"supported": False}}
     if versions is not None:
@@ -253,7 +253,7 @@ def _caps_caller(platform, executor, **kwargs):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("caller_version", ["3.3-rc.3", None])
+@pytest.mark.parametrize("caller_version", ["3.3", None])
 async def test_capabilities_declare_stable_account_id_to_3_3_callers(executor, caller_version):
     caller = _caps_caller(_platform(AccountCapabilities(supported_billing=["agent"])), executor)
     response = await caller({"adcp_version": caller_version} if caller_version else {})
@@ -264,7 +264,7 @@ async def test_capabilities_declare_stable_account_id_to_3_3_callers(executor, c
 async def test_explicit_stable_account_id_false_is_kept(executor):
     account = AccountCapabilities(supported_billing=["agent"], stable_account_id=False)
     caller = _caps_caller(_platform(account), executor)
-    response = await caller({"adcp_version": "3.3-rc.3"})
+    response = await caller({"adcp_version": "3.3"})
     assert response["account"]["stable_account_id"] is False
 
 
@@ -296,7 +296,7 @@ async def test_no_account_block_adds_nothing(executor):
         accounts = SingletonAccounts(account_id="seller")
 
     caller = _caps_caller(Seller(), executor)
-    response = await caller({"adcp_version": "3.3-rc.3"})
+    response = await caller({"adcp_version": "3.3"})
     assert "account" not in response
 
 
@@ -381,7 +381,7 @@ async def test_provisioned_account_resolves_by_id_and_natural_key_per_principal(
 
 # -- buyer: swap review fixes ------------------------------------------------
 
-VERSION = "3.3-rc.3"
+VERSION = "3.3"
 IDEM = "00000000-0000-4000-8000-000000000001"
 BRAND = KEY["brand"]
 OTHER_BRAND = {"domain": "other.example"}
