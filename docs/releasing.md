@@ -13,7 +13,12 @@ SDK 9 is on the stable channel. The 9.0.0 GA commit removed the
 `versioning: prerelease`, `prerelease-type: beta`, and `prerelease: true`
 keys from the root package in `release-please-config.json` and ended with
 `Release-As: 9.0.0`. Subsequent releases on `main` are stable 9.x versions.
-SDK 10 prereleases are cut from `next`.
+SDK 10 releases are cut from `next`, including the stable `10.0.0`, until
+`next` merges into `main`; see
+[SDK 10.0.0 shipped from `next`](../RELEASING.md#sdk-1000-shipped-from-next).
+While both lines release stable versions, a 9.x release from `main` takes
+GitHub's Latest badge from SDK 10 unless it is set back by hand or
+`release-please-config.json` sets `"make-latest": false`.
 
 To choose an exact version, the squash commit that lands on `main` must
 end its body with a `Release-As: X.Y.Z` footer. The repository squashes with

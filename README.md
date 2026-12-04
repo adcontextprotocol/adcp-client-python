@@ -222,11 +222,11 @@ pip install adcp
 
 > **Note**: This client requires Python 3.10 or later and supports both synchronous and asynchronous workflows.
 
-### Upgrading to SDK 9
+### Upgrading to SDK 10
 
-`pip install adcp` selects SDK 9, which targets AdCP 3.2. To stay on SDK 8,
-pin `adcp>=8,<9`. Read [the SDK 9 migration guide](MIGRATION_v8_to_v9.md)
-before upgrading.
+`pip install adcp` selects SDK 10, which targets AdCP 3.3. To stay on SDK 9
+(AdCP 3.2), pin `adcp>=9,<10`. Read
+[the SDK 10 migration guide](MIGRATION_v9_to_v10.md) before upgrading.
 
 ## Quick Start: Test Helpers
 
