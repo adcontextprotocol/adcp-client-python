@@ -83,23 +83,25 @@ def test_storage_distribution_version_matches_its_manifest_entry() -> None:
     assert config["packages"]["."]["exclude-paths"] == ["packages/adcp-reporting-storage"]
 
 
-def test_release_please_keeps_next_on_the_rc_channel() -> None:
-    """The next line releases only ``10.0.0-rc.N`` pre-releases of adcp.
+def test_release_please_releases_sdk_10_from_next_on_the_stable_channel() -> None:
+    """next left the rc channel for SDK 10.0.0 GA.
 
-    Betas ran from ``10.0.0-beta.0`` to ``-beta.27``. The channel switch commit
-    on next ends with ``Release-As: 10.0.0-rc.1``; later commits increment the
-    rc number. adcp-reporting-storage stays on its beta line. next's workflow
-    uses its own config and manifest so that merging main into next never
-    changes them.
+    Betas ran from ``10.0.0-beta.0`` to ``-beta.27`` and release candidates
+    from ``10.0.0-rc.1`` to ``-rc.9``. The GA commit's ``Release-As: 10.0.0``
+    footer selects the stable release; with the prerelease keys removed, later
+    fixes bump stable 10.x versions and GitHub releases are no longer marked as
+    prereleases. 10.0.0 ships from next ahead of the ratification merge (see
+    RELEASING.md). adcp-reporting-storage stays on its beta line. next's
+    workflow uses its own config and manifest so that merging main into next
+    never changes them.
     """
     config_path = ROOT / "release-please-config.next.json"
     if not config_path.exists():
         return  # main does not carry next's release configuration.
     config = json.loads(config_path.read_text())
     package = config["packages"]["."]
-    assert package["versioning"] == "prerelease"
-    assert package["prerelease-type"] == "rc"
-    assert package["prerelease"] is True
+    for key in ("versioning", "prerelease-type", "prerelease"):
+        assert key not in package, key
     assert package["changelog-path"] != "CHANGELOG.md"
     workflow = (ROOT / ".github/workflows/release-please-next.yml").read_text()
     assert "target-branch: next" in workflow
@@ -129,6 +131,23 @@ def test_release_please_keeps_next_on_the_rc_channel() -> None:
     )
     gate = publisher["jobs"]["build"]["steps"][1]["run"]
     assert 'adcp-reporting-storage) [[ "$RELEASE_TAG" =~ ^adcp-reporting-storage-v[0-9] ]]' in gate
+
+
+def test_a_stable_sdk_channel_pins_a_stable_adcp_release() -> None:
+    """A stable SDK release never ships a prerelease AdCP pin.
+
+    The branch's root package releases stable versions when its Release Please
+    config carries no ``prerelease`` key. Its packaged spec must then be a GA
+    AdCP release (``3.3.0``, not ``3.3.0-rc.3``), or ``pip install adcp`` would
+    hand adopters a release candidate of the protocol under a stable SDK.
+    """
+    next_config = ROOT / "release-please-config.next.json"
+    config_path = next_config if next_config.exists() else ROOT / "release-please-config.json"
+    package = json.loads(config_path.read_text())["packages"]["."]
+    if package.get("prerelease"):
+        return
+    pin = (ROOT / "src/adcp/ADCP_VERSION").read_text().strip()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", pin), f"stable SDK channel with AdCP pin {pin}"
 
 
 def test_release_publish_gates_both_packages_on_a_working_companion() -> None:
