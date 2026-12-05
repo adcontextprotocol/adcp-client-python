@@ -767,6 +767,10 @@
     "enabled": true,
     "fingerprint": "6f1466ce5d0aaac8471e39834b9c4b1f85d6f7169d9238a245ac035ff518e0fc"
   },
+  "column:reporting_revisions.data_through_precision": {
+    "enabled": true,
+    "fingerprint": "fdc4b549138bf90a5af5ed00b87a86ff9a0cbea553e7f017b4d95510708f6f88"
+  },
   "column:reporting_revisions.finality": {
     "enabled": true,
     "fingerprint": "10ccaa0dc3b93d48a1f32c7ef2352a11676632e1e871d77ef9ef4393eea15d27"
@@ -1266,6 +1270,14 @@
   "constraint:reporting_revisions.reporting_revision_exact_predecessor": {
     "enabled": true,
     "fingerprint": "3cb1592e1e5bb1fd77955efe4598fc6cce7d6639ef0fb5bbdd48dc9ad8ad17d5"
+  },
+  "constraint:reporting_revisions.reporting_revisions_data_through_precision_pairing": {
+    "enabled": true,
+    "fingerprint": "10cb398920d657d3e62a4dcd100bcd34f7c4a32049a22b3fe2cabfa2474cbbb7"
+  },
+  "constraint:reporting_revisions.reporting_revisions_data_through_precision_value": {
+    "enabled": true,
+    "fingerprint": "e619c8545868f9cb2402cd6787cf4356acf36dd0176a15d01eb1d7643f9f4a18"
   },
   "constraint:reporting_revisions.reporting_revisions_pkey": {
     "enabled": true,

@@ -1836,6 +1836,7 @@ class ReportingProducer:
             managed_control_totals=typed_totals,
             observed_at=manifest.observed_at,
             data_through=manifest.data_through,
+            data_through_precision=manifest.resolved_data_through_precision,
             created_at=created_at,
             supersedes_reporting_revision_id=supersedes,
             finality_basis=(
@@ -1893,6 +1894,11 @@ class ReportingProducer:
                 and predecessor.source_manifest_sha256
                 == manifest.content_fingerprint.split(":", 1)[-1]
                 and predecessor.revision_content_sha256 == predecessor_content_sha256
+                and predecessor.data_through_precision == manifest.resolved_data_through_precision
+                and (
+                    manifest.resolved_data_through_precision != "lower_bound"
+                    or predecessor.data_through == manifest.data_through
+                )
             ):
                 retained = predecessor
         staged = staging is not None and bool(await staging.stage_revision_rows(revision, rows))
@@ -1905,9 +1911,9 @@ class ReportingProducer:
                 finality,
                 now,
                 acquisition,
-                retained_revision_id=retained.reporting_revision_id
-                if retained is not None
-                else None,
+                retained_revision_id=(
+                    retained.reporting_revision_id if retained is not None else None
+                ),
             )
         finally:
             if staged and staging is not None:
@@ -1956,7 +1962,13 @@ class ReportingProducer:
                         checked_at,
                         _utc(boundary),
                         next_due,
-                        manifest.model_dump_json(),
+                        manifest.model_dump_json(
+                            exclude=(
+                                {"data_through_precision"}
+                                if manifest.data_through_precision is None
+                                else None
+                            )
+                        ),
                     ),
                     revision,
                     rows,

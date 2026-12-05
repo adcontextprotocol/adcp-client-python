@@ -648,6 +648,9 @@ def _revision_identity(revision: ReportingRevisionRecord) -> str:
         "obligation": revision.reporting_obligation_id,
         "supersedes": revision.supersedes_reporting_revision_id,
     }
+    if revision.data_through_precision == "lower_bound":
+        payload["data_through_precision"] = revision.data_through_precision
+        payload["data_through"] = _utc(revision.data_through).isoformat()  # type: ignore[arg-type]
     if revision.canonical_content_digest is not None:
         payload["canonical_content_digest"] = revision.canonical_content_digest.to_wire()
     if revision.managed_control_totals is not None:
@@ -661,7 +664,7 @@ def _revision_identity(revision: ReportingRevisionRecord) -> str:
 
 def managed_revision_metadata(revision: ReportingRevisionRecord) -> dict[str, Any]:
     """New evidence is exact; omit this block entirely for legacy replay hashes."""
-    return {
+    metadata = {
         "account_id": revision.account_id,
         "created_at": _utc(revision.created_at).isoformat(),
         "observed_at": _utc(revision.observed_at).isoformat(),
@@ -673,6 +676,9 @@ def managed_revision_metadata(revision: ReportingRevisionRecord) -> dict[str, An
         "source_publication_id": revision.source_publication_id,
         "source_manifest_sha256": revision.source_manifest_sha256,
     }
+    if revision.data_through_precision == "lower_bound":
+        metadata["data_through_precision"] = revision.data_through_precision
+    return metadata
 
 
 def validate_managed_revision_rows(
@@ -715,6 +721,17 @@ def validate_retained_provisional_observation(
     ):
         raise LedgerConflictError(
             "REVISION_IMMUTABLE", "observation content differs from the snapshot predecessor"
+        )
+    from adcp.reporting.source import SourceBatchManifestV1
+
+    source_manifest = SourceBatchManifestV1.model_validate(manifest)
+    if revision.data_through_precision != source_manifest.resolved_data_through_precision or (
+        revision.data_through_precision == "lower_bound"
+        and revision.data_through != source_manifest.data_through
+    ):
+        raise LedgerConflictError(
+            "REVISION_IMMUTABLE",
+            "observation data-through evidence differs from the snapshot predecessor",
         )
     from adcp.reporting.ledger.producer import recompute_revision_content_sha256
 
@@ -1181,6 +1198,12 @@ class InMemoryReportingLedgerStore:
                         f"revision {revision.reporting_revision_id} already exists with "
                         "different content; a restatement is a new revision",
                     )
+                if not revision_data_through_evidence_matches(existing, revision):
+                    raise LedgerConflictError(
+                        "REVISION_IMMUTABLE",
+                        f"revision {revision.reporting_revision_id} already exists with "
+                        "different data-through evidence",
+                    )
                 return existing
             obligation = self._obligations.get(revision.reporting_obligation_id)
             if obligation is None or obligation.account_id != revision.account_id:
@@ -1193,6 +1216,7 @@ class InMemoryReportingLedgerStore:
                     "REPORTING_GENERATION_QUARANTINED", "legacy evidence is read-only"
                 )
             validate_revision_currency(obligation, revision, rows)
+            validate_revision_data_through(obligation, revision)
             siblings = [
                 item
                 for item in self._revisions.values()
@@ -2251,6 +2275,32 @@ def validate_revision_currency(
     )
     if revision.managed_control_totals is not None:
         validate_managed_total_units(obligation, revision.managed_control_totals)
+
+
+def validate_revision_data_through(
+    obligation: ReportingObligationRecord, revision: ReportingRevisionRecord
+) -> None:
+    """Require stored revision watermarks to belong to their obligation period."""
+    if revision.data_through is None:
+        return
+    if not (
+        _utc(obligation.period.start) <= _utc(revision.data_through) <= _utc(obligation.period.end)
+    ):
+        raise LedgerConflictError(
+            "INVALID_DATA_THROUGH",
+            "revision data_through must be inside the reporting obligation period",
+        )
+
+
+def revision_data_through_evidence_matches(
+    retained: ReportingRevisionRecord, proposed: ReportingRevisionRecord
+) -> bool:
+    """Compare evidence added after legacy revision digests were frozen."""
+    if retained.data_through_precision != proposed.data_through_precision:
+        return False
+    if retained.data_through_precision == "lower_bound":
+        return retained.data_through == proposed.data_through
+    return True
 
 
 def validate_adjustment_currency(

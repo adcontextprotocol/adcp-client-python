@@ -725,6 +725,7 @@ async def test_the_status_projection_validates_as_adcp_wire(
         InlineFetchResult(
             rows=[{"media_buy_id": "mb_lifecycle", "impressions": 7, "spend": "0.03"}],
             data_through=first.end,
+            data_through_precision="lower_bound",
         ),
     )
     await _run_worker_at(ledger, source, now=first.expected_at)
@@ -742,7 +743,7 @@ async def test_the_status_projection_validates_as_adcp_wire(
     published = periods.revisions[0]
     assert str(published.report_definition_uri) == DEFINITION.report_definition_uri
     assert published.schema_sha256 == DEFINITION.schema_sha256
-    assert published.data_through_precision is not None
+    assert published.data_through_precision == "lower_bound"
 
     exact = GetReportingStatusResponse.model_validate(
         await handler.handle(

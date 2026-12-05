@@ -619,6 +619,7 @@ async def migrate_legacy_reporting(
             "reporting_ledger.sql",
             "reporting_ledger_account_generations.sql",
             "reporting_ledger_obligation_currency.sql",
+            "reporting_ledger_data_through_precision.sql",
             "reporting_ledger_reconciliation.sql",
             "reporting_notification_outbox.sql",
             "reporting_webhook_activity.sql",
@@ -813,6 +814,12 @@ async def backfill_legacy_reporting(
                         params.append(mapping.consumer_id)
                     elif column == "quarantined":
                         selected.append(sql.SQL("TRUE"))
+                    elif table == "reporting_revisions" and column == "data_through_precision":
+                        selected.append(
+                            sql.SQL(
+                                "CASE WHEN data_through IS NULL THEN 'unknown' ELSE 'exact' END"
+                            )
+                        )
                     elif column in {"lease_worker_id", "lease_expires_at"}:
                         selected.append(sql.SQL("NULL"))
                     elif column in row:
