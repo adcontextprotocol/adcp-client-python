@@ -47,6 +47,10 @@ EXCLUDED: dict[str, str] = {
         "reportAttributeAccessIssue: pyright does not resolve DurationUnit through "
         "the lazy adcp.types facade"
     ),
+    "protocol_task_status_narrowing.py": (
+        "reportIncompatibleVariableOverride: pyright treats narrowing the mutable "
+        "status field to an enum-member Literal as incompatible; mypy admits it"
+    ),
     "reporting_buyer_submission_intents.py": (
         "reportArgumentType: ADCPClient against the ReportingReceiptSubmissionClient protocol"
     ),
