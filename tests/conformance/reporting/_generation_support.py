@@ -173,9 +173,9 @@ def revision_for(
             ),
             row_count=1,
             control_totals=totals,
-            observed_at=END,
-            data_through=END,
-            created_at=END,
+            observed_at=obligation.period.end,
+            data_through=obligation.period.end,
+            created_at=obligation.period.end,
         ),
         rows,
     )

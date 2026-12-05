@@ -28,6 +28,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, Protocol
 from zoneinfo import ZoneInfo
 
+from adcp.reporting._data_through import (
+    ReportingDataThroughPrecision,
+    resolve_data_through_precision,
+)
 from adcp.reporting.currency import validate_currency, validate_currency_units
 from adcp.reporting.evidence import (
     ReportingCanonicalDigest,
@@ -41,6 +45,7 @@ __all__ = [
     "ReportingCaller",
     "ConsumerStatusRecord",
     "ConsumerStatusValue",
+    "ReportingDataThroughPrecision",
     "ReportingDefinitionBinding",
     "LedgerChange",
     "LedgerRecordKind",
@@ -495,6 +500,7 @@ class ReportingRevisionRecord:
     observed_at: datetime
     data_through: datetime | None
     created_at: datetime
+    data_through_precision: ReportingDataThroughPrecision | None = field(default=None, kw_only=True)
     supersedes_reporting_revision_id: str | None = None
     finality_basis: Literal["source_final", "contractual_cutoff", "stabilized"] | None = None
     finality_policy_id: str | None = None
@@ -509,6 +515,11 @@ class ReportingRevisionRecord:
     managed_control_totals: tuple[ReportingControlTotalRecord, ...] | None = None
 
     def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "data_through_precision",
+            resolve_data_through_precision(self.data_through, self.data_through_precision),
+        )
         if (
             self.canonical_content_digest is not None
             and type(self.canonical_content_digest) is not ReportingCanonicalDigest

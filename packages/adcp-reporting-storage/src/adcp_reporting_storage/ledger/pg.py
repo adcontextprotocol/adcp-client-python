@@ -28,8 +28,9 @@ the account-qualified configuration primary key for beta.15 installations.
 The raw DDL ships in :file:`reporting_ledger.sql` followed by
 :file:`reporting_ledger_account_generations.sql`,
 :file:`reporting_ledger_obligation_currency.sql`,
+:file:`reporting_ledger_data_through_precision.sql`,
 :file:`reporting_ledger_reconciliation.sql`, and
-:file:`reporting_notification_outbox.sql`; run all five in one transaction
+:file:`reporting_notification_outbox.sql`; run all six in one transaction
 when using Alembic, Flyway, or psql. See :file:`docs/reporting-ledger-migration.md`
 for deployment and compatibility notes.
 
@@ -150,10 +151,12 @@ from adcp.reporting.ledger.store import (
     issue_is_retirable,
     provisional_observation_reuse_candidate,
     reject_reserved_authoritative_party,
+    revision_data_through_evidence_matches,
     validate_adjustment_currency,
     validate_managed_revision_rows,
     validate_retained_provisional_observation,
     validate_revision_currency,
+    validate_revision_data_through,
 )
 from adcp_reporting_storage.ledger.row_storage import (
     REPORTING_ROW_STORAGE_DDL_PATH,
@@ -200,6 +203,9 @@ _INSTALL_HINT = (
 _DDL_PATH = Path(__file__).parent / "reporting_ledger.sql"
 _ACCOUNT_GENERATIONS_DDL_PATH = Path(__file__).parent / "reporting_ledger_account_generations.sql"
 _CURRENCY_DDL_PATH = Path(__file__).parent / "reporting_ledger_obligation_currency.sql"
+_DATA_THROUGH_PRECISION_DDL_PATH = (
+    Path(__file__).parent / "reporting_ledger_data_through_precision.sql"
+)
 _RECONCILIATION_DDL_PATH = Path(__file__).parent / "reporting_ledger_reconciliation.sql"
 _NOTIFICATIONS_DDL_PATH = Path(__file__).parent / "reporting_notification_outbox.sql"
 _ACTIVITY_DDL_PATH = Path(__file__).parent / "reporting_webhook_activity.sql"
@@ -769,6 +775,7 @@ class PgReportingLedgerStore:
             _DDL_PATH,
             _ACCOUNT_GENERATIONS_DDL_PATH,
             _CURRENCY_DDL_PATH,
+            _DATA_THROUGH_PRECISION_DDL_PATH,
             _RECONCILIATION_DDL_PATH,
             _NOTIFICATIONS_DDL_PATH,
             _ACTIVITY_DDL_PATH,
@@ -1476,7 +1483,14 @@ class PgReportingLedgerStore:
                         f"revision {revision.reporting_revision_id} already exists with "
                         "different content; a restatement is a new revision",
                     )
-                return _revision_from_row(existing[:-1])
+                retained = _revision_from_row(existing[:-1])
+                if not revision_data_through_evidence_matches(retained, revision):
+                    raise LedgerConflictError(
+                        "REVISION_IMMUTABLE",
+                        f"revision {revision.reporting_revision_id} already exists with "
+                        "different data-through evidence",
+                    )
+                return retained
             obligation = await (
                 await connection.execute(
                     f"SELECT {_OBLIGATION_COLUMNS} FROM reporting_obligations"  # noqa: S608  # nosec B608
@@ -1498,6 +1512,7 @@ class PgReportingLedgerStore:
                     "this period is being retired; no revision may be added to it",
                 )
             validate_revision_currency(_obligation_from_row(obligation), revision, rows)
+            validate_revision_data_through(_obligation_from_row(obligation), revision)
             if revision.supersedes_reporting_revision_id:
                 await self._require_current_leaf(connection, revision)
             write_error = None
@@ -1506,12 +1521,13 @@ class PgReportingLedgerStore:
                     "INSERT INTO reporting_revisions"
                     " (reporting_revision_id, account_id, reporting_obligation_id, finality,"
                     "  revision_content_sha256, row_count, control_totals, observed_at,"
-                    "  data_through, created_at, supersedes_reporting_revision_id,"
+                    "  data_through, data_through_precision, created_at,"
+                    "  supersedes_reporting_revision_id,"
                     "  finality_basis, finality_policy_id, finalized_at, readable,"
                     "  readable_at_commit, source_publication_id, source_manifest_sha256,"
                     "  content_sha256, canonical_content_digest, managed_control_totals)"
                     " VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s,"
-                    "         %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb)",
+                    "         %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb)",
                     (
                         revision.reporting_revision_id,
                         revision.account_id,
@@ -1522,6 +1538,7 @@ class PgReportingLedgerStore:
                         _json([[name, value] for name, value in revision.control_totals]),
                         revision.observed_at,
                         revision.data_through,
+                        revision.data_through_precision,
                         revision.created_at,
                         revision.supersedes_reporting_revision_id,
                         revision.finality_basis,

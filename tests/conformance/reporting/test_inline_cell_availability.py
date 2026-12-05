@@ -128,6 +128,122 @@ async def _seal(
     )
 
 
+@pytest.mark.parametrize("precision", ["exact", "lower_bound"])
+async def test_inline_source_seals_declared_data_through_precision(precision: Any) -> None:
+    request = _request()
+    watermark = request.period.start + timedelta(minutes=30)
+
+    manifest = await _seal(
+        InlineFetchResult(
+            rows=[ROW],
+            data_through=watermark,
+            data_through_precision=precision,
+        ),
+        request,
+    )
+
+    assert manifest.data_through == watermark
+    assert manifest.data_through_precision == precision
+
+
+async def test_inline_source_unknown_data_through_cannot_satisfy_full_coverage() -> None:
+    base = _request()
+    request = base.model_copy(
+        update={"coverage": base.coverage.model_copy(update={"expected": "full"})}
+    )
+    source = _source(
+        lambda req: InlineFetchResult(
+            rows=[ROW], data_through=None, data_through_precision="unknown"
+        )
+    )
+    result = await source.execute(request, cancel=asyncio.Event())
+    assert result.error is not None
+    assert result.error.code == "PARTIAL_RESULT"
+
+
+async def test_inline_source_seals_unknown_data_through_for_partial_request() -> None:
+    request = _request()
+    manifest = await _seal(
+        InlineFetchResult(rows=[ROW], data_through=None, data_through_precision="unknown"),
+        request,
+    )
+    assert manifest.data_through is None
+    assert manifest.data_through_precision == "unknown"
+    assert manifest.coverage.status == "none"
+
+
+async def test_authoritative_unknown_full_cell_evidence_fails_before_staging() -> None:
+    request = _request(authoritative=True)
+    source = _source(
+        lambda req: InlineFetchResult(
+            rows=[ROW],
+            data_through=None,
+            data_through_precision="unknown",
+            cell_availability={
+                CID: {
+                    metric: MetricEvidence.present(req.period.end)
+                    for metric in req.requested_metrics
+                }
+            },
+        )
+    )
+    result = await source.execute(request, cancel=asyncio.Event())
+    assert result.error is not None
+    assert result.error.code == "PARTIAL_RESULT"
+    assert source.staging._objects == {}
+
+
+@pytest.mark.parametrize("precision", ["exact", "lower_bound"])
+async def test_declared_batch_watermark_is_not_advanced_by_cell_evidence(precision: Any) -> None:
+    request = _request()
+    batch = request.period.start + timedelta(minutes=5)
+    cell = batch + timedelta(minutes=5)
+    with pytest.raises(ValueError, match="declared batch watermark"):
+        await _seal(
+            InlineFetchResult(
+                rows=[ROW],
+                data_through=batch,
+                data_through_precision=precision,
+                cell_availability={CID: {"impressions": MetricEvidence.present(cell)}},
+            ),
+            request,
+        )
+
+
+@pytest.mark.parametrize(
+    ("precision", "data_through"),
+    [
+        ("unknown", OBSERVED_AT),
+        ("exact", None),
+        ("lower_bound", None),
+    ],
+)
+def test_inline_fetch_rejects_inconsistent_data_through_precision(
+    precision: Any, data_through: datetime | None
+) -> None:
+    with pytest.raises(ValueError, match="data_through"):
+        InlineFetchResult(
+            rows=[ROW],
+            data_through=data_through,
+            data_through_precision=precision,
+        )
+
+
+@pytest.mark.parametrize("precision", ["exact", "lower_bound"])
+async def test_inline_source_rejects_declared_watermark_outside_period(precision: Any) -> None:
+    request = _request()
+
+    with pytest.raises(ValueError, match="inside the reporting period"):
+        await _seal(
+            InlineFetchResult(
+                rows=[ROW],
+                data_through=request.period.start - timedelta(seconds=1),
+                data_through_precision=precision,
+            ),
+            request,
+        )
+
+
 @pytest.mark.parametrize("authoritative", [False, True], ids=["snapshot", "official"])
 @pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
 async def test_one_constituent_has_four_independent_metric_statuses(

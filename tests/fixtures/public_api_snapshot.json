@@ -840,6 +840,7 @@
       "ReportingControlTotalRecord": "adcp.reporting.evidence",
       "ReportingCurrencyError": "adcp.reporting.currency",
       "ReportingCurrentRevisionsPageV1": "adcp.reporting.ledger.host_reads",
+      "ReportingDataThroughPrecision": "union[value:'exact',value:'lower_bound',value:'unknown']",
       "ReportingDefinitionBinding": "adcp.reporting.ledger.models",
       "ReportingDeliveryEscalation": "adcp.reporting.ledger.models",
       "ReportingDeliveryPrincipal": "adcp.reporting.ledger.delivery_models",

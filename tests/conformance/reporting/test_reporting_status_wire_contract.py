@@ -98,6 +98,45 @@ async def test_whole_summary_and_periods_schema_including_empty_scope(status_har
             assert response["scope"]["media_buy_ids"] == ["mb_acct_a"]
 
 
+@pytest.mark.parametrize(
+    ("precision", "data_through"),
+    [
+        ("exact", END),
+        ("lower_bound", END - timedelta(minutes=5)),
+        ("unknown", None),
+    ],
+)
+async def test_period_status_preserves_revision_data_through_precision(
+    status_harness, precision, data_through
+):
+    h = status_harness
+    config = configuration()
+    await h.ledger.put_configuration(config)
+    obligation = obligation_for(config)
+    await h.ledger.commit_obligation(obligation)
+    revision, rows = revision_for(obligation)
+    await h.ledger.commit_revision(
+        replace(
+            revision,
+            data_through=data_through,
+            data_through_precision=precision,
+        ),
+        rows,
+    )
+
+    response = ReportingStatusHandler(h.ledger).render_snapshot(
+        {"view": "periods"},
+        caller=CALLER,
+        snapshot=await h.ledger.read_status_snapshot(caller=OwnershipCaller("acct_a", "buyer")),
+    )
+
+    validate_read(response)
+    assert response["revisions"][0]["data_through_precision"] == precision
+    assert response["revisions"][0]["data_through"] == (
+        data_through.isoformat().replace("+00:00", "Z") if data_through else None
+    )
+
+
 async def test_current_unreadable_leaf_cannot_be_masked_by_a_readable_superseded_revision(
     status_harness,
 ):
