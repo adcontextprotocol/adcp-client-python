@@ -1,5 +1,22 @@
 # Changelog
 
+## [10.1.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0...v10.1.0) (2026-12-05)
+
+
+### Features
+
+* **server:** accept and advertise 3.3-rc.3 by default as a built-in alias of 3.3, deprecated and removed in 11.0; a seller that must refuse rc.3 passes an explicit supported_versions that omits it ([7e8d7e4](https://github.com/adcontextprotocol/adcp-client-python/commit/7e8d7e48a351ccf0f69cd7ca680d3ec99fa3aaaa))
+* **server:** run star pre-validation hooks for every tool except comply_test_controller ([7e8d7e4](https://github.com/adcontextprotocol/adcp-client-python/commit/7e8d7e48a351ccf0f69cd7ca680d3ec99fa3aaaa))
+* **server:** serve extra wire versions through version_aliases ([7e8d7e4](https://github.com/adcontextprotocol/adcp-client-python/commit/7e8d7e48a351ccf0f69cd7ca680d3ec99fa3aaaa))
+* **server:** wildcard and callable Host matching, and a loopback-only policy warning ([#2015](https://github.com/adcontextprotocol/adcp-client-python/issues/2015)) ([7e4cee5](https://github.com/adcontextprotocol/adcp-client-python/commit/7e4cee5c6ad93d54d471d50b0d1bcd2eb052d513))
+
+
+### Bug Fixes
+
+* **client:** negotiate a seller's 3.3-rc.3 as AdCP 3.3; responses from such a seller are checked against the 3.3.0 bounds, strict by default and warn under ADCP_ENV=production ([7e8d7e4](https://github.com/adcontextprotocol/adcp-client-python/commit/7e8d7e48a351ccf0f69cd7ca680d3ec99fa3aaaa))
+* **server:** never echo adcp_version into a response schema that forbids it ([7e8d7e4](https://github.com/adcontextprotocol/adcp-client-python/commit/7e8d7e48a351ccf0f69cd7ca680d3ec99fa3aaaa))
+* **server:** report the served versions, aliases included, in VERSION_UNSUPPORTED ([7e8d7e4](https://github.com/adcontextprotocol/adcp-client-python/commit/7e8d7e48a351ccf0f69cd7ca680d3ec99fa3aaaa))
+
 ## [10.0.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0-rc.9...v10.0.0) (2026-12-04)
 
 
