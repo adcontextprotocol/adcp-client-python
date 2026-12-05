@@ -202,11 +202,8 @@ totals -- only an explicitly declared cell withdraws one, under the
 
 `InlineFetchResult` accepts these six positional arguments, in order: `rows`,
 `data_through`, `covered_constituent_ids`, `unavailable_constituents`,
-`unavailable_status`, and `warnings`. The remaining fields --
-`data_through_precision`, `currency`, `provisional_until`, and
-`cell_availability` -- are keyword-only. Precision accepts `exact`,
-`lower_bound`, or `unknown`; omitting it preserves the derived exact behavior,
-and `unknown` requires `data_through=None`.
+`unavailable_status`, and `warnings`. The remaining fields -- `currency`,
+`provisional_until`, and `cell_availability` -- are keyword-only.
 
 If your adapter previously passed `currency` or `provisional_until` as the
 seventh or eighth positional argument, move them to explicit keywords:

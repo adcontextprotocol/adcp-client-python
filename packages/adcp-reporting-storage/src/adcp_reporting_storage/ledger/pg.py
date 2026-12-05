@@ -1750,6 +1750,25 @@ class PgReportingLedgerStore:
                 )
             ).fetchone()
         return _utc(row[0]) if row else None
+    async def producer_closed_through(
+        self, configuration: ReportingConfiguration
+    ) -> datetime | None:
+        key = configuration.generation_key
+        async with self._connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT max(period_end) FROM reporting_obligations"
+                    " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
+                    " AND delivery_config_version = %s",
+                    (
+                        key.account_id,
+                        key.consumer_id,
+                        key.delivery_config_id,
+                        key.delivery_config_version,
+                    ),
+                )
+            ).fetchone()
+        return row[0] if row else None
 
     # -- revisions --------------------------------------------------------
 
@@ -1937,14 +1956,13 @@ class PgReportingLedgerStore:
             if self._notifications_enabled:
                 from adcp.reporting.ledger.notification_events import revision_event
 
-                await self._record_notification(
-                    connection,
-                    revision_event(
-                        revision,
-                        await self._notification_now(connection),
-                        consumer_id=_obligation_from_row(obligation).consumer_id,
-                    ),
+                event = revision_event(
+                    revision,
+                    await self._notification_now(connection),
+                    consumer_id=_obligation_from_row(obligation).consumer_id,
                 )
+                if event is not None:
+                    await self._record_notification(connection, event)
                 await self._dirty_status(
                     connection,
                     ReportingStatusScope.for_obligation(_obligation_from_row(obligation)),

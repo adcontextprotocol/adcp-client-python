@@ -265,10 +265,9 @@ store opened can report retained damage.
 
 ## Migration and operational limits
 
-Run `create_schema()` or all five bundled SQL resources in one transaction:
+Run `create_schema()` or all four bundled SQL resources in one transaction:
 `reporting_ledger.sql`, `reporting_ledger_account_generations.sql`,
-`reporting_ledger_obligation_currency.sql`, `reporting_ledger_data_through_precision.sql`,
-then `reporting_ledger_reconciliation.sql`.
+`reporting_ledger_obligation_currency.sql`, then `reporting_ledger_reconciliation.sql`.
 The last migration is also one atomic statement in autocommit mode. All migrations
 share the schema advisory lock. Drain older writers before upgrading.
 

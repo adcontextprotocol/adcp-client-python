@@ -30,9 +30,16 @@ from adcp.reporting.inline_source import (
     FileSystemStagingStore,
     InlineFetchResult,
     InlineReportingSource,
+    InMemorySealStore,
+    InMemoryStagingStore,
     SealedSlice,
 )
-from adcp.reporting.ledger import ReportingRevisionRecord, revision_content_sha256
+from adcp.reporting.ledger import (
+    ReportingRevisionRecord,
+    ReportingScheduleSpec,
+    iso_duration_to_timedelta,
+    revision_content_sha256,
+)
 from adcp.reporting.ledger.delivery_models import (
     ReportingDestinationBinding,
     ReportingResourceRecord,
@@ -290,6 +297,8 @@ class Source:
         product_ids=("catalog-7391", "catalog-5820"),
         official=False,
         expected_availability_lag="PT0S",
+        period_duration="PT1H",
+        in_memory=False,
     ):
         raw = redacted_capabilities().model_dump(mode="json")
         raw["offerings"] = [raw["offerings"][int(official)]]
@@ -310,6 +319,8 @@ class Source:
                 },
             )
         raw["offerings"][0]["product_ids"] = list(product_ids)
+        if period_duration != "PT1H":
+            raw["offerings"][0]["fastest_safe_cadence"] = period_duration
         raw["offerings"][0]["contract"] = {
             "report_definition_id": key.report_definition_id,
             "reporting_profile": key.reporting_profile,
@@ -336,11 +347,17 @@ class Source:
         self.rows, self.requests = rows, []
         self.clock = clock or (lambda: END)
         self.finality_policy = getattr(key.definition, "finality_policy", None)
+        staging = (
+            InMemoryStagingStore()
+            if in_memory
+            else FileSystemStagingStore(path.with_suffix(".staging"))
+        )
+        seals = InMemorySealStore() if in_memory else SQLiteSeals(path.with_suffix(".seals"))
         self.inline = InlineReportingSource(
             capabilities=self.capabilities,
             fetch=self.fetch,
-            staging=FileSystemStagingStore(path.with_suffix(".staging")),
-            seals=SQLiteSeals(path.with_suffix(".seals")),
+            staging=staging,
+            seals=seals,
             constituent_of=lambda row, req: req.coverage.constituents[0].constituent_id,
             clock=self.clock,
         )
@@ -418,6 +435,8 @@ async def production_harness(
     source_registry_factory=None,
     service_factory=None,
     offering_schedule=None,
+    period_duration="PT1H",
+    source_in_memory=False,
 ):
     from contextlib import AsyncExitStack
 
@@ -460,7 +479,17 @@ async def production_harness(
         config = replace(
             configuration(consumer_id="https://buyer.example.test/agent"),
             delivery_config_id=identity_prefix + configuration().delivery_config_id,
-            deactivated_at=None if periods is None else START + timedelta(hours=periods),
+            schedule=ReportingScheduleSpec(
+                period_duration,
+                "PT1H",
+                "utc",
+                period_anchor=START,
+            ),
+            deactivated_at=(
+                None
+                if periods is None
+                else START + iso_duration_to_timedelta(period_duration) * periods
+            ),
             definition=key.definition,
             report_definition_id=key.report_definition_id,
             feed_purpose="billing" if reconciled else "analytics",
@@ -548,6 +577,8 @@ async def production_harness(
             rows if source_publication or periods is not None else None,
             clock=source_clock,
             official=reconciled,
+            period_duration=period_duration,
+            in_memory=source_in_memory,
         )
         if not second_source:
             source.bind_generation(config)
@@ -620,7 +651,11 @@ async def production_harness(
                 "report_definition_sha256": key.definition.report_definition_sha256,
                 "reporting_profile": profile,
                 "schedule": offering_schedule
-                or {"period_duration": "PT1H", "alignment": "utc", "delivery_sla": "PT1H"},
+                or {
+                    "period_duration": period_duration,
+                    "alignment": "utc",
+                    "delivery_sla": "PT1H",
+                },
                 "supported_finality": [config.required_finality],
                 "reconciliation_mode": binding.reconciliation_mode,
                 "method": writer.delivery_methods[0].wire(),

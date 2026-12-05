@@ -103,6 +103,65 @@ async def test_an_empty_row_list_is_an_observed_zero_not_an_absence() -> None:
     assert [cell.status for cell in manifest.metric_availability] == ["explicit_zero"] * 2
 
 
+@pytest.mark.parametrize("duration", ["PT5M", "PT1H", "PT6H"])
+async def test_fixed_subday_source_period_is_passed_to_inline_fetch(duration: str) -> None:
+    request = redacted_snapshot_request()
+    start = datetime(2026, 3, 8, 6, 55, tzinfo=timezone.utc)
+    elapsed = {
+        "PT5M": timedelta(minutes=5),
+        "PT1H": timedelta(hours=1),
+        "PT6H": timedelta(hours=6),
+    }[duration]
+    windowing = request.period.windowing.model_copy(
+        update={
+            "kind": "fixed_closed_window",
+            "minimum_window": duration,
+            "maximum_window": duration,
+        }
+    )
+    period = request.period.model_copy(
+        update={
+            "start": start,
+            "end": start + elapsed,
+            "source_read_cutoff_at": start + elapsed,
+            "source_local_date": "2026-03-08",
+            "source_timezone": "America/New_York",
+            "windowing": windowing,
+        }
+    )
+    request = request.model_copy(update={"period": period})
+    payload = redacted_capabilities().model_dump(mode="json")
+    for offering in payload["offerings"]:
+        if offering["offering_id"] == request.offering_id:
+            offering["windowing"].update(
+                kind="fixed_closed_window",
+                minimum_window=duration,
+                maximum_window=duration,
+            )
+            if offering.get("cadence"):
+                offering["cadence"]["fastest_safe_cadence"] = duration
+    payload["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(payload)
+    captured = []
+    source = _source(
+        lambda received: captured.append(received) or [],
+        capabilities=ReportingSourceCapabilitiesV1.model_validate(payload),
+    )
+
+    result = await _run(source, request)
+    manifest = await validate_reporting_source_execution(
+        capabilities=source.capabilities,
+        request=request,
+        result=result,
+        object_reader=source.staging,
+    )
+
+    assert result.ok
+    assert manifest.period.windowing.kind == "fixed_closed_window"
+    assert captured == [request]
+    assert captured[0].period.start == start
+    assert captured[0].period.end == start + elapsed
+
+
 async def test_none_is_not_ready_and_fails_a_full_coverage_slice_retryably() -> None:
     request = redacted_snapshot_request()
     source = _source(lambda _request: None)

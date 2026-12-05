@@ -257,7 +257,6 @@ this release: startup now refuses legacy storage, including beta.15. Use the
    reporting work. It creates missing tables and applies the bundled
    `reporting_ledger_account_generations.sql`,
    `reporting_ledger_obligation_currency.sql`,
-   `reporting_ledger_data_through_precision.sql`,
    `reporting_ledger_reconciliation.sql`, and
    `reporting_notification_outbox.sql` and `reporting_webhook_activity.sql`
    migrations in one transaction. For the later A-to-B additive upgrade and
@@ -275,14 +274,13 @@ store with no shared retry state to avoid silently retrying on every replica.
 For deployments managed by a migration tool, the standalone migration is
 [`reporting_ledger_account_generations.sql`](../packages/adcp-reporting-storage/src/adcp_reporting_storage/ledger/reporting_ledger_account_generations.sql).
 It upgrades an existing beta.15 ledger by itself, including in autocommit mode.
-For a combined bootstrap and upgrade, run all six bundled files in one transaction:
+For a combined bootstrap and upgrade, run all five bundled files in one transaction:
 
 ```sh
 psql "$REPORTING_DATABASE_URL" --set=ON_ERROR_STOP=1 --single-transaction \
   -f packages/adcp-reporting-storage/src/adcp_reporting_storage/ledger/reporting_ledger.sql \
   -f packages/adcp-reporting-storage/src/adcp_reporting_storage/ledger/reporting_ledger_account_generations.sql \
   -f packages/adcp-reporting-storage/src/adcp_reporting_storage/ledger/reporting_ledger_obligation_currency.sql \
-  -f packages/adcp-reporting-storage/src/adcp_reporting_storage/ledger/reporting_ledger_data_through_precision.sql \
   -f packages/adcp-reporting-storage/src/adcp_reporting_storage/ledger/reporting_ledger_reconciliation.sql \
   -f packages/adcp-reporting-storage/src/adcp_reporting_storage/ledger/reporting_notification_outbox.sql
 ```

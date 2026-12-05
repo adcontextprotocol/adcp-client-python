@@ -12,6 +12,7 @@ from adcp.reporting.ledger import (
     ProducerOfferings,
     ReportingProducer,
     ReportingScheduleSpec,
+    iso_duration_to_timedelta,
 )
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 from adcp.reporting.ledger.consumer_status import validate_consumer_status_timing
@@ -372,6 +373,42 @@ def test_nonexistent_civil_slots_are_skipped_without_duplicate_or_reordered_peri
     for period in periods:
         near = period.start + (period.end - period.start) / 2
         assert next_reporting_expectation((config,), (), as_of=near) == period.expected_at
+
+
+@pytest.mark.parametrize(
+    "duration,start,end,expected",
+    [
+        ("PT5M", "2026-02-01T05:00:00+00:00", "2026-02-02T05:00:00+00:00", 288),
+        ("PT5M", "2026-03-08T05:00:00+00:00", "2026-03-09T04:00:00+00:00", 276),
+        ("PT5M", "2026-11-01T04:00:00+00:00", "2026-11-02T05:00:00+00:00", 300),
+        ("PT1H", "2026-03-08T05:00:00+00:00", "2026-03-09T04:00:00+00:00", 23),
+        ("PT1H", "2026-11-01T04:00:00+00:00", "2026-11-02T05:00:00+00:00", 25),
+    ],
+)
+def test_elapsed_subday_periods_cover_each_source_local_day(duration, start, end, expected):
+    activated = datetime.fromisoformat(start)
+    deactivated = datetime.fromisoformat(end)
+    config = replace(
+        configuration(),
+        activated_at=activated,
+        deactivated_at=deactivated,
+        schedule=ReportingScheduleSpec(
+            duration,
+            "PT0S",
+            "custom_timezone",
+            "America/New_York",
+        ),
+    )
+
+    periods = list(committed_periods(config))
+
+    assert len(periods) == expected
+    assert periods[0].start == activated
+    assert periods[-1].end == deactivated
+    assert all(a.end == b.start for a, b in zip(periods, periods[1:]))
+    assert all(
+        period.end - period.start == iso_duration_to_timedelta(duration) for period in periods
+    )
 
 
 def test_empty_scope_and_explicit_anchor_before_or_after_activation():

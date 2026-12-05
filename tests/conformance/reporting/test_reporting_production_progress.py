@@ -11,7 +11,15 @@ from datetime import timedelta
 
 import pytest
 
+from adcp.reporting.ledger import ReportingScheduleSpec
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.materializer.contracts import ReportingWriterError
+from adcp.reporting.production.offerings import ReportingProductionOffering
+from adcp.reporting.source import (
+    ReportingSourceCapabilitiesV1,
+    reporting_source_capabilities_sha256_v1,
+)
+from adcp.types import ReportingDeliveryOffering
 
 from ._generation_support import END, START
 from ._production_support import production_harness
@@ -42,6 +50,136 @@ async def lease_source(support, worker, *, index=0):
         return await support.store.lease_period_close(worker_id=worker, now=END, lease_seconds=30)
     finally:
         support._producer_turn.reset(token)
+
+
+async def test_pt5m_elapsed_periods_commit_obligations_and_zero_revisions(tmp_path):
+    async with production_harness(
+        "memory",
+        tmp_path / "destination.sqlite",
+        count=0,
+        source_publication=True,
+        periods=12,
+        period_duration="PT5M",
+        source_in_memory=True,
+    ) as h:
+        await h.production.activate(account_id=h.item.config.account_id)
+        producer = h.production.offerings[0].producer
+        h.source_clock.now = START + timedelta(hours=1)
+        token = h.production._producer_turn.set(producer)
+        try:
+            await producer.run_configuration(
+                h.item.config,
+                now=h.source_clock(),
+            )
+        finally:
+            h.production._producer_turn.reset(token)
+
+        snapshot = await h.store.read_status_snapshot(
+            caller=OwnershipCaller(
+                h.item.config.account_id,
+                "https://buyer.example.test/agent",
+            )
+        )
+        assert len(snapshot.obligations) == 12
+        assert len(snapshot.revisions) == 12
+        assert all(revision.row_count == 0 for revision in snapshot.revisions)
+        assert len(producer._source.requests) == 12
+        assert all(
+            request.period.end - request.period.start == timedelta(minutes=5)
+            for request in producer._source.requests
+        )
+
+
+@pytest.mark.parametrize(
+    "timezone_name,duration,supported",
+    [
+        ("America/New_York", "PT5M", True),
+        ("America/New_York", "PT1H", True),
+        ("Asia/Kolkata", "PT1H", True),
+        ("America/New_York", "PT7M", False),
+        ("Australia/Lord_Howe", "PT1H", False),
+    ],
+)
+async def test_source_timezone_subday_offering_requires_stable_period_phase(
+    timezone_name,
+    duration,
+    supported,
+    tmp_path,
+):
+    async with production_harness("memory", tmp_path / "destination.sqlite") as h:
+        base = h.production.offerings[0]
+        source = base.producer._source
+        capabilities = source.capabilities.model_dump(mode="json")
+        capabilities["offerings"][0].update(
+            source_timezone=timezone_name,
+            fastest_safe_cadence=duration,
+        )
+        capabilities["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(capabilities)
+        source.capabilities = ReportingSourceCapabilitiesV1.model_validate(capabilities)
+        raw = base.wire()
+        raw["schedule"] = {
+            "period_duration": duration,
+            "alignment": "source_timezone",
+            "period_timezone_policy": "fixed",
+            "period_timezone": timezone_name,
+            "delivery_sla": "PT6H",
+        }
+        offering = ReportingDeliveryOffering.model_validate(raw)
+
+        if supported:
+            admitted = ReportingProductionOffering(
+                offering,
+                base.producer,
+                base.verification_key,
+                base.source_offering_id,
+            )
+            projected = admitted.configuration_schedule(
+                replace(
+                    h.item.config,
+                    schedule=ReportingScheduleSpec(
+                        duration,
+                        "PT6H",
+                        "source_timezone",
+                        timezone_name,
+                    ),
+                )
+            )
+            assert projected["period_timezone"] == timezone_name
+        else:
+            with pytest.raises(ReportingWriterError, match="UNSUPPORTED_VERIFICATION"):
+                ReportingProductionOffering(
+                    offering,
+                    base.producer,
+                    base.verification_key,
+                    base.source_offering_id,
+                )
+
+
+async def test_account_resolved_subday_timezone_is_checked_after_resolution(tmp_path):
+    async with production_harness("memory", tmp_path / "destination.sqlite") as h:
+        base = h.production.offerings[0]
+        source = base.producer._source
+        capabilities = source.capabilities.model_dump(mode="json")
+        capabilities["offerings"][0].update(
+            source_timezone=None,
+            fastest_safe_cadence="PT1H",
+        )
+        capabilities["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(capabilities)
+        source.capabilities = ReportingSourceCapabilitiesV1.model_validate(capabilities)
+        raw = base.wire()
+        raw["schedule"] = {
+            "period_duration": "PT1H",
+            "alignment": "source_timezone",
+            "period_timezone_policy": "account_resolved",
+            "delivery_sla": "PT6H",
+        }
+
+        ReportingProductionOffering(
+            ReportingDeliveryOffering.model_validate(raw),
+            base.producer,
+            base.verification_key,
+            base.source_offering_id,
+        )
 
 
 def observe_samples(monkeypatch):

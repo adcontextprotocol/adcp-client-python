@@ -25,6 +25,7 @@ from adcp.reporting.ledger import (
     ReportingDefinitionBinding,
     ReportingDeliveryEscalation,
     ReportingObligationRecord,
+    ReportingPeriodBoundary,
     ReportingProducer,
     ReportingRevisionRecord,
     ReportingScheduleSpec,
@@ -338,6 +339,58 @@ async def test_closing_periods_twice_commits_each_obligation_once() -> None:
     first = await producer.close_elapsed_periods(configuration, now=now)
     second = await producer.close_elapsed_periods(configuration, now=now)
     assert first and second == []
+
+
+async def test_subday_closing_resumes_after_a_frozen_legacy_dst_period() -> None:
+    store = InMemoryReportingLedgerStore()
+    schedule = ReportingScheduleSpec(
+        "PT1H",
+        "PT0S",
+        "custom_timezone",
+        "America/New_York",
+    )
+    activated = datetime(2026, 11, 1, 4, tzinfo=timezone.utc)
+    configuration = _configuration(
+        schedule=schedule,
+        activated_at=activated,
+        deactivated_at=activated + timedelta(hours=4),
+    )
+    await store.put_configuration(configuration)
+    for index, (start, end) in enumerate(
+        (
+            (activated, activated + timedelta(hours=1)),
+            (activated + timedelta(hours=1), activated + timedelta(hours=3)),
+        )
+    ):
+        period = ReportingPeriodBoundary(
+            period_key=f"legacy-{index}",
+            start=start,
+            end=end,
+            source_timezone="America/New_York",
+            expected_at=end,
+        )
+        obligation = replace(
+            _obligation(configuration, index + 1),
+            reporting_obligation_id=f"legacy-{index}",
+            period=period,
+            scope_resolved_at=end,
+            automated_recovery_deadline_at=end + configuration.automated_recovery_window,
+        )
+        await store.commit_obligation(obligation)
+    producer = ReportingProducer(
+        source=_NullSource(),
+        offerings=ProducerOfferings(),
+        store=store,
+    )
+
+    committed = await producer.close_elapsed_periods(
+        configuration,
+        now=activated + timedelta(hours=4),
+    )
+
+    assert [(item.period.start, item.period.end) for item in committed] == [
+        (activated + timedelta(hours=3), activated + timedelta(hours=4))
+    ]
 
 
 async def test_a_period_that_has_not_closed_is_not_obligated() -> None:

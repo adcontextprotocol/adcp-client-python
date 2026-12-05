@@ -80,6 +80,7 @@ from adcp.reporting.ledger.models import (
     ReportingIssue,
     ReportingIssueLifecycle,
     ReportingObligationRecord,
+    ReportingPeriodBoundary,
     ReportingRevisionRecord,
 )
 from adcp.reporting.ledger.store import LedgerConflictError, ReportingLedgerStore
@@ -415,11 +416,18 @@ class ConsumerStatusIngest:
                 "seller_ledger_snapshot_id and seller_ledger_as_of are present together or "
                 "not at all",
             )
-        await self._resolve_named_records(record)
-        validate_consumer_status_timing(record, generation, as_of=self._now())
+        obligation = await self._resolve_named_records(record)
+        validate_consumer_status_timing(
+            record,
+            generation,
+            as_of=self._now(),
+            accepted_period=obligation.period if obligation is not None else None,
+        )
         return record
 
-    async def _resolve_named_records(self, record: ConsumerStatusRecord) -> None:
+    async def _resolve_named_records(
+        self, record: ConsumerStatusRecord
+    ) -> ReportingObligationRecord | None:
         """Resolve the optional obligation and revision ids the caller supplied.
 
         Unknown, unauthorized, cross-account, and cross-caller identifiers all
@@ -475,7 +483,7 @@ class ConsumerStatusIngest:
             if selection.kind == "selected":
                 required = selection.revision
         if record.reporting_revision_id is None:
-            return
+            return obligation
 
         revision = await self.store.get_revision(
             account_id=record.account_id, reporting_revision_id=record.reporting_revision_id
@@ -491,7 +499,7 @@ class ConsumerStatusIngest:
             )
 
         if record.consumer_status != "content_mismatch" or obligation is None:
-            return
+            return obligation
 
         # ``content_mismatch`` is valid only against a revision the seller
         # *currently requires* for the period. Against a superseded revision the
@@ -506,6 +514,7 @@ class ConsumerStatusIngest:
                 "not the revision this seller currently requires for the period; re-read the "
                 "current revision and file against that",
             )
+        return obligation
 
     def _now(self) -> datetime:
         return _utc(self.clock() if self.clock is not None else datetime.now(timezone.utc))
@@ -571,10 +580,14 @@ def _same_generation(
 
 
 def validate_consumer_status_timing(
-    record: ConsumerStatusRecord, generation: ReportingConfiguration, *, as_of: datetime
+    record: ConsumerStatusRecord,
+    generation: ReportingConfiguration,
+    *,
+    as_of: datetime,
+    accepted_period: ReportingPeriodBoundary | None = None,
 ) -> None:
     """Validate a statement's derived calendar and observation at the locked boundary."""
-    from adcp.reporting.ledger.models import _schedule_clock, derive_period
+    from adcp.reporting.ledger.models import _period_ordinal_at, derive_period
 
     stamps = (
         record.period_start,
@@ -600,23 +613,29 @@ def validate_consumer_status_timing(
         raise LedgerConflictError(
             "INVALID_STATUS_PERIOD", "status timezone differs from the accepted schedule"
         )
-    zone, duration, anchor = _schedule_clock(generation.schedule, generation.account_timezone)
-    delta = record.period_start.astimezone(zone).replace(tzinfo=None) - anchor
-    if duration <= timedelta(0) or delta % duration:
-        raise LedgerConflictError(
-            "INVALID_STATUS_PERIOD", "status period is not a scheduled boundary"
-        )
-    try:
-        period = derive_period(
-            generation.schedule,
-            account_timezone=generation.account_timezone,
-            ordinal=delta // duration,
-            activated_at=generation.activated_at,
-        )
-    except ValueError:
-        raise LedgerConflictError(
-            "INVALID_STATUS_PERIOD", "status period is outside the accepted generation"
-        ) from None
+    period = accepted_period
+    if period is None:
+        try:
+            ordinal = _period_ordinal_at(
+                generation.schedule,
+                generation.account_timezone,
+                record.period_start,
+            )
+        except ValueError:
+            raise LedgerConflictError(
+                "INVALID_STATUS_PERIOD", "status period is not a scheduled boundary"
+            ) from None
+        try:
+            period = derive_period(
+                generation.schedule,
+                account_timezone=generation.account_timezone,
+                ordinal=ordinal,
+                activated_at=generation.activated_at,
+            )
+        except ValueError:
+            raise LedgerConflictError(
+                "INVALID_STATUS_PERIOD", "status period is outside the accepted generation"
+            ) from None
     if (
         period.start != record.period_start
         or period.end != record.period_end

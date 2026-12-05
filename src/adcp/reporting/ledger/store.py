@@ -422,6 +422,15 @@ class ReportingWorkerRetryPolicy(Protocol):
 
 
 @runtime_checkable
+class ReportingPeriodCloseCursor(Protocol):
+    """Optional durable boundary used to resume bounded period closing."""
+
+    async def producer_closed_through(
+        self, configuration: ReportingConfiguration
+    ) -> datetime | None: ...
+
+
+@runtime_checkable
 class ReportingLedgerStore(Protocol):
     """Durable home for obligations, revisions, adjustments, and statuses."""
 
@@ -1422,6 +1431,15 @@ class InMemoryReportingLedgerStore:
         self, generation_key: ReportingConfigurationGenerationKey
     ) -> datetime | None:
         return self._owed_through.get(generation_key)
+    async def producer_closed_through(
+        self, configuration: ReportingConfiguration
+    ) -> datetime | None:
+        ends = (
+            obligation.period.end
+            for obligation in self._obligations.values()
+            if obligation.generation_key == configuration.generation_key
+        )
+        return max(ends, default=None)
 
     # -- revisions -------------------------------------------------------
 
@@ -1510,9 +1528,13 @@ class InMemoryReportingLedgerStore:
             if self._notification_state is not None:
                 from adcp.reporting.ledger.notification_events import revision_event
 
-                self._record_notification(
-                    revision_event(revision, self._clock(), consumer_id=obligation.consumer_id)
+                event = revision_event(
+                    revision,
+                    self._clock(),
+                    consumer_id=obligation.consumer_id,
                 )
+                if event is not None:
+                    self._record_notification(event)
                 self._dirty_status(
                     ReportingStatusScope.for_obligation(obligation),
                     "revision",

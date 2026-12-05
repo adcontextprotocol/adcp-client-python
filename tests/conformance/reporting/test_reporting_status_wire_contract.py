@@ -1,12 +1,19 @@
 """The authoritative read, pure projection and status wire share one invariant."""
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from adcp.reporting.ledger import ReportingDeliveryEscalation
+from adcp.reporting.ledger import (
+    ReportingDeliveryEscalation,
+    ReportingPeriodBoundary,
+    ReportingScheduleSpec,
+    derive_period,
+)
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.ledger.consumer_status import validate_consumer_status_timing
+from adcp.reporting.ledger.models import first_ordinal_after
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.reporting.ledger.status_projection import StatusProjectionInput, project_status_scope
 from adcp.reporting.ledger.store import LedgerConflictError
@@ -273,6 +280,73 @@ async def test_ingest_validates_locked_calendar_and_observation(status_harness, 
         await h.ledger.record_consumer_status(replace(statement(obligation), **change))
     assert exc.value.code == code
     assert not await h.ledger.list_consumer_statuses(account_id="acct_a", consumer_id="buyer")
+
+
+def test_consumer_status_accepts_elapsed_period_in_repeated_local_hour():
+    schedule = ReportingScheduleSpec(
+        "PT5M",
+        "PT5M",
+        alignment="custom_timezone",
+        period_timezone="America/New_York",
+    )
+    repeated_hour = datetime(2026, 11, 1, 6, tzinfo=timezone.utc)
+    ordinal = first_ordinal_after(
+        schedule,
+        account_timezone="UTC",
+        activated_at=repeated_hour,
+    )
+    period = derive_period(schedule, account_timezone="UTC", ordinal=ordinal)
+    config = replace(
+        configuration(),
+        schedule=schedule,
+        account_timezone="UTC",
+        activated_at=period.start,
+        deactivated_at=period.end,
+    )
+    record = replace(
+        statement(obligation_for(config)),
+        period_start=period.start,
+        period_end=period.end,
+        period_source_timezone=period.source_timezone,
+        status_as_of=period.end,
+        recorded_at=period.end,
+    )
+
+    validate_consumer_status_timing(record, config, as_of=period.end)
+
+
+def test_consumer_status_accepts_frozen_legacy_period_across_repeated_local_hour():
+    start = datetime(2026, 11, 1, 5, tzinfo=timezone.utc)
+    end = datetime(2026, 11, 1, 7, tzinfo=timezone.utc)
+    schedule = ReportingScheduleSpec(
+        "PT1H",
+        "PT5M",
+        alignment="custom_timezone",
+        period_timezone="America/New_York",
+    )
+    period = ReportingPeriodBoundary(
+        period_key="2026-11-01T05:00:00Z_PT1H",
+        start=start,
+        end=end,
+        source_timezone="America/New_York",
+        expected_at=end + timedelta(minutes=5),
+    )
+    config = replace(
+        configuration(),
+        schedule=schedule,
+        activated_at=start,
+        deactivated_at=end,
+    )
+    record = replace(
+        statement(obligation_for(config)),
+        period_start=start,
+        period_end=end,
+        period_source_timezone=period.source_timezone,
+        status_as_of=end,
+        recorded_at=end,
+    )
+
+    validate_consumer_status_timing(record, config, as_of=end, accepted_period=period)
 
 
 def test_escalation_wire_seconds_are_exact_integers():

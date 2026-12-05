@@ -233,6 +233,18 @@ def _revision(obligation, *, revision_id="rpr_pg_1", finality="official", rows=N
     return ReportingRevisionRecord(**defaults), rows  # type: ignore[arg-type]
 
 
+async def test_period_close_cursor_persists_the_latest_obligation_end(
+    store: PgReportingLedgerStore,
+) -> None:
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    first = await store.commit_obligation(_obligation(configuration, 0))
+    second = await store.commit_obligation(_obligation(configuration, 1))
+
+    assert await store.producer_closed_through(configuration) == second.period.end
+    assert second.period.end > first.period.end
+
+
 # -- schema and round trips -------------------------------------------------
 
 
