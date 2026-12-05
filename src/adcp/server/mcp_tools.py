@@ -3855,18 +3855,18 @@ def create_tool_caller(
     advertised in ``get_adcp_capabilities`` and listed in
     ``VERSION_UNSUPPORTED`` details.
 
-    **Response ``adcp_version`` echo.** The SDK adds ``adcp_version`` to a
-    response in exactly one case: the caller claimed an alias (its raw
-    request's ``adcp_version``, before pre-validation hooks; or, when the
-    caller sent none, the value a hook supplied), and the served release's
-    response schema for that response variant admits a top-level
-    ``adcp_version``. The value is the caller's alias, so clients built
-    against the prerelease can select their response validator. A schema
-    that is closed without declaring the field (the compact AdCP 3.2
+    **Response ``adcp_version`` echo.** Besides version conversion (a
+    converted response carries the release it was converted to), the SDK
+    adds ``adcp_version`` to a response in one case: the caller claimed an
+    alias (its raw request's ``adcp_version``, before pre-validation hooks;
+    or, when the caller sent none, the value a hook supplied), and the
+    served release's response schema for that response variant admits a
+    top-level ``adcp_version``. The value is the caller's alias, so clients
+    built against the prerelease can select their response validator. A
+    schema that is closed without declaring the field (the compact AdCP 3.2
     roots of ``list_products``, ``buy_products``, ``control_media_buy``,
-    ``accept_proposal``, ``decline_proposals``) gets no echo. A request
-    that claims a release the server serves natively gets no echo either;
-    a handler or ``response_enhancer`` may still set the field itself.
+    ``accept_proposal``, ``decline_proposals``) gets no echo. A handler or
+    ``response_enhancer`` may still set the field itself.
 
     **Application version.** The handler runs on one release: the server's
     pin, else the newest of ``supported_versions``, else the release
