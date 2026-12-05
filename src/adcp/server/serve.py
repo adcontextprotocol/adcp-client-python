@@ -26,7 +26,7 @@ import logging
 import os
 import sys
 import warnings
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass
@@ -343,6 +343,7 @@ class ServeConfig:
     pre_validation_hooks: PreValidationHooks | None = None
     response_enhancer: ResponseEnhancer | None = None
     supported_versions: Sequence[str] | None = None
+    version_aliases: Mapping[str, str] | None = None
 
     # --- Discovery manifest ---
     base_url: str | None = None
@@ -369,6 +370,13 @@ class ServeConfig:
         object.__setattr__(
             self, "supported_versions", resolve_supported_versions(self.supported_versions)
         )
+        if self.version_aliases is not None:
+            # Check (and freeze) the aliases now; serve() folds them into the
+            # served set with the handler it is given.
+            resolve_supported_versions(
+                self.supported_versions, version_aliases=self.version_aliases
+            )
+            object.__setattr__(self, "version_aliases", dict(self.version_aliases))
         _a2a_only = (
             "task_store",
             "push_config_store",
@@ -1037,6 +1045,7 @@ def serve(
     pre_validation_hooks: PreValidationHooks | None = None,
     response_enhancer: ResponseEnhancer | None = None,
     supported_versions: Sequence[str] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
     enable_debug_endpoints: bool = False,
     debug_traffic_source: Callable[[], dict[str, int]] | None = None,
     session_count_source: Callable[[], dict[str, Any]] | None = None,
@@ -1274,6 +1283,22 @@ def serve(
             ``ValidationHookConfig(requests="off", responses="off")``
             or ``validation=None``. Applies to both MCP and A2A
             transports.
+        supported_versions: Wire versions this server serves; a buyer
+            claiming another is refused with ``VERSION_UNSUPPORTED``.
+            Defaults to every version the SDK serves.
+        version_aliases: Extra wire versions to serve as one of this
+            server's releases, e.g. ``{"3.3-rc.3": "3.3"}``. A request
+            claiming an alias is accepted on every tool and transport
+            (task polling included), validated and handled as the target
+            release, and answered with the alias echoed in
+            ``adcp_version`` where the target response schema allows the
+            field. Aliases are advertised in ``get_adcp_capabilities``
+            ``adcp.supported_versions`` (while their target is) and listed
+            in ``VERSION_UNSUPPORTED`` details. Keys must be
+            release-precision versions of this SDK's major that the SDK
+            does not already serve; targets must be native releases in
+            ``supported_versions``. The SDK's built-in aliases
+            (``3.2-rc.7``, and ``3.3-rc.3`` until 11.0) need no entry.
         response_enhancer: Optional server-wide
             :data:`~adcp.server.ResponseEnhancer` applied to
             framework-tool successes, custom-tool successes, the pre-auth
@@ -1437,6 +1462,7 @@ def serve(
         pre_validation_hooks = config.pre_validation_hooks
         response_enhancer = config.response_enhancer
         supported_versions = config.supported_versions
+        version_aliases = config.version_aliases
         enable_debug_endpoints = config.enable_debug_endpoints
         debug_traffic_source = config.debug_traffic_source
         session_count_source = config.session_count_source
@@ -1483,6 +1509,7 @@ def serve(
         supported_versions,
         handler=handler,
         adcp_version=_resolve_handler_adcp_version(handler, None),
+        version_aliases=version_aliases,
     )
 
     # AdCP 3.3 ``adcp.implementation``: report this SDK and the components
@@ -2861,6 +2888,7 @@ def create_mcp_server(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    version_aliases: Mapping[str, str] | None = None,
 ) -> Any:
     """Create a FastMCP server from an ADCP handler without starting it.
 
@@ -3032,6 +3060,7 @@ def create_mcp_server(
         supported_versions,
         handler=handler,
         adcp_version=_resolve_handler_adcp_version(handler, None),
+        version_aliases=version_aliases,
     )
     resolved_port = port or int(os.environ.get("PORT", "3001"))
     # Intentional server default, configurable by argument or deployment env.

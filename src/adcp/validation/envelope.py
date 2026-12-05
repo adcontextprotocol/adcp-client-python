@@ -21,6 +21,7 @@ Mirrors the JS SDK's ``applyVersionEnvelope`` in
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from adcp._version import (
@@ -55,6 +56,17 @@ SUPPORTED_WIRE_VERSIONS: tuple[str, ...] = (
 DEFAULT_UNNEGOTIATED_ADCP_VERSION = "3.0"
 
 
+def served_version_aliases(supported: Sequence[str] | None) -> Mapping[str, str]:
+    """The per-server wire aliases a served-version selection carries.
+
+    :class:`adcp.server.version_policy.ServedVersions` (what ``serve()``
+    builds from ``version_aliases=``) exposes its alias map as ``aliases``;
+    a plain sequence carries none, so only the SDK's built-in aliases apply.
+    """
+    aliases = getattr(supported, "aliases", None)
+    return aliases if isinstance(aliases, Mapping) else {}
+
+
 class UnsupportedVersionError(ValueError):
     """The wire version the buyer claims isn't supported by this server.
 
@@ -83,7 +95,9 @@ def detect_wire_version(
     1. ``payload['adcp_version']`` — string, normalized to release
        precision (``"3.0.7"`` → ``"3.0"``). Must be in ``supported`` or
        raises :class:`UnsupportedVersionError`. The explicit ``3.2-rc.7``
-       compatibility alias resolves to ``3.2``.
+       and ``3.3-rc.3`` compatibility aliases resolve to ``3.2`` and
+       ``3.3``, as do the server's own ``version_aliases`` when
+       ``supported`` carries them.
     2. ``payload['adcp_major_version']`` — int. Prefer ``MAJOR.0`` when
        supported because this legacy field predates release-precision
        negotiation and the 3.1 response envelope split. If ``MAJOR.0`` is
@@ -108,7 +122,7 @@ def detect_wire_version(
             raise UnsupportedVersionError(explicit, supported) from exc
         if normalized not in supported:
             raise UnsupportedVersionError(explicit, supported)
-        return resolve_adcp_version_alias(normalized)
+        return resolve_adcp_version_alias(normalized, served_version_aliases(supported))
     # Empty-string ``adcp_version`` falls through to ``adcp_major_version``
     # intentionally — pre-3.1 buyers may set both fields, and an empty
     # string from a half-migrated client shouldn't override the int field.
@@ -138,7 +152,8 @@ def detect_wire_version(
             return base_minor
         # Otherwise fall back to the highest supported minor for this major.
         return resolve_adcp_version_alias(
-            max(candidates, key=lambda v: int(v.split(".")[1].split("-")[0]))
+            max(candidates, key=lambda v: int(v.split(".")[1].split("-")[0])),
+            served_version_aliases(supported),
         )
 
     return None
@@ -182,4 +197,4 @@ def resolve_requested_adcp_version(
         return resolved
     if default not in supported:
         raise UnsupportedVersionError(default, supported)
-    return resolve_adcp_version_alias(default)
+    return resolve_adcp_version_alias(default, served_version_aliases(supported))

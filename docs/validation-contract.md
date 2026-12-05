@@ -143,8 +143,11 @@ with the issue that tracks it, and the list only shrinks:
 - Validation selects the schema bundle matching the negotiated wire version,
   so strict current-version behavior does not tighten legacy 2.5, 3.0, or 3.1
   traffic against the 3.2 schema.
-- `"3.2-rc.7"` is an explicit wire compatibility alias for `"3.2"`, validated
-  against the stable bundle. Direct schema-loader calls using full historical
+- `"3.2-rc.7"` and `"3.3-rc.3"` are explicit wire compatibility aliases for
+  `"3.2"` and `"3.3"`, validated against the stable bundle (`"3.3-rc.3"` is
+  deprecated and removed in SDK 11.0). A server adds its own with
+  `serve(version_aliases=...)`; see "Serve extra wire versions" in
+  `docs/handler-authoring.md`. Direct schema-loader calls using full historical
   identifiers such as `"3.2.0-rc.7"` retain exact bundle lookup.
 - Missing validators for an explicit native-tool version produce
   `VERSION_UNSUPPORTED`, with `field="adcp_version"` and `supported_versions`
@@ -162,11 +165,11 @@ response variant:
 
 1. **Version conversion.** When the caller's release differs from the release
    the handler runs on, the converted response carries the served release.
-2. **Alias echo.** When the caller claimed a compatibility alias, the response
-   carries the caller's alias, so clients built against that prerelease can
-   select their response validator. The claim is read from the caller's raw
-   request, before pre-validation hooks; when the caller sent none, a version
-   a hook supplied counts as the claim.
+2. **Alias echo.** When the caller claimed an alias (built-in, or from
+   `version_aliases`), the response carries the caller's alias, so clients
+   built against that prerelease can select their response validator. The
+   claim is read from the caller's raw request, before pre-validation hooks;
+   when the caller sent none, a version a hook supplied counts as the claim.
 
 Otherwise the SDK adds nothing (a handler or `response_enhancer` may set the
 field itself). A schema that is closed (`additionalProperties: false`) without

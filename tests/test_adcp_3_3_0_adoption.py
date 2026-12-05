@@ -66,6 +66,8 @@ def test_current_pin_and_historical_roots():
         "3.2",
         WIRE_VERSION,
         "3.2-rc.7",
+        # Built-in bridge for 3.3 release-candidate peers (adcp#9223); removed in 11.0.
+        "3.3-rc.3",
     }
     assert resolve_adcp_version("3.3.0") == WIRE_VERSION
     assert schema_loader._resolve_schema_root(BUNDLE_KEY) is not None
@@ -91,11 +93,11 @@ def test_current_pin_and_historical_roots():
         "3.3.0-beta.6",
         "3.3-rc.0",
         "3.3.0-rc.0",
-        "3.3-rc.3",
-        "3.3.0-rc.3",
     ):
         with pytest.raises(ConfigurationError):
             resolve_adcp_version(previous)
+    # rc.3 is served as the stable 3.3 contract; its archival root stays exact.
+    assert resolve_adcp_version("3.3-rc.3") == resolve_adcp_version("3.3.0-rc.3") == WIRE_VERSION
     for previous in (
         "3.3-beta.0",
         "3.3-beta.1",
@@ -105,7 +107,6 @@ def test_current_pin_and_historical_roots():
         "3.3-beta.5",
         "3.3-beta.6",
         "3.3-rc.0",
-        "3.3-rc.3",
     ):
         assert previous not in get_supported_adcp_versions()
     assert schema_loader._resolve_schema_root("3.3.0-beta.1") is not None
@@ -279,11 +280,13 @@ def test_postal_area_arms_keep_their_names():
     assert postal_area.PostalArea2 is not None
 
 
-def test_a_peer_on_the_3_3_release_candidate_negotiates_down_to_3_2():
+def test_a_peer_on_the_3_3_release_candidate_negotiates_its_rc3_alias():
+    """An rc.3 seller is spoken to as 3.3 under its own advertised alias (adcp#9223)."""
     from adcp.compat.versions import negotiate_version
 
-    assert negotiate_version(["3.3-rc.3", "3.2"], maximum=WIRE_VERSION) == "3.2"
-    assert negotiate_version(["3.3", "3.2"], maximum=WIRE_VERSION) == WIRE_VERSION
+    assert negotiate_version(["3.3-rc.3", "3.2"], maximum=WIRE_VERSION) == "3.3-rc.3"
+    assert negotiate_version(["3.3-rc.0", "3.2"], maximum=WIRE_VERSION) == "3.2"
+    assert negotiate_version(["3.3", "3.3-rc.3", "3.2"], maximum=WIRE_VERSION) == WIRE_VERSION
 
 
 def test_ga_bounds_new_and_experimental_fields():

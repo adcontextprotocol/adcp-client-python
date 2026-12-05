@@ -2154,6 +2154,44 @@ Independent servers can select different subsets without mutating their shared
 handler. A custom external A2A `request_handler` owns dispatch, so its factory
 rejects an explicit SDK selection rather than advertising unenforced versions.
 
+### Serve extra wire versions
+
+`version_aliases` serves another wire version as one of the server's releases,
+for buyers built against a prerelease whose contract the release still
+accepts:
+
+```python
+serve(MySeller(), version_aliases={"3.3-rc.2": "3.3"})
+```
+
+`serve`, `ServeConfig`, `create_mcp_server`, `create_a2a_server`,
+`adcp.decisioning.serve`, `MCPToolSet`, `create_tool_caller` and the testing
+helpers accept it. A request claiming an alias is accepted on every tool and
+transport, task polling (`get_task_status`, `list_tasks`) and
+`comply_test_controller` included. It is validated, converted and handled as
+its target: `ToolContext.resolved_adcp_version` is the target, never the alias.
+`get_adcp_capabilities` advertises each alias in `adcp.supported_versions`
+while it advertises the target (after the `response_enhancer` runs, so an
+enhancer cannot drop it), `VERSION_UNSUPPORTED` lists it in
+`details.supported_versions`, and responses echo it where the target's response
+schema admits `adcp_version` (see "Response `adcp_version`" in
+`docs/validation-contract.md`).
+
+Keys must be release-precision versions of the SDK's major that it does not
+serve natively; targets must be native releases the server serves (in
+`supported_versions`, when given). Configuration errors raise
+`ConfigurationError` at construction. With `supported_versions`, the aliases
+follow the selection: `supported_versions=["3.3"], version_aliases={"3.3-rc.2":
+"3.3"}` serves `["3.3", "3.3-rc.2"]`.
+
+The built-in aliases need no entry: `3.2-rc.7` (served as `3.2`) and
+`3.3-rc.3` (served as `3.3`; the rc.3 to 3.3.0 schema delta only adds
+`maxItems`/`maxLength` bounds, adcontextprotocol/adcp#9223). The `3.3-rc.3`
+alias is deprecated and is removed in SDK 11.0; a seller that still needs it
+then passes `version_aliases={"3.3-rc.3": "3.3"}`. An explicit
+`supported_versions` list must name a built-in alias (or restate it in
+`version_aliases`) to serve it.
+
 ### HTTP Host and Origin policy
 
 `serve`, `ServeConfig`, `create_mcp_server`, `create_a2a_server` and

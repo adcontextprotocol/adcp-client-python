@@ -22,7 +22,7 @@ import copy
 import difflib
 import logging
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Literal, cast
 
 from adcp._idempotency import is_mutating
@@ -3753,6 +3753,7 @@ def create_tool_caller(
     response_enhancer: ResponseEnhancer | None = None,
     supported_versions: Sequence[str] | None = None,
     adcp_version: str | None = None,
+    version_aliases: Mapping[str, str] | None = None,
 ) -> Callable[..., Any]:
     """Create a tool caller function for an ADCP handler method.
 
@@ -3838,20 +3839,28 @@ def create_tool_caller(
             :func:`adcp.server.version_policy.resolve_supported_versions`.
         adcp_version: Trusted server pin. Defaults to the handler's own
             ``get_adcp_version()`` / ``_adcp_version`` pin.
+        version_aliases: Extra wire versions served as a release this
+            server serves (``{"3.3-rc.3": "3.3"}``). See **Version aliases**.
 
-    **Response ``adcp_version`` echo.** Besides version conversion (a
-    converted response carries the release it was converted to), the SDK
-    adds ``adcp_version`` to a response in one case: the caller claimed a
-    compatibility alias (its raw request's ``adcp_version``, before
-    pre-validation hooks; or, when the caller sent none, the value a hook
-    supplied), and the served release's response schema for that response
-    variant admits a top-level ``adcp_version``. The value is the caller's
-    alias, so clients built against the prerelease can select their response
-    validator. A schema that is closed without declaring the field (the
-    compact AdCP 3.2 roots of ``list_products``, ``buy_products``,
-    ``control_media_buy``, ``accept_proposal``, ``decline_proposals``) gets
-    no echo. A handler or ``response_enhancer`` may still set the field
-    itself.
+    **Version aliases.** A request claiming an alias (built-in, or from
+    ``version_aliases``) is routed, converted, validated and handled exactly
+    as its target release; ``ToolContext.resolved_adcp_version`` is the
+    target. The alias is accepted on every tool, task polling included,
+    advertised in ``get_adcp_capabilities`` and listed in
+    ``VERSION_UNSUPPORTED`` details.
+
+    **Response ``adcp_version`` echo.** The SDK adds ``adcp_version`` to a
+    response in exactly one case: the caller claimed an alias (its raw
+    request's ``adcp_version``, before pre-validation hooks; or, when the
+    caller sent none, the value a hook supplied), and the served release's
+    response schema for that response variant admits a top-level
+    ``adcp_version``. The value is the caller's alias, so clients built
+    against the prerelease can select their response validator. A schema
+    that is closed without declaring the field (the compact AdCP 3.2
+    roots of ``list_products``, ``buy_products``, ``control_media_buy``,
+    ``accept_proposal``, ``decline_proposals``) gets no echo. A request
+    that claims a release the server serves natively gets no echo either;
+    a handler or ``response_enhancer`` may still set the field itself.
 
     **Application version.** The handler runs on one release: the server's
     pin, else the newest of ``supported_versions``, else the release
@@ -3949,14 +3958,21 @@ def create_tool_caller(
     selected_versions = resolve_supported_versions(
         supported_versions,
         handler=handler,
+        version_aliases=version_aliases,
     )
     accepted_versions = selected_versions or SUPPORTED_WIRE_VERSIONS
     from adcp._version import resolve_adcp_version_alias
     from adcp.compat.versions import is_convertible_version
     from adcp.server.version_policy import resolve_application_adcp_version
+    from adcp.validation.envelope import served_version_aliases
     from adcp.validation.schema_validator import response_admits_property
 
-    served_contracts = {resolve_adcp_version_alias(version) for version in accepted_versions}
+    served_aliases = served_version_aliases(accepted_versions)
+
+    def resolve_alias(version: str) -> str:
+        return resolve_adcp_version_alias(version, served_aliases)
+
+    served_contracts = {resolve_alias(version) for version in accepted_versions}
     # The release the handler runs on. Requests are converted to it and
     # responses from it; wire-side validation keeps the buyer's version.
     application_version = resolve_application_adcp_version(
@@ -4208,9 +4224,7 @@ def create_tool_caller(
             # selected set as explicit version claims, even when schema
             # validation is off.
             effective_version = wire_version or application_version
-            effective_version = resolve_adcp_version_alias(
-                normalize_to_release_precision(effective_version)
-            )
+            effective_version = resolve_alias(normalize_to_release_precision(effective_version))
             if effective_version not in served_contracts:
                 raise unsupported_version_error(
                     UnsupportedVersionError(effective_version, accepted_versions)
@@ -4233,7 +4247,7 @@ def create_tool_caller(
             if (
                 normalized_claim is not None
                 and normalized_claim != wire_version
-                and resolve_adcp_version_alias(normalized_claim) == wire_version
+                and resolve_alias(normalized_claim) == wire_version
             ):
                 bridged_response_version = normalized_claim
 
@@ -4351,8 +4365,7 @@ def create_tool_caller(
         convert_minor_version = (
             legacy_adapter is None
             and wire_version is not None
-            and resolve_adcp_version_alias(normalize_to_release_precision(wire_version))
-            != application_version
+            and resolve_alias(normalize_to_release_precision(wire_version)) != application_version
             and wire_version.startswith("3.")
             and is_convertible_version(wire_version)
             # A frozen historical prerelease mount serves its own contract.
@@ -4690,9 +4703,9 @@ def create_tool_caller(
                 method_name, result, "adcp_version", version=response_validator_version
             )
         ):
-            # Old prerelease clients (rc.7) select their response validator
-            # from this field. Never stamp it where the served release's
-            # response schema forbids it (#2007).
+            # Old prerelease clients (rc.7, rc.3) select their response
+            # validator from this field. Never stamp it where the served
+            # release's response schema forbids it (#2007).
             echoed_version = bridged_response_version
         if isinstance(result, dict):
             if echoed_version is not None:
@@ -4866,6 +4879,7 @@ class MCPToolSet:
         adcp_version: str | None = None,
         schema_mode: SchemaMode = "lean",
         advertise_output_schemas: bool = False,
+        version_aliases: Mapping[str, str] | None = None,
     ):
         """Create tool set from handler.
 
@@ -4889,13 +4903,18 @@ class MCPToolSet:
                 :func:`get_tools_for_handler`.
             advertise_output_schemas: Include each tool's ``outputSchema``
                 in ``tool_definitions``. See :func:`get_tools_for_handler`.
+            version_aliases: Extra wire versions served as one of this
+                server's releases. See :func:`create_tool_caller`.
         """
         self.handler = handler
         resolved_adcp_version = _resolve_handler_adcp_version(handler, adcp_version)
         from adcp.server.version_policy import default_adcp_version, resolve_supported_versions
 
         supported_versions = resolve_supported_versions(
-            supported_versions, handler=handler, adcp_version=resolved_adcp_version
+            supported_versions,
+            handler=handler,
+            adcp_version=resolved_adcp_version,
+            version_aliases=version_aliases,
         )
         # Discovery describes the release the handlers run on: the pin, else
         # the newest of ``supported_versions`` (the application version, as

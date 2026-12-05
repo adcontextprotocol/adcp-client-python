@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import os
 import warnings
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Literal
@@ -539,6 +539,7 @@ def serve(
     validate_at_init: bool = True,
     adcp_version: str | None = None,
     supported_versions: Sequence[str] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
     account_activity: ReportingActivityProjector | None = None,
     reporting_activity: ReportingActivitySupport | None = None,
     reporting_status: ReportingStatusSupport | None = None,
@@ -638,6 +639,9 @@ def serve(
         The hook receives a shallow copy of the wire args, so it may
         mutate its argument freely or return a new dict — either style
         is safe. Context echo always reflects the original wire input.
+    :param version_aliases: Extra wire versions to serve as one of this
+        server's releases, e.g. ``{"3.3-rc.3": "3.3"}``. See
+        :func:`adcp.server.serve`.
     :param signer_keys: Turns on framework RFC 9421 request-signature
         verification, enforcing the platform's declared
         ``capabilities.request_signing`` block (``required_for``,
@@ -758,6 +762,8 @@ def serve(
     debug_traffic_source = mock_ad_server.get_traffic if mock_ad_server is not None else None
     if pre_validation_hooks is not None:
         serve_kwargs["pre_validation_hooks"] = pre_validation_hooks
+    if version_aliases is not None:
+        serve_kwargs["version_aliases"] = version_aliases
 
     # The SDK owns the parent lifespan for the dual-transport server, so
     # attach the platform's upstream pool drain there. Single-transport

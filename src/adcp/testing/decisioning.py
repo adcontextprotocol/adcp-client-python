@@ -169,6 +169,7 @@ def build_asgi_app(
     mcp_result_text: MCPResultText | None = None,
     on_startup: Sequence[LifespanHook] | None = None,
     on_shutdown: Sequence[LifespanHook] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
     **factory_kwargs: Any,
 ) -> Any:
     """Build a Starlette ASGI app for in-process integration tests.
@@ -270,6 +271,9 @@ def build_asgi_app(
         :func:`create_mcp_server`, so in-process tests exercise the same
         enhancer wiring your production :func:`serve` call uses. ``None``
         → no enhancer (default).
+    :param version_aliases: Extra wire versions served as one of the
+        server's releases, as :func:`adcp.server.serve`'s
+        ``version_aliases``. ``None`` → built-in aliases only (default).
     :param on_startup: Async zero-argument hooks run after the MCP and A2A
         framework lifespans start. Requires ``transport="both"``.
     :param on_shutdown: Async zero-argument hooks run before the MCP and A2A
@@ -325,6 +329,13 @@ def build_asgi_app(
         auto_emit_completion_webhooks=auto_emit_completion_webhooks,
         supported_versions=supported_versions,
         **factory_kwargs,
+    )
+    from adcp.server.version_policy import resolve_supported_versions
+
+    # The transports below resolve the handler's selection the same way;
+    # this folds in the server-level aliases once for all of them.
+    supported_versions = resolve_supported_versions(
+        supported_versions, handler=handler, version_aliases=version_aliases
     )
     server_name = name or type(platform).__name__
     if transport == "both":
@@ -461,6 +472,7 @@ async def build_test_client(
     mcp_result_text: MCPResultText | None = None,
     on_startup: Sequence[LifespanHook] | None = None,
     on_shutdown: Sequence[LifespanHook] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
     **factory_kwargs: Any,
 ) -> AsyncIterator[httpx.AsyncClient]:
     """Async context manager yielding an ``httpx.AsyncClient`` wired against
@@ -522,6 +534,7 @@ async def build_test_client(
         Pass ``base_url`` here if your tests exercise
         ``/.well-known/adcp-agents.json``.
     :param pre_validation_hooks: Forwarded to :func:`build_asgi_app`.
+    :param version_aliases: Forwarded to :func:`build_asgi_app`.
         Install the same hooks your production :func:`serve` call uses
         so in-process tests see the same validation surface.
     :param response_enhancer: Forwarded to :func:`build_asgi_app`. Wire
@@ -595,6 +608,7 @@ async def build_test_client(
         mcp_result_text=mcp_result_text,
         on_startup=on_startup,
         on_shutdown=on_shutdown,
+        version_aliases=version_aliases,
         **factory_kwargs,
     )
     async with LifespanManager(app):
