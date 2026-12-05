@@ -43,7 +43,7 @@ from starlette.requests import Request
 
 from adcp._a2a_numbers import A2AStructNumberMiddleware, restore_struct_integers
 from adcp.exceptions import ADCPError
-from adcp.server._hooks import PreValidationHooks
+from adcp.server._hooks import PreValidationHooks, pre_validation_hooks_for_tool
 from adcp.server.base import ADCPHandler, ToolContext
 from adcp.server.helpers import ResponseEnhancer, _apply_response_enhancer
 
@@ -842,7 +842,7 @@ class ADCPAgentExecutor(AgentExecutor):
             name = tool_def["name"]
             if name == "comply_test_controller" and test_controller is None:
                 continue
-            hook = (pre_validation_hooks or {}).get(name)
+            hook = pre_validation_hooks_for_tool(pre_validation_hooks, name)
             self._tool_callers[name] = create_tool_caller(
                 handler,
                 name,

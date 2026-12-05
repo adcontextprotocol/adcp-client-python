@@ -32,6 +32,7 @@ from adcp.server._hooks import (
     PreValidationHooks,
     _apply_pre_validation_hooks,
     _flatten_pre_validation_hooks,
+    pre_validation_hooks_for_tool,
 )
 from adcp.server.base import ADCPHandler, ToolContext
 from adcp.server.helpers import ResponseEnhancer, _apply_response_enhancer
@@ -3790,10 +3791,15 @@ def create_tool_caller(
     replaces the wire args before schema validation and Pydantic
     ``model_validate`` run. Pass either one hook or an ordered sequence of
     hooks; sequences run left-to-right. The framework passes a shallow
-    copy of the incoming params dict to each hook, so a hook may mutate
-    its argument freely or return a brand-new dict — either style is safe.
+    copy of the incoming params dict to each hook, so a hook may set or
+    delete top-level keys freely or return a brand-new dict — either style
+    is safe. Nested values are shared with the caller's request (and with
+    what :data:`~adcp.server.SkillMiddleware` holds, since middleware runs
+    before the tool caller); copy one before mutating it in place.
     The original wire params are captured before the copy is made, so
-    context echo always reflects what the buyer sent. Use this to apply
+    context echo and the version-alias echo reflect what the buyer sent.
+    Transports compose a server's hooks per tool: the ``"*"`` entry of
+    ``pre_validation_hooks`` first, then the tool's own entry. Use this to apply
     spec-mandated defaults for pre-v3 buyers that omit required fields
     (e.g. ``buying_mode``, ``format_id`` shape coercion, ``asset_type``
     inference). The hook runs on every call; keep it fast.
@@ -4896,7 +4902,8 @@ class MCPToolSet:
                 tool caller. See :func:`create_tool_caller`.
             pre_validation_hooks: Optional dict mapping tool name to a
                 ``(tool_name, args) -> args`` callable or ordered sequence.
-                Applied before schema + Pydantic validation. See
+                Applied before schema + Pydantic validation. The ``"*"``
+                key runs for every tool, before the tool's own hooks. See
                 :func:`create_tool_caller`.
             response_enhancer: Optional server-wide :data:`ResponseEnhancer`
                 applied to every successful response. See
@@ -4942,7 +4949,7 @@ class MCPToolSet:
         # Create tool callers only for filtered tools
         for tool_def in self._filtered_definitions:
             name = tool_def["name"]
-            hook = (pre_validation_hooks or {}).get(name)
+            hook = pre_validation_hooks_for_tool(pre_validation_hooks, name)
             self._tools[name] = create_tool_caller(
                 handler,
                 name,
@@ -5030,7 +5037,8 @@ def create_mcp_tools(
             :func:`create_tool_caller` for mode semantics.
         pre_validation_hooks: Optional dict mapping tool name to a
             ``(tool_name, args) -> args`` callable or ordered sequence.
-            Applied before schema + Pydantic validation. See
+            Applied before schema + Pydantic validation. The ``"*"`` key
+            runs for every tool, before the tool's own hooks. See
             :func:`create_tool_caller`.
         response_enhancer: Optional server-wide :data:`ResponseEnhancer`
             applied to every successful response. See

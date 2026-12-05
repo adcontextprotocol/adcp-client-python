@@ -2192,6 +2192,21 @@ then passes `version_aliases={"3.3-rc.3": "3.3"}`. An explicit
 `supported_versions` list must name a built-in alias (or restate it in
 `version_aliases`) to serve it.
 
+### Pre-validation hooks and middleware
+
+`pre_validation_hooks` maps a tool name to a hook or an ordered list of hooks.
+The `"*"` key (`adcp.server.GLOBAL_PRE_VALIDATION_HOOK_KEY`) runs for every
+tool, before that tool's own hooks, so a cross-cutting hook covers tools added
+later. `comply_test_controller` runs no pre-validation hooks.
+
+`SkillMiddleware` runs before hooks: the middleware chain wraps the tool
+caller, so each middleware receives the caller's raw request. Each hook
+receives a shallow copy of the args, so a hook that sets top-level keys or
+returns a new dict never changes what middleware holds, before or after
+`call_next()`. Middleware can therefore pair the original request with the
+response. Nested values are shared; a hook must copy one before mutating it in
+place.
+
 ### HTTP Host and Origin policy
 
 `serve`, `ServeConfig`, `create_mcp_server`, `create_a2a_server` and

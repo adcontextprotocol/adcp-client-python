@@ -37,7 +37,7 @@ logger = logging.getLogger("adcp.server")
 _ADCP_MCP_REQUEST_CONTEXT: ContextVar[Any] = ContextVar("adcp_mcp_request_context")
 
 from adcp._json_bounds import MAX_JSON_MEMBERS
-from adcp.server._hooks import PreValidationHooks
+from adcp.server._hooks import PreValidationHooks, pre_validation_hooks_for_tool
 from adcp.server.base import ADCPHandler, ToolContext
 from adcp.server.helpers import ResponseEnhancer
 from adcp.server.http_policy import HostOriginMiddleware, transport_security_settings
@@ -479,6 +479,18 @@ double-bills / double-allocates in production.
 the chain and to the handler. Middleware cannot mutate what the next
 layer sees by mutating ``params`` — transforms happen on the return
 side only, by modifying the value returned from ``call_next()``.
+
+**Ordering against pre-validation hooks (a stable contract).** Middleware
+runs first: the whole chain wraps the tool caller, so every middleware
+receives the caller's raw request, before ``pre_validation_hooks``, version
+aliasing, conversion and validation. Pre-validation hooks run inside
+``call_next()``, and each hook receives a *shallow copy* of the args. A hook
+that rebinds a top-level key (``args["adcp_version"] = "3.3"``) or returns a
+new dict therefore never changes the ``params`` middleware holds, before or
+after ``call_next()`` returns, so middleware can read the caller's original
+request on the return side (to pair it with the response, say). A hook that
+mutates a *nested* object in place is visible to middleware; copy nested
+values before changing them.
 
 Multiple middlewares compose outermost-first, matching Starlette/ASGI
 semantics — if you pass ``middleware=[Audit(), RateLimit(), Metrics()]``,
@@ -1283,6 +1295,13 @@ def serve(
             ``ValidationHookConfig(requests="off", responses="off")``
             or ``validation=None``. Applies to both MCP and A2A
             transports.
+        pre_validation_hooks: Optional dict mapping a tool name to a
+            ``(tool_name, args) -> args`` hook or ordered hook sequence,
+            run before schema validation. The ``"*"`` key
+            (:data:`~adcp.server.GLOBAL_PRE_VALIDATION_HOOK_KEY`) runs for
+            every tool, before that tool's own hooks. Each hook receives a
+            shallow copy of the args; :data:`SkillMiddleware` runs first and
+            keeps the caller's raw request (see its "Ordering" section).
         supported_versions: Wire versions this server serves; a buyer
             claiming another is refused with ``VERSION_UNSUPPORTED``.
             Defaults to every version the SDK serves.
@@ -3396,7 +3415,7 @@ def _register_handler_tools(
         description = tool_def.get("description", "")
         input_schema = tool_def.get("inputSchema", {"type": "object", "properties": {}})
         output_schema = tool_def.get("outputSchema")
-        hook = (pre_validation_hooks or {}).get(tool_name)
+        hook = pre_validation_hooks_for_tool(pre_validation_hooks, tool_name)
         caller = create_tool_caller(
             handler,
             tool_name,

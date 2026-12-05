@@ -19,9 +19,11 @@ from starlette.testclient import TestClient
 from adcp._version import get_supported_adcp_versions
 from adcp.exceptions import ADCPTaskError, ConfigurationError
 from adcp.server import (
+    GLOBAL_PRE_VALIDATION_HOOK_KEY,
     ADCPHandler,
     ServeConfig,
     ToolContext,
+    compose_pre_validation_hooks,
     create_a2a_server,
     create_mcp_server,
 )
@@ -469,3 +471,103 @@ async def test_testing_client_serves_aliases_for_decisioning_platforms() -> None
         )
         assert response.status_code == 200
         assert '"supported_versions":["3.3","3.3-rc.2"]' in response.text.replace(" ", "")
+
+
+# ---------------------------------------------------------------------------
+# #2008: global hook and middleware ordering
+# ---------------------------------------------------------------------------
+
+
+async def test_global_hook_runs_for_every_tool_before_the_tools_own() -> None:
+    calls: list[tuple[str, str]] = []
+
+    def global_hook(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(("*", tool))
+        return args
+
+    def products_hook(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(("get_products", tool))
+        return args
+
+    hooks = {GLOBAL_PRE_VALIDATION_HOOK_KEY: global_hook, "get_products": products_hook}
+    assert GLOBAL_PRE_VALIDATION_HOOK_KEY == "*"
+    toolset = MCPToolSet(AliasSeller(), pre_validation_hooks=hooks)
+    executor = ADCPAgentExecutor(AliasSeller(), pre_validation_hooks=hooks, validation=None)
+    for call in (
+        toolset.call_tool,
+        lambda tool, params: executor._tool_callers[tool](params, ToolContext()),
+    ):
+        calls.clear()
+        await call("get_products", {**REQUEST, "adcp_version": "3.3"})
+        await call("get_adcp_capabilities", {"adcp_version": "3.3"})
+        assert calls == [
+            ("*", "get_products"),
+            ("get_products", "get_products"),
+            ("*", "get_adcp_capabilities"),
+        ]
+
+
+def test_compose_appends_global_hooks() -> None:
+    def first(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        return args
+
+    def second(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        return args
+
+    assert compose_pre_validation_hooks({"*": first}, {"*": [second]}) == {"*": (first, second)}
+
+
+async def test_global_hook_can_bridge_versions_on_every_tool() -> None:
+    def bridge(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        if args.get("adcp_version") == "3.3-rc.1":
+            args["adcp_version"] = "3.3"
+        return args
+
+    tools = MCPToolSet(AliasSeller(), validation=STRICT, pre_validation_hooks={"*": bridge})
+    response = await tools.call_tool(
+        "get_task_status", {"task_id": "task_1", "adcp_version": "3.3-rc.1"}
+    )
+    # The hook served an unadvertised version; only aliases are echoed.
+    assert response["status"] == "completed" and "adcp_version" not in response
+
+
+@pytest.mark.parametrize("leg", ["mcp", "a2a"])
+def test_middleware_receives_the_raw_request_and_hooks_receive_a_copy(leg: str) -> None:
+    """Pins the documented SkillMiddleware / pre-validation hook ordering."""
+    seen: list[tuple[str, dict[str, Any]]] = []
+
+    async def audit(
+        skill: str, params: dict[str, Any], context: ToolContext, call_next: Any
+    ) -> Any:
+        seen.append(("before", dict(params)))
+        result = await call_next()
+        seen.append(("after", dict(params)))
+        return result
+
+    hook_args: list[dict[str, Any]] = []
+
+    def rewrite(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        hook_args.append(dict(args))
+        args["adcp_version"] = "3.3"
+        args["brief"] = "rewritten"
+        return args
+
+    seller = AliasSeller()
+    kwargs: dict[str, Any] = {
+        "middleware": [audit],
+        "pre_validation_hooks": {"*": rewrite},
+        "validation": STRICT,
+    }
+    if leg == "mcp":
+        app = create_mcp_server(seller, stateless_http=True, **kwargs).streamable_http_app()
+    else:
+        app = create_a2a_server(seller, **kwargs)
+    request = {**REQUEST, "adcp_version": "3.3-rc.3"}
+    with TestClient(app, base_url="http://localhost:3001") as client:
+        response = json.dumps(_call(client, leg, "get_products", request))
+    assert '"adcp_version": "3.3-rc.3"' in response
+    assert hook_args == [request]
+    assert [phase for phase, _ in seen] == ["before", "after"]
+    for _, params in seen:
+        assert params["adcp_version"] == "3.3-rc.3"
+        assert params["brief"] == "sports"

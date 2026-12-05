@@ -639,6 +639,8 @@ def serve(
         The hook receives a shallow copy of the wire args, so it may
         mutate its argument freely or return a new dict — either style
         is safe. Context echo always reflects the original wire input.
+        The ``"*"`` key runs its hooks for every tool, before that tool's
+        own.
     :param version_aliases: Extra wire versions to serve as one of this
         server's releases, e.g. ``{"3.3-rc.3": "3.3"}``. See
         :func:`adcp.server.serve`.
