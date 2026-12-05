@@ -154,6 +154,29 @@ with the issue that tracks it, and the list only shrinks:
   reject a request. The dispatcher preserves their structured fields; other
   hook exceptions produce `INVALID_REQUEST` with the failing hook's name.
 
+### Response `adcp_version`
+
+The server adds `adcp_version` to a response in two cases, and only where the
+schema of the release it served admits a top-level `adcp_version` for that
+response variant:
+
+1. **Version conversion.** When the caller's release differs from the release
+   the handler runs on, the converted response carries the served release.
+2. **Alias echo.** When the caller claimed a compatibility alias, the response
+   carries the caller's alias, so clients built against that prerelease can
+   select their response validator. The claim is read from the caller's raw
+   request, before pre-validation hooks; when the caller sent none, a version
+   a hook supplied counts as the claim.
+
+Otherwise the SDK adds nothing (a handler or `response_enhancer` may set the
+field itself). A schema that is closed (`additionalProperties: false`) without
+declaring `adcp_version` never gets it: the compact AdCP 3.2 roots of
+`list_products`, `buy_products`, `control_media_buy`, `accept_proposal` and
+`decline_proposals` are answered without it, even to a `3.2-rc.7` caller. The
+check is conservative: any composed object schema that forbids the field
+suppresses the echo. Whether every response should carry the served version is
+an open spec question (adcontextprotocol/adcp#9370).
+
 ### Payload size
 
 Schema validation cost grows with payload size (about 15 µs per JSON node), so

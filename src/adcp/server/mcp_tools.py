@@ -3839,6 +3839,20 @@ def create_tool_caller(
         adcp_version: Trusted server pin. Defaults to the handler's own
             ``get_adcp_version()`` / ``_adcp_version`` pin.
 
+    **Response ``adcp_version`` echo.** Besides version conversion (a
+    converted response carries the release it was converted to), the SDK
+    adds ``adcp_version`` to a response in one case: the caller claimed a
+    compatibility alias (its raw request's ``adcp_version``, before
+    pre-validation hooks; or, when the caller sent none, the value a hook
+    supplied), and the served release's response schema for that response
+    variant admits a top-level ``adcp_version``. The value is the caller's
+    alias, so clients built against the prerelease can select their response
+    validator. A schema that is closed without declaring the field (the
+    compact AdCP 3.2 roots of ``list_products``, ``buy_products``,
+    ``control_media_buy``, ``accept_proposal``, ``decline_proposals``) gets
+    no echo. A handler or ``response_enhancer`` may still set the field
+    itself.
+
     **Application version.** The handler runs on one release: the server's
     pin, else the newest of ``supported_versions``, else the release
     packaged with the SDK (see
@@ -3940,6 +3954,7 @@ def create_tool_caller(
     from adcp._version import resolve_adcp_version_alias
     from adcp.compat.versions import is_convertible_version
     from adcp.server.version_policy import resolve_application_adcp_version
+    from adcp.validation.schema_validator import response_admits_property
 
     served_contracts = {resolve_adcp_version_alias(version) for version in accepted_versions}
     # The release the handler runs on. Requests are converted to it and
@@ -4203,11 +4218,23 @@ def create_tool_caller(
             if wire_version is not None:
                 wire_version = effective_version
 
-        claimed_release = params.get("adcp_version")
+        # The alias to echo is the caller's own claim: the raw request, not
+        # what a pre-validation hook rewrote it to. A hook that supplies a
+        # missing envelope still counts as the claim.
+        claimed_release = raw_params.get("adcp_version") if isinstance(raw_params, dict) else None
+        if not (isinstance(claimed_release, str) and claimed_release):
+            claimed_release = params.get("adcp_version") if isinstance(params, dict) else None
         bridged_response_version: str | None = None
-        if isinstance(claimed_release, str) and claimed_release:
-            normalized_claim = normalize_to_release_precision(claimed_release)
-            if normalized_claim != wire_version:
+        if isinstance(claimed_release, str) and claimed_release and wire_version is not None:
+            try:
+                normalized_claim: str | None = normalize_to_release_precision(claimed_release)
+            except ValueError:
+                normalized_claim = None
+            if (
+                normalized_claim is not None
+                and normalized_claim != wire_version
+                and resolve_adcp_version_alias(normalized_claim) == wire_version
+            ):
                 bridged_response_version = normalized_claim
 
         ctx.resolved_adcp_version = wire_version
@@ -4655,12 +4682,23 @@ def create_tool_caller(
         # ADCP requires echoing context from request to response — read
         # from the raw dict the transport sent, not from the validated
         # model (which won't carry the wire ``context`` field).
+        echoed_version: str | None = None
+        if (
+            bridged_response_version is not None
+            and isinstance(result, dict)
+            and response_admits_property(
+                method_name, result, "adcp_version", version=response_validator_version
+            )
+        ):
+            # Old prerelease clients (rc.7) select their response validator
+            # from this field. Never stamp it where the served release's
+            # response schema forbids it (#2007).
+            echoed_version = bridged_response_version
         if isinstance(result, dict):
-            if bridged_response_version is not None:
-                # Old rc.7 clients have no stable validator. Retain the wire
-                # alias for their response lookup while routing and validating
-                # internally against the compatible stable contract.
-                result["adcp_version"] = bridged_response_version
+            if echoed_version is not None:
+                # Retain the wire alias for the client's response lookup while
+                # routing and validating internally against the target release.
+                result["adcp_version"] = echoed_version
             _normalize_response_envelope(
                 method_name,
                 result,
@@ -4747,8 +4785,8 @@ def create_tool_caller(
             )
             result = converted.payload
             ctx.metadata[CONVERSION_METADATA_KEY]["losses"].extend(converted.metadata())
-            if bridged_response_version is not None:
-                result["adcp_version"] = bridged_response_version
+            if echoed_version is not None:
+                result["adcp_version"] = echoed_version
 
         if response_mode is not None and response_mode != "off" and isinstance(result, dict):
             # Skip validation when the handler returned the AdCP L3
