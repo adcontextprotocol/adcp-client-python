@@ -216,9 +216,9 @@ async def _re_versioned_ledger(generations: int, *, buys: int) -> InMemoryReport
 @pytest.mark.slow
 async def test_a_heavily_re_versioned_account_pages_within_budget_and_completely() -> None:
     # Staging's account 6082151998 had 334 generations. Every page repeats the
-    # scope (the whole evaluated denominator) and, for a horizon that starts
-    # before ledger_retained_from, one HISTORY_UNAVAILABLE issue per generation.
-    # Neither shrinks with the page, so the records must make room for them.
+    # scope (the whole evaluated denominator) and bounded issues for a horizon
+    # that starts before ledger_retained_from. The records must make room for
+    # both projections.
     store = await _re_versioned_ledger(334, buys=8)
     request = {
         "view": "periods",
@@ -236,7 +236,7 @@ async def test_a_heavily_re_versioned_account_pages_within_budget_and_completely
         assert page["issues"] == pages[0]["issues"]
         assert page["ledger_snapshot_id"] == pages[0]["ledger_snapshot_id"]
     assert len(pages[0]["scope"]["delivery_config_generations"]) == 334
-    # Today's per-generation horizon issue (follow-up: #1968).
-    assert sum(i["code"] == "HISTORY_UNAVAILABLE" for i in pages[0]["issues"]) == 334
+    assert len(pages[0]["issues"]) == 100
+    assert all(i["code"] == "HISTORY_UNAVAILABLE" for i in pages[0]["issues"])
     seen = [record for page in pages for record in _record_ids(page)]
     assert len(seen) == len(set(seen)) == pages[0]["pagination"]["total_count"] == 668

@@ -6,12 +6,13 @@ from datetime import timedelta
 
 import pytest
 
-from adcp.reporting.ledger import ReportingMaterializationCheck
+from adcp.reporting.ledger import ReportingMaterializationCheck, derive_period
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.types import GetReportingStatusResponse
 
 from ._feed_support import (
     ARRAYS,
+    feed_harness,
     feed_request,
     feeds,
     mixed_case,
@@ -21,10 +22,55 @@ from ._feed_support import (
     without_feed,
 )
 from ._generation_support import configuration, revision_for
-from ._receipt_support import extra_materialization, request_for
+from ._receipt_support import extra_materialization, receipt_case, request_for
 from .test_reporting_notification_outbox import statement
 
 __all__ = ["feeds"]
+
+
+async def test_frozen_feed_caps_and_prioritizes_status_issues() -> None:
+    async with feed_harness("memory") as h:
+        case = await receipt_case(h)
+        ledger_as_of = h.clock() + timedelta(days=10)
+        for ordinal in range(1, 102):
+            period = derive_period(
+                case.obligation.schedule, account_timezone="UTC", ordinal=ordinal
+            )
+            await h.store.commit_obligation(
+                replace(
+                    case.obligation,
+                    reporting_obligation_id=f"delayed-obligation-{ordinal:03d}",
+                    period=period,
+                    scope_resolved_at=period.end,
+                    automated_recovery_deadline_at=ledger_as_of + timedelta(days=1),
+                    created_at=period.end,
+                )
+            )
+        period = derive_period(case.obligation.schedule, account_timezone="UTC", ordinal=102)
+        await h.store.commit_obligation(
+            replace(
+                case.obligation,
+                reporting_obligation_id="action-required-obligation",
+                period=period,
+                scope_resolved_at=period.end,
+                automated_recovery_deadline_at=ledger_as_of,
+                created_at=period.end,
+            )
+        )
+        h.clock.now = ledger_as_of
+
+        page = await h.store.read_reporting_feed(
+            feed_request(case, limit=100), caller=case.binding.principal
+        )
+
+        GetReportingStatusResponse.model_validate(page)
+        assert len(page["issues"]) == 100
+        assert page["issues"][0]["severity"] == "action_required"
+        delayed_issue_ids = [
+            issue["issue_id"] for issue in page["issues"] if issue["severity"] == "delayed"
+        ]
+        assert delayed_issue_ids == sorted(delayed_issue_ids)
+        assert page["pagination"]["total_count"] == 105
 
 
 @pytest.mark.parametrize("limit", [1, 5, 6, 7])

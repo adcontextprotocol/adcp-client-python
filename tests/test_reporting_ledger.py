@@ -641,6 +641,98 @@ async def test_summary_escalates_after_the_automated_recovery_window() -> None:
     assert payload["issues"][0]["recommended_action"] == "contact_seller"
 
 
+async def test_status_issue_limit_keeps_actionable_issues_and_complete_counts() -> None:
+    from adcp.validation.schema_loader import get_named_validator
+
+    ledger_as_of = datetime(2026, 9, 30, tzinfo=timezone.utc)
+    store = InMemoryReportingLedgerStore(clock=lambda: ledger_as_of)
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    for ordinal in range(1, 102):
+        await store.commit_obligation(
+            _obligation(
+                configuration,
+                ordinal=ordinal,
+                automated_recovery_deadline_at=ledger_as_of + timedelta(days=1),
+            )
+        )
+    await store.commit_obligation(
+        _obligation(
+            configuration,
+            ordinal=102,
+            automated_recovery_deadline_at=ledger_as_of - timedelta(days=1),
+        )
+    )
+
+    handler = ReportingStatusHandler(store, page_size=1_000)
+    validator = get_named_validator("media-buy/get-reporting-status-response.json")
+    assert validator is not None
+    for view in ("summary", "periods"):
+        payload = await handler.handle(
+            {"view": view, "pagination": {"max_results": 100}}, caller=CALLER
+        )
+
+        errors = sorted(validator.iter_errors(payload), key=str)
+        assert errors == []
+        assert len(payload["issues"]) == 100
+        assert payload["issues"][0]["severity"] == "action_required"
+        delayed_issue_ids = [
+            issue["issue_id"] for issue in payload["issues"] if issue["severity"] == "delayed"
+        ]
+        assert delayed_issue_ids == sorted(delayed_issue_ids)
+        if view == "summary":
+            assert payload["obligation_counts"] == {
+                "total": 102,
+                "waiting": 0,
+                "healthy": 0,
+                "delayed": 101,
+                "action_required": 1,
+                "complete": 0,
+            }
+        else:
+            assert len(payload["periods"]) == 100
+            assert all(len(period["issues"]) == 1 for period in payload["periods"])
+            assert payload["pagination"]["total_count"] == 102
+            assert payload["pagination"]["has_more"] is True
+            assert payload["pagination"]["cursor"]
+
+
+def test_period_projection_applies_the_status_issue_limit() -> None:
+    from adcp.reporting.ledger.models import ReportingIssue
+    from adcp.reporting.ledger.status import _obligation_to_wire
+
+    issues = tuple(
+        ReportingIssue(
+            issue_id=f"issue_{index:03d}",
+            code="REPORT_OVERDUE",
+            severity="delayed",
+            responsible_party="seller",
+            recommended_action="wait_for_retry",
+        )
+        for index in range(101)
+    ) + (
+        ReportingIssue(
+            issue_id="issue_action_required",
+            code="REPORT_OVERDUE",
+            severity="action_required",
+            responsible_party="seller",
+            recommended_action="contact_seller",
+        ),
+    )
+
+    payload = _obligation_to_wire(
+        _obligation(_configuration()),
+        revisions=(),
+        health="action_required",
+        production_status="pending",
+        issues=issues,
+        statuses=(),
+    )
+
+    assert len(payload["issues"]) == 100
+    assert payload["issues"][0]["issue_id"] == "issue_action_required"
+
+
 async def test_periods_view_paginates_one_snapshot() -> None:
     store, obligation = await _seeded()
     revision, rows = _revision(obligation)
