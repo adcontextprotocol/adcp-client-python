@@ -217,7 +217,11 @@ def test_decisioning_serve_forwards_aliases() -> None:
     from adcp.decisioning import serve as decisioning_serve
     from tests.test_decisioning_serve import _BarePlatform
 
-    with patch("adcp.server.serve.serve") as run:
+    # ``adcp.server.serve`` is also the name of the re-exported function, so
+    # resolve the submodule explicitly; a dotted patch target picks the
+    # function on Python 3.10.
+    serve_module = importlib.import_module("adcp.server.serve")
+    with patch.object(serve_module, "serve") as run:
         decisioning_serve(
             _BarePlatform(), version_aliases={"3.3-rc.2": "3.3"}, validate_at_init=False
         )
