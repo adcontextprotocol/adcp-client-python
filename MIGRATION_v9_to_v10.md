@@ -7,10 +7,17 @@ The protocol-side rules are in the AdCP
 [3.2 to 3.3 migration guide](https://docs.adcontextprotocol.org/docs/reference/migration/3-2-to-3-3);
 the SDK-relevant inventory is [docs/adcp-3.3-sdk-inventory.md](docs/adcp-3.3-sdk-inventory.md).
 
+The table lists every breaking change between 9.6.x and 10.0.0 with what to
+do about it. After it come the [type-level changes](#type-level-changes), the
+[two `TaskStatus` enums](#two-taskstatus-enums), changes to APIs that only
+existed in the 10.0 prereleases, the entries listed under 10.0.0-beta.0 that
+9.x already shipped, what is [planned for 11.0](#planned-for-110), and an
+[index of every BREAKING changelog entry](#breaking-change-index).
+
 | Change | Update your integration |
 | --- | --- |
-| T| The wire pin is AdCP `3.3.0` | `get_adcp_version()` returns `3.3.0`; the SDK speaks `adcp_version: "3.3"` by default and advertises `3.0`, `3.1`, `3.2`, `3.3` and the `3.2-rc.7` alias. `10.0.0-beta.0` and `10.0.0-beta.1` pinned `3.3.0-beta.0`, `10.0.0-beta.2` pinned `3.3.0-beta.1`, `10.0.0-beta.3` pinned `3.3.0-beta.2`, `10.0.0-beta.4` through `10.0.0-beta.11` pinned `3.3.0-beta.3`, `10.0.0-beta.12` pinned `3.3.0-beta.4`, `10.0.0-beta.13` through `10.0.0-beta.16` pinned `3.3.0-beta.5`, `10.0.0-beta.17` through `10.0.0-beta.19` pinned `3.3.0-beta.6`, `10.0.0-beta.20` through `10.0.0-beta.22` pinned `3.3.0-rc.0`, and `10.0.0-beta.23` through `10.0.0-rc.9` pinned `3.3.0-rc.3`; none of those prereleases is advertised or accepted as an `adcp_version` pin any more (`ConfigurationError`), and a `3.3-beta.0`, `3.3-beta.1`, `3.3-beta.2`, `3.3-beta.3`, `3.3-beta.4`, `3.3-beta.5`, `3.3-beta.6`, `3.3-rc.0` or `3.3-rc.3` peer is negotiated like any other unserved prerelease (down to `3.2`). There is no `3.3-rc.3` alias: 3.3.0 bounds fields rc.3 left unbounded, so an rc.3 payload is not always a valid 3.3.0 payload. Re-pin to `3.3`, or omit the pin. Pin `adcp_version="3.2"` on a server whose handlers must keep running on the 3.2 contract (see "A server pin governs its handlers" below). On a client, `adcp_version` is a negotiation ceiling; its application models remain current. Generated types, bundled schemas and the versioned validators follow the 3.3 bundle. |
-dCP 3.3.0-beta.1 adds account requests, media-buy issues and reporting subscriptions | New tasks are wired through `ADCPClient` / `ADCPMultiAgentClient`, `ADCPHandler` (each returns `not_supported()` until overridden), the MCP and A2A adapters, the MCP tool list and the CLI: `request_account` (experimental `account.requests`; it opens, matches or, with `account_id`, changes an account, guarded by `revision`), `report_media_buy_issue` and `get_media_buy_issue`. `RequestAccountRequest` / `Response`, `ReportMediaBuyIssueRequest` / `Response` and `GetMediaBuyIssueRequest` / `Response` are exported from `adcp.types`. `list_accounts` gains `include_requests`, `request_ids` and `requests_pagination`, returning `account_requests[]` and `account_requests_pagination`. Experimental principal-level `reporting_subscriptions` land on `sync_principal` / `get_principal`, with `subscription_coverage[]` on `get_reporting_status`, `configuration_tasks[]` on `media_buy.reporting_delivery`, the `ReportingDimension` enum and the `principal.changed` reason `reporting_subscription_changed`. `sync_accounts` is unchanged and stays supported. Generated class names that the generator numbers can renumber with the bundle; import the semantic names from `adcp.types` rather than a numbered class from a domain module. |
+| The wire pin is AdCP `3.3.0` | `get_adcp_version()` returns `3.3.0`; the SDK speaks `adcp_version: "3.3"` by default and advertises `3.0`, `3.1`, `3.2`, `3.3` and the `3.2-rc.7` alias. `10.0.0-beta.0` and `10.0.0-beta.1` pinned `3.3.0-beta.0`, `10.0.0-beta.2` pinned `3.3.0-beta.1`, `10.0.0-beta.3` pinned `3.3.0-beta.2`, `10.0.0-beta.4` through `10.0.0-beta.11` pinned `3.3.0-beta.3`, `10.0.0-beta.12` pinned `3.3.0-beta.4`, `10.0.0-beta.13` through `10.0.0-beta.16` pinned `3.3.0-beta.5`, `10.0.0-beta.17` through `10.0.0-beta.19` pinned `3.3.0-beta.6`, `10.0.0-beta.20` through `10.0.0-beta.22` pinned `3.3.0-rc.0`, and `10.0.0-beta.23` through `10.0.0-rc.9` pinned `3.3.0-rc.3`; none of those prereleases is advertised or accepted as an `adcp_version` pin any more (`ConfigurationError`), and a `3.3-beta.0`, `3.3-beta.1`, `3.3-beta.2`, `3.3-beta.3`, `3.3-beta.4`, `3.3-beta.5`, `3.3-beta.6`, `3.3-rc.0` or `3.3-rc.3` peer is negotiated like any other unserved prerelease (down to `3.2`). There is no `3.3-rc.3` alias: 3.3.0 bounds fields rc.3 left unbounded, so an rc.3 payload is not always a valid 3.3.0 payload. Re-pin to `3.3`, or omit the pin. Pin `adcp_version="3.2"` on a server whose handlers must keep running on the 3.2 contract (see "A server pin governs its handlers" below). On a client, `adcp_version` is a negotiation ceiling; its application models remain current. Generated types, bundled schemas and the versioned validators follow the 3.3 bundle. |
+| AdCP 3.3.0-beta.1 adds account requests, media-buy issues and reporting subscriptions | New tasks are wired through `ADCPClient` / `ADCPMultiAgentClient`, `ADCPHandler` (each returns `not_supported()` until overridden), the MCP and A2A adapters, the MCP tool list and the CLI: `request_account` (experimental `account.requests`; it opens, matches or, with `account_id`, changes an account, guarded by `revision`), `report_media_buy_issue` and `get_media_buy_issue`. `RequestAccountRequest` / `Response`, `ReportMediaBuyIssueRequest` / `Response` and `GetMediaBuyIssueRequest` / `Response` are exported from `adcp.types`. `list_accounts` gains `include_requests`, `request_ids` and `requests_pagination`, returning `account_requests[]` and `account_requests_pagination`. Experimental principal-level `reporting_subscriptions` land on `sync_principal` / `get_principal`, with `subscription_coverage[]` on `get_reporting_status`, `configuration_tasks[]` on `media_buy.reporting_delivery`, the `ReportingDimension` enum and the `principal.changed` reason `reporting_subscription_changed`. `sync_accounts` is unchanged and stays supported. Generated class names that the generator numbers can renumber with the bundle; import the semantic names from `adcp.types` rather than a numbered class from a domain module. |
 | AdCP 3.3.0-beta.2 withdraws definition pins, purchase rights and installment selection | adcontextprotocol/adcp#8537 moves all three to 4.0, so their generated types leave `adcp.types.domains.*`, `adcp.types._generated` and `adcp.types.error_details`: `DefinitionPin*`, `DefinitionPinReferenceKind`, `ReferenceDefinitionChangedDetails` (and `ErrorCode.REFERENCE_DEFINITION_CHANGED`), `DriftedPin`, `RightsScope`, `InstallmentChangeSet`, `commercial_terms.definition_pins`, `purchases[].rights` / `installments`, `installment_changes` and the `definition_changed` refinement reason. `TestControllerStore.definition_pin_probe` and the `definition_pin_probe` controller scenario are removed. Delete code that builds or reads them; a seller stops listing `media_buy.purchase_rights` and `media_buy.installment_selection` in `experimental_features`. |
 | AdCP 3.3.0-beta.2 adds separate-account outcomes, seller offers and measurement provenance | `RequestAccountRequest.allow_separate_account` (default `false`) lets a change request resolve as `created` (a new account carrying the change) or `matched` (an account the caller already holds), and the new correctable error code `ACCOUNT_CHANGE_REQUIRES_NEW_ACCOUNT` reports a change the seller would take only on a new account. Experimental seller offers add `proposal_initiator`, `offer_reason` on `list_proposals` rows and the `proposal.offered` notification (`ProposalOfferedWebhook`); experimental measurement provenance adds `CollectionMechanism`, `counting_mechanisms` and `vendor_metric_provenance[]` (`VendorMetricProvenance`). The reporting-subscription fields settled after beta.1 (`standard_dimensions`, `unmapped_dimensions`, `inactive_intervals`, `prior_versions[].configuration`, per-offering `offering_id`, `previous_timezone`) are now generated. `principal_kind` and `expected_principal_kind` are deprecated. `NotificationConfig.product_payload_view` loses its schema default: it is `None` when unset, and a product subscription's dump no longer adds `product_payload_view: "legacy"` (absent means legacy); read `config.product_payload_view or "legacy"`. These are generated types, imported from their domain packages (for example `adcp.types.domains.core.ProposalOfferedWebhook`); no task was added. |
 | AdCP 3.3.0-beta.3 composes the protocol envelope on every task response | adcontextprotocol/adcp#8547: every response root composes `core/protocol-envelope.json`, which composes `core/version-envelope.json`, so generated responses inherit `ProtocolEnvelope` alone (no separate `AdcpVersionEnvelope` base) and the local copies of envelope fields are gone. Submitted, working and input-required bodies compose `core/task-submitted.json` / `task-working.json` / `task-input-required.json`: a submitted arm still pins `status` to `submitted` and requires `task_id`. `task_id` (non-empty) and the task-level `message` (at most 2,000 characters) each have one definition (`core/task-id.json`, `core/task-message.json`); fields that refer to them stay typed `str` with those constraints, so no caller has to wrap a value. `TaskId`, `TaskMessage`, `TaskSubmitted`, `TaskWorking` and `TaskInputRequired` are generated. Consequences for handlers: `list_products` and `decline_proposals` now carry `status` (the server stamps `completed`; the 3.3 → 3.2 conversion drops it for 3.2 callers, as a recorded loss, and the 3.2 → 3.3 conversion supplies it). Whether a release carries `status` on those two tools is read from that release's own response schema (`uses_task_status_envelope(tool, version)` asks whether it composes `core/protocol-envelope.json`), not from its version string, so a 3.2.x release that later composes the envelope needs no SDK change; under a release that does not, the typed model's defaulted `completed` is not sent (a closed 3.2 `list_products` root refuses it) and nothing is stripped for any other tool; an absent `replayed` reads as `false` and `replayed: false` is valid; and on governance responses `status` is the task status, so a `check_governance` result names its decision in `verdict` and `report_plan_outcome` in `outcome_state`, never in `status`. `create_mcp_webhook_payload` gives a `result` without `status` the webhook's task status, and replaces a model result's defaulted envelope status with it, so a failed task's result never reads `completed`. |
@@ -69,6 +76,165 @@ dCP 3.3.0-beta.1 adds account requests, media-buy issues and reporting subscript
 | `control_media_buy` refuses an undeclared `start_requires_all_creatives_approved: true` | AdCP 3.3 lets a buyer hold a package's first enablement for serving until every assigned creative is approved, and requires a seller without `media_buy.features.creative_start_policy: true` to reject `true` with `UNSUPPORTED_FEATURE` before mutation. For a handler on 3.3 or later, the dispatcher now answers such a request itself (`recovery: "correctable"`, `field` `packages[N].start_requires_all_creatives_approved` for the first opted-in package, `details.fields` listing every one, `mutation_outcome: "not_applied"`); the handler never sees it. `false` and omission still reach the handler. To accept `true`, honor the gate and declare the feature: `MediaBuy(features=Features(creative_start_policy=True))` on `DecisioningCapabilities` (or from `get_adcp_capabilities_for_request` for one tenant), or `media_buy.features.creative_start_policy: true` in your own `get_adcp_capabilities` response, which the dispatcher reads only for an opted-in request. `create_media_buy` and `update_media_buy` are not checked: 3.3 withdraws the field from their packages. |
 | The client refuses `start_requires_all_creatives_approved: true` to a seller known not to declare it | AdCP 3.3 forbids buyers from sending `true` without the seller's `media_buy.features.creative_start_policy: true`. On a session negotiated at 3.3 or later, `control_media_buy` now returns a failed `TaskResult` before anything is sent when the client's cached capabilities lack the feature: `dispatched=False`, `adcp_error.code` `UNSUPPORTED_FEATURE`, `adcp_error.field` naming the first opted-in package, `adcp_error.details` with `feature` and every opted-in `fields` entry (the seller's own vocabulary). A client that has not discovered the seller (a pinned `server_version`) still sends, and the seller decides. `false` and omission are unaffected, as are sessions below 3.3. Check `client.supports("creative_start_policy")` before opting in. `ADCPFeatureUnsupportedError` gains optional `field` and `details`, which such a failed result carries. |
 | `get_adcp_capabilities` reports `adcp.implementation` | `serve()` (and `adcp.decisioning.serve()`) now adds AdCP 3.3 `adcp.implementation.sdks[]` to capabilities served at 3.3 or later: one entry `{"name": "adcp", "version": <installed adcp version>, "components": [...]}`, listing only components the server provably wires agent-wide (`transport` always; `types` for Decisioning platforms; `schema_validation` with strict request and response validation and no `2.5` in `supported_versions`; `authentication` with `auth=BearerTokenAuth(...)` and no widened discovery set; `idempotency` when every advertised mutating task is `@IdempotencyStore.wrap`ped; `webhooks` / `signing` only when the SDK owns and signs every outbound webhook; `lifecycle` never automatically). A 3.0 to 3.2 caller never sees it. Tests that compare a whole 3.3 capabilities response need the new key. Opt out with `serve(report_implementation=False)` (or `ServeConfig(report_implementation=False)`); add components or other SDKs with `ImplementationReport(extra_components=[...], extra_sdks=[...])`; or declare the block yourself (`Adcp(implementation=...)` on `DecisioningCapabilities`, `capabilities_response(implementation=...)`, or in your own handler's response), which the SDK never overwrites. `adcp.server.adcp_sdk_entry()` builds this SDK's entry for a hand-written block. `DecisioningCapabilities.adcp.implementation` was previously dropped from the projection; it is now emitted. |
+| Runtime dependencies change | `cryptography` now needs `>=45.0.1` (was `>=41.0.0`), and `joserfc>=1.7.5,<2`, `standardwebhooks>=1.1.0,<2`, `http-message-signatures>=2.1.0,<3` and `http-sf>=1.4.0,<2` are new requirements: RFC 9421 signing and verification come from maintained libraries for every profile. Resolve conflicts in your lockfile before upgrading. The signer emits signature parameters in the library's order, which verifiers read from the header. `Signature-Input`, `Signature` and `Content-Digest` must parse as a whole, and `parse_compact_jws` requires a JSON protected header with `alg`; error codes for conforming peers are unchanged. |
+| Webhook challenge helpers need the seller URL and event types | `create_webhook_challenge_payload` and `challenge_webhook_destination` take required `seller_agent_url` and `event_types` keyword arguments, as the AdCP challenge schema requires. The proof-of-control challenge is always signed by an RFC 9421 `WebhookSender` (`WebhookSender.from_jwk` / `from_pem`); a bearer or HMAC config passes its `authentication` alongside that sender rather than instead of it. `challenge_webhook_destination` also takes `signing_profile` (the config's AdCP 3.3 profile) and refuses a sender that cannot sign under it. Add the two arguments to every call. |
+| `AccountRegistry.ensure` returns an `AccountOutcome` | `client.accounts.ensure(key, ...)` returns `AccountReady`, `AccountPending`, `AccountAmbiguous` or `AccountRejected` (from `adcp.account_outcomes`) instead of an `AccountRecord`. It routes to `request_account` when the seller advertises `account.requests`, and to `sync_accounts` otherwise; `billing=` is optional and required only on the `sync_accounts` path. A failed or rejected row is returned as `AccountRejected` instead of raised; only a failure to process the call raises `AccountRequestError`. `AccountReady` keeps `account_id` and `status`. Replace attribute reads on the old record with a match on the outcome, or call `adcp.account_outcomes.next_step(outcome)`. See [docs/accounts-ensure-and-change.md](docs/accounts-ensure-and-change.md). |
+| JWK helpers go through `joserfc` | `adcp.signing.publisher_pins.jwk_thumbprint` returns the RFC 7638 thumbprint as a base64url `str` instead of the digest `bytes`; compare against `str` values or encode stored digests once. `private_key_from_jwk` raises `ValueError` when a JWK's public members (`x`, `y`) are not the public key of its `d`; fix the key material. `public_key_from_jwk` reads the JWK through `joserfc`, so its `ValueError` messages change; match on the exception type, not the text. |
+| `adcp.types.generated_poc` is gone | The 9.x deprecation alias for the pre-9.0 import path is removed as scheduled. Import from `adcp.types` or `adcp.types.domains`, or run `adcp migrate v3-to-v4 --apply` to rewrite the imports. |
+| The media-buy success arms type `status` with the wire enum | See [Type-level changes](#type-level-changes): `CreateMediaBuyResponse1.status` and five sibling names are `ProtocolTaskStatus`, not `Literal['completed']`. |
+
+## Type-level changes
+
+These changes leave the wire unchanged but can fail a type check, an
+`isinstance` test or an import. They come from diffing the public type surface
+(`adcp`, `adcp.types` and every `adcp.types.domains` module) of 9.6.2 against
+10.0.0.
+
+| Change | Update your integration |
+| --- | --- |
+| `status` on the media-buy success arms is the wire enum | `CreateMediaBuyResponse1.status` and its public names `CreateMediaBuySuccessResponse` and `LegacyCreateMediaBuySuccessResponse`, and `UpdateMediaBuyResponse1.status` with `UpdateMediaBuySuccessResponse` and `LegacyUpdateMediaBuySuccessResponse`, are typed `ProtocolTaskStatus` (`types/domains/enums/task_status.py`) where SDK 9 had `Literal['completed']`. The protocol envelope composed into every response made `status` the task status (see "AdCP 3.3.0-beta.3 composes the protocol envelope" above). A subclass that re-declares `status: Literal['completed']` now fails mypy, because a string literal is not an enum member. Narrow with `status: Literal[ProtocolTaskStatus.completed] = ProtocolTaskStatus.completed` (mypy accepts it; pyright reports any narrowing of a mutable field as `reportIncompatibleVariableOverride`), or keep the inherited type and check the value. Use `ProtocolTaskStatus`, not `adcp.TaskStatus`: see [Two `TaskStatus` enums](#two-taskstatus-enums). Code that compares `response.status == "completed"` is unaffected (the enum is a `str`). |
+| `AgentPermissionDeniedDetails.reason` is required and an enum | SDK 9 had an optional `Literal['sandbox_only']`. The 3.3 error-details schema requires `reason` and adds `grant_absent`, so it is the generated `Reason` enum (`adcp.types.domains.error_details.agent_permission_denied.Reason`). Pass it when you build the details, and compare with the enum member or the string. |
+| Constrained list items are `ScalarStr` subclasses | Fields such as `GetPlanAuditLogsRequest.plan_ids` / `portfolio_plan_ids` / `governance_contexts`, `CheckGovernanceResponse.policies_evaluated` / `categories_evaluated`, `IdentityMatchRequest.package_ids`, `ContextMatchRequest.package_ids`, `IdentityMatchResponse.eligible_package_ids` and `SiGetOfferingResponse.alternative_offering_ids` are now `list[PlanId]`, `list[PackageId]` and similar, because 3.3.0 bounds their items. Values are still `str` and construction from plain strings validates at runtime, but `list` is invariant, so passing a variable annotated `list[str]` fails mypy. Annotate it as `Sequence[str]` and pass `list(values)`, or build the list inline. |
+| Package-level domain modules drop names that became ambiguous | A name that a second schema now also declares is no longer bound at the package level (`adcp.types.domains.core`, `.media_buy`, `.error_details`, ...): `core.Category`, `core.DerivativeOf`, `core.Items`, `core.Selector`, `core.Severity`, `error_details.Reason` and `error_details.SupportedDimension`, along with `MatchKey` (see beta.5 above). Import the class from the schema module that declares it, for example `adcp.types.domains.core.event_surface.Category` or `adcp.types.domains.core.diagnostic_issue.Severity`. |
+| Inline request types moved to shared schemas | `Opportunity` and `Status` in `media_buy.create_media_buy_request`, `buy_products_request` and `accept_proposal_request` are replaced by `adcp.types.domains.core.opportunity_context.OpportunityContext`; `core.wholesale_feed_event.Range` is `core.signal_listing.Range`. The `Status` enums of `refine_proposals_response` and `request_proposals_response` and the bundled `get_adcp_capabilities_response` `SupportedBillingEnum`, `Surface` and `UniversalMacro` are gone from those modules. Import the shared class. |
+| Numbered generated classes renumbered | Numbered names present in 9.6.2 are gone or renumbered in 10.0.0, for example `PostalArea11`…`PostalArea121` and `System1`…`System19` (see rc.3 above), `EvaluatorSpec3`, `RankByItem2`, `Action9` / `Action11` / `Action23` / `Action33`, `Status22` / `Status46` / `Status51`, `Proposal2`, `Result5`, `SupportedTarget3` / `SupportedTarget5` and `format.Assets31`. `core.reporting_subscription.AccountId7`, added in a 10.0 prerelease, is removed in 10.0.0 (destination overrides reuse `AccountId`). Import the semantic names from `adcp.types` (or the aliases in `adcp.types.aliases`), which stay stable; a numbered name can move again with any bundle. |
+| Removed compatibility classes | `IdentityMatchTmpxMacro` and `ProviderRegistrationTmpxMacro` are gone from `adcp` and `adcp.types` (see the table above). |
+
+Literal widenings on response fields (`available_fields` gains
+`collections`; `MediaBuyAvailableAction.action`, `ProductAllowedAction.action`
+and `ActionNotAllowedDetails.attempted_action` gain
+`update_creative_start_policy` and `report_media_buy_issue`) only break an
+exhaustive `match` or `assert_never`; add the new cases.
+
+## Two `TaskStatus` enums
+
+The SDK exports two different task-status enums, and they are not
+interchangeable:
+
+| Name | What it is | Members | Use it for |
+| --- | --- | --- | --- |
+| `adcp.TaskStatus` (`adcp.types.core.TaskStatus`) | The SDK's client-side summary of a call | `COMPLETED`, `SUBMITTED`, `NEEDS_INPUT` (`"needs_input"`), `FAILED`, `WORKING` | `TaskResult.status` on the buyer side |
+| `adcp.types.ProtocolTaskStatus` (new in 10.0.0; also `adcp.ProtocolTaskStatus`) | The AdCP wire enum, `enums/task-status.json` | `submitted`, `working`, `input_required` (`"input-required"`), `completed`, `canceled`, `failed`, `rejected`, `auth_required` (`"auth-required"`), `unknown` | `status` on generated request, response and webhook models; `create_mcp_webhook_payload(status=...)`; narrowing a response subclass |
+
+`ProtocolTaskStatus` is the same object as `adcp.types.GeneratedTaskStatus`,
+which keeps working; prefer the new name in new code. `adcp.types` does not
+bind a bare `TaskStatus`. Renaming the two enums so the bare name is
+unambiguous is a breaking change and is planned for 11.0.
+
+## Changes to APIs introduced in the 10.0 prereleases
+
+These APIs did not exist in 9.6.x, so they affect only code written against a
+10.0 beta or release candidate:
+
+- **Reporting-subscription errors** (10.0.0-beta.3): the seller's
+  `sync_principal` validation error is `ReportingSubscriptionValidationError`
+  (it was `ReportingSubscriptionError`, a `ValueError`). The buyer error is
+  `ReportingSubscriptionError`, an `ADCPError` carrying `code`, `recovery`,
+  `dispatched`, `would_deactivate` and `readback`; `ReportingSubscriptionClientError`
+  is a deprecated alias that warns when read. Catch the new names.
+- **`ReconcileReport.accounts`** (10.0.0-beta.6) holds one `ReconcileAccount`
+  per account instead of account-ID strings, and `to_dict()` serves objects
+  under `accounts`. Read `report.account_ids` for the IDs.
+- **`CrossDomainVerification.undetermined`** (10.0.0-rc.1): see the table.
+- **Reporting-subscription projections** (10.0.0-beta.4): see "The
+  reporting-subscription surface is served from 3.3.0-beta.3 on, unprojected".
+- **`core.reporting_subscription.AccountId7`** (10.0.0): removed; use `AccountId`.
+- **Experimental agent identity and Web Bot Auth**: the experimental API was
+  reshaped to the final AdCP 3.3 profile during the prereleases; see
+  [the identity migration notes](docs/agent-identity-3-3-migration.md#breaking-changes-to-the-experimental-api).
+- **Prerelease wire pins**: every `3.3-beta.N`, `3.3-rc.0` and `3.3-rc.3` pin
+  is refused; see the first row of the table.
+
+## Listed under 10.0.0-beta.0, already in 9.x
+
+`next` branched before these changes reached `main`, so the 10.0.0-beta.0
+changelog lists them as breaking, but 9.x (by 9.6.2) already ships them. An
+upgrade from 9.6.x needs no action for them; an upgrade from an older 9.x
+release does:
+
+- The PostgreSQL reporting stores, row storage providers, change feed and
+  ownership-migration helpers live in `adcp-reporting-storage`; see
+  [docs/reporting-storage-package-migration.md](docs/reporting-storage-package-migration.md).
+- Row storage uses the AdCP stored names (`REPORTING_ROW_FORMAT_V1`,
+  `REPORTING_ROW_ALGORITHM_V1`, `{period_date}` as the source-timezone
+  `YYYY-MM-DD`).
+- `model_validate_json` refuses a JSON `null` for a property whose schema does
+  not admit `null` (`NoExplicitNull`).
+- `SyncCreativesRequest.creatives` is `list[CreativeAsset] | None`.
+- `adcp.signing.b64url_decode` accepts only RFC 7515 base64url. (The rest of
+  that entry, the `joserfc` JWK changes, is new in 10; see "JWK helpers go
+  through `joserfc`" in the table.)
+
+The hand-written notes for these, and for the 9.0 work (the A2A Host/Origin
+policy, the 4 MiB response cap, the webhook error taxonomy, open
+`format_kind`), are in [CHANGELOG.md](CHANGELOG.md) under "9.x notes".
+
+## Planned for 11.0
+
+These are breaking, so SDK 10 does not make them:
+
+- **Numbered generated classes leave the public modules.** Generated names
+  such as `CreateMediaBuyResponse1` or `PostalArea401` are public today only
+  because the generator numbers anonymous variants, so a schema change can
+  remove one (as `AccountId7` was). 11.0 plans to keep them out of the public
+  modules or give them stable names. Import semantic names from `adcp.types`
+  now so the change does not reach you.
+- **One unambiguous `TaskStatus`.** The client-side and wire enums get
+  distinct names; `ProtocolTaskStatus` is the name to use for the wire enum
+  in the meantime.
+- **`status` required under strict response validation** (see "Parsing a
+  response does not require `status`").
+- **`model_dump_as_received()` is removed.**
+
+## Breaking-change index
+
+Every BREAKING entry in [CHANGELOG.next.md](CHANGELOG.next.md) and every `!`
+commit from 10.0.0-beta.0 to 10.0.0, with the row or section above that
+covers it:
+
+| Release | Entry | Where |
+| --- | --- | --- |
+| 10.0.0 | AdCP 3.3.0 pin, 3.3-rc.3 refused | The wire pin is AdCP `3.3.0` |
+| 10.0.0 | 3.3.0 `maxItems` / `maxLength` bounds, `FormatOptionRefRequiredError`, `AccountId7` | AdCP 3.3.0 bounds new and experimental fields; Type-level changes |
+| 10.0.0-rc.1 | `NaturalKeyAccounts` needs `loader_by_id`; `account_id` references | An account is its `account_id` |
+| 10.0.0-rc.1 | `tools/list` without `outputSchema`; `schema_mode="lean"` | MCP `tools/list` no longer carries `outputSchema`; The default MCP input schema shape |
+| 10.0.0-rc.1 | `TmpxMacro` compatibility classes removed | The deprecated `IdentityMatchTmpxMacro` ... are removed |
+| 10.0.0-rc.1 | `CrossDomainVerification.undetermined` | `verify_cross_domain_properties` reports unchecked claims |
+| 10.0.0-beta.23 | 3.3-rc.0 refused; `metric_id` withdrawn | The wire pin; AdCP 3.3.0-rc.3 withdraws `metric_id` |
+| 10.0.0-beta.20 | 3.3-beta.6 refused; renamed experimental values | The wire pin; AdCP 3.3.0-rc.0 renames three experimental values |
+| 10.0.0-beta.17 | 3.3-beta.5 refused; adcp#8501 withdrawals | The wire pin; AdCP 3.3.0-beta.6 withdraws the 3.3 additions |
+| 10.0.0-beta.16 | Webhook challenge helpers need `seller_agent_url` and `event_types` | Webhook challenge helpers need the seller URL and event types |
+| 10.0.0-beta.14 | `control_media_buy` refuses an undeclared creative start policy | `control_media_buy` refuses an undeclared ...; The client refuses ... |
+| 10.0.0-beta.13 | 3.3-beta.4 refused | The wire pin |
+| 10.0.0-beta.12 | Reporting-subscription coverage, grant and controller rules | AdCP 3.3.0-beta.4 changes the reporting-subscription coverage |
+| 10.0.0-beta.6 | `list_account_changes` `changed_paths` and `idempotency_key` | `list_account_changes` pages are checked and projected per caller |
+| 10.0.0-beta.6 | `ReconcileReport.accounts` | Changes to APIs introduced in the 10.0 prereleases |
+| 10.0.0-beta.6 | Webhook signing profiles; `aggregated_totals` dropped | Reporting and artifact webhooks without `authentication` must be signed |
+| 10.0.0-beta.6 | Generated enum `_1` aliases removed | Generated enums name each value once |
+| 10.0.0-beta.6 | `UNSUPPORTED_FEATURE` for undefined tasks; `validate_platform`; agent-level notification configs | A task the caller's release does not define ...; `list_proposals` and `list_collections` are served from declarations; Agent-level notification configs ... |
+| 10.0.0-beta.6 | Permissive adagents resolution needs `publisher_domain` | Permissive adagents.json resolution requires the fetched domain |
+| 10.0.0-beta.4 | 3.3-beta.2 refused; subscription projections removed | The wire pin; The reporting-subscription surface is served ... unprojected |
+| 10.0.0-beta.4 | `AccountRegistry.ensure` returns an `AccountOutcome` | `AccountRegistry.ensure` returns an `AccountOutcome` |
+| 10.0.0-beta.3 | 3.3-beta.1 refused; protocol envelope | The wire pin; AdCP 3.3.0-beta.3 composes the protocol envelope |
+| 10.0.0-beta.3 | Reporting-subscription error renames (`b393dce`) | Changes to APIs introduced in the 10.0 prereleases |
+| 10.0.0-beta.3 | Property-list identifiers, `measurement_window`, domain-list truncation | Property-list domain identifiers ...; Advertised `measurement_window` ...; Oversized `publisher_domains` ... |
+| 10.0.0-beta.3 | 3.3 → 3.2 requests the 3.2 contract cannot express | 3.3 → 3.2 downgrades apply semantic rules |
+| 10.0.0-beta.2 | 3.3-beta.0 refused; definition pins withdrawn | The wire pin; AdCP 3.3.0-beta.2 withdraws definition pins |
+| 10.0.0-beta.1 | Server pin governs its handlers | A server pin governs its handlers |
+| 10.0.0-beta.1 | `extra='allow'` | Unknown keys on open objects are kept and written back |
+| 10.0.0-beta.1 | Unset defaults left off the dump | `model_dump()` leaves an unset schema default off |
+| 10.0.0-beta.1 | Received `null` re-emitted; `None` keyword is unset | A received `null` is re-emitted |
+| 10.0.0-beta.1 | Dumps use wire names | `model_dump()` writes wire names |
+| 10.0.0-beta.0 | AdCP 3.3 pin, `UniversalMacro`, identity preview | The wire pin; `UniversalMacro` is a union; The experimental identity preview ... |
+| 10.0.0-beta.0 | A2A operation-resolution hardening | A2A requests must meet the AdCP 3.3 operation-resolution hardening |
+| 10.0.0-beta.0 | Webhook body bounds; response depth and member bounds | `WebhookReceiver` bounds the body before verifying it; Client responses have JSON depth and member bounds |
+| 10.0.0-beta.0 | brand.json 2 MiB cap | brand.json fetches accept up to 2 MiB |
+| 10.0.0-beta.0 | `PixelTrackerDowngrade.v1` may be `None` | Pixel trackers for AdCP 3.3 playback events are dropped ... |
+| 10.0.0-beta.0 | `adcp.types.generated_poc` removed | `adcp.types.generated_poc` is gone |
+| 10.0.0-beta.0 | `joserfc` JWK helpers, `jwk_thumbprint` returns `str` | JWK helpers go through `joserfc` |
+| 10.0.0-beta.0 | Reporting storage package, row storage names, JSON `null` refusal, optional `creatives`, strict base64url | Listed under 10.0.0-beta.0, already in 9.x |
+| (no changelog entry) | `status` widened on the media-buy success arms; other type-level changes | Type-level changes |
+| (no changelog entry) | New runtime dependencies | Runtime dependencies change |
 
 ## Reporting storage contract (adcp-reporting-storage)
 
