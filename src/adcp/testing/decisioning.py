@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     )
     from adcp.server.auth import BearerTokenAuth
     from adcp.server.helpers import ResponseEnhancer
+    from adcp.server.http_policy import HostValidator
     from adcp.server.serve import (
         ASGIMiddlewareEntry,
         ContextFactory,
@@ -160,6 +161,7 @@ def build_asgi_app(
     session_idle_timeout: float | None = 1800.0,
     max_active_sessions: int | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     max_request_size: int | None = None,
     validation: ValidationHookConfig | None = DEFAULT_VALIDATION,
     discovery_base_url: str | None = None,
@@ -218,7 +220,8 @@ def build_asgi_app(
         (``localhost``, ``127.0.0.1``, ``[::1]``). Pass the hostname
         embedded in your ``base_url`` when using a non-loopback test
         address (e.g. ``["test"]`` for ``base_url="http://test"``).
-        :func:`build_test_client` sets this automatically.
+        :func:`build_test_client` sets this automatically. Entries may
+        be leftmost-label wildcards (``"*.agents.example"``).
     :param allowed_origins: CORS origin allowlist forwarded to
         :func:`create_mcp_server`. ``None`` → FastMCP default (no CORS).
     :param auth: Optional :class:`~adcp.server.auth.BearerTokenAuth`
@@ -247,6 +250,8 @@ def build_asgi_app(
         ``"a2a"``.
     :param enable_dns_rebinding_protection: Forwarded to
         :func:`create_mcp_server`. ``None`` → FastMCP default.
+    :param host_validator: Optional ``(hostname) -> bool`` callable
+        consulted when the Host matches no ``allowed_hosts`` entry.
     :param max_request_size: Request body size cap in bytes. ``None`` →
         the framework default (10 MB). ``0`` → disabled.
     :param validation: Schema validation config forwarded to
@@ -309,6 +314,7 @@ def build_asgi_app(
             )
 
     from adcp.decisioning.serve import create_adcp_server_from_platform
+    from adcp.server.http_policy import check_host_policy_once, transport_security_settings
     from adcp.server.serve import (
         _apply_asgi_middleware,
         _build_a2a_app,
@@ -319,6 +325,14 @@ def build_asgi_app(
         create_mcp_server,
     )
 
+    # The caller serves the returned app, so the listener is unknown. Judge the
+    # Host policy before the transports below, whose bind defaults are placeholders.
+    check_host_policy_once(
+        transport_security_settings(
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
+        ),
+        bind_host=None,
+    )
     handler, _executor, _registry = create_adcp_server_from_platform(
         platform,
         advertise_all=advertise_all,
@@ -354,6 +368,7 @@ def build_asgi_app(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             unauthenticated_routes=unauthenticated_routes,
             auth=auth,
             on_startup=on_startup,
@@ -382,6 +397,7 @@ def build_asgi_app(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             unauthenticated_routes=unauthenticated_routes,
             auth=auth,
             include_discovery=discovery_base_url is not None,
@@ -399,6 +415,7 @@ def build_asgi_app(
         session_idle_timeout=session_idle_timeout,
         max_active_sessions=max_active_sessions,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         validation=validation,
         pre_validation_hooks=pre_validation_hooks,
         response_enhancer=response_enhancer,

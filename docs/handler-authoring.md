@@ -2157,11 +2157,11 @@ rejects an explicit SDK selection rather than advertising unenforced versions.
 ### HTTP Host and Origin policy
 
 `serve`, `ServeConfig`, `create_mcp_server`, `create_a2a_server` and
-`build_asgi_app` accept `allowed_hosts`, `allowed_origins` and
-`enable_dns_rebinding_protection`. The policy covers MCP, A2A, AgentCard and
-ADCP discovery, and operational paths. All HTTP transports use the SDK's
-loopback allowlist by default; configure public hosts when deploying A2A.
-Configured entries extend the loopback defaults.
+`build_asgi_app` accept `allowed_hosts`, `allowed_origins`,
+`enable_dns_rebinding_protection` and `host_validator`. The policy covers MCP,
+A2A, AgentCard and ADCP discovery, and operational paths. All HTTP transports
+use the SDK's loopback allowlist by default; configure public hosts when
+deploying. Configured entries extend the loopback defaults.
 
 ```python
 serve(
@@ -2172,14 +2172,79 @@ serve(
 )
 ```
 
-A bare Host entry accepts that host with or without a port. An explicit port
-accepts only that value; `:*` accepts a port suffix. Origins use exact matching
-or an explicit `:*` port suffix. Domain wildcards such as `*.example` are not
-expanded. Missing Origin is valid for native clients. A supplied Origin is
-checked on protocol and operational requests. Public GET/HEAD reads of
+Host matching is case-insensitive, and one trailing dot (`example.com.`) is
+removed from entries and request Hosts alike. A bare Host entry accepts that
+host with or without a port. An explicit port accepts only that value; `:*` accepts any
+port suffix. Disallowed Hosts return 421 on every path, including discovery.
+
+#### Proxied and multi-tenant hostnames
+
+Sellers behind a reverse proxy or serving one hostname per tenant can use a
+leftmost-label wildcard instead of listing every Host:
+
+```python
+serve(
+    handler,
+    transport="both",
+    allowed_hosts=["*.agents.example.com", "agents.example.com"],
+)
+```
+
+- `*.agents.example.com` matches exactly one extra label
+  (`acme.agents.example.com`), the same rule as a TLS wildcard certificate.
+- `**.agents.example.com` matches one or more labels
+  (`eu.acme.agents.example.com`).
+- Neither matches the apex `agents.example.com`; list it separately.
+- Wildcard entries follow the same port rules as other entries.
+- Requests whose Host has userinfo (`@`), a path, whitespace, an empty label,
+  a non-numeric port or raw non-ASCII are rejected before matching. Internationalized names arrive as punycode, so list the A-label
+  form (`*.xn--bcher-kva.example`); a non-ASCII entry raises `ValueError`.
+- Only a whole leftmost label may be a wildcard. `tenant-*.example.com`,
+  `a.*.example.com` and a bare `*` raise `ValueError` when the server is built.
+- A wildcard must sit under a domain someone can register, checked against
+  the SDK's bundled Public Suffix List (both sections). `*.com`, `*.co.uk` and
+  `*.github.io` raise `ValueError`; `*.acme.github.io` is accepted. Dev names
+  (`*.localhost`, `*.test`, `*.example`, `*.invalid`) are always accepted.
+
+When tenancy lives in a database, pass a callable:
+
+```python
+def host_validator(hostname: str) -> bool:
+    return tenant_cache.contains(hostname)
+
+serve(handler, transport="both", host_validator=host_validator)
+```
+
+The callable runs only when no `allowed_hosts` entry (including the loopback
+defaults) matches. It receives the lowercased hostname without the port, after
+malformed values have been rejected. It runs synchronously on the event loop
+for each such request, so keep it fast and non-blocking: answer from an
+in-memory cache you refresh elsewhere. An `async def` validator raises
+`TypeError` when the server is built. Only a return value of `True` admits the
+Host; any other value, or an exception, rejects it.
+`host_validator` has no effect when `enable_dns_rebinding_protection=False`.
+
+The SDK logs a WARNING, once per policy per process, when protection is on,
+no `host_validator` is set, every `allowed_hosts` entry is a loopback or dev
+host (`localhost`, `*.localhost`, loopback or unspecified IPs, `.test`,
+`.example`, `.invalid`), and the listener may be public. That configuration
+answers 421 to any request addressed to a public hostname. `serve` judges it
+against the address it binds and stays quiet on a loopback IP or for stdio.
+`create_mcp_server` uses its `host`; `create_a2a_server` and `build_asgi_app`
+do not know where you will serve the app, so they warn whenever the policy is
+loopback-only. A bind address given as a hostname is taken as deliberate and
+never warned about.
+
+#### Origin
+
+Origins use exact matching or an explicit `:*` port suffix; wildcards are not
+expanded for Origins. Missing Origin is valid for native clients. The Origin
+check applies to protocol requests (MCP and A2A POSTs) and operational
+endpoints. It does not apply to public discovery: GET/HEAD reads of
 `/.well-known/agent-card.json`, `/.well-known/agent.json` and
-`/.well-known/adcp-agents.json` accept any Origin. Host checks still apply to
-every path. Disallowed Hosts return 421 and disallowed Origins return 403.
+`/.well-known/adcp-agents.json` accept any Origin, so a directory crawler or
+browser can fetch the AgentCard from anywhere. A disallowed Origin on a
+protocol request returns 403.
 
 Origin policy does not install CORS response headers. If browser clients need
 to read public discovery, configure `CORSMiddleware` separately, for example
