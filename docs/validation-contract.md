@@ -156,6 +156,9 @@ with the issue that tracks it, and the list only shrinks:
 - Pre-validation hooks can raise `AdcpError` or `ADCPTaskError` to deliberately
   reject a request. The dispatcher preserves their structured fields; other
   hook exceptions produce `INVALID_REQUEST` with the failing hook's name.
+- The dispatcher's own `VERSION_UNSUPPORTED` lists the server's effective served
+  versions in `details.supported_versions`: its `supported_versions` selection
+  (or every version the SDK serves), followed by its `version_aliases`.
 
 ### Response `adcp_version`
 

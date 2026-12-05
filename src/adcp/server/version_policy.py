@@ -75,6 +75,14 @@ def explicit_selection(supported_versions: Sequence[str] | None) -> Sequence[str
     return supported_versions
 
 
+def served_versions_list(supported_versions: Sequence[str] | None) -> list[str]:
+    """Every wire version the server accepts, aliases included.
+
+    This is what ``VERSION_UNSUPPORTED`` reports in ``details.supported_versions``.
+    """
+    return list(SUPPORTED_WIRE_VERSIONS if supported_versions is None else supported_versions)
+
+
 def default_adcp_version(
     adcp_version: str | None, supported_versions: Sequence[str] | None
 ) -> str | None:
@@ -387,7 +395,7 @@ def enforce_selected_version(
                     message=str(exc),
                     details={
                         "claimed_version": exc.wire_value,
-                        "supported_versions": list(exc.supported),
+                        "supported_versions": served_versions_list(supported_versions),
                     },
                 )
             ],

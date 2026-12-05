@@ -3988,7 +3988,9 @@ def create_tool_caller(
                     message=str(exc),
                     details={
                         "claimed_version": exc.wire_value,
-                        "supported_versions": list(exc.supported),
+                        # The server's effective served list, aliases
+                        # included, whichever check refused the claim.
+                        "supported_versions": list(accepted_versions),
                     },
                 )
             ],

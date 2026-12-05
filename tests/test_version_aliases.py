@@ -17,7 +17,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from adcp._version import get_supported_adcp_versions
-from adcp.exceptions import ConfigurationError
+from adcp.exceptions import ADCPTaskError, ConfigurationError
 from adcp.server import (
     ADCPHandler,
     ServeConfig,
@@ -25,6 +25,7 @@ from adcp.server import (
     create_a2a_server,
     create_mcp_server,
 )
+from adcp.server.a2a_server import ADCPAgentExecutor
 from adcp.server.mcp_tools import MCPToolSet, create_tool_caller
 from adcp.server.responses import capabilities_response
 from adcp.server.version_policy import ServedVersions, resolve_supported_versions
@@ -234,6 +235,35 @@ async def test_alias_of_an_older_release_is_converted_and_validated_there() -> N
     assert response["adcp_version"] == "3.2-rc.8"
 
 
+async def test_version_unsupported_reports_the_effective_served_list() -> None:
+    caller = create_tool_caller(AliasSeller(), "get_products", version_aliases={"3.3-rc.2": "3.3"})
+    with pytest.raises(ADCPTaskError) as caught:
+        await caller({**REQUEST, "adcp_version": "3.3-rc.1"})
+    error = caught.value.errors[0]
+    assert error.code == "VERSION_UNSUPPORTED"
+    assert error.details["claimed_version"] == "3.3-rc.1"
+    assert {"3.3", "3.3-rc.3", "3.3-rc.2"} <= set(error.details["supported_versions"])
+
+    explicit = create_tool_caller(
+        AliasSeller(),
+        "get_products",
+        supported_versions=["3.3"],
+        version_aliases={"3.3-rc.2": "3.3"},
+    )
+    for claim in ("3.2", "3.3-rc.1"):
+        with pytest.raises(ADCPTaskError) as caught:
+            await explicit({**REQUEST, "adcp_version": claim})
+        assert caught.value.errors[0].details == {
+            "claimed_version": claim,
+            "supported_versions": ["3.3", "3.3-rc.2"],
+        }
+    # An omitted envelope that falls outside the explicit selection reports
+    # the same served list.
+    with pytest.raises(ADCPTaskError) as caught:
+        await explicit(REQUEST)
+    assert caught.value.errors[0].details["supported_versions"] == ["3.3", "3.3-rc.2"]
+
+
 async def test_alias_echo_uses_the_callers_claim_not_a_hook_rewrite() -> None:
     caller = create_tool_caller(
         AliasSeller(),
@@ -265,6 +295,37 @@ async def test_task_polling_accepts_the_alias() -> None:
     assert response["status"] == "completed"
     assert response["adcp_version"] == "3.3-rc.2"
     assert seller.versions == [("get_task_status", "3.3", "3.3")]
+
+
+@pytest.mark.parametrize("leg", ["mcp", "a2a"])
+async def test_test_controller_accepts_the_alias(leg: str) -> None:
+    from adcp.server.test_controller import TestControllerStore, register_test_controller
+
+    store = TestControllerStore()
+    aliases = {"3.3-rc.2": "3.3"}
+    if leg == "mcp":
+        mcp = create_mcp_server(AliasSeller(), supported_versions=["3.3"], version_aliases=aliases)
+        register_test_controller(mcp, store)
+        caller = mcp._tool_manager._tools["comply_test_controller"].fn
+    else:
+        executor = ADCPAgentExecutor(
+            AliasSeller(),
+            test_controller=store,
+            supported_versions=["3.3"],
+            version_aliases=aliases,
+        )
+        caller = executor._tool_callers["comply_test_controller"]
+
+    async def call(params: dict[str, Any]) -> Any:
+        return await caller(**params) if leg == "mcp" else await caller(params)
+
+    with pytest.raises(ADCPTaskError) as caught:
+        await call({"scenario": "list_scenarios", "adcp_version": "3.2"})
+    assert caught.value.errors[0].details["supported_versions"] == ["3.3", "3.3-rc.2"]
+    response = await call(
+        {"scenario": "list_scenarios", "adcp_version": "3.3-rc.2", "account": {"sandbox": True}}
+    )
+    assert response["success"] is True
 
 
 # ---------------------------------------------------------------------------
