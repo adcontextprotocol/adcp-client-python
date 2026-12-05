@@ -287,7 +287,16 @@ class ProvisionalObservation:
         checked_at = utc(checked_at)
         boundary, next_due = acquisition.observation_deadlines(checked_at, manifest)
         return cls(
-            acquisition, revision_id, checked_at, boundary, next_due, manifest.model_dump_json()
+            acquisition,
+            revision_id,
+            checked_at,
+            boundary,
+            next_due,
+            manifest.model_dump_json(
+                exclude=(
+                    {"data_through_precision"} if manifest.data_through_precision is None else None
+                )
+            ),
         )
 
     def __post_init__(self) -> None:

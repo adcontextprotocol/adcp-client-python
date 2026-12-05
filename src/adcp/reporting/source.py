@@ -77,6 +77,10 @@ from pydantic import (
     model_validator,
 )
 
+from adcp.reporting._data_through import (
+    ReportingDataThroughPrecision,
+    resolve_data_through_precision,
+)
 from adcp.reporting.canonical_json import (
     canonical_json_sha256_v1,
     canonical_json_utf8_v1,
@@ -102,6 +106,7 @@ __all__ = [
     "ReportingConstituentCoverageV1",
     "ReportingContractIdentityV1",
     "ReportingCoverageStatus",
+    "ReportingDataThroughPrecision",
     "ReportingFinalityEvidenceV1",
     "ReportingManifestStrictness",
     "ReportingMetricAvailabilityV1",
@@ -1369,7 +1374,8 @@ class SourceBatchManifestV1(_Frozen):
     supersedes_publication_id: OpaqueReference | None = None
     finality_evidence: ReportingFinalityEvidenceV1
     observed_at: datetime
-    data_through: datetime
+    data_through: datetime | None
+    data_through_precision: ReportingDataThroughPrecision | None = None
     acquired_at: datetime
     currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
     requested_dimensions: list[MetricName] = Field(default_factory=list, max_length=1_000)
@@ -1406,6 +1412,10 @@ class SourceBatchManifestV1(_Frozen):
             )
         return self
 
+    @property
+    def resolved_data_through_precision(self) -> ReportingDataThroughPrecision:
+        return resolve_data_through_precision(self.data_through, self.data_through_precision)
+
     # -- object set ------------------------------------------------------
 
     def _validate_objects(self) -> None:
@@ -1441,16 +1451,23 @@ class SourceBatchManifestV1(_Frozen):
         end = _aware(self.period.end, "period.end")
         cutoff = _aware(self.period.source_read_cutoff_at, "period.source_read_cutoff_at")
         observed_at = _aware(self.observed_at, "observed_at")
-        data_through = _aware(self.data_through, "data_through")
+        precision = self.resolved_data_through_precision
+        data_through = (
+            _aware(self.data_through, "data_through") if self.data_through is not None else None
+        )
         acquired_at = _aware(self.acquired_at, "acquired_at")
         finality_at = _aware(self.finality_evidence.observed_at, "finality_evidence.observed_at")
-        if not (start <= data_through <= end):
+        if (
+            precision != "unknown"
+            and data_through is not None
+            and not (start <= data_through <= end)
+        ):
             raise ValueError("data_through must be inside the reporting period")
-        if data_through > observed_at or data_through > cutoff:
+        if data_through is not None and (data_through > observed_at or data_through > cutoff):
             raise ValueError("data_through must not follow observed_at or the source read cutoff")
         if acquired_at < observed_at:
             raise ValueError("acquired_at must not precede the reported source observation")
-        if finality_at < data_through or finality_at > acquired_at:
+        if (data_through is not None and finality_at < data_through) or finality_at > acquired_at:
             raise ValueError(
                 "finality evidence must be observed no earlier than data_through and "
                 "no later than acquisition completion"
@@ -1468,15 +1485,14 @@ class SourceBatchManifestV1(_Frozen):
 
     def _require_bounded_watermark(self, value: datetime, label: str) -> None:
         moment = _aware(value, f"{label} data_through")
-        if not (
-            _aware(self.period.start, "period.start")
-            <= moment
-            <= min(
-                _aware(self.period.end, "period.end"),
-                _aware(self.data_through, "data_through"),
-                _aware(self.period.source_read_cutoff_at, "period.source_read_cutoff_at"),
-            )
-        ):
+        upper_bounds = [
+            _aware(self.period.end, "period.end"),
+            _aware(self.period.source_read_cutoff_at, "period.source_read_cutoff_at"),
+            _aware(self.observed_at, "observed_at"),
+        ]
+        if self.data_through is not None:
+            upper_bounds.append(_aware(self.data_through, "data_through"))
+        if not (_aware(self.period.start, "period.start") <= moment <= min(upper_bounds)):
             raise ValueError(
                 f"granular {label} data_through must be inside the period and no later than "
                 "the batch watermark or the requested source cutoff"
@@ -1485,7 +1501,7 @@ class SourceBatchManifestV1(_Frozen):
     def require_full_period_watermarks(self) -> None:
         """Verify completeness of the batch and each available constituent and metric."""
         end = _aware(self.period.end, "period.end")
-        if _aware(self.data_through, "data_through") != end:
+        if self.data_through is None or _aware(self.data_through, "data_through") != end:
             raise ValueError("full authoritative coverage must prove the complete reporting window")
         for item in self.coverage.constituents:
             if item.status in _AVAILABLE_STATUSES and (
@@ -1617,8 +1633,11 @@ class SourceBatchManifestV1(_Frozen):
             raise ValueError("event-time range must start within the period")
         if event_end > _aware(self.period.end, "period.end"):
             raise ValueError("event-time range must end within the period")
-        if event_end > _aware(self.data_through, "data_through") or event_end > _aware(
-            self.period.source_read_cutoff_at, "period.source_read_cutoff_at"
+        if (
+            self.data_through is not None and event_end > _aware(self.data_through, "data_through")
+        ) or event_end > min(
+            _aware(self.period.source_read_cutoff_at, "period.source_read_cutoff_at"),
+            _aware(self.observed_at, "observed_at"),
         ):
             raise ValueError(
                 "event-time range must end no later than data_through or the source cutoff"
@@ -1803,6 +1822,8 @@ class SourceBatchManifestError(RuntimeError):
 def encode_source_batch_manifest_v1(manifest: SourceBatchManifestV1) -> bytes:
     """Seal a manifest into its ``canonical_json_utf8_v1`` bytes."""
     payload = manifest.model_dump(mode="json", exclude_none=True)
+    if manifest.data_through is None:
+        payload["data_through"] = None
     encoded = canonical_json_utf8_v1(payload)
     if len(encoded) > SOURCE_BATCH_MANIFEST_MAX_BYTES_V1:
         raise SourceBatchManifestError(

@@ -775,11 +775,15 @@ def _scope_data_through(projections: Any) -> datetime | None:
     A scope is only good through its *weakest* member: reporting the newest
     watermark would claim completeness the laggard has not delivered.
     """
-    watermarks = [
-        projection.current_revision.data_through
+    revisions = [
+        projection.current_revision
         for projection in projections
         if projection.current_revision is not None
-        and projection.current_revision.data_through is not None
+    ]
+    if any(revision.data_through is None for revision in revisions):
+        return None
+    watermarks = [
+        revision.data_through for revision in revisions if revision.data_through is not None
     ]
     return min(watermarks) if watermarks else None
 
@@ -1093,6 +1097,8 @@ def _revision_to_wire(
     is the honest outcome, because the seller has not supplied what Core
     requires.
     """
+    data_through_precision = revision.data_through_precision
+    assert data_through_precision is not None
     payload: dict[str, Any] = {
         "reporting_revision_id": revision.reporting_revision_id,
         "revision_content_sha256": revision.revision_content_sha256,
@@ -1100,7 +1106,7 @@ def _revision_to_wire(
         "finality": revision.finality,
         "observed_at": _iso(revision.observed_at),
         "data_through": _iso(revision.data_through) if revision.data_through else None,
-        "data_through_precision": "exact" if revision.data_through else "unknown",
+        "data_through_precision": data_through_precision,
         "row_count": revision.row_count,
         "control_totals": [
             _legacy_total_to_wire(name, value, obligation)

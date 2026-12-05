@@ -363,6 +363,56 @@ async def test_obligation_round_trips_with_its_period(store: PgReportingLedgerSt
     assert loaded.scope_resolved_at == obligation.period.end
 
 
+@pytest.mark.parametrize(
+    ("precision", "data_through"),
+    [
+        ("exact", _boundary().end),
+        ("lower_bound", _boundary().start + timedelta(minutes=30)),
+        ("unknown", None),
+    ],
+)
+async def test_revision_data_through_precision_round_trips(
+    store: PgReportingLedgerStore,
+    precision: str,
+    data_through: datetime | None,
+) -> None:
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    obligation = await store.commit_obligation(_obligation(configuration))
+    revision, rows = _revision(
+        obligation,
+        data_through=data_through,
+        data_through_precision=precision,
+    )
+
+    committed = await store.commit_revision(revision, rows)
+    loaded = await store.get_revision(
+        account_id=ACCOUNT,
+        reporting_revision_id=committed.reporting_revision_id,
+    )
+
+    assert loaded == revision
+    assert loaded.data_through_precision == precision
+
+
+async def test_revision_rejects_changed_lower_bound_on_replay(
+    store: PgReportingLedgerStore,
+) -> None:
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    obligation = await store.commit_obligation(_obligation(configuration))
+    revision, rows = _revision(
+        obligation,
+        data_through=obligation.period.start,
+        data_through_precision="lower_bound",
+    )
+    await store.commit_revision(revision, rows)
+    with pytest.raises(LedgerConflictError, match="different (content|data-through evidence)"):
+        await store.commit_revision(
+            replace(revision, data_through=obligation.period.start + timedelta(minutes=1)), rows
+        )
+
+
 async def test_obligations_are_account_scoped(store: PgReportingLedgerStore) -> None:
     await store.put_configuration(_configuration())
     obligation = await store.commit_obligation(_obligation(_configuration()))

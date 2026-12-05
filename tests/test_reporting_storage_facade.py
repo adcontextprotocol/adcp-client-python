@@ -267,7 +267,7 @@ def test_storage_declares_the_contract_adcp_reads_with() -> None:
     import adcp_reporting_storage
     from adcp_reporting_storage.contract import STORAGE_CONTRACT, adcp_storage_contract
 
-    assert adcp_reporting_storage.STORAGE_CONTRACT == STORAGE_CONTRACT == 3
+    assert adcp_reporting_storage.STORAGE_CONTRACT == STORAGE_CONTRACT == 4
     assert adcp_storage_contract() == STORAGE_CONTRACT
     adcp_reporting_storage.require_adcp_contract()  # the workspace pair agrees
 
@@ -308,9 +308,9 @@ def test_a_postgres_store_refuses_an_adcp_of_another_contract(monkeypatch) -> No
     error = refused.value
     assert error.code == "REPORTING_SCHEMA_BEHIND" and error.recovery == "correctable"
     assert error.config_field == "adcp-reporting-storage"
-    assert "storage contract 1" in str(error) and "implements contract 3" in str(error)
-    assert "Install adcp 10.0.0b24 or later" in str(error)
+    assert "storage contract 1" in str(error) and "implements contract 4" in str(error)
+    assert "Install adcp 10.0.0 or later" in str(error)
     assert "adcp-reporting-storage 0.2.0b0 with this adcp" in str(error)
-    monkeypatch.setattr(contract, "adcp_storage_contract", lambda: 4)
+    monkeypatch.setattr(contract, "adcp_storage_contract", lambda: 5)
     with pytest.raises(ReliableReportingConfigurationError, match="newer than"):
         PgReportingLedgerStore(pool=object())

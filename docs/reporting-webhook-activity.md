@@ -206,6 +206,7 @@ sweeper or broad unscoped tenant purge is installed by this slice.
 
 The ordered packaged chain is `reporting_ledger.sql`,
 `reporting_ledger_account_generations.sql`, `reporting_ledger_obligation_currency.sql`,
+`reporting_ledger_data_through_precision.sql`,
 `reporting_ledger_reconciliation.sql`, `reporting_notification_outbox.sql` (#1168A),
 then `reporting_webhook_activity.sql` (#1168B). `create_schema()` executes the chain
 in one transaction. The B step is also atomic on its own, serializes concurrent
@@ -240,7 +241,7 @@ Install a missing migration, re-enable a disabled required object, or restore a
 changed required definition from the matching release before advertising. Do not
 regenerate the bundled manifest from a damaged adopter database to bypass checks.
 
-The manifest regression compares all 453 required objects across two fresh random
+The manifest regression compares all 471 required objects across two fresh random
 schemas, repeats each unchanged migration with zero manifest diff, and compares
 installed wheel/sdist migrations to the same manifest. Schema names and OIDs do
 not identify required objects. Function source, security mode, volatility,

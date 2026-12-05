@@ -4351,6 +4351,7 @@ class ReportingProducer:
             managed_control_totals=typed_totals,
             observed_at=manifest.observed_at,
             data_through=manifest.data_through,
+            data_through_precision=manifest.resolved_data_through_precision,
             created_at=created_at,
             supersedes_reporting_revision_id=supersedes,
             finality_basis=finality_proof.basis if finality_proof else None,
@@ -4468,9 +4469,15 @@ class ReportingProducer:
             return None
         observation = ProvisionalObservation.from_manifest(acquisition, revision_id, now, manifest)
         is_latest = latest.acquisition.ordinal == acquisition.ordinal
+        latest_manifest = _manifest_payload(
+            SourceBatchManifestV1.model_validate_json(latest.manifest_json)
+        )
+        observation_manifest = _manifest_payload(
+            SourceBatchManifestV1.model_validate_json(observation.manifest_json)
+        )
         if is_latest and (
             latest.acquisition != acquisition
-            or json.loads(latest.manifest_json) != json.loads(observation.manifest_json)
+            or latest_manifest != observation_manifest
             or latest.revision_id != revision_id
         ):
             await self._verify_supplied_rows(
@@ -4731,7 +4738,9 @@ class ReportingProducer:
                     raise LedgerConflictError(
                         "REVISION_IMMUTABLE", "official source evidence differs"
                     )
-        elif json.loads(observation.manifest_json) != manifest.model_dump(mode="json") or (
+        elif _manifest_payload(
+            SourceBatchManifestV1.model_validate_json(observation.manifest_json)
+        ) != _manifest_payload(manifest) or (
             acquisition is not None and observation.acquisition != acquisition
         ):
             raise LedgerConflictError("REVISION_IMMUTABLE", "official source observation differs")
@@ -4754,15 +4763,24 @@ class ReportingProducer:
 def _watermark_advanced(
     predecessor: ReportingRevisionRecord, manifest: SourceBatchManifestV1
 ) -> bool:
-    """Whether a re-read moves ``data_through`` past the revision it would supersede.
+    """Whether a re-read changes the revision's reported watermark evidence.
 
     The content fingerprint leaves the watermark out, but ``get_reporting_status``
     reports ``data_through`` from the current revision only. Retaining the
-    predecessor here would leave that watermark behind the source, so the read
-    publishes even though its rows and totals are unchanged.
+    predecessor here would leave lower-bound evidence behind the source, so the
+    read publishes even though its rows and totals are unchanged.
     """
-    return predecessor.data_through is None or _utc(manifest.data_through) > _utc(
-        predecessor.data_through
+    precision = manifest.resolved_data_through_precision
+    return predecessor.data_through_precision != precision or (
+        precision == "lower_bound" and predecessor.data_through != manifest.data_through
+    )
+
+
+def _manifest_payload(manifest: SourceBatchManifestV1) -> dict[str, Any]:
+    """Serialize source evidence without materializing an omitted precision."""
+    return manifest.model_dump(
+        mode="json",
+        exclude={"data_through_precision"} if manifest.data_through_precision is None else None,
     )
 
 

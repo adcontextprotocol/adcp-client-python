@@ -366,7 +366,12 @@ async def test_maintenance_archive_backfill_preserves_evidence_and_never_replays
                         await c.execute("SELECT to_jsonb(t) FROM reporting_revisions t")
                     ).fetchone()
                 )[0]
-                assert active_revision == original_revision
+                assert active_revision == {
+                    **original_revision,
+                    "data_through_precision": (
+                        "unknown" if original_revision["data_through"] is None else "exact"
+                    ),
+                }
                 assert await store.list_all_configurations() == ()
                 # A new service process starts over retained data without asking
                 # for source authority or constructing workers for the old work.

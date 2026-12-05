@@ -171,6 +171,7 @@ CREATE TABLE IF NOT EXISTS reporting_revisions (
     control_totals          JSONB            NOT NULL DEFAULT '[]'::jsonb,
     observed_at             TIMESTAMPTZ      NOT NULL,
     data_through            TIMESTAMPTZ,
+    data_through_precision  TEXT COLLATE "C" NOT NULL,
     created_at              TIMESTAMPTZ      NOT NULL,
     supersedes_reporting_revision_id TEXT COLLATE "C",
     finality_basis          TEXT,
@@ -185,7 +186,14 @@ CREATE TABLE IF NOT EXISTS reporting_revisions (
     source_publication_id   TEXT COLLATE "C",
     source_manifest_sha256  TEXT COLLATE "C",
     -- Binds what was published, excluding mutable readability.
-    content_sha256          TEXT COLLATE "C" NOT NULL
+    content_sha256          TEXT COLLATE "C" NOT NULL,
+    CONSTRAINT reporting_revisions_data_through_precision_value CHECK (
+        data_through_precision IN ('exact', 'lower_bound', 'unknown')
+    ),
+    CONSTRAINT reporting_revisions_data_through_precision_pairing CHECK (
+        (data_through_precision = 'unknown' AND data_through IS NULL)
+        OR (data_through_precision IN ('exact', 'lower_bound') AND data_through IS NOT NULL)
+    )
 );
 
 -- An official revision is terminal: at most one per obligation. A later source
