@@ -959,6 +959,7 @@ __all__ = [
     "GetCreativeFeaturesSuccessResponse",
     # Internal/special exports
     "GeneratedTaskStatus",
+    "ProtocolTaskStatus",
     # Backward compatibility aliases (deprecated)
     "Action",
     "Capability",
@@ -1875,6 +1876,7 @@ if TYPE_CHECKING:
         Protocol,
         ProtocolEnvelope,
         ProtocolResponse,
+        ProtocolTaskStatus,
         Provenance,
         ProvenanceDeclaredBy,
         ProvidePerformanceFeedbackByBuyerRefRequest,

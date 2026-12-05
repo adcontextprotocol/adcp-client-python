@@ -516,6 +516,7 @@ _LAZY_MODULES: dict[str, tuple[str, ...]] = {
         "Format",
         "FormatOptionReference",
         "GeneratedTaskStatus",
+        "ProtocolTaskStatus",
         "GetAccountFinancialsRequest",
         "GetAccountFinancialsResponse",
         "GetBrandIdentityRequest",
@@ -1729,6 +1730,7 @@ __all__ = [
     "generated",
     "aliases",
     "GeneratedTaskStatus",
+    "ProtocolTaskStatus",
     # Semantic type aliases (for better API ergonomics)
     "AccountReferenceById",
     "AccountReferenceByNaturalKey",
@@ -2391,6 +2393,7 @@ if TYPE_CHECKING:
         PropertyIdActivationKey,
         PropertyTagActivationKey,
         Proposal,
+        ProtocolTaskStatus,
         ProvidePerformanceFeedbackRequest,
         ProvidePerformanceFeedbackResponse,
         PublishedPostAsset,

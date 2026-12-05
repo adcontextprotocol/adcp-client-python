@@ -559,6 +559,11 @@ from adcp.types._generated import (
     Offer as TmpOffer,
 )
 from adcp.types._generated import TaskStatus as GeneratedTaskStatus
+
+# Stable, unambiguous name for the wire task-status enum (enums/task-status.json).
+# ``adcp.TaskStatus`` is the client-side ``TaskResult.status`` enum, a different
+# type with different members; see MIGRATION_v9_to_v10.md#two-taskstatus-enums.
+ProtocolTaskStatus = GeneratedTaskStatus
 from adcp.types._generated import (
     TextAsset as TextContent,
 )
@@ -1498,6 +1503,7 @@ __all__ = [
     "FrequencyCap",
     "FrequencyCapScope",
     "GeneratedTaskStatus",
+    "ProtocolTaskStatus",
     "GeoCountry",
     "GeoMetro",
     "GeoRegion",
