@@ -5001,6 +5001,7 @@ def create_mcp_tools(
     adcp_version: str | None = None,
     schema_mode: SchemaMode = "lean",
     advertise_output_schemas: bool = False,
+    version_aliases: Mapping[str, str] | None = None,
 ) -> MCPToolSet:
     """Create MCP tools from an ADCP handler.
 
@@ -5068,4 +5069,5 @@ def create_mcp_tools(
         adcp_version=adcp_version,
         schema_mode=schema_mode,
         advertise_output_schemas=advertise_output_schemas,
+        version_aliases=version_aliases,
     )

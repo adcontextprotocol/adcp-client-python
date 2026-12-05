@@ -28,7 +28,7 @@ from adcp.server import (
     create_mcp_server,
 )
 from adcp.server.a2a_server import ADCPAgentExecutor
-from adcp.server.mcp_tools import MCPToolSet, create_tool_caller
+from adcp.server.mcp_tools import MCPToolSet, create_mcp_tools, create_tool_caller
 from adcp.server.responses import capabilities_response
 from adcp.server.version_policy import ServedVersions, resolve_supported_versions
 from adcp.validation import ValidationHookConfig, get_validator
@@ -145,7 +145,15 @@ async def test_builtin_rc3_request_is_served_and_validated_as_3_3() -> None:
     ],
 )
 @pytest.mark.parametrize(
-    "factory", [ServeConfig, create_mcp_server, create_a2a_server, MCPToolSet, create_tool_caller]
+    "factory",
+    [
+        ServeConfig,
+        create_mcp_server,
+        create_a2a_server,
+        MCPToolSet,
+        create_mcp_tools,
+        create_tool_caller,
+    ],
 )
 def test_invalid_aliases_fail_at_construction(factory: Any, aliases: Any, match: str) -> None:
     with pytest.raises(ConfigurationError, match=match):
