@@ -1,5 +1,15 @@
 # Reliable Reporting upgrade and release notes
 
+## Reporting status issues stay within the protocol limit
+
+`ReportingStatusHandler` returns at most 100 `issues` in summary and periods
+responses and in each period projection, matching the AdCP response schema.
+`action_required` issues are retained before `delayed` issues, with the existing
+deterministic issue order preserved within each severity. Obligation counts still
+cover the complete selected scope and are not reduced when the issue projection is
+truncated. Adopters using the seller-side Reliable Reporting handler should upgrade
+before serving scopes that can contain more than 100 concurrent reporting issues.
+
 ## Protocol-shape control totals
 
 New Core revisions bind `{name, value, value_type[, unit]}` control totals in

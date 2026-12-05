@@ -80,6 +80,8 @@ __all__ = [
 ReportingStatusView = Literal["summary", "periods", "revision"]
 
 _DEFAULT_PAGE_SIZE = 100
+_STATUS_ISSUE_LIMIT = 100
+_ISSUE_SEVERITY_PRIORITY = {"action_required": 0, "delayed": 1, "info": 2}
 
 
 def _utc(value: datetime) -> datetime:
@@ -88,6 +90,11 @@ def _utc(value: datetime) -> datetime:
 
 def _iso(value: datetime) -> str:
     return _utc(value).isoformat().replace("+00:00", "Z")
+
+
+def _issues_to_wire(issues: Sequence[ReportingIssue]) -> list[dict[str, Any]]:
+    prioritized = sorted(issues, key=lambda issue: _ISSUE_SEVERITY_PRIORITY[issue.severity])
+    return [issue.to_wire() for issue in prioritized[:_STATUS_ISSUE_LIMIT]]
 
 
 @dataclass(frozen=True)
@@ -446,7 +453,7 @@ class ReportingStatusHandler:
                 "data_through": _iso(watermark) if watermark else None,
                 **({"next_expected_at": _iso(next_expected)} if next_expected is not None else {}),
                 "obligation_counts": counts,
-                "issues": [i.to_wire() for i in result.issues],
+                "issues": _issues_to_wire(result.issues),
             }
         owners = {o.reporting_obligation_id: o for o in obligations}
         records: dict[tuple[str, str], Any] = {
@@ -495,7 +502,7 @@ class ReportingStatusHandler:
         payload = {
             **common,
             "health": result.health,
-            "issues": [issue.to_wire() for issue in result.issues],
+            "issues": _issues_to_wire(result.issues),
             "changes_checkpoint": _encode_checkpoint(snapshot.max_sequence, caller=caller),
             "periods": periods,
             "revisions": [
@@ -823,7 +830,7 @@ def _obligation_to_wire(
         "production_status": production_status,
         "revision_count": len(revisions),
         "adjustment_count": 0,
-        "issues": [issue.to_wire() for issue in issues],
+        "issues": _issues_to_wire(issues),
     }
     if statuses:
         current = next((item for item in statuses if not item.superseded), None)

@@ -45,6 +45,7 @@ from adcp.reporting.ledger.status import (
     _adjustment_to_wire,
     _consumer_status_to_wire,
     _filters,
+    _issues_to_wire,
     _obligation_to_wire,
     _parse,
     _revision_to_wire,
@@ -538,7 +539,7 @@ def capture_feed(
             obligations=tuple(p.obligation for p in scope_result.obligations),
         ),
         "health": scope_result.health,
-        "issues": [issue.to_wire() for issue in scope_result.issues],
+        "issues": _issues_to_wire(scope_result.issues),
     }
     if representation_version == 2 and not (
         scope_result.health == "complete" and "adcp_version" in filters
