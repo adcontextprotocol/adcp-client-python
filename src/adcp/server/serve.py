@@ -40,7 +40,12 @@ from adcp._json_bounds import MAX_JSON_MEMBERS
 from adcp.server._hooks import PreValidationHooks, pre_validation_hooks_for_tool
 from adcp.server.base import ADCPHandler, ToolContext
 from adcp.server.helpers import ResponseEnhancer
-from adcp.server.http_policy import HostOriginMiddleware, transport_security_settings
+from adcp.server.http_policy import (
+    HostOriginMiddleware,
+    HostValidator,
+    check_host_policy_once,
+    transport_security_settings,
+)
 from adcp.server.implementation import (
     ImplementationReport,
     ImplementationReporter,
@@ -326,6 +331,8 @@ class ServeConfig:
     allowed_hosts: Sequence[str] | None = None
     allowed_origins: Sequence[str] | None = None
     enable_dns_rebinding_protection: bool | None = None
+    # Called with the normalized hostname when no allowed_hosts entry matches.
+    host_validator: HostValidator | None = None
 
     # --- Operational endpoints ---
     unauthenticated_routes: Sequence[Route | Mount] | None = None
@@ -1069,6 +1076,7 @@ def serve(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -1460,6 +1468,7 @@ def serve(
         allowed_hosts = config.allowed_hosts
         allowed_origins = config.allowed_origins
         enable_dns_rebinding_protection = config.enable_dns_rebinding_protection
+        host_validator = config.host_validator
         mcp_result_text = config.mcp_result_text
         test_controller = config.test_controller
         context_factory = config.context_factory
@@ -1581,6 +1590,20 @@ def serve(
             "Single-transport support is tracked as a follow-up to #709."
         )
 
+    _warn_on_host_policy_misconfiguration(
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+        enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
+        # A2A always binds every interface; MCP paths honour host/ADCP_HOST.
+        bind_host=(
+            "0.0.0.0"  # nosec B104
+            if transport == "a2a"
+            else host or os.environ.get("ADCP_HOST") or "0.0.0.0"  # nosec B104
+        ),
+        http=transport != "stdio",
+    )
+
     if transport == "a2a":
         _serve_a2a(
             handler,
@@ -1609,6 +1632,7 @@ def serve(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             auth=auth,
             request_signature_verification=request_signature_verification,
             public_url=public_url,
@@ -1646,6 +1670,7 @@ def serve(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             auth=auth,
             request_signature_verification=request_signature_verification,
         )
@@ -1686,6 +1711,7 @@ def serve(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             auth=auth,
             request_signature_verification=request_signature_verification,
             public_url=public_url,
@@ -1695,6 +1721,30 @@ def serve(
     else:
         valid = ", ".join(sorted(("a2a", "both", "streamable-http", "sse", "stdio")))
         raise ValueError(f"Unknown transport {transport!r}. Valid: {valid}")
+
+
+def _warn_on_host_policy_misconfiguration(
+    *,
+    allowed_hosts: Sequence[str] | None,
+    allowed_origins: Sequence[str] | None,
+    enable_dns_rebinding_protection: bool | None,
+    host_validator: HostValidator | None,
+    bind_host: str,
+    http: bool,
+) -> None:
+    """Judge the Host policy with the real listener before the factories do."""
+    if host_validator is not None and enable_dns_rebinding_protection is False:
+        logger.warning(
+            "host_validator is ignored because enable_dns_rebinding_protection=False "
+            "disables Host validation."
+        )
+    check_host_policy_once(
+        transport_security_settings(
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
+        ),
+        bind_host=bind_host,
+        http=http,
+    )
 
 
 def _prepend_debug_endpoint(
@@ -2105,6 +2155,7 @@ def _serve_mcp(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
 ) -> None:
@@ -2133,6 +2184,7 @@ def _serve_mcp(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
     )
 
     if test_controller is not None:
@@ -2296,6 +2348,7 @@ def _build_a2a_app(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -2329,6 +2382,7 @@ def _build_a2a_app(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         auth=auth,
         public_url=public_url,
     )
@@ -2359,7 +2413,7 @@ def _build_a2a_app(
     app = HostOriginMiddleware(
         app,
         settings=transport_security_settings(
-            allowed_hosts, allowed_origins, enable_dns_rebinding_protection
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
         ),
     )
     return _apply_asgi_middleware(app, asgi_middleware)
@@ -2393,6 +2447,7 @@ def _serve_a2a(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -2428,6 +2483,7 @@ def _serve_a2a(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         auth=auth,
         request_signature_verification=request_signature_verification,
         public_url=public_url,
@@ -2487,6 +2543,7 @@ def _build_mcp_and_a2a_app(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -2538,6 +2595,7 @@ def _build_mcp_and_a2a_app(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
     )
     if test_controller is not None:
         from adcp.server.test_controller import register_test_controller
@@ -2599,6 +2657,7 @@ def _build_mcp_and_a2a_app(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         auth=auth,
         public_url=public_url,
     )
@@ -2724,6 +2783,7 @@ def _serve_mcp_and_a2a(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -2794,6 +2854,7 @@ def _serve_mcp_and_a2a(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         auth=auth,
         request_signature_verification=request_signature_verification,
         public_url=public_url,
@@ -2909,6 +2970,7 @@ def create_mcp_server(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     version_aliases: Mapping[str, str] | None = None,
 ) -> Any:
     """Create a FastMCP server from an ADCP handler without starting it.
@@ -3110,13 +3172,11 @@ def create_mcp_server(
     else:
         object.__setattr__(mcp.settings, "json_response", False)
     object.__setattr__(mcp.settings, "stateless_http", stateless_http)
-    object.__setattr__(
-        mcp.settings,
-        "transport_security",
-        transport_security_settings(
-            allowed_hosts, allowed_origins, enable_dns_rebinding_protection
-        ),
+    security_settings = transport_security_settings(
+        allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
     )
+    check_host_policy_once(security_settings, bind_host=resolved_host)
+    object.__setattr__(mcp.settings, "transport_security", security_settings)
     object.__setattr__(mcp.settings, "session_idle_timeout", session_idle_timeout)
     object.__setattr__(mcp.settings, "max_active_sessions", max_active_sessions)
     object.__setattr__(mcp.settings, "retry_interval", None)

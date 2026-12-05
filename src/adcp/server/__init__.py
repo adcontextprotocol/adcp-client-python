@@ -134,6 +134,7 @@ from adcp.server.helpers import (  # noqa: F401
     resolve_account_into_context,
     valid_actions_for_status,
 )
+from adcp.server.http_policy import HostValidator
 from adcp.server.idempotency import IdempotencyStore, MemoryBackend
 from adcp.server.implementation import ImplementationReport, adcp_sdk_entry
 from adcp.server.mcp_sessions import MCPSessionStats, get_mcp_session_stats
@@ -294,6 +295,7 @@ __all__ = [
     "ADCPAgentExecutor",
     "MessageParser",
     "PublicUrlResolver",
+    "HostValidator",
     "ASGIMiddlewareEntry",
     "SkillMiddleware",
     "create_a2a_server",

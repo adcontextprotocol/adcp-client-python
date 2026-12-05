@@ -202,7 +202,16 @@ class AgentConfig(BaseModel):
 
 
 class TaskStatus(str, Enum):
-    """Task execution status."""
+    """Client-side status of a :class:`TaskResult` (``adcp.TaskStatus``).
+
+    This is the SDK's summary of a call's outcome, not the AdCP wire enum: it
+    has ``NEEDS_INPUT`` where the protocol has ``input-required``, and no
+    ``canceled``, ``rejected``, ``auth-required`` or ``unknown``. Compare
+    :attr:`TaskResult.status` with it. For a ``status`` field on a generated
+    request, response or webhook model, use
+    :data:`adcp.types.ProtocolTaskStatus` (also exported as
+    ``GeneratedTaskStatus``).
+    """
 
     COMPLETED = "completed"
     SUBMITTED = "submitted"
