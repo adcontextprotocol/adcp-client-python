@@ -61,6 +61,7 @@ if TYPE_CHECKING:
     from starlette.routing import Mount, Route
 
     from adcp.server.auth import BearerTokenAuth
+    from adcp.server.http_policy import HostValidator
     from adcp.server.serve import ContextFactory, SkillMiddleware
 
 from collections.abc import AsyncGenerator, Awaitable, Callable  # noqa: E402
@@ -1772,6 +1773,7 @@ def create_a2a_server(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     public_url: str | PublicUrlResolver | None = None,
     response_enhancer: ResponseEnhancer | None = None,
@@ -2157,7 +2159,7 @@ def create_a2a_server(
     app.add_middleware(
         HostOriginMiddleware,
         settings=transport_security_settings(
-            allowed_hosts, allowed_origins, enable_dns_rebinding_protection
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
         ),
     )
     return app
