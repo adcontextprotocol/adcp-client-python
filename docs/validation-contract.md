@@ -145,7 +145,13 @@ with the issue that tracks it, and the list only shrinks:
   traffic against the 3.2 schema.
 - `"3.2-rc.7"` and `"3.3-rc.3"` are explicit wire compatibility aliases for
   `"3.2"` and `"3.3"`, validated against the stable bundle (`"3.3-rc.3"` is
-  deprecated and removed in SDK 11.0). A server adds its own with
+  deprecated and removed in SDK 11.0). Both are on by default: a server
+  without `supported_versions` accepts and advertises `3.3-rc.3`; pass an
+  explicit `supported_versions` (for example `["3.0", "3.1", "3.2", "3.3"]`)
+  to refuse it. A client that negotiates with a seller advertising
+  `3.3-rc.3` speaks 3.3 to it under that alias and validates its responses
+  against the 3.3.0 schemas, including bounds rc.3 lacked (strict by default,
+  warn under `ADCP_ENV=production`). A server adds its own aliases with
   `serve(version_aliases=...)`; see "Serve extra wire versions" in
   `docs/handler-authoring.md`. Direct schema-loader calls using full historical
   identifiers such as `"3.2.0-rc.7"` retain exact bundle lookup.

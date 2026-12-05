@@ -34,8 +34,13 @@ GLOBAL_PRE_VALIDATION_HOOK_KEY = "*"
 Its chain runs first, then the tool's own chain, so a cross-cutting rewrite
 (version bridging, unknown-field policy) is in place before tool-specific
 hooks see the args, and a tool added later is covered without being listed.
-``comply_test_controller`` never runs pre-validation hooks.
+The ``"*"`` chain never applies to ``comply_test_controller``: the
+compliance controller is a test surface whose scenario payloads a production
+rewrite must not touch. The SDK's managed controller (``test_controller=``)
+runs no pre-validation hooks at all.
 """
+
+_GLOBAL_HOOK_EXEMPT_TOOLS = frozenset({"comply_test_controller"})
 
 __all__ = [
     "GLOBAL_PRE_VALIDATION_HOOK_KEY",
@@ -93,13 +98,16 @@ def pre_validation_hooks_for_tool(
     """The ordered hook chain that runs for ``tool_name``.
 
     The ``"*"`` chain runs first, then the tool's own chain.
+    ``comply_test_controller`` gets only its own chain.
     """
     if not hooks:
         return ()
-    return (
-        *_flatten_pre_validation_hooks(hooks.get(GLOBAL_PRE_VALIDATION_HOOK_KEY)),
-        *_flatten_pre_validation_hooks(hooks.get(tool_name)),
+    global_chain = (
+        ()
+        if tool_name in _GLOBAL_HOOK_EXEMPT_TOOLS
+        else _flatten_pre_validation_hooks(hooks.get(GLOBAL_PRE_VALIDATION_HOOK_KEY))
     )
+    return (*global_chain, *_flatten_pre_validation_hooks(hooks.get(tool_name)))
 
 
 def _apply_pre_validation_hooks(

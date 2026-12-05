@@ -2177,9 +2177,12 @@ enhancer cannot drop it), `VERSION_UNSUPPORTED` lists it in
 schema admits `adcp_version` (see "Response `adcp_version`" in
 `docs/validation-contract.md`).
 
-Keys must be release-precision versions of the SDK's major that it does not
-serve natively; targets must be native releases the server serves (in
-`supported_versions`, when given). Configuration errors raise
+Each key must be a release-precision prerelease of its target's own release
+line that the SDK does not serve natively: `3.3-rc.2` for `3.3` is accepted,
+while a stable key (`3.4` for `3.3`) or another line's prerelease
+(`3.3-beta.1` for `3.2`) is refused, since it would advertise a release the
+server does not serve and break the spec's downshift rule. Targets must be
+native releases the server serves (in `supported_versions`, when given). Configuration errors raise
 `ConfigurationError` at construction. With `supported_versions`, the aliases
 follow the selection: `supported_versions=["3.3"], version_aliases={"3.3-rc.2":
 "3.3"}` serves `["3.3", "3.3-rc.2"]`.
@@ -2197,7 +2200,8 @@ then passes `version_aliases={"3.3-rc.3": "3.3"}`. An explicit
 `pre_validation_hooks` maps a tool name to a hook or an ordered list of hooks.
 The `"*"` key (`adcp.server.GLOBAL_PRE_VALIDATION_HOOK_KEY`) runs for every
 tool, before that tool's own hooks, so a cross-cutting hook covers tools added
-later. `comply_test_controller` runs no pre-validation hooks.
+later. `"*"` hooks never apply to `comply_test_controller`, and the SDK's
+managed controller (`test_controller=`) runs no pre-validation hooks at all.
 
 `SkillMiddleware` runs before hooks: the middleware chain wraps the tool
 caller, so each middleware receives the caller's raw request. Each hook

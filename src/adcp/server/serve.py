@@ -1299,7 +1299,8 @@ def serve(
             ``(tool_name, args) -> args`` hook or ordered hook sequence,
             run before schema validation. The ``"*"`` key
             (:data:`~adcp.server.GLOBAL_PRE_VALIDATION_HOOK_KEY`) runs for
-            every tool, before that tool's own hooks. Each hook receives a
+            every tool except ``comply_test_controller``, before that tool's
+            own hooks. Each hook receives a
             shallow copy of the args; :data:`SkillMiddleware` runs first and
             keeps the caller's raw request (see its "Ordering" section).
         supported_versions: Wire versions this server serves; a buyer
@@ -1313,10 +1314,11 @@ def serve(
             ``adcp_version`` where the target response schema allows the
             field. Aliases are advertised in ``get_adcp_capabilities``
             ``adcp.supported_versions`` (while their target is) and listed
-            in ``VERSION_UNSUPPORTED`` details. Keys must be
-            release-precision versions of this SDK's major that the SDK
-            does not already serve; targets must be native releases in
-            ``supported_versions``. The SDK's built-in aliases
+            in ``VERSION_UNSUPPORTED`` details. Each key must be a
+            release-precision prerelease of its target's release line
+            (``3.3-rc.2`` for ``3.3``, never ``3.4`` or ``3.3-beta.1`` for
+            ``3.2``) that the SDK does not already serve; targets must be
+            native releases in ``supported_versions``. The SDK's built-in aliases
             (``3.2-rc.7``, and ``3.3-rc.3`` until 11.0) need no entry.
         response_enhancer: Optional server-wide
             :data:`~adcp.server.ResponseEnhancer` applied to

@@ -330,12 +330,16 @@ def build_asgi_app(
         supported_versions=supported_versions,
         **factory_kwargs,
     )
+    from adcp.server.mcp_tools import _resolve_handler_adcp_version
     from adcp.server.version_policy import resolve_supported_versions
 
-    # The transports below resolve the handler's selection the same way;
-    # this folds in the server-level aliases once for all of them.
+    # Fold in the server-level aliases once for every transport below, and
+    # check the handler's pin against the result exactly as serve() does.
     supported_versions = resolve_supported_versions(
-        supported_versions, handler=handler, version_aliases=version_aliases
+        supported_versions,
+        handler=handler,
+        adcp_version=_resolve_handler_adcp_version(handler, None),
+        version_aliases=version_aliases,
     )
     server_name = name or type(platform).__name__
     if transport == "both":

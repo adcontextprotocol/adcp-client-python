@@ -192,9 +192,10 @@ def resolve_supported_versions(
     :class:`ServedVersions` listing the selection (or the SDK default set)
     followed by the alias keys. A request claiming an alias is routed,
     validated and handled as its target release. Each key must be a
-    release-precision version of this SDK's major that the SDK does not
-    already serve natively; each target must be a native 3.x release in
-    the selection. A built-in alias may be restated with its own target.
+    release-precision prerelease of its target's own release line
+    (``3.3-rc.3`` for ``3.3``) that the SDK does not already serve
+    natively; each target must be a native 3.x release in the selection.
+    A built-in alias may be restated with its own target.
 
     Passing a :class:`ServedVersions` back returns it unchanged, or merged
     with any further ``version_aliases``.
@@ -317,6 +318,15 @@ def _check_alias_mapping(version_aliases: VersionAliases) -> dict[str, str]:
             raise ConfigurationError(
                 f"version_aliases key {alias!r} is a release this SDK serves natively; "
                 "select it with supported_versions instead"
+            )
+        release_line = target.split("-", 1)[0]
+        if "-" not in alias or alias.split("-", 1)[0] != release_line:
+            # A stable key (3.4) or another line's prerelease (3.3-beta.1 for
+            # 3.2) would advertise a release the server does not serve and
+            # break the spec's downshift to the highest supported release.
+            raise ConfigurationError(
+                f"version_aliases key {alias!r} must be a prerelease of its target's "
+                f"release line, e.g. {release_line + '-rc.1'!r} for {target!r}"
             )
         checked[alias] = target
     return checked

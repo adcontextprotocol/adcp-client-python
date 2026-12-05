@@ -133,9 +133,14 @@ async def test_builtin_rc3_request_is_served_and_validated_as_3_3() -> None:
     [
         ({"3.3": "3.2"}, "serves natively"),
         ({"2.5": "3.3"}, "another major"),
-        ({"3.3-rc.2": "3.1-beta"}, "does not serve natively"),
-        ({"3.3-rc.2": "3.2-rc.7"}, "does not serve natively"),
-        ({"3.3-rc.2": "2.5"}, "does not serve natively"),
+        ({"3.1-rc.2": "3.1-beta"}, "does not serve natively"),
+        ({"3.2-rc.9": "3.2-rc.7"}, "does not serve natively"),
+        ({"3.3-rc.2": "3.3-rc.3"}, "does not serve natively"),
+        # A key must be a prerelease of its target's own release line.
+        ({"3.4": "3.3"}, "prerelease of its target's release line"),
+        ({"3.3-beta.1": "3.2"}, "prerelease of its target's release line"),
+        ({"3.2-rc.8": "3.3"}, "prerelease of its target's release line"),
+        ({"3.3-rc.2": "2.5"}, "prerelease of its target's release line"),
         ({"4.0-rc.1": "3.3"}, "another major"),
         ({"3.3.0-rc.2": "3.3"}, "release precision"),
         ({"3.2-rc.7": "3.3"}, "built-in alias"),
@@ -579,3 +584,61 @@ def test_middleware_receives_the_raw_request_and_hooks_receive_a_copy(leg: str) 
     for _, params in seen:
         assert params["adcp_version"] == "3.3-rc.3"
         assert params["brief"] == "sports"
+
+
+def test_testing_helper_checks_the_handler_pin_like_serve(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp.server import version_policy
+    from adcp.testing import build_asgi_app
+    from tests.test_decisioning_serve import _BarePlatform
+
+    calls: list[dict[str, Any]] = []
+    resolve = version_policy.resolve_supported_versions
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        if kwargs.get("version_aliases"):
+            calls.append(kwargs)
+        return resolve(*args, **kwargs)
+
+    monkeypatch.setattr(version_policy, "resolve_supported_versions", spy)
+    build_asgi_app(
+        _BarePlatform(),
+        supported_versions=["3.3"],
+        version_aliases={"3.3-rc.2": "3.3"},
+        validation=None,
+        validate_at_init=False,
+    )
+    assert calls and calls[0]["adcp_version"] == "3.3"
+    # The pin is checked against the served set, as in serve().
+    with pytest.raises(ConfigurationError, match="outside supported_versions"):
+        resolve(["3.2"], adcp_version="3.3", version_aliases={"3.2-rc.8": "3.2"})
+
+
+async def test_comply_test_controller_never_runs_global_hooks() -> None:
+    from adcp.server._hooks import pre_validation_hooks_for_tool
+    from adcp.server.test_controller import TestControllerStore
+
+    calls: list[str] = []
+
+    def global_hook(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(tool)
+        return args
+
+    def own_hook(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        return args
+
+    hooks = {GLOBAL_PRE_VALIDATION_HOOK_KEY: global_hook}
+    assert pre_validation_hooks_for_tool(hooks, "comply_test_controller") == ()
+    assert pre_validation_hooks_for_tool(
+        {**hooks, "comply_test_controller": own_hook}, "comply_test_controller"
+    ) == (own_hook,)
+    executor = ADCPAgentExecutor(
+        AliasSeller(), test_controller=TestControllerStore(), pre_validation_hooks=hooks
+    )
+    response = await executor._tool_callers["comply_test_controller"](
+        {"scenario": "list_scenarios", "adcp_version": "3.3", "account": {"sandbox": True}},
+        ToolContext(),
+    )
+    assert response["success"] is True
+    assert calls == []

@@ -840,7 +840,9 @@ class ADCPAgentExecutor(AgentExecutor):
         )
         for tool_def in tool_defs:
             name = tool_def["name"]
-            if name == "comply_test_controller" and test_controller is None:
+            if name == "comply_test_controller":
+                # Served by the managed controller registered below (without
+                # pre-validation hooks), or not at all without a store.
                 continue
             hook = pre_validation_hooks_for_tool(pre_validation_hooks, name)
             self._tool_callers[name] = create_tool_caller(
