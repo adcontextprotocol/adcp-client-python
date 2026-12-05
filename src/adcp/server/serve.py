@@ -43,6 +43,7 @@ from adcp.server.helpers import ResponseEnhancer
 from adcp.server.http_policy import (
     HostOriginMiddleware,
     HostValidator,
+    check_host_policy_once,
     transport_security_settings,
 )
 from adcp.server.implementation import (
@@ -1541,6 +1542,20 @@ def serve(
             "Single-transport support is tracked as a follow-up to #709."
         )
 
+    _warn_on_host_policy_misconfiguration(
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+        enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
+        # A2A always binds every interface; MCP paths honour host/ADCP_HOST.
+        bind_host=(
+            "0.0.0.0"  # nosec B104
+            if transport == "a2a"
+            else host or os.environ.get("ADCP_HOST") or "0.0.0.0"  # nosec B104
+        ),
+        http=transport != "stdio",
+    )
+
     if transport == "a2a":
         _serve_a2a(
             handler,
@@ -1658,6 +1673,30 @@ def serve(
     else:
         valid = ", ".join(sorted(("a2a", "both", "streamable-http", "sse", "stdio")))
         raise ValueError(f"Unknown transport {transport!r}. Valid: {valid}")
+
+
+def _warn_on_host_policy_misconfiguration(
+    *,
+    allowed_hosts: Sequence[str] | None,
+    allowed_origins: Sequence[str] | None,
+    enable_dns_rebinding_protection: bool | None,
+    host_validator: HostValidator | None,
+    bind_host: str,
+    http: bool,
+) -> None:
+    """Judge the Host policy with the real listener before the factories do."""
+    if host_validator is not None and enable_dns_rebinding_protection is False:
+        logger.warning(
+            "host_validator is ignored because enable_dns_rebinding_protection=False "
+            "disables Host validation."
+        )
+    check_host_policy_once(
+        transport_security_settings(
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
+        ),
+        bind_host=bind_host,
+        http=http,
+    )
 
 
 def _prepend_debug_endpoint(
@@ -3083,13 +3122,11 @@ def create_mcp_server(
     else:
         object.__setattr__(mcp.settings, "json_response", False)
     object.__setattr__(mcp.settings, "stateless_http", stateless_http)
-    object.__setattr__(
-        mcp.settings,
-        "transport_security",
-        transport_security_settings(
-            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
-        ),
+    security_settings = transport_security_settings(
+        allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
     )
+    check_host_policy_once(security_settings, bind_host=resolved_host)
+    object.__setattr__(mcp.settings, "transport_security", security_settings)
     object.__setattr__(mcp.settings, "session_idle_timeout", session_idle_timeout)
     object.__setattr__(mcp.settings, "max_active_sessions", max_active_sessions)
     object.__setattr__(mcp.settings, "retry_interval", None)

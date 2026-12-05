@@ -2154,14 +2154,18 @@ def create_a2a_server(
     if operational_routes is not None:
         app.state.adcp_operational_routes = operational_routes
         app.add_middleware(OperationalRoutesMiddleware, routes=operational_routes)
-    from adcp.server.http_policy import HostOriginMiddleware, transport_security_settings
-
-    app.add_middleware(
+    from adcp.server.http_policy import (
         HostOriginMiddleware,
-        settings=transport_security_settings(
-            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
-        ),
+        check_host_policy_once,
+        transport_security_settings,
     )
+
+    security_settings = transport_security_settings(
+        allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
+    )
+    # The listener is unknown here: the adopter (or serve()) runs the app.
+    check_host_policy_once(security_settings, bind_host=None)
+    app.add_middleware(HostOriginMiddleware, settings=security_settings)
     return app
 
 

@@ -314,6 +314,7 @@ def build_asgi_app(
             )
 
     from adcp.decisioning.serve import create_adcp_server_from_platform
+    from adcp.server.http_policy import check_host_policy_once, transport_security_settings
     from adcp.server.serve import (
         _apply_asgi_middleware,
         _build_a2a_app,
@@ -324,6 +325,14 @@ def build_asgi_app(
         create_mcp_server,
     )
 
+    # The caller serves the returned app, so the listener is unknown. Judge the
+    # Host policy before the transports below, whose bind defaults are placeholders.
+    check_host_policy_once(
+        transport_security_settings(
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
+        ),
+        bind_host=None,
+    )
     handler, _executor, _registry = create_adcp_server_from_platform(
         platform,
         advertise_all=advertise_all,

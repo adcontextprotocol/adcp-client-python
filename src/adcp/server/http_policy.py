@@ -260,6 +260,101 @@ def _is_dev_hostname(hostname: str) -> bool:
     return address.is_loopback or address.is_unspecified
 
 
+def only_dev_hosts(allowed_hosts: Sequence[str]) -> bool:
+    """True when every ``allowed_hosts`` entry names a loopback or dev host.
+
+    Dev hosts are ``localhost`` and ``*.localhost``, loopback and unspecified
+    IP literals, and the RFC 2606 reserved ``.test``, ``.example`` and
+    ``.invalid`` names.
+    """
+    for entry in allowed_hosts:
+        parts = _split_host_port(entry.strip().lower())
+        hostname = parts[0] if parts is not None else entry.strip().lower()
+        hostname = _strip_root_dot(hostname.removeprefix("**.").removeprefix("*."))
+        if not _is_dev_hostname(hostname):
+            return False
+    return True
+
+
+def _listener_may_be_public(bind_host: str | None) -> bool:
+    """Whether a listener on ``bind_host`` can receive non-loopback traffic.
+
+    ``None`` means the address is unknown (an app the adopter serves itself),
+    which may be public. A non-loopback IP literal, including ``0.0.0.0`` and
+    ``::``, is public. A hostname is the operator's explicit choice of
+    interface, so it is not second-guessed.
+    """
+    if bind_host is None:
+        return True
+    try:
+        return not ipaddress.ip_address(bind_host.strip().strip("[]")).is_loopback
+    except ValueError:
+        return False
+
+
+def warn_if_host_policy_admits_only_dev_hosts(
+    settings: TransportSecuritySettings | None, *, bind_host: str | None
+) -> bool:
+    """Log a WARNING when a possibly public listener will 421 every public Host.
+
+    Fires when DNS-rebinding protection is on, no ``host_validator`` is set,
+    every ``allowed_hosts`` entry is a loopback/dev host, and ``bind_host`` is
+    unknown (``None``) or a non-loopback IP literal. Returns whether it warned.
+    """
+    if settings is None or not settings.enable_dns_rebinding_protection:
+        return False
+    if getattr(settings, "host_validator", None) is not None:
+        return False
+    if not only_dev_hosts(settings.allowed_hosts):
+        return False
+    if not _listener_may_be_public(bind_host):
+        return False
+    where = (
+        f"the server listens on {bind_host}"
+        if bind_host is not None
+        else "this app may be served on a public interface"
+    )
+    logger.warning(
+        "DNS-rebinding protection is on and allowed_hosts admits only loopback/dev "
+        "hosts (%s), but %s. Requests addressed to any public hostname will get 421 "
+        "Misdirected Request on MCP, A2A and agent-card discovery. Pass "
+        "allowed_hosts=[...] (wildcards such as '*.agents.example.com' are supported) "
+        "or host_validator=..., or set enable_dns_rebinding_protection=False when "
+        "another layer validates Host.",
+        ", ".join(settings.allowed_hosts),
+        where,
+    )
+    return True
+
+
+#: Policies already judged in this process. The first judgement wins, so
+#: ``serve()`` (which knows the listener) decides before the factories it
+#: calls, and one policy warns at most once.
+_HOST_POLICY_DECISIONS: dict[tuple[Any, ...], bool] = {}
+
+
+def check_host_policy_once(
+    settings: TransportSecuritySettings | None, *, bind_host: str | None, http: bool = True
+) -> bool:
+    """Apply :func:`warn_if_host_policy_admits_only_dev_hosts` once per policy.
+
+    ``http=False`` (stdio) records the policy as judged without warning.
+    """
+    if settings is None:
+        return False
+    validator = getattr(settings, "host_validator", None)
+    key = (
+        settings.enable_dns_rebinding_protection,
+        tuple(settings.allowed_hosts),
+        None if validator is None else id(validator),
+    )
+    if key in _HOST_POLICY_DECISIONS:
+        return False
+    warned = http and warn_if_host_policy_admits_only_dev_hosts(settings, bind_host=bind_host)
+    _HOST_POLICY_DECISIONS[key] = warned
+    return warned
+
+
 def transport_security_settings(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,

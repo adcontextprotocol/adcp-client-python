@@ -10,11 +10,14 @@ from unittest.mock import patch
 import pytest
 from starlette.testclient import TestClient
 
-from adcp.server import ADCPHandler, ServeConfig, create_a2a_server, create_mcp_server
+from adcp.server import ADCPHandler, ServeConfig, create_a2a_server, create_mcp_server, http_policy
 from adcp.server.http_policy import (
     HostMatcher,
+    check_host_policy_once,
     normalize_request_host,
+    only_dev_hosts,
     transport_security_settings,
+    warn_if_host_policy_admits_only_dev_hosts,
 )
 from adcp.server.serve import _build_a2a_app, _build_mcp_and_a2a_app
 
@@ -399,3 +402,168 @@ def test_serve_config_carries_host_validator() -> None:
     with patch.object(_serve_mod, "_serve_mcp") as mock_mcp:
         _serve_mod.serve(Seller(), config=cfg)
     assert mock_mcp.call_args.kwargs["host_validator"] is validator
+
+
+# ---------------------------------------------------------------------------
+# Startup warning
+# ---------------------------------------------------------------------------
+
+WARNING_TEXT = "admits only loopback/dev hosts"
+
+
+@pytest.fixture(autouse=True)
+def _fresh_policy_decisions(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(http_policy, "_HOST_POLICY_DECISIONS", {})
+    monkeypatch.delenv("ADCP_HOST", raising=False)
+
+
+@pytest.mark.parametrize(
+    "hosts,expected",
+    [
+        ([], True),
+        (["127.0.0.1:*", "localhost:*", "[::1]:*"], True),
+        (["acme.localhost", "*.localhost", "0.0.0.0", "127.0.0.2:8000", "x.localhost."], True),
+        (["seller.test", "seller.example", "x.invalid"], True),
+        (["seller.example.com"], False),
+        (["*.agents.example.com"], False),
+        (["localhost", "seller.example.com"], False),
+    ],
+)
+def test_only_dev_hosts(hosts: list[str], expected: bool) -> None:
+    assert only_dev_hosts(hosts) is expected
+
+
+@pytest.mark.parametrize(
+    "kwargs,bind,warns",
+    [
+        ({}, "0.0.0.0", True),
+        ({}, "::", True),
+        ({}, "[::]", True),
+        ({}, "10.0.0.5", True),
+        ({}, None, True),  # unknown listener: an app the adopter serves itself
+        ({"allowed_hosts": ["acme.localhost"]}, "0.0.0.0", True),
+        ({}, "127.0.0.1", False),
+        ({}, "::1", False),
+        # A hostname is the operator's explicit interface choice.
+        ({}, "localhost", False),
+        ({}, "my-laptop", False),
+        ({}, "seller.internal", False),
+        ({"allowed_hosts": ["seller.example.com"]}, "0.0.0.0", False),
+        ({"allowed_hosts": ["*.agents.example.com"]}, None, False),
+        ({"host_validator": lambda host: True}, "0.0.0.0", False),
+        ({"enable_dns_rebinding_protection": False}, "0.0.0.0", False),
+    ],
+)
+def test_loopback_only_warning(
+    kwargs: dict[str, Any], bind: str | None, warns: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        result = warn_if_host_policy_admits_only_dev_hosts(
+            transport_security_settings(**kwargs), bind_host=bind
+        )
+    assert result is warns
+    assert ("421 Misdirected Request" in caplog.text) is warns
+
+
+def test_warning_fires_once_per_policy(caplog: pytest.LogCaptureFixture) -> None:
+    settings = transport_security_settings()
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        assert check_host_policy_once(settings, bind_host="0.0.0.0")
+        assert not check_host_policy_once(settings, bind_host="0.0.0.0")
+        assert not check_host_policy_once(transport_security_settings(), bind_host=None)
+    assert caplog.text.count(WARNING_TEXT) == 1
+
+
+def _warned(caplog: pytest.LogCaptureFixture) -> bool:
+    return WARNING_TEXT in caplog.text
+
+
+def test_create_mcp_server_warns_for_a_public_bind(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        create_mcp_server(Seller(), validation=None)
+    assert _warned(caplog)
+    assert "listens on 0.0.0.0" in caplog.text
+
+
+def test_create_mcp_server_quiet_for_loopback_or_hostname_bind(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        create_mcp_server(Seller(), validation=None, host="127.0.0.1")
+        create_mcp_server(Seller(), validation=None, host="my-laptop", allowed_hosts=["x.test"])
+        create_mcp_server(Seller(), validation=None, allowed_hosts=["seller.example.com"])
+    assert not _warned(caplog)
+
+
+def test_create_a2a_server_warns(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        create_a2a_server(Seller(), validation=None)
+    assert _warned(caplog)
+    assert "may be served on a public interface" in caplog.text
+
+
+@pytest.mark.parametrize("transport", ["mcp", "a2a", "both"])
+def test_build_asgi_app_warns(transport: str, caplog: pytest.LogCaptureFixture) -> None:
+    from adcp.testing import build_asgi_app
+    from tests.test_testing_decisioning import _SalesPlatformWithMethods
+
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        build_asgi_app(_SalesPlatformWithMethods(), transport=transport)  # type: ignore[arg-type]
+    assert _warned(caplog)
+
+
+@pytest.mark.parametrize(
+    "transport,target",
+    [
+        ("streamable-http", "_serve_mcp"),
+        ("sse", "_serve_mcp"),
+        ("a2a", "_serve_a2a"),
+        ("both", "_serve_mcp_and_a2a"),
+    ],
+)
+def test_serve_logs_startup_warning(
+    transport: str, target: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        with patch.object(_serve_mod, target):
+            _serve_mod.serve(Seller(), transport=transport)
+    assert "listens on 0.0.0.0" in caplog.text
+
+
+def test_serve_decides_before_its_factories(caplog: pytest.LogCaptureFixture) -> None:
+    """A loopback serve() is not contradicted by the A2A factory's unknown listener."""
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        with patch.object(_serve_mod, "_serve_mcp_and_a2a"):
+            _serve_mod.serve(Seller(), transport="both", host="127.0.0.1")
+        build("both")
+    assert not _warned(caplog)
+
+
+def test_serve_skips_warning_for_loopback_bind_and_stdio(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        with patch.object(_serve_mod, "_serve_mcp"):
+            _serve_mod.serve(Seller(), transport="stdio")
+        # stdio judged the policy: its own MCP factory stays quiet.
+        create_mcp_server(Seller(), validation=None)
+    assert not _warned(caplog)
+    http_policy._HOST_POLICY_DECISIONS.clear()
+    with caplog.at_level(logging.WARNING, logger=POLICY_LOGGER):
+        with patch.object(_serve_mod, "_serve_mcp"):
+            _serve_mod.serve(Seller(), transport="streamable-http", host="127.0.0.1")
+    assert not _warned(caplog)
+
+
+def test_serve_warns_validator_ignored_without_protection(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="adcp.server"):
+        with patch.object(_serve_mod, "_serve_mcp"):
+            _serve_mod.serve(
+                Seller(),
+                transport="streamable-http",
+                enable_dns_rebinding_protection=False,
+                host_validator=lambda host: True,
+            )
+    assert "host_validator is ignored" in caplog.text
