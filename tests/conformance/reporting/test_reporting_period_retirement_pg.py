@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -98,13 +100,18 @@ async def test_the_window_is_anchored_at_the_newest_record_and_may_be_lengthened
         obligation = await seeded(store)
         rows = many_rows(3)
         await store.commit_revision(typed_revision(obligation, rows, suffix="a"), rows)
-        await age(pool, days=500)
+        age_days = 500
+        await age(pool, days=age_days)
         assert (await store.retire_expired_periods(ledger_record_retention_days=3650)).retired == 0
         # A newer revision moves the anchor: the period is not retired until it ages too.
         newest = typed_revision(obligation, rows, suffix="b", supersedes="rpr_acct_a_a")
+        newest = replace(
+            newest,
+            data_through=obligation.period.end - timedelta(days=age_days),
+        )
         await store.commit_revision(newest, rows)
         assert (await store.retire_expired_periods()).retired == 0
-        await age(pool, days=500)
+        await age(pool, days=age_days)
         assert (await store.retire_expired_periods()).retired == 1
         for bad in (0, 10_001):
             with pytest.raises(ValueError):
