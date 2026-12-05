@@ -26,7 +26,7 @@ import logging
 import os
 import sys
 import warnings
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass
@@ -37,7 +37,7 @@ logger = logging.getLogger("adcp.server")
 _ADCP_MCP_REQUEST_CONTEXT: ContextVar[Any] = ContextVar("adcp_mcp_request_context")
 
 from adcp._json_bounds import MAX_JSON_MEMBERS
-from adcp.server._hooks import PreValidationHooks
+from adcp.server._hooks import PreValidationHooks, pre_validation_hooks_for_tool
 from adcp.server.base import ADCPHandler, ToolContext
 from adcp.server.helpers import ResponseEnhancer
 from adcp.server.http_policy import (
@@ -350,6 +350,7 @@ class ServeConfig:
     pre_validation_hooks: PreValidationHooks | None = None
     response_enhancer: ResponseEnhancer | None = None
     supported_versions: Sequence[str] | None = None
+    version_aliases: Mapping[str, str] | None = None
 
     # --- Discovery manifest ---
     base_url: str | None = None
@@ -376,6 +377,13 @@ class ServeConfig:
         object.__setattr__(
             self, "supported_versions", resolve_supported_versions(self.supported_versions)
         )
+        if self.version_aliases is not None:
+            # Check (and freeze) the aliases now; serve() folds them into the
+            # served set with the handler it is given.
+            resolve_supported_versions(
+                self.supported_versions, version_aliases=self.version_aliases
+            )
+            object.__setattr__(self, "version_aliases", dict(self.version_aliases))
         _a2a_only = (
             "task_store",
             "push_config_store",
@@ -478,6 +486,18 @@ double-bills / double-allocates in production.
 the chain and to the handler. Middleware cannot mutate what the next
 layer sees by mutating ``params`` — transforms happen on the return
 side only, by modifying the value returned from ``call_next()``.
+
+**Ordering against pre-validation hooks (a stable contract).** Middleware
+runs first: the whole chain wraps the tool caller, so every middleware
+receives the caller's raw request, before ``pre_validation_hooks``, version
+aliasing, conversion and validation. Pre-validation hooks run inside
+``call_next()``, and each hook receives a *shallow copy* of the args. A hook
+that rebinds a top-level key (``args["adcp_version"] = "3.3"``) or returns a
+new dict therefore never changes the ``params`` middleware holds, before or
+after ``call_next()`` returns, so middleware can read the caller's original
+request on the return side (to pair it with the response, say). A hook that
+mutates a *nested* object in place is visible to middleware; copy nested
+values before changing them.
 
 Multiple middlewares compose outermost-first, matching Starlette/ASGI
 semantics — if you pass ``middleware=[Audit(), RateLimit(), Metrics()]``,
@@ -1044,6 +1064,7 @@ def serve(
     pre_validation_hooks: PreValidationHooks | None = None,
     response_enhancer: ResponseEnhancer | None = None,
     supported_versions: Sequence[str] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
     enable_debug_endpoints: bool = False,
     debug_traffic_source: Callable[[], dict[str, int]] | None = None,
     session_count_source: Callable[[], dict[str, Any]] | None = None,
@@ -1282,6 +1303,31 @@ def serve(
             ``ValidationHookConfig(requests="off", responses="off")``
             or ``validation=None``. Applies to both MCP and A2A
             transports.
+        pre_validation_hooks: Optional dict mapping a tool name to a
+            ``(tool_name, args) -> args`` hook or ordered hook sequence,
+            run before schema validation. The ``"*"`` key
+            (:data:`~adcp.server.GLOBAL_PRE_VALIDATION_HOOK_KEY`) runs for
+            every tool except ``comply_test_controller``, before that tool's
+            own hooks. Each hook receives a
+            shallow copy of the args; :data:`SkillMiddleware` runs first and
+            keeps the caller's raw request (see its "Ordering" section).
+        supported_versions: Wire versions this server serves; a buyer
+            claiming another is refused with ``VERSION_UNSUPPORTED``.
+            Defaults to every version the SDK serves.
+        version_aliases: Extra wire versions to serve as one of this
+            server's releases, e.g. ``{"3.3-rc.3": "3.3"}``. A request
+            claiming an alias is accepted on every tool and transport
+            (task polling included), validated and handled as the target
+            release, and answered with the alias echoed in
+            ``adcp_version`` where the target response schema allows the
+            field. Aliases are advertised in ``get_adcp_capabilities``
+            ``adcp.supported_versions`` (while their target is) and listed
+            in ``VERSION_UNSUPPORTED`` details. Each key must be a
+            release-precision prerelease of its target's release line
+            (``3.3-rc.2`` for ``3.3``, never ``3.4`` or ``3.3-beta.1`` for
+            ``3.2``) that the SDK does not already serve; targets must be
+            native releases in ``supported_versions``. The SDK's built-in aliases
+            (``3.2-rc.7``, and ``3.3-rc.3`` until 11.0) need no entry.
         response_enhancer: Optional server-wide
             :data:`~adcp.server.ResponseEnhancer` applied to
             framework-tool successes, custom-tool successes, the pre-auth
@@ -1446,6 +1492,7 @@ def serve(
         pre_validation_hooks = config.pre_validation_hooks
         response_enhancer = config.response_enhancer
         supported_versions = config.supported_versions
+        version_aliases = config.version_aliases
         enable_debug_endpoints = config.enable_debug_endpoints
         debug_traffic_source = config.debug_traffic_source
         session_count_source = config.session_count_source
@@ -1492,6 +1539,7 @@ def serve(
         supported_versions,
         handler=handler,
         adcp_version=_resolve_handler_adcp_version(handler, None),
+        version_aliases=version_aliases,
     )
 
     # AdCP 3.3 ``adcp.implementation``: report this SDK and the components
@@ -2923,6 +2971,7 @@ def create_mcp_server(
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
     host_validator: HostValidator | None = None,
+    version_aliases: Mapping[str, str] | None = None,
 ) -> Any:
     """Create a FastMCP server from an ADCP handler without starting it.
 
@@ -3094,6 +3143,7 @@ def create_mcp_server(
         supported_versions,
         handler=handler,
         adcp_version=_resolve_handler_adcp_version(handler, None),
+        version_aliases=version_aliases,
     )
     resolved_port = port or int(os.environ.get("PORT", "3001"))
     # Intentional server default, configurable by argument or deployment env.
@@ -3427,7 +3477,7 @@ def _register_handler_tools(
         description = tool_def.get("description", "")
         input_schema = tool_def.get("inputSchema", {"type": "object", "properties": {}})
         output_schema = tool_def.get("outputSchema")
-        hook = (pre_validation_hooks or {}).get(tool_name)
+        hook = pre_validation_hooks_for_tool(pre_validation_hooks, tool_name)
         caller = create_tool_caller(
             handler,
             tool_name,

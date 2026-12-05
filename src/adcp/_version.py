@@ -23,25 +23,41 @@ spec's three-tier model. See specs/version-negotiation.md upstream.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 
 # Release-precision versions this SDK can speak. Patch-level pinning is
 # intentionally absent — patches don't change the wire contract by
 # definition, so making them part of the pin is a category error.
 COMPATIBLE_ADCP_VERSIONS: tuple[str, ...] = ("3.0", "3.1", "3.2", "3.3")
 
-# Explicit compatibility bridge for buyers shipped with adcp 8.0.0rc3.
-# rc.7 requests remain valid under the additive 3.2.1 contract. Other
-# prereleases retain their own schema contracts; never infer aliases by pattern.
-# An alias is advertised only while its target is.
-_ADCP_VERSION_ALIASES: dict[str, str] = {"3.2-rc.7": "3.2"}
+# Explicit compatibility bridges, served as their stable target release:
+#
+# * ``3.2-rc.7`` for buyers shipped with adcp 8.0.0rc3; rc.7 requests remain
+#   valid under the additive 3.2.1 contract.
+# * ``3.3-rc.3`` for buyers shipped against the AdCP 3.3 release candidate
+#   (adcp 10.0.0rc / @adcp/sdk 17 prereleases); the rc.3 -> 3.3.0 schema delta
+#   only adds ``maxItems`` / ``maxLength`` bounds (adcontextprotocol/adcp#9223).
+#   Deprecated: removed in SDK 11.0. Sellers that still need it then pass
+#   ``serve(version_aliases={"3.3-rc.3": "3.3"})``.
+#
+# Other prereleases retain their own schema contracts; never infer aliases by
+# pattern. An alias is advertised only while its target is. Per-server aliases
+# (``serve(version_aliases=...)``) extend this map for one server only.
+_ADCP_VERSION_ALIASES: dict[str, str] = {"3.2-rc.7": "3.2", "3.3-rc.3": "3.3"}
 
 
-def resolve_adcp_version_alias(version: str) -> str:
+def resolve_adcp_version_alias(version: str, aliases: Mapping[str, str] | None = None) -> str:
     """Resolve an exact wire alias to the release the SDK actually serves.
 
     Full historical bundle identifiers remain exact: only release-precision
     wire values are aliased. This preserves archival schema access.
+    ``aliases`` adds one server's ``version_aliases`` to the built-in map;
+    they cannot override a built-in alias (the server builder refuses that).
     """
+    if aliases:
+        target = aliases.get(version)
+        if target is not None:
+            return target
     return _ADCP_VERSION_ALIASES.get(version, version)
 
 
@@ -205,7 +221,8 @@ def resolve_adcp_version(pin: str | None) -> str:
       is advertised by this SDK.
     - Cross-major pin → raises :class:`ConfigurationError`.
     - Unparseable string → raises :class:`ConfigurationError`.
-    - The explicit ``3.2-rc.7`` compatibility alias resolves to ``3.2``.
+    - The explicit ``3.2-rc.7`` and ``3.3-rc.3`` compatibility aliases
+      resolve to ``3.2`` and ``3.3``.
 
     All resolved pins are normalized to release-precision before being
     returned, per the spec's wire-value rule

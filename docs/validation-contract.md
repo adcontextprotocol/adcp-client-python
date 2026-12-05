@@ -143,8 +143,17 @@ with the issue that tracks it, and the list only shrinks:
 - Validation selects the schema bundle matching the negotiated wire version,
   so strict current-version behavior does not tighten legacy 2.5, 3.0, or 3.1
   traffic against the 3.2 schema.
-- `"3.2-rc.7"` is an explicit wire compatibility alias for `"3.2"`, validated
-  against the stable bundle. Direct schema-loader calls using full historical
+- `"3.2-rc.7"` and `"3.3-rc.3"` are explicit wire compatibility aliases for
+  `"3.2"` and `"3.3"`, validated against the stable bundle (`"3.3-rc.3"` is
+  deprecated and removed in SDK 11.0). Both are on by default: a server
+  without `supported_versions` accepts and advertises `3.3-rc.3`; pass an
+  explicit `supported_versions` (for example `["3.0", "3.1", "3.2", "3.3"]`)
+  to refuse it. A client that negotiates with a seller advertising
+  `3.3-rc.3` speaks 3.3 to it under that alias and validates its responses
+  against the 3.3.0 schemas, including bounds rc.3 lacked (strict by default,
+  warn under `ADCP_ENV=production`). A server adds its own aliases with
+  `serve(version_aliases=...)`; see "Serve extra wire versions" in
+  `docs/handler-authoring.md`. Direct schema-loader calls using full historical
   identifiers such as `"3.2.0-rc.7"` retain exact bundle lookup.
 - Missing validators for an explicit native-tool version produce
   `VERSION_UNSUPPORTED`, with `field="adcp_version"` and `supported_versions`
@@ -153,6 +162,32 @@ with the issue that tracks it, and the list only shrinks:
 - Pre-validation hooks can raise `AdcpError` or `ADCPTaskError` to deliberately
   reject a request. The dispatcher preserves their structured fields; other
   hook exceptions produce `INVALID_REQUEST` with the failing hook's name.
+- The dispatcher's own `VERSION_UNSUPPORTED` lists the server's effective served
+  versions in `details.supported_versions`: its `supported_versions` selection
+  (or every version the SDK serves), followed by its `version_aliases`.
+
+### Response `adcp_version`
+
+The server adds `adcp_version` to a response in two cases, and only where the
+schema of the release it served admits a top-level `adcp_version` for that
+response variant:
+
+1. **Version conversion.** When the caller's release differs from the release
+   the handler runs on, the converted response carries the served release.
+2. **Alias echo.** When the caller claimed an alias (built-in, or from
+   `version_aliases`), the response carries the caller's alias, so clients
+   built against that prerelease can select their response validator. The
+   claim is read from the caller's raw request, before pre-validation hooks;
+   when the caller sent none, a version a hook supplied counts as the claim.
+
+Otherwise the SDK adds nothing (a handler or `response_enhancer` may set the
+field itself). A schema that is closed (`additionalProperties: false`) without
+declaring `adcp_version` never gets it: the compact AdCP 3.2 roots of
+`list_products`, `buy_products`, `control_media_buy`, `accept_proposal` and
+`decline_proposals` are answered without it, even to a `3.2-rc.7` caller. The
+check is conservative: any composed object schema that forbids the field
+suppresses the echo. Whether every response should carry the served version is
+an open spec question (adcontextprotocol/adcp#9370).
 
 ### Payload size
 

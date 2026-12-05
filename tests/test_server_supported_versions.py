@@ -45,7 +45,7 @@ REQUEST = {"buying_mode": "brief", "brief": "sports"}
 
 
 @pytest.mark.parametrize(
-    "selection", [[], "3.2", ["3.3-rc.3"], ["3.2.1"], ["3.2-rc.8"], [None], [{}]]
+    "selection", [[], "3.2", ["3.3-rc.2"], ["3.2.1"], ["3.2-rc.8"], [None], [{}]]
 )
 @pytest.mark.parametrize("factory", [ServeConfig, create_mcp_server, create_a2a_server, MCPToolSet])
 def test_invalid_selections_fail_at_construction(factory: Any, selection: Any) -> None:
@@ -282,7 +282,7 @@ def test_decisioning_selection_validates_before_allocating_executor_and_reaches_
     serve_module = importlib.import_module("adcp.decisioning.serve")
     with patch.object(serve_module, "ThreadPoolExecutor") as executor:
         with pytest.raises(ConfigurationError, match="supported_versions"):
-            create_adcp_server_from_platform(_BarePlatform(), supported_versions=["3.3-rc.3"])
+            create_adcp_server_from_platform(_BarePlatform(), supported_versions=["3.3-rc.2"])
         executor.assert_not_called()
     handler, executor, _ = create_adcp_server_from_platform(
         _BarePlatform(), supported_versions=["3.2"]

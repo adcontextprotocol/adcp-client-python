@@ -55,6 +55,7 @@ from __future__ import annotations
 from adcp._principal_ref import PrincipalRef
 from adcp.capabilities import validate_capabilities
 from adcp.server._hooks import (
+    GLOBAL_PRE_VALIDATION_HOOK_KEY,
     PreValidationHook,
     PreValidationHookChain,
     PreValidationHookError,
@@ -354,6 +355,7 @@ __all__ = [
     "PreValidationHookError",
     "PreValidationHooks",
     "compose_pre_validation_hooks",
+    "GLOBAL_PRE_VALIDATION_HOOK_KEY",
     "spec_compat_hooks",
     # DX helpers
     "AccountError",

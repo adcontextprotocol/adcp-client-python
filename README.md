@@ -386,9 +386,11 @@ Guides: [seller](docs/reporting-subscriptions-seller.md) · [buyer](docs/reporti
 SDK 10 is built against **AdCP 3.3.0**, the AdCP 3.3 general-availability
 release, and keeps canonical creatives the primary Python contract. It
 negotiates AdCP 3.0, 3.1, 3.2 and 3.3. On the wire, 3.3 is `"3.3"`, because
-`adcp_version` carries release precision only. The 3.3 release candidates
-(`"3.3-rc.3"` and earlier) are not accepted pins; a peer that advertises only
-one of them negotiates down to `"3.2"`. AdCP 3.2.0 was withdrawn and is not a
+`adcp_version` carries release precision only. `"3.3-rc.3"`, the last 3.3 release
+candidate, is a deprecated alias of `"3.3"` (removed in 11.0), like
+`"3.2-rc.7"` of `"3.2"`: it is accepted, advertised by default, and served as
+3.3. Earlier release candidates are not accepted pins; a peer that advertises
+only one of them negotiates down to `"3.2"`. AdCP 3.2.0 was withdrawn and is not a
 supported target. The SDK package version and protocol version are
 intentionally independent:
 

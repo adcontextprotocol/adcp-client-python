@@ -43,12 +43,12 @@ from starlette.requests import Request
 
 from adcp._a2a_numbers import A2AStructNumberMiddleware, restore_struct_integers
 from adcp.exceptions import ADCPError
-from adcp.server._hooks import PreValidationHooks
+from adcp.server._hooks import PreValidationHooks, pre_validation_hooks_for_tool
 from adcp.server.base import ADCPHandler, ToolContext
 from adcp.server.helpers import ResponseEnhancer, _apply_response_enhancer
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from a2a.server.agent_execution.active_task import ActiveTask
     from a2a.server.events.event_queue import Event
@@ -792,6 +792,7 @@ class ADCPAgentExecutor(AgentExecutor):
         test_controller_account_resolver: Any | None = None,
         response_enhancer: ResponseEnhancer | None = None,
         supported_versions: Sequence[str] | None = None,
+        version_aliases: Mapping[str, str] | None = None,
     ) -> None:
         self._handler = handler
         self._context_factory = context_factory
@@ -821,7 +822,10 @@ class ADCPAgentExecutor(AgentExecutor):
         )
 
         supported_versions = resolve_supported_versions(
-            supported_versions, handler=handler, adcp_version=resolved_adcp_version
+            supported_versions,
+            handler=handler,
+            adcp_version=resolved_adcp_version,
+            version_aliases=version_aliases,
         )
         self._supported_versions = supported_versions
         self._default_adcp_version = resolved_adcp_version
@@ -837,9 +841,11 @@ class ADCPAgentExecutor(AgentExecutor):
         )
         for tool_def in tool_defs:
             name = tool_def["name"]
-            if name == "comply_test_controller" and test_controller is None:
+            if name == "comply_test_controller":
+                # Served by the managed controller registered below (without
+                # pre-validation hooks), or not at all without a store.
                 continue
-            hook = (pre_validation_hooks or {}).get(name)
+            hook = pre_validation_hooks_for_tool(pre_validation_hooks, name)
             self._tool_callers[name] = create_tool_caller(
                 handler,
                 name,
@@ -1778,6 +1784,7 @@ def create_a2a_server(
     public_url: str | PublicUrlResolver | None = None,
     response_enhancer: ResponseEnhancer | None = None,
     supported_versions: Sequence[str] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
 ) -> Any:
     """Create an A2A Starlette application from an ADCP handler.
 
@@ -1950,10 +1957,14 @@ def create_a2a_server(
     )
 
     if request_handler is not None:
-        if supported_versions is not None or getattr(handler, "_supported_adcp_versions", None):
+        if (
+            supported_versions is not None
+            or version_aliases
+            or getattr(handler, "_supported_adcp_versions", None)
+        ):
             raise ValueError(
-                "supported_versions cannot be combined with request_handler=: "
-                "the custom request handler owns dispatch"
+                "supported_versions and version_aliases cannot be combined with "
+                "request_handler=: the custom request handler owns dispatch"
             )
         if auth is not None and auth.a2a_discovery_skills is not None:
             raise ValueError(
@@ -1989,6 +2000,7 @@ def create_a2a_server(
         test_controller_account_resolver=test_controller_account_resolver,
         response_enhancer=response_enhancer,
         supported_versions=supported_versions,
+        version_aliases=version_aliases,
     )
 
     if request_handler is None and task_store is None:

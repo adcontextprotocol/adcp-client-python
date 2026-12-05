@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from itertools import islice
 from typing import Any, Literal
 
@@ -538,6 +539,102 @@ def validate_response(
         issues=[_format_error(e, root_schema, payload) for e in errors],
         variant=used_variant,
     )
+
+
+def response_admits_property(
+    tool_name: str,
+    payload: Any,
+    name: str,
+    *,
+    version: str | None = None,
+) -> bool:
+    """Whether ``version``'s response schema lets ``payload`` carry ``name``.
+
+    The response variant is selected from ``payload`` as
+    :func:`validate_response` selects it. The answer is structural and
+    conservative: ``False`` when any object schema the root composes
+    (``$ref``, ``allOf``, ``anyOf``, ``oneOf``, ``then``, ``else``) is closed
+    (``additionalProperties: false`` or ``unevaluatedProperties: false``)
+    without declaring ``name``, declares ``name`` as ``false``, or forbids it
+    through ``not: {required: [name]}``. A tool with no shipped schema admits
+    any property. The server uses this before echoing ``adcp_version`` into a
+    response, so it never stamps a field the served release forbids.
+    """
+    variant: Direction = _select_response_variant(_as_wire_payload(payload))
+    return _schema_admits_top_level_property(tool_name, variant, version, name)
+
+
+@lru_cache(maxsize=1024)
+def _schema_admits_top_level_property(
+    tool_name: str, variant: Direction, version: str | None, name: str
+) -> bool:
+    from adcp.validation.schema_loader import get_portable_schema
+
+    schema = get_portable_schema(tool_name, variant, version=version)
+    if schema is None and variant != "sync":
+        schema = get_portable_schema(tool_name, "sync", version=version)
+    if schema is None:
+        return True
+    return _object_schema_admits(schema, schema, name, frozenset(), 0)
+
+
+def _object_schema_admits(
+    node: Any, root: dict[str, Any], name: str, seen: frozenset[str], depth: int
+) -> bool:
+    if not isinstance(node, dict):
+        # A boolean subschema accepts or refuses the whole payload; it says
+        # nothing about one property.
+        return True
+    if depth > 32:
+        return False
+    ref = node.get("$ref")
+    if isinstance(ref, str):
+        if ref in seen:
+            return True
+        target = _resolve_local_ref(root, ref)
+        if target is None or not _object_schema_admits(target, root, name, seen | {ref}, depth + 1):
+            # A reference the portable schema cannot resolve is treated as
+            # forbidding: the caller only adds an optional field.
+            return False
+    properties = node.get("properties")
+    declared = isinstance(properties, dict) and name in properties
+    if isinstance(properties, dict) and properties.get(name) is False:
+        return False
+    if not declared and not node.get("patternProperties"):
+        if node.get("additionalProperties") is False or node.get("unevaluatedProperties") is False:
+            return False
+    negated = node.get("not")
+    if isinstance(negated, dict):
+        required = negated.get("required")
+        if isinstance(required, list) and required == [name]:
+            return False
+    for keyword in ("allOf", "anyOf", "oneOf"):
+        branches = node.get(keyword)
+        if isinstance(branches, list):
+            for branch in branches:
+                if not _object_schema_admits(branch, root, name, seen, depth + 1):
+                    return False
+    for keyword in ("then", "else"):
+        if keyword in node and not _object_schema_admits(
+            node[keyword], root, name, seen, depth + 1
+        ):
+            return False
+    return True
+
+
+def _resolve_local_ref(root: dict[str, Any], ref: str) -> Any:
+    if not ref.startswith("#"):
+        return None
+    node: Any = root
+    for token in ref[1:].split("/")[1:] if ref != "#" else []:
+        token = token.replace("~1", "/").replace("~0", "~")
+        if isinstance(node, dict) and token in node:
+            node = node[token]
+        elif isinstance(node, list) and token.isdigit() and int(token) < len(node):
+            node = node[int(token)]
+        else:
+            return None
+    return node
 
 
 def format_issues(issues: list[ValidationIssue], limit: int = 3) -> str:
