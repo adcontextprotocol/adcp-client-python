@@ -51,15 +51,15 @@ def committed_periods(
             account_timezone=timezone,
             activated_at=seek,
         )
-        ordinal = max(ordinal, candidate - 2)
+        candidate -= 2
+        ordinal = max(ordinal, candidate)
     while True:
         start, end = _period_instants(schedule, timezone, ordinal)
         if configuration.deactivated_at is not None and start >= configuration.deactivated_at:
             return
-        local_start = anchor + duration * ordinal
         if end > start and (
             _is_elapsed_subday_schedule(schedule)
-            or start.astimezone(zone).replace(tzinfo=None) == local_start
+            or start.astimezone(zone).replace(tzinfo=None) == anchor + duration * ordinal
         ):
             yield derive_period(schedule, account_timezone=timezone, ordinal=ordinal)
         ordinal += 1

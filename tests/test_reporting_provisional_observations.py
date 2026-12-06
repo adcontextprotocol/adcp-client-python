@@ -543,6 +543,38 @@ async def test_checkpoint_failure_rolls_back_observation_and_retry_keeps_identit
     assert (await latest(store)).acquisition.ordinal == 0
 
 
+async def test_crash_after_revision_write_rolls_back_the_observation_transaction(
+    make_harness, monkeypatch
+):
+    producer, store, fetch, clock = await make_harness(_capabilities(restatement_window=None))
+    commit_revision = store.commit_revision
+
+    async def crash_after_revision_write(revision, rows):
+        await commit_revision(revision, rows)
+        raise RuntimeError("crash after revision write")
+
+    monkeypatch.setattr(store, "commit_revision", crash_after_revision_write)
+    with pytest.raises(RuntimeError, match="crash after revision write"):
+        await producer.run_worker()
+
+    obligation = await _only_obligation(store)
+    identity = {
+        "account_id": ACCOUNT,
+        "reporting_obligation_id": obligation.reporting_obligation_id,
+    }
+    assert await _revisions(store) == ()
+    assert await store.get_restatement_checkpoint(**identity) is None
+    assert await store.get_provisional_observation(**identity) is None
+
+    monkeypatch.setattr(store, "commit_revision", commit_revision)
+    clock[0] += timedelta(hours=2)
+    await producer.run_worker()
+
+    assert fetch.calls == ["PROVISIONAL_SNAPSHOT"]
+    assert len(await _revisions(store)) == 1
+    assert (await latest(store)).acquisition.ordinal == 0
+
+
 async def test_concurrent_same_acquisition_commits_once(make_harness):
     producer, store, fetch, clock = await make_harness(_capabilities(restatement_window=None))
     await producer.run_worker()

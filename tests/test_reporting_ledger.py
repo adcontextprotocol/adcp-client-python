@@ -219,6 +219,156 @@ def test_elapsed_subday_periods_cover_each_source_local_day(duration, start, end
 
 
 @pytest.mark.parametrize(
+    ("timezone_name", "duration", "expected_start", "expected_end"),
+    [
+        ("Asia/Singapore", "PT1H", "2026-10-01T01:00:00+08:00", "2026-10-01T02:00:00+08:00"),
+        ("Asia/Kathmandu", "PT30M", "2026-10-01T00:30:00+05:45", "2026-10-01T01:00:00+05:45"),
+        ("Africa/Monrovia", "PT5M", "2026-10-01T00:05:00+00:00", "2026-10-01T00:10:00+00:00"),
+    ],
+)
+def test_local_subday_periods_restart_from_each_local_day(
+    timezone_name: str,
+    duration: str,
+    expected_start: str,
+    expected_end: str,
+) -> None:
+    from zoneinfo import ZoneInfo
+
+    zone = ZoneInfo(timezone_name)
+    activated = datetime(2026, 10, 1, 0, 1, tzinfo=zone)
+    config = _configuration(
+        activated_at=activated,
+        deactivated_at=activated + timedelta(hours=3),
+        schedule=ReportingScheduleSpec(
+            duration,
+            "PT0S",
+            "source_timezone",
+            timezone_name,
+        ),
+    )
+
+    first = next(committed_periods(config))
+
+    assert first.start.astimezone(zone).isoformat() == expected_start
+    assert first.end.astimezone(zone).isoformat() == expected_end
+
+
+def test_local_subday_period_ordinals_remain_consecutive() -> None:
+    from zoneinfo import ZoneInfo
+
+    zone = ZoneInfo("Asia/Singapore")
+    schedule = ReportingScheduleSpec(
+        "PT1H",
+        "PT0S",
+        "source_timezone",
+        "Asia/Singapore",
+    )
+
+    first = derive_period(schedule, account_timezone="UTC", ordinal=0)
+    second = derive_period(schedule, account_timezone="UTC", ordinal=1)
+
+    assert first.start.astimezone(zone).replace(tzinfo=None) == datetime(1970, 1, 1)
+    assert first.end == second.start
+    assert second.end - second.start == timedelta(hours=1)
+
+
+def test_local_subday_ordinals_skip_a_missing_civil_date() -> None:
+    from zoneinfo import ZoneInfo
+
+    from adcp.reporting.subscriptions._clock import PeriodCalendar
+
+    zone = ZoneInfo("Pacific/Apia")
+    calendar = PeriodCalendar.for_schedule(
+        period_duration="PT1H",
+        delivery_sla="PT0S",
+        zone_name=zone.key,
+        local=True,
+    )
+    before_skip = datetime(2011, 12, 29, 23, tzinfo=zone)
+    ordinal = calendar.first_ordinal_at_or_after(before_skip)
+    boundaries = [calendar.boundary(ordinal + offset) for offset in range(3)]
+
+    assert [item.astimezone(zone).isoformat() for item in boundaries] == [
+        "2011-12-29T23:00:00-10:00",
+        "2011-12-31T00:00:00+14:00",
+        "2011-12-31T01:00:00+14:00",
+    ]
+    assert all(left < right for left, right in zip(boundaries, boundaries[1:]))
+    assert [calendar.first_ordinal_at_or_after(item) for item in boundaries] == [
+        ordinal,
+        ordinal + 1,
+        ordinal + 2,
+    ]
+
+
+def test_local_subday_boundaries_accept_the_minimum_utc_instant() -> None:
+    from adcp.reporting.subscriptions._clock import PeriodCalendar
+
+    calendar = PeriodCalendar.for_schedule(
+        period_duration="PT1S",
+        delivery_sla="PT0S",
+        zone_name="UTC",
+        local=True,
+    )
+    minimum = datetime.min.replace(tzinfo=timezone.utc)
+
+    assert calendar.ceil(minimum) == minimum
+    assert calendar.floor(minimum) == minimum
+    ordinal = calendar.first_ordinal_at_or_after(minimum)
+    assert calendar.bounds(ordinal) == (minimum, minimum + timedelta(seconds=1))
+
+
+def test_fine_grained_transition_day_counts_do_not_expand_every_boundary(monkeypatch) -> None:
+    from datetime import date
+
+    from adcp.reporting.subscriptions._clock import PeriodCalendar
+
+    calendar = PeriodCalendar.for_schedule(
+        period_duration="PT1S",
+        delivery_sla="PT0S",
+        zone_name="America/New_York",
+        local=True,
+    )
+
+    def fail_if_expanded(*_args, **_kwargs):
+        raise AssertionError("transition-day counting must not expand every boundary")
+
+    monkeypatch.setattr(PeriodCalendar, "_day_boundaries", fail_if_expanded)
+
+    assert calendar._boundary_count(date(2026, 3, 8)) == 23 * 60 * 60
+    assert calendar._boundary_count(date(2026, 11, 1)) == 25 * 60 * 60
+
+
+@pytest.mark.parametrize(
+    ("activated", "deactivated"),
+    [
+        ("2026-04-04T13:00:00+00:00", "2026-04-05T13:30:00+00:00"),
+        ("2026-10-03T13:30:00+00:00", "2026-10-04T13:00:00+00:00"),
+    ],
+)
+def test_lord_howe_hourly_periods_follow_local_boundaries_across_half_hour_dst(
+    activated: str, deactivated: str
+) -> None:
+    config = _configuration(
+        activated_at=datetime.fromisoformat(activated),
+        deactivated_at=datetime.fromisoformat(deactivated),
+        schedule=ReportingScheduleSpec(
+            "PT1H",
+            "PT0S",
+            "source_timezone",
+            "Australia/Lord_Howe",
+        ),
+    )
+
+    periods = list(committed_periods(config))
+
+    assert periods[0].start == config.activated_at
+    assert periods[-1].end == config.deactivated_at
+    assert all(a.end == b.start for a, b in zip(periods, periods[1:]))
+    assert timedelta(hours=1, minutes=30) in {period.end - period.start for period in periods}
+
+
+@pytest.mark.parametrize(
     ("precision", "data_through"),
     [
         ("unknown", datetime(2026, 9, 1, 2, tzinfo=timezone.utc)),

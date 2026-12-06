@@ -54,9 +54,7 @@ _OFFSET_HORIZON_DAYS = 400
 
 
 @lru_cache(maxsize=128)
-def _source_timezone_preserves_period_phase(
-    timezone_name: str, period_milliseconds: int, today_ordinal: int
-) -> bool:
+def _source_timezone_is_always_utc(timezone_name: str, today_ordinal: int) -> bool:
     zone = ZoneInfo(timezone_name)
     today = date.fromordinal(today_ordinal)
     start = datetime.combine(
@@ -65,32 +63,33 @@ def _source_timezone_preserves_period_phase(
         tzinfo=timezone.utc,
     )
     end = start + timedelta(days=_OFFSET_HORIZON_DAYS * 2)
-    baseline = start.astimezone(zone).utcoffset()
-    assert baseline is not None
     instant = start
     while instant <= end:
         offset = instant.astimezone(zone).utcoffset()
         assert offset is not None
-        difference_milliseconds = int((offset - baseline).total_seconds() * 1000)
-        if difference_milliseconds % period_milliseconds:
+        if offset != timedelta(0):
             return False
         instant += timedelta(days=1)
     return True
 
 
-def _source_timezone_supports_subday_period(
+def _source_timezone_supports_subday_period(schedule: dict[str, Any], duration: int) -> bool:
+    return not (
+        schedule["period_duration"].startswith("PT")
+        and duration < _DAY_MILLISECONDS
+        and _DAY_MILLISECONDS % duration
+    )
+
+
+def _utc_schedule_supports_source_timezone(
     schedule: dict[str, Any], duration: int, timezone_name: str
 ) -> bool:
     return not (
         schedule["period_duration"].startswith("PT")
         and duration < _DAY_MILLISECONDS
-        and (
-            _DAY_MILLISECONDS % duration
-            or not _source_timezone_preserves_period_phase(
-                timezone_name,
-                duration,
-                datetime.now(timezone.utc).date().toordinal(),
-            )
+        and not _source_timezone_is_always_utc(
+            timezone_name,
+            datetime.now(timezone.utc).date().toordinal(),
         )
     )
 
@@ -330,9 +329,14 @@ class ReportingProductionOffering:
                     and offering.source_timezone is not None
                     and (
                         schedule.get("period_timezone") != offering.source_timezone
-                        or not _source_timezone_supports_subday_period(
-                            schedule, duration, offering.source_timezone
-                        )
+                        or not _source_timezone_supports_subday_period(schedule, duration)
+                    )
+                )
+                or (
+                    schedule["alignment"] == "utc"
+                    and offering.source_timezone is not None
+                    and not _utc_schedule_supports_source_timezone(
+                        schedule, duration, offering.source_timezone
                     )
                 )
             ):
@@ -430,9 +434,7 @@ class ReportingProductionOffering:
             and (
                 zone.key != source_zone
                 or not _source_timezone_supports_subday_period(
-                    offered,
-                    iso_duration_milliseconds_v1(schedule.period_duration),
-                    zone.key,
+                    offered, iso_duration_milliseconds_v1(schedule.period_duration)
                 )
             )
         ):
