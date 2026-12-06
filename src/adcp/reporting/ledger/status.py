@@ -32,9 +32,10 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from adcp._version import (
     is_adcp_version_at_least,
@@ -66,6 +67,13 @@ from adcp.reporting.ledger.status_projection import (
     mismatch_key,
     project_status_scope,
     status_retained_from,
+)
+from adcp.reporting.ledger.status_snapshot import (
+    ReportingStatusWalk,
+    ReportingStatusWalkPage,
+    ReportingStatusWalkParticipant,
+    ReportingStatusWalkRecord,
+    StatusWalkRecordKind,
 )
 from adcp.reporting.ledger.store import (
     LedgerConflictError,
@@ -112,6 +120,7 @@ _PAGE_RECORD_KEYS = {
 }
 _STATUS_ISSUE_LIMIT = 100
 _ISSUE_SEVERITY_PRIORITY = {"action_required": 0, "delayed": 1, "info": 2}
+_DEFAULT_STATUS_WALK_TTL = timedelta(minutes=15)
 
 
 def _utc(value: datetime) -> datetime:
@@ -173,6 +182,8 @@ class ReportingStatusHandler:
             ``ledger_as_of`` at that boundary while the period's obligation is
             not yet committed. Defaults to
             :data:`~adcp.reporting.ledger.period_close.DEFAULT_PERIOD_CLOSE_GRACE`.
+        status_walk_ttl: How long a store may retain a materialized periods
+            walk for cursor continuations. Defaults to 15 minutes.
     """
 
     def __init__(
@@ -184,6 +195,7 @@ class ReportingStatusHandler:
         consumer_status_enabled: bool = False,
         escalation: ReportingDeliveryEscalation | None = None,
         period_close_grace: timedelta = DEFAULT_PERIOD_CLOSE_GRACE,
+        status_walk_ttl: timedelta = _DEFAULT_STATUS_WALK_TTL,
     ) -> None:
         if type(page_size) is not int or page_size < 1:
             raise ValueError("page_size must be a positive integer")
@@ -193,12 +205,15 @@ class ReportingStatusHandler:
             raise ValueError("page_node_budget must be a positive integer or None")
         if not isinstance(period_close_grace, timedelta) or period_close_grace < timedelta(0):
             raise ValueError("period_close_grace must be a non-negative timedelta")
+        if not isinstance(status_walk_ttl, timedelta) or status_walk_ttl <= timedelta(0):
+            raise ValueError("status_walk_ttl must be a positive timedelta")
         self._store = store
         self._page_size = page_size
         self._page_node_budget = page_node_budget
         self._consumer_status_enabled = consumer_status_enabled
         self._escalation = escalation
         self._period_close_grace = period_close_grace
+        self._status_walk_ttl = status_walk_ttl
 
     @property
     def page_size(self) -> int:
@@ -226,8 +241,158 @@ class ReportingStatusHandler:
     async def handle(
         self, request: dict[str, Any], *, caller: ReportingStatusCaller
     ) -> dict[str, Any]:
+        if request.get("view", "summary") == "periods" and isinstance(
+            self._store, ReportingStatusWalkParticipant
+        ):
+            cursor = (request.get("pagination") or {}).get("cursor")
+            decoded = decode_cursor(cursor) if cursor else None
+            if decoded is not None and isinstance(decoded.get("walk"), str):
+                page = await self._read_status_walk_page(
+                    request,
+                    caller=caller,
+                    decoded=decoded,
+                )
+                if page is not None:
+                    return self._render_status_walk_page(
+                        request,
+                        caller=caller,
+                        page=page,
+                        offset=decoded.get("offset"),
+                    )
+            snapshot = await self._load(caller)
+            response, walk = self._render_snapshot_result(
+                request,
+                caller=caller,
+                snapshot=snapshot,
+                materialize_walk=True,
+            )
+            if walk is not None and response["pagination"]["has_more"]:
+                await self._store.save_status_walk(walk, ttl=self._status_walk_ttl)
+            return response
         snapshot = await self._load(caller)
         return self.render_snapshot(request, caller=caller, snapshot=snapshot)
+
+    async def _read_status_walk_page(
+        self,
+        request: dict[str, Any],
+        *,
+        caller: ReportingStatusCaller,
+        decoded: dict[str, Any],
+    ) -> ReportingStatusWalkPage | None:
+        _require_owned_cursor(decoded, caller=caller)
+        offset = decoded.get("offset")
+        if type(offset) is not int or offset < 0:
+            raise LedgerConflictError("INVALID_CURSOR", "the pagination cursor offset is invalid")
+        participant = cast(ReportingStatusWalkParticipant, self._store)
+        return await participant.read_status_walk_page(
+            caller=caller,
+            walk_id=decoded["walk"],
+            offset=offset,
+            limit=self._page_limit(request),
+        )
+
+    def _render_status_walk_page(
+        self,
+        request: dict[str, Any],
+        *,
+        caller: ReportingStatusCaller,
+        page: ReportingStatusWalkPage,
+        offset: Any,
+    ) -> dict[str, Any]:
+        walk = page.walk
+        if type(offset) is not int or offset < 0:
+            raise LedgerConflictError("INVALID_CURSOR", "the pagination cursor offset is invalid")
+        filters = _filters(request)
+        version = normalize_to_release_precision(
+            request.get("adcp_version") or resolve_adcp_version(None)
+        )
+        if is_adcp_version_at_least(version, "3.2-rc.6"):
+            filters["adcp_version"] = version
+        if filters != walk.filters:
+            raise LedgerConflictError(
+                "CURSOR_SNAPSHOT_MISMATCH",
+                "this cursor belongs to a different snapshot, caller or filter set;"
+                " restart the walk",
+            )
+        cursor = (request.get("pagination") or {}).get("cursor")
+        if cursor:
+            decoded = decode_cursor(cursor)
+            _require_owned_cursor(decoded, caller=caller)
+            cursor_lower = decoded.get("lower")
+            if (
+                decoded.get("snapshot") != walk.snapshot_id
+                or (decoded.get("walk") is not None and decoded.get("walk") != walk.walk_id)
+                or decoded.get("as_of") != walk.as_of.isoformat()
+                or type(cursor_lower) is not int
+                or cursor_lower != walk.lower
+            ):
+                raise LedgerConflictError(
+                    "CURSOR_SNAPSHOT_MISMATCH",
+                    "this cursor does not bind this materialized walk; restart the walk",
+                )
+            explicit_lower = _checkpoint_sequence(request.get("changes_after"), caller=caller)
+            if "changes_after" in request and explicit_lower != walk.lower:
+                raise LedgerConflictError(
+                    "CURSOR_SNAPSHOT_MISMATCH",
+                    "this cursor belongs to a different incremental lower bound; restart the walk",
+                )
+        records: dict[str, list[dict[str, Any]]] = {
+            "periods": [],
+            "revisions": [],
+            "adjustments": [],
+            "consumer_statuses": [],
+        }
+        payload = {
+            **deepcopy(walk.header),
+            "periods": records["periods"],
+            "revisions": records["revisions"],
+            "adjustments": records["adjustments"],
+            "pagination": {"total_count": page.total_count, "has_more": True, "cursor": ""},
+        }
+        if "consumer_statuses" in walk.header:
+            payload["consumer_statuses"] = records["consumer_statuses"]
+        budget = self._page_node_budget
+        base_nodes = count_payload_nodes(payload)
+        page_nodes = base_nodes
+        taken = 0
+        for record in walk.records:
+            if record.ordinal != offset + taken:
+                raise LedgerConflictError(
+                    "STATUS_PROJECTION_UNAVAILABLE", "status walk ordinals are incomplete"
+                )
+            if budget is not None and taken and page_nodes + record.node_count > budget:
+                break
+            records[_PAGE_RECORD_KEYS[record.kind]].append(deepcopy(record.payload))
+            page_nodes += record.node_count
+            taken += 1
+        if budget is not None and page_nodes > budget:
+            logger.warning(
+                "get_reporting_status periods page for account %s is %d nodes (%d of"
+                " scope and issues, %d record(s)), over the %d page node budget",
+                caller.account_id,
+                page_nodes,
+                base_nodes,
+                taken,
+                budget,
+            )
+        has_more = offset + taken < page.total_count
+        cursor_payload = {
+            "ownership": 2,
+            "account": caller.account_id,
+            "consumer": caller.consumer_id,
+            "snapshot": walk.snapshot_id,
+            "offset": offset + taken,
+            "lower": walk.lower,
+            "as_of": walk.as_of.isoformat(),
+        }
+        if walk.walk_id:
+            cursor_payload["walk"] = walk.walk_id
+        payload["pagination"] = {
+            "total_count": page.total_count,
+            "has_more": has_more,
+            **({"cursor": encode_cursor(cursor_payload)} if has_more else {}),
+        }
+        return payload
 
     async def _load(self, caller: ReportingStatusCaller) -> ReportingStatusSnapshot:
         from adcp.reporting.ledger.status_snapshot import ReportingStatusParticipant
@@ -335,6 +500,25 @@ class ReportingStatusHandler:
         revision_ownership: bool = False,
     ) -> dict[str, Any]:
         """Render captured database evidence without any store calls or clock reads."""
+        response, _ = self._render_snapshot_result(
+            request,
+            caller=caller,
+            snapshot=snapshot,
+            reconciliation=reconciliation,
+            revision_ownership=revision_ownership,
+        )
+        return response
+
+    def _render_snapshot_result(
+        self,
+        request: dict[str, Any],
+        *,
+        caller: ReportingStatusCaller,
+        snapshot: ReportingStatusSnapshot,
+        reconciliation: tuple[ReportingDeliveryRecord, ...] | None = None,
+        revision_ownership: bool = False,
+        materialize_walk: bool = False,
+    ) -> tuple[dict[str, Any], ReportingStatusWalk | None]:
         view = request.get("view", "summary")
         if view not in {"summary", "periods", "revision"}:
             raise LedgerConflictError("INVALID_VIEW", "unsupported reporting status view")
@@ -507,7 +691,7 @@ class ReportingStatusHandler:
                     response = with_revision_ownership(
                         response, {revision.reporting_revision_id: revision.reporting_obligation_id}
                     )
-            return response
+            return response, None
         common["scope"] = _scope_to_wire(
             result.configurations,
             ledger_as_of=snapshot.as_of,
@@ -574,7 +758,7 @@ class ReportingStatusHandler:
                 **({"next_expected_at": _iso(next_expected)} if next_expected is not None else {}),
                 "obligation_counts": counts,
                 "issues": _issues_to_wire(result.issues),
-            }
+            }, None
         owners = {o.reporting_obligation_id: o for o in obligations}
         records: dict[tuple[str, str], Any] = {
             ("obligation", o.reporting_obligation_id): o for o in obligations
@@ -599,36 +783,19 @@ class ReportingStatusHandler:
             for seq, kind, record_id, _ in sorted(snapshot.changes)
             if seq > lower and (kind, record_id) in records
         ]
-        limit = self._page_limit(request)
-        page: dict[str, list[dict[str, Any]]] = {
-            "periods": [],
-            "revisions": [],
-            "adjustments": [],
-            "consumer_statuses": [],
-        }
-        payload = {
+        header: dict[str, Any] = {
             **common,
             "health": result.health,
             "issues": _issues_to_wire(result.issues),
             "changes_checkpoint": _encode_checkpoint(sequence, caller=caller),
-            "periods": page["periods"],
-            "revisions": page["revisions"],
-            "adjustments": page["adjustments"],
             "materializations": [],
             "receipts": [],
-            # Sized at its largest, with a cursor, so the budget holds either way.
-            "pagination": {"total_count": 0, "has_more": True, "cursor": ""},
         }
         if self._consumer_status_enabled:
-            payload["consumer_statuses"] = page["consumer_statuses"]
-        budget = self._page_node_budget
-        base_nodes = count_payload_nodes(payload)
-        page_nodes = base_nodes
-        taken = 0
-        for kind, record in selected[offset : offset + limit]:
+            header["consumer_statuses"] = []
+        rendered = []
+        for ordinal, (kind, record) in enumerate(selected):
             if kind == "obligation":
-                # Shares value.snapshot, so the snapshot's index is built once
-                # per page and this costs the obligation's own records.
                 scoped = project_status_scope(
                     replace(
                         value, scope=ReportingStatusScope.for_obligation(record, scope.consumer_id)
@@ -650,47 +817,48 @@ class ReportingStatusHandler:
                 wire = _adjustment_to_wire(record)
             else:
                 wire = _consumer_status_to_wire(record)
-            nodes = count_payload_nodes(wire)
-            if budget is not None and taken and page_nodes + nodes > budget:
-                break
-            page[_PAGE_RECORD_KEYS[kind]].append(wire)
-            page_nodes += nodes
-            taken += 1
-        if budget is not None and page_nodes > budget:
-            # Progress beats refusal: one record is served even when it does not
-            # fit, and validation downstream decides what happens to the page.
-            logger.warning(
-                "get_reporting_status periods page for account %s is %d nodes (%d of"
-                " scope and issues, %d record(s)), over the %d page node budget",
-                caller.account_id,
-                page_nodes,
-                base_nodes,
-                taken,
-                budget,
+            rendered.append(
+                ReportingStatusWalkRecord(
+                    ordinal,
+                    cast(StatusWalkRecordKind, kind),
+                    wire,
+                    count_payload_nodes(wire),
+                )
             )
-        has_more = offset + taken < len(selected)
-        payload["pagination"] = {
-            "total_count": len(selected),
-            "has_more": has_more,
-            **(
-                {
-                    "cursor": encode_cursor(
-                        {
-                            "ownership": 2,
-                            "account": caller.account_id,
-                            "consumer": caller.consumer_id,
-                            "snapshot": snapshot_id,
-                            "offset": offset + taken,
-                            "lower": lower,
-                            "as_of": snapshot.as_of.isoformat(),
-                        }
-                    )
-                }
-                if has_more
-                else {}
-            ),
-        }
-        return payload
+        walk_id = (
+            "rplw_"
+            + _fingerprint(
+                [
+                    snapshot_id,
+                    lower,
+                    _iso(snapshot.as_of),
+                    header,
+                    [[record.kind, record.payload, record.node_count] for record in rendered],
+                ]
+            )[:32]
+            if materialize_walk
+            else ""
+        )
+        walk = ReportingStatusWalk(
+            walk_id,
+            caller.account_id,
+            caller.consumer_id,
+            snapshot_id,
+            snapshot.max_sequence,
+            lower,
+            snapshot.as_of,
+            filters,
+            header,
+            tuple(rendered),
+        )
+        page_walk = replace(walk, records=walk.records[offset : offset + self._page_limit(request)])
+        payload = self._render_status_walk_page(
+            request,
+            caller=caller,
+            page=ReportingStatusWalkPage(page_walk, len(rendered)),
+            offset=offset,
+        )
+        return payload, walk if materialize_walk else None
 
 
 def _consumer_status_pending(

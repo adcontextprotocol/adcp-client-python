@@ -18,7 +18,9 @@ bumped together whenever the shared layout changes:
   ``all_media_buys``; schema migration ``0009``). Implemented by
   adcp-reporting-storage 0.2.0b5 through 0.2.0b9.
 * **4** — ``data_through_precision`` on revisions. Implemented by
-  adcp-reporting-storage 0.2.0b10 and later.
+  adcp-reporting-storage 0.2.0b10 and 0.2.0b11.
+* **5** — materialized reporting-status walk headers and ordinal records.
+  Implemented by adcp-reporting-storage 0.2.0b12 and later.
 
 :func:`require_storage_contract` runs at service startup and when
 ``postgres_storage`` is built, so an incompatible pair is refused once, with
@@ -43,12 +45,12 @@ __all__ = [
 ]
 
 #: The storage contract this adcp reads the reporting ledger with.
-REPORTING_STORAGE_CONTRACT = 4
+REPORTING_STORAGE_CONTRACT = 5
 
 #: The distribution that implements the contract for PostgreSQL.
 STORAGE_DISTRIBUTION = "adcp-reporting-storage"
 #: Its first release of the current contract.
-STORAGE_RELEASE = "0.2.0b10"
+STORAGE_RELEASE = "0.2.0b12"
 
 
 def storage_contract_fingerprint() -> str:
@@ -111,8 +113,8 @@ def require_storage_contract(store: Any) -> None:
     if implemented < REPORTING_STORAGE_CONTRACT:
         fix = (
             f"Install {STORAGE_DISTRIBUTION}>={STORAGE_RELEASE} (storage contract "
-            f'{REPORTING_STORAGE_CONTRACT}), then run "python -m adcp migrate" or start the '
-            "service, whose create_schema() upgrades the ledger in place."
+            f'{REPORTING_STORAGE_CONTRACT}), then run "python -m adcp migrate" before '
+            "starting the service."
         )
     else:
         fix = (

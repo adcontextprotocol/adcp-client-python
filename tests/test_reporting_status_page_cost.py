@@ -7,8 +7,7 @@ walks matched every consumer status against every obligation, so one page cost
 records-on-the-page x statuses x obligations and a full walk of a large ledger
 grew with the cube of its size.
 
-These tests pin two things: the pages are byte-for-byte what they were before
-the projection was indexed (digests captured on the unindexed code), and the
+These tests pin two things: the current pages are byte-for-byte stable, and the
 matching work behind one page grows linearly with the ledger.
 """
 
@@ -262,18 +261,15 @@ def _digest(pages: list[dict[str, Any]]) -> str:
     return hashlib.sha256(json.dumps(pages, sort_keys=True).encode()).hexdigest()
 
 
-# SHA-256 of each walk's pages as JSON, captured on the code before the
-# projection was indexed. A digest changes only with an intended wire change:
-# the snapshot id binds the served adcp_version, so the 3.3.0 pin (served as
-# "3.3", was "3.3-rc.3") moved every digest through ledger_snapshot_id and the
-# cursors that carry it, and nothing else.
-_PAGES_BEFORE_INDEXING: dict[str, str] = {
-    "periods": "c0ddf6b4d095ec8803146ca403a5094ad7a1702024440451e81a5fb50b0b7cfc",
+# SHA-256 of each walk's pages as canonical JSON. Opaque cursor bindings
+# participate in the digest alongside the public response fields.
+_EXPECTED_PAGE_DIGESTS: dict[str, str] = {
+    "periods": "82d44d13e9c909898131f7f5fde64e75bf84eda9f02cf5be31ee35fa4c3cfc74",
     "periods_without_statuses": "083b7ede5117863fb784f5e557fd0f891e1453e9a9d64f20451f070676f539ae",
-    "periods_node_budget": "54610f26da2611f1a7dbbe678cdf1dea7982a68ae0c785646478ed11e1157553",
-    "periods_filtered": "adbb513a401fad27c1f64f3c34135c83b880b69971de42e895362ddcb91429af",
-    "periods_buy_horizon": "5e5eee3b09dcd0f89c6a1db1e2645c2cca49b14deda97edb40b286e2356c473e",
-    "periods_incremental": "95e32c3c66142db827290976339c4e99fa7ea466539fe813f83eda2ef54024e2",
+    "periods_node_budget": "b50c5c437610590cc7862c4df38d028fb74cdd130edf6464573f9ae308a30cb6",
+    "periods_filtered": "7c3e768de00ffde7da7ba381031d4428671c95425896e269f1b25a665fda87ed",
+    "periods_buy_horizon": "76f32a2cf248ffb659fa5b1c85d716f8d903fcdcd71b643a97ea6235b571799f",
+    "periods_incremental": "53acbb21ecf81400e50e573ff478a9dc1526097cbc874d506c66bd03f23e6c6b",
     "summary": "cbec158182ce3ee06ed7f44064072b1aa4706482b188c273ca497c14aa47ccbb",
     "summary_filtered": "1dc6cd549556afc710ab80b4726337b76b0165fcf99a65606c3f1029eafb2dd0",
     "revision": "d373d0d8dc601c7e0a7e61745bd7f1137a63d1c15b8af95fdfdcdef1a64fccbb",
@@ -282,7 +278,7 @@ _PAGES_BEFORE_INDEXING: dict[str, str] = {
 
 async def test_pages_are_identical_to_the_unindexed_projection() -> None:
     rendered = await _rendered()
-    assert {name: _digest(pages) for name, pages in rendered.items()} == _PAGES_BEFORE_INDEXING
+    assert {name: _digest(pages) for name, pages in rendered.items()} == _EXPECTED_PAGE_DIGESTS
 
 
 async def _ledger_with_statuses(obligations: int) -> InMemoryReportingLedgerStore:

@@ -85,7 +85,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
     "reporting_bound_connection", default=None
@@ -172,6 +172,7 @@ if TYPE_CHECKING:
     from adcp.reporting._source_authorization import InlineSealPublisher
     from adcp.reporting.inline_source import ReportingSealStore, SealedSlice
     from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
+    from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, ReportingStatusWalkPage
     from adcp_reporting_storage.ledger.change_feed import (
         ReportingChangeKindV1,
         ReportingChangesPageV1,
@@ -3375,6 +3376,154 @@ class PgReportingLedgerStore:
                 "reporting status is temporarily unavailable; retry the request",
             ) from error
         return private_snapshot(settled, principal)
+
+    async def save_status_walk(self, walk: ReportingStatusWalk, *, ttl: timedelta) -> None:
+        """Persist a projected periods walk and retire one unlocked expired walk."""
+        if ttl <= timedelta(0):
+            raise ValueError("status walk ttl must be positive")
+        async with self._connection() as connection, connection.transaction():
+            if not await self._status_walks_ready(connection):
+                return
+            await connection.execute(
+                "WITH expired AS ("
+                " SELECT walk_id FROM reporting_status_walks"
+                " WHERE expires_at <= now() ORDER BY expires_at, walk_id"
+                " FOR UPDATE SKIP LOCKED LIMIT 1"
+                ") DELETE FROM reporting_status_walks w USING expired e"
+                " WHERE w.walk_id = e.walk_id"
+            )
+            await connection.execute(
+                "INSERT INTO reporting_status_walks"
+                " (walk_id, account_id, consumer_id, snapshot_id, source_sequence,"
+                " lower_sequence, ledger_as_of, filters, header, total_count, expires_at)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, now() + %s)"
+                " ON CONFLICT (walk_id) DO UPDATE SET"
+                " expires_at = GREATEST(reporting_status_walks.expires_at, EXCLUDED.expires_at)",
+                (
+                    walk.walk_id,
+                    walk.account_id,
+                    walk.consumer_id,
+                    walk.snapshot_id,
+                    walk.source_sequence,
+                    walk.lower,
+                    walk.as_of,
+                    _json(walk.filters),
+                    _json(walk.header),
+                    len(walk.records),
+                    ttl,
+                ),
+            )
+            if walk.records:
+                await connection.cursor().executemany(
+                    "INSERT INTO reporting_status_walk_records"
+                    " (walk_id, ordinal, record_kind, payload, node_count)"
+                    " VALUES (%s, %s, %s, %s::jsonb, %s)"
+                    " ON CONFLICT (walk_id, ordinal) DO NOTHING",
+                    [
+                        (
+                            walk.walk_id,
+                            record.ordinal,
+                            record.kind,
+                            _json(record.payload),
+                            record.node_count,
+                        )
+                        for record in walk.records
+                    ],
+                )
+
+    async def read_status_walk_page(
+        self,
+        *,
+        caller: ReportingCaller,
+        walk_id: str,
+        offset: int,
+        limit: int,
+    ) -> ReportingStatusWalkPage | None:
+        """Read one bounded ordinal slice while fencing expiry cleanup."""
+        from adcp.reporting.ledger.status_snapshot import (
+            ReportingStatusWalk,
+            ReportingStatusWalkPage,
+            ReportingStatusWalkRecord,
+            StatusWalkRecordKind,
+        )
+
+        async with self._connection() as connection, connection.transaction():
+            if not await self._status_walks_ready(connection):
+                return None
+            row = await (
+                await connection.execute(
+                    "SELECT walk_id, account_id, consumer_id, snapshot_id, source_sequence,"
+                    " lower_sequence, ledger_as_of, filters, header, total_count"
+                    " FROM reporting_status_walks"
+                    " WHERE walk_id = %s AND account_id = %s AND consumer_id = %s"
+                    " AND expires_at > now() FOR SHARE",
+                    (walk_id, caller.account_id, caller.consumer_id),
+                )
+            ).fetchone()
+            if row is None:
+                return None
+            boundary = await (
+                await connection.execute(
+                    "SELECT COALESCE(MAX(seq), 0) FROM reporting_ledger_changes"
+                    " WHERE account_id=%s AND consumer_id=%s AND record_kind IN"
+                    " ('obligation','revision','adjustment','consumer_status')",
+                    (caller.account_id, caller.consumer_id),
+                )
+            ).fetchone()
+            assert boundary is not None
+            if int(boundary[0]) != int(row[4]):
+                raise LedgerConflictError(
+                    "CURSOR_SNAPSHOT_MISMATCH",
+                    "this cursor belongs to a changed ledger snapshot; restart the walk",
+                )
+            record_rows = await (
+                await connection.execute(
+                    "SELECT ordinal, record_kind, payload, node_count"
+                    " FROM reporting_status_walk_records"
+                    " WHERE walk_id = %s AND ordinal >= %s"
+                    " ORDER BY ordinal LIMIT %s",
+                    (walk_id, offset, limit),
+                )
+            ).fetchall()
+        expected = min(limit, max(0, int(row[9]) - offset))
+        if len(record_rows) != expected or any(
+            int(item[0]) != offset + index for index, item in enumerate(record_rows)
+        ):
+            return None
+        records = tuple(
+            ReportingStatusWalkRecord(
+                int(item[0]),
+                cast(StatusWalkRecordKind, item[1]),
+                dict(item[2]),
+                int(item[3]),
+            )
+            for item in record_rows
+        )
+        walk = ReportingStatusWalk(
+            row[0],
+            row[1],
+            row[2],
+            row[3],
+            int(row[4]),
+            int(row[5]),
+            _utc(row[6]),
+            dict(row[7]),
+            dict(row[8]),
+            records,
+        )
+        return ReportingStatusWalkPage(walk, int(row[9]))
+
+    @staticmethod
+    async def _status_walks_ready(connection: Any) -> bool:
+        row = await (
+            await connection.execute(
+                "SELECT to_regclass(quote_ident(current_schema())"
+                " || '.reporting_status_walks') IS NOT NULL"
+                " AND to_regclass(quote_ident(current_schema())"
+                " || '.reporting_status_walk_records') IS NOT NULL"
+            )
+        ).fetchone()
+        return bool(row and row[0])
 
     async def _settled_status_snapshot(self, account_id: str) -> ReportingStatusSnapshot:
         from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on

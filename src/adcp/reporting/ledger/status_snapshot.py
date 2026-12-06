@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
 
 from adcp.reporting._timestamp import aware_timestamp
 from adcp.reporting.ledger.models import ConsumerStatusRecord, ReportingConfigurationGenerationKey
@@ -31,6 +32,59 @@ class ReportingStatusParticipant(Protocol):
     async def record_consumer_status_with_lifecycle(
         self, status: ConsumerStatusRecord
     ) -> tuple[ConsumerStatusRecord, bool]: ...
+
+
+StatusWalkRecordKind = Literal["obligation", "revision", "adjustment", "consumer_status"]
+
+
+@dataclass(frozen=True, slots=True)
+class ReportingStatusWalkRecord:
+    """One pre-rendered periods record at its stable walk ordinal."""
+
+    ordinal: int
+    kind: StatusWalkRecordKind
+    payload: dict[str, Any]
+    node_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class ReportingStatusWalk:
+    """The cursor-stable projection shared by every page in one periods walk."""
+
+    walk_id: str
+    account_id: str
+    consumer_id: str
+    snapshot_id: str
+    source_sequence: int
+    lower: int
+    as_of: datetime
+    filters: dict[str, Any]
+    header: dict[str, Any]
+    records: tuple[ReportingStatusWalkRecord, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ReportingStatusWalkPage:
+    """A bounded ordinal slice plus the immutable walk header."""
+
+    walk: ReportingStatusWalk
+    total_count: int
+
+
+@runtime_checkable
+class ReportingStatusWalkParticipant(Protocol):
+    """Optional materialized periods walks; other stores retain snapshot paging."""
+
+    async def save_status_walk(self, walk: ReportingStatusWalk, *, ttl: timedelta) -> None: ...
+
+    async def read_status_walk_page(
+        self,
+        *,
+        caller: ReportingCaller,
+        walk_id: str,
+        offset: int,
+        limit: int,
+    ) -> ReportingStatusWalkPage | None: ...
 
 
 def validate_status_evidence(

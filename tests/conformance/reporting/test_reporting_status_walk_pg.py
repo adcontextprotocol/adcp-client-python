@@ -1,0 +1,241 @@
+"""Materialized status walks agree across memory and PostgreSQL."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+import pytest
+
+from adcp.reporting.ledger import (
+    InMemoryReportingLedgerStore,
+    LedgerConflictError,
+    ReportingStatusHandler,
+)
+from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk
+from adcp.reporting.ledger.store import decode_cursor
+from tests.conformance.reporting._generation_support import isolated_reporting_pool
+from tests.test_reporting_ledger import CALLER, _configuration, _obligation, _revision
+
+psycopg_pool = pytest.importorskip("psycopg_pool")
+
+if not os.environ.get("ADCP_PG_TEST_URL"):
+    pytest.skip("ADCP_PG_TEST_URL not set", allow_module_level=True)
+
+from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore  # noqa: E402
+from adcp_reporting_storage.migrations import migrate  # noqa: E402
+
+NOW = datetime(2026, 9, 30, tzinfo=timezone.utc)
+
+
+async def _seed(store: Any, count: int) -> None:
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    for ordinal in range(1, count + 1):
+        obligation = await store.commit_obligation(_obligation(configuration, ordinal=ordinal))
+        revision, rows = _revision(obligation, reporting_revision_id=f"rpr_{ordinal}")
+        await store.commit_revision(revision, rows)
+
+
+async def _walk(handler: ReportingStatusHandler) -> list[dict[str, Any]]:
+    request: dict[str, Any] = {"view": "periods", "pagination": {"max_results": 100}}
+    pages = []
+    while True:
+        page = await handler.handle(request, caller=CALLER)
+        pages.append(page)
+        if not page["pagination"]["has_more"]:
+            return pages
+        request = {
+            "view": "periods",
+            "pagination": {"max_results": 100, "cursor": page["pagination"]["cursor"]},
+        }
+
+
+async def test_memory_and_postgres_status_walks_are_byte_for_byte_equal() -> None:
+    memory = InMemoryReportingLedgerStore(clock=lambda: NOW)
+    await _seed(memory, 55)
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(postgres, 55)
+
+        for node_budget in (None, 500):
+            assert await _walk(
+                ReportingStatusHandler(memory, page_node_budget=node_budget)
+            ) == await _walk(ReportingStatusHandler(postgres, page_node_budget=node_budget))
+
+
+def _empty_walk(walk_id: str) -> ReportingStatusWalk:
+    return ReportingStatusWalk(
+        walk_id,
+        CALLER.account_id,
+        CALLER.consumer_id,
+        f"snapshot_{walk_id}",
+        0,
+        0,
+        NOW,
+        {},
+        {},
+        (),
+    )
+
+
+async def test_expiry_cleanup_skips_a_walk_with_an_active_page_reader() -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await postgres.save_status_walk(_empty_walk("walk_active"), ttl=timedelta(minutes=1))
+        async with pool.connection() as connection:
+            await connection.execute(
+                "UPDATE reporting_status_walks SET expires_at = now() - interval '1 second'"
+                " WHERE walk_id = 'walk_active'"
+            )
+        async with pool.connection() as reader, reader.transaction():
+            await reader.execute(
+                "SELECT walk_id FROM reporting_status_walks"
+                " WHERE walk_id = 'walk_active' FOR SHARE"
+            )
+            await asyncio.wait_for(
+                postgres.save_status_walk(_empty_walk("walk_other"), ttl=timedelta(minutes=1)),
+                timeout=1,
+            )
+            async with pool.connection() as observer:
+                assert await (
+                    await observer.execute(
+                        "SELECT count(*) FROM reporting_status_walks"
+                        " WHERE walk_id = 'walk_active'"
+                    )
+                ).fetchone() == (1,)
+        await postgres.save_status_walk(_empty_walk("walk_cleanup"), ttl=timedelta(minutes=1))
+        async with pool.connection() as observer:
+            assert await (
+                await observer.execute(
+                    "SELECT count(*) FROM reporting_status_walks" " WHERE walk_id = 'walk_active'"
+                )
+            ).fetchone() == (0,)
+
+
+async def test_a_missing_postgres_walk_record_rebuilds_from_the_unchanged_ledger() -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(postgres, 3)
+        handler = ReportingStatusHandler(postgres, page_size=1)
+        first = await handler.handle({"view": "periods"}, caller=CALLER)
+        cursor = first["pagination"]["cursor"]
+        decoded = decode_cursor(cursor)
+        async with pool.connection() as connection:
+            await connection.execute(
+                "DELETE FROM reporting_status_walk_records" " WHERE walk_id = %s AND ordinal = %s",
+                (decoded["walk"], decoded["offset"]),
+            )
+        snapshot_reads = 0
+        original = postgres.read_status_snapshot
+
+        async def counted_snapshot(*, caller):
+            nonlocal snapshot_reads
+            snapshot_reads += 1
+            return await original(caller=caller)
+
+        postgres.read_status_snapshot = counted_snapshot  # type: ignore[method-assign]
+        second = await handler.handle(
+            {"view": "periods", "pagination": {"cursor": cursor}}, caller=CALLER
+        )
+
+    assert snapshot_reads == 1
+    assert sum(len(second.get(key, ())) for key in ("periods", "revisions")) == 1
+
+
+async def test_a_postgres_walk_rejects_an_intervening_ledger_write() -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(postgres, 2)
+        handler = ReportingStatusHandler(postgres, page_size=1)
+        first = await handler.handle({"view": "periods"}, caller=CALLER)
+        await postgres.commit_obligation(_obligation(_configuration(), ordinal=3))
+
+        with pytest.raises(LedgerConflictError) as error:
+            await handler.handle(
+                {"view": "periods", "pagination": {"cursor": first["pagination"]["cursor"]}},
+                caller=CALLER,
+            )
+
+    assert error.value.code == "CURSOR_SNAPSHOT_MISMATCH"
+
+
+@pytest.mark.slow
+async def test_a_740_record_postgres_walk_reads_only_one_snapshot_and_bounded_pages() -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(postgres, 370)
+        snapshot_reads = 0
+        page_sizes: list[int] = []
+        continuation_queries: list[tuple[str, Any]] = []
+        original_snapshot = postgres.read_status_snapshot
+        original_page = postgres.read_status_walk_page
+
+        async def counted_snapshot(*, caller):
+            nonlocal snapshot_reads
+            snapshot_reads += 1
+            return await original_snapshot(caller=caller)
+
+        async def counted_page(**kwargs):
+            page = await original_page(**kwargs)
+            if page is not None:
+                page_sizes.append(len(page.walk.records))
+            return page
+
+        postgres.read_status_snapshot = counted_snapshot  # type: ignore[method-assign]
+        postgres.read_status_walk_page = counted_page  # type: ignore[method-assign]
+        handler = ReportingStatusHandler(postgres)
+        request: dict[str, Any] = {"view": "periods", "pagination": {"max_results": 100}}
+        pages = [await handler.handle(request, caller=CALLER)]
+
+        original_connection = postgres._connection
+
+        class TracedConnection:
+            def __init__(self, connection: Any) -> None:
+                self._connection = connection
+
+            def transaction(self) -> Any:
+                return self._connection.transaction()
+
+            async def execute(self, query: str, params: Any = None) -> Any:
+                continuation_queries.append((query, params))
+                return await self._connection.execute(query, params)
+
+        @asynccontextmanager
+        async def traced_connection():
+            async with original_connection() as connection:
+                yield TracedConnection(connection)
+
+        postgres._connection = traced_connection  # type: ignore[method-assign]
+        while pages[-1]["pagination"]["has_more"]:
+            request = {
+                "view": "periods",
+                "pagination": {
+                    "max_results": 100,
+                    "cursor": pages[-1]["pagination"]["cursor"],
+                },
+            }
+            pages.append(await handler.handle(request, caller=CALLER))
+
+    assert len(pages) == 8
+    assert snapshot_reads == 1
+    assert page_sizes == [100, 100, 100, 100, 100, 100, 40]
+    record_queries = [
+        (query, params)
+        for query, params in continuation_queries
+        if "FROM reporting_status_walk_records" in query
+    ]
+    assert len(record_queries) == 7
+    assert all("LIMIT %s" in query and params[2] == 100 for query, params in record_queries)
+    assert not any(
+        "SELECT to_jsonb(r) FROM reporting_" in query for query, _ in continuation_queries
+    )

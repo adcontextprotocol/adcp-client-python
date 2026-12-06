@@ -93,6 +93,7 @@ from adcp.reporting.ledger.provisional import (
 if TYPE_CHECKING:
     from adcp.reporting.inline_source import ReportingSealStore
     from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
+    from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, ReportingStatusWalkPage
     from adcp.reporting.outbox.memory import NotificationState
 
 _MEMORY_TRANSACTION: ContextVar[tuple[int, object] | None] = ContextVar(
@@ -1087,6 +1088,7 @@ class InMemoryReportingLedgerStore:
         self._issue_event_seq = 0
         self._notification_state: NotificationState | None = None
         self._status_notification_state: Any = None
+        self._status_walks: dict[str, tuple[datetime, ReportingStatusWalk]] = {}
         if notifications:
             from adcp.reporting.outbox.memory import NotificationState
 
@@ -2102,6 +2104,72 @@ class InMemoryReportingLedgerStore:
                 if item.owed_set and item.generation_key in self._owed_through
             )
             return replace(snapshot, owed_through=owed) if owed else snapshot
+
+    async def save_status_walk(self, walk: ReportingStatusWalk, *, ttl: timedelta) -> None:
+        """Retain a bounded periods walk until its cursor chain expires."""
+        if ttl <= timedelta(0):
+            raise ValueError("status walk ttl must be positive")
+        async with self._lock:
+            now = _utc(self._clock())
+            self._status_walks = {
+                walk_id: retained
+                for walk_id, retained in self._status_walks.items()
+                if retained[0] > now
+            }
+            self._status_walks[walk.walk_id] = (now + ttl, deepcopy(walk))
+
+    async def read_status_walk_page(
+        self,
+        *,
+        caller: ReportingCaller,
+        walk_id: str,
+        offset: int,
+        limit: int,
+    ) -> ReportingStatusWalkPage | None:
+        """Read one ordinal slice while holding the same lock as cleanup."""
+        from adcp.reporting.ledger.status_snapshot import (
+            ReportingStatusWalk,
+            ReportingStatusWalkPage,
+        )
+
+        async with self._lock:
+            retained = self._status_walks.get(walk_id)
+            if retained is None:
+                return None
+            expires_at, walk = retained
+            if expires_at <= _utc(self._clock()):
+                del self._status_walks[walk_id]
+                return None
+            if walk.account_id != caller.account_id or walk.consumer_id != caller.consumer_id:
+                return None
+            sequence = max(
+                (
+                    sequence
+                    for sequence, account, _, _, _ in self._changes
+                    if account == caller.account_id
+                    and self._change_owners[sequence] == caller.consumer_id
+                ),
+                default=0,
+            )
+            if sequence != walk.source_sequence:
+                raise LedgerConflictError(
+                    "CURSOR_SNAPSHOT_MISMATCH",
+                    "this cursor belongs to a changed ledger snapshot; restart the walk",
+                )
+            records = walk.records[offset : offset + limit]
+            page_walk = ReportingStatusWalk(
+                walk.walk_id,
+                walk.account_id,
+                walk.consumer_id,
+                walk.snapshot_id,
+                walk.source_sequence,
+                walk.lower,
+                walk.as_of,
+                walk.filters,
+                walk.header,
+                records,
+            )
+            return ReportingStatusWalkPage(page_walk, len(walk.records))
 
     def _current_status_leaf(self, chain_key: tuple[Any, ...]) -> ConsumerStatusRecord | None:
         for item in self._statuses.values():

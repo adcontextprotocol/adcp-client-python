@@ -128,6 +128,7 @@ def test_migrations_are_numbered_files_with_their_upgrade_notes() -> None:
         "0009",
         "0010",
         "0011",
+        "0012",
     ]
     widened, offerings, contract, events = shipped[1], shipped[5], shipped[6], shipped[7]
     scope = shipped[8]
@@ -139,6 +140,8 @@ def test_migrations_are_numbered_files_with_their_upgrade_notes() -> None:
     for item in (widened, offerings):
         assert "Rolling-deploy safe" in item.description
     assert not any(item.stopped_worker for item in shipped)
+    assert shipped[-1].name == "reporting_status_walks"
+    assert shipped[-1].additive
     # ... and the contract step runs only on request, once earlier releases stopped.
     assert contract.name == "reporting_contract_generation_keys" and contract.contract
     assert contract.includes == (
@@ -165,6 +168,7 @@ def test_migrations_are_numbered_files_with_their_upgrade_notes() -> None:
         "0009",
         "0010",
         "0011",
+        "0012",
     ]
     for item in shipped:
         assert item.statements(), item.version  # every include resolves
@@ -275,7 +279,7 @@ def test_storage_declares_the_contract_adcp_reads_with() -> None:
     import adcp_reporting_storage
     from adcp_reporting_storage.contract import STORAGE_CONTRACT, adcp_storage_contract
 
-    assert adcp_reporting_storage.STORAGE_CONTRACT == STORAGE_CONTRACT == 4
+    assert adcp_reporting_storage.STORAGE_CONTRACT == STORAGE_CONTRACT == 5
     assert adcp_storage_contract() == STORAGE_CONTRACT
     adcp_reporting_storage.require_adcp_contract()  # the workspace pair agrees
 
@@ -316,9 +320,9 @@ def test_a_postgres_store_refuses_an_adcp_of_another_contract(monkeypatch) -> No
     error = refused.value
     assert error.code == "REPORTING_SCHEMA_BEHIND" and error.recovery == "correctable"
     assert error.config_field == "adcp-reporting-storage"
-    assert "storage contract 1" in str(error) and "implements contract 4" in str(error)
-    assert "Install adcp 10.2.0 or later" in str(error)
+    assert "storage contract 1" in str(error) and "implements contract 5" in str(error)
+    assert "Install adcp 10.2.2 or later" in str(error)
     assert "adcp-reporting-storage 0.2.0b0 with this adcp" in str(error)
-    monkeypatch.setattr(contract, "adcp_storage_contract", lambda: 5)
+    monkeypatch.setattr(contract, "adcp_storage_contract", lambda: 6)
     with pytest.raises(ReliableReportingConfigurationError, match="newer than"):
         PgReportingLedgerStore(pool=object())
