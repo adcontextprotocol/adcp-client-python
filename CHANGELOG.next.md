@@ -1,5 +1,13 @@
 # Changelog
 
+## [10.1.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.1.0...v10.1.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **reporting:** cap status issues at the schema limit ([#2020](https://github.com/adcontextprotocol/adcp-client-python/issues/2020)) ([de62e5e](https://github.com/adcontextprotocol/adcp-client-python/commit/de62e5e3900854b3cfa710c7dc72a02b600870fb))
+* **reporting:** skip zero-buy source acquisition ([#2019](https://github.com/adcontextprotocol/adcp-client-python/issues/2019)) ([69aac10](https://github.com/adcontextprotocol/adcp-client-python/commit/69aac10dca97415b104bd5c01db0cce14969ecfe))
+
 ## [10.1.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.0.0...v10.1.0) (2026-12-05)
 
 
