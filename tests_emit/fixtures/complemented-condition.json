@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Complemented Condition Probe",
+  "description": "A fixture document stating ONE complemented `if` condition, so `tests_emit/test_immaterial_presence.py` grades the COMPLEMENTED lowering form at a site no patch set can empty. Its shape is `media-buy/get-products-response.json#/allOf/2`'s as the published 3.2 bundle states it -- a conditional whose `if` requires a key and reads a `not` over a `const` at that key's declaration, and whose `then` forbids two names through a `not` over an `anyOf` of single-name `required` groups. `patches/9302` scoped the real site's `if` to `{\"enum\": [\"completed\", \"failed\"]}`, which closed adcontextprotocol/adcp#9353 and left the form with no site in the bundle at all; the compiler still lowers it and the PUBLISHED bundle still states it, so the coverage lives here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "description": "The key the condition tests. A plain string and not an enum, so the value set the condition excludes is stated ONLY by the `not` inside the `if` -- which is what makes the clause a complement rather than a value set read off this declaration."
+    },
+    "reason": {
+      "type": "string",
+      "description": "One of the two names the consequent forbids. Declared here so the value a witness places at it is one this document states for it."
+    },
+    "suggestions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The second name the consequent forbids, declared for the same reason."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "not": { "const": "rejected" }
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            { "required": ["reason"] },
+            { "required": ["suggestions"] }
+          ]
+        }
+      }
+    }
+  ]
+}

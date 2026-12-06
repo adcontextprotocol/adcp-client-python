@@ -39,12 +39,63 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from typing import Any
 
 import fresh
 from compiled import compiled
 
-from codegen import bundle, catalogue, emit, patch
+from codegen import bundle, catalogue, emit, harness, patch
 from nodeset import claimed
+
+
+def _examples_at(at: Path, document: str) -> dict[str, tuple[Any, ...]]:
+    """Every SCHEMA POSITION of ``document`` that states ``examples``, and the instances.
+
+    ``bundle.nodes_at`` and never a naive walk, for the reason ``CLAUDE.md`` records as a
+    measured wrong answer: a walk that descends into ``examples`` reads the EXAMPLE DATA as
+    schema, and an example whose data happens to carry an ``examples`` key would be
+    reported as a second site.  The descent column never enters an annotation, so the
+    positions here are the positions a schema reader sees.
+
+    The instances are UNWRAPPED exactly as ``harness._bases`` unwraps them -- the bundle
+    spells ``examples`` two ways and 68 of 112 files wrap the instance in
+    ``{description, data}`` -- because what the arm below asks about is the payload the
+    harness would place, not the annotation's packaging.
+    """
+    out: dict[str, tuple[Any, ...]] = {}
+    for pointer, node, _ in bundle.nodes_at(bundle.read(at, document)):
+        stated = node.get("examples")
+        if not isinstance(stated, list) or not stated:
+            continue
+        out[pointer] = tuple(
+            one["data"]
+            if isinstance(one, dict) and set(one) >= {"description", "data"}
+            else one
+            for one in stated
+        )
+    return out
+
+
+def _offered_by_the_harness(node: dict) -> list[Any]:
+    """What ``harness._bases`` offers as a base at ``node``, read off the function itself.
+
+    **THE CONNECTEDNESS HALF OF THE ``examples`` ARM, and it is why that arm is not a
+    reading of the document alone.**  An examples-only patch set's effect is that the
+    witness builder reaches an instance it could not construct, so the evidence has to name
+    the CONSUMER: ``_bases`` is where a document's own ``examples`` become candidate bases
+    (``d7541ba07``), and asking it is what makes a renamed or re-conventioned reader loud
+    here instead of silently turning a live patch set inert again.
+
+    ``path=()`` is what makes the other arguments unreachable: the generator yields the
+    borrowed instances, then the node's ``examples``, and then RETURNS before it touches
+    the custom formats, the memo or the draws -- so the placeholders below are not a
+    fixture standing in for a real call, they are arguments this call does not have.
+    """
+    return [
+        base
+        for base in harness._bases(node, (), (), {}, [], None)  # type: ignore[arg-type]
+        if base is not None
+    ]
 
 #: The bundle a RUN reads: the published one with every patch set of ``patch.BUILD`` applied.
 PATCHED = fresh.BUNDLE
@@ -135,6 +186,14 @@ def test_every_patch_set_of_the_build_accounts_for_part_of_the_difference() -> N
     emitted tree DECLARES a class at a position the published tree declares none at.  For
     this set that is three pointers under ``#/oneOf/0``, which is exactly the transposition
     showing up in the artifact a consumer imports.
+
+    **AND A REPLACEMENT CAN LAND ENTIRELY IN THE HARNESS EVIDENCE, which is the THIRD arm
+    the replacement kind needed** (``adcp-client-python-712p``, 2026-12-06).
+    ``patches/reliability-evidence-example`` adds ``examples`` and nothing else, so it
+    changes no class position AND no field annotation -- ``examples`` is an annotation
+    draft-07 gives no assertion behaviour, which is what makes the set
+    acceptance-preserving and what makes both arms above empty by construction.  The arm's
+    three claims and the reason it does not run the harness are stated at the clause.
     """
     sets = claimed("the patch sets the build applies", [Path(name) for name in patch.BUILD])
     patched = compiled(PATCHED, sorted(bundle.portable(PATCHED)))
@@ -234,9 +293,93 @@ def test_every_patch_set_of_the_build_accounts_for_part_of_the_difference() -> N
                         "published tree's -- the effect is inside a field's annotation "
                         "rather than at a class position"
                     )
+                else:
+                    # **AN EXAMPLES-ONLY PATCH SET HAS ITS EFFECT IN THE HARNESS EVIDENCE
+                    # AND NOWHERE IN THE TREE, and a gate blind to that reports a live set
+                    # as inert** -- which is this arm, measured, and the third time this
+                    # clause has grown one for a KIND it could not see.
+                    #
+                    # ``patches/reliability-evidence-example`` adds ``examples`` to
+                    # ``core/reporting-reliability-statistics.json`` and nothing else.
+                    # ``examples`` is an ANNOTATION: draft-07 assigns it no assertion
+                    # behaviour, so the accepted set cannot move (``survey
+                    # patch_acceptance``: 0 of 354 verdicts change), and the emitter writes
+                    # it into no class position and no field annotation -- so the two arms
+                    # above are empty BY CONSTRUCTION and must stay that way.  Contorting
+                    # the patch into producing a tree change it has no business producing
+                    # would be inventing an effect to satisfy a gate.
+                    #
+                    # The effect is real and is the whole point of the set: ``harness._bases``
+                    # offers a document's own ``examples`` as candidate witness bases
+                    # (``d7541ba07``), which is how a location reachable only through a
+                    # combination the generator cannot solve gets a conformant payload.
+                    # Measured: this set took the harness from 2 ``fail:unproved_widening``
+                    # cells to 0, at ``core/reporting-reliability-statistics.json#`` and
+                    # ``#/properties/evidence``.
+                    #
+                    # **WHAT THE ARM ASKS IS THE QUESTION THE KIND MAKES AVAILABLE HERE**,
+                    # and it is three claims rather than "the text differs":
+                    #
+                    # 1. the patched document states ``examples`` at a position the
+                    #    published one does not -- the set's own act;
+                    # 2. every instance it states there is one the PATCHED NODE ADMITS, so
+                    #    it is a usable base and not decoration.  An example the node
+                    #    refuses is this set failing at its own job, and it is the failure
+                    #    mode the first draft of the patch actually had: its hand-written
+                    #    instance was refused by a second conditional;
+                    # 3. ``harness._bases`` OFFERS it, which is the consumer naming itself.
+                    #    Without this the arm would be a reading of the document alone and
+                    #    would stay green through a reader that stopped reading ``examples``
+                    #    -- the exact shape of the defect this whole file exists for.
+                    #
+                    # Running the harness is NOT the arm: ``./verify`` grades 2,689 pairs
+                    # and is the instrument that owns the 2 -> 0, so asking it here would be
+                    # a second reading of that figure at a hundredfold the cost.
+                    showed = _examples_at(PATCHED, swap.document)
+                    before = _examples_at(PUBLISHED, swap.document)
+                    stated = {
+                        pointer: instances
+                        for pointer, instances in showed.items()
+                        if instances != before.get(pointer)
+                    }
+                    for pointer, instances in sorted(stated.items()):
+                        node = bundle.node_at(bundle.read(PATCHED, swap.document), pointer)
+                        assert isinstance(node, dict), (swap.document, pointer)
+                        refused = [
+                            one
+                            for one in instances
+                            if harness.conforms(node, one) is False
+                        ]
+                        assert refused == [], {
+                            "pair": f"{swap.document}#{pointer or '/'}",
+                            "the patched node REFUSES an example it states": refused,
+                            "so it is not a witness base": "claim 2 of the examples arm",
+                        }
+                        offered = _offered_by_the_harness(node)
+                        unreached = [one for one in instances if one not in offered]
+                        assert unreached == [], {
+                            "pair": f"{swap.document}#{pointer or '/'}",
+                            "harness._bases offers": offered,
+                            "and does not offer": unreached,
+                            "so the examples reach no witness": "claim 3 of the examples arm",
+                        }
+                    if stated:
+                        evidence.append(
+                            f"{swap.document} replaced, and the patched document states "
+                            f"examples at {len(stated)} position(s) the published one does "
+                            "not, every one of them admitted by its own node and offered by "
+                            "harness._bases: "
+                            + ", ".join(
+                                f"{swap.document}#{p or '/'} ({len(v)})"
+                                for p, v in sorted(stated.items())
+                            )
+                            + " -- the effect is in the HARNESS EVIDENCE rather than in the "
+                            "emitted tree"
+                        )
         assert evidence != [], (
             f"{patch_set} is applied and changes nothing in the emitted tree: no document it "
-            f"extracts became a module, no node it titles moved a class name, and no "
-            f"document it replaces moved a class position. A patch set with no effect is the "
-            f"defect this file exists for, whether it is unwired or inert"
+            f"extracts became a module, no node it titles moved a class name, no document it "
+            f"replaces moved a class position or a field's annotation, and no document it "
+            f"replaces states an examples the harness reaches. A patch set with no effect is "
+            f"the defect this file exists for, whether it is unwired or inert"
         )
