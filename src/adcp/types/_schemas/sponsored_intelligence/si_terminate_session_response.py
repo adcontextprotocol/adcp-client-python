@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
@@ -28,10 +28,11 @@ class AcpHandoff(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff/properties/checkout_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff/properties/checkout_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff/properties/checkout_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff/properties/checkout_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    checkout_url: Annotated[HostedUrl | None, Field(description="Brand's ACP checkout endpoint. Hosts MUST validate this is HTTPS before opening.")] = None
+    checkout_url: Annotated[HostedWireUrl | None, Field(description="Brand's ACP checkout endpoint. Hosts MUST validate this is HTTPS before opening.")] = None
     checkout_token: Annotated[str | None, Field(description='Opaque token for the checkout flow. The host passes this to the checkout endpoint to correlate the SI session with the transaction.')] = None
     payload: Annotated[dict[str, Any] | None, Field(description='Rich checkout context to pass to the ACP endpoint (product details, applied offers, pricing). Alternative to checkout_token for integrations that need structured data.')] = None
     expires_at: Annotated[WireDatetime | None, Field(description='When this handoff data expires. Hosts should initiate checkout before this time.')] = None
@@ -69,7 +70,8 @@ class SITerminateSessionResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResp
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff/properties/checkout_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff/properties/checkout_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff/properties/checkout_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-terminate-session-response.json', pointer='#/properties/acp_handoff/properties/checkout_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     session_id: Annotated[str, Field(description='Terminated session identifier')]

@@ -291,7 +291,7 @@ each:
 
 | the document says | the emission's answer | applies here |
 |---|---|---|
-| `format: uri` + `pattern: ^https://` | `AdCPUrl` = `Annotated[WireAnyUrl, UrlConstraints(max_length=2083, allowed_schemes=["https"])]` | **yes** — 6 nodes state `pattern: ^https:\/\/` and no `format` **[M]**, which is `AdCPUrl`'s own `allowed_schemes` stated as a pattern |
+| `format: uri` + `pattern: ^https://` | `AdCPUrl` = `HttpUrl`'s semantics pinned to `https`, on `WireAnyUrl` so the dump keeps the wire bytes | **yes** — 6 nodes state `pattern: ^https:\/\/` and no `format` **[M]**, which is `AdCPUrl`'s own `allowed_schemes` stated as a pattern |
 | `format: uri`, no pattern | `AnyUrl` (host required), **not** `HttpUrl` — the cap is accepted, the decision is indexed | **yes**, 10 nodes |
 | `format: date-time` | `WireDatetime` (keeps its wire text) | **yes**, 18 nodes |
 | `format: uuid` | a `StrFormatUuid`-shaped alias | **yes**, 5 nodes — but see §6.1, the assertion is dialect-dependent |

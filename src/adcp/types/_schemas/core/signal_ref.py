@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, HostedUrl
+from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, HostedWireUrl
 
 from .domain_name import DomainName
 
@@ -24,7 +24,8 @@ class SignalRef(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
@@ -72,11 +73,12 @@ class SignalRefSignalSource(SignalRef):
         ForbiddenGroups((('data_provider_domain',), ('agent_url',), ('source',), ('id',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     scope: Annotated[Literal['signal_source'], Field(description='Discriminator indicating the signal resolves through the issuing signal source.'), PinnedDefault]
-    signal_source_url: Annotated[HostedUrl, Field(description='URL of the signal source that issues this source-native signal.')]
+    signal_source_url: Annotated[HostedWireUrl, Field(description='URL of the signal source that issues this source-native signal.')]
     signal_id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description="Signal identifier within the issuing signal source's signal set.")]
 
 

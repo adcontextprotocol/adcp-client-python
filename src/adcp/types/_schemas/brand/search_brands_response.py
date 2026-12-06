@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import DictMinProperties1, HostedUrl
+from adcp.types.constraints import DictMinProperties1, HostedWireUrl
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..brand import Background, KellerType, LogoOrientation, LogoVariant
@@ -65,10 +65,11 @@ class Item(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedUrl, Field(description='URL to the logo asset')]
+    url: Annotated[HostedWireUrl, Field(description='URL to the logo asset')]
     orientation: Annotated[LogoOrientation | None, Field(description='Logo aspect ratio orientation')] = None
     background: Annotated[Background | None, Field(description='Background compatibility')] = None
     variant: Annotated[LogoVariant | None, Field(description='Logo variant type')] = None
@@ -96,7 +97,8 @@ class SearchBrandResult(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     brand_id: Annotated[str, Field(description='Brand identifier. Pass to get_brand_identity or get_rights for the next step.')]

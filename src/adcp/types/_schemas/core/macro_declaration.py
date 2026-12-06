@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
-from adcp.types.constraints import DeclarationId, HostedUrl, StrMinLen1
+from adcp.types.constraints import DeclarationId, HostedWireUrl, StrMinLen1
 
 from ..enums.macro_dialect import MacroDialectFamily
 from ..enums.macro_mapping_status import MacroMappingStatus
@@ -80,7 +80,8 @@ class MacroDeclaration(AdCPBaseModel):
         ConditionalRequired((Match('operation', True, ('preserve',)),), require=(), forbid=('performed_by', 'translation_target')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/macro-declaration.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-declaration.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-declaration.json', pointer='#/properties/dialect_namespace', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/macro-declaration.json', pointer='#/properties/dialect_namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/macro-declaration.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'adcp'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/macro-declaration.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'unknown'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
@@ -98,7 +99,7 @@ class MacroDeclaration(AdCPBaseModel):
     declaration_id: Annotated[DeclarationId, Field(description='Identifier unique within the enclosing asset, used to correlate validation results.')]
     token: Annotated[StrMinLen1, Field(description='Exact byte-preserved token expression at this occurrence, including delimiters.')]
     dialect: MacroDialectFamily
-    dialect_namespace: Annotated[HostedUrl | None, Field(description='Authority-controlled registry or mapping URI. Required for IAB VAST, IAB DAAST, and vendor dialects.')] = None
+    dialect_namespace: Annotated[HostedWireUrl | None, Field(description='Authority-controlled registry or mapping URI. Required for IAB VAST, IAB DAAST, and vendor dialects.')] = None
     dialect_revision: Annotated[StrMinLen1 | None, Field(description='Immutable registry/mapping revision, release, commit, or digest. Required for IAB VAST, IAB DAAST, and vendor dialects.')] = None
     dialect_semantic: Annotated[StrMinLen1, Field(description='Exact semantic identifier in the cited dialect, such as `CACHEBUSTING`, `PLAYERSTATE`, or a documented vendor name. This is not inferred from token spelling.')]
     mapping_status: MacroMappingStatus

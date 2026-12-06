@@ -5,12 +5,19 @@ from typing import Annotated
 
 from pydantic import Field
 
-from adcp.types._base import SchemaRef, strict_alias
-from adcp.types.constraints import StrFormatUriTemplate, StrMacroBearingURL, StrMacroBearingURLFormatUri
+from adcp.types._base import Approximation, SchemaRef, strict_alias
+from adcp.types.constraints import HostedWireUrl, StrFormatUriTemplate, StrMacroBearingURL
 
 __adcp_schema__ = SchemaRef(document='core/macro-bearing-url.json', pointer='#')
 
-MacroBearingURL = Annotated[StrFormatUriTemplate | StrMacroBearingURLFormatUri | StrMacroBearingURL, Field(description='Backward-compatible URL value that preserves the existing `uri-template` branch (including deep links, protocol-relative references, and RFC 6570 host variables) while additionally accepting absolute HTTP(S) URLs with byte-preserved macro delimiters not legal in a strict URI, including `%%...%%`, `[...]`, and `${...}`. Macro-bearing HTTP(S) URLs require a valid lexical authority and valid percent triplets; an AdCP verifier replaces each recognized token with an unreserved sentinel and validates the resulting absolute URI. Token semantics are established only by `macro_declarations`.')]
+__adcp_approximations__ = (
+        Approximation(document='core/macro-bearing-url.json', pointer='#/anyOf/1', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': "^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#]|$)"}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/macro-bearing-url.json', pointer='#/anyOf/1', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-bearing-url.json', pointer='#/anyOf/1', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-bearing-url.json', pointer='#/anyOf/1', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
+
+MacroBearingURL = Annotated[StrFormatUriTemplate | HostedWireUrl | StrMacroBearingURL, Field(description='Backward-compatible URL value that preserves the existing `uri-template` branch (including deep links, protocol-relative references, and RFC 6570 host variables) while additionally accepting absolute HTTP(S) URLs with byte-preserved macro delimiters not legal in a strict URI, including `%%...%%`, `[...]`, and `${...}`. Macro-bearing HTTP(S) URLs require a valid lexical authority and valid percent triplets; an AdCP verifier replaces each recognized token with an unreserved sentinel and validates the resulting absolute URI. Token semantics are established only by `macro_declarations`.')]
 
 
 strict_validate = strict_alias(__adcp_schema__, "MacroBearingURL", MacroBearingURL)

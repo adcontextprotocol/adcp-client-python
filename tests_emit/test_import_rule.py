@@ -135,7 +135,7 @@ MODEL_LAYER_EXCEPTIONS: dict[str, str] = {}
 #: rule below then ranges over every one of them, which is the half that matters -- a new
 #: module that reached ``codegen.lower`` would redden
 #: :func:`test_the_verifier_does_not_import_the_walk` by name.
-VERIFIER = frozenset({"harness.py", "dump_exemptions.py", "verify/"})
+VERIFIER = frozenset({"harness.py", "verify/"})
 
 #: §9's permitted import set for the verifier, under ``codegen``.  ``codegen.keywords``
 #: is the DECLARATION -- §9 names it first, for the folded facts and the rungs, and §9's
@@ -191,7 +191,6 @@ VERIFIER_MAY_IMPORT = frozenset(
         "codegen.attribution",
         "codegen.bundle",
         "codegen.refusal",
-        "codegen.dump_exemptions",
         #: **THE VERIFIER'S OWN PACKAGE, and that is not a widening of what §9 forbids.**
         #: §9's list is what the verifier may read OF THE COMPILER -- "Never
         #: ``codegen.schema``, ``codegen.lower``, ``codegen.ir``, ``codegen.render``,

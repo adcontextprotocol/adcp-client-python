@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 
 from ...enums.daast_tracking_event import DAASTTrackingEvent
 from ...enums.daast_version import DAASTVersion
@@ -32,7 +32,8 @@ class DAASTAsset(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/assets/daast-asset.json', pointer='#/properties/transcript_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/daast-asset.json', pointer='#/properties/transcript_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/daast-asset.json', pointer='#/properties/transcript_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/assets/daast-asset.json', pointer='#/properties/transcript_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_type: Annotated[Literal['daast'], Field(description='Discriminator identifying this as a DAAST asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
@@ -40,7 +41,7 @@ class DAASTAsset(BranchDispatchMixin, AdCPBaseModel):
     duration_ms: Annotated[NonNegativeInt | None, Field(description='Expected audio duration in milliseconds (if known)')] = None
     tracking_events: Annotated[list[DAASTTrackingEvent] | None, Field(description='Tracking events supported by this DAAST tag')] = None
     companion_ads: Annotated[StrictBool | None, Field(description='Whether companion display ads are included')] = None
-    transcript_url: Annotated[HostedUrl | None, Field(description='URL to text transcript of the audio content')] = None
+    transcript_url: Annotated[HostedWireUrl | None, Field(description='URL to text transcript of the audio content')] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance')] = None
     macro_declarations: Annotated[list[MacroDeclaration] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1)] = None
 

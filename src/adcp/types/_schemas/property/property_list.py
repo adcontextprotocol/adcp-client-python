@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl, IntMin1, SchemaIntegral
+from adcp.types.constraints import HostedWireUrl, IntMin1, SchemaIntegral
 
 from ..core.account_ref import AccountReference
 from ..core.brand_ref import BrandReference
@@ -25,7 +25,8 @@ class PropertyList(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-list.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='property/property-list.json', pointer='#/properties/webhook_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='property/property-list.json', pointer='#/properties/webhook_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='property/property-list.json', pointer='#/properties/webhook_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='property/property-list.json', pointer='#/properties/webhook_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     list_id: Annotated[str, Field(description='Unique identifier for this property list')]
@@ -35,7 +36,7 @@ class PropertyList(AdCPBaseModel):
     base_properties: Annotated[list[BasePropertySource] | None, Field(description="Array of property sources to evaluate. Each entry is a discriminated union: publisher_tags (publisher_domain + tags), publisher_ids (publisher_domain + property_ids), or identifiers (direct identifiers). If omitted, queries the agent's entire property database.")] = None
     filters: Annotated[PropertyListFilters | None, Field(description='Dynamic filters applied when resolving the list')] = None
     brand: Annotated[BrandReference | None, Field(description='Brand reference used to automatically apply appropriate rules. Resolved to full brand identity at execution time.')] = None
-    webhook_url: Annotated[HostedUrl | None, Field(description='URL to receive notifications when the resolved list changes')] = None
+    webhook_url: Annotated[HostedWireUrl | None, Field(description='URL to receive notifications when the resolved list changes')] = None
     cache_duration_hours: Annotated[IntMin1 | None, Field(description='Recommended cache duration for resolved list. Consumers should re-fetch after this period.')] = 24
     created_at: Annotated[WireDatetime | None, Field(description='When the list was created')] = None
     updated_at: Annotated[WireDatetime | None, Field(description='When the list was last modified')] = None

@@ -7,7 +7,7 @@ from typing import Annotated, Any, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types.constraints import CanonicalProposalTermsDigest, HostedUrl, ResponsePayloadJWSEnvelopeProtected
+from adcp.types.constraints import CanonicalProposalTermsDigest, HostedWireUrl, ResponsePayloadJWSEnvelopeProtected
 
 from .domain_name import DomainName
 
@@ -28,13 +28,14 @@ class ResponsePayload(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/response-payload-jws-envelope.json', pointer='#/definitions/response_payload')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/response-payload-jws-envelope.json', pointer='#/definitions/response_payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/response-payload-jws-envelope.json', pointer='#/definitions/response_payload/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/response-payload-jws-envelope.json', pointer='#/definitions/response_payload/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/response-payload-jws-envelope.json', pointer='#/definitions/response_payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     typ: Annotated[Literal['adcp-response-payload+jws'], Field(description='Type discriminator preventing cross-profile replay.'), PinnedDefault]
     task: Annotated[Task, Field(description='Designated task whose response payload is signed.')]
     brand_domain: Annotated[DomainName, Field(description='Brand tenant whose policy store produced the answer. The signer MUST derive this from server-side tenant resolution, not caller-supplied request fields.')]
-    agent_url: Annotated[HostedUrl, Field(description='Canonical URL of the responding brand agent entry whose response-signing key verifies this envelope.')]
+    agent_url: Annotated[HostedWireUrl, Field(description='Canonical URL of the responding brand agent entry whose response-signing key verifies this envelope.')]
     request_hash: Annotated[CanonicalProposalTermsDigest, Field(description='sha256: prefix plus unpadded base64url SHA-256 of the canonical request-binding object for this call.')]
     iat: Annotated[NonNegativeInt, Field(description='Issued-at time as Unix epoch seconds.')]
     exp: Annotated[NonNegativeInt, Field(description='Expiration time as Unix epoch seconds. Online verifiers reject envelopes after this time, allowing only implementation-defined clock skew.')]

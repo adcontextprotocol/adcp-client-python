@@ -5,12 +5,12 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types.constraints import (
     AdCPAgentsAuthorizationFormatsItemFormatRevision,
+    AdCPWireUrl,
     Integrity,
     Package,
-    ProvenanceSourceRepository,
     ProvenanceWorkflowPath,
     StrMinLen1,
     Version,
@@ -22,7 +22,13 @@ class ReferenceRendererProvenance(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reference-renderer.json', pointer='#/properties/provenance')
-    source_repository: Annotated[ProvenanceSourceRepository, Field(description='Allowlisted source repository that the npm provenance attestation MUST identify.')]
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://github\\.com/'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
+    source_repository: Annotated[AdCPWireUrl, Field(description='Allowlisted source repository that the npm provenance attestation MUST identify.')]
     workflow_path: Annotated[ProvenanceWorkflowPath, Field(description='Repository-relative GitHub Actions workflow path that npm provenance buildDefinition.externalParameters.workflow.path MUST identify.')]
 
 
@@ -34,6 +40,12 @@ class ReferenceRenderer(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reference-renderer.json', pointer='#')
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://github\\.com/'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
     runtime: Annotated[Literal['browser-esm'], Field(description='Execution contract for the referenced package. browser-esm means a browser-safe ECMAScript module that accepts canonical manifest data and returns an inert presentation without Node.js APIs, ambient credentials, delivery tracking, or undeclared network access. Non-JavaScript clients use a hosted preview_creative provider or display the manifest.'), PinnedDefault]
     package: Annotated[Package, Field(description='npm package name, scoped or unscoped. The package is resolved from the npm registry; the AdCP registry does not proxy its executable contents.')]
     version: Annotated[Version, Field(description='Exact semantic version. Ranges and tags such as latest are forbidden so the registry entry is reproducible. Package semantic versioning identifies the pinned distribution artifact; it is independent of any one format revision because one package may expose renderers for multiple formats.')]

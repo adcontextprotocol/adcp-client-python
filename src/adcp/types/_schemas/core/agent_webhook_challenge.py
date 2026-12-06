@@ -12,7 +12,7 @@ from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
     AgentWebhookChallengeChallenge,
     ComplyTestControllerRequestParamsIdentifierValueDigestsItem,
-    HostedUrl,
+    HostedWireUrl,
 )
 
 from ..common._vocabularies import _VALUES_CAPABILITIES_CHANGED
@@ -62,14 +62,15 @@ class AgentWebhookChallenge(AdCPBaseModel):
         UniqueItems('event_types'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/agent-webhook-challenge.json', pointer='#/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/agent-webhook-challenge.json', pointer='#/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/agent-webhook-challenge.json', pointer='#/properties/seller_agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/agent-webhook-challenge.json', pointer='#/properties/seller_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['webhook.challenge'], Field(description='Discriminator for endpoint proof-of-control challenges.'), PinnedDefault]
     scope: Annotated[Literal['agent'], Field(description='Discriminator for agent-level endpoint proof challenges.'), PinnedDefault]
     challenge: Annotated[AgentWebhookChallengeChallenge, Field(description='Opaque, cryptographically random value that the receiver must echo in the response body. Recommended encoding: base64url without padding.')]
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description='Buyer-supplied subscriber identifier from the caller-scoped notification_configs[] entry being challenged.')]
-    seller_agent_url: Annotated[HostedUrl, Field(description='Exact seller agent URL whose RFC 9421 webhook profile key signs this challenge and that will send subsequent webhooks.')]
+    seller_agent_url: Annotated[HostedWireUrl, Field(description='Exact seller agent URL whose RFC 9421 webhook profile key signs this challenge and that will send subsequent webhooks.')]
     delivery_auth: Annotated[ObjModeCredentialFingerprint, Field(description='Authentication/signing mode the seller will use for subsequent webhooks delivered to this notification config.')]
     event_types: Annotated[list[Item], Field(description='Normalized agent-level notification types requested by the subscriber at the time of the challenge. Part of the endpoint proof scope; changing event_types[] requires a fresh challenge before the new set can become active. Currently only `capabilities.changed` is valid.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 

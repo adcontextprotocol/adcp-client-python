@@ -9,7 +9,14 @@ from pydantic import ConfigDict, Field, StrictBool, TypeAdapter
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Presence, RequiredGroups, Rule, UniqueItems
-from adcp.types.constraints import FloatMinNeg90Max90, FloatMinNeg180Max180, HostedUrl, IntMin1, RegionsItem, StrMinLen1
+from adcp.types.constraints import (
+    FloatMinNeg90Max90,
+    FloatMinNeg180Max180,
+    HostedWireUrl,
+    IntMin1,
+    RegionsItem,
+    StrMinLen1,
+)
 
 from ..enums.audio_distribution_type import AudioDistributionType
 from ..enums.available_metric import AvailableMetric
@@ -60,10 +67,11 @@ class ProvidersItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedUrl, Field(description="Provider's agent URL from the registry.")]
+    agent_url: Annotated[HostedWireUrl, Field(description="Provider's agent URL from the registry.")]
     context_match: Annotated[StrictBool | None, Field(description='When true, require this provider to support context match.')] = None
     identity_match: Annotated[StrictBool | None, Field(description='When true, require this provider to support identity match.')] = None
 
@@ -77,7 +85,8 @@ class ObjProvidersResponseTypes(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/trusted_match')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     providers: Annotated[list[ProvidersItem] | None, Field(description='Filter to products with specific TMP providers and match types. Each entry identifies a provider by agent_url and optionally requires specific match capabilities. Products must match at least one entry.', min_length=1)] = None
@@ -355,9 +364,11 @@ class ProductFilters(AdCPBaseModel):
         UniqueItems('required_metrics'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product-filters.json', pointer='#/properties/required_axe_integrations/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product-filters.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'metro'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'level': {'const': 'postal_area'}}, 'required': ['level']}, reason='no-rule-carries-the-conditional'),
@@ -383,7 +394,7 @@ class ProductFilters(AdCPBaseModel):
     audio_distribution_types: Annotated[list[AudioDistributionType] | None, Field(description='Filter product metadata by declared audio distribution types, using IAB Tech Lab/OpenRTB 2.6 audio.feed definitions with AdCP-native names. A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested type. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     sponsored_placement_types: Annotated[list[SponsoredPlacementType] | None, Field(description='Filter retail-media product metadata by declared sponsored-placement types (sponsored search, sponsored display, or sponsored native). A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested type. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     social_placement_surfaces: Annotated[list[SocialPlacementSurface] | None, Field(description='Filter social-product metadata by declared placement surfaces (feed, stories, short_video, explore, or search). A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested surface; buyers needing an exact public placement use targeting_overlay.placement_selection. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    required_axe_integrations: Annotated[list[HostedUrl] | None, Field(deprecated=True, description='Deprecated: Use trusted_match filter instead. Filter to products executable through specific agentic ad exchanges. URLs are canonical identifiers.', min_length=1)] = None
+    required_axe_integrations: Annotated[list[HostedWireUrl] | None, Field(deprecated=True, description='Deprecated: Use trusted_match filter instead. Filter to products executable through specific agentic ad exchanges. URLs are canonical identifiers.', min_length=1)] = None
     trusted_match: Annotated[ObjProvidersResponseTypes | None, Field(description='Filter products by Trusted Match Protocol capabilities. Only products with matching TMP support are returned.')] = None
     audience_activation_methods: Annotated[list[AudienceActivationMethodsItem] | None, Field(description="Filter to products whose audience_activation.methods matches at least one requested entry (OR across entries). Within an entry every specified field must match (AND); omitted optional fields are wildcards; directions matches on non-empty intersection, and a method that omits directions matches any requested directions; vendor matches on domain, plus brand_id when specified. Fields inapplicable to the requested pattern (e.g. transport on a clean_room entry) make that entry unsatisfiable. Sellers MUST exclude products with no audience_activation declaration when this filter is present; exclusions MAY be reported via filter_diagnostics.excluded_by. Experimental: part of the media_buy.audience_activation surface — buyers SHOULD check the seller's experimental_features before filtering on it; sellers that do not list the feature ignore this filter.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     required_features: Annotated[MediaBuyFeatures | None, Field(description='Filter to products from sellers supporting specific protocol features. Only features set to true are used for filtering.')] = None

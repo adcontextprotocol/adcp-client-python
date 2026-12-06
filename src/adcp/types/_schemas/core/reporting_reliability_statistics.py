@@ -10,9 +10,9 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRe
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
+    AdCPWireUrl,
     IntMin1,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
-    ReportingCanonicalContentDigestCanonicalizationUri,
     ReportingCanonicalizationContractGoldenVectorsAdditionalItemName,
     ReportingReliabilityStatisticsAdjustmentMagnitudeItemP50AbsoluteDelta,
     StrMinLen1MaxLen32,
@@ -66,9 +66,15 @@ class Evidence(AdCPBaseModel):
         ConditionalRequired((Match('basis', True, ('third_party_attestation',)),), require=('attestation_uri', 'attestation_sha256'), forbid=()),
         NegatedConditional((Match('basis', True, ('third_party_attestation',)),), require=(), forbid=('attestation_uri', 'attestation_sha256')),
     )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
     basis: Basis
     generated_at: WireDatetime
-    attestation_uri: ReportingCanonicalContentDigestCanonicalizationUri | None = None
+    attestation_uri: AdCPWireUrl | None = None
     attestation_sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256 | None = None
 
 
@@ -84,6 +90,10 @@ class ReportingReliabilityStatistics(AdCPBaseModel):
         UniqueItems('adjustment_magnitude'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/reporting-reliability-statistics.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'official_revisions_adjusted': {'minimum': 1}}, 'required': ['official_revisions_adjusted']}, reason='no-rule-carries-the-conditional'),
     )
     offering_id: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName

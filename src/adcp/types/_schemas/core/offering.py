@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import GeoForecastDimensionCode, HostedUrl
+from adcp.types.constraints import GeoForecastDimensionCode, HostedWireUrl
 
 from ..enums.metro_system import MetroAreaSystem
 from .country_code import CountryCode
@@ -48,9 +48,11 @@ class Offering(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/offering.json', pointer='#/properties/checkout_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/offering.json', pointer='#/properties/checkout_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/offering.json', pointer='#/properties/checkout_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/offering.json', pointer='#/properties/checkout_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/offering.json', pointer='#/properties/landing_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/offering.json', pointer='#/properties/landing_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/offering.json', pointer='#/properties/landing_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/offering.json', pointer='#/properties/landing_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     offering_id: Annotated[str, Field(description='Unique identifier for this offering. Used by hosts to reference specific offerings in si_get_offering calls.')]
@@ -59,8 +61,8 @@ class Offering(AdCPBaseModel):
     tagline: Annotated[str | None, Field(description='Short promotional tagline for the offering')] = None
     valid_from: Annotated[WireDatetime | None, Field(description='When the offering becomes available. If not specified, offering is immediately available.')] = None
     valid_to: Annotated[WireDatetime | None, Field(description='When the offering expires. If not specified, offering has no expiration.')] = None
-    checkout_url: Annotated[HostedUrl | None, Field(description="URL for checkout/purchase flow when the brand doesn't support agentic checkout.")] = None
-    landing_url: Annotated[HostedUrl | None, Field(description="Landing page URL for this offering. For catalog-driven creatives, this is the per-item click-through destination that platforms map to the ad's link-out URL. Every offering in a catalog should have a landing_url unless the format provides its own destination logic.")] = None
+    checkout_url: Annotated[HostedWireUrl | None, Field(description="URL for checkout/purchase flow when the brand doesn't support agentic checkout.")] = None
+    landing_url: Annotated[HostedWireUrl | None, Field(description="Landing page URL for this offering. For catalog-driven creatives, this is the per-item click-through destination that platforms map to the ad's link-out URL. Every offering in a catalog should have a landing_url unless the format provides its own destination logic.")] = None
     assets: Annotated[list[OfferingAssetGroup] | None, Field(description='Structured asset groups for this offering. Each group carries a typed pool of creative assets (headlines, images, videos, etc.) identified by a group ID that matches format-level vocabulary.')] = None
     geo_targets: Annotated[GeoTargets | None, Field(description="Geographic scope of this offering. Declares where the offering is relevant — for location-specific offerings such as job vacancies, in-store promotions, or local events. Platforms use this to target geographically appropriate audiences and to filter out offerings irrelevant to a user's location. Uses the same geographic structures as targeting_overlay in create_media_buy.")] = None
     keywords: Annotated[list[str] | None, Field(description='Keywords for matching this offering to user intent. Hosts use these for retrieval/relevance scoring.')] = None

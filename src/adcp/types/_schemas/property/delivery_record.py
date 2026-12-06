@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 
 from ..core.ext import ExtensionObject
 from ..core.identifier import Identifier
@@ -21,13 +21,14 @@ class DeliveryRecord(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/delivery-record.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='property/delivery-record.json', pointer='#/properties/sales_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='property/delivery-record.json', pointer='#/properties/sales_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='property/delivery-record.json', pointer='#/properties/sales_agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='property/delivery-record.json', pointer='#/properties/sales_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     identifier: Annotated[Identifier, Field(description='The property identifier where impressions were delivered')]
     impressions: Annotated[NonNegativeInt, Field(description='Number of impressions delivered to this identifier')]
     record_id: Annotated[str | None, Field(description='Optional client-provided ID for correlating results back to source data')] = None
-    sales_agent_url: Annotated[HostedUrl | None, Field(description="URL of the sales agent that sold this inventory. If provided, authorization is validated against the property's adagents.json.")] = None
+    sales_agent_url: Annotated[HostedWireUrl | None, Field(description="URL of the sales agent that sold this inventory. If provided, authorization is validated against the property's adagents.json.")] = None
     ext: ExtensionObject | None = None
 
 

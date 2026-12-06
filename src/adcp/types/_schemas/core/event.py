@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl, StrMinLen1MaxLen256
+from adcp.types.constraints import HostedWireUrl, StrMinLen1MaxLen256
 
 from ..enums.action_source import ActionSource
 from ..enums.event_type import EventType
@@ -30,7 +30,8 @@ class Event(AdCPBaseModel):
         ConditionalRequired((Match('event_type', True, ('watch_milestone',)),), require=('custom_data',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/event.json', pointer='#/properties/event_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/event.json', pointer='#/properties/event_source_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/event.json', pointer='#/properties/event_source_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/event.json', pointer='#/properties/event_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/event.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'event_type': {'const': 'watch_milestone'}}, 'required': ['event_type']}, reason='no-rule-carries-the-conditional'),
     )
@@ -41,7 +42,7 @@ class Event(AdCPBaseModel):
     custom_data: Annotated[EventCustomData | None, Field(description='Event-specific data (value, currency, items, etc.)')] = None
     action_source: Annotated[ActionSource | None, Field(description='Where the event originated')] = None
     surface: Annotated[EventSurface | None, Field(description='Optional structured surface context for the event, such as an owned channel, profile, feed, podcast, newsletter list, website, app, or store. Complements `action_source`; use it when optimization-relevant meaning would otherwise live only in platform-specific `ext` metadata.')] = None
-    event_source_url: Annotated[HostedUrl | None, Field(description="URL where the event occurred (required when action_source is 'website')")] = None
+    event_source_url: Annotated[HostedWireUrl | None, Field(description="URL where the event occurred (required when action_source is 'website')")] = None
     custom_event_name: Annotated[str | None, Field(description="Name for custom events (used when event_type is 'custom')")] = None
     ext: ExtensionObject | None = None
 

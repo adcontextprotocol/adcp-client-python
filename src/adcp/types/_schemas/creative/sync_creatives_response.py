@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl, StrMaxLen2000
+from adcp.types.constraints import HostedWireUrl, StrMaxLen2000
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.account import Account
@@ -39,7 +39,8 @@ class SyncCreativesResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEn
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/assignment_errors', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
     )
@@ -58,7 +59,8 @@ class Item(AdCPBaseModel):
         ConditionalRequired((Match('localization', True, None),), require=('status',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/assignment_errors', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
     )
@@ -73,7 +75,7 @@ class Item(AdCPBaseModel):
     errors: Annotated[list[Error] | None, Field(description="Validation or processing errors (only present when action='failed')")] = None
     warnings: Annotated[list[str] | None, Field(description='Non-fatal warnings about this creative')] = None
     macro_resolution_results: Annotated[list[MacroResolutionResult] | None, Field(description="Per-token result for declared macros. Sellers include this on accepted items when macro declarations were evaluated, and may include it alongside a failed item's structured errors.")] = None
-    preview_url: Annotated[HostedUrl | None, Field(description='Preview URL for generative creatives (only present for generative formats)')] = None
+    preview_url: Annotated[HostedWireUrl | None, Field(description='Preview URL for generative creatives (only present for generative formats)')] = None
     expires_at: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp when preview link expires (only present when preview_url exists)')] = None
     assigned_to: Annotated[list[str] | None, Field(description='Package IDs this creative was successfully assigned to (only present when assignments were requested)')] = None
     assignment_errors: Annotated[dict[str, AssignmentErrorsValue] | None, Field(description='Assignment errors by package ID (only present when assignment failures occurred)')] = None
@@ -91,7 +93,8 @@ class SyncCreativesSuccess(SyncCreativesResponse):
         ForbiddenGroups((('errors',), ('task_id',), ('warnings',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/assignment_errors', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
     )

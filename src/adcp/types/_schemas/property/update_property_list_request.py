@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import Approximation, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.account_ref import AccountReference
@@ -28,7 +28,8 @@ class UpdatePropertyListRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/update-property-list-request.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='property/update-property-list-request.json', pointer='#/properties/webhook_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='property/update-property-list-request.json', pointer='#/properties/webhook_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='property/update-property-list-request.json', pointer='#/properties/webhook_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='property/update-property-list-request.json', pointer='#/properties/webhook_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     list_id: Annotated[str, Field(description='ID of the property list to update')]
@@ -38,7 +39,7 @@ class UpdatePropertyListRequest(AdCPVersionEnvelope, AdcpRequest):
     base_properties: Annotated[list[BasePropertySource] | None, Field(description='Complete replacement for the base properties list (not a patch). Each entry is a discriminated union: publisher_tags (publisher_domain + tags), publisher_ids (publisher_domain + property_ids), or identifiers (direct identifiers).')] = None
     filters: Annotated[PropertyListFilters | None, Field(description='Complete replacement for the filters (not a patch)')] = None
     brand: Annotated[BrandReference | None, Field(description='Update brand reference. Resolved to full brand identity at execution time.')] = None
-    webhook_url: Annotated[HostedUrl | None, Field(description='Update the webhook URL for list change notifications (set to empty string to remove)')] = None
+    webhook_url: Annotated[HostedWireUrl | None, Field(description='Update the webhook URL for list change notifications (set to empty string to remove)')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. If a request with the same key has already been processed, the server returns the original response without re-processing. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request.')]

@@ -111,13 +111,14 @@ Shape = tuple[str, dict[str, Any], str | None]
 #: there are two of them and :func:`url_type` chooses.  Both are decisions rather
 #: than derivations, so both are declared whatever the run met.
 #:
-#: ``AdCPUrl`` is ours: ``Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"])]``,
+#: ``AdCPUrl`` is ours: ``HttpUrl``'s semantics pinned to ``https``, carried on
+#: ``WireAnyUrl`` so the dump keeps the wire bytes (#1610) -- see ``adcp.types.constraints``'s docstring, which is the ONE statement of what each carrier is (the owner's ruling of 2026-12-05: eliminate the contradictions, one sentence stated once),
 #: named for provenance rather than after a standard, because pydantic exports 22
 #: URL types and none is https-only -- a name like ``HttpsUrl`` would read as an
 #: upstream export a reader cannot find.
 #: The STATEMENT it declares is ``render.URL_LINE``: a line of Python is text, and §7
 #: puts every one of those behind ``render.py``.
-URL = "AdCPUrl"
+URL = "AdCPWireUrl"
 
 #: ``HttpUrl`` is pydantic's own, RE-EXPORTED here rather than imported from
 #: ``pydantic`` at each site.  The import is the declaration: no assignment, so
@@ -145,13 +146,16 @@ HTTP_URL = "HttpUrl"
 #: IS the declaration, so nothing here restates what pydantic defines.
 #:
 #: **§4's "exactly two URL types and there will not be a third" holds with the same
-#: count**, because ``AdCPUrl`` is ``Annotated[AnyUrl, UrlConstraints(allowed_schemes=
-#: ["https"])]`` -- a DESCENDANT of this one.  The general form and its https-pinned
+#: count**, because ``AdCPUrl`` is ``HostedUrl`` pinned to ``https`` -- a DESCENDANT of
+#: this one.  The general form and its https-pinned
 #: descendant are the two, and only the general form's name moved: from the one that
 #: narrows to the one that does not.
 ANY_URL = "AnyUrl"
 
-#: **THE GENERAL URL FORM: ``HostedUrl``, which is ``AnyUrl`` with a host required**
+#: **THE GENERAL URL FORM: ``HostedUrl`` -- ``HttpUrl``'s semantics with a host REQUIRED,
+#: so ``http`` and ``https`` and nothing else** (the owner's ruling of 2026-12-05).  A
+#: document stating a non-http scheme reaches ``AnyUrl`` through the override table, and
+#: the bundle states one such node: ``core/app-item.json#/properties/deep_link_url``.
 #:
 #: **THE NAME IS THE CONSTRAINT AND NOT THE PROTOCOL, which is this module's own rule and
 #: the reason ``AdCPUri`` was withdrawn** (the owner's correction of 2026-11-11).  Every
@@ -197,7 +201,7 @@ ANY_URL = "AnyUrl"
 #: node takes this annotation, derived from ``format: uri`` alone.  ``deep_link_url`` is
 #: what PROVED the http narrowing unsafe; it is not what the rule is keyed on, and nothing
 #: in this compiler reads a description to decide a type.
-HIERARCHICAL = "HostedUrl"
+HIERARCHICAL = "HostedWireUrl"
 
 #: ``format: email``'s carrier, declared in the generated ``constraints.py`` beside the
 #: URL types (``render.EMAIL_LINE``) and NOT hand-added to the committed file.  A fixed
@@ -218,6 +222,27 @@ EMAIL = "EmailAddress"
 #: the entry point.  A literal to compare against can be audited; a predicate that
 #: tried to decide "does this regex restrict the scheme" could not.
 HTTPS_ONLY = "^https://"
+
+#: **A PATTERN THAT OPENS THE SCHEME SPACE, which selects the scheme-free carrier.**
+#:
+#: ``^[a-z][a-z0-9+.\-]*://`` is RFC 3986 §3.1's own scheme production followed by an
+#: authority, so a node stating it says "any hierarchical URI" in keywords rather than in
+#: prose.  The owner's ruling of 2026-12-05 is that such a node takes ``WireAnyUrl`` --
+#: *"We have WireAnyUrl - for deep link etc"* -- and this constant is the signal, read off
+#: the NODE and nothing else.
+#:
+#: **THAT IS WHY NO SITE TABLE IS NEEDED, AND IT IS THE POINT OF THE CONSTANT.**  The
+#: alternative measured on 2026-12-05 was to thread ``(document, pointer)`` into the
+#: ``format`` dispatch and name the site beside :data:`codegen.overrides.OVERRIDES`,
+#: because a bare ``{"type": "string", "format": "uri"}`` is indistinguishable from the 228
+#: others that correctly take :data:`HIERARCHICAL` -- and §2 forbids the easy out ("a type
+#: is never chosen from a field's NAME or its description").  A document that STATES the
+#: openness needs no table: the signal is node-local, this function already reads the
+#: node's ``pattern``, and the two readers of :data:`FORMAT_TYPES` keep one signature.
+#:
+#: A literal to compare against, for :data:`HTTPS_ONLY`'s own stated reason: "a predicate
+#: that tried to decide 'does this regex restrict the scheme' could not" be audited.
+ANY_SCHEME = r"^(?!https?://)[a-z][a-z0-9+.\-]*://"
 
 
 def url_type(node: Mapping[str, Any]) -> str:
@@ -261,6 +286,14 @@ def url_type(node: Mapping[str, Any]) -> str:
     documents: 28 ``uri`` nodes state a pattern, 27 pin the prefix and this one does not.
     """
     pattern = node.get("pattern")
+    if pattern == ANY_SCHEME:
+        # **THE SCHEME-FREE CARRIER, where the document OPENS the scheme space in keywords**
+        # (the owner's ruling of 2026-12-05, and :data:`ANY_SCHEME` for why a literal).
+        # ``WireAnyUrl`` and not :data:`HIERARCHICAL`: the general form requires ``http`` or
+        # ``https``, so at such a node it would refuse a value the document admits --
+        # ``core/app-item.json``'s ``deep_link_url`` and ``acmegames://level/5``, measured
+        # as a live narrowing of one field position on 2026-12-05.
+        return f"{MODULE}.WireAnyUrl"
     pins_https = isinstance(pattern, str) and pattern.startswith(HTTPS_ONLY)
     return f"{MODULE}.{URL if pins_https else HIERARCHICAL}"
 
@@ -336,7 +369,8 @@ def expressed_by_url_type(node: Mapping[str, Any]) -> frozenset[str]:
 
     **The question a format can only answer per NODE, which is why it is here beside
     :func:`url_type` and not a set beside :data:`URL`.**  ``AdCPUrl`` is
-    ``Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"])]`` and the one node it is
+    ``HttpUrl``'s semantics pinned to ``https`` (see ``adcp.types.constraints``'s docstring,
+    the ONE statement of what each carrier is) and the one node it is
     chosen at is the node whose own ``pattern`` is :data:`HTTPS_ONLY` -- so there the type
     and the ``pattern`` are the SAME assertion stated once, and the keyword is EXPRESSED
     rather than dropped.  That is :func:`url_type`'s own derivation read from the other

@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
-from adcp.types.constraints import HostedUrl, SchemaIntegral
+from adcp.types.constraints import HostedWireUrl, SchemaIntegral
 
 from .destination_item import ObjLatLng
 from .ext import ExtensionObject
@@ -75,9 +75,11 @@ class RealEstateItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/real-estate-item.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/real-estate-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/real-estate-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/real-estate-item.json', pointer='#/properties/image_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/real-estate-item.json', pointer='#/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/real-estate-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/real-estate-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/real-estate-item.json', pointer='#/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/real-estate-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     listing_id: Annotated[str, Field(description='Unique identifier for this property listing.')]
@@ -91,8 +93,8 @@ class RealEstateItem(AdCPBaseModel):
     area: Annotated[Area | None, Field(description='Property size.')] = None
     description: Annotated[str | None, Field(description='Property description.')] = None
     location: Annotated[ObjLatLng | None, Field(description='Geographic coordinates of the property.')] = None
-    image_url: Annotated[HostedUrl | None, Field(description='Primary property image URL.')] = None
-    url: Annotated[HostedUrl | None, Field(description='Listing page URL.')] = None
+    image_url: Annotated[HostedWireUrl | None, Field(description='Primary property image URL.')] = None
+    url: Annotated[HostedWireUrl | None, Field(description='Listing page URL.')] = None
     neighborhood: Annotated[str | None, Field(description='Neighborhood or area name.')] = None
     year_built: Annotated[StrictInt | None, Field(description='Year the property was built.'), SchemaIntegral] = None
     tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'garden', 'parking', 'renovated', 'waterfront').", min_length=1)] = None

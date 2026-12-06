@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import AdcpVersion, HostedUrl, StrMinLen1
+from adcp.types.constraints import AdcpVersion, HostedWireUrl, StrMinLen1
 
 from .registry_event import GradingProfile
 
@@ -52,18 +52,20 @@ class AgenticAdvertisingOrgVerificationTokenClaims(AdCPBaseModel):
         UniqueItems('verification_modes'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/verification-token-claims.json', pointer='#/properties/sub', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/verification-token-claims.json', pointer='#/properties/sub', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/verification-token-claims.json', pointer='#/properties/sub', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/verification-token-claims.json', pointer='#/properties/sub', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     iss: Annotated[Literal['https://aao.org'], PinnedDefault]
-    sub: HostedUrl
+    sub: HostedWireUrl
     aud: Annotated[Literal['aao-verification'], PinnedDefault]
     jti: StrMinLen1
     iat: NonNegativeInt
     exp: NonNegativeInt
-    agent_url: HostedUrl
+    agent_url: HostedWireUrl
     role: Role
     verified_specialisms: Annotated[list[str], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     verification_modes: Annotated[list[VerificationMode], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]

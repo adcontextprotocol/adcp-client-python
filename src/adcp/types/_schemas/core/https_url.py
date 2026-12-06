@@ -6,7 +6,7 @@ from typing import Annotated
 from pydantic import Field
 
 from adcp.types._base import Approximation, SchemaRef, strict_alias
-from adcp.types.constraints import AdCPUrl
+from adcp.types.constraints import AdCPWireUrl
 
 __adcp_schema__ = SchemaRef(document='core/https-url.json', pointer='#')
 
@@ -16,7 +16,7 @@ __adcp_approximations__ = (
         Approximation(document='core/https-url.json', pointer='#', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
-HTTPSURL = Annotated[AdCPUrl, Field(description='A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.')]
+HTTPSURL = Annotated[AdCPWireUrl, Field(description='A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.')]
 
 
 strict_validate = strict_alias(__adcp_schema__, "HTTPSURL", HTTPSURL)

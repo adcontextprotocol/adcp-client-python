@@ -14,9 +14,10 @@
       "if": {
         "properties": {
           "status": {
-            "not": {
-              "const": "rejected"
-            }
+            "enum": [
+              "completed",
+              "failed"
+            ]
           }
         },
         "required": [

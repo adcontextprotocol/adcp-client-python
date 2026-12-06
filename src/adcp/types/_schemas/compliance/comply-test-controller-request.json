@@ -20499,9 +20499,10 @@
                   "if": {
                     "properties": {
                       "status": {
-                        "not": {
-                          "$ref": "#/definitions/Shared86"
-                        }
+                        "enum": [
+                          "completed",
+                          "failed"
+                        ]
                       }
                     },
                     "required": [

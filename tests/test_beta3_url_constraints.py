@@ -72,12 +72,25 @@ def test_presentation_image_requires_https() -> None:
 def test_reference_renderer_provenance_requires_github_origin(
     source_repository: str,
 ) -> None:
-    with pytest.raises(ValidationError) as refused:
-        ReferenceRendererProvenance(
-            source_repository=source_repository,
-            workflow_path=".github/workflows/release.yml",
+    # **ASKED OF ``strict_validate`` AND NOT OF THE CONSTRUCTOR, because the document's
+    # ``pattern`` is no longer on the class** (the owner's ruling of 2026-12-05: every URL
+    # position carries a pydantic URL type, and a keyword no carrier can state is declared
+    # away -- ``Reason.THE_CARRIER_CANNOT_STATE_THE_KEYWORD``).  ``pattern`` is the one
+    # keyword pydantic refuses to attach to a URL type at all, so keeping it meant keeping a
+    # ``str`` here, and the field a consumer holds is now an ``AdCPUrl``.
+    #
+    # This is CLAUDE.md §2's own instruction rather than a concession: *"A test that grades
+    # wire behaviour must go through ``strict_validate``.  It is the new surface.  A test
+    # asserting a validation rule against a bare constructor or a bare ``model_dump`` is
+    # asking the wrong object."*  The ACCEPTED SET OVER DOCUMENTS has not moved -- every
+    # origin below is still refused -- and this clause is what proves it.
+    with pytest.raises(ValidationError):
+        ReferenceRendererProvenance.strict_validate(
+            {
+                "source_repository": source_repository,
+                "workflow_path": ".github/workflows/release.yml",
+            }
         )
-    assert_refused(refused, "source_repository", "string_pattern_mismatch")
 
 
 def test_beta3_secure_urls_accept_valid_https_origins() -> None:
@@ -109,12 +122,18 @@ def test_beta3_secure_urls_accept_valid_https_origins() -> None:
     assert provider.agent_url.scheme == "https"
     assert presentation.uri.scheme == "https"
     assert image.uri.scheme == "https"
-    # `source_repository` is a pattern-constrained STRING and not a URL object: the
-    # document states `pattern: '^https://github\.com/'` on a plain `type: string`, which
-    # is why a bad origin reports `string_pattern_mismatch` where the three fields above
-    # report `url_scheme`.  So there is no `.host` to read, and the origin rule is exactly
-    # the prefix the pattern pins.
-    assert provenance.source_repository.startswith("https://github.com/")
+    # **`source_repository` IS A URL OBJECT NOW, like the three fields above.**  What stood
+    # here read "`source_repository` is a pattern-constrained STRING and not a URL object ...
+    # So there is no `.host` to read", and that was the old rule: the document states
+    # `pattern: '^https://github\.com/'` beside `format: uri`, pydantic cannot put a
+    # `pattern` on a URL type, and the carrier used to lose.  It wins now and the pattern is
+    # a declared widening the document still enforces through `strict_validate` -- graded by
+    # `test_reference_renderer_provenance_requires_github_origin` above.
+    #
+    # So the assertion reads the parsed object, which is the whole point of the ruling: a
+    # consumer never converts or compares strings.
+    assert provenance.source_repository.scheme == "https"
+    assert provenance.source_repository.host == "github.com"
 
 
 @pytest.mark.parametrize("params", [{"width": 300}, {"height": 250}])

@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 
 from ...enums.vast_tracking_event import VASTTrackingEvent
 from ...enums.vast_version import VASTVersion
@@ -32,9 +32,11 @@ class VASTAsset(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/captions_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/captions_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/captions_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/assets/vast-asset.json', pointer='#/properties/captions_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/audio_description_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/audio_description_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/vast-asset.json', pointer='#/properties/audio_description_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/assets/vast-asset.json', pointer='#/properties/audio_description_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_type: Annotated[Literal['vast'], Field(description='Discriminator identifying this as a VAST asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
@@ -43,8 +45,8 @@ class VASTAsset(BranchDispatchMixin, AdCPBaseModel):
     vpaid_enabled: Annotated[StrictBool | None, Field(description='Whether VPAID (Video Player-Ad Interface Definition) is supported')] = None
     duration_ms: Annotated[NonNegativeInt | None, Field(description='Expected media duration in milliseconds (if known)')] = None
     tracking_events: Annotated[list[VASTTrackingEvent] | None, Field(description='Tracking events supported by this VAST tag')] = None
-    captions_url: Annotated[HostedUrl | None, Field(description='URL to captions file (WebVTT, SRT, etc.)')] = None
-    audio_description_url: Annotated[HostedUrl | None, Field(description='URL to audio description track for visually impaired users')] = None
+    captions_url: Annotated[HostedWireUrl | None, Field(description='URL to captions file (WebVTT, SRT, etc.)')] = None
+    audio_description_url: Annotated[HostedWireUrl | None, Field(description='URL to audio description track for visually impaired users')] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance')] = None
 
 

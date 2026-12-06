@@ -12,7 +12,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     FloatMin0Max1,
     GovernanceContext,
-    HostedUrl,
+    HostedWireUrl,
     IoAcceptanceSignatory,
     MediaBuyName,
     StrMaxLen100,
@@ -99,10 +99,11 @@ class ArtifactWebhook(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedUrl, Field(description='Webhook endpoint URL for artifact delivery')]
+    url: Annotated[HostedWireUrl, Field(description='Webhook endpoint URL for artifact delivery')]
     token: Annotated[StrMinLen16 | None, Field(description='Optional client-provided token for webhook validation. Echoed back in webhook payload to validate request authenticity.')] = None
     authentication: Annotated[Authentication, Field(deprecated=True, description="Legacy authentication configuration for webhook delivery (A2A-compatible). Opts the receiver into Bearer or HMAC-SHA256 signing. Both schemes are deprecated; the preferred signing profile for new integrations is RFC 9421, where the seller signs with a key published at its brand.json agents[] entry and the buyer verifies against the seller's JWKS — no shared secret crosses the wire (see docs/building/by-layer/L1/security.mdx#webhook-callbacks). This field is required in AdCP 3.x; the requirement is removed in AdCP 4.0 when the default RFC 9421 path becomes the only path.")]
     delivery_mode: Annotated[DeliveryMode, Field(description="How artifacts are delivered. 'realtime' pushes artifacts as impressions occur. 'batched' aggregates artifacts and pushes periodically (see batch_frequency).")]
@@ -131,7 +132,8 @@ class CreateMediaBuyRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpReques
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['bidding']}, reason='no-rule-carries-the-conditional'),
     )

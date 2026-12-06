@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
@@ -28,9 +28,11 @@ class SIGetOfferingResponseOffering(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/image_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     offering_id: Annotated[str | None, Field(description='Offering identifier')] = None
@@ -40,8 +42,8 @@ class SIGetOfferingResponseOffering(AdCPBaseModel):
     expires_at: Annotated[WireDatetime | None, Field(description='When this offering expires')] = None
     availability_status: Annotated[OfferingAvailabilityStatus | None, Field(description="Machine-readable availability state for the offering. Optional; when omitted, derive availability from the top-level 'available' boolean and 'unavailable_reason'.")] = None
     price_hint: Annotated[str | None, Field(description="Price indication (e.g., 'from $199', '50% off')")] = None
-    image_url: Annotated[HostedUrl | None, Field(description='Hero image for the offering')] = None
-    landing_url: Annotated[HostedUrl | None, Field(description='Landing page URL')] = None
+    image_url: Annotated[HostedWireUrl | None, Field(description='Hero image for the offering')] = None
+    landing_url: Annotated[HostedWireUrl | None, Field(description='Landing page URL')] = None
 
 
 class Item(AdCPBaseModel):
@@ -50,19 +52,21 @@ class Item(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/image_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     product_id: Annotated[str, Field(description='Product identifier')]
     name: Annotated[str, Field(description='Product name')]
     price: Annotated[str | None, Field(description="Display price (e.g., '$129', '$89.99')")] = None
     original_price: Annotated[str | None, Field(description='Original price if on sale')] = None
-    image_url: Annotated[HostedUrl | None, Field(description='Product image')] = None
+    image_url: Annotated[HostedWireUrl | None, Field(description='Product image')] = None
     availability_summary: Annotated[str | None, Field(description="Brief availability info (e.g., 'In stock', 'Size 14 available', '3 left')")] = None
     availability_status: Annotated[OfferingAvailabilityStatus | None, Field(description='Machine-readable availability state for this product. Structured counterpart to availability_summary.')] = None
-    url: Annotated[HostedUrl | None, Field(description='Product detail page URL')] = None
+    url: Annotated[HostedWireUrl | None, Field(description='Product detail page URL')] = None
 
 
 class SIGetOfferingResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
@@ -74,13 +78,17 @@ class SIGetOfferingResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse)
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-get-offering-response.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/image_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/image_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     available: Annotated[StrictBool, Field(description='Whether the offering is currently available')]

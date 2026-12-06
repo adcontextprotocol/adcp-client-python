@@ -15,7 +15,7 @@ the accepted instance, instantiated and dumped   the document          the docum
 node's own keywords state it admits, and one mutation per keyword it states.
 
 **NOTHING HERE IMPORTS THE WALK.**  ``codegen.keywords``, ``codegen.attribution``,
-``codegen.bundle``, ``codegen.refusal`` and ``codegen.dump_exemptions`` are the permitted
+``codegen.bundle`` and ``codegen.refusal`` are the permitted
 set, asserted by ``tests/test_import_rule.py``, and §9 gives the reason: one body of code
 deciding what the model states and what the document states agrees with itself by
 construction, so a defect in it is green on both sides.

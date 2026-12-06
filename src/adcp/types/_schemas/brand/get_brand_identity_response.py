@@ -12,7 +12,7 @@ from adcp.types.constraints import (
     BrandDiscoveryFontRoleOpentypeFeaturesItem,
     DictMinProperties1,
     DictMinProperties1MaxProperties1,
-    HostedUrl,
+    HostedWireUrl,
     NonEmptyList,
     SchemaIntegral,
     StrMaxLen100,
@@ -47,9 +47,11 @@ class GetBrandIdentityResponse(BranchDispatchMixin, AdCPVersionEnvelope, Protoco
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
@@ -72,10 +74,11 @@ class LogosItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedUrl, Field(description='URL to the logo asset')]
+    url: Annotated[HostedWireUrl, Field(description='URL to the logo asset')]
     orientation: Annotated[LogoOrientation | None, Field(description='Logo aspect ratio orientation')] = None
     background: Annotated[Background | None, Field(description='Background compatibility')] = None
     variant: Annotated[LogoVariant | None, Field(description='Logo variant type')] = None
@@ -164,12 +167,13 @@ class AssetsItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_id: Annotated[str, Field(description='Unique identifier')]
     asset_type: Annotated[AssetContentType, Field(description='Type of asset content')]
-    url: Annotated[HostedUrl, Field(description='URL to CDN-hosted asset file')]
+    url: Annotated[HostedWireUrl, Field(description='URL to CDN-hosted asset file')]
     tags: Annotated[list[str] | None, Field(description='Tags for discovery')] = None
     name: Annotated[str | None, Field(description='Human-readable name')] = None
     description: Annotated[str | None, Field(description='Asset description or usage notes')] = None
@@ -204,9 +208,11 @@ class GetBrandIdentitySuccess(GetBrandIdentityResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     brand_id: Annotated[str, Field(description='Brand identifier')]

@@ -27,36 +27,59 @@ Two names here are DECISIONS rather than derivations, and together they are this
 SDK's whole answer for ``format: uri``: a field's type FOLLOWS THE DOCUMENT'S OWN
 PATTERN.
 
-``AdCPUrl`` annotates a field whose document PINS the scheme to https
-(``pattern: ^https://…``).  There the type and the document agree.
+**THE ONE STATEMENT OF WHAT EACH CARRIER IS.  Every other site REFERENCES this and does
+not restate it** -- the owner's ruling of 2026-12-05: *"log these decisions and eliminate
+the contradictions in docs, descriptions, docstrings and any other place.  It is annoying
+how many times the same thing comes up."*  Six sites had restated it and five said
+``AnyUrl`` where ``docs/plan/rebuild-plan.md`` §2 says ``HttpUrl``.
 
-``AnyUrl`` -- pydantic's own -- annotates every other ``uri`` field.  ``format: uri``
-is RFC 3986, which admits EVERY scheme, so the general form is the URL type that
-admits every scheme too.
+=============  ==================================================  ========================
+carrier        what it is                                          where
+=============  ==================================================  ========================
+``AdCPUrl``    ``HttpUrl``'s semantics pinned to ``https``, with    every AdCP protocol
+               a host required and the 2,083 cap                    address: an agent URL,
+                                                                    a webhook URL
+``HostedUrl``  ``HttpUrl``'s semantics with a host required, so     every other
+               ``http`` and ``https`` and nothing else              ``format: uri`` node
+``AnyUrl``     pydantic's own, scheme-free                          ONLY a node whose
+                                                                    document states a
+                                                                    non-http scheme
+=============  ==================================================  ========================
 
-``HttpUrl`` was the general arm and it REFUSED values its own documents admit.
-``core/app-item.json``'s ``deep_link_url`` is ``{"type": "string", "format": "uri"}``
-and its description supplies the value -- "Falls back to URI scheme (e.g.,
-'acmegames://level/5') when universal links are not configured" -- which ``HttpUrl``
-refuses.  335 field positions over 121 modules were narrower than their documents.
-Calling that a named ceiling did not make it faithful; ``AnyUrl`` admits
-``acmegames://``, ``urn:``, ``mailto:``, ``file:///``, ``tel:`` and ``data:`` alike,
-and still parses, so ``.scheme``, ``.host`` and ``.path`` are there and an application
-never converts or compares strings.
+**``WireAnyUrl`` IS THE BASE AND NOT A LOOSER CARRIER.**  ``UrlConstraints`` supplies
+``HttpUrl``'s semantics on any ``AnyUrl`` descendant, and pydantic's own ``HttpUrl``
+re-serialises ``https://x`` as ``https://x/`` -- which changes the bytes a
+``content_digest`` is taken over (#1610, :mod:`adcp.types._wire`).  So both carriers keep
+the wire text whenever ``adcp._formats.is_plain_uri`` accepts it, and the cap is written
+out because ``WireAnyUrl`` carries none.
 
-``HttpUrl`` is STILL re-exported from this module for a consumer who wants it -- it is
-pydantic's and the re-export is not ours to withdraw -- but no emitted field selects
-it.  There are still exactly two URL types the emitter chooses between, because
-``AdCPUrl`` is ``Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"])]``: the
-general form and its https-pinned descendant.
+**AND THE THIRD ROW IS ONE SITE, NAMED AND NEVER INFERRED.**
+``core/app-item.json``'s ``deep_link_url`` is ``{"type": "string", "format": "uri"}`` and
+its description supplies the value -- "Falls back to URI scheme (e.g.,
+'acmegames://level/5') when universal links are not configured".  The general form was
+once pydantic's ``HttpUrl`` and refused exactly that, at **335 field positions over 121
+modules**; the repair was to stop narrowing, and the owner's 2026-12-05 ruling restores
+the http restriction WITH that one node named in the override table instead.  §2's rule
+holds: a type is never chosen from a field's NAME or its description.  §2 bounds the
+population too -- of the bundle's bare ``format: uri`` nodes, none names a
+non-hierarchical scheme and ONE names a non-http hierarchical one.
 
-**A ``uri`` NODE THAT ASSERTS ANYTHING THE URL TYPE DOES NOT STATE KEEPS THE
-ASSERTION AND GIVES UP THE TYPE**, and a ``pattern`` is such an assertion.  No URL
-type can carry a ``pattern`` at all -- pydantic refuses to build one -- so the node
-becomes a constrained ``str`` here with the format riding as
-``json_schema_extra={"format": "uri"}``, and BOTH of the document's facts are in the
-annotation.  ``^https://`` is the one exception and it is not an exception to the
-rule: that pattern IS ``AdCPUrl``'s ``allowed_schemes``, so the type states it.
+**A ``uri`` NODE THAT STATES A ``pattern`` KEEPS THE CARRIER AND DECLARES THE PATTERN
+AWAY.**  This REVERSES what stood here -- *"keeps the assertion and gives up the type ...
+becomes a constrained ``str``"* -- on the owner's ruling of 2026-12-05: *"for the
+developer experience it is important to have all of them expressed as the pydantic type.
+Every place we do not do this is a mistake."*
+
+The either/or was real and is measured: pydantic refuses to build
+``Annotated[AdCPUrl, Field(pattern=...)]`` at all -- *"Unable to apply constraint
+'pattern' to supplied value"* -- for ``Field``, for ``StringConstraints``, and on
+``HttpUrl`` too.  One of the node's two facts has to go, and the old rule dropped the
+CARRIER at **26 source nodes** of the patched bundle (22 ``pattern`` alone, 4
+``maxLength`` + ``pattern``, against 228 where the carrier states everything).  At those
+26 a consumer held a ``str`` and converted, compared and re-checked downstream, which is
+the one thing these types exist to remove.  Now the keyword goes,
+``Reason.THE_CARRIER_CANNOT_STATE_THE_KEYWORD`` names it at every one of them, and
+``strict_validate`` carries the pattern -- CLAUDE.md §2's own division.
 
 What stood here read "either way the document's own ``pattern`` stays with the schema
 half ... ``strict_validate`` applies the document before the constructor ever runs, so
@@ -117,16 +140,16 @@ SchemaIntegral = BeforeValidator(as_json_schema_integer)
 
 SchemaInt = Annotated[StrictInt, SchemaIntegral]
 
-HostedUrl = Annotated[WireAnyUrl, UrlConstraints(host_required=True)]
+HostedWireUrl = Annotated[WireAnyUrl, UrlConstraints(max_length=2083, allowed_schemes=["http", "https"], host_required=True)]
 
-AdCPUrl = Annotated[WireAnyUrl, UrlConstraints(max_length=2083, allowed_schemes=["https"])]
+AdCPWireUrl = Annotated[HostedWireUrl, UrlConstraints(allowed_schemes=["https"])]
+
 
 UnpublishedDefault = Field(json_schema_extra=methodcaller("pop", "default", None))
 
 EmailAddress = Annotated[str, Field(pattern=r"@")]
 AcceptancePolicyProfileRegionAliases = Annotated[str, Field(pattern='^[A-Z][A-Z0-9_-]*$')]
 AcceptancePolicyRequirementId = Annotated[str, Field(pattern='^[a-z][a-z0-9_.:-]*$')]
-AcceptedGovernanceAgentsAnyOfItemAgentUrl = Annotated[str, Field(json_schema_extra={'format': 'uri'}, max_length=2048, pattern='^https://[^/?#@]+(?:/[^?#]*)?$')]
 AccountAuthorizationAllowedTasksItem = Annotated[str, Field(pattern='^[a-z][a-z0-9_]*$')]
 AccountChangeChangedPathsItem = Annotated[str, Field(max_length=500, pattern='^(|/.*)$')]
 AccountChangeFeedSupportedRetentionDays = Annotated[StrictInt, Field(ge=90), SchemaIntegral]
@@ -153,10 +176,7 @@ AssetPath = Annotated[str, Field(pattern='^/')]
 AssetsItemContent = Annotated[str, Field(max_length=100000)]
 AssetsItemHeadingLevel = Annotated[StrictInt, Field(ge=1, le=6), SchemaIntegral]
 AssetsItemTranscript = Annotated[str, Field(max_length=200000)]
-AttemptedAgentOrigin = Annotated[str, Field(json_schema_extra={'format': 'uri'}, max_length=2048, pattern='^https://[^/?#@]+$')]
-AttestationCapabilitiesAcceptedIssuersItemCredentialOriginsItem = Annotated[str, Field(json_schema_extra={'format': 'uri'}, pattern='^https://[^/?#@]+$')]
 AttestationCapabilitiesAcceptedIssuersItemResolversItemResolverId = Annotated[str, Field(max_length=255, min_length=1, pattern='^[A-Za-z0-9._:-]+$')]
-AttestationCapabilitiesAcceptedIssuersItemResolversItemUrl = Annotated[str, Field(json_schema_extra={'format': 'uri'}, pattern='^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$')]
 AuthorizedOperatorBrandsItem = Annotated[str, Field(pattern='^([a-z0-9_]+|\\*)$')]
 BankBic = Annotated[str, Field(pattern='^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$')]
 BankIban = Annotated[str, Field(pattern='^[A-Z]{2}[0-9]{2}[A-Z0-9]{4,30}$')]
@@ -251,7 +271,6 @@ MimeTypesItem = Annotated[str, Field(pattern='^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/
 MinCards = Annotated[StrictInt, Field(ge=2), SchemaIntegral]
 NonEmptyList = Annotated[list[T], Field(min_length=1)]
 OohMetricsIlluminatedHours = Annotated[StrictFloat, Field(ge=0, le=24)]
-OperationsContactUrl = Annotated[str, Field(json_schema_extra={'format': 'uri'}, max_length=2048, pattern='^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)')]
 Package = Annotated[str, Field(pattern='^(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$')]
 PaginationMaxResults = Annotated[StrictInt, Field(ge=1, le=10000), SchemaIntegral]
 PartitionValue = Annotated[str, Field(max_length=512)]
@@ -262,7 +281,6 @@ PrincipalDeclarationsStateSelectedAsyncAdcpVersion = Annotated[str, Field(patter
 ProductCardCtaLabel = Annotated[str, Field(max_length=25)]
 ProductLimit = Annotated[StrictInt, Field(ge=1, le=50), SchemaIntegral]
 PropertyRegion = Annotated[str, Field(pattern='^([A-Z]{2}|global)$')]
-ProvenanceSourceRepository = Annotated[str, Field(json_schema_extra={'format': 'uri'}, pattern='^https://github\\.com/')]
 ProvenanceWorkflowPath = Annotated[str, Field(pattern='^\\.github/workflows/[A-Za-z0-9._/-]+\\.ya?ml$')]
 Reason = Annotated[str, Field(max_length=100, pattern='^[a-z][a-z0-9_.-]{0,99}$')]
 ReasonCodesItem = Annotated[str, Field(pattern='^[A-Za-z0-9._:-]+$')]
@@ -274,7 +292,6 @@ ReportingAdjustmentReceiptRejectionCode = Annotated[str, Field(max_length=128, m
 ReportingBucketBucket = Annotated[str, Field(max_length=63, min_length=3, pattern='^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$')]
 ReportingBucketPrefix = Annotated[str, Field(max_length=512, pattern='^[a-zA-Z0-9/_.-]+$')]
 ReportingBucketRegion = Annotated[str, Field(max_length=64, pattern='^[a-z0-9-]+$')]
-ReportingCanonicalContentDigestCanonicalizationUri = Annotated[str, Field(json_schema_extra={'format': 'uri'}, pattern='^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)')]
 ReportingCanonicalizationContractGoldenVectorsAdditionalItemName = Annotated[str, Field(max_length=128, min_length=1, pattern='^[A-Za-z0-9_.:-]{1,128}$')]
 ReportingReliabilityStatisticsAdjustmentMagnitudeItemP50AbsoluteDelta = Annotated[str, Field(pattern='^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$')]
 ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd = Annotated[str, Field(pattern='^P(?=\\d|T)(?=.*\\d)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$')]
@@ -283,7 +300,6 @@ RetryAfter = Annotated[StrictFloat, Field(ge=1, le=3600)]
 SLAWindowCompletionMax = Annotated[str, Field(pattern='^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$')]
 SealedCredentialsItemPayload = Annotated[str, Field(max_length=8192)]
 ServeWindowSec = Annotated[StrictInt, Field(ge=1, le=300), SchemaIntegral]
-SetupSetupUrl = Annotated[str, Field(json_schema_extra={'format': 'uri'}, pattern='^https://[!$&-;=@-~]+$')]
 SourceCoverageItemStaleAfterSeconds = Annotated[StrictInt, Field(ge=1, le=2592000), SchemaIntegral]
 StarRating = Annotated[StrictInt, Field(ge=1, le=5), SchemaIntegral]
 StartHour = Annotated[StrictInt, Field(ge=0, le=23), SchemaIntegral]
@@ -298,7 +314,6 @@ StrIANATimezoneIdentifier = Annotated[str, Field(max_length=255, min_length=1, p
 StrIdempotencyKey = Annotated[str, Field(max_length=255, min_length=16, pattern='^[A-Za-z0-9_.:-]{16,255}$')]
 StrLanguageTag = Annotated[str, Field(max_length=63, min_length=2, pattern='^(?:[a-z]{2,8}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?|x(?:-[a-z0-9]{1,8})+)$')]
 StrMacroBearingURL = Annotated[str, Field(pattern='^https?://(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#](?:[^%\\s\\u0000-\\u001F\\u007F"<>`\\\\]|%[0-9A-Fa-f]{2}|%%[A-Za-z0-9_.:-]+%%)*)?$')]
-StrMacroBearingURLFormatUri = Annotated[str, Field(json_schema_extra={'format': 'uri'}, pattern="^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#]|$)")]
 StrMaxLen100 = Annotated[str, Field(max_length=100)]
 StrMaxLen1000 = Annotated[str, Field(max_length=1000)]
 StrMaxLen128 = Annotated[str, Field(max_length=128)]

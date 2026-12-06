@@ -8,7 +8,7 @@ from pydantic import AfterValidator, ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, NotValue, Rule, UniqueItems
-from adcp.types.constraints import HostedUrl, StrMinLen1
+from adcp.types.constraints import HostedWireUrl, StrMinLen1
 
 from ..enums.macro_dialect import MacroDialectFamily
 from ..enums.macro_resolver import MacroProcessingActor
@@ -52,7 +52,8 @@ class MacroProcessingCapability(AdCPBaseModel):
         ConditionalRequired((Match('operation', True, ('translate_to_native',)),), require=('translation_target',), forbid=('supported_encodings',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/macro-resolution-capability.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-resolution-capability.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-resolution-capability.json', pointer='#/properties/dialect_namespace', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/macro-resolution-capability.json', pointer='#/properties/dialect_namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/macro-resolution-capability.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'unknown'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/macro-resolution-capability.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'adcp'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
@@ -60,7 +61,7 @@ class MacroProcessingCapability(AdCPBaseModel):
         Approximation(document='core/macro-resolution-capability.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'enum': ['iab_vast', 'iab_daast']}, 'operation': {'const': 'resolve_value'}}, 'required': ['dialect', 'operation']}, reason='no-rule-carries-the-conditional'),
     )
     dialect: MacroDialectFamily
-    dialect_namespace: HostedUrl | None = None
+    dialect_namespace: HostedWireUrl | None = None
     dialect_revision: StrMinLen1 | None = None
     dialect_semantic: StrMinLen1
     mapping_status: MappingStatus

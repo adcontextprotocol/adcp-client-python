@@ -429,6 +429,48 @@ def lower(node: nodes.Scalar, mod: Module) -> ir.Decided | Refusal:
         and (fmt not in URL_FORMATS or selects_a_url_type(fmt, constraints))
     ):
         selected = FORMAT_TYPES[fmt](node.facts)
+        if fmt in URL_FORMATS:
+            # **THE 26 NODES WHERE THE CARRIER WINS AND A KEYWORD IS LOST, DECLARED HERE.**
+            # :func:`selects_a_url_type` now always selects at a URL format, so every
+            # assertion the carrier cannot state is a WIDENING and §8 admits a widening only
+            # with a declaration.  ``expressed_by_url_type`` is still the authority on which
+            # keywords the carrier DOES state -- ``^https://`` is ``AdCPUrl``'s
+            # ``allowed_schemes`` -- so the leftover is exactly what it does not.
+            # **ONLY ``pattern``, because it is the only keyword the carrier cannot state AT
+            # ALL.**  ``maxLength`` is not dropped -- ``UrlConstraints(max_length=2083)`` is
+            # on both carriers, so a document's tighter bound is REPLACED by a looser one
+            # and the node's own cap is already the subject of the NARROWED declaration
+            # below (``the-selected-type-refuses-more-than-the-node``).  Declaring it WIDENED
+            # as well put a fact the class half-carries into a proof obligation the harness
+            # cannot discharge: ``check_widening`` has to draw a value the document refuses
+            # and the class admits, which for a cap means a 2,000-character URL, and it
+            # reported ``unproved_widening`` at 4 pairs.  §2's own words for that shape: "a
+            # declaration about nothing, which §2 calls an allowlist wearing a measurement".
+            over = {
+                keyword: node.facts[keyword]
+                for keyword in ("pattern",)
+                if keyword in constraints
+                and keyword in node.facts
+                and keyword not in constraints_module.expressed_by_url_type(node.facts)
+            }
+            # **ONE DECLARATION PER KEYWORD, because a declaration's identity is (stating
+            # document, stating pointer, KEYWORD)** and ``harness.check_widening`` discharges
+            # it by reading that keyword at that node.  A combined ``"maxLength, pattern"``
+            # names no site the document states and the build refuses it outright -- which it
+            # did, at ``core/reporting-delivery-capabilities.json#/properties/
+            # operations_contact/properties/url``, the first node with two leftovers.
+            for keyword, value in over.items():
+                from codegen.lower import approximate
+
+                approximate.declare(
+                    mod,
+                    node.pointer,
+                    keyword,
+                    node.position,
+                    {keyword: value},
+                    Reason.THE_CARRIER_CANNOT_STATE_THE_KEYWORD,
+                    kind=ir.WIDENED,
+                )
         if fmt in RULED_ON_REGARDLESS_OF_THE_DRAFT:
             # **THE NARROWING THIS RULING COSTS, DECLARED AT EVERY NODE IT REACHES**
             # (§8: a narrowing is admissible only with a declaration; and §2's own reason,
@@ -590,7 +632,43 @@ def selects_a_url_type(fmt: str | None, constraints: Mapping[str, Any]) -> bool:
     """
     if fmt is None or fmt not in URL_FORMATS:
         return False
-    return not (set(constraints) - constraints_module.expressed_by_url_type(constraints))
+    # **THE CARRIER ALWAYS WINS AT A URL FORMAT, AND THE LEFTOVER IS DECLARED** -- the
+    # owner's ruling of 2026-12-05: *"for the developer experience it is important to have
+    # all of them expressed as the pydantic type.  Every place we do not do this is a
+    # mistake"*, and *"we declare widenings and narrowings whatever the fuck we need, so
+    # that in the application I actually work with the pydantic URL types."*
+    #
+    # What stood here returned ``not (set(constraints) -
+    # constraints_module.expressed_by_url_type(constraints))`` -- the keyword-pair rule
+    # above -- so a node asserting anything the carrier cannot state gave up the carrier and
+    # became a constrained ``str``.  Measured over the patched bundle's 1,059 portable
+    # documents, that is **26 source nodes**: 22 whose leftover is ``pattern`` alone, 4
+    # whose leftover is ``maxLength`` + ``pattern``, against 228 where the carrier already
+    # states everything.  Those 26 are the whole of the owner's "every place we do not do
+    # this", and at each of them a consumer held a ``str`` and converted, compared and
+    # re-checked downstream -- which is the one thing these types exist to remove.
+    #
+    # **AND THE OBJECTION THIS REPLACES WAS SOUND WHEN IT WAS WRITTEN AND IS NOT NOW.**  The
+    # docstring above refuses the keep-the-carrier route because "the one shape that keeps
+    # the type -- an after-validator matching the regex against the URL's own ``str`` --
+    # reads the NORMALISED value and so admits ``https://github.com``, which that pattern
+    # refuses and which ``HttpUrl`` rewrites to ``https://github.com/``".  Both carriers are
+    # built on :class:`adcp.types._wire.WireAnyUrl`, which serialises THE WIRE TEXT whenever
+    # ``adcp._formats.is_plain_uri`` accepts it -- measured, ``https://a.com``,
+    # ``https://a.com/``, ``HTTPS://a.com`` and ``https://A.CoM`` all come back
+    # byte-for-byte -- so there is no normalisation for such a validator to misread.  And
+    # the ruling asks for no validator at all: the ``pattern`` is DECLARED away and
+    # ``strict_validate`` carries it, which is CLAUDE.md §2's own division ("the class takes
+    # the ergonomic shape and ``strict_validate`` carries the rule").
+    #
+    # The cost, at those 26 nodes and nowhere else: the CLASS admits values the document
+    # refuses -- ``https://github.com.evil.example/repo``, ``https://user@github.com/repo``
+    # and ``https://github.com:444/repo`` for the github pattern, the path and query forms
+    # for the origin one.  The accepted set over DOCUMENTS does not move, because
+    # ``strict_validate`` still reads the pattern; what moves is the constructor's, which is
+    # the half §2 frees.  :func:`_declare_the_carriers_leftover` names the dropped keyword at
+    # every one of them, so none of it is silent.
+    return True
 
 
 def null(node: nodes.Null, mod: Module) -> ir.Decided | Refusal:

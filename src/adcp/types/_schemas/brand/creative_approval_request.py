@@ -6,7 +6,7 @@ from typing import Annotated, Any, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import Approximation, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
@@ -24,12 +24,13 @@ class CreativeApprovalRequest(AdCPVersionEnvelope):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/creative-approval-request.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-request.json', pointer='#/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-request.json', pointer='#/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-request.json', pointer='#/properties/creative_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-request.json', pointer='#/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     rights_id: Annotated[str, Field(description='Rights grant this creative was produced under')]
     creative_id: Annotated[str | None, Field(description='Buyer-assigned creative identifier. Equivalent to OpenRTB crid. Used to track approval status across resubmissions.')] = None
-    creative_url: Annotated[HostedUrl, Field(description='URL where the creative asset can be retrieved for review')]
+    creative_url: Annotated[HostedWireUrl, Field(description='URL where the creative asset can be retrieved for review')]
     creative_format: Annotated[FormatReferenceStructuredObject | None, Field(description='Format of the creative being submitted')] = None
     description: Annotated[str | None, Field(description='Description of the creative for reviewer context')] = None
     metadata: Annotated[dict[str, Any] | None, Field(description='Additional creative metadata (duration, dimensions, target audience, etc.)')] = None

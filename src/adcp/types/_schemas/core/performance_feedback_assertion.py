@@ -8,7 +8,14 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool, StrictFloa
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import Dependencies, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import FloatGt0Lt1, HostedUrl, IntMin1, StrMinLen1, StrMinLen1MaxLen100, StrMinLen1MaxLen255
+from adcp.types.constraints import (
+    FloatGt0Lt1,
+    HostedWireUrl,
+    IntMin1,
+    StrMinLen1,
+    StrMinLen1MaxLen100,
+    StrMinLen1MaxLen255,
+)
 
 from ..enums.feedback_source import FeedbackSource
 from ..enums.metric_type import MetricType
@@ -56,7 +63,8 @@ class PerformanceFeedbackAssertion(AdCPBaseModel):
         Dependencies('methodology_version', ('producer',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     media_buy_id: Annotated[StrMinLen1, Field(description="Receiver-scoped media buy identifier. On the provider-to-orchestrator hop this is the orchestrator's measurement-facing identifier; on the orchestrator-to-seller hop it is the seller-assigned media buy identifier.")]
@@ -74,7 +82,7 @@ class PerformanceFeedbackAssertion(AdCPBaseModel):
     methodology_version: Annotated[StrMinLen1MaxLen100 | None, Field(description='Producer-defined version of the methodology used for this assertion.')] = None
     study_ref: Annotated[StrMinLen1MaxLen255 | None, Field(description='Opaque producer-assigned study or model-run reference. Receivers use it for correlation only and MUST NOT interpret it as an experiment-execution instruction.')] = None
     evidence: Annotated[Evidence | None, Field(description='Small inline evidence summary used to weight the assertion without transporting the full study.')] = None
-    evidence_ref: Annotated[HostedUrl | None, Field(description='Provider-hosted evidence or result reference for parties authorized to inspect the full study.')] = None
+    evidence_ref: Annotated[HostedWireUrl | None, Field(description='Provider-hosted evidence or result reference for parties authorized to inspect the full study.')] = None
     as_of: Annotated[WireDatetime | None, Field(description='When the producer computed this assertion.')] = None
     final: Annotated[StrictBool | None, Field(description='Whether the producer expects this assertion to be revised as data matures.')] = None
     supersedes_feedback_id: Annotated[StrMinLen1 | None, Field(description='Receiver-issued feedback_id of the earlier assertion this one replaces at the same hop.')] = None

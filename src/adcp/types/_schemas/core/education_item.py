@@ -8,7 +8,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 
 from .ext import ExtensionObject
 from .offering_asset_group import OfferingAssetGroup
@@ -68,9 +68,11 @@ class EducationItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/education-item.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/education-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/education-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/education-item.json', pointer='#/properties/image_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/education-item.json', pointer='#/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/education-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/education-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/education-item.json', pointer='#/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/education-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     program_id: Annotated[str, Field(description='Unique identifier for this program or course.')]
@@ -86,8 +88,8 @@ class EducationItem(AdCPBaseModel):
     language: Annotated[str | None, Field(description="Language of instruction (e.g., 'en', 'nl', 'es').")] = None
     modality: Annotated[Modality | None, Field(description='Delivery format.')] = None
     location: Annotated[str | None, Field(description="Campus or instruction location (e.g., 'Amsterdam, NL'). Omit for fully online programs.")] = None
-    image_url: Annotated[HostedUrl | None, Field(description='Program or institution image URL.')] = None
-    url: Annotated[HostedUrl | None, Field(description='Program landing page or enrollment URL.')] = None
+    image_url: Annotated[HostedWireUrl | None, Field(description='Program or institution image URL.')] = None
+    url: Annotated[HostedWireUrl | None, Field(description='Program landing page or enrollment URL.')] = None
     tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'stem', 'scholarship-available', 'evening-classes').", min_length=1)] = None
     assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this program. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (campus/program hero), 'images_vertical' (9:16 for Stories), 'logo' (institution logo). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1)] = None
     ext: ExtensionObject | None = None

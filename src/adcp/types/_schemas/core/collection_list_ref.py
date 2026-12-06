@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedUrl, StrMinLen1
+from adcp.types.constraints import HostedWireUrl, StrMinLen1
 
 
 class CollectionListReference(AdCPBaseModel):
@@ -18,10 +18,11 @@ class CollectionListReference(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/collection-list-ref.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/collection-list-ref.json', pointer='#/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/collection-list-ref.json', pointer='#/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/collection-list-ref.json', pointer='#/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/collection-list-ref.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedUrl, Field(description='URL of the agent managing the collection list')]
+    agent_url: Annotated[HostedWireUrl, Field(description='URL of the agent managing the collection list')]
     list_id: Annotated[StrMinLen1, Field(description='Identifier for the collection list within the agent')]
     auth_token: Annotated[str | None, Field(description='JWT or other authorization token for accessing the list. Optional if the list is public or caller has implicit access.')] = None
 

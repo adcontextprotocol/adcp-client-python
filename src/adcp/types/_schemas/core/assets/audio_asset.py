@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictFloat, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedUrl, IntMin1, SchemaIntegral
+from adcp.types.constraints import HostedWireUrl, IntMin1, SchemaIntegral
 
 from ...enums.audio_channel_layout import AudioChannelLayout
 from ..provenance import Provenance
@@ -22,13 +22,15 @@ class AudioAsset(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/audio-asset.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/assets/audio-asset.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/audio-asset.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/audio-asset.json', pointer='#/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/assets/audio-asset.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/assets/audio-asset.json', pointer='#/properties/transcript_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/audio-asset.json', pointer='#/properties/transcript_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/assets/audio-asset.json', pointer='#/properties/transcript_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/assets/audio-asset.json', pointer='#/properties/transcript_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_type: Annotated[Literal['audio'], Field(description='Discriminator identifying this as an audio asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
-    url: Annotated[HostedUrl, Field(description='URL to the audio asset')]
+    url: Annotated[HostedWireUrl, Field(description='URL to the audio asset')]
     duration_ms: Annotated[NonNegativeInt | None, Field(description='Audio duration in milliseconds')] = None
     file_size_bytes: Annotated[IntMin1 | None, Field(description='File size in bytes')] = None
     container_format: Annotated[str | None, Field(description='Audio container/file format (mp3, m4a, aac, wav, ogg, flac, etc.)')] = None
@@ -39,7 +41,7 @@ class AudioAsset(AdCPBaseModel):
     bitrate_kbps: Annotated[IntMin1 | None, Field(description='Bitrate in kilobits per second')] = None
     loudness_lufs: Annotated[StrictFloat | None, Field(description='Integrated loudness in LUFS')] = None
     true_peak_dbfs: Annotated[StrictFloat | None, Field(description='True peak level in dBFS')] = None
-    transcript_url: Annotated[HostedUrl | None, Field(description='URL to text transcript of the audio content')] = None
+    transcript_url: Annotated[HostedWireUrl | None, Field(description='URL to text transcript of the audio content')] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance')] = None
 
 

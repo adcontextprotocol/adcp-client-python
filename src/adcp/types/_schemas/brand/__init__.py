@@ -19,7 +19,7 @@ from adcp.types.constraints import (
     BrandDiscoveryPhotographyStylePreferredAspectRatiosItem,
     EmailAddress,
     FloatGt0,
-    HostedUrl,
+    HostedWireUrl,
     IntMin100Max900,
     NonEmptyList,
     PropertyRegion,
@@ -332,11 +332,12 @@ class Logo(AdCPBaseModel):
         UniqueItems('slots'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/definitions/logo/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/logo/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/logo/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/logo/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     id: Annotated[LogoId | None, Field(description='Stable identifier for this logo entry. Recommended when logo usage rules or mark lockups need to bind to a specific logo asset.')] = None
-    url: Annotated[HostedUrl, Field(description='URL to the logo asset')]
+    url: Annotated[HostedWireUrl, Field(description='URL to the logo asset')]
     orientation: Annotated[LogoOrientation | None, Field(description='Logo aspect ratio orientation. square: ~1:1, horizontal: wide, vertical: tall, stacked: vertically arranged elements')] = None
     background: Annotated[Background | None, Field(description='Background compatibility. dark-bg: use on dark backgrounds, light-bg: use on light backgrounds, transparent-bg: has transparent background')] = None
     variant: Annotated[LogoVariant | None, Field(description='Logo variant type. primary: main logo, secondary: alternative, icon: symbol only, wordmark: text only, full-lockup: complete logo')] = None
@@ -461,12 +462,13 @@ class Asset(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/asset')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/definitions/asset/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/asset/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/asset/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/asset/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_id: Annotated[str, Field(description='Unique identifier')]
     asset_type: Annotated[AssetContentType, Field(description='Type of asset content')]
-    url: Annotated[HostedUrl, Field(description='URL to CDN-hosted asset file')]
+    url: Annotated[HostedWireUrl, Field(description='URL to CDN-hosted asset file')]
     tags: Annotated[list[str] | None, Field(description="Tags for discovery (e.g., 'hero', 'lifestyle', 'product', 'holiday')")] = None
     name: Annotated[LocalizedScalar | None, Field(description='Human-readable name, either a legacy plain string or localized values.')] = None
     description: Annotated[LocalizedScalar | None, Field(description='Asset description or usage notes, either a legacy plain string or localized values.')] = None
@@ -534,10 +536,11 @@ class AgenticCheckout(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout/properties/endpoint', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout/properties/endpoint', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout/properties/endpoint', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout/properties/endpoint', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    endpoint: Annotated[HostedUrl, Field(description='Base URL for checkout session API')]
+    endpoint: Annotated[HostedWireUrl, Field(description='Base URL for checkout session API')]
     spec: Annotated[str, Field(description='Checkout API specification identifier. Use a namespaced string to identify the checkout protocol (e.g., vendor-prefixed or custom). Vendor-specific values belong under ext.{vendor}.')]
     supported_payment_providers: Annotated[list[str] | None, Field(description='Payment providers supported by this checkout endpoint')] = None
 
@@ -551,12 +554,14 @@ class ProductCatalog(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/product_catalog')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/feed_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/feed_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/feed_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/feed_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout/properties/endpoint', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout/properties/endpoint', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout/properties/endpoint', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/product_catalog/properties/agentic_checkout/properties/endpoint', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    feed_url: Annotated[HostedUrl, Field(description='URL to product catalog feed')]
+    feed_url: Annotated[HostedWireUrl, Field(description='URL to product catalog feed')]
     feed_format: Annotated[FeedFormat | None, Field(description='Format of the product feed')] = None
     categories: Annotated[list[str] | None, Field(description='Product categories available in the catalog')] = None
     last_updated: Annotated[WireDatetime | None, Field(description='When the product catalog was last updated')] = None
@@ -1439,10 +1444,11 @@ class LogoUsageRule(AdCPBaseModel):
         UniqueItems('slots'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/definitions/logo_usage_rule/properties/logo_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/logo_usage_rule/properties/logo_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/logo_usage_rule/properties/logo_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/logo_usage_rule/properties/logo_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    logo_url: Annotated[HostedUrl | None, Field(description='Specific logo asset URL this rule applies to. Omit when the rule applies by variant or tags.')] = None
+    logo_url: Annotated[HostedWireUrl | None, Field(description='Specific logo asset URL this rule applies to. Omit when the rule applies by variant or tags.')] = None
     logo_id: Annotated[LogoId | None, Field(description='Stable `logos[].id` this rule applies to. Prefer this over logo_url when the rule targets a specific logo entry.')] = None
     logo_variant: Annotated[LogoVariant | None, Field(description='Logo variant this rule applies to.')] = None
     logo_tags: Annotated[list[str] | None, Field(description='Logo tags this rule applies to.', min_length=1)] = None
@@ -1634,12 +1640,13 @@ class AssetLibrary(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/asset_library')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/definitions/asset_library/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/asset_library/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/asset_library/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/asset_library/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     name: Annotated[str, Field(description='Display name of the asset library')]
     type: Annotated[AssetLibraryType | None, Field(description='Type of asset library')] = None
-    url: Annotated[HostedUrl, Field(description='URL to the asset library (for human access)')]
+    url: Annotated[HostedWireUrl, Field(description='URL to the asset library (for human access)')]
     description: Annotated[str | None, Field(description='Description of the library contents and usage')] = None
     color_guide: Annotated[ColorGuide | None, Field(description='Color guide for the asset library defining roles and palettes')] = None
 
@@ -1702,13 +1709,14 @@ class CollectionsItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/brand/properties/collections/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     collection_id: Annotated[str | None, Field(description="Collection identifier as used in the seller's get_products responses")] = None
     name: Annotated[str, Field(description='Human-readable collection name')]
     role: Annotated[TalentRole | None, Field(description="This person's role on the collection")] = None
-    seller_agent_url: Annotated[HostedUrl | None, Field(description='URL of the sales agent that sells inventory for this collection. Buyer agents can query this agent for collection products.')] = None
+    seller_agent_url: Annotated[HostedWireUrl | None, Field(description='URL of the sales agent that sells inventory for this collection. Buyer agents can query this agent for collection products.')] = None
 
 
 class Brand(AdCPBaseModel):
@@ -1720,15 +1728,18 @@ class Brand(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/brand')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/definitions/brand/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/brand/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/brand/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/brand/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand.json', pointer='#/definitions/brand/properties/privacy_policy_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/brand/properties/privacy_policy_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/brand/properties/privacy_policy_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/brand/properties/privacy_policy_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     id: Annotated[BrandId, Field(description='Brand identifier within the house. House chooses this ID.')]
-    url: Annotated[HostedUrl | None, Field(description='Primary brand URL for context and asset discovery')] = None
+    url: Annotated[HostedWireUrl | None, Field(description='Primary brand URL for context and asset discovery')] = None
     identity_relying_parties: Annotated[list[IdentityRelyingParty] | None, Field(description='Verified-identity relying parties scoped to this brand/property, for attestation provenance in TMP Identity Match. Use when a brand or property runs its own relying_party_id (per-property pseudonyms); entity-wide relying parties live on the house object. See specs/tmp-verified-identity-attestation.md.')] = None
     names: Annotated[list[LocalizedName], Field(description='Localized brand names. Multiple entries per language allowed for aliases.', min_length=1)]
     keller_type: KellerType | None = None
@@ -1744,7 +1755,7 @@ class Brand(AdCPBaseModel):
     assets: Annotated[list[Asset] | None, Field(description='Brand asset library')] = None
     properties: Annotated[list[BrandDiscoveryProperty] | None, Field(description='Digital properties associated with this brand — owned, managed, or represented')] = None
     product_catalog: ProductCatalog | None = None
-    privacy_policy_url: Annotated[HostedUrl | None, Field(description="URL to the brand's privacy policy")] = None
+    privacy_policy_url: Annotated[HostedWireUrl | None, Field(description="URL to the brand's privacy policy")] = None
     data_subject_contestation: DataSubjectContestation | None = None
     disclaimers: Annotated[list[DisclaimersItem] | None, Field(description='Legal disclaimers for creatives')] = None
     trademarks: Annotated[list[Trademark] | None, Field(description="Brand-level registered trademarks. Use for marks the brand owns or controls (e.g., a sub-brand's own marks distinct from the corporate parent). House-level trademarks live on the house object; resolution between the two is union — both lists are valid claims.")] = None

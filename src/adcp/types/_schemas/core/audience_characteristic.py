@@ -7,7 +7,7 @@ from pydantic import AfterValidator, ConfigDict, Field, StrictBool, StrictFloat
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import Distinct, Presence, PresenceGroups, PropertyCount, Rule
-from adcp.types.constraints import AdCPUrl, NonEmptyList, StrMinLen1
+from adcp.types.constraints import AdCPWireUrl, NonEmptyList, StrMinLen1
 
 from .https_url import HTTPSURL
 
@@ -57,7 +57,7 @@ class AudienceCharacteristic(AdCPBaseModel):
         Approximation(document='core/audience-characteristic.json', pointer='#/properties/dimension/anyOf/1', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/audience-characteristic.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dimension': {'const': 'age'}}, 'required': ['dimension']}, reason='no-rule-carries-the-conditional'),
     )
-    dimension: Annotated[Literal['age'] | AdCPUrl, Field(description='Canonical dimension name or HTTPS URI. AdCP 3.2 defines `age`; other values remain provider- or taxonomy-scoped.')]
+    dimension: Annotated[Literal['age'] | AdCPWireUrl, Field(description='Canonical dimension name or HTTPS URI. AdCP 3.2 defines `age`; other values remain provider- or taxonomy-scoped.')]
     value: Annotated[str | StrictFloat | StrictBool | Annotated[NonEmptyList[str | StrictFloat | StrictBool], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())] | None, Field(description='Scalar or set value for the dimension.')] = None
     range: Annotated[Range | None, Field(description='Inclusive numeric interval. For dimension `age`, values are completed years and MUST be non-negative integers, and min MUST be less than or equal to max. JSON Schema enforces the age value and bound types; implementations enforce the relational min <= max constraint.')] = None
     taxonomy: Annotated[Taxonomy | None, Field(description='External system that defines the dimension or value. Taxonomy metadata is descriptive and does not create exact demographic targeting semantics.')] = None

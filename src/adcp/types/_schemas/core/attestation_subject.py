@@ -6,12 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import (
-    AttestationCapabilitiesAcceptedIssuersItemResolversItemUrl,
-    HostedUrl,
-    StrMinLen1MaxLen1024,
-    ZipAssetDigest,
-)
+from adcp.types.constraints import AdCPWireUrl, HostedWireUrl, StrMinLen1MaxLen1024, ZipAssetDigest
 
 from .brand_ref import BrandReference
 from .ext import ExtensionObject
@@ -29,9 +24,15 @@ class AttestationSubject(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/resource_type', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/1/properties/agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/1/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/resource_type', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/resource_type', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/resource_type', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
@@ -51,8 +52,14 @@ class AttestationAgentSubject(AttestationSubject):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-subject.json', pointer='#/oneOf/1')
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/1/properties/agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/1/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
     type: Annotated[Literal['agent'], PinnedDefault]
-    agent_url: Annotated[AttestationCapabilitiesAcceptedIssuersItemResolversItemUrl, Field(description='Canonical HTTPS endpoint of the agent the claim concerns.')]
+    agent_url: Annotated[AdCPWireUrl, Field(description='Canonical HTTPS endpoint of the agent the claim concerns.')]
     ext: ExtensionObject | None = None
 
 
@@ -62,14 +69,16 @@ class AttestationResourceSubject(AttestationSubject):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-subject.json', pointer='#/oneOf/2')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/resource_type', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/resource_type', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/resource_type', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/resource_type', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['resource'], PinnedDefault]
-    resource_type: Annotated[HostedUrl, Field(description='Open, absolute URI naming the subject vocabulary, such as https://adcontextprotocol.org/claims/subjects/signal. AdCP does not maintain an exhaustive enum.')]
-    namespace: Annotated[HostedUrl, Field(description='Absolute URI identifying the namespace in which id is unique. This may be an AdCP agent endpoint, a catalog origin, or a domain-specific namespace URI.')]
+    resource_type: Annotated[HostedWireUrl, Field(description='Open, absolute URI naming the subject vocabulary, such as https://adcontextprotocol.org/claims/subjects/signal. AdCP does not maintain an exhaustive enum.')]
+    namespace: Annotated[HostedWireUrl, Field(description='Absolute URI identifying the namespace in which id is unique. This may be an AdCP agent endpoint, a catalog origin, or a domain-specific namespace URI.')]
     id: Annotated[StrMinLen1MaxLen1024, Field(description='Stable identifier for the subject within namespace. It MUST NOT be compared without resource_type and namespace.')]
     content_digest: Annotated[ZipAssetDigest | None, Field(description='Optional SHA-256 pin for the exact content or immutable snapshot identified by this resource subject. This is part of the complete typed subject identity and is distinct from AttestationReference.content_digest, which pins credential bytes.')] = None
     ext: ExtensionObject | None = None

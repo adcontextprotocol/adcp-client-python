@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl, StrMaxLen500
+from adcp.types.constraints import HostedWireUrl, StrMaxLen500
 
 from ..enums.consent_basis import ConsentBasis
 from ..enums.restricted_attribute import RestrictedAttribute
@@ -53,7 +53,8 @@ class SignalDefinitionEnrichment(AdCPBaseModel):
         ConditionalRequired((Match('demographic_predicate', True, None),), require=('restricted_attributes',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/signal-definition-enrichment.json', pointer='#/properties/criteria_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-definition-enrichment.json', pointer='#/properties/criteria_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/signal-definition-enrichment.json', pointer='#/properties/criteria_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/signal-definition-enrichment.json', pointer='#/properties/criteria_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/signal-definition-enrichment.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
     )
@@ -62,7 +63,7 @@ class SignalDefinitionEnrichment(AdCPBaseModel):
     policy_categories: Annotated[list[str] | None, Field(description='Policy categories this signal is sensitive for.', min_length=1)] = None
     taxonomy: Annotated[Taxonomy | None, Field(description='Optional taxonomy metadata describing what this signal means in an external audience, content, retail-media, or provider-owned taxonomy.')] = None
     segmentation_criteria: StrMaxLen500 | None = None
-    criteria_url: HostedUrl | None = None
+    criteria_url: HostedWireUrl | None = None
     data_sources: Annotated[list[DataSourcesItem] | None, Field(min_length=1)] = None
     methodology: Methodology | None = None
     audience_expansion: StrictBool | None = None

@@ -5,12 +5,8 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
-from adcp.types.constraints import (
-    ReportingAdjustmentReceiptObservedAdjustmentSha256,
-    ReportingCanonicalContentDigestCanonicalizationUri,
-    StrMinLen1MaxLen128,
-)
+from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
+from adcp.types.constraints import AdCPWireUrl, ReportingAdjustmentReceiptObservedAdjustmentSha256, StrMinLen1MaxLen128
 
 
 class ReportingCanonicalContentDigest(AdCPBaseModel):
@@ -21,10 +17,16 @@ class ReportingCanonicalContentDigest(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-canonical-content-digest.json', pointer='#')
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/reporting-canonical-content-digest.json', pointer='#/properties/canonicalization_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/reporting-canonical-content-digest.json', pointer='#/properties/canonicalization_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reporting-canonical-content-digest.json', pointer='#/properties/canonicalization_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reporting-canonical-content-digest.json', pointer='#/properties/canonicalization_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
     algorithm: Annotated[Literal['sha256'], PinnedDefault]
     value: ReportingAdjustmentReceiptObservedAdjustmentSha256
     canonicalization_id: StrMinLen1MaxLen128
-    canonicalization_uri: Annotated[ReportingCanonicalContentDigestCanonicalizationUri, Field(description='Location of the exact immutable canonicalization contract. Consumers verify canonicalization_sha256 before applying it.')]
+    canonicalization_uri: Annotated[AdCPWireUrl, Field(description='Location of the exact immutable canonicalization contract. Consumers verify canonicalization_sha256 before applying it.')]
     canonicalization_sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256
 
 

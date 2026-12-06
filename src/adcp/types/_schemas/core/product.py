@@ -21,7 +21,7 @@ from adcp.types.constraints import (
     CanonicalProductCatalogMatchMatchedGtinsItem,
     EmailAddress,
     FloatGt0,
-    HostedUrl,
+    HostedWireUrl,
     IntMin1,
     ProductCardCtaLabel,
     StrMaxLen30,
@@ -204,10 +204,11 @@ class ProvidersItem(AdCPBaseModel):
         ConditionalRequired((Match('identity_match', True, (True,)),), require=('agent_url', 'countries', 'uid_types'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedUrl, Field(description="Provider's agent URL from the registry. Canonical identifier for this TMP provider.")]
+    agent_url: Annotated[HostedWireUrl, Field(description="Provider's agent URL from the registry. Canonical identifier for this TMP provider.")]
     context_match: Annotated[StrictBool | None, Field(description='Whether this provider handles context match for this product.')] = False
     identity_match: Annotated[StrictBool | None, Field(description='Whether this provider handles identity match for this product.')] = False
     countries: Annotated[list[CountryCode] | None, Field(description="ISO 3166-1 alpha-2 country codes this provider serves for identity match. The router uses this to select the correct regional provider based on the request's country field. Required when identity_match is true.", min_length=1)] = None
@@ -223,7 +224,8 @@ class TrustedMatch(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product.json', pointer='#/properties/trusted_match')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     context_match: Annotated[StrictBool, Field(description="Whether this product supports Context Match requests. When true, the publisher's TMP router will send context match requests to registered providers for this product's inventory.")]
@@ -283,7 +285,8 @@ class Product(AdCPBaseModel):
         ConditionalRequired((Match('targeting_resolution', True, None),), require=('is_custom', 'expires_at'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'required': ['signal_targeting_options']}, {'required': ['signal_targeting_rules']}]}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/product.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'execution_requirements': {'contains': {'properties': {'kind': {'const': 'event_source'}}, 'required': ['kind']}}}, 'required': ['execution_requirements']}, reason='no-rule-carries-the-conditional'),

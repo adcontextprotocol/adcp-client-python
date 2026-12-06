@@ -6,7 +6,7 @@ from typing import Annotated, Any, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 
 from ..core.downstream_connection_requirement import DownstreamConnectionRequirement
 
@@ -20,12 +20,13 @@ class AuthorizationRequiredDetails(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/authorization-required.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='error-details/authorization-required.json', pointer='#/properties/authorization_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='error-details/authorization-required.json', pointer='#/properties/authorization_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='error-details/authorization-required.json', pointer='#/properties/authorization_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='error-details/authorization-required.json', pointer='#/properties/authorization_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     required_connections: Annotated[list[DownstreamConnectionRequirement] | None, Field(description='Complete set of downstream connections known to be required for the relevant product, format, or request.')] = None
     missing_connections: Annotated[list[DownstreamConnectionRequirement] | None, Field(description='Subset of downstream connections that blocked the current request. Sellers SHOULD populate this array when the caller needs to route a human through a connections flow. Entries with `status` of `missing`, `pending`, `expired`, or `revoked` MUST include either `provider` or `authorization_url` so the buyer can route the remediation unambiguously.')] = None
-    authorization_url: Annotated[HostedUrl | None, Field(description='General recovery URL when there is a single obvious authorization step or when the seller has its own connection-management page.')] = None
+    authorization_url: Annotated[HostedWireUrl | None, Field(description='General recovery URL when there is a single obvious authorization step or when the seller has its own connection-management page.')] = None
     authorization_instructions: Annotated[str | None, Field(description='Human-readable recovery instructions. Use `missing_connections[].authorization_instructions` when instructions differ per downstream connection.')] = None
     reference_authorization: Annotated[dict[str, Any] | None, Field(deprecated=True, description='Legacy or provider-specific authorization hint for the referenced object. Prefer `missing_connections[]` for new implementations.')] = None
 

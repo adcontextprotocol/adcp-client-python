@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 
 
 class CreativeItem(BranchDispatchMixin, AdCPBaseModel):
@@ -21,7 +21,8 @@ class CreativeItem(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
@@ -32,13 +33,14 @@ class Media(CreativeItem):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-item.json', pointer='#/oneOf/0')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/creative-item.json', pointer='#/oneOf/0/properties/content_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_kind: Annotated[Literal['media'], Field(description='Discriminator indicating this is a media asset with content_uri'), PinnedDefault]
     asset_type: Annotated[str, Field(description='Type of asset. Common types: thumbnail_image, product_image, featured_image, logo')]
     asset_id: Annotated[str, Field(description='Unique identifier for the asset within the creative')]
-    content_uri: Annotated[HostedUrl, Field(description='URL for media assets (images, videos, etc.)')]
+    content_uri: Annotated[HostedWireUrl, Field(description='URL for media assets (images, videos, etc.)')]
 
 
 class CreativeItemText(CreativeItem):

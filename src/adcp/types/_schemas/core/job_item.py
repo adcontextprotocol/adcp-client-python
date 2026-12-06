@@ -8,7 +8,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, NonNegativeFloat
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 
 from .currency_code import CurrencyCode
 from .ext import ExtensionObject
@@ -84,7 +84,8 @@ class JobItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/job-item.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/job-item.json', pointer='#/properties/apply_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/job-item.json', pointer='#/properties/apply_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/job-item.json', pointer='#/properties/apply_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/job-item.json', pointer='#/properties/apply_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     job_id: Annotated[str, Field(description='Unique identifier for this job posting.')]
@@ -97,7 +98,7 @@ class JobItem(AdCPBaseModel):
     salary: Annotated[Salary | None, Field(description='Salary range. Specify min and/or max with currency and period.')] = None
     date_posted: Annotated[date | None, Field(description='Date the job was posted (ISO 8601 date).')] = None
     valid_through: Annotated[date | None, Field(description='Application deadline (ISO 8601 date).')] = None
-    apply_url: Annotated[HostedUrl | None, Field(description='Direct application URL.')] = None
+    apply_url: Annotated[HostedWireUrl | None, Field(description='Direct application URL.')] = None
     job_functions: Annotated[list[str] | None, Field(description="Job function categories (e.g., 'engineering', 'marketing', 'sales', 'finance').", min_length=1)] = None
     industries: Annotated[list[str] | None, Field(description="Industry classifications (e.g., 'technology', 'healthcare', 'retail').", min_length=1)] = None
     tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'remote', 'visa-sponsorship', 'equity').", min_length=1)] = None

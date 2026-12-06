@@ -3126,8 +3126,22 @@
     },
     "deep_link_url": {
       "description": "Deep link URI for re-engagement campaigns targeting existing users. Use Universal Links (iOS) or App Links (Android) where available (e.g., 'https://acmegames.com/app/level/5'). Falls back to URI scheme (e.g., 'acmegames://level/5') when universal links are not configured.",
-      "format": "uri",
-      "type": "string"
+      "oneOf": [
+        {
+          "description": "An https web address the OS resolves to the app -- Universal Links (iOS) or App Links (Android), which the description names as the form to use where available.",
+          "format": "uri",
+          "pattern": "^https://",
+          "title": "Universal Link",
+          "type": "string"
+        },
+        {
+          "description": "A custom-scheme URI the app registers, which the description names as the fallback when universal links are not configured. The pattern is RFC 3986 section 3.1's scheme production followed by an authority, with http and https EXCLUDED so the two branches are disjoint and the choice is decidable -- `https` itself matches the scheme production, so without the exclusion an https value satisfies both branches and a `oneOf` refuses it.",
+          "format": "uri",
+          "pattern": "^(?!https?://)[a-z][a-z0-9+.\\-]*://",
+          "title": "App Scheme Deep Link",
+          "type": "string"
+        }
+      ]
     },
     "description": {
       "description": "App description. Platforms typically pull this from the store listing automatically; supply here to override or for platforms that require it in the request.",

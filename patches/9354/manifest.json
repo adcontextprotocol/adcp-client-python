@@ -1,0 +1,28 @@
+{
+    "issue": "",
+    "issue_state": "draft",
+    "against": "adcontextprotocol/adcp schemas bundle 3.2",
+    "summary": "core/app-item.json#/properties/deep_link_url states a choice in PROSE and one shape in KEYWORDS. Its description names two forms -- 'Use Universal Links (iOS) or App Links (Android) where available (e.g., https://acmegames.com/app/level/5). Falls back to URI scheme (e.g., acmegames://level/5) when universal links are not configured' -- while the node is a bare {type: string, format: uri}. The patch states the choice as a two-branch oneOf, each branch carrying the pattern its own form implies: ^https:// for the universal link, and RFC 3986 section 3.1's scheme production followed by an authority for the app-scheme fallback. The ACCEPTED SET IS UNCHANGED: format: uri already admits every scheme the second branch admits, and the first branch is a subset of it, so the union of the two is the node's own set. What moves is that the choice becomes derivable -- which is the whole subject, because a keyword-level statement is what a generator can lower and a description is not.",
+    "measured": {
+        "instrument": "survey/patch_acceptance.py --set patches/9354 --published schemas/cache/3.2, 2026-12-05",
+        "result": "502 instances put to both texts, 2 changed verdict -- and both are the SAME instance: {\"deep_link_url\": \"urn:ietf:rfc:3986\"}, admitted by the published node and refused by the patched one at #/oneOf.",
+        "why_that_is_the_accepted_narrowing": "Both branches require an authority (`://`), so the patch excludes NON-HIERARCHICAL URIs -- `urn:`, `mailto:`, `tel:`, `data:`. docs/plan/rebuild-plan.md §2 already took that decision and measured its population: 'A bare AnyUrl goes too far the other way -- it admits data:text/plain,hi and tel:+15551234, and it leaves .host possibly None, which gives up the one property these types exist for ... the non-hierarchical URIs are refused. Its one narrowing has ZERO SITES -- of the bundle's bare format: uri nodes, none names a non-hierarchical scheme.' A deep link is never a URN.",
+        "and_it_reduces_the_declaration_burden_rather_than_adding_to_it": "Before this patch the position carried HostedWireUrl, which requires a host and http/https and therefore ALREADY refused `urn:ietf:rfc:3986`. So the patch makes the DOCUMENT state what the CARRIER was enforcing, which turns an undeclared narrowing into no divergence at all. The widening it removes is the live one: `acmegames://level/5`, which the description supplies and the http/https carrier refused.",
+        "first_draft_was_wrong_and_the_instrument_caught_it": "The second branch's pattern was `^[a-z][a-z0-9+.\\-]*://` with no exclusion, and `https` itself matches `[a-z][a-z0-9+.\\-]*` -- so an https value satisfied BOTH branches and `oneOf` (exactly one) refused it. 11 verdict changes, every one an https deep link. The exclusion `^(?!https?://)` makes the branches disjoint, which is also what the description means by 'falls back'."
+    },
+    "notes": [
+        {
+            "document": "core/app-item.json",
+            "pointer": "#/properties/deep_link_url",
+            "defect": "the description names two forms and the node states one, so a generator selecting a carrier from the node cannot tell this position from the 228 other bare `format: uri` nodes -- and the general URL carrier requires http/https, which REFUSES the `acmegames://level/5` the description itself supplies. Measured 2026-12-05 as a live narrowing of one field position on this SDK's surface.",
+            "ask": "state the choice in keywords: a oneOf whose branches are the universal-link form and the app-scheme form, each with the pattern its own prose implies. Same accepted set, derivable structure."
+        }
+    ],
+    "replacements": [
+        {
+            "document": "core/app-item.json",
+            "defect": "#/properties/deep_link_url is `{type: string, format: uri}` while its own description states a two-way choice between an https universal link and a custom-scheme app URI. A consumer cannot dispatch on a choice stated in prose, and a compiler cannot lower one: the SDK's carrier selection reads the node's own keywords (§2: 'a type is never chosen from a field's NAME or its description'), so this position took the http/https carrier and came to refuse the custom-scheme value the description names.",
+            "ask": "adcontextprotocol/adcp#9354 (pending): state the choice as a oneOf so the two forms are branches rather than sentences"
+        }
+    ]
+}

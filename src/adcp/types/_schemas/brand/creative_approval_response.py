@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl
+from adcp.types.constraints import HostedWireUrl
 from adcp.types.envelopes import FailedResponse
 
 from ..core.context import ContextObject
@@ -33,13 +33,17 @@ class CreativeApprovalResponse(BranchDispatchMixin, AdCPVersionEnvelope, Protoco
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
@@ -53,13 +57,14 @@ class CreativeApproved(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/0/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['approved'], Field(description='Creative has been approved for distribution. Renamed from `status` in 3.1 to free the top-level `status` key for the envelope task-status (TaskStatus) under MCP flat-on-the-wire serialization (#4878).'), PinnedDefault]
     rights_id: str
     creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier")] = None
-    creative_url: HostedUrl | None = None
+    creative_url: HostedWireUrl | None = None
     approved_at: WireDatetime | None = None
     conditions: Annotated[list[str] | None, Field(description="Conditions on the approval (e.g., 'approved for NL market only')")] = None
     context: ContextObject | None = None
@@ -75,13 +80,14 @@ class CreativeRejected(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/1/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['rejected'], Field(description='Creative was rejected'), PinnedDefault]
     rights_id: str
     creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier")] = None
-    creative_url: HostedUrl | None = None
+    creative_url: HostedWireUrl | None = None
     reason: Annotated[str, Field(description='Why the creative was rejected')]
     suggestions: Annotated[list[str] | None, Field(description='Actionable feedback for revision. If present, the buyer can revise and resubmit the creative. If absent, the rejection is final for this creative concept.')] = None
     context: ContextObject | None = None
@@ -98,17 +104,19 @@ class CreativePendingReview(CreativeApprovalResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/creative_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/creative-approval-response.json', pointer='#/oneOf/2/properties/status_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     approval_status: Annotated[Literal['pending_review'], Field(description='Creative is queued for review'), PinnedDefault]
     rights_id: str
     creative_id: Annotated[str | None, Field(description="Echo of the buyer's creative identifier")] = None
-    creative_url: HostedUrl | None = None
+    creative_url: HostedWireUrl | None = None
     estimated_response_time: Annotated[str | None, Field(description="Expected time for review (e.g., '24h', '2 business days')")] = None
-    status_url: Annotated[HostedUrl | None, Field(description='URL to poll for updated approval status. GET this URL to receive a creative-approval-response. Poll at reasonable intervals (suggested: every 5 minutes, back off after 1 hour to every 30 minutes). Stop polling after estimated_response_time has elapsed and the approval_status is still pending_review.')] = None
+    status_url: Annotated[HostedWireUrl | None, Field(description='URL to poll for updated approval status. GET this URL to receive a creative-approval-response. Poll at reasonable intervals (suggested: every 5 minutes, back off after 1 hour to every 30 minutes). Stop polling after estimated_response_time has elapsed and the approval_status is still pending_review.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

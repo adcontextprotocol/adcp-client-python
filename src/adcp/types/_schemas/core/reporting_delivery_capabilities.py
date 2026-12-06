@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, PropertyCount, Rule, UniqueItems
-from adcp.types.constraints import EmailAddress, IntMin1, OperationsContactUrl, UnpublishedDefault
+from adcp.types.constraints import AdCPWireUrl, EmailAddress, IntMin1, UnpublishedDefault
 
 from .reporting_delivery_offering import ReportingDeliveryOffering
 from .reporting_reliability_statistics import ReportingReliabilityStatistics
@@ -24,7 +24,12 @@ class OperationsContact(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         PropertyCount(minimum=1, maximum=None),
     )
-    url: Annotated[OperationsContactUrl | None, Field(description='HTTPS page a human uses to open or track a reporting issue, such as a support portal or status page. Same hardened origin shape as the offering document URIs: never an IP literal, userinfo URL, loopback host, AdCP task endpoint, webhook target, or credentialed link.')] = None
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/properties/operations_contact/properties/url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/properties/operations_contact/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/properties/operations_contact/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
+    url: Annotated[AdCPWireUrl | None, Field(description='HTTPS page a human uses to open or track a reporting issue, such as a support portal or status page. Same hardened origin shape as the offering document URIs: never an IP literal, userinfo URL, loopback host, AdCP task endpoint, webhook target, or credentialed link.')] = None
     email: Annotated[EmailAddress | None, Field(description='Monitored operations mailbox for reporting escalations. A role address, not an individual.', max_length=254)] = None
 
 
@@ -46,6 +51,9 @@ class ReportingDeliveryCapabilities(AdCPBaseModel):
         ConditionalRequired((Match('readiness_notification', True, None),), require=('managed_delivery',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/properties/operations_contact/properties/url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/properties/operations_contact/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/properties/operations_contact/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'managed_delivery': {'const': True}}, 'required': ['managed_delivery']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciled_billing': {'const': True}}, 'required': ['reconciled_billing']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'offerings': {'contains': {'required': ['method']}}}, 'required': ['offerings']}, reason='no-rule-carries-the-conditional'),

@@ -699,7 +699,7 @@ Two cases survive, and the design keeps both.
   | type | where |
   | --- | --- |
   | `AdCPUrl` — `Annotated[HttpUrl, UrlConstraints(allowed_schemes=["https"])]` | **every AdCP protocol address: an agent URL and a webhook URL.** These are how an agent is identified and how a receiver is called back, and they are https by protocol. |
-  | `HostedUrl` — `Annotated[AnyUrl, UrlConstraints(host_required=True)]` | every other `format: uri` node. |
+  | `HostedUrl` — `HttpUrl`'s semantics with `host_required=True`, so `http` and `https` and nothing else | every other `format: uri` node. **Superseded the scheme-free form on the owner's ruling of 2026-12-05**; a document stating a non-http scheme reaches `AnyUrl` through the override table, and the bundle states exactly one such node. |
 
  **THE SECOND NAME IS `HostedUrl` AND NOT `AdCPUri`**, because `AdCPUrl` and `AdCPUri` differ by
   one letter: a reader cannot tell which is which, and a typo selects the wrong one silently at a

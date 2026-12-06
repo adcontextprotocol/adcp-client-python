@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl, StrMinLen1
+from adcp.types.constraints import HostedWireUrl, StrMinLen1
 
 from ._vocabularies import _VALUES_INCLUDE_EXCLUDE
 
@@ -25,9 +25,11 @@ class InventoryListApplication(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
@@ -60,12 +62,13 @@ class PropertyListApplication(InventoryListApplication):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/inventory-list-application.json', pointer='#/oneOf/0')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     list_type: Annotated[Literal['property'], Field(description='The receipt describes a property list.'), PinnedDefault]
     effect: Annotated[PropertyListApplicationEffect, Field(description='Whether matching properties were retained as an allowlist or removed as a blocklist.')]
-    agent_url: Annotated[HostedUrl, Field(description='Agent URL from the effective property-list targeting reference.')]
+    agent_url: Annotated[HostedWireUrl, Field(description='Agent URL from the effective property-list targeting reference.')]
     list_id: Annotated[StrMinLen1, Field(description='Identifier from the effective property-list targeting reference.')]
     resolved_at: Annotated[WireDatetime, Field(description='Timestamp identifying the complete resolved-list snapshot the seller evaluated. If the list response supplied resolved_at, the seller MUST copy it; otherwise the seller records when it completed assembling the snapshot, including all fetched pages.')]
     evaluated_at: Annotated[WireDatetime, Field(description="When the seller intersected that snapshot with this product's then-current inventory.")]
@@ -100,12 +103,13 @@ class CollectionListApplication(InventoryListApplication):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/inventory-list-application.json', pointer='#/oneOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     list_type: Annotated[Literal['collection'], Field(description='The receipt describes a collection list.'), PinnedDefault]
     effect: Annotated[CollectionListApplicationEffect, Field(description='Whether matching collections were retained as an allowlist or removed as a blocklist.')]
-    agent_url: Annotated[HostedUrl, Field(description='Agent URL from the effective collection-list targeting reference.')]
+    agent_url: Annotated[HostedWireUrl, Field(description='Agent URL from the effective collection-list targeting reference.')]
     list_id: Annotated[StrMinLen1, Field(description='Identifier from the effective collection-list targeting reference.')]
     resolved_at: Annotated[WireDatetime, Field(description='Timestamp identifying the complete resolved-list snapshot the seller evaluated. If the list response supplied resolved_at, the seller MUST copy it; otherwise the seller records when it completed assembling the snapshot, including all fetched pages.')]
     evaluated_at: Annotated[WireDatetime, Field(description="When the seller intersected that snapshot with this product's then-current inventory.")]

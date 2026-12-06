@@ -6,7 +6,7 @@ from typing import Annotated, Any, ClassVar, Literal
 from pydantic import Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, OmittedWhenNone, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedUrl, PrincipalDeclarationsStateSelectedAsyncAdcpVersion
+from adcp.types.constraints import HostedWireUrl, PrincipalDeclarationsStateSelectedAsyncAdcpVersion
 
 
 class AdCPExtensionFileSchema(AdCPBaseModel):
@@ -15,7 +15,8 @@ class AdCPExtensionFileSchema(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='extensions/extension-meta.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='extensions/extension-meta.json', pointer='#/properties/docs_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='extensions/extension-meta.json', pointer='#/properties/docs_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='extensions/extension-meta.json', pointer='#/properties/docs_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='extensions/extension-meta.json', pointer='#/properties/docs_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     schema_: Annotated[Literal['http://json-schema.org/draft-07/schema#'], Field(alias='$schema'), PinnedDefault]
@@ -23,7 +24,7 @@ class AdCPExtensionFileSchema(AdCPBaseModel):
     description: Annotated[str, Field(description='Description of what this extension provides')]
     valid_from: Annotated[PrincipalDeclarationsStateSelectedAsyncAdcpVersion, Field(description="Minimum AdCP version this extension is compatible with (e.g., '2.5'). Extension will be included in all versioned schema builds >= this version.")]
     valid_until: Annotated[PrincipalDeclarationsStateSelectedAsyncAdcpVersion | None, Field(description="Last AdCP version this extension is compatible with (e.g., '3.0'). Omit if extension is still valid for current and future versions.")] = None
-    docs_url: Annotated[HostedUrl | None, Field(description='URL to documentation for implementors of this extension')] = None
+    docs_url: Annotated[HostedWireUrl | None, Field(description='URL to documentation for implementors of this extension')] = None
     type: Annotated[Literal['object'], Field(description='Extensions must be objects (data within ext.{namespace})'), PinnedDefault]
     properties: Annotated[dict[str, Any], Field(description='Schema properties defining the structure of ext.{namespace} data')]
     required: Annotated[list[str] | None, Field(description='Required properties within the extension data')] = None

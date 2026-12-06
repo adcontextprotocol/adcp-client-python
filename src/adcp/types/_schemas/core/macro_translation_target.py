@@ -7,7 +7,7 @@ from pydantic import ConfigDict
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
-from adcp.types.constraints import HostedUrl, StrMinLen1
+from adcp.types.constraints import HostedWireUrl, StrMinLen1
 
 from ..enums.macro_dialect import MacroDialectFamily
 from ..enums.macro_mapping_status import MacroMappingStatus
@@ -32,7 +32,8 @@ class MacroTranslationTarget(AdCPBaseModel):
         ConditionalRequired((Match('dialect', True, ('adcp',)),), require=('universal_semantic',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/macro-translation-target.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-translation-target.json', pointer='#/properties/dialect_namespace', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/macro-translation-target.json', pointer='#/properties/dialect_namespace', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/macro-translation-target.json', pointer='#/properties/dialect_namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/macro-translation-target.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'const': 'unknown'}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/macro-translation-target.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'enum': ['iab_vast', 'iab_daast']}}, 'required': ['dialect']}, reason='no-rule-carries-the-conditional'),
@@ -41,7 +42,7 @@ class MacroTranslationTarget(AdCPBaseModel):
     )
     token: StrMinLen1
     dialect: MacroDialectFamily
-    dialect_namespace: HostedUrl | None = None
+    dialect_namespace: HostedWireUrl | None = None
     dialect_revision: StrMinLen1 | None = None
     dialect_semantic: StrMinLen1
     mapping_status: MacroMappingStatus

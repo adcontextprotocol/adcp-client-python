@@ -429,6 +429,26 @@ class Reason(enum.StrEnum):
     #: states.
     THE_TYPE_CHECKS_AN_UNCHECKED_FORMAT = "the-type-checks-an-unchecked-format"
 
+    #: **The node asserts something no URL carrier can state, and the CARRIER WON.**  A
+    #: widening, and the one the owner's ruling of 2026-12-05 buys: *"for the developer
+    #: experience it is important to have all of them expressed as the pydantic type.  Every
+    #: place we do not do this is a mistake"*, with *"we declare widenings and narrowings
+    #: whatever the fuck we need"* as the terms.
+    #:
+    #: pydantic refuses to attach a ``pattern`` to a URL type at all -- measured on
+    #: ``Field``, on ``StringConstraints`` and on bare ``HttpUrl``: *"Unable to apply
+    #: constraint 'pattern' to supplied value"* -- so one of the node's two facts has to go.
+    #: What used to go was the carrier, leaving a constrained ``str`` at **26 source nodes**
+    #: of the patched bundle (22 ``pattern`` alone, 4 ``maxLength`` + ``pattern``, against
+    #: 228 where the carrier states everything).  Now the keyword goes and this names it, so
+    #: ``fact`` is the constraint the DOCUMENT states and the class does not -- a widening's
+    #: direction, and the opposite of :data:`THE_TYPE_CHECKS_AN_UNCHECKED_FORMAT`'s.
+    #:
+    #: The accepted set over DOCUMENTS does not move: ``strict_validate`` reads the node's
+    #: own ``pattern`` through :func:`applied_schema`, so the dropped keyword still refuses
+    #: what it always refused.  What moves is the CONSTRUCTOR's, which is the half §2 frees.
+    THE_CARRIER_CANNOT_STATE_THE_KEYWORD = "the-carrier-cannot-state-the-keyword"
+
     #: **The selected type carries bounds of its own that the document does not state.**  A
     #: narrowing.  ``AdCPUrl`` is ``HttpUrl``, whose ``UrlConstraints(max_length=2083)``
     #: refuses a longer URL at nodes stating no ``maxLength``; the same reason answers a

@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import HostedUrl, ZipAssetDigest
+from adcp.types.constraints import HostedWireUrl, ZipAssetDigest
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.brand_ref import BrandReference
@@ -37,7 +37,8 @@ class AcquireRightsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEn
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
@@ -77,7 +78,8 @@ class AcquireRightsAcquired(AcquireRightsResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     rights_id: Annotated[str, Field(description='Rights grant identifier')]
@@ -88,7 +90,7 @@ class AcquireRightsAcquired(AcquireRightsResponse):
     restrictions: Annotated[list[str] | None, Field(description='Usage restrictions and requirements')] = None
     disclosure: Annotated[Disclosure | None, Field(description='Required disclosure for creatives using these rights')] = None
     approval_webhook: Annotated[PushNotificationConfig | None, Field(description='Authenticated webhook for submitting creatives for approval. POST a creative-approval-request to the URL using the provided authentication. The response is a creative-approval-response.')] = None
-    usage_reporting_url: Annotated[HostedUrl | None, Field(description='Endpoint for reporting usage against these rights')] = None
+    usage_reporting_url: Annotated[HostedWireUrl | None, Field(description='Endpoint for reporting usage against these rights')] = None
     rights_constraint: Annotated[AcquireRightsAcquiredRightsConstraint, Field(description='Pre-built rights constraint for embedding in creative manifests. Populated from the agreed terms — the buyer does not need to construct it manually.')]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

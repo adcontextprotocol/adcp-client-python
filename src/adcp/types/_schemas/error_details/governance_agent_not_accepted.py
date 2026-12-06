@@ -5,8 +5,8 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import AttemptedAgentOrigin, RejectionRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
+from adcp.types.constraints import AdCPWireUrl, RejectionRef
 
 from ..governance.accepted_governance_agents import AcceptedGovernanceAgents
 
@@ -22,6 +22,11 @@ class GovernanceAgentNotAcceptedDetails(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/0/properties/attempted_agent_origin', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+$'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/0/properties/attempted_agent_origin', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/0/properties/attempted_agent_origin', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
 
 
 class Disclosed(GovernanceAgentNotAcceptedDetails):
@@ -29,8 +34,13 @@ class Disclosed(GovernanceAgentNotAcceptedDetails):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/0')
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/0/properties/attempted_agent_origin', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+$'}, reason='the-carrier-cannot-state-the-keyword'),
+        Approximation(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/0/properties/attempted_agent_origin', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/0/properties/attempted_agent_origin', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
     disclosure: Annotated[Literal['disclosed'], PinnedDefault]
-    attempted_agent_origin: Annotated[AttemptedAgentOrigin, Field(description='Parsed HTTPS origin only. The seller MUST strip userinfo, path, query, and fragment and MUST NOT echo the raw candidate URL.')]
+    attempted_agent_origin: Annotated[AdCPWireUrl, Field(description='Parsed HTTPS origin only. The seller MUST strip userinfo, path, query, and fragment and MUST NOT echo the raw candidate URL.')]
     accepted_governance_agents: AcceptedGovernanceAgents
 
 

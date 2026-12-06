@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import PropertyCount, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import FloatMin0Max1, HostedUrl, IntMin1
+from adcp.types.constraints import FloatMin0Max1, HostedWireUrl, IntMin1
 
 from ..enums.c2pa_watermark_action import C2PAWatermarkAction
 from ..enums.digital_source_type import DigitalSourceType
@@ -99,10 +99,11 @@ class DeclaredBy(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/declared_by')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedUrl | None, Field(description='URL of the agent or service that declared this provenance')] = None
+    agent_url: Annotated[HostedWireUrl | None, Field(description='URL of the agent or service that declared this provenance')] = None
     role: Annotated[Role, Field(description='Role of the declaring party in the supply chain')]
 
 
@@ -112,10 +113,11 @@ class C2pa(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/c2pa')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    manifest_url: Annotated[HostedUrl, Field(description='URL to the C2PA manifest store for this content')]
+    manifest_url: Annotated[HostedWireUrl, Field(description='URL to the C2PA manifest store for this content')]
 
 
 class ObjAgentUrlFeatureId(AdCPBaseModel):
@@ -213,14 +215,15 @@ class Result(StrEnum):
 class VerificationItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#/properties/verification/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     verified_by: Annotated[str, Field(description="Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')")]
     verified_time: Annotated[WireDatetime | None, Field(description='When the verification was performed (ISO 8601)')] = None
     result: Annotated[Result, Field(description='Verification outcome')]
     confidence: Annotated[FloatMin0Max1 | None, Field(description='Confidence score of the verification result (0.0 to 1.0)')] = None
-    details_url: Annotated[HostedUrl | None, Field(description='URL to the full verification report')] = None
+    details_url: Annotated[HostedWireUrl | None, Field(description='URL to the full verification report')] = None
 
 
 class Provenance(AdCPBaseModel):
@@ -229,11 +232,14 @@ class Provenance(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/provenance.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/provenance.json', pointer='#/properties/declared_by/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/provenance.json', pointer='#/properties/c2pa/properties/manifest_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/provenance.json', pointer='#/properties/verification/items/properties/details_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     digital_source_type: Annotated[DigitalSourceType | None, Field(description='IPTC-aligned classification of AI involvement in producing this content')] = None

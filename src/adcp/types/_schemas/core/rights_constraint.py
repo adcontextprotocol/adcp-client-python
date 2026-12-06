@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedUrl, IntMin1, StrMinLen1, ZipAssetDigest
+from adcp.types.constraints import HostedWireUrl, IntMin1, StrMinLen1, ZipAssetDigest
 
 from ..enums.right_type import RightType
 from ..enums.right_use import RightUse
@@ -27,10 +27,11 @@ class RightsAgent(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-constraint.json', pointer='#/properties/rights_agent')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedUrl, Field(description='MCP endpoint URL of the rights agent')]
+    url: Annotated[HostedWireUrl, Field(description='MCP endpoint URL of the rights agent')]
     id: Annotated[str, Field(description='Agent identifier')]
 
 
@@ -109,9 +110,11 @@ class RightsConstraint(AdCPBaseModel):
         ConditionalRequired((Match('attestation_refs', True, None),), require=('rights_holder', 'grant_status', 'content_digest'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/rights-constraint.json', pointer='#/properties/rights_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/rights-constraint.json', pointer='#/properties/verification_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/verification_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/rights-constraint.json', pointer='#/properties/verification_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/rights-constraint.json', pointer='#/properties/verification_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     rights_id: Annotated[str, Field(description='Rights grant identifier from the acquire_rights response')]
@@ -129,7 +132,7 @@ class RightsConstraint(AdCPBaseModel):
     restrictions: Annotated[list[StrMinLen1] | None, Field(description='Normalized enforceable content and usage restrictions issued with the grant. When present these values are part of content_digest and cannot be omitted or changed without invalidating the attestation.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     disclosure: Annotated[Disclosure | None, Field(description='Disclosure obligation issued with the grant and bound by content_digest.')] = None
     creative_approval_required: Annotated[StrictBool | None, Field(description='Whether each creative produced under this grant requires holder approval before distribution. This enforceable term is bound by content_digest.')] = None
-    verification_url: Annotated[HostedUrl | None, Field(deprecated=True, description='DEPRECATED legacy informational locator. It is not proof of grant status, a revocation source, a credential locator, or permission to make a network request. Receivers MUST NOT fetch it during rights evaluation, and HTTP status codes have no AdCP authorization meaning. Rights authorization uses attestation_refs and a verifier-of-record evaluation under evaluator-owned policy.')] = None
+    verification_url: Annotated[HostedWireUrl | None, Field(deprecated=True, description='DEPRECATED legacy informational locator. It is not proof of grant status, a revocation source, a credential locator, or permission to make a network request. Receivers MUST NOT fetch it during rights evaluation, and HTTP status codes have no AdCP authorization meaning. Rights authorization uses attestation_refs and a verifier-of-record evaluation under evaluator-owned policy.')] = None
     content_digest: Annotated[ZipAssetDigest | None, Field(description='SHA-256 of UTF8(JCS(rights_constraint minus content_digest, attestation_refs, and verification_url)), formatted as sha256:<lowercase hex>. This binds all serving-relevant grant fields, including future extension fields, while deliberately excluding the legacy non-authoritative URL.')] = None
     attestation_refs: Annotated[list[Item] | None, Field(description='Alternative portable presentations of a holder-issued rights-grant credential signed by its authorized rights agent. The buyer carries references only; the serving party remains verifier-of-record. At least one reference must evaluate to verified and match rights_holder, rights_id, rights_agent, content_digest, validity, revocation state, and local policy before this constraint can contribute to serving eligibility.', json_schema_extra={'uniqueItems': True}, max_length=4, min_length=1)] = None
     ext: ExtensionObject | None = None

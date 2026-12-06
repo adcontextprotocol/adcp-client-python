@@ -115,7 +115,7 @@ from adcp.types._base import (
     omits_null,
     pins_default,
 )
-from codegen import bundle, dump_exemptions, keywords
+from codegen import bundle, keywords
 from codegen.keywords import Position, Rung
 
 # --------------------------------------------------------------------------- #
@@ -3813,28 +3813,22 @@ def check_accepts(
     #: construction.
     seen = [] if seen is None else seen
     validator_cls = validator_for(schema)
-    #: The schema the DUMP answers to: the node with the exempt keywords struck, or
-    #: the node itself.  Computed once per call rather than per payload, and by
-    #: IDENTITY when nothing is exempt, so the pairs with no entry are untouched.
-    dump_schema = (
-        schema if ref is None else dump_exemptions.struck(schema, ref.document, ref.pointer)
-    )
-    dump_validator_cls = validator_cls if dump_schema is schema else validator_for(dump_schema)
+    #: **THE DUMP ANSWERS TO THE DOCUMENT'S OWN NODE, with nothing struck from it**
+    #: (the owner's ruling of 2026-12-06).  ``codegen.dump_exemptions`` used to remove a
+    #: keyword here at the positions where OUR output diverged from the document, and it is
+    #: gone because the divergence is: both URL carriers are built on
+    #: :class:`adcp.types._wire.WireAnyUrl` and serialise the wire text, so a dump no longer
+    #: rewrites the value a document refuses the rewrite of.  Measured --
+    #: ``AttestationOriginIssuer(type="origin", origin="https://a.com")`` dumps
+    #: ``https://a.com`` and the node's own ``^https://[^/?#@]+$`` matches it.
+    dump_schema = schema
+    dump_validator_cls = validator_cls
 
     def body(instance: Any) -> None:
         res.examples += 1
         seen.append(instance)
         built = accept(instance)
         back = dump(built) if dump is not None else _wire_dump(built)
-        if dump_schema is not schema and conforms(schema, back, validator_cls=validator_cls) is (
-            False
-        ):
-            # The strike MATTERED for this payload: the unstruck node refuses this
-            # dump and the struck one is about to be asked.  Recorded here rather than
-            # once per call, so the field says what this pair needed and not what lies
-            # inside it -- see ``AcceptsResult.dump_exempt``.
-            assert ref is not None  # dump_schema differs only when a ref was supplied
-            res.dump_exempt = dump_exemptions.labels(ref.document, ref.pointer)
         if conforms(dump_schema, back, validator_cls=dump_validator_cls) is False:
             # The CAUSE goes first, because ``detail`` is truncated and a reason at
             # the end of a megabyte of dumped payload is a reason nothing can read.
@@ -4288,6 +4282,28 @@ def _restricted(node: Mapping[str, Any], **pins: Any) -> dict:
     check.
     """
     return {**node, **pins}
+
+
+#: **ORDINARY URLs, offered to a ``uri`` pattern's value class before the draw.**
+#:
+#: Read by :func:`check_widening`, which carries the measurement and the reason.  The
+#: order is widest-first in the sense that matters -- an https origin with a path
+#: satisfies most of the bundle's authority-shaped patterns, a bare origin satisfies the
+#: origin-anchored ones, and a custom scheme satisfies the app-scheme fallback that
+#: EXCLUDES http and https.
+#:
+#: **A LITERAL LIST AND NOT A GENERATOR, for the reason** ``codegen.constraints.ANY_SCHEME``
+#: **gives about its own literal**: a regex-to-string synthesiser is a new mechanism with
+#: no falsifiable population, while a list can be audited and cannot pass anything the
+#: schema does not admit -- every candidate is offered to the value class and refused
+#: unless it conforms.
+_URL_WITNESSES: tuple[str, ...] = (
+    "https://a.example/x",
+    "https://a.example/",
+    "https://a.example",
+    "http://a.example/",
+    "acmegames://level/5",
+)
 
 
 def value_classes(keyword: str, node: Mapping[str, Any]) -> tuple[tuple[str, dict], ...]:
@@ -5364,6 +5380,33 @@ def check_widening(
         #: class at a root-located pointer is a whole-document draw the accepts check has
         #: already paid for and committed.
         at_the_location = [found for base in instances for found in _value_at(base, path)]
+        if one.keyword == "pattern" and node.get("format") == "uri":
+            # **CANONICAL URL WITNESSES, OFFERED BEFORE THE DRAW** -- and this is the
+            # mechanism ``borrowed`` already is rather than a weaker answer: the docstring
+            # above says so ("the candidate is offered to the SAME schema a draw would have
+            # been asked for, so it is admitted on the same terms"), and the value is still
+            # validated against the document's node and the whole document afterwards.
+            #
+            # **WHY: THE DRAW CANNOT SYNTHESISE A STRING FROM A REGEX, and a ``uri``
+            # pattern is where that bites.**  :func:`value_classes` gives ``pattern``
+            # exactly one class -- "a value the pattern admits" -- so discharging such a
+            # declaration needs a string the regex matches, and the bundle's ``uri``
+            # patterns carry lookaheads and authority productions the generator cannot
+            # satisfy.  Measured 2026-12-05, four pairs reported ``unproved_widening`` for
+            # this reason alone and NOT because the declaration was false:
+            #
+            #   core/macro-bearing-url.json#/anyOf/1          "refused on format"
+            #   core/reporting-reliability-statistics.json x2 the placed value trips an
+            #                                                 ``else/not`` elsewhere
+            #   core/app-item.json#/properties/deep_link_url/oneOf/1
+            #                                                 "refused on pattern"
+            #
+            # Every one of those patterns is satisfied by an ORDINARY URL -- measured,
+            # ``https://a.example/`` matches the first three and ``acmegames://level/5``
+            # the fourth -- so the obstruction was never the regex's strictness.  A short
+            # literal list is the repair a predicate could not be: the schema decides which
+            # candidate is admitted, so a wrong guess here cannot pass anything.
+            at_the_location = [*at_the_location, *_URL_WITNESSES]
         for label, restriction in classes:
             # Held like the other two, and for the same reading: a value class is a
             # RESTRICTION of the pair's node, so for the nodes that cost anything it is a

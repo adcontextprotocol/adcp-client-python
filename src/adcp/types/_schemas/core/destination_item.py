@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
-from adcp.types.constraints import FloatMin1Max5, FloatMinNeg90Max90, FloatMinNeg180Max180, HostedUrl
+from adcp.types.constraints import FloatMin1Max5, FloatMinNeg90Max90, FloatMinNeg180Max180, HostedWireUrl
 
 from .country_code import CountryCode
 from .ext import ExtensionObject
@@ -56,9 +56,11 @@ class DestinationItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/destination-item.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/destination-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/destination-item.json', pointer='#/properties/image_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/destination-item.json', pointer='#/properties/image_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/destination-item.json', pointer='#/properties/image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/destination-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/destination-item.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='core/destination-item.json', pointer='#/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/destination-item.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     destination_id: Annotated[str, Field(description='Unique identifier for this destination.')]
@@ -70,8 +72,8 @@ class DestinationItem(AdCPBaseModel):
     location: Annotated[ObjLatLng | None, Field(description='Geographic coordinates of the destination.')] = None
     destination_type: Annotated[DestinationType | None, Field(description='Destination category.')] = None
     price: Annotated[Price | None, Field(description='Starting price for a trip to this destination.')] = None
-    image_url: Annotated[HostedUrl | None, Field(description='Destination hero image URL.')] = None
-    url: Annotated[HostedUrl | None, Field(description='Destination landing page or booking URL.')] = None
+    image_url: Annotated[HostedWireUrl | None, Field(description='Destination hero image URL.')] = None
+    url: Annotated[HostedWireUrl | None, Field(description='Destination landing page or booking URL.')] = None
     rating: Annotated[FloatMin1Max5 | None, Field(description='Destination rating (1–5).')] = None
     tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'family', 'romantic', 'solo', 'winter-sun').", min_length=1)] = None
     assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this destination. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (destination hero), 'images_vertical' (9:16 for Snap, Stories), 'images_square' (1:1). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1)] = None

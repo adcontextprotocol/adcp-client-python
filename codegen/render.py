@@ -2425,7 +2425,8 @@ def _with_prose(docstring: str, prose: str) -> str:
 # --------------------------------------------------------------------------- #
 # the constraints module, which belongs to no document (§8)
 # --------------------------------------------------------------------------- #
-#: ``AdCPUrl`` is ours: ``Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"])]``,
+#: ``AdCPUrl`` is ours: ``HttpUrl``'s semantics pinned to ``https`` on a wire-preserving
+#: base -- see ``adcp.types.constraints``'s docstring, which is the ONE statement of what each carrier is (the owner's ruling of 2026-12-05: eliminate the contradictions, one sentence stated once),
 #: named for provenance rather than after a standard, because pydantic exports 22
 #: URL types and none is https-only -- a name like ``HttpsUrl`` would read as an
 #: upstream export a reader cannot find.  The NAME is ``constraints.URL`` and the
@@ -2433,7 +2434,8 @@ def _with_prose(docstring: str, prose: str) -> str:
 #: **THE TWO URL TYPES, DECIDED BY THE OWNER (``adcp-client-python-dza0``, 61b0de1df)**,
 #: and there is no third:
 #:
-#: * ``HostedUrl`` -- ``AnyUrl`` with a host required -- at every ``format: uri`` node.
+#: * ``HostedUrl`` -- ``HttpUrl``'s semantics with a host required -- at every
+#:   ``format: uri`` node. see ``adcp.types.constraints``'s docstring, which is the ONE statement of what each carrier is (the owner's ruling of 2026-12-05: eliminate the contradictions, one sentence stated once).
 #: * ``AdCPUrl`` -- ``HttpUrl`` with the scheme pinned -- at every AdCP PROTOCOL
 #:   ADDRESS, which is an agent URL and a webhook URL.
 #:
@@ -2446,13 +2448,24 @@ def _with_prose(docstring: str, prose: str) -> str:
 #: pinning ``^https://`` -- so there is no name-matching and no description-reading in
 #: this compiler.  The addresses the bundle leaves unpinned are pinned by the
 #: ``patches/`` overlay, where the site set is the overlay's data.
+#: **THE CARRIERS, AS THE OWNER'S RULING OF 2026-12-05 LEAVES THEM.**  ``HostedUrl`` is
+#: ``HttpUrl``'s semantics with a host required -- *"No, this is HttpUrl + host"* -- so
+#: ``http`` and ``https`` and nothing else; ``AdCPUrl`` is that pinned to ``https``.  A
+#: document stating a non-http scheme reaches ``AnyUrl`` through the override table, and
+#: the bundle states ONE such node (``core/app-item.json#/properties/deep_link_url``).
+#:
+#: ``WireAnyUrl`` is the BASE and not a looser carrier: ``UrlConstraints`` supplies
+#: ``HttpUrl``'s semantics on any ``AnyUrl`` descendant, and pydantic's own ``HttpUrl``
+#: re-serialises ``https://x`` as ``https://x/``, which changes the bytes a
+#: ``content_digest`` is taken over (#1610).  So the cap is written out -- ``WireAnyUrl``
+#: carries none -- and it is the same 2,083 that rides on ``HttpUrl``.
 URL_LINE = "\n".join(
     [
-        f"{constraint_names.HIERARCHICAL} = Annotated[WireAnyUrl, "
-        "UrlConstraints(host_required=True)]",
+        'HostedWireUrl = Annotated[WireAnyUrl, UrlConstraints('
+        'max_length=2083, allowed_schemes=["http", "https"], host_required=True)]',
         "",
-        f"{constraint_names.URL} = Annotated[WireAnyUrl, "
-        'UrlConstraints(max_length=2083, allowed_schemes=["https"])]',
+        "AdCPWireUrl = Annotated[HostedWireUrl, UrlConstraints(allowed_schemes=[\"https\"])]",
+        "",
     ]
 )
 
@@ -2614,36 +2627,59 @@ Two names here are DECISIONS rather than derivations, and together they are this
 SDK's whole answer for ``format: uri``: a field's type FOLLOWS THE DOCUMENT'S OWN
 PATTERN.
 
-``AdCPUrl`` annotates a field whose document PINS the scheme to https
-(``pattern: ^https://…``).  There the type and the document agree.
+**THE ONE STATEMENT OF WHAT EACH CARRIER IS.  Every other site REFERENCES this and does
+not restate it** -- the owner's ruling of 2026-12-05: *"log these decisions and eliminate
+the contradictions in docs, descriptions, docstrings and any other place.  It is annoying
+how many times the same thing comes up."*  Six sites had restated it and five said
+``AnyUrl`` where ``docs/plan/rebuild-plan.md`` §2 says ``HttpUrl``.
 
-``AnyUrl`` -- pydantic's own -- annotates every other ``uri`` field.  ``format: uri``
-is RFC 3986, which admits EVERY scheme, so the general form is the URL type that
-admits every scheme too.
+=============  ==================================================  ========================
+carrier        what it is                                          where
+=============  ==================================================  ========================
+``AdCPUrl``    ``HttpUrl``'s semantics pinned to ``https``, with    every AdCP protocol
+               a host required and the 2,083 cap                    address: an agent URL,
+                                                                    a webhook URL
+``HostedUrl``  ``HttpUrl``'s semantics with a host required, so     every other
+               ``http`` and ``https`` and nothing else              ``format: uri`` node
+``AnyUrl``     pydantic's own, scheme-free                          ONLY a node whose
+                                                                    document states a
+                                                                    non-http scheme
+=============  ==================================================  ========================
 
-``HttpUrl`` was the general arm and it REFUSED values its own documents admit.
-``core/app-item.json``'s ``deep_link_url`` is ``{"type": "string", "format": "uri"}``
-and its description supplies the value -- "Falls back to URI scheme (e.g.,
-'acmegames://level/5') when universal links are not configured" -- which ``HttpUrl``
-refuses.  335 field positions over 121 modules were narrower than their documents.
-Calling that a named ceiling did not make it faithful; ``AnyUrl`` admits
-``acmegames://``, ``urn:``, ``mailto:``, ``file:///``, ``tel:`` and ``data:`` alike,
-and still parses, so ``.scheme``, ``.host`` and ``.path`` are there and an application
-never converts or compares strings.
+**``WireAnyUrl`` IS THE BASE AND NOT A LOOSER CARRIER.**  ``UrlConstraints`` supplies
+``HttpUrl``'s semantics on any ``AnyUrl`` descendant, and pydantic's own ``HttpUrl``
+re-serialises ``https://x`` as ``https://x/`` -- which changes the bytes a
+``content_digest`` is taken over (#1610, :mod:`adcp.types._wire`).  So both carriers keep
+the wire text whenever ``adcp._formats.is_plain_uri`` accepts it, and the cap is written
+out because ``WireAnyUrl`` carries none.
 
-``HttpUrl`` is STILL re-exported from this module for a consumer who wants it -- it is
-pydantic's and the re-export is not ours to withdraw -- but no emitted field selects
-it.  There are still exactly two URL types the emitter chooses between, because
-``AdCPUrl`` is ``Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"])]``: the
-general form and its https-pinned descendant.
+**AND THE THIRD ROW IS ONE SITE, NAMED AND NEVER INFERRED.**
+``core/app-item.json``'s ``deep_link_url`` is ``{"type": "string", "format": "uri"}`` and
+its description supplies the value -- "Falls back to URI scheme (e.g.,
+'acmegames://level/5') when universal links are not configured".  The general form was
+once pydantic's ``HttpUrl`` and refused exactly that, at **335 field positions over 121
+modules**; the repair was to stop narrowing, and the owner's 2026-12-05 ruling restores
+the http restriction WITH that one node named in the override table instead.  §2's rule
+holds: a type is never chosen from a field's NAME or its description.  §2 bounds the
+population too -- of the bundle's bare ``format: uri`` nodes, none names a
+non-hierarchical scheme and ONE names a non-http hierarchical one.
 
-**A ``uri`` NODE THAT ASSERTS ANYTHING THE URL TYPE DOES NOT STATE KEEPS THE
-ASSERTION AND GIVES UP THE TYPE**, and a ``pattern`` is such an assertion.  No URL
-type can carry a ``pattern`` at all -- pydantic refuses to build one -- so the node
-becomes a constrained ``str`` here with the format riding as
-``json_schema_extra={"format": "uri"}``, and BOTH of the document's facts are in the
-annotation.  ``^https://`` is the one exception and it is not an exception to the
-rule: that pattern IS ``AdCPUrl``'s ``allowed_schemes``, so the type states it.
+**A ``uri`` NODE THAT STATES A ``pattern`` KEEPS THE CARRIER AND DECLARES THE PATTERN
+AWAY.**  This REVERSES what stood here -- *"keeps the assertion and gives up the type ...
+becomes a constrained ``str``"* -- on the owner's ruling of 2026-12-05: *"for the
+developer experience it is important to have all of them expressed as the pydantic type.
+Every place we do not do this is a mistake."*
+
+The either/or was real and is measured: pydantic refuses to build
+``Annotated[AdCPUrl, Field(pattern=...)]`` at all -- *"Unable to apply constraint
+'pattern' to supplied value"* -- for ``Field``, for ``StringConstraints``, and on
+``HttpUrl`` too.  One of the node's two facts has to go, and the old rule dropped the
+CARRIER at **26 source nodes** of the patched bundle (22 ``pattern`` alone, 4
+``maxLength`` + ``pattern``, against 228 where the carrier states everything).  At those
+26 a consumer held a ``str`` and converted, compared and re-checked downstream, which is
+the one thing these types exist to remove.  Now the keyword goes,
+``Reason.THE_CARRIER_CANNOT_STATE_THE_KEYWORD`` names it at every one of them, and
+``strict_validate`` carries the pattern -- CLAUDE.md §2's own division.
 
 What stood here read "either way the document's own ``pattern`` stays with the schema
 half ... ``strict_validate`` applies the document before the constructor ever runs, so
