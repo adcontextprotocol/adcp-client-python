@@ -564,13 +564,9 @@ def _require_covered_rows(
         )
 
 
-def _zero_buy_snapshot(obligation: ReportingObligationRecord) -> bool:
-    """A proven zero-buy period whose generation requires only snapshot reporting."""
-    return (
-        not obligation.media_buy_ids
-        and obligation.coverage_status == "full"
-        and obligation.required_finality == "snapshot"
-    )
+def _zero_buy_obligation(obligation: ReportingObligationRecord) -> bool:
+    """A period whose frozen, complete scope proves that it has no buys."""
+    return not obligation.media_buy_ids and obligation.coverage_status == "full"
 
 
 @dataclass(frozen=True)
@@ -1373,12 +1369,14 @@ class ReportingProducer:
         revision, unless its ``allow_partial`` generation can publish the
         covered subset: the status projection reports a withheld one as
         ``REPORTING_COVERAGE_INCOMPLETE``. A proven zero-buy snapshot obligation
-        closes with a zero-row snapshot.
+        closes with a zero-row snapshot. Other zero-buy obligations have no
+        source work and remain without a revision.
         """
         if _withheld(configuration, obligation):
             return True
-        if _zero_buy_snapshot(obligation):
-            await self._commit_zero_buy_snapshot(obligation, turn=turn, now=now)
+        if _zero_buy_obligation(obligation):
+            if obligation.required_finality == "snapshot":
+                await self._commit_zero_buy_snapshot(obligation, turn=turn, now=now)
             return True
         return False
 
@@ -3169,8 +3167,10 @@ class ReportingProducer:
         now = now or self._clock()
         if _withheld(configuration, obligation):
             return None
-        if _zero_buy_snapshot(obligation):
-            return await self._commit_zero_buy_snapshot(obligation, turn=turn, now=now)
+        if _zero_buy_obligation(obligation):
+            if obligation.required_finality == "snapshot":
+                return await self._commit_zero_buy_snapshot(obligation, turn=turn, now=now)
+            return None
         finality = target_finality or obligation.required_finality
         selected_policy = obligation.definition.finality_policy if obligation.definition else None
         if finality == "official" and isinstance(selected_policy, ReportingStabilizedPolicy):
