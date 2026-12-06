@@ -10,10 +10,12 @@ reading:
     **Presence becomes three-state -- must be present, must be absent, immaterial -- and
     the value set gains its complement.**
 
-**Both halves have a POSITIVE-direction site in this bundle, and both declared an
+**Both halves had a POSITIVE-direction site in this bundle, and both declared an
 approximation until this row.**  The declaration was the only instrument that saw them,
 because every one of them PASSES: a model wider than its document is permitted by §2, so
 a dropped conditional moves no verdict and nothing but the declaration reports it.
+(*Had*: the complemented half's one site was scoped away by ``patches/9302`` and its
+carrier is a fixture bundle now -- the section before last says where and why.)
 
 * **THE IMMATERIAL CLAUSE.**  ``if: {properties: {k: {const: v}}}`` with no ``required``
   is draft-07's *"k is absent, or k is present and equals v"*, because a ``properties``
@@ -26,7 +28,7 @@ a dropped conditional moves no verdict and nothing but the declaration reports i
 * **THE COMPLEMENT AT A PROPERTY DECLARATION.**
   ``properties: {k: {not: {const: v}}}`` beside ``required: [k]`` is *"k is present and k
   is not v"* -- the key, presence REQUIRED, ``v`` FORBIDDEN.  ``media-buy/get-products-response.json#/allOf/2``
-  is the one site the bundle states it at, and the ``Match`` field that carries it was
+  WAS the one site the bundle stated it at, and the ``Match`` field that carries it was
   already there: what was missing was the one function that reads a ``not`` at a property
   declaration (``lower.rules._excluded``).
 
@@ -54,23 +56,79 @@ states for them -- the ``const`` or
 ``enum`` the condition pins, the value the complement forbids, or the key removed.  The
 document is the arbiter in both directions: a candidate is asserted refused by the class
 only where ``conforms`` says the document refuses it.
+
+**AND THE COMPLEMENTED FORM'S SITE IS A FIXTURE BUNDLE NOW, BECAUSE A PATCH SET EMPTIED THE
+REAL ONE** (``adcp-client-python-lxjj``).  ``patches/9302`` scoped
+``media-buy/get-products-response.json#/allOf/2``'s ``if`` from ``{"not": {"const":
+"rejected"}}`` to ``{"enum": ["completed", "failed"]}`` -- closing
+adcontextprotocol/adcp#9353 -- and **that node WAS the entire complemented population**.
+Measured 2026-12-06 over the bundle a run reads:
+
+    _conditions(negated=False) -> {'immaterial presence': 53}   complemented: 0
+    _conditions(negated=True)  -> {'immaterial presence': 1}    complemented: 0
+
+The negative direction is not a way out and was checked because :func:`form_of`'s own
+docstring names ``_complement`` as that direction's output: it supplies none.  The bundle
+still holds 17 ``not``-over-a-value-set NODES, and every one of them is an ``allOf``
+refinement on a property VALUE rather than an ``if`` CONDITION -- which is the population
+this file ranges over.
+
+**NEITHER AN XFAIL NOR A DELETION, and the clause's own words are why**: *"a form with no
+site is a reduction nothing exercises, and the two tests below would then pass by looping
+over nothing."*  An xfail converts a real coverage loss into a silent one; a deletion
+removes the only grading of a lowering **the compiler still implements and the PUBLISHED
+bundle still states**.  And pointing this module at the published bundle is not available
+either -- :data:`BUNDLE`'s own docstring argues against exactly that, measured at 211 of
+1,054 shared documents differing.
+
+So the site is ``tests_emit/fixtures/complemented-condition.json``, emitted through the
+production compiler into a bundle of its own
+(:func:`_fixture_bundle`, :func:`_fixture_pairs`).  Three properties make it a carrier and
+not a second answer, and each is asserted rather than described:
+
+* its SHAPE is the published document's own -- an ``if`` requiring a key and reading a
+  ``not`` over a ``const`` at that key's declaration, a ``then`` forbidding two names
+  through a ``not`` over an ``anyOf`` of single-name ``required`` groups -- so what is
+  graded is the reduction the bundle exercised and not a shape invented to be gradeable;
+* it states the COMPLEMENTED form and NOTHING ELSE
+  (:func:`test_the_fixture_states_the_complemented_form_and_nothing_else`), so it cannot
+  mask the real bundle losing the immaterial form as well;
+* the REAL BUNDLE is still asserted to state the immaterial form, by name, in
+  :func:`test_the_population_is_the_two_forms_and_each_form_has_a_stating_site` -- which
+  is the half a fixture could otherwise quietly answer for.
+
+``tests_emit/test_an_asserting_override_may_only_narrow.py`` and
+``tests_emit/test_nested_union_sibling.py`` are the precedents for the bundle, and the
+document is a committed JSON file rather than a dict literal for one reason they do not
+have: it is static, so ``python -m survey probe_emission --document
+tests_emit/fixtures/complemented-condition.json`` measures the same BYTES this module
+compiles, and the emitted module lands in ``test-results/probe-emission/`` where a reader
+can see the rule.
 """
 
 from __future__ import annotations
 
+import atexit
 import collections
+import functools
+import importlib
+import shutil
+import sys
+import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 import compared
 import constructed
 import fresh
+import required_bundle
 import test_emit as TE
-from nodeset import claimed
+from nodeset import claimed, partitions
 from pydantic import ValidationError
 
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, bound_rules
-from codegen import bundle, harness
+from codegen import bundle, emit, harness
 from codegen.lower import rules
 from codegen.verify import witness
 
@@ -112,8 +170,10 @@ def form_of(clause: Match) -> str | None:
     return None
 
 
-def _conditions(negated: bool = False) -> dict[tuple[str, str], Any]:
-    """Every ``(document, pointer)`` of the bundle whose ``if`` reduces to one of the forms.
+def _conditions_at(
+    at: Path, documents: Iterable[str], negated: bool
+) -> dict[tuple[str, str], Any]:
+    """Every ``(document, pointer)`` of ``at`` whose ``if`` reduces to one of the forms.
 
     Read off the SOURCE bundle through ``bundle.nodes_at`` -- the one walk -- and through
     ``lower.rules._clauses`` at the document's own root, so the population is a function of
@@ -125,10 +185,16 @@ def _conditions(negated: bool = False) -> dict[tuple[str, str], Any]:
     ``_complement`` produces an immaterial clause there too, so a reader asking "is this
     bound rule one this row lowers" has to ask it of the positive population alone.
     ``negated=True`` is the other half, read by the same walk so the two cannot drift.
+
+    **The BUNDLE is a parameter so that the fixture's site is read by THIS walk and not by
+    a second one.**  Two readings of "what does an ``if`` reduce to" would disagree the
+    moment the reduction moved, and the fixture exists precisely to be graded by the same
+    derivation the real bundle is -- which is also why the fixture document is compiled
+    rather than its clause list written down.
     """
     found: dict[tuple[str, str], Any] = {}
-    for document in bundle.portable(BUNDLE):
-        root = bundle.read(BUNDLE, document)
+    for document in documents:
+        root = bundle.read(at, document)
         for pointer, node, _ in bundle.nodes_at(root):
             condition = node.get("if")
             if not isinstance(condition, dict):
@@ -144,16 +210,222 @@ def _conditions(negated: bool = False) -> dict[tuple[str, str], Any]:
     return found
 
 
+#: Cached because every reader below asks for the whole population and the walk is over
+#: 1,059 documents: :func:`_minted` is called by :func:`_bound` and again by the stray
+#: reading, and ``_bound`` itself is called by three tests.  The returned dict is SHARED --
+#: read it, do not mutate it -- which is ``tests_emit/compared.pairs``' own rule for the
+#: same reason.
+@functools.cache
+def _conditions(negated: bool = False) -> dict[tuple[str, str], Any]:
+    """The REAL bundle's conditions of the two forms: :data:`BUNDLE`'s portable documents."""
+    return _conditions_at(BUNDLE, sorted(bundle.portable(BUNDLE)), negated)
+
+
+@functools.cache
+def _fixture_conditions(negated: bool = False) -> dict[tuple[str, str], Any]:
+    """The FIXTURE bundle's conditions of the two forms, by the same walk."""
+    return _conditions_at(_fixture_bundle(), [FIXTURE_DOCUMENT], negated)
+
+
+def _stated(negated: bool = False) -> dict[tuple[str, str], Any]:
+    """**The population every check of this file ranges over: both sites' conditions.**
+
+    The two keys cannot collide -- :data:`FIXTURE_DOCUMENT` is no document of the bundle,
+    which :func:`test_the_fixture_states_the_complemented_form_and_nothing_else` asserts --
+    so the merge loses nothing and
+    :func:`test_the_population_is_the_two_forms_and_each_form_has_a_stating_site`
+    partitions it back by which bundle stated what.
+    """
+    return {**_conditions(negated), **_fixture_conditions(negated)}
+
+
 def _minted(negated: bool = False) -> set[tuple[Match, ...]]:
-    """The ``when`` of every rule the reduction mints in one direction."""
+    """The ``when`` of every rule the reduction mints in one direction, over both sites."""
     return {
         tuple(Match(*clause) for clause in read)
-        for read, _ in _conditions(negated).values()
+        for read, _ in _stated(negated).values()
     }
 
 
+# --------------------------------------------------------------------------- #
+# THE COMPLEMENTED FORM'S SITE: one fixture document, through the production compiler
+# --------------------------------------------------------------------------- #
+#: The fixture document, as a committed file.  See the module docstring for why it is a
+#: file and not a dict literal: it is static, so ``survey/probe_emission`` can be pointed
+#: at the same BYTES this module compiles.
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "complemented-condition.json"
+
+#: Its name inside the fixture bundle, which is the ``document`` every ``SchemaRef`` the
+#: emission writes for it carries.
+FIXTURE_DOCUMENT = FIXTURE.name
+
+
+@functools.cache
+def _fixture_bundle() -> Path:
+    """A bundle directory holding :data:`FIXTURE` and the closure the compiler needs.
+
+    **THE FIXTURE CARRIES THE CLOSURE** (the owner, 2026-11-25): ``codegen/bundle.py`` and
+    ``codegen/overrides.py`` each read part of a bundle UNCONDITIONALLY, so a directory
+    holding one document is a ``BuildFailure`` rather than an empty answer.
+    ``required_bundle.prepare`` computes that set rather than listing it and names two
+    documents of the copied closure in the registry -- which is what keeps this document a
+    plain object rather than an ``AdcpRequest``, and so keeps the class this file grades the
+    class the reduction's own lowering produced and nothing a task base added.
+
+    Built once per process and removed at exit: the bundle is read by the walk, by the
+    emission and by ``harness.conforms``, and three copies of it would be three answers.
+    """
+    at = Path(tempfile.mkdtemp(prefix="complemented-condition-"))
+    atexit.register(shutil.rmtree, at, True)
+    required_bundle.prepare(at, BUNDLE)
+    (at / FIXTURE_DOCUMENT).write_text(FIXTURE.read_text())
+    return at
+
+
+@functools.cache
+def _fixture_emitted() -> emit.Emitted:
+    """``emit.emit`` over the fixture bundle, for the fixture document ALONE.
+
+    The population is the one document and never ``bundle.portable``: the closure is on
+    disk for the compiler to read, not in the set under grade, which is
+    ``tests_emit/cells.compile_probe``'s own arrangement and for its measured reason.
+    """
+    return emit.emit(_fixture_bundle(), [FIXTURE_DOCUMENT])
+
+
+@functools.cache
+def _fixture_pairs() -> tuple[tuple[Any, type], ...]:
+    """``(the ref the class declares, the class)`` for every class the fixture emits.
+
+    **The WRITTEN package and an IMPORT, never the rendered text**, which is
+    ``tests_emit/test_nested_union_sibling._declared``'s reading and for its reason: a
+    class carrying a rule tuple is exactly the shape that can render and not run, and what
+    this file needs off the class is ``_adcp_rules`` as an OBJECT -- ``bound_rules`` reads
+    the MRO, and a string cannot be asked.
+
+    The tree is left on disk for the process's lifetime rather than removed here: the
+    classes it defines are handed payloads by
+    :func:`test_each_form_refuses_a_payload_its_document_refuses_and_admits_one_it_admits`,
+    which runs after this returns.
+    """
+    out = _fixture_emitted()
+    assert not out.refusals, out.refusals
+    at = Path(tempfile.mkdtemp(prefix="complemented-condition-pkg-"))
+    atexit.register(shutil.rmtree, at, True)
+    emit.write(out, at / "pkg", None)
+    sys.path.insert(0, str(at))
+    try:
+        for name in [n for n in sys.modules if n == "pkg" or n.startswith("pkg.")]:
+            del sys.modules[name]
+        module = importlib.import_module(
+            "pkg." + emit.module_path(FIXTURE_DOCUMENT).replace("/", ".")
+        )
+    finally:
+        sys.path.remove(str(at))
+    return tuple(
+        (value.__adcp_schema__, value)
+        for value in vars(module).values()
+        if isinstance(value, type)
+        and getattr(value, "__adcp_schema__", None) is not None
+        and value.__adcp_schema__.document == FIXTURE_DOCUMENT
+    )
+
+
+def _fixture_root() -> Any:
+    """The fixture document as the COMPILER read it, which is what ``conforms`` is asked.
+
+    The pair's ``schema`` for a class at a document's root pointer is the document itself,
+    and this document states no ``$ref`` -- which
+    :func:`test_the_fixture_states_the_complemented_form_and_nothing_else` asserts, so the
+    record and the document are the same mapping and no reader has to choose between them.
+    """
+    return bundle.read(_fixture_bundle(), FIXTURE_DOCUMENT)
+
+
+@functools.cache
+def _fixture_instance() -> Any:
+    """The CONSTRUCTION's own witness for the fixture pair, or ``None``.
+
+    :class:`codegen.verify.witness.Construction` over this one record, which is the same
+    class ``tests_emit/constructed.whole`` holds for the bundle -- so the module's "no
+    payload is hand-written" rule reaches the fixture too.  A second ``Construction`` is
+    not a second reading here: ``constructed.whole`` is keyed on the bundle's records and
+    holds no entry for a document the bundle does not have, so there is nothing to share.
+    """
+    record = bundle.record(_fixture_bundle(), FIXTURE_DOCUMENT, {FIXTURE_DOCUMENT})
+    if not isinstance(record, dict):
+        return None
+    built = witness.Construction({FIXTURE_DOCUMENT: record}).applied(FIXTURE_DOCUMENT, "")
+    return built.value if built.held and isinstance(built.value, dict) else None
+
+
+def test_the_fixture_states_the_complemented_form_and_nothing_else() -> None:
+    """**THE FIXTURE'S OWN OBLIGATION, because a carrier that drifts is a silent gap.**
+
+    Five claims, and each one closes a way this file could pass while grading less than it
+    says:
+
+    * the fixture document is NO document of the bundle, so :func:`_stated`'s merge loses
+      nothing and the population below is a real partition;
+    * the compiler EMITS it and refuses nothing, so the class the rest of this file grades
+      exists;
+    * it declares no approximation -- §7's record -- so the form reaches the class rather
+      than reaching a declaration that says it did not;
+    * every form its conditions reduce to is :data:`COMPLEMENTED` and the immaterial form
+      is NOT among them.  **This is the clause that stops the fixture answering for the
+      real bundle**: were it to state the immaterial form too, the bundle could lose that
+      form and
+      :func:`test_the_population_is_the_two_forms_and_each_form_has_a_stating_site` would
+      still be green;
+    * it states no ``$ref``, so :func:`_fixture_root` and the record are one mapping.
+    """
+    assert FIXTURE_DOCUMENT not in set(bundle.portable(BUNDLE)), FIXTURE_DOCUMENT
+    out = _fixture_emitted()
+    assert not out.refusals, out.refusals
+    assert FIXTURE_DOCUMENT in out.emitted, sorted(out.emitted)
+    assert out.approximations.get(FIXTURE_DOCUMENT, ()) == (), out.approximations.get(
+        FIXTURE_DOCUMENT
+    )
+    stated = claimed("the fixture's conditions of the two forms", _fixture_conditions())
+    assert stated == {(FIXTURE_DOCUMENT, "/allOf/0")}, sorted(stated)
+    forms = {form for _, shapes in _fixture_conditions().values() for form in shapes}
+    assert forms == {COMPLEMENTED}, sorted(forms)
+    assert _fixture_conditions(negated=True) == {}, _fixture_conditions(negated=True)
+    assert "$ref" not in FIXTURE.read_text(), "the fixture references another document"
+    # The CLASS, and the rule on it: one pair, one conditional rule, one complemented
+    # clause.  Asserted here as the fixture's shape so that a failure in the connectedness
+    # and value checks below is about the TREE and not about the carrier.
+    paired = claimed("the fixture's pairs", _fixture_pairs())
+    (ref, model), = paired
+    assert ref.document == FIXTURE_DOCUMENT and ref.pointer == "#", ref
+    carried = [
+        rule
+        for rule in bound_rules(model)
+        if isinstance(rule, (ConditionalRequired, NegatedConditional))
+    ]
+    assert len(carried) == 1, carried
+    assert [form_of(clause) for clause in carried[0].when] == [COMPLEMENTED], carried
+    # And the consequent states a presence fact, or no rule would have been minted at all
+    # and the value half below would have nothing to violate.
+    assert carried[0].require or carried[0].forbid, carried
+
+
+def _carriers() -> list[tuple[Any, type]]:
+    """``(ref, class)`` for every class this file grades: the TREE's, then the FIXTURE's.
+
+    One list, because the two obligations are the same obligation -- a rule the reduction
+    mints must be bound on a class a consumer can hand a payload to -- and a check that
+    ranged over one of them would be grading a subset and saying it graded the forms.
+    """
+    return [
+        (paired.ref, paired.model)
+        for paired in compared.pairs()
+        if isinstance(paired.model, type)
+    ] + list(_fixture_pairs())
+
+
 def _bound() -> dict[str, list[tuple[Any, Any]]]:
-    """Every conditional rule the TREE binds that carries one of the two forms.
+    """Every conditional rule a graded class binds that carries one of the two forms.
 
     ``(the pair's ref, the rule)`` per form, over ``bound_rules`` -- the MRO read, not an
     attribute read -- so a rule a union root states and a branch shadows is still seen.
@@ -165,24 +437,29 @@ def _bound() -> dict[str, list[tuple[Any, Any]]]:
     carries an immaterial clause as well, and it is graded by
     ``tests/test_negated_condition.py``.  Asserted to be exactly that one below, so the
     restriction cannot quietly drop a positive rule.
+
+    **The classes are :func:`_carriers`' and so include the FIXTURE's**, which is where the
+    complemented form's rule lands now that ``patches/9302`` emptied the bundle's one site.
+    The same restriction applies to it and for the same reason -- it is read through
+    :func:`_minted`, whose population is both bundles' conditions -- so a fixture whose
+    emission minted some other clause would not reach this dict at all and
+    :func:`test_the_fixture_states_the_complemented_form_and_nothing_else` names it.
     """
     positive = _minted()
     out: dict[str, list[tuple[Any, Any]]] = collections.defaultdict(list)
-    for paired in compared.pairs():
-        if not isinstance(paired.model, type):
-            continue
-        for rule in bound_rules(paired.model):
+    for ref, model in _carriers():
+        for rule in bound_rules(model):
             if not isinstance(rule, (ConditionalRequired, NegatedConditional)):
                 continue
             if rule.when not in positive:
                 continue
             for form in {form_of(clause) for clause in rule.when} - {None}:
-                out[form].append((paired.ref, rule))
+                out[form].append((ref, rule))
     return out
 
 
-def test_the_population_is_the_two_forms_and_the_bundle_states_both() -> None:
-    """Both forms have a positive-direction site, and the figures are the row's.
+def test_the_population_is_the_two_forms_and_each_form_has_a_stating_site() -> None:
+    """Both forms have a positive-direction site, and WHICH bundle states each is named.
 
     **NEITHER A COUNT NOR A SET LITERAL, and that is the decision rather than a gap.**
     The SITES are graded by ``tests/test_the_declared_backlog.py``, whose pin is what fell
@@ -190,21 +467,51 @@ def test_the_population_is_the_two_forms_and_the_bundle_states_both() -> None:
     would be a second answer to one question -- and a census pinned with ``==`` is what
     ``tests/test_every_check_names_its_set.py``'s first rule forbids outright.  The
     figures are stated in this module's docstring as measurements: **53 immaterial
-    conditions and 1 complemented one**, 35 and 1 of which carry a consequent that states
-    a presence fact and therefore mint a rule.
+    conditions in the bundle and 1 complemented one in the fixture**, 35 and 1 of which
+    carry a consequent that states a presence fact and therefore mint a rule.
 
     What this asserts is that neither form has an EMPTY population -- a form with no site
     is a reduction nothing exercises, and the two tests below would then pass by looping
     over nothing.
+
+    **AND IT WAS NAMED ``..._and_the_bundle_states_both`` UNTIL 2026-12-06, WHICH STOPPED
+    BEING TRUE WHEN ``patches/9302`` LANDED** (``adcp-client-python-lxjj``).  The name is
+    what gets read, so it moved with the fact rather than being left as a sentence the body
+    refutes.  The two halves the new name is about are asserted separately and that is the
+    point of the partition below:
+
+    * the population PARTITIONS by stating bundle, so a reader sees that the complemented
+      form's one site is the fixture's and that the bundle supplies every other;
+    * the REAL BUNDLE is still asserted to state the immaterial form.  Without that clause
+      a fixture stating both forms would let the bundle lose the immaterial one in silence,
+      which is the hazard a fixture introduces and the reason it is closed from both ends
+      (the other end is
+      :func:`test_the_fixture_states_the_complemented_form_and_nothing_else`).
     """
-    stated = _conditions()
+    from_the_bundle = _conditions()
+    from_the_fixture = _fixture_conditions()
+    stated = _stated()
     claimed("positive-direction conditions of the two forms", stated)
+    partitions(
+        set(stated),
+        the_bundle=set(from_the_bundle),
+        the_fixture=set(from_the_fixture),
+    )
     by_form = collections.Counter(
         form for _, forms in stated.values() for form in forms
     )
     assert set(by_form) == {IMMATERIAL, COMPLEMENTED}, (
         by_form,
         sorted({document for document, _ in stated}),
+    )
+    # The bundle's own half, named: the immaterial form is the bundle's and the fixture
+    # answers for nothing it states.
+    assert IMMATERIAL in {
+        form for _, forms in from_the_bundle.values() for form in forms
+    }, (
+        "the BUNDLE no longer states the immaterial form either: the fixture carries the "
+        "complemented one only, so this is a second form needing a site and not a figure "
+        "to re-pin"
     )
 
 
@@ -213,8 +520,8 @@ def test_every_rule_the_two_forms_mint_is_bound_on_a_class_of_the_tree() -> None
 
     **A rule that is present but unreached is worse than a declaration**, so the claim is
     not that the reduction returns a clause -- that is
-    :func:`test_the_population_is_the_two_forms_and_the_bundle_states_both` -- but that
-    the rule it reduces to is in some emitted class's ``_adcp_rules``, where
+    :func:`test_the_population_is_the_two_forms_and_each_form_has_a_stating_site` -- but
+    that the rule it reduces to is in some emitted class's ``_adcp_rules``, where
     ``RuleBound``'s one validator reads it.
 
     Not a site-by-site equality with the bundle population, and the reason is measured:
@@ -243,12 +550,16 @@ def test_every_rule_the_two_forms_mint_is_bound_on_a_class_of_the_tree() -> None
     # directions' own, so the restriction in :func:`_bound` cannot hide a rule that came
     # from neither -- a clause state nothing in the bundle reduces to would be a value the
     # walk invented, which §9 forbids by name.
+    #
+    # Over :func:`_carriers`, so the FIXTURE's class is held to the same claim: a rule it
+    # bound that no condition of either bundle reduces to would be the fixture grading
+    # something other than the form it is here for, and that is louder as a named stray
+    # than as a quietly different clause the dict above still counts.
     directions = _minted() | _minted(negated=True)
     stray = [
-        f"{paired.ref.document}{paired.ref.pointer}: {rule!r}"
-        for paired in compared.pairs()
-        if isinstance(paired.model, type)
-        for rule in bound_rules(paired.model)
+        f"{ref.document}{ref.pointer}: {rule!r}"
+        for ref, model in _carriers()
+        for rule in bound_rules(model)
         if isinstance(rule, (ConditionalRequired, NegatedConditional))
         and {form_of(clause) for clause in rule.when} - {None}
         and rule.when not in directions
@@ -467,6 +778,14 @@ def test_each_form_refuses_a_payload_its_document_refuses_and_admits_one_it_admi
     :func:`test_the_immaterial_state_is_the_one_the_document_states_and_no_pair_distinguishes_it`,
     which is where the state itself is graded -- on the clause the reduction minted from
     the document.
+
+    **THE COMPLEMENTED FORM'S PAIR IS THE FIXTURE'S, and it is graded by the same three
+    claims through the same three helpers.**  What changes is only where the triple
+    *(class, node, witness)* comes from: a bundle pair takes it from ``TE.graded`` and
+    ``tests_emit/constructed.whole``, and the fixture's takes it from
+    :func:`_fixture_pairs`, :func:`_fixture_root` and :func:`_fixture_instance` -- a
+    :class:`codegen.verify.witness.Construction` over the fixture's own record, so the
+    module's "no payload is hand-written" rule holds on both sides.
     """
     bound = {
         ref: rule
@@ -474,6 +793,7 @@ def test_each_form_refuses_a_payload_its_document_refuses_and_admits_one_it_admi
         for ref, rule in _bound()[form]
     }
     graded = {f"{g.ref.document}{g.ref.pointer}": g for g in TE.graded()}
+    fixture = {f"{ref.document}{ref.pointer}": model for ref, model in _fixture_pairs()}
     attributed: dict[str, list[str]] = collections.defaultdict(list)
     agreed: dict[str, list[str]] = collections.defaultdict(list)
     admitted: dict[str, list[str]] = collections.defaultdict(list)
@@ -482,15 +802,18 @@ def test_each_form_refuses_a_payload_its_document_refuses_and_admits_one_it_admi
 
     for ref, rule in sorted(bound.items(), key=lambda kv: f"{kv[0].document}{kv[0].pointer}"):
         name = f"{ref.document}{ref.pointer}"
-        row = graded.get(name)
-        if row is None:
-            continue
-        instance = _accepted(row)
+        if name in fixture:
+            model, schema = fixture[name], _fixture_root()
+            instance = _fixture_instance()
+        else:
+            row = graded.get(name)
+            if row is None:
+                continue
+            instance = _accepted(row)
+            model, schema = row.model, TE.pair_of(row).schema
         if instance is None:
             no_instance.append(name)
             continue
-        pair = TE.pair_of(row)
-        model = row.model
         if not isinstance(model, type):
             continue
         forms = {form_of(clause) for clause in rule.when} - {None}
@@ -501,7 +824,7 @@ def test_each_form_refuses_a_payload_its_document_refuses_and_admits_one_it_admi
         # forbids outright.  For a complemented clause it is also the only such witness the
         # bundle offers: breaking *"status is not rejected"* means SAYING ``rejected``, and
         # the document's own ``else`` arm then refuses the payload for its own reasons.
-        if harness.conforms(pair.schema, instance) is not False:
+        if harness.conforms(schema, instance) is not False:
             said, messages = _refused_by_the_rule(model, instance)
             if said and any(one.startswith(SENTENCES) for one in messages):
                 disagreed.append(
@@ -520,8 +843,8 @@ def test_each_form_refuses_a_payload_its_document_refuses_and_admits_one_it_admi
             if form is None:
                 continue
             for state, held in _holds(instance, clause):
-                for how, candidate in _violations(pair.schema, held, rule):
-                    if harness.conforms(pair.schema, candidate) is not False:
+                for how, candidate in _violations(schema, held, rule):
+                    if harness.conforms(schema, candidate) is not False:
                         continue  # the document admits it: there is nothing to refuse
                     said, messages = _refused_by_the_rule(model, candidate)
                     if not said:
@@ -540,7 +863,7 @@ def test_each_form_refuses_a_payload_its_document_refuses_and_admits_one_it_admi
                     if any(one.startswith(SENTENCES) for one in messages):
                         attributed[form].append(f"{name}: {state}, {how}")
             for state, broken in _breaks(instance, clause):
-                if harness.conforms(pair.schema, broken) is False:
+                if harness.conforms(schema, broken) is False:
                     continue  # the document refuses it for some other reason
                 said, messages = _refused_by_the_rule(model, broken)
                 if said and any(one.startswith(SENTENCES) for one in messages):
