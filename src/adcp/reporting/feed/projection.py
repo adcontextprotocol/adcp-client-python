@@ -573,6 +573,8 @@ def capture_feed(
             ledger_as_of=core.as_of,
             request=filters,
             obligations=tuple(p.obligation for p in scope_result.obligations),
+            owed_through=dict(core.owed_through),
+            scope_closed=scope_result.scope_closed,
         ),
         "health": scope_result.health,
         "issues": _issues_to_wire(scope_result.issues),

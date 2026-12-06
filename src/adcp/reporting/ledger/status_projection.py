@@ -54,6 +54,8 @@ from adcp.reporting.ledger.notification_models import (
     ReportingStatusScope,
     validate_scope_refinement,
 )
+from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE
+from adcp.reporting.ledger.schedule import committed_periods
 from adcp.reporting.revision_selection import select_reporting_revision
 
 if TYPE_CHECKING:
@@ -224,6 +226,7 @@ class StatusProjectionInput:
     # pass the complete captured account history, even when it is empty.
     reconciliation: tuple[ReportingDeliveryRecord, ...] | None = None
     consumer_status_enabled: bool = True
+    period_close_grace: timedelta = DEFAULT_PERIOD_CLOSE_GRACE
 
 
 @dataclass(frozen=True)
@@ -245,6 +248,7 @@ class StatusProjectionResult:
     pending_count: int
     next_due_at: datetime | None
     intents: tuple[StatusLifecycleIntent, ...]
+    scope_closed: bool
     fingerprint: str
 
     @property
@@ -623,7 +627,9 @@ def configuration_selected(
         (not delivery_config_ids or configuration.delivery_config_id in delivery_config_ids)
         and (not feed_purposes or configuration.feed_purpose in feed_purposes)
         and (
-            not media_buy_ids or bool(set(configuration.media_buy_ids).intersection(media_buy_ids))
+            not media_buy_ids
+            or configuration.media_buy_scope == "all_media_buys"
+            or bool(set(configuration.media_buy_ids).intersection(media_buy_ids))
         )
     )
 
@@ -638,6 +644,80 @@ def period_selected(
     return (requested_start is None or end > requested_start) and (
         requested_end is None or start < requested_end
     )
+
+
+def _missing_obligation_issues(
+    value: StatusProjectionInput,
+    configurations: Sequence[ReportingConfiguration],
+) -> tuple[tuple[ReportingIssue, ...], set[datetime]]:
+    """Project the first period a generation failed to close after its grace."""
+    if value.scope.reporting_obligation_id is not None:
+        return (), set()
+    snapshot = value.snapshot
+    closed: dict[ReportingConfigurationGenerationKey, set[tuple[datetime, datetime]]] = {}
+    for obligation in snapshot.obligations:
+        closed.setdefault(obligation.generation_key, set()).add(
+            (obligation.period.start, obligation.period.end)
+        )
+    issues: list[ReportingIssue] = []
+    deadlines: set[datetime] = set()
+    for configuration in configurations:
+        if (
+            configuration.owed_set
+            or configuration.quarantined
+            or configuration.activated_at is None
+        ):
+            continue
+        retained_from = max(
+            snapshot.as_of - timedelta(days=configuration.status_retention_days),
+            configuration.activated_at,
+        )
+        scan_from = max(
+            retained_from,
+            value.period_start or retained_from,
+        )
+        for period in committed_periods(configuration, near_start=scan_from):
+            if value.period_end is not None and period.start >= value.period_end:
+                break
+            if period.end <= retained_from or not period_selected(
+                period.start, period.end, value.period_start, value.period_end
+            ):
+                continue
+            if (period.start, period.end) in closed.get(configuration.generation_key, set()):
+                continue
+            visible_at = period.end + value.period_close_grace
+            deadlines.add(visible_at)
+            if snapshot.as_of < visible_at:
+                break
+            recovery_deadline = period.expected_at + configuration.automated_recovery_window
+            action_required = snapshot.as_of >= recovery_deadline
+            deadlines.add(recovery_deadline)
+            issues.append(
+                ReportingIssue(
+                    issue_id=issue_id_for(
+                        "missing-reporting-obligation-v1",
+                        configuration.account_id,
+                        configuration.consumer_id,
+                        configuration.delivery_config_id,
+                        configuration.delivery_config_version,
+                        configuration.generation_key.offering_id,
+                        period.start,
+                        period.end,
+                    ),
+                    code="PRODUCTION_FAILED",
+                    severity="action_required" if action_required else "delayed",
+                    responsible_party="seller",
+                    recommended_action=("contact_seller" if action_required else "wait_for_retry"),
+                    delivery_config_id=configuration.delivery_config_id,
+                    delivery_config_version=configuration.delivery_config_version,
+                    feed_purpose=configuration.feed_purpose,
+                    period_start=period.start,
+                    period_end=period.end,
+                    expected_at=period.expected_at,
+                )
+            )
+            break
+    return tuple(issues), deadlines
 
 
 def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[datetime]]:
@@ -693,6 +773,11 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
     projected: list[StatusObligationProjection] = []
     candidates: set[datetime] = set()
     pending = 0
+    missing_obligation_issues, missing_obligation_deadlines = _missing_obligation_issues(
+        value, configurations
+    )
+    issues.extend(missing_obligation_issues)
+    candidates.update(missing_obligation_deadlines)
     if (scope.reporting_obligation_id is not None and not obligations) or (
         scope.generation_key is not None and not configurations and not obligations
     ):
@@ -974,13 +1059,25 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             )
         )
     full_issues = _sorted_issues(issues)
+    horizon_end = value.period_end or snapshot.as_of
+    owed_through = dict(snapshot.owed_through)
+    scope_closed = (
+        not missing_obligation_issues
+        and horizon_end <= snapshot.as_of
+        and all(snapshot.as_of >= o.period.end for o in obligations)
+        and all(
+            owed_through.get(c.generation_key) is not None
+            and owed_through[c.generation_key] >= horizon_end
+            for c in configurations
+            if c.owed_set
+        )
+    )
     if scope.reporting_obligation_id is not None and projected:
         health = projected[0].projection.health
     else:
         health = aggregate_reporting_health(
             (p.projection.health for p in projected),
-            scope_closed=(value.period_end is None or value.period_end <= snapshot.as_of)
-            and all(snapshot.as_of >= o.period.end for o in obligations),
+            scope_closed=scope_closed,
             coverage_complete=all(o.coverage_status == "full" for o in obligations),
         )
     if any(i.severity == "action_required" for i in full_issues):
@@ -1024,6 +1121,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             pending,
             None,
             intents,
+            scope_closed,
             fingerprint,
         ),
         candidates,

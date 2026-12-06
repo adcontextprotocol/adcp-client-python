@@ -1076,7 +1076,7 @@ async def _seeded(
     """
     boundary = ledger_as_of or datetime(2026, 9, 30, tzinfo=timezone.utc)
     store = InMemoryReportingLedgerStore(clock=lambda: boundary)
-    configuration = _configuration(consumer_id=consumer_id)
+    configuration = _configuration(consumer_id=consumer_id, deactivated_at=_utc_at(2026, 9, 1, 2))
     await store.put_configuration(configuration)
     obligation = await store.commit_obligation(_obligation(configuration))
     return store, obligation

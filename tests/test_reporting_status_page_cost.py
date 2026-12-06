@@ -268,14 +268,14 @@ def _digest(pages: list[dict[str, Any]]) -> str:
 # "3.3", was "3.3-rc.3") moved every digest through ledger_snapshot_id and the
 # cursors that carry it, and nothing else.
 _PAGES_BEFORE_INDEXING: dict[str, str] = {
-    "periods": "c0ddf6b4d095ec8803146ca403a5094ad7a1702024440451e81a5fb50b0b7cfc",
-    "periods_without_statuses": "083b7ede5117863fb784f5e557fd0f891e1453e9a9d64f20451f070676f539ae",
-    "periods_node_budget": "54610f26da2611f1a7dbbe678cdf1dea7982a68ae0c785646478ed11e1157553",
-    "periods_filtered": "adbb513a401fad27c1f64f3c34135c83b880b69971de42e895362ddcb91429af",
+    "periods": "50d26b760b1c32e26977e1f44a2c452391dec0cb6391069584a01c3ce6920647",
+    "periods_without_statuses": "0f303fb48d074e868e39389ec40ec2f085b13140ac9ddf190a7f67242a1d25a9",
+    "periods_node_budget": "a4ef0e9d1877e676116c2ae041b6a5702e82ea071abf36f3258fccc6c9bf60a2",
+    "periods_filtered": "b755fdefb211b864df64a623e458558c94f869feecfa4758aee8f3f61e495e97",
     "periods_buy_horizon": "5e5eee3b09dcd0f89c6a1db1e2645c2cca49b14deda97edb40b286e2356c473e",
-    "periods_incremental": "95e32c3c66142db827290976339c4e99fa7ea466539fe813f83eda2ef54024e2",
-    "summary": "cbec158182ce3ee06ed7f44064072b1aa4706482b188c273ca497c14aa47ccbb",
-    "summary_filtered": "1dc6cd549556afc710ab80b4726337b76b0165fcf99a65606c3f1029eafb2dd0",
+    "periods_incremental": "3a421b16b5c5c4dd03e56bbb80c04851d5f86d9405d62ad7a2ab37ab308cde54",
+    "summary": "2495054b9eaf279492ffe9fcc02c33607d4758cc48a81799744e5fbd0a6568b7",
+    "summary_filtered": "955e8ee3531ac6bfe77ebaa855666c3316f3cb2f6f764638f9ad472a445165c4",
     "revision": "d373d0d8dc601c7e0a7e61745bd7f1137a63d1c15b8af95fdfdcdef1a64fccbb",
 }
 
