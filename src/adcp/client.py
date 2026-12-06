@@ -72,6 +72,7 @@ from adcp.compat.versions import (
     convert_payload,
     is_convertible_version,
     negotiate_version,
+    supported_versions_from_served,
 )
 from adcp.exceptions import (
     ACCOUNT_ERROR_CODE_MAP,
@@ -1159,7 +1160,15 @@ class ADCPClient:
             declared = caps.model_dump(mode="json", exclude_none=True).get("adcp", {})
             supported = declared.get("supported_versions")
             if supported is None:
-                # Major-only advertisements predate minor negotiation.
+                # supported_versions is optional. Without it, the release the
+                # seller served on discovery is the evidence (cached with the
+                # capabilities it describes).
+                supported = supported_versions_from_served(
+                    self._capabilities_wire_version, maximum=maximum
+                )
+            if supported is None:
+                # Neither a list nor a served release: a 3.0 seller, which
+                # predates both, declares its major only.
                 supported = ["3.0"] if 3 in declared.get("major_versions", []) else []
             target = negotiate_version(supported, maximum=maximum)
         if tool == "control_media_buy" and is_adcp_version_at_least(target, "3.3-beta.0"):
