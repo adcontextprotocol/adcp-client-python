@@ -52,6 +52,7 @@ from adcp.core import WebhookMetadata as WebhookMetadata
 from adcp.types._schemas.adagents import AuthoritativeLocation as AuthorizedAgents2
 from adcp.types._schemas.adagents import AuthoritativeLocation as AuthorizedAgents3
 from adcp.types._schemas.adagents import CommunityFormatRegistry as AuthorizedAgents5
+from adcp.types._schemas.brand import ProductCatalog as ProductCatalog
 from adcp.types._schemas.brand.get_brand_identity_response import AssetsItem as Asset
 from adcp.types._schemas.brand.get_brand_identity_response import Fonts as Fonts
 from adcp.types._schemas.brand.verify_brand_claims_request import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequest
@@ -223,7 +224,6 @@ from adcp.types.brand import AcquireRightsRequest as AcquireRightsRequest
 from adcp.types.brand import AcquireRightsResponse as AcquireRightsResponse
 from adcp.types.brand import BrandDiscoveryBrand as BrandIdentity
 from adcp.types.brand import BrandDiscoveryKellerType as KellerType
-from adcp.types.brand import BrandDiscoveryProductCatalog as ProductCatalog
 from adcp.types.brand import GetBrandIdentityError as GetBrandIdentityErrorResponse
 from adcp.types.brand import GetBrandIdentityError as GetBrandIdentityResponse2
 from adcp.types.brand import GetBrandIdentityRequest as GetBrandIdentityRequest

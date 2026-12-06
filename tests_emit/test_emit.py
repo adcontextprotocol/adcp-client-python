@@ -2287,13 +2287,13 @@ def test_a_format_selects_a_type_where_the_schema_half_asserts_it() -> None:
     assert all(conditional.values()), conditional
     # **BOTH arms of D5's `uri` row are reached by this population**, so neither is
     # graded by an empty loop: of the 131 `uri` sites, 15 state a `^https://` pattern
-    # and take `AdCPUrl` (across 12 documents, `core/platform-extension-ref.json`
+    # and take `AdCPWireUrl` (across 12 documents, `core/platform-extension-ref.json`
     # among them) and the other 116 take `HttpUrl`.  A format whose type is a
     # function of the format alone selects exactly one.
     assert arms == {
         "date-time": {"AwareDatetime"},
         "date": {"date"},
-        "uri": {"AdCPUrl", "HttpUrl"},
+        "uri": {"AdCPWireUrl", "HttpUrl"},
     }, arms
 
     # Either way the fact is on the model's own schema, at the site the document
@@ -7328,7 +7328,7 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
     REVERSE direction, the absolute-import spelling, and the denominators.
 
     The reverse direction is the one that catches the opposite defect: a module
-    holding an alias no document needs. It is EMPTY today, and ``AdCPUrl`` is
+    holding an alias no document needs. It is EMPTY today, and ``AdCPWireUrl`` is
     the one name that could legitimately sit in it -- D5 declares that one
     whatever the run met, so a consumer can import it -- but it does not,
     because ``FORMAT_TYPES`` points 12 modules' fields at it.
@@ -7343,7 +7343,7 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
                     imported.setdefault(alias.name, set()).add(str(module.relative_to(TREE)))
 
     # A name this module provides is one it ASSIGNS or one it RE-EXPORTS.  D5's two
-    # URL arms are one of each: ``AdCPUrl`` is ours and is an assignment, and
+    # URL arms are one of each: ``AdCPWireUrl`` is ours and is an assignment, and
     # ``HttpUrl`` is pydantic's, re-exported here with no assignment so that nothing
     # in this package restates what pydantic defines -- the import IS the
     # declaration, and both arms are then named in the one module a consumer reads.
@@ -7379,9 +7379,9 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
         "(module, alias) pairs",
         {(where, alias) for alias, wheres in imported.items() for where in wheres},
     )
-    # And the two names that are a DECISION really are annotating fields: ``AdCPUrl`` is
+    # And the two names that are a DECISION really are annotating fields: ``AdCPWireUrl`` is
     # ours and ``HttpUrl`` is pydantic's, and D5 points fields at both.
-    claimed("modules naming AdCPUrl", imported[constraints_module.URL])
+    claimed("modules naming AdCPWireUrl", imported[constraints_module.URL])
     claimed("modules naming HttpUrl", imported[constraints_module.HTTP_URL])
 
 

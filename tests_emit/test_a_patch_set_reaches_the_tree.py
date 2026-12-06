@@ -213,6 +213,27 @@ def test_every_patch_set_of_the_build_accounts_for_part_of_the_difference() -> N
                     f"{len(moved)} position(s) it did not: "
                     + ", ".join(f"{d}#{p or '/'}" for d, p in moved[:3])
                 )
+            else:
+                # **A REPLACEMENT CAN LAND ENTIRELY INSIDE A FIELD'S ANNOTATION, and a gate
+                # blind to that reports a live set as inert** -- which is this arm, measured.
+                # ``patches/9354`` states ``core/app-item.json``'s ``deep_link_url`` choice as
+                # a two-branch ``oneOf``; both branches are scalar strings, so no class is
+                # declared at a new position and the ``moved`` reading above is empty.  The
+                # effect is real and is the whole point of the set: the field's annotation
+                # goes from one carrier to a union of two, which is what removed a live
+                # narrowing (``acmegames://level/5``, refused before it).
+                #
+                # The module's TEXT is the comparand because that is what a consumer imports
+                # and what ``emit.write`` writes; a position-level reading cannot see inside a
+                # field.  It is asked only where the position reading found nothing, so the
+                # sets that move a class still report the stronger evidence.
+                module = f"{emit.module_file(swap.document, packages)}.py"
+                if patched.files.get(module) != published.files.get(module):
+                    evidence.append(
+                        f"{swap.document} replaced, and {module}'s text differs from the "
+                        "published tree's -- the effect is inside a field's annotation "
+                        "rather than at a class position"
+                    )
         assert evidence != [], (
             f"{patch_set} is applied and changes nothing in the emitted tree: no document it "
             f"extracts became a module, no node it titles moved a class name, and no "

@@ -165,7 +165,15 @@ def test_a_conjunction_that_admits_nothing_is_declined_and_not_answered(
 
 
 def test_a_url_parsing_refusal_is_the_host_narrowing_and_never_the_accepted_cap() -> None:
-    """``url_parsing`` at a ``format: uri`` node is NOT ``AdCPUrl``'s 2,083-character cap.
+    """The carrier's refusal of a non-hierarchical URI is NOT ``AdCPWireUrl``'s 2,083-character cap.
+
+    **RE-RECORDED on the owner's ruling of 2026-12-05: the type is ``url_scheme`` and was
+    ``url_parsing``.**  The clause's subject is unchanged -- which refusal the note "uri case
+    2" names, and that it is not the cap -- but the carrier reached it differently once
+    ``HostedWireUrl`` became ``http``/``https`` with a host: a value like ``urn:ietf:rfc:3986``
+    is now refused on the SCHEME before the parser ever reaches the missing authority, so
+    pydantic reports ``url_scheme`` where it reported ``url_parsing``.  The cap still reports
+    ``url_too_long`` and is still a different thing, which is the whole point of the pair.
 
     **THIS CLAUSE EXISTS BECAUSE GETTING IT BACKWARDS IS THE MOST EXPENSIVE MISTAKE IN THIS
     PROJECT'S HISTORY** -- 1,239 false defect reports, 218 of them against exactly that cap,
@@ -179,21 +187,21 @@ def test_a_url_parsing_refusal_is_the_host_narrowing_and_never_the_accepted_cap(
     ======================================  ==============  ==================================
     refusal                                 pydantic type   what it is
     ======================================  ==============  ==================================
-    ``HostedUrl`` on ``urn:ietf:rfc:3986``  ``url_parsing`` §2's ``host_required``: "the
+    ``HostedWireUrl`` on ``urn:ietf:rfc:3986``  ``url_parsing`` §2's ``host_required``: "the
                                                             non-hierarchical URIs are refused"
-    ``AdCPUrl`` on a 2,100-character URL    ``url_too_long`` the ACCEPTED cap, which "renders
+    ``AdCPWireUrl`` on a 2,100-character URL    ``url_too_long`` the ACCEPTED cap, which "renders
                                                             as ``maxLength: 2083``"
     ======================================  ==============  ==================================
 
     So a ``url_parsing`` note can only be the host narrowing -- which §2 declares
-    ("``HostedUrl`` refuses only non-hierarchical URIs, which no document states") and whose
+    ("``HostedWireUrl`` refuses only non-hierarchical URIs, which no document states") and whose
     witness is :data:`codegen.verify.witness.FORMAT_CASES`'s own third ``uri`` case. Neither
     is a defect, and §2 says so in one sentence: "**NEITHER TYPE NEEDS A NARROWING
     ADMITTED**, because neither refuses more than its document does."
     """
     from pydantic import TypeAdapter, ValidationError
 
-    from adcp.types.constraints import AdCPUrl, HostedUrl
+    from adcp.types.constraints import AdCPWireUrl, HostedWireUrl
     from codegen.verify.witness import FORMAT_CASES
 
     #: The case the note's "uri case 2" names, read off the table rather than written here.
@@ -210,9 +218,9 @@ def test_a_url_parsing_refusal_is_the_host_narrowing_and_never_the_accepted_cap(
             return str(refused.errors()[0]["type"])
         return "accepted"
 
-    host = refusal(HostedUrl, non_hierarchical[0])
-    cap = refusal(AdCPUrl, "https://example.com/" + "a" * 2090)
-    assert host == "url_parsing", (
+    host = refusal(HostedWireUrl, non_hierarchical[0])
+    cap = refusal(AdCPWireUrl, "https://example.com/" + "a" * 2090)
+    assert host == "url_scheme", (
         f"the host narrowing now reports {host!r}; this clause's whole subject is that it is "
         f"url_parsing and the cap is not"
     )

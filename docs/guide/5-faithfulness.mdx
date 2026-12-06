@@ -1447,3 +1447,55 @@ still must not write a minimum over a smaller key set.
 **What still enforces it.** `strict_validate` applies the count against the document's own
 key set.
 
+
+## 5.21 `the-carrier-cannot-state-the-keyword`
+
+**What could not be carried.** A `format: uri` node's own `pattern`, and at four nodes a
+`maxLength` beside it. The field takes a URL carrier — `AdCPWireUrl`, `HostedWireUrl` or
+`WireAnyUrl` — and **pydantic refuses to attach a `pattern` to a URL type at all**:
+
+```
+Annotated[AdCPWireUrl, Field(pattern=...)]              -> Unable to apply constraint 'pattern'
+Annotated[AdCPWireUrl, StringConstraints(pattern=...)]  -> Unable to apply constraint 'pattern'
+Annotated[HttpUrl, Field(pattern=...)]                  -> Unable to apply constraint 'pattern'
+```
+
+So the node states two facts and the annotation can hold one. There is no shape that keeps
+both.
+
+**Why the approximation is right there.** The alternative was the rule this replaced: keep
+the `pattern` and give up the carrier, so the field becomes a constrained `str` with the
+format riding as `json_schema_extra`. Measured over the patched bundle, that is **26 source
+nodes** — 22 whose leftover is `pattern` alone, 4 `maxLength` + `pattern`, against 228 where
+the carrier already states everything the node asserts. At each of those 26 a consumer held
+a string and had to convert, compare and re-check it downstream, which is the one thing
+these types exist to remove. The owner's ruling of 2026-12-05 decides it: *"for the
+developer experience it is important to have all of them expressed as the pydantic type.
+Every place we do not do this is a mistake."*
+
+The objection that used to stand here is recorded because it was sound when written: an
+after-validator matching the regex against the URL's own `str` *"reads the NORMALISED value
+and so admits `https://github.com`, which that pattern refuses and which `HttpUrl` rewrites
+to `https://github.com/`"*. Both carriers are built on `adcp.types._wire.WireAnyUrl`, which
+serialises the wire text whenever `adcp._formats.is_plain_uri` accepts it — measured,
+`https://a.com`, `https://a.com/`, `HTTPS://a.com` and `https://A.CoM` all come back
+byte-for-byte — so there is no normalisation for such a validator to misread. The ruling
+asks for no validator either way.
+
+**What is NOT declared here, and why.** `maxLength`. `UrlConstraints(max_length=2083)` is on
+both named carriers, so a document's tighter bound is **replaced** by a looser one rather
+than dropped — and the node's own cap is already the subject of
+[`the-selected-type-refuses-more-than-the-node`](#514-the-selected-type-refuses-more-than-the-node),
+which faces the other way. Declaring it here as well owed a proof `check_widening` cannot
+give: a value the document refuses and the class admits, which for a cap means a
+2,000-character URL the draw could not build. It reported `unproved_widening` at 4 pairs,
+and §2's own words for that shape are *"a declaration about nothing, which §2 calls an
+allowlist wearing a measurement"*.
+
+**What still enforces it.** `strict_validate`. The `pattern` is read off the document
+through `applied_schema`, so every value the keyword ever refused is still refused at the
+entry point — `https://github.com.evil.example/repo`, `https://user@github.com/repo` and
+`https://github.com:444/repo` for the github allowlist, the path and query forms for the
+origin-anchored ones. **The accepted set over DOCUMENTS does not move.** What moves is the
+constructor's, which is the half CLAUDE.md §2 frees: *"the class takes the ergonomic shape
+and `strict_validate` carries the rule."*

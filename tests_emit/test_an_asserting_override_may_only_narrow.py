@@ -54,7 +54,7 @@ JUDGED = {
 #: **THE NARROWING FIXTURE, and its defect is the one ``adcp-client-python-82m.65`` names.**
 #: ``{"type": "string", "format": "uri", "pattern": "^https://"}`` ADMITS the eight
 #: characters ``https://`` -- the pattern matches it, and RFC 3986 has nothing to say about
-#: an empty authority -- and ``constraints.AdCPUrl`` refuses it with ``url_parsing``, "empty
+#: an empty authority -- and ``constraints.AdCPWireUrl`` refuses it with ``url_parsing``, "empty
 #: host".  ``harness.matching_a_pattern``'s own docstring measures that pair at
 #: ``core/https-url.json#``, so the fixture is the bundle's shape and not an invention.
 #:

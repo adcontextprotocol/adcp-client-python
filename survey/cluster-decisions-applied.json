@@ -1186,21 +1186,24 @@
  },
  "MacroBearingUrl1": {
   "stem": "MacroBearingUrl",
-  "target": "adcp.types.constraints.StrMacroBearingURLFormatUri",
+  "target": "adcp.types.constraints.HostedWireUrl",
   "verified": "resolves by import, outside the _schemas dump",
-  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28"
+  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28",
+  "repinned": "2026-12-06: StrMacroBearingURLFormatUri was the constrained-`str` alias for core/macro-bearing-url.json#/anyOf/1 ({format: uri, pattern: ^https?://...}). The owner's ruling of 2026-12-05 gives every URL position a carrier, so that arm now takes HostedWireUrl -- http/https with a host, which is exactly what that pattern pins -- and the str alias is gone. Re-pinned to the target the arm emits today; the subject is unchanged."
  },
  "MacroBearingUrl2": {
   "stem": "MacroBearingUrl",
-  "target": "adcp.types.constraints.StrMacroBearingURLFormatUri",
+  "target": "adcp.types.constraints.HostedWireUrl",
   "verified": "resolves by import, outside the _schemas dump",
-  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28"
+  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28",
+  "repinned": "2026-12-06: StrMacroBearingURLFormatUri was the constrained-`str` alias for core/macro-bearing-url.json#/anyOf/1 ({format: uri, pattern: ^https?://...}). The owner's ruling of 2026-12-05 gives every URL position a carrier, so that arm now takes HostedWireUrl -- http/https with a host, which is exactly what that pattern pins -- and the str alias is gone. Re-pinned to the target the arm emits today; the subject is unchanged."
  },
  "MacroBearingUrl3": {
   "stem": "MacroBearingUrl",
-  "target": "adcp.types.constraints.StrMacroBearingURLFormatUri",
+  "target": "adcp.types.constraints.HostedWireUrl",
   "verified": "resolves by import, outside the _schemas dump",
-  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28"
+  "why": "core/macro-bearing-url.json# is a 3-arm anyOf over a string: /anyOf/0 {format: uri-template}, /anyOf/1 {format: uri, pattern: '^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?...'}, /anyOf/2 {pattern: '^https?://...%%[A-Za-z0-9_.:-]+%%...'}. Upstream renders the arms as `str | MacroBearingUrl3 | MacroBearingUrl4` (core/macro_bearing_url.py:36) and, duplicated verbatim in core/assets/asset_union.py:28",
+  "repinned": "2026-12-06: StrMacroBearingURLFormatUri was the constrained-`str` alias for core/macro-bearing-url.json#/anyOf/1 ({format: uri, pattern: ^https?://...}). The owner's ruling of 2026-12-05 gives every URL position a carrier, so that arm now takes HostedWireUrl -- http/https with a host, which is exactly what that pattern pins -- and the str alias is gone. Re-pinned to the target the arm emits today; the subject is unchanged."
  },
  "MacroDeclaration1": {
   "stem": "MacroDeclaration",

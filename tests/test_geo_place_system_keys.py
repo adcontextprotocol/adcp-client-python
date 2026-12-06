@@ -186,7 +186,7 @@ def test_invalid_system_keys_raise_validation_errors(
 
 
 #: Spellings `core/geo-place-system.json`'s `pattern: "^https://"` refuses and
-#: `AdCPUrl`'s `allowed_schemes=["https"]` admits, because pydantic's URL parser
+#: `AdCPWireUrl`'s `allowed_schemes=["https"]` admits, because pydantic's URL parser
 #: lower-cases a scheme, strips leading whitespace and repairs `https:\\` into
 #: `https://`. The pattern is a regex and is anchored, so none of the four
 #: matches, and the document refuses all four.

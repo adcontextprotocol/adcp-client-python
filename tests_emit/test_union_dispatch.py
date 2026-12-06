@@ -1068,7 +1068,7 @@ def test_a_keyless_dispatch_reports_the_narrowing_of_the_branch_its_document_adm
     ``compliance/comply-test-controller-request.json`` nodes that reference it: the
     document admits ``targeting_resolution.brief_targeting.property_list.agent_url`` as
     the URN ``urn:ietf:rfc:3986`` (``format: uri`` admits it), ``#/anyOf/0``'s class
-    refuses it on ``AdCPUrl``'s accepted narrowing, and the union reported *"'signals' is
+    refuses it on ``AdCPWireUrl``'s accepted narrowing, and the union reported *"'signals' is
     a required property"* at ``loc=()`` about ``#/anyOf/1``.  Those three pairs graded
     ``admits=fail:model_refused_admitted`` on a cause no ``NARROWED`` declaration could
     match, while ``#/anyOf/0``'s own pair graded ``admits=pass`` on the declaration -- one
@@ -1078,7 +1078,7 @@ def test_a_keyless_dispatch_reports_the_narrowing_of_the_branch_its_document_adm
     **THE ASSERTION IS THAT THE BASE'S ROW IS THE BRANCH'S ROW**, and not that it carries
     some particular code: what the pydantic annotation raises for a URN is the
     annotation's business, so pinning the string here would be this test asserting a fact
-    about ``constraints.AdCPUrl``.  What is under test is that the dispatch REPORTS the
+    about ``constraints.AdCPWireUrl``.  What is under test is that the dispatch REPORTS the
     branch's own cause rather than the combinator's -- so the branch is asked directly and
     the two rows are compared.
 
@@ -1087,7 +1087,7 @@ def test_a_keyless_dispatch_reports_the_narrowing_of_the_branch_its_document_adm
     what is under test is the DISPATCH and not the compiler.
     """
     from adcp.types._base import AdCPBaseModel, SchemaRef
-    from adcp.types.constraints import AdCPUrl
+    from adcp.types.constraints import AdCPWireUrl
 
     # A URN: ``format: uri`` ADMITS it and the annotation refuses it, which is the real
     # pair at every one of the three graded nodes.
@@ -1099,7 +1099,7 @@ def test_a_keyless_dispatch_reports_the_narrowing_of_the_branch_its_document_adm
     class _Narrowing(_Base):
         """Document ADMITS the payload; this class refuses it."""
 
-        url: AdCPUrl | None = None  # type: ignore[valid-type]
+        url: AdCPWireUrl | None = None  # type: ignore[valid-type]
 
     class _Structural(_Base):
         """Document REFUSES the payload; this class admits it -- the first match."""

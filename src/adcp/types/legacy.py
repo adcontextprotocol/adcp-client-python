@@ -36,6 +36,7 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
+from adcp.types._schemas.media_buy.get_products_response import GetProductsSubmittedResponse as LegacyGetProductsSubmittedResponse
 from adcp.types.core import CreativeAsset as CreativeAsset
 from adcp.types.core import CreativeAsset as LegacyCreativeAsset
 from adcp.types.core import CreativeFilters as CreativeFilters
@@ -114,9 +115,6 @@ from adcp.types.media_buy import GetProductsRequest as GetProductsRequest
 from adcp.types.media_buy import GetProductsRequest as LegacyGetProductsRequest
 from adcp.types.media_buy import GetProductsResponse as GetProductsResponse
 from adcp.types.media_buy import GetProductsResponse as LegacyGetProductsResponse
-from adcp.types.media_buy import (
-    GetProductsSubmittedResponse as LegacyGetProductsSubmittedResponse,
-)
 from adcp.types.media_buy import ListCreativeFormatsRequest as LegacyListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsRequest as ListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsResponse as LegacyListCreativeFormatsResponse

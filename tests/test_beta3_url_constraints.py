@@ -77,7 +77,7 @@ def test_reference_renderer_provenance_requires_github_origin(
     # position carries a pydantic URL type, and a keyword no carrier can state is declared
     # away -- ``Reason.THE_CARRIER_CANNOT_STATE_THE_KEYWORD``).  ``pattern`` is the one
     # keyword pydantic refuses to attach to a URL type at all, so keeping it meant keeping a
-    # ``str`` here, and the field a consumer holds is now an ``AdCPUrl``.
+    # ``str`` here, and the field a consumer holds is now an ``AdCPWireUrl``.
     #
     # This is CLAUDE.md §2's own instruction rather than a concession: *"A test that grades
     # wire behaviour must go through ``strict_validate``.  It is the new surface.  A test
