@@ -267,6 +267,14 @@ def test_get_products_preserves_canonical_format_options():
             # every task response, so a mocked wire payload carries it too: "Agents
             # shipping responses without a top-level `status` are non-conformant."
             "status": "completed",
+            # `cache_scope` is required for the same kind of reason, one level down:
+            # media-buy/get-products-response.json's innermost `else` requires
+            # ['products', 'cache_scope'] of every response that is neither `rejected`
+            # nor `failed`, and the property's own text says "REQUIRED on every 3.1+
+            # response". This test grades canonical format-option preservation, so the
+            # scope is incidental here -- but a mocked 3.2 seller body states it, and a
+            # fixture that omits it is non-conformant to the pinned bundle.
+            "cache_scope": "public",
             "products": [
                 _get_products_product(
                     format_options=[
@@ -314,6 +322,10 @@ def test_get_products_still_projects_legacy_format_ids():
         success=True,
         data={
             "status": "completed",
+            # Required of this arm by media-buy/get-products-response.json's innermost
+            # `else`; incidental to the legacy-format_ids projection this test grades,
+            # but a conformant 3.2 seller body states it.
+            "cache_scope": "public",
             "products": [
                 _get_products_product(
                     format_ids=[

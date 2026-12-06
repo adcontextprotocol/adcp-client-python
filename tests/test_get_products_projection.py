@@ -230,21 +230,38 @@ def test_projection_applies_to_all_products_in_response() -> None:
 
 def test_projection_preserves_other_response_fields() -> None:
     """proposals, errors, property_list_applied and other response fields
-    are untouched by product projection."""
+    are untouched by product projection.
+
+    ``errors`` is ASSERTED ABSENT rather than SET to ``None``.  Under the SDK's
+    ``None``-is-absence rule the two are the same state -- ``errors=None`` reads
+    back as ``None`` and ``model_dump()`` excludes the key either way -- so
+    stating it bought nothing, while ``media-buy/get-products-response.json``
+    refuses ``errors: null`` outright (the property is an ARRAY, and the
+    document puts it on the ``failed`` arm, ``#/oneOf/2``).  Passing it was
+    asking the constructor to admit a null the document refuses in order to
+    grade a projection question, which ``CLAUDE.md`` §2 calls asking the wrong
+    object.  ``proposals=[]`` is the positive half: an empty array IS a
+    statement the document admits, so this now grades that a SET field survives
+    the projection rather than only that an absent one stays absent.
+    """
     product = _make_product()
-    # `status` is required by core/protocol-envelope.json, which this
-    # document composes via allOf. Upstream's generator dropped
-    # allOf-composed required fields, so their fixtures omit it.
+    # `status` and `cache_scope` are required of this arm: `status` by
+    # core/protocol-envelope.json, which this document composes via allOf, and
+    # `cache_scope` by the document's innermost `else`, which requires
+    # ['products', 'cache_scope'] of every response that is neither `rejected`
+    # nor `failed`.
     response = GetProductsResponse(
         status="completed",
         products=[product],
         cache_scope="public",
         property_list_applied=True,
-        errors=None,
+        proposals=[],
     )
     projected = _project_product_fields(response, [GetProductsField.product_id])
     assert projected.property_list_applied is True
+    assert projected.proposals == []
     assert projected.errors is None
+    assert "errors" not in projected.model_dump()
 
 
 # ---------------------------------------------------------------------------

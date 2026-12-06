@@ -32,7 +32,13 @@ Quickstart::
         accounts = SingletonAccounts(account_id="hello")
 
         def get_products(self, req: GetProductsRequest, ctx) -> GetProductsResponse:
-            return GetProductsResponse(products=[...])
+            # `status` and `cache_scope` are both REQUIRED of a completed
+            # get_products response -- `status` by core/protocol-envelope.json,
+            # `cache_scope` by media-buy/get-products-response.json. Omitting
+            # either is refused at construction, so they are in the quickstart.
+            return GetProductsResponse(
+                status="completed", cache_scope="public", products=[...]
+            )
 
         def create_media_buy(
             self, req: CreateMediaBuyRequest, ctx,
@@ -161,6 +167,7 @@ from adcp.decisioning.refine import (
     build_refinement_applied,
     has_refine_support,
     project_refine_response,
+    refine_cache_scope,
 )
 from adcp.decisioning.registry import (
     ApiKeyCredential,
@@ -466,6 +473,7 @@ __all__ = [
     "build_refinement_applied",
     "has_refine_support",
     "project_refine_response",
+    "refine_cache_scope",
     "RateLimitedBuyerAgentRegistry",
     "RateLimitedError",
     "Recipe",

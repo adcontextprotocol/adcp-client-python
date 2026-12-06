@@ -380,7 +380,12 @@ class DecisioningPlatform:
             accounts = SingletonAccounts(account_id="hello")
 
             def get_products(self, req, ctx):
-                return GetProductsResponse(products=[...])
+                # `status` and `cache_scope` are both REQUIRED of a completed
+                # get_products response; omitting either is refused at
+                # construction.
+                return GetProductsResponse(
+                    status="completed", cache_scope="public", products=[...]
+                )
 
             def create_media_buy(self, req, ctx):
                 return CreateMediaBuySuccess(media_buy_id="mb_1", ...)

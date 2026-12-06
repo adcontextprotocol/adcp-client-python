@@ -23,14 +23,53 @@ from adcp.types.legacy import (
 
 @pytest.mark.asyncio
 async def test_get_products_simple_api():
-    """Test client.simple.get_products with kwargs."""
-    # Create mock response (using model_construct to bypass validation for test data)
-    mock_product = Product.model_construct(
-        product_id="prod_1",
-        name="Test Product",
-        description="A test product",
+    """Test client.simple.get_products with kwargs.
+
+    The fixture is VALIDATED rather than ``model_construct``-ed.  It used to be
+    built with ``model_construct`` "to bypass validation for test data", and
+    then handed to ``TaskResult[GetProductsResponse]``, which DOES validate its
+    ``data`` field -- so the test dodged validation on one object and required a
+    validating field to accept the result.  ``GetProductsResponse`` is a union
+    BASE: a payload handed to it dispatches to the branch it satisfies, while
+    ``model_construct`` skips that dispatch and yields a parent instance that is
+    an instance of no branch, which the ``data`` field then refuses.  Building
+    the response the way a seller would removes the contradiction and grades the
+    simple API against a payload that could actually arrive on the wire.
+    """
+    mock_product = Product.model_validate(
+        {
+            "product_id": "prod_1",
+            "name": "Test Product",
+            "description": "A test product",
+            "publisher_properties": [
+                {"selection_type": "all", "publisher_domain": "pub.example.com"}
+            ],
+            "format_options": [
+                {
+                    "format_option_id": "prod_1-display",
+                    "format_kind": "image",
+                    "params": {"sizes": [{"width": 300, "height": 250}]},
+                }
+            ],
+            "delivery_type": "non_guaranteed",
+            "pricing_options": [
+                {"pricing_model": "cpm", "pricing_option_id": "po1", "currency": "USD"}
+            ],
+            "reporting_capabilities": {
+                "available_reporting_frequencies": ["daily"],
+                "expected_delay_minutes": 60,
+                "timezone": "UTC",
+                "supports_webhooks": False,
+                "available_metrics": ["impressions"],
+                "date_range_support": "date_range",
+            },
+        }
     )
-    mock_response = GetProductsResponse.model_construct(products=[mock_product])
+    # `status` is required by core/protocol-envelope.json, which this document
+    # composes via allOf; `cache_scope` by the document's innermost `else`.
+    mock_response = GetProductsResponse(
+        status="completed", cache_scope="public", products=[mock_product]
+    )
     mock_result = TaskResult[GetProductsResponse](
         status=TaskStatus.COMPLETED, data=mock_response, success=True
     )
