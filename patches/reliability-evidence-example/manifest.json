@@ -1,0 +1,26 @@
+{
+    "issue": "",
+    "issue_state": "draft",
+    "against": "adcontextprotocol/adcp schemas bundle 3.2",
+    "summary": "core/reporting-reliability-statistics.json states two conditionals that gate which fields are legal, and gives no `examples` of either shape. `evidence.attestation_uri` and `evidence.attestation_sha256` are REQUIRED when `evidence.basis` is `third_party_attestation` and FORBIDDEN otherwise, and `adjustment_latency_seconds` is required once `official_revisions_published` is non-zero. So a reader cannot see a conforming instance of the attested shape anywhere, and neither can a generator. The patch adds two `examples` -- one per `basis` value -- and nothing else. `examples` is an annotation, so the accepted set cannot move.",
+    "notes": [
+        {
+            "document": "core/reporting-reliability-statistics.json",
+            "pointer": "#/properties/evidence",
+            "defect": "`attestation_uri` and `attestation_sha256` are reachable only through `basis: third_party_attestation`, and the document shows no instance that reaches them. The `basis` enum has two values and only one unlocks the pair, which is the kind of fact an example states in one line and prose does not state at all. A second conditional compounds it: `adjustment_latency_seconds` becomes required once `official_revisions_published` is non-zero, so the obvious hand-written instance is refused -- measured, the first draft of this patch's own example was rejected on exactly that.",
+            "ask": "add `examples` covering both `basis` values, so the attested shape is stated once and a reader (or a generator) has a conforming instance to start from"
+        }
+    ],
+    "replacements": [
+        {
+            "document": "core/reporting-reliability-statistics.json",
+            "defect": "the document gives no `examples`, and two sibling conditionals decide which of its fields are legal -- so the shape that admits `evidence.attestation_uri` exists nowhere in the bundle as an instance. This SDK's harness proves a declaration by placing a drawn value into a payload the document accepts, and it could not build one here: its payload builder does not read a sibling conditional, so it produced an `evidence` without `basis` and the document refused it. Two true declarations went `unproved_widening` for want of an instance the document itself never shows.",
+            "ask": "pending: add `examples` for both `basis` values"
+        }
+    ],
+    "measured": {
+        "instrument": "jsonschema.Draft7Validator over the patched document, 2026-12-06",
+        "result": "both examples are ACCEPTED by the document. The attested example with `basis` swapped to `reporting_ledger` is REFUSED, which is what makes the attested one the only route to the attestation fields rather than an arbitrary instance.",
+        "why_the_accepted_set_cannot_move": "`examples` is an annotation keyword: draft-07 assigns it no assertion behaviour, so no instance's verdict can change. The patch adds one key at the document root and touches nothing else."
+    }
+}

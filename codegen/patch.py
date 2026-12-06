@@ -180,6 +180,7 @@ BUILD = (
     "patches/9267",
     "patches/9302",
     "patches/9354",
+    "patches/reliability-evidence-example",
 )
 
 

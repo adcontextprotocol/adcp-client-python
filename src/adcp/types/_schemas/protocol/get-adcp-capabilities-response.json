@@ -9465,6 +9465,58 @@
                   }
                 },
                 "description": "Observed, evidence-scoped reliability for one atomic reporting offering. Counts are supplied with percentiles so buyers can compare a short, consistently met SLA with a long nominal SLA and can see how often official reports require later adjustments.",
+                "examples": [
+                  {
+                    "data": {
+                      "adjustment_latency_seconds": {
+                        "p50": 3600,
+                        "p95": 14400
+                      },
+                      "evidence": {
+                        "attestation_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                        "attestation_uri": "https://audit.example.com/reliability/2026-10.json",
+                        "basis": "third_party_attestation",
+                        "generated_at": "2026-11-01T03:15:00Z"
+                      },
+                      "measurement_period": {
+                        "end": "2026-10-31T23:59:59Z",
+                        "start": "2026-10-01T00:00:00Z"
+                      },
+                      "obligations_due": 31,
+                      "obligations_on_time": 30,
+                      "offering_id": "offering_standard_display",
+                      "official_revisions_adjusted": 1,
+                      "official_revisions_published": 2,
+                      "publication_latency_seconds": {
+                        "p50": 420,
+                        "p95": 1800
+                      }
+                    },
+                    "description": "Third-party attested reliability. `third_party_attestation` is the only `basis` that admits `attestation_uri` and `attestation_sha256`; the other forbids both."
+                  },
+                  {
+                    "data": {
+                      "evidence": {
+                        "basis": "reporting_ledger",
+                        "generated_at": "2026-11-01T03:15:00Z"
+                      },
+                      "measurement_period": {
+                        "end": "2026-10-31T23:59:59Z",
+                        "start": "2026-10-01T00:00:00Z"
+                      },
+                      "obligations_due": 31,
+                      "obligations_on_time": 31,
+                      "offering_id": "offering_standard_video",
+                      "official_revisions_adjusted": 0,
+                      "official_revisions_published": 0,
+                      "publication_latency_seconds": {
+                        "p50": 120,
+                        "p95": 600
+                      }
+                    },
+                    "description": "Ledger-basis reliability, where the two attestation fields are forbidden."
+                  }
+                ],
                 "properties": {
                   "adjustment_latency_seconds": {
                     "additionalProperties": false,
@@ -9554,6 +9606,24 @@
                             "attestation_sha256"
                           ]
                         }
+                      }
+                    ],
+                    "examples": [
+                      {
+                        "data": {
+                          "attestation_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "attestation_uri": "https://audit.example.com/reliability/2026-10.json",
+                          "basis": "third_party_attestation",
+                          "generated_at": "2026-11-01T03:15:00Z"
+                        },
+                        "description": "Third-party attested evidence. `third_party_attestation` is the only `basis` that admits `attestation_uri` and `attestation_sha256`."
+                      },
+                      {
+                        "data": {
+                          "basis": "reporting_ledger",
+                          "generated_at": "2026-11-01T03:15:00Z"
+                        },
+                        "description": "Ledger-basis evidence, where both attestation fields are forbidden."
                       }
                     ],
                     "properties": {

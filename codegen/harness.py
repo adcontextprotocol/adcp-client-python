@@ -5101,6 +5101,35 @@ def _bases(
     were refused and no trace at all of the candidate that was never built.
     """
     yield from instances or (None,)
+    #: **THE DOCUMENT'S OWN ``examples``, OFFERED AFTER THE DRAWN INSTANCES AND BEFORE ANY
+    #: FURTHER DRAW.**  An example is an instance the document's AUTHOR states conforms, so
+    #: where a location is reachable only through a combination a generator cannot find, the
+    #: document may already be carrying the answer.
+    #:
+    #: **Measured, and this is the case it exists for.**
+    #: ``core/reporting-reliability-statistics.json`` gates ``evidence.attestation_uri`` on a
+    #: sibling: ``if basis == "third_party_attestation" then require [attestation_uri,
+    #: attestation_sha256] else NOT either``.  Both the location demand and the
+    #: carrying-the-value demand below draw the document conjoined with that demand and
+    #: FAIL -- the generator does not solve the conditional -- so two true declarations
+    #: reported ``unproved_widening`` for want of a payload in which the value is legal.
+    #: ``patches/reliability-evidence-example`` states the two instances the document never
+    #: showed (one per ``basis`` value, measured ACCEPTANCE-PRESERVING at 0 of 354 since
+    #: ``examples`` carries no assertion behaviour), and this clause is what reaches them.
+    #:
+    #: Unwrapped because the bundle spells ``examples`` two ways -- 68 of 112 files wrap the
+    #: instance in ``{description, data}`` and the rest state it bare -- so a reader that
+    #: knew one convention would silently offer the WRAPPER as a payload.
+    #:
+    #: Not a weaker witness, for :meth:`_Draws.one`'s own stated reason: every candidate
+    #: here is placed and then validated against the document and against the pair's node
+    #: before the entry point is shown anything, so an example that does not conform is
+    #: refused exactly as a drawn instance would be.
+    for stated in schema.get("examples", ()) or ():
+        if isinstance(stated, Mapping) and set(stated) >= {"description", "data"}:
+            yield stated["data"]
+        else:
+            yield stated
     if not path:
         return
     if not memo:
