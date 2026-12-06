@@ -223,7 +223,13 @@ from adcp.reporting.ledger.status_projection import (
     StatusProjectionResult,
     project_status_scope,
 )
-from adcp.reporting.ledger.status_snapshot import ReportingStatusParticipant
+from adcp.reporting.ledger.status_snapshot import (
+    ReportingStatusParticipant,
+    ReportingStatusWalk,
+    ReportingStatusWalkPage,
+    ReportingStatusWalkParticipant,
+    ReportingStatusWalkRecord,
+)
 from adcp.reporting.ledger.store import (
     InMemoryReportingLedgerStore,
     LeasedConfiguration,
@@ -295,6 +301,10 @@ __all__ = [
     "StatusProjectionResult",
     "project_status_scope",
     "ReportingStatusParticipant",
+    "ReportingStatusWalk",
+    "ReportingStatusWalkPage",
+    "ReportingStatusWalkParticipant",
+    "ReportingStatusWalkRecord",
     "ConsumerMismatch",
     "ConsumerStatusDisabledError",
     "ConsumerStatusIngest",

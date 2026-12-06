@@ -22,6 +22,7 @@ from adcp.reporting.ledger import (
     LedgerConflictError,
     ReportingStatusHandler,
 )
+from adcp.reporting.ledger.store import decode_cursor, encode_cursor
 from adcp.validation import DEFAULT_MAX_PAYLOAD_NODES, count_payload_nodes
 from tests.test_reporting_ledger import CALLER, _configuration, _obligation, _revision, _seeded
 
@@ -80,6 +81,134 @@ async def test_max_results_bounds_the_page_and_the_walk_returns_every_record_onc
     assert len(seen) == len(set(seen)) == 10
     assert {p["ledger_snapshot_id"] for p in pages} == {pages[0]["ledger_snapshot_id"]}
     assert {p["pagination"]["total_count"] for p in pages} == {10}
+
+
+async def test_continuation_pages_do_not_rebuild_the_status_snapshot() -> None:
+    store = await _ledger(5)
+    snapshot_reads = 0
+    original = store.read_status_snapshot
+
+    async def counted_snapshot(*, caller):
+        nonlocal snapshot_reads
+        snapshot_reads += 1
+        return await original(caller=caller)
+
+    store.read_status_snapshot = counted_snapshot  # type: ignore[method-assign]
+    pages = await _walk(
+        ReportingStatusHandler(store),
+        {"view": "periods", "pagination": {"max_results": 2}},
+    )
+
+    assert len(pages) == 5
+    assert snapshot_reads == 1
+
+
+async def test_walk_identity_binds_the_materialized_projection() -> None:
+    store = await _ledger(3)
+    statuses = ReportingStatusHandler(store, page_size=1, consumer_status_enabled=True)
+    periods = ReportingStatusHandler(store, page_size=1, consumer_status_enabled=False)
+
+    statuses_first = await statuses.handle({"view": "periods"}, caller=CALLER)
+    periods_first = await periods.handle({"view": "periods"}, caller=CALLER)
+    statuses_cursor = statuses_first["pagination"]["cursor"]
+
+    assert (
+        decode_cursor(statuses_cursor)["walk"]
+        != decode_cursor(periods_first["pagination"]["cursor"])["walk"]
+    )
+    statuses_second = await statuses.handle(
+        {"view": "periods", "pagination": {"cursor": statuses_cursor}}, caller=CALLER
+    )
+    assert "consumer_statuses" in statuses_second
+
+
+async def test_a_missing_walk_rebuilds_without_invalidating_an_unchanged_cursor() -> None:
+    store = await _ledger(3)
+    handler = ReportingStatusHandler(store, page_size=1)
+    first = await handler.handle({"view": "periods"}, caller=CALLER)
+    decoded = decode_cursor(first["pagination"]["cursor"])
+    del store._status_walks[decoded["walk"]]
+    snapshot_reads = 0
+    original = store.read_status_snapshot
+
+    async def counted_snapshot(*, caller):
+        nonlocal snapshot_reads
+        snapshot_reads += 1
+        return await original(caller=caller)
+
+    store.read_status_snapshot = counted_snapshot  # type: ignore[method-assign]
+    second = await handler.handle(
+        {"view": "periods", "pagination": {"cursor": first["pagination"]["cursor"]}},
+        caller=CALLER,
+    )
+
+    assert snapshot_reads == 1
+    assert _records_on(second) == 1
+    assert decode_cursor(second["pagination"]["cursor"])["walk"] == decoded["walk"]
+
+
+async def test_a_cursor_without_a_walk_id_enters_the_materialized_path() -> None:
+    store = await _ledger(3)
+    handler = ReportingStatusHandler(store, page_size=1)
+    first = await handler.handle({"view": "periods"}, caller=CALLER)
+    decoded = decode_cursor(first["pagination"]["cursor"])
+    decoded.pop("walk")
+    compatible_cursor = encode_cursor(decoded)
+
+    second = await handler.handle(
+        {"view": "periods", "pagination": {"cursor": compatible_cursor}}, caller=CALLER
+    )
+
+    assert _records_on(second) == 1
+    assert "walk" in decode_cursor(second["pagination"]["cursor"])
+
+
+async def test_a_materialized_cursor_rejects_changed_filters() -> None:
+    store = await _ledger(3)
+    handler = ReportingStatusHandler(store, page_size=1)
+    first = await handler.handle({"view": "periods"}, caller=CALLER)
+
+    with pytest.raises(LedgerConflictError) as error:
+        await handler.handle(
+            {
+                "view": "periods",
+                "media_buy_ids": ["mb_other"],
+                "pagination": {"cursor": first["pagination"]["cursor"]},
+            },
+            caller=CALLER,
+        )
+
+    assert error.value.code == "CURSOR_SNAPSHOT_MISMATCH"
+
+
+async def test_an_expired_walk_rebuilds_from_the_unchanged_ledger() -> None:
+    now = [datetime(2026, 9, 30, tzinfo=timezone.utc)]
+    store = InMemoryReportingLedgerStore(clock=lambda: now[0])
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    for ordinal in range(1, 3):
+        obligation = await store.commit_obligation(_obligation(configuration, ordinal=ordinal))
+        revision, rows = _revision(obligation, reporting_revision_id=f"rpr_{ordinal}")
+        await store.commit_revision(revision, rows)
+    handler = ReportingStatusHandler(store, page_size=1, status_walk_ttl=timedelta(seconds=1))
+    first = await handler.handle({"view": "periods"}, caller=CALLER)
+    now[0] += timedelta(seconds=2)
+    snapshot_reads = 0
+    original = store.read_status_snapshot
+
+    async def counted_snapshot(*, caller):
+        nonlocal snapshot_reads
+        snapshot_reads += 1
+        return await original(caller=caller)
+
+    store.read_status_snapshot = counted_snapshot  # type: ignore[method-assign]
+    second = await handler.handle(
+        {"view": "periods", "pagination": {"cursor": first["pagination"]["cursor"]}},
+        caller=CALLER,
+    )
+
+    assert snapshot_reads == 1
+    assert _records_on(second) == 1
 
 
 async def test_an_omitted_max_results_uses_the_schema_default_of_50() -> None:
@@ -181,6 +310,8 @@ async def test_a_budget_of_none_bounds_pages_by_record_count_only() -> None:
         {"page_node_budget": 0},
         {"page_node_budget": False},
         {"page_node_budget": 1.5},
+        {"status_walk_ttl": timedelta(0)},
+        {"status_walk_ttl": "15 minutes"},
     ],
 )
 async def test_invalid_handler_limits_are_refused(kwargs: dict[str, Any]) -> None:
