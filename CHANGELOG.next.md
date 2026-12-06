@@ -1,5 +1,14 @@
 # Changelog
 
+## [10.2.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.2.0...v10.2.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **client:** negotiate from the release a seller served when it omits supported_versions ([#2025](https://github.com/adcontextprotocol/adcp-client-python/issues/2025)) ([17bb846](https://github.com/adcontextprotocol/adcp-client-python/commit/17bb8469ba14ec13a3f74cf3e7395dc6b15c153d))
+* **reporting-storage:** raise the adcp floor to 10.2.0 for storage contract 4 ([#2027](https://github.com/adcontextprotocol/adcp-client-python/issues/2027)) ([628a3d2](https://github.com/adcontextprotocol/adcp-client-python/commit/628a3d28165a1f3cfc809a35de490e8d06796ee6))
+* **reporting:** correct sub-day grids and snapshot notifications ([#2029](https://github.com/adcontextprotocol/adcp-client-python/issues/2029)) ([5de3260](https://github.com/adcontextprotocol/adcp-client-python/commit/5de32606bcbe4f69cf0183b9a9c0d3fe638d165e))
+
 ## [10.2.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.1.1...v10.2.0) (2026-12-06)
 
 
