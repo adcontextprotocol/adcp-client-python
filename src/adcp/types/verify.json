@@ -1,46 +1,46 @@
 {
  "causes": {},
- "graded": 2689,
+ "graded": 2697,
  "not_pass": 0,
  "not_pass_rows": [],
- "pass": 2689,
+ "pass": 2697,
  "per_check": {
   "accepts": {
    "absent": 0,
    "fail": 0,
-   "pass": 2689
+   "pass": 2697
   },
   "admits": {
    "absent": 0,
    "fail": 0,
-   "pass": 2689
+   "pass": 2697
   },
   "dump": {
    "absent": 0,
    "fail": 0,
-   "pass": 2689
+   "pass": 2697
   },
   "refuses": {
    "absent": 0,
    "fail": 0,
-   "pass": 2685
+   "pass": 2693
   },
   "undeclared": {
-   "absent": 106,
+   "absent": 115,
    "fail": 0,
-   "pass": 2583
+   "pass": 2582
   },
   "widening": {
-   "absent": 2503,
+   "absent": 2479,
    "fail": 0,
-   "pass": 186
+   "pass": 218
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/cc3ad688eb520760aebe5e8f4da4d903cc38cea5cab9ff44f192385a1e4aaa8b",
-  "head": "f32f7282e+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/00b92a3338480682be66c0345f00d52c119663d0403d6791b2627d7040bf8dd2",
+  "head": "c76078859+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 511.4,
- "seconds_per_pair": 0.1902
+ "seconds": 494.8,
+ "seconds_per_pair": 0.1835
 }

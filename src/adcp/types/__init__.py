@@ -13907,12 +13907,11 @@ _SPELLED: dict[str, str] = {
     "UrlVastAsset": "VASTAssetUrl",
     "UsageItem": "Item",
     "V1CanonicalDimensions": "Dimensions",
-    "V1CanonicalGlobPattern": "FormatIdGlob",
+    "V1CanonicalGlobPattern": "V1Pattern",
     "V1CanonicalMapping": "MappingsItem",
     "V1CanonicalStructural": "StructuralStructural",
     "V1CanonicalStructuralPattern": "V1PatternStructural",
     "V1CanonicalV2Projection": "V2",
-    "V1Pattern": "FormatIdGlob",
     "V1Pattern1": "V1PatternStructural",
     "V1V2CanonicalFormatMappingRegistryMappingsItem": "MappingsItem",
     "V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern": "V1Pattern",
@@ -20809,8 +20808,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.registries.v1_canonical_mapping import Dimensions as V1CanonicalDimensions
     from adcp.types._schemas.registries.v1_canonical_mapping import Dimensions as V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions
     from adcp.types._schemas.registries.v1_canonical_mapping import FormatIdGlob as FormatIdGlob
-    from adcp.types._schemas.registries.v1_canonical_mapping import FormatIdGlob as V1CanonicalGlobPattern
-    from adcp.types._schemas.registries.v1_canonical_mapping import FormatIdGlob as V1Pattern
     from adcp.types._schemas.registries.v1_canonical_mapping import MappingsItem as Mapping
     from adcp.types._schemas.registries.v1_canonical_mapping import MappingsItem as V1CanonicalMapping
     from adcp.types._schemas.registries.v1_canonical_mapping import MappingsItem as V1V2CanonicalFormatMappingRegistryMappingsItem
@@ -20820,6 +20817,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.registries.v1_canonical_mapping import StructuralStructural as V1CanonicalStructural
     from adcp.types._schemas.registries.v1_canonical_mapping import StructuralStructural as V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural
     from adcp.types._schemas.registries.v1_canonical_mapping import Transform as V1V2CanonicalFormatMappingRegistryMappingsItemV2ParameterMappingsItemTransform
+    from adcp.types._schemas.registries.v1_canonical_mapping import V1Pattern as V1CanonicalGlobPattern
+    from adcp.types._schemas.registries.v1_canonical_mapping import V1Pattern as V1Pattern
     from adcp.types._schemas.registries.v1_canonical_mapping import V1Pattern as V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern
     from adcp.types._schemas.registries.v1_canonical_mapping import V1PatternStructural as V1CanonicalStructuralPattern
     from adcp.types._schemas.registries.v1_canonical_mapping import V1PatternStructural as V1Pattern1

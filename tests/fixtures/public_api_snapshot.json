@@ -1,5 +1,5 @@
 {
-  "_recorded_at": "d7541ba078d1588fa3cba4c8358b4e8343b40716",
+  "_recorded_at": "c7607885989beab6b271ce2df44f7efe76045cfd",
   "adcp": {
     "resolves": {
       "ADCPAuthenticationError": "adcp.exceptions",
@@ -5329,13 +5329,13 @@
       "UserAction": "formats.canonical.seller_rendered_stateful_display",
       "UserMatch": "core.user_match",
       "V1CanonicalDimensions": "registries.v1_canonical_mapping:Dimensions",
-      "V1CanonicalGlobPattern": "registries.v1_canonical_mapping:FormatIdGlob",
+      "V1CanonicalGlobPattern": "registries.v1_canonical_mapping:V1Pattern",
       "V1CanonicalMapping": "registries.v1_canonical_mapping:MappingsItem",
       "V1CanonicalStructural": "registries.v1_canonical_mapping:StructuralStructural",
       "V1CanonicalStructuralPattern": "registries.v1_canonical_mapping:V1PatternStructural",
       "V1CanonicalV2Projection": "registries.v1_canonical_mapping:V2",
       "V1CreativeNamedFormatReference": "core.creative_asset",
-      "V1Pattern": "registries.v1_canonical_mapping:FormatIdGlob",
+      "V1Pattern": "registries.v1_canonical_mapping",
       "V1Pattern1": "registries.v1_canonical_mapping:V1PatternStructural",
       "V1PatternStructural": "registries.v1_canonical_mapping",
       "V1V2CanonicalFormatMappingRegistry": "registries.v1_canonical_mapping",
