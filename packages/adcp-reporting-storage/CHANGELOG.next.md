@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.12](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.11...adcp-reporting-storage-v0.2.0-beta.12) (2026-12-06)
+
+
+### Bug Fixes
+
+* **reporting:** correct sub-day grids and snapshot notifications ([#2029](https://github.com/adcontextprotocol/adcp-client-python/issues/2029)) ([5de3260](https://github.com/adcontextprotocol/adcp-client-python/commit/5de32606bcbe4f69cf0183b9a9c0d3fe638d165e))
+
 ## [0.2.0-beta.11](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.10...adcp-reporting-storage-v0.2.0-beta.11) (2026-12-06)
 
 
