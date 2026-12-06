@@ -11,6 +11,7 @@ from adcp_reporting_storage import PgStatusNotificationStore
 
 from adcp.reporting.ledger import InMemoryReportingLedgerStore, ReportingSubscriptionGeneration
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.reporting.ledger.status_projection import StatusProjectionInput, project_status_scope
 from adcp.reporting.outbox import (
@@ -21,7 +22,7 @@ from adcp.reporting.outbox import (
     validate_notification_payload,
 )
 
-from ._generation_support import configuration, obligation_for, revision_for
+from ._generation_support import END, START, configuration, obligation_for, revision_for
 from ._reliable_support import reliable_factory
 from .test_reporting_notification_outbox import statement
 
@@ -192,6 +193,25 @@ async def test_new_scope_initial_fire_is_distinct_from_migration_baseline(status
     payload = json.loads(event.body(subscriber_id="buyer", idempotency_key="2" * 32))
     assert "previous_health" not in payload
     assert payload["issue_ids"]
+
+
+async def test_sweeper_publishes_a_missing_period_at_the_close_grace(status_harness):
+    h = status_harness
+    config = replace(configuration(), deactivated_at=None)
+    h.clock.now = START + timedelta(minutes=30)
+    await h.ledger.put_configuration(config)
+    await h.status.baseline(account_id="acct_a")
+    visible_at = END + DEFAULT_PERIOD_CLOSE_GRACE
+    assert any(
+        checkpoint.next_due_at == visible_at
+        for checkpoint in await h.status.checkpoints(account_id="acct_a")
+    )
+
+    h.clock.now = visible_at
+    turn = await ReportingStatusSweeper(h.status).run_once(account_id="acct_a")
+    assert turn.did_work
+    events = await h.events(obligation=False)
+    assert any(event.cause.health == "delayed" and event.cause.issue_ids for event in events)
 
 
 async def test_pure_handler_event_parity_and_feed_purpose_filter(status_harness):

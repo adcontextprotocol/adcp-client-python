@@ -28,7 +28,13 @@ from adcp.reporting.ledger import (
     ReportingStatusHandler,
     revision_content_sha256,
 )
+from adcp.reporting.ledger.notification_models import ReportingStatusScope
+from adcp.reporting.ledger.status_projection import (
+    StatusProjectionInput,
+    project_status_scope,
+)
 from adcp.reporting.ledger.store import LedgerConflictError
+from tests.test_reporting_ledger import _obligation
 
 from ._generation_support import isolated_reporting_pool
 
@@ -240,22 +246,112 @@ async def test_a_revision_published_after_the_held_boundary_is_unavailable_not_u
 
 
 @pytest.mark.parametrize("backend", ["memory", "postgres"])
-async def test_a_close_still_open_after_the_grace_no_longer_holds_the_boundary(
+async def test_a_close_stuck_after_the_grace_is_visible_and_escalates(
     backend: str,
 ) -> None:
-    clock = _Clock(_at(2, 1))
+    clock = _Clock(_at(1))
     async with _ledger(backend, clock) as store:
         producer, (config,) = await _install(store, "feed_a")
-        await producer.close_elapsed_periods(config, now=_at(2, 1))
 
         # A close that has not happened minutes after its boundary is stuck,
         # not in progress: holding every read there would freeze the caller's
         # whole ledger and hide lateness everywhere else.
-        clock.now = _at(3, 6)
+        clock.now = _at(2, 6)
         summary = await ReportingStatusHandler(store).handle({"view": "summary"}, caller=CALLER)
-        assert summary["ledger_as_of"] == _iso(_at(3, 6))
+        assert summary["ledger_as_of"] == _iso(_at(2, 6))
+        assert summary["health"] == "delayed"
+        assert summary["scope"]["scope_closed"] is False
+        assert summary["obligation_counts"]["total"] == 0
+        (issue,) = summary["issues"]
+        assert issue == {
+            "issue_id": issue["issue_id"],
+            "code": "PRODUCTION_FAILED",
+            "severity": "delayed",
+            "responsible_party": "seller",
+            "recommended_action": "wait_for_retry",
+            "delivery_config_id": "feed_a",
+            "delivery_config_version": 1,
+            "feed_purpose": "analytics",
+            "period_start": _at(1).isoformat(),
+            "period_end": _at(2).isoformat(),
+            "expected_at": _at(3).isoformat(),
+        }
 
+        clock.now = _at(9)
+        escalated = await ReportingStatusHandler(store).handle({"view": "summary"}, caller=CALLER)
+        assert escalated["health"] == "action_required"
+        assert escalated["scope"]["scope_closed"] is False
+        (escalated_issue,) = escalated["issues"]
+        assert escalated_issue["issue_id"] == issue["issue_id"]
+        assert escalated_issue["severity"] == "action_required"
+        assert escalated_issue["recommended_action"] == "contact_seller"
+
+        clock.now = _at(2, 6)
         held = await ReportingStatusHandler(store, period_close_grace=timedelta(minutes=10)).handle(
             {"view": "summary"}, caller=CALLER
         )
-        assert held["ledger_as_of"] == _iso(_at(3))
+        assert held["ledger_as_of"] == _iso(_at(2))
+
+        clock.now = _at(2, 7)
+        await producer.close_elapsed_periods(config, now=clock.now)
+        recovered = await ReportingStatusHandler(store).handle({"view": "summary"}, caller=CALLER)
+        assert recovered["health"] == "waiting"
+        assert recovered["issues"] == []
+        assert recovered["scope"]["scope_closed"] is True
+
+
+@pytest.mark.parametrize("backend", ["memory", "postgres"])
+async def test_a_later_period_filter_still_exposes_its_missing_obligation(backend: str) -> None:
+    clock = _Clock(_at(4, 6))
+    async with _ledger(backend, clock) as store:
+        await _install(store, "feed_a")
+        summary = await ReportingStatusHandler(store).handle(
+            {
+                "view": "summary",
+                "period": {"start": _iso(_at(3)), "end": _iso(_at(4))},
+            },
+            caller=CALLER,
+        )
+        assert summary["health"] == "delayed"
+        assert summary["scope"]["scope_closed"] is False
+        (issue,) = summary["issues"]
+        assert issue["code"] == "PRODUCTION_FAILED"
+        assert (issue["period_start"], issue["period_end"]) == (
+            _at(3).isoformat(),
+            _at(4).isoformat(),
+        )
+
+
+@pytest.mark.parametrize("backend", ["memory", "postgres"])
+async def test_a_later_committed_obligation_does_not_hide_an_earlier_gap(backend: str) -> None:
+    clock = _Clock(_at(3, 6))
+    async with _ledger(backend, clock) as store:
+        _, (configuration,) = await _install(store, "feed_a")
+        await store.commit_obligation(_obligation(configuration, ordinal=2))
+
+        summary = await ReportingStatusHandler(store).handle({"view": "summary"}, caller=CALLER)
+        assert summary["health"] == "delayed"
+        (issue,) = summary["issues"]
+        assert issue["code"] == "PRODUCTION_FAILED"
+        assert (issue["period_start"], issue["period_end"]) == (
+            _at(1).isoformat(),
+            _at(2).isoformat(),
+        )
+
+
+@pytest.mark.parametrize("backend", ["memory", "postgres"])
+async def test_status_projection_schedules_missing_period_visibility_before_close(
+    backend: str,
+) -> None:
+    clock = _Clock(_at(1, 30))
+    async with _ledger(backend, clock) as store:
+        await _install(store, "feed_a")
+        snapshot = await store.read_status_snapshot(caller=CALLER)
+        result = project_status_scope(
+            StatusProjectionInput(
+                snapshot,
+                ReportingStatusScope(ACCOUNT, consumer_id="buyer"),
+            )
+        )
+        assert result.issues == ()
+        assert result.next_due_at == _at(2, 5)
