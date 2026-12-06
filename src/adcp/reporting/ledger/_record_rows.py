@@ -61,7 +61,8 @@ _CONFIGURATION_COLUMNS = (
 _REVISION_COLUMNS = (
     "reporting_revision_id, account_id, reporting_obligation_id, finality,"
     " revision_content_sha256, row_count, control_totals, observed_at, data_through,"
-    " created_at, supersedes_reporting_revision_id, finality_basis, finality_policy_id,"
+    " data_through_precision, created_at, supersedes_reporting_revision_id, finality_basis,"
+    " finality_policy_id,"
     " finalized_at, readable, readable_at_commit, source_publication_id, source_manifest_sha256,"
     " canonical_content_digest, managed_control_totals"
 )
@@ -279,21 +280,22 @@ def _revision_from_row(row: Sequence[Any]) -> ReportingRevisionRecord:
         control_totals=tuple((name, value) for name, value in (row[6] or [])),
         observed_at=_utc(row[7]),
         data_through=_utc(row[8]) if row[8] else None,
-        created_at=_utc(row[9]),
-        supersedes_reporting_revision_id=row[10],
-        finality_basis=row[11],
-        finality_policy_id=row[12],
-        finalized_at=_utc(row[13]) if row[13] else None,
-        readable=row[14],
-        readable_at_commit=row[15],
-        source_publication_id=row[16],
-        source_manifest_sha256=row[17],
+        data_through_precision=row[9],
+        created_at=_utc(row[10]),
+        supersedes_reporting_revision_id=row[11],
+        finality_basis=row[12],
+        finality_policy_id=row[13],
+        finalized_at=_utc(row[14]) if row[14] else None,
+        readable=row[15],
+        readable_at_commit=row[16],
+        source_publication_id=row[17],
+        source_manifest_sha256=row[18],
         canonical_content_digest=(
-            ReportingCanonicalDigest.from_wire(row[18]) if row[18] is not None else None
+            ReportingCanonicalDigest.from_wire(row[19]) if row[19] is not None else None
         ),
         managed_control_totals=(
-            tuple(ReportingControlTotalRecord.from_wire(item) for item in row[19])
-            if row[19] is not None
+            tuple(ReportingControlTotalRecord.from_wire(item) for item in row[20])
+            if row[20] is not None
             else None
         ),
     )
@@ -382,6 +384,9 @@ def _revision_payload(revision: ReportingRevisionRecord) -> dict[str, Any]:
         "obligation": revision.reporting_obligation_id,
         "supersedes": revision.supersedes_reporting_revision_id,
     }
+    if revision.data_through_precision == "lower_bound":
+        payload["data_through_precision"] = revision.data_through_precision
+        payload["data_through"] = _utc(revision.data_through).isoformat()  # type: ignore[arg-type]
     if revision.canonical_content_digest is not None:
         payload["canonical_content_digest"] = revision.canonical_content_digest.to_wire()
     if revision.managed_control_totals is not None:

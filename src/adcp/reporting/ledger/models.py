@@ -45,10 +45,31 @@ from adcp.reporting.ledger.finality import (
     ReportingStabilizedPolicy,
 )
 
+ReportingDataThroughPrecision = Literal["exact", "lower_bound", "unknown"]
+
+
+def resolve_data_through_precision(
+    data_through: datetime | None,
+    precision: ReportingDataThroughPrecision | None,
+) -> ReportingDataThroughPrecision:
+    """Resolve the compatibility default and validate its timestamp pairing."""
+    if precision is None:
+        return "exact" if data_through is not None else "unknown"
+    if precision not in {"exact", "lower_bound", "unknown"}:
+        raise ValueError("data_through_precision must be exact, lower_bound, or unknown")
+    if precision == "unknown":
+        if data_through is not None:
+            raise ValueError("unknown data_through_precision requires data_through to be null")
+    elif data_through is None:
+        raise ValueError(f"{precision} data_through_precision requires data_through")
+    return precision
+
+
 __all__ = [
     "ReportingCaller",
     "ConsumerStatusRecord",
     "ConsumerStatusValue",
+    "ReportingDataThroughPrecision",
     "ReportingDefinitionBinding",
     "LedgerChange",
     "LedgerRecordKind",
@@ -278,16 +299,52 @@ def _schedule_clock(
     return zone, duration, anchor
 
 
+def _is_elapsed_subday_schedule(schedule: ReportingScheduleSpec) -> bool:
+    duration = iso_duration_to_timedelta(schedule.period_duration)
+    return schedule.period_duration.startswith("PT") and duration < timedelta(days=1)
+
+
+def _elapsed_schedule_anchor(schedule: ReportingScheduleSpec, account_timezone: str) -> datetime:
+    if schedule.period_anchor is not None:
+        return _utc(schedule.period_anchor)
+    return _elapsed_schedule_origin(schedule, account_timezone)
+
+
+def _elapsed_schedule_origin(schedule: ReportingScheduleSpec, account_timezone: str) -> datetime:
+    zone = ZoneInfo(schedule.timezone_name(account_timezone))
+    return datetime(1970, 1, 1).replace(tzinfo=zone).astimezone(timezone.utc)
+
+
 def _period_instants(
     schedule: ReportingScheduleSpec, account_timezone: str, ordinal: int
 ) -> tuple[datetime, datetime]:
     zone, duration, anchor = _schedule_clock(schedule, account_timezone)
+    if _is_elapsed_subday_schedule(schedule):
+        origin = _elapsed_schedule_anchor(schedule, account_timezone)
+        return origin + duration * ordinal, origin + duration * (ordinal + 1)
     # Civil-time boundaries use the first occurrence of an ambiguous local
     # time. A spring-forward gap can collapse a slot to zero elapsed time;
     # the shared schedule iterator skips that slot, never inventing a report.
     start = (anchor + duration * ordinal).replace(tzinfo=zone).astimezone(timezone.utc)
     end = (anchor + duration * (ordinal + 1)).replace(tzinfo=zone).astimezone(timezone.utc)
     return start, end
+
+
+def _period_ordinal_at(
+    schedule: ReportingScheduleSpec, account_timezone: str, instant: datetime
+) -> int:
+    zone, duration, anchor = _schedule_clock(schedule, account_timezone)
+    at = _utc(instant)
+    if _is_elapsed_subday_schedule(schedule):
+        delta = at - _elapsed_schedule_anchor(schedule, account_timezone)
+    else:
+        delta = at.astimezone(zone).replace(tzinfo=None) - anchor
+    if delta % duration:
+        raise ValueError("instant is not a scheduled period boundary")
+    ordinal = delta // duration
+    if _period_instants(schedule, account_timezone, ordinal)[0] != at:
+        raise ValueError("instant is not a scheduled period boundary")
+    return ordinal
 
 
 def derive_period(
@@ -312,8 +369,6 @@ def derive_period(
     """
     zone_name = schedule.timezone_name(account_timezone)
     sla = iso_duration_to_timedelta(schedule.delivery_sla)
-    # Walk whole periods from the anchor in local wall-clock terms so a DST
-    # transition shifts the instant without changing which period it is.
     start, end = _period_instants(schedule, account_timezone, ordinal)
 
     if activated_at is not None and _utc(activated_at) > start:
@@ -342,11 +397,13 @@ def first_ordinal_after(
     """
     zone, duration, anchor = _schedule_clock(schedule, account_timezone)
     at = _utc(activated_at)
-    local = at.astimezone(zone).replace(tzinfo=None)
-    ordinal = (local - anchor) // duration
-    # Seek directly in civil time, then resolve timezone folds/gaps against
-    # instants. This also supports an explicit anchor after activation without
-    # scanning from the Unix epoch or constructing overflowing probe dates.
+    if _is_elapsed_subday_schedule(schedule):
+        ordinal = (at - _elapsed_schedule_anchor(schedule, account_timezone)) // duration
+    else:
+        local = at.astimezone(zone).replace(tzinfo=None)
+        ordinal = (local - anchor) // duration
+    # Resolve timezone folds and gaps against instants without scanning from
+    # the Unix epoch or constructing overflowing probe dates.
     while _period_instants(schedule, account_timezone, ordinal)[0] < at:
         ordinal += 1
     while _period_instants(schedule, account_timezone, ordinal - 1)[0] >= at:
@@ -667,6 +724,7 @@ class ReportingRevisionRecord:
     observed_at: datetime
     data_through: datetime | None
     created_at: datetime
+    data_through_precision: ReportingDataThroughPrecision | None = field(default=None, kw_only=True)
     supersedes_reporting_revision_id: str | None = None
     finality_basis: Literal["source_final", "contractual_cutoff", "stabilized"] | None = None
     finality_policy_id: str | None = None
@@ -681,6 +739,11 @@ class ReportingRevisionRecord:
     managed_control_totals: tuple[ReportingControlTotalRecord, ...] | None = None
 
     def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "data_through_precision",
+            resolve_data_through_precision(self.data_through, self.data_through_precision),
+        )
         if (
             self.canonical_content_digest is not None
             and type(self.canonical_content_digest) is not ReportingCanonicalDigest

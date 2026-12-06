@@ -93,6 +93,7 @@ LEDGER_OWNED_DDL: tuple[str, ...] = (
     "ledger/reporting_ledger.sql",
     "ledger/reporting_ledger_account_generations.sql",
     "ledger/reporting_ledger_obligation_currency.sql",
+    "ledger/reporting_ledger_data_through_precision.sql",
     "ledger/reporting_ledger_reconciliation.sql",
     "ledger/reporting_notification_outbox.sql",
     "ledger/reporting_webhook_activity.sql",

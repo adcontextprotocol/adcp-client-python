@@ -31,6 +31,7 @@ CHAIN = (
     "reporting_ledger.sql",
     "reporting_ledger_account_generations.sql",
     "reporting_ledger_obligation_currency.sql",
+    "reporting_ledger_data_through_precision.sql",
     "reporting_ledger_reconciliation.sql",
     "reporting_notification_outbox.sql",
 )

@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from adcp.reporting._source_authorization import require_account_work
 from adcp.reporting._timestamp import aware_timestamp
@@ -20,6 +22,8 @@ from adcp.reporting.ledger.finality import (
 )
 from adcp.reporting.ledger.models import (
     ReportingConfiguration,
+    _elapsed_schedule_origin,
+    _is_elapsed_subday_schedule,
     _schedule_clock,
     iso_duration_to_timedelta,
 )
@@ -44,6 +48,51 @@ from adcp.reporting.source import (
     iso_duration_milliseconds_v1,
 )
 from adcp.types import ReportingDeliveryOffering
+
+_DAY_MILLISECONDS = 86_400_000
+_OFFSET_HORIZON_DAYS = 400
+
+
+@lru_cache(maxsize=128)
+def _source_timezone_preserves_period_phase(
+    timezone_name: str, period_milliseconds: int, today_ordinal: int
+) -> bool:
+    zone = ZoneInfo(timezone_name)
+    today = date.fromordinal(today_ordinal)
+    start = datetime.combine(
+        today - timedelta(days=_OFFSET_HORIZON_DAYS),
+        datetime.min.time(),
+        tzinfo=timezone.utc,
+    )
+    end = start + timedelta(days=_OFFSET_HORIZON_DAYS * 2)
+    baseline = start.astimezone(zone).utcoffset()
+    assert baseline is not None
+    instant = start
+    while instant <= end:
+        offset = instant.astimezone(zone).utcoffset()
+        assert offset is not None
+        difference_milliseconds = int((offset - baseline).total_seconds() * 1000)
+        if difference_milliseconds % period_milliseconds:
+            return False
+        instant += timedelta(days=1)
+    return True
+
+
+def _source_timezone_supports_subday_period(
+    schedule: dict[str, Any], duration: int, timezone_name: str
+) -> bool:
+    return not (
+        schedule["period_duration"].startswith("PT")
+        and duration < _DAY_MILLISECONDS
+        and (
+            _DAY_MILLISECONDS % duration
+            or not _source_timezone_preserves_period_phase(
+                timezone_name,
+                duration,
+                datetime.now(timezone.utc).date().toordinal(),
+            )
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -279,7 +328,12 @@ class ReportingProductionOffering:
                 or (
                     schedule["alignment"] == "source_timezone"
                     and offering.source_timezone is not None
-                    and schedule.get("period_timezone") != offering.source_timezone
+                    and (
+                        schedule.get("period_timezone") != offering.source_timezone
+                        or not _source_timezone_supports_subday_period(
+                            schedule, duration, offering.source_timezone
+                        )
+                    )
                 )
             ):
                 raise failure("UNSUPPORTED_VERIFICATION")
@@ -323,14 +377,26 @@ class ReportingProductionOffering:
         alignment = offered["alignment"]
         expected_alignment = alignment if alignment != "billing_cycle" else "custom_timezone"
         zone, duration, anchor = _schedule_clock(schedule, configuration.account_timezone)
+        elapsed_anchor_off_phase = (
+            alignment != "billing_cycle"
+            and _is_elapsed_subday_schedule(schedule)
+            and schedule.period_anchor is not None
+            and (
+                schedule.period_anchor
+                - _elapsed_schedule_origin(schedule, configuration.account_timezone)
+            )
+            % duration
+        )
         if (
             schedule.alignment != expected_alignment
             or schedule.period_duration != offered["period_duration"]
             or schedule.delivery_sla != offered["delivery_sla"]
             or (
                 alignment not in {"billing_cycle", "source_timezone"}
+                and not _is_elapsed_subday_schedule(schedule)
                 and (anchor - datetime(1970, 1, 1)) % duration
             )
+            or elapsed_anchor_off_phase
             or (alignment == "billing_cycle" and schedule.period_anchor is None)
         ):
             raise failure("BINDING_MISMATCH")
@@ -361,7 +427,14 @@ class ReportingProductionOffering:
                 .source_timezone
             )
             is not None
-            and zone.key != source_zone
+            and (
+                zone.key != source_zone
+                or not _source_timezone_supports_subday_period(
+                    offered,
+                    iso_duration_milliseconds_v1(schedule.period_duration),
+                    zone.key,
+                )
+            )
         ):
             raise failure("BINDING_MISMATCH")
         return result

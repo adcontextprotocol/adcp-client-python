@@ -45,6 +45,7 @@ DEFINITION_ID = "PAID_MEDIA_DAILY_V1"
 SCHEDULE = ReportingScheduleSpec(period_duration="PT1H", delivery_sla="PT10M", alignment="utc")
 ACTIVATED_AT = datetime(2026, 11, 1, 0, 20, tzinfo=timezone.utc)
 SOURCE_FINAL_POLICY = ReportingSourceFinalPolicy("source-close-v1", "seller-close-signal")
+DEACTIVATED_AT = datetime(2026, 11, 1, 2, tzinfo=timezone.utc)
 
 
 def _capabilities(
@@ -53,6 +54,7 @@ def _capabilities(
     restatement_cadence: str | None = None,
     official_close_lag: str | None = None,
     official_availability_lag: str = "PT0S",
+    fastest_safe_cadence: str | None = None,
 ) -> ReportingSourceCapabilitiesV1:
     base = redacted_capabilities()
     snapshot = base.offering(SNAPSHOT_OFFERING_ID)
@@ -63,6 +65,7 @@ def _capabilities(
             "restatement_window": restatement_window,
             "restatement_cadence": restatement_cadence,
             "official_close_lag": official_close_lag,
+            "fastest_safe_cadence": fastest_safe_cadence or snapshot.fastest_safe_cadence,
             # These tests exercise restatement policy with already-ready data.
             "expected_availability_lag": "PT0S",
             "worst_case_availability_lag": "PT0S",
@@ -138,13 +141,18 @@ async def _harness(
     read_jitter_window: timedelta = timedelta(0),
     finality_policy: ReportingSourceFinalPolicy | None = None,
     required_finality: str = "snapshot",
+    schedule: ReportingScheduleSpec = SCHEDULE,
+    activated_at: datetime = ACTIVATED_AT,
+    deactivated_at: datetime | None = DEACTIVATED_AT,
+    clock_at: datetime | None = None,
+    max_periods_per_turn: int = 1,
 ) -> tuple[
     ReportingProducer,
     InMemoryReportingLedgerStore,
     _MutableFetch,
     list[datetime],
 ]:
-    clock = [datetime(2026, 11, 1, 2, 10, tzinfo=timezone.utc)]
+    clock = [clock_at or datetime(2026, 11, 1, 2, 10, tzinfo=timezone.utc)]
     fetch = _MutableFetch()
     fetch.source_signal = finality_policy.source_signal if finality_policy else None
     staging = InMemoryStagingStore()
@@ -170,9 +178,10 @@ async def _harness(
         report_definition_id=DEFINITION_ID,
         reporting_profile="paid_media_delivery",
         feed_purpose="analytics",
-        schedule=SCHEDULE,
+        schedule=schedule,
         required_finality=required_finality,
-        activated_at=ACTIVATED_AT,
+        activated_at=activated_at,
+        deactivated_at=deactivated_at,
         media_buy_ids=("media-buy-redacted",),
         definition=(
             ReportingDefinitionBinding(
@@ -199,7 +208,7 @@ async def _harness(
         ),
         store=store,
         object_reader=staging,
-        max_periods_per_turn=1,
+        max_periods_per_turn=max_periods_per_turn,
         clock=lambda: clock[0],
         read_jitter_window=read_jitter_window,
     )

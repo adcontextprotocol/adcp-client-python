@@ -75,11 +75,9 @@ async def test_entire_source_and_destination_walk_in_every_supported_profile(cou
     assert case.writer.write_effects == 1 and case.writer.open_count == case.writer.close_count == 3
     assert case.writer.production_eligible is False
     assert (await case.store.get_materialization(case.attempt.key)).outcome is None
-    assert len(await InMemoryReportingOutbox(case.store).list_events(account_id="acct_a")) >= 1
-    assert all(
-        e.notification_type != "reporting.delivery_ready"
-        for e in await InMemoryReportingOutbox(case.store).list_events(account_id="acct_a")
-    )
+    events = await InMemoryReportingOutbox(case.store).list_events(account_id="acct_a")
+    assert bool(events) is bool(count)
+    assert all(e.notification_type != "reporting.delivery_ready" for e in events)
 
 
 @pytest.mark.parametrize(

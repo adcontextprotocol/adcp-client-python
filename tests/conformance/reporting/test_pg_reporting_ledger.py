@@ -28,10 +28,16 @@ import secrets
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from importlib.resources import files
+from pathlib import Path
 
 import pytest
 
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from tests.conformance.reporting._generation_support import (
+    isolated_reporting_pool,
+    require_rolling_database,
+)
 
 psycopg = pytest.importorskip("psycopg")
 psycopg_pool = pytest.importorskip("psycopg_pool")
@@ -66,6 +72,10 @@ from adcp.reporting.ledger import (  # noqa: E402
 ACCOUNT = "acct_pg"
 CALLER = ReportingStatusCaller(account_id=ACCOUNT, consumer_id="buyer_pg")
 HOURLY = ReportingScheduleSpec(period_duration="PT1H", delivery_sla="PT1H", alignment="utc")
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+DATA_THROUGH_PRECISION_MIGRATION = files("adcp_reporting_storage.ledger").joinpath(
+    "reporting_ledger_data_through_precision.sql"
+)
 
 _TABLES = (
     "adcp_reporting_producer_retry_schedules",
@@ -233,6 +243,18 @@ def _revision(obligation, *, revision_id="rpr_pg_1", finality="official", rows=N
     return ReportingRevisionRecord(**defaults), rows  # type: ignore[arg-type]
 
 
+async def test_period_close_cursor_persists_the_latest_obligation_end(
+    store: PgReportingLedgerStore,
+) -> None:
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    first = await store.commit_obligation(_obligation(configuration, 0))
+    second = await store.commit_obligation(_obligation(configuration, 1))
+
+    assert await store.producer_closed_through(configuration) == second.period.end
+    assert second.period.end > first.period.end
+
+
 # -- schema and round trips -------------------------------------------------
 
 
@@ -361,6 +383,56 @@ async def test_obligation_round_trips_with_its_period(store: PgReportingLedgerSt
     assert loaded.period.start == obligation.period.start
     assert loaded.period.expected_at == obligation.period.expected_at
     assert loaded.scope_resolved_at == obligation.period.end
+
+
+@pytest.mark.parametrize(
+    ("precision", "data_through"),
+    [
+        ("exact", _boundary().end),
+        ("lower_bound", _boundary().start + timedelta(minutes=30)),
+        ("unknown", None),
+    ],
+)
+async def test_revision_data_through_precision_round_trips(
+    store: PgReportingLedgerStore,
+    precision: str,
+    data_through: datetime | None,
+) -> None:
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    obligation = await store.commit_obligation(_obligation(configuration))
+    revision, rows = _revision(
+        obligation,
+        data_through=data_through,
+        data_through_precision=precision,
+    )
+
+    committed = await store.commit_revision(revision, rows)
+    loaded = await store.get_revision(
+        account_id=ACCOUNT,
+        reporting_revision_id=committed.reporting_revision_id,
+    )
+
+    assert loaded == revision
+    assert loaded.data_through_precision == precision
+
+
+async def test_revision_rejects_changed_lower_bound_on_replay(
+    store: PgReportingLedgerStore,
+) -> None:
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    obligation = await store.commit_obligation(_obligation(configuration))
+    revision, rows = _revision(
+        obligation,
+        data_through=obligation.period.start,
+        data_through_precision="lower_bound",
+    )
+    await store.commit_revision(revision, rows)
+    with pytest.raises(LedgerConflictError, match="different (content|data-through evidence)"):
+        await store.commit_revision(
+            replace(revision, data_through=obligation.period.start + timedelta(minutes=1)), rows
+        )
 
 
 async def test_obligations_are_account_scoped(store: PgReportingLedgerStore) -> None:
@@ -1218,3 +1290,88 @@ async def test_retire_issue_leaves_a_waiver_alone_over_postgres(
     assert row is not None
     assert row[0] == "waived"
     assert row[1] == waived.retired_at
+
+
+@pytest.mark.parametrize(
+    ("clear_data_through", "expected_precision"),
+    [(False, "exact"), (True, "unknown")],
+)
+@pytest.mark.parametrize("autocommit", [False, True])
+async def test_migration_backfills_existing_revision_precision(
+    autocommit: bool,
+    clear_data_through: bool,
+    expected_precision: str,
+) -> None:
+    require_rolling_database()
+    async with isolated_reporting_pool(autocommit=autocommit) as pool:
+        async with pool.connection() as connection:
+            await connection.execute((FIXTURES / "reporting_ledger_beta15.sql").read_text())
+            await connection.execute((FIXTURES / "reporting_ledger_beta15_data.sql").read_text())
+            if clear_data_through:
+                await connection.execute("UPDATE reporting_revisions SET data_through = NULL")
+            before = await (
+                await connection.execute(
+                    "SELECT reporting_revision_id, data_through, content_sha256 "
+                    "FROM reporting_revisions"
+                )
+            ).fetchall()
+
+            await connection.execute(DATA_THROUGH_PRECISION_MIGRATION.read_text())
+            await connection.execute(DATA_THROUGH_PRECISION_MIGRATION.read_text())
+
+            after = await (
+                await connection.execute(
+                    "SELECT reporting_revision_id, data_through, content_sha256, "
+                    "data_through_precision FROM reporting_revisions"
+                )
+            ).fetchall()
+            assert [row[:3] for row in after] == before
+            assert {row[3] for row in after} == {expected_precision}
+
+
+async def test_database_rejects_invalid_revision_precision_pairings() -> None:
+    require_rolling_database()
+    from psycopg.errors import CheckViolation
+
+    async with isolated_reporting_pool() as pool:
+        async with pool.connection() as connection:
+            await connection.execute((FIXTURES / "reporting_ledger_beta15.sql").read_text())
+            await connection.execute((FIXTURES / "reporting_ledger_beta15_data.sql").read_text())
+            await connection.execute(DATA_THROUGH_PRECISION_MIGRATION.read_text())
+
+        for precision, data_through in (
+            ("unknown", "2026-09-01 01:00:00+00"),
+            ("exact", None),
+            ("lower_bound", None),
+            ("unsupported", "2026-09-01 01:00:00+00"),
+        ):
+            with pytest.raises(CheckViolation):
+                async with pool.connection() as connection:
+                    await connection.execute(
+                        "UPDATE reporting_revisions "
+                        "SET data_through_precision = %s, data_through = %s",
+                        (precision, data_through),
+                    )
+
+
+async def test_migration_backfill_does_not_fire_revision_update_triggers() -> None:
+    require_rolling_database()
+    async with isolated_reporting_pool() as pool:
+        async with pool.connection() as connection:
+            await connection.execute((FIXTURES / "reporting_ledger_beta15.sql").read_text())
+            await connection.execute((FIXTURES / "reporting_ledger_beta15_data.sql").read_text())
+            await connection.execute(
+                """
+                CREATE FUNCTION reject_retained_revision_update() RETURNS trigger
+                LANGUAGE plpgsql AS $$ BEGIN
+                    RAISE EXCEPTION 'retained revision is immutable' USING ERRCODE = '23514';
+                END $$;
+                CREATE TRIGGER reporting_reconciliation_reference_immutable
+                BEFORE UPDATE ON reporting_revisions FOR EACH ROW
+                EXECUTE FUNCTION reject_retained_revision_update()
+                """
+            )
+            await connection.execute(DATA_THROUGH_PRECISION_MIGRATION.read_text())
+            assert await (
+                await connection.execute("SELECT data_through_precision FROM reporting_revisions")
+            ).fetchone() == ("exact",)

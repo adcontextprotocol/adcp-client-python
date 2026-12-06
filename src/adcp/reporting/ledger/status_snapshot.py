@@ -75,7 +75,12 @@ def validate_status_evidence(
             or obligation.period.end != status.period_end
         ):
             raise LedgerConflictError("OBLIGATION_IDENTITY_MISMATCH", "status evidence differs")
-    validate_consumer_status_timing(status, generation, as_of=snapshot.as_of)
+    validate_consumer_status_timing(
+        status,
+        generation,
+        as_of=snapshot.as_of,
+        accepted_period=obligation.period if obligation is not None else None,
+    )
     required = None
     if obligation is not None:
         revisions = tuple(

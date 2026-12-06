@@ -28,8 +28,9 @@ the account-qualified configuration primary key for beta.15 installations.
 The raw DDL ships in :file:`reporting_ledger.sql` followed by
 :file:`reporting_ledger_account_generations.sql`,
 :file:`reporting_ledger_obligation_currency.sql`,
+:file:`reporting_ledger_data_through_precision.sql`,
 :file:`reporting_ledger_reconciliation.sql`, and
-:file:`reporting_notification_outbox.sql`; run all five in one transaction
+:file:`reporting_notification_outbox.sql`; run all six in one transaction
 when using Alembic, Flyway, or psql. See :file:`docs/reporting-ledger-migration.md`
 for deployment and compatibility notes.
 
@@ -1748,6 +1749,26 @@ class PgReportingLedgerStore:
             ).fetchone()
         return _utc(row[0]) if row else None
 
+    async def producer_closed_through(
+        self, configuration: ReportingConfiguration
+    ) -> datetime | None:
+        key = configuration.generation_key
+        async with self._connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT max(period_end) FROM reporting_obligations"
+                    " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
+                    " AND delivery_config_version = %s",
+                    (
+                        key.account_id,
+                        key.consumer_id,
+                        key.delivery_config_id,
+                        key.delivery_config_version,
+                    ),
+                )
+            ).fetchone()
+        return row[0] if row else None
+
     # -- revisions --------------------------------------------------------
 
     async def commit_revision(
@@ -1761,6 +1782,11 @@ class PgReportingLedgerStore:
             )
         validate_managed_revision_rows(revision, rows)
         digest = _fingerprint(_revision_payload(revision))
+        from adcp.reporting.ledger.store import (
+            revision_data_through_evidence_matches,
+            validate_revision_data_through,
+        )
+
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, revision.account_id)
             existing = await (
@@ -1777,7 +1803,14 @@ class PgReportingLedgerStore:
                         f"revision {revision.reporting_revision_id} already exists with "
                         "different content; a restatement is a new revision",
                     )
-                return _revision_from_row(existing[:-1])
+                retained = _revision_from_row(existing[:-1])
+                if not revision_data_through_evidence_matches(retained, revision):
+                    raise LedgerConflictError(
+                        "REVISION_IMMUTABLE",
+                        f"revision {revision.reporting_revision_id} already exists with "
+                        "different data-through evidence",
+                    )
+                return retained
             obligation = await (
                 await connection.execute(
                     f"SELECT {_OBLIGATION_COLUMNS} FROM reporting_obligations"  # noqa: S608  # nosec B608
@@ -1799,6 +1832,7 @@ class PgReportingLedgerStore:
                     "this period is being retired; no revision may be added to it",
                 )
             validate_revision_currency(_obligation_from_row(obligation), revision, rows)
+            validate_revision_data_through(_obligation_from_row(obligation), revision)
             tables = await self._provisional_tables(connection)
             if not tables.isdisjoint(_PROVISIONAL_HISTORY_TABLES):
                 pending = await (
@@ -1850,12 +1884,13 @@ class PgReportingLedgerStore:
                     "INSERT INTO reporting_revisions"
                     " (reporting_revision_id, account_id, reporting_obligation_id, finality,"
                     "  revision_content_sha256, row_count, control_totals, observed_at,"
-                    "  data_through, created_at, supersedes_reporting_revision_id,"
+                    "  data_through, data_through_precision, created_at,"
+                    "  supersedes_reporting_revision_id,"
                     "  finality_basis, finality_policy_id, finalized_at, readable,"
                     "  readable_at_commit, source_publication_id, source_manifest_sha256,"
                     "  content_sha256, canonical_content_digest, managed_control_totals)"
                     " VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s,"
-                    "         %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb)",
+                    "         %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb)",
                     (
                         revision.reporting_revision_id,
                         revision.account_id,
@@ -1866,6 +1901,7 @@ class PgReportingLedgerStore:
                         _json([[name, value] for name, value in revision.control_totals]),
                         revision.observed_at,
                         revision.data_through,
+                        revision.data_through_precision,
                         revision.created_at,
                         revision.supersedes_reporting_revision_id,
                         revision.finality_basis,
@@ -1924,14 +1960,13 @@ class PgReportingLedgerStore:
             if self._notifications_enabled:
                 from adcp.reporting.ledger.notification_events import revision_event
 
-                await self._record_notification(
-                    connection,
-                    revision_event(
-                        revision,
-                        await self._notification_now(connection),
-                        consumer_id=_obligation_from_row(obligation).consumer_id,
-                    ),
+                event = revision_event(
+                    revision,
+                    await self._notification_now(connection),
+                    consumer_id=_obligation_from_row(obligation).consumer_id,
                 )
+                if event is not None:
+                    await self._record_notification(connection, event)
                 await self._dirty_status(
                     connection,
                     ReportingStatusScope.for_obligation(_obligation_from_row(obligation)),
