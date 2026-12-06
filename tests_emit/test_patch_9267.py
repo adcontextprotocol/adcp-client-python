@@ -205,6 +205,28 @@ def test_the_closed_arms_keep_their_closure_and_their_twelve(texts: tuple[dict, 
         )
 
 
+def _documents_each_set_touches() -> dict[str, set[str]]:
+    """Every BUILD set, against the documents its own manifest entries name.
+
+    Read off ``patches/*/manifest.json`` and not off a list here: the set of kinds grows --
+    ``extractions``, ``additions``, ``widenings``, ``notes``, ``replacements``, ``deferred``,
+    ``blocked`` -- and a clause keyed on the kinds it knew about would go quietly blind to
+    the next one.  Every entry that names a ``document`` counts, whatever its kind, because
+    the hazard below is "did anything land on this document".
+    """
+    touched: dict[str, set[str]] = {}
+    for name in patch.BUILD:
+        manifest = json.loads((Path(name) / "manifest.json").read_text())
+        touched[name] = {
+            entry["document"]
+            for value in manifest.values()
+            if isinstance(value, list)
+            for entry in value
+            if isinstance(entry, dict) and "document" in entry
+        }
+    return touched
+
+
 def test_the_patch_set_loads_and_its_entry_is_not_stale() -> None:
     """The replacement entry resolves, and its expiry clause has not fired.
 
@@ -219,9 +241,52 @@ def test_the_patch_set_loads_and_its_entry_is_not_stale() -> None:
         "a document the published bundle does not hold is an ADDED one, whose proof is the "
         "record check and which belongs in `extractions`"
     )
-    assert PATCH_SET.name in patch.BUILD[-1], (
-        "the set must be applied LAST: it replaces a whole document, so an entry of another "
-        "set landing on a pointer of that document before it would be discarded in silence"
+
+
+def test_nothing_applied_after_this_set_touches_the_document_it_replaces() -> None:
+    """**THE ORDERING CONSTRAINT, STATED AS THE CONSTRAINT AND NOT AS A POSITION.**
+
+    This clause asserted ``PATCH_SET.name in patch.BUILD[-1]`` -- "the set must be applied
+    LAST" -- and that is a PROXY.  The hazard is about one document: a replacement states the
+    document's whole text, so an entry of another set landing on a pointer of that document
+    BEFORE it is copied over without a word, and an entry landing AFTER it is the one that
+    survives.  Neither has anything to do with how many sets follow.
+
+    **AND THE PROXY COULD NOT HOLD, which is why it went red for free.**  Four sets of the
+    BUILD now carry replacements -- ``9267``, ``9302``, ``9354`` and
+    ``reliability-evidence-example`` -- and only one of them can be last; ``9267`` stopped
+    being last the moment ``9302`` was appended, on a bundle where nothing had moved.
+    Measured over ``patches/*/manifest.json``: the four replaced documents are pairwise
+    disjoint and no set of the BUILD names a document another set replaces, so the order
+    satisfies the real constraint at all four and moving ``9267`` to the end would change no
+    byte of the patched bundle.
+
+    So what is gated is the sentence ``codegen.patch.BUILD``'s own comment makes: nothing
+    applied after this set may touch ``media-buy/get-reporting-status-response.json``.  A set
+    appended later that DOES edit it reddens here, named, which the positional reading could
+    not do -- it would have reddened on the append itself and said nothing about the
+    document.
+    """
+    touched = _documents_each_set_touches()
+    order = list(patch.BUILD)
+    assert str(PATCH_SET) in order, f"{PATCH_SET} is not in the BUILD at all"
+    after = order[order.index(str(PATCH_SET)) + 1 :]
+    landing = {
+        name: sorted(touched[name] & {DOCUMENT}) for name in after if DOCUMENT in touched[name]
+    }
+    assert not landing, (
+        f"{PATCH_SET} states {DOCUMENT} WHOLE, and these sets are applied after it and edit "
+        f"the same document, so their entries survive and the replacement's proof was taken "
+        f"against a text no run reads: {landing}. Move {PATCH_SET} after them, or fold the "
+        "entry into the replacement's own text."
+    )
+    #: The other direction, as the reason the position above is free rather than lucky: no
+    #: set BEFORE it touches the document either, so the replacement's text is the published
+    #: text transposed -- which is the configuration `survey/patch_acceptance.py` proved.
+    before = order[: order.index(str(PATCH_SET))]
+    assert not [name for name in before if DOCUMENT in touched[name]], (
+        f"a set applied before {PATCH_SET} edits {DOCUMENT}, so the replacement discards its "
+        "entry in silence and the acceptance proof was taken against the wrong text"
     )
 
 

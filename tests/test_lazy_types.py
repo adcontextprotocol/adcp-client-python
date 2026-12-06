@@ -274,6 +274,14 @@ DOMAIN_ONLY: dict[tuple[str, str], str] = {
         "protocol/get-adcp-capabilities-response.json; declared by two modules and reachable "
         "flat as `Tasks5`"
     ),
+    ("media_buy", "Unchanged"): (
+        "media-buy/list-products-response.json#/oneOf/1; `Unchanged` is declared by THREE "
+        "document modules -- also `compliance/task-completion-data.json#/anyOf/0` and "
+        "`core/async-response-data.json#/anyOf/0` -- and NONE of the three has a flat "
+        "spelling, so the word reaches no object at `adcp.types` and the domain path is the "
+        "only answer. It joined this set when `patches/9302` distributed the get-products "
+        "arms: the response's own `Unchanged` branch arrived and made the word three-way"
+    ),
 }
 
 COLLIDING: dict[tuple[str, str], str] = {
@@ -293,6 +301,14 @@ COLLIDING: dict[tuple[str, str], str] = {
     ("media_buy", "BuyProductsResponse"): (
         "an Annotated alias on the domain side, which reports no schema stamp, against "
         "media-buy/media-buy-commitment-response.json# flat"
+    ),
+    ("media_buy", "GetProductsSubmittedResponse"): (
+        "media-buy/get-products-response.json#/oneOf/4 -- the response union's SUBMITTED "
+        "branch, which is what the domain path names -- against "
+        "media-buy/get-products-async-response-submitted.json#, the separate document whose "
+        "own class is `GetProductsSubmitted` and which the flat word aliases. Two documents, "
+        "two subjects, and the flat namespace can bind the word once: the branch is reached "
+        "at the domain path and the async-submitted document at `adcp.types`"
     ),
 }
 

@@ -156,22 +156,45 @@ RECORD_SUFFIX = ".provenance.json"
 #: entry is proved against the bundle those produce. It is one ``title``, and the owner's
 #: ruling of 2026-11-23 -- "NO ordinal names, period" -- is what makes it the only available
 #: repair for ``core/format.json``'s unresolvable collision rather than one of two.
-#: **AND ``patches/9267`` IS LAST BECAUSE IT REPLACES A DOCUMENT WHOLE, which is the
-#: strongest ordering constraint any kind here has.**  A replacement states the document's
-#: whole text, so an entry of ANOTHER set landing on a pointer of that document before it
-#: would be discarded without a word -- the file is copied over, not merged.  Last is
-#: therefore the only position at which the question "which text was this added to" has an
-#: answer, and it is also the configuration its proof was taken in
-#: (``survey/patch_acceptance.py``, 13,109 instances put to both texts, 0 verdict changes).
+#: **A REPLACEMENT'S CONSTRAINT IS "AFTER EVERY SET THAT EDITS ITS OWN DOCUMENT", AND
+#: "LAST" WAS ONLY EVER A PROXY FOR IT.**  A replacement states the document's whole text,
+#: so an entry of ANOTHER set landing on a pointer of that document before it would be
+#: discarded without a word -- the file is copied over, not merged.  That is the hazard, and
+#: it is about ONE DOCUMENT rather than about position.
 #:
-#: **MEASURED BEFORE PLACING IT, because the hazard above is real and silent.**
+#: **THE PROXY BROKE BECAUSE FOUR SETS NOW CARRY REPLACEMENTS AND ONLY ONE CAN BE LAST.**
+#: ``patches/9267``, ``patches/9302``, ``patches/9354`` and
+#: ``patches/reliability-evidence-example`` each replace a document; the three paragraphs
+#: above assert in turn that ``ejmg``, ``renders-untitled-branch`` and ``9267`` are each
+#: "LAST", which cannot all be true and stopped being true of ``9267`` the moment ``9302``
+#: was appended.  ``tests_emit/test_patch_9267.py`` read the proxy literally
+#: (``PATCH_SET.name in patch.BUILD[-1]``) and went red on a position that costs nothing.
+#:
+#: **MEASURED 2026-12-06, over ``patches/*/manifest.json`` and :func:`codegen.bundle.read`:
+#: THE FOUR REPLACED DOCUMENTS ARE PAIRWISE DISJOINT, and no set of the BUILD edits a
+#: document another set replaces.**  So the order below satisfies the real constraint at all
+#: four, every replacement's text is the published text it was proved against whatever its
+#: position, and moving ``9267`` to the end would change no byte of the patched bundle --
+#: churn in place of the gate, which is why the clause was re-stated as the constraint
+#: instead.  The replaced documents:
+#:
+#: ===================================== =========================================
+#: set                                   the document it states whole
+#: ===================================== =========================================
+#: ``patches/9267``                      ``media-buy/get-reporting-status-response.json``
+#: ``patches/9302``                      ``core/assets/asset-union.json``,
+#:                                       ``media-buy/get-products-response.json``
+#: ``patches/9354``                      ``core/app-item.json``
+#: ``patches/reliability-evidence-example`` ``core/reporting-reliability-statistics.json``
+#: ===================================== =========================================
+#:
 #: ``patches/ejmg``'s manifest mentions ``media-buy/get-reporting-status-response.json`` in
 #: **34** entries, which reads as a collision and is not one: all 34 are prose in
 #: ``why_this_value`` and every one of them targets a DIFFERENT document -- the entries whose
-#: own ``document`` is this one number **zero**.  And the three sets before ejmg leave the
+#: own ``document`` is this one number **zero**.  And the sets before ``9267`` leave the
 #: document byte-identical to the published one, so the replacement's text is the published
-#: text transposed whatever its position.  Both figures are re-derivable from
-#: ``patches/*/manifest.json`` and :func:`codegen.bundle.read`.
+#: text transposed, which is the configuration its proof was taken in
+#: (``survey/patch_acceptance.py``, 13,109 instances put to both texts, 0 verdict changes).
 BUILD = (
     "patches/8525",
     "patches/8735",
