@@ -73,10 +73,21 @@ def test_a_nested_name_is_the_position_and_not_the_path_to_it() -> None:
     """§4's four nested spellings, each read off the position's OWN hop.
 
     The root is ``pascal_case(title)``; a property is ``<Property>``; an element is
-    ``<Property>Item`` and a mapping value ``<Property>Value``, which are ONE segment
-    each because ``Item`` and ``Value`` name no position on their own; a ``definitions``
+    ``Item`` and a mapping value ``Value``, each a SEGMENT OF ITS OWN; a ``definitions``
     entry is ``<Key>`` and NOT ``<Root><Key>`` (§4, 2026-10-28) -- the module path already
     carries the document, so the entry does not repeat it.
+
+    **``Item`` AND ``Value`` ARE SEGMENTS AND NOT SUFFIXES, WHICH IS THE OWNER'S DX RULING
+    OF 2026-11-23** -- *"YES, D. Short and easy. Good DX. I don't care how many it changes
+    because these are our emitted names"*, landed at ``ce1b93711`` as the one-line change
+    to :func:`names._suffixed`.  This clause asserted ``PackagesItem`` and ``TargetsValue``
+    for the two positions below on §4's earlier reading that ``Item`` and ``Value`` "name no
+    position on their own" and so fuse onto the container's segment.  That reading is
+    OVERRULED: the module path carries the context, so the leaf word alone is the name and
+    the container's segment is what a collision buys back.  ``test_a_position_colliding_``
+    ``with_nothing_keeps_the_name_section_4_derives`` is the other half, and ``adagents.py``
+    is the measured one -- ``PublisherProperties`` where the chain spells
+    ``AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItemPublisherProperties``.
 
     **The root is still a SEGMENT of the entry's chain, and that is where the prefix
     went**: §4 makes the prefix "what the collision rule spends when two entries of one
@@ -98,17 +109,22 @@ def test_a_nested_name_is_the_position_and_not_the_path_to_it() -> None:
     assert spelled == {
         "": "MediaBuy",
         "/properties/packages": "Packages",
-        "/properties/packages/items": "PackagesItem",
+        "/properties/packages/items": "Item",
         "/properties/targets": "Targets",
-        "/properties/targets/additionalProperties": "TargetsValue",
+        "/properties/targets/additionalProperties": "Value",
         "/definitions/budget": "Budget",
         "/properties/key/propertyNames": "",
     }, spelled
+    # And the element's own segment is what a collision buys back, one step at a time:
+    # the container at depth 2 and the root at depth 3.  Asserted at BOTH depths because
+    # that is what the ruling moved -- under the fused reading the chain was two deep and
+    # ``PackagesItem`` was the depth-1 name with nothing between it and the whole path.
+    chain = names.segments("/properties/packages/items", hops)
+    assert chain == ("MediaBuy", "Packages", "Item"), chain
+    assert names.spelling(chain, 2) == "PackagesItem"
     # And the whole chain is the name the fold gave before the rule was written, which
     # is what makes the refusal below the same refusal over the same documents.
-    assert names.spelling(names.segments("/properties/packages/items", hops), 2) == (
-        "MediaBuyPackagesItem"
-    )
+    assert names.spelling(chain, len(chain)) == "MediaBuyPackagesItem"
     # The dropped ``<Root>`` prefix is the entry's ANCESTOR segment and the collision rule
     # can still spend it, which is the half the short name above cannot show.
     assert names.segments("/definitions/budget", hops) == ("MediaBuy", "Budget")
@@ -135,9 +151,14 @@ def test_all_n_colliders_lengthen_and_a_name_is_not_a_function_of_the_order() ->
         [p for p, chain in forward.items() if chain[-1] in ("Brand", "Context")],
     )
     assert {p: spelled[p] for p in sorted(collided)} == {
-        "/properties/artifacts/items/properties/brand": "ArtifactsItemBrand",
+        # ``ItemBrand`` and not ``ArtifactsItemBrand``: the element is its own SEGMENT
+        # since ``ce1b93711``, so the nested pair spends ONE ancestor to separate from the
+        # root pair and the array's property is the segment beyond that.  The rule graded
+        # here is unchanged -- all N moved off the short name, and the second collision
+        # took a second step.
+        "/properties/artifacts/items/properties/brand": "ItemBrand",
         "/properties/artifacts/items/properties/brand/properties/context": (
-            "ArtifactsItemBrandContext"
+            "ItemBrandContext"
         ),
         "/properties/brand": "GetMediaBuyArtifactsResponseBrand",
         "/properties/brand/properties/context": "GetMediaBuyArtifactsResponseBrandContext",
@@ -149,12 +170,17 @@ def test_all_n_colliders_lengthen_and_a_name_is_not_a_function_of_the_order() ->
 
 def test_a_position_colliding_with_nothing_keeps_the_name_section_4_derives() -> None:
     """§4's third sentence, which is the whole point of the row: the long name is the
-    exception a collision buys and not the rule."""
+    exception a collision buys and not the rule.
+
+    ``Item`` and not ``ArtifactsItem`` for the element, per the owner's DX ruling of
+    2026-11-23 (``ce1b93711``): a leaf word is a segment of its own, so a position that
+    collides with nothing spells ONE word however deep it sits.
+    """
     spelled = names.spell(_chains(_TWO_CONTEXTS))
     assert not isinstance(spelled, Refusal), spelled
     kept = claimed(
         "the positions this module spells with one segment",
-        [p for p, name in spelled.items() if name in ("Artifacts", "ArtifactsItem")],
+        [p for p, name in spelled.items() if name in ("Artifacts", "Item")],
     )
     assert sorted(kept) == ["/properties/artifacts", "/properties/artifacts/items"], (
         names.COLLISION,
@@ -222,9 +248,16 @@ def test_section_4s_branch_rules_name_the_branch_and_not_the_path_to_it() -> Non
 
     A title names ITSELF, so it starts a chain and the branch's ancestors are no part of
     it; a ``const`` pin, a required set and an index are spelled ON the parent's own
-    segment, so a branch named by any of them shares its base's spelling.  Which fact
-    wins decides the spelling and the placement together, which is why
-    ``branch_identity`` returns both.
+    CHAIN as a segment of their own, so a branch named by any of them keeps its base's
+    chain behind it and spells its own word at depth 1.  Which fact wins decides the
+    spelling and the placement together, which is why ``branch_identity`` returns both.
+
+    **THE WORD IS A SEGMENT AND NOT A SUFFIX SINCE ``ce1b93711``** (the owner, 2026-11-23:
+    *"YES, D. Short and easy. Good DX"*).  This clause asserted
+    ``("MediaBuy", "TransitionsItemMediaEvent")`` -- the pin FUSED onto the parent's last
+    segment -- and the chain is now ``("MediaBuy", "TransitionsItem", "MediaEvent")``.  The
+    PLACEMENT the clause grades is unchanged and is the point: the parent's chain is still
+    behind the word, which is what a title's chain of one does not have.
     """
     parent = ("MediaBuy", "TransitionsItem")
     assert names.branch_identity(names.Branch(parent="/x", title="Timer Transition"), parent) == (
@@ -232,11 +265,12 @@ def test_section_4s_branch_rules_name_the_branch_and_not_the_path_to_it() -> Non
     )
     assert names.branch_identity(names.Branch(parent="/x", pins=("media_event",)), parent) == (
         "MediaBuy",
-        "TransitionsItemMediaEvent",
+        "TransitionsItem",
+        "MediaEvent",
     )
     assert names.branch_identity(
         names.Branch(parent="/x", required=("trigger", "input")), parent
-    ) == ("MediaBuy", "TransitionsItemInputTrigger")
+    ) == ("MediaBuy", "TransitionsItem", "InputTrigger")
     # **A BRANCH WITH NO IDENTITY HAS NO NAME, AND THE INDEX IS NOT ONE.**  ``index`` says
     # the branch is a class needing a name of its own; it is read by no candidate, so a hop
     # carrying nothing but an index answers ``None`` and the document is refused rather
@@ -249,13 +283,13 @@ def test_section_4s_branch_rules_name_the_branch_and_not_the_path_to_it() -> Non
     assert names.branch_identity(
         names.Branch(parent="/x", description="Success response - the configuration", index=3),
         parent,
-    ) == ("MediaBuy", "TransitionsItemSuccess")
+    ) == ("MediaBuy", "TransitionsItem", "Success")
     assert names.branch_identity(
         names.Branch(parent="/x", properties=("country", "system"), index=3), parent
-    ) == ("MediaBuy", "TransitionsItemCountrySystem")
+    ) == ("MediaBuy", "TransitionsItem", "CountrySystem")
     assert names.branch_identity(
         names.Branch(parent="/x", scalar_type="string", index=3), parent
-    ) == ("MediaBuy", "TransitionsItemString")
+    ) == ("MediaBuy", "TransitionsItem", "String")
     # And those three are reached ONLY where the branch is a class needing its own name: a
     # NESTED union's branch lowers to an annotation and keeps the union's derived name, so
     # a broad candidate may not rename a position that was never unnamed.
@@ -272,11 +306,12 @@ def test_section_4s_branch_rules_name_the_branch_and_not_the_path_to_it() -> Non
     ) == ("TimerTransition",)
     assert names.branch_identity(names.Branch(parent="/x", pins=("media_event",), index=3), parent) == (
         "MediaBuy",
-        "TransitionsItemMediaEvent",
+        "TransitionsItem",
+        "MediaEvent",
     )
     assert names.branch_identity(
         names.Branch(parent="/x", required=("trigger",), index=3), parent
-    ) == ("MediaBuy", "TransitionsItemTrigger")
+    ) == ("MediaBuy", "TransitionsItem", "Trigger")
     # ... and the ban reaches none of those three, which is the other direction of the
     # ruling and the half that keeps it from being a ban on the WORD: the positional chain
     # exists for each of them -- every one of these hops carries an index -- and the name
@@ -333,21 +368,23 @@ def test_inserting_a_branch_anywhere_moves_no_existing_name() -> None:
     inserted = names.spell(_chains(hops(["string", "boolean", "integer"])))
     for spelled in (two, appended, inserted):
         assert not isinstance(spelled, Refusal), spelled
+    # The ``type`` is a SEGMENT of its own since ``ce1b93711``, so each branch spells its
+    # own word -- the root's name is behind it in the chain and is what a collision buys.
     assert two == {
         "": "AssetRequirements",
-        "/anyOf/0": "AssetRequirementsString",
-        "/anyOf/1": "AssetRequirementsInteger",
+        "/anyOf/0": "String",
+        "/anyOf/1": "Integer",
     }, two
     # APPENDING adds a declaration and moves none, which the index already gave us.
-    assert appended["/anyOf/0"] == "AssetRequirementsString"
-    assert appended["/anyOf/1"] == "AssetRequirementsInteger"
-    assert appended["/anyOf/2"] == "AssetRequirementsBoolean"
+    assert appended["/anyOf/0"] == "String"
+    assert appended["/anyOf/1"] == "Integer"
+    assert appended["/anyOf/2"] == "Boolean"
     # **AND INSERTING IN THE MIDDLE MOVES NOTHING EITHER**, which is the case the index
     # could not survive: ``integer`` keeps its name at a new position, and the new sibling
     # takes the name its own ``type`` gives it.
     assert set(inserted.values()) == set(appended.values()), inserted
-    assert inserted["/anyOf/1"] == "AssetRequirementsBoolean", inserted
-    assert inserted["/anyOf/2"] == "AssetRequirementsInteger", inserted
+    assert inserted["/anyOf/1"] == "Boolean", inserted
+    assert inserted["/anyOf/2"] == "Integer", inserted
     # And every one of these names is PUBLIC, because every one says what it names: the
     # positional set the surface used to withhold is empty by construction now.
     assert not names.the_positional_names(hops(["string", "boolean", "integer"]), inserted)
@@ -594,23 +631,30 @@ def test_rung_two_reads_every_pin_the_branch_states_in_the_documents_key_order()
     "one pin in key order is that one pin" -- which is what keeps the four single-pin
     branches of ``core/postal-country-system.json`` spelling ``US``, ``GB``, ``CA``
     and ``Plz``.
+
+    **THE PINS CONCATENATE INTO ONE SEGMENT AND THE SEGMENT IS THE CHAIN'S LAST, not a
+    suffix on the parent's** (``ce1b93711``, the owner's DX ruling of 2026-11-23).  The
+    key-order rule this clause grades is in the WORD -- ``FRCodePostal`` and never
+    ``CodePostalFR`` -- and is untouched; what moved is where the word sits.  The chain is
+    what the emitted census shows: ``test-results/name-length/depth-census.json`` records
+    ``PostalAreaFRCodePostal`` as chain ``['PostalArea', 'FRCodePostal']`` at depth 2.
     """
     parent = ("PostalCountrySystem",)
     assert names.branch_identity(
         names.Branch(parent="/x", pins=("FR", "code_postal")), parent
-    ) == ("PostalCountrySystemFRCodePostal",)
+    ) == ("PostalCountrySystem", "FRCodePostal")
     assert names.branch_identity(names.Branch(parent="/x", pins=("US",)), parent) == (
-        ("PostalCountrySystemUS",)
+        ("PostalCountrySystem", "US")
     )
     # The ORDER is the document's and is never sorted.  Asserted on a pair whose two
     # orders SPELL DIFFERENTLY, so a sort snuck in later reddens here: sorted, these two
     # names would swap.
     assert names.branch_identity(
         names.Branch(parent="/x", pins=("ZA", "postal_code")), parent
-    ) == ("PostalCountrySystemZAPostalCode",)
+    ) == ("PostalCountrySystem", "ZAPostalCode")
     assert names.branch_identity(
         names.Branch(parent="/x", pins=("postal_code", "ZA")), parent
-    ) == ("PostalCountrySystemPostalCodeZA",)
+    ) == ("PostalCountrySystem", "PostalCodeZA")
 
 
 def test_a_boolean_pin_contributes_no_segment_because_true_names_nothing() -> None:
@@ -639,15 +683,18 @@ def test_a_boolean_pin_contributes_no_segment_because_true_names_nothing() -> No
     ``None``, which is what tells the two routes apart.
     """
     base = ("PackageSignalTargeting",)
-    # Identifying beside a boolean: the boolean goes, the identifying pin stays.
+    # Identifying beside a boolean: the boolean goes, the identifying pin stays.  The pin's
+    # word is the chain's own last SEGMENT since ``ce1b93711``, so the claim graded here is
+    # that the segment is ``Binary`` and never ``BinaryTrue`` -- the boolean contributed
+    # nothing to it.
     assert names.branch_identity(
         names.Branch(parent="/x", pins=("binary", True), index=0), base
-    ) == ("PackageSignalTargetingBinary",)
+    ) == ("PackageSignalTargeting", "Binary")
     # And the rule is on the VALUE, not on the position: a trailing identifying pin keeps
     # its place in the document's key order.
     assert names.branch_identity(
         names.Branch(parent="/x", pins=(True, "binary"), index=0), base
-    ) == ("PackageSignalTargetingBinary",)
+    ) == ("PackageSignalTargeting", "Binary")
     assert names.identifying_pins((True, "binary", False)) == ("binary",)
     # ``0`` and ``1`` are not booleans, and ``isinstance(True, int)`` is why this is
     # asserted: a test on the wrong type would swallow a numeric pin.
@@ -666,14 +713,14 @@ def test_a_boolean_pin_contributes_no_segment_because_true_names_nothing() -> No
     registration = ("TMPProviderRegistration",)
     assert (
         names.branch_candidates(hops["/anyOf/0"], registration)[0]
-        == ("TMPProviderRegistrationContextMatch",)
+        == ("TMPProviderRegistration", "ContextMatch")
     ), "candidate 2 must answer NOTHING, so the required set is the FIRST candidate and not a fall"
     spelled = names.spell_the_candidates(_candidate_names(hops))
     assert not isinstance(spelled, Refusal), spelled
     assert spelled == {
         "": "TMPProviderRegistration",
-        "/anyOf/0": "TMPProviderRegistrationContextMatch",
-        "/anyOf/1": "TMPProviderRegistrationIdentityMatch",
+        "/anyOf/0": "ContextMatch",
+        "/anyOf/1": "IdentityMatch",
     }, spelled
 
 
@@ -703,11 +750,15 @@ def test_a_rung_that_collides_has_not_identified_the_branch_so_both_fall() -> No
     ), "candidate 2 must collide for the fall to be what resolves this"
     spelled = names.spell_the_candidates(_candidate_names(hops))
     assert not isinstance(spelled, Refusal), spelled
+    # The required set is a SEGMENT of its own (``ce1b93711``), so the fall lands on the
+    # key's own word.  What is graded is THAT the fall happened: the shared pin's word
+    # ``Shared`` appears in neither name.
     assert spelled == {
         "": "Doc",
-        "/anyOf/0": "DocContextMatch",
-        "/anyOf/1": "DocIdentityMatch",
+        "/anyOf/0": "ContextMatch",
+        "/anyOf/1": "IdentityMatch",
     }, spelled
+    assert "Shared" not in spelled["/anyOf/0"] + spelled["/anyOf/1"], spelled
 
 
 def test_two_positions_deriving_one_definitions_key_both_spend_the_root_prefix() -> None:
@@ -754,6 +805,17 @@ def test_a_branch_colliding_with_its_own_root_loses_the_name_and_the_root_keeps_
     the names.  A reading that tested the pointer ``""`` instead would pass the name
     assertions and state D5 a second time, and this is the assertion that tells them
     apart.
+
+    **THE FALL LANDS ON ``CountrySystemValues`` AND NOT ``PostalAreaCountrySystemValues``**
+    since ``ce1b93711``, where the required set became a segment of its own on the owner's
+    DX ruling of 2026-11-23.  This clause is the one
+    ``survey/emit_suite_causes.speller-names-the-position-differently`` quotes, and its
+    reading -- *"the branch fell WITHOUT spending its ancestor segment"* -- was the right
+    observation of the wrong subject: the branch DID fall, off ``PostalArea`` and onto what
+    it requires, which is the whole of what this clause grades.  The ancestor segment is
+    still behind the word in the chain and is what a further collision would buy; nothing
+    collides with ``CountrySystemValues`` in this table, and §4's own third sentence is
+    that a position colliding with nothing keeps its short name.
     """
     hops = {
         "": names.Root("Postal Area"),
@@ -768,7 +830,10 @@ def test_a_branch_colliding_with_its_own_root_loses_the_name_and_the_root_keeps_
     spelled = names.spell_the_candidates(candidate_lists)
     assert not isinstance(spelled, Refusal), spelled
     assert spelled[""] == "PostalArea", "the ROOT keeps it"
-    assert spelled["/anyOf/0"] == "PostalAreaCountrySystemValues", "the BRANCH fell"
+    assert spelled["/anyOf/0"] == "CountrySystemValues", "the BRANCH fell"
+    # And it fell off its TITLE, which is the half a spelling alone cannot show: the name
+    # is not ``PostalArea`` and is not a lengthening of it either.
+    assert not spelled["/anyOf/0"].startswith("PostalArea"), spelled
     # The sibling collided with nothing and keeps its own title, which is the other half
     # of §4's collision rule: a position whose short name collides with nothing keeps it.
     assert spelled["/anyOf/1"] == "PostalAreaWithFusedSystem"
@@ -778,26 +843,40 @@ def test_lengthening_is_tried_before_falling_so_an_identity_is_not_given_up_earl
     """§4's order: the collision rule LENGTHENS, and the fall is for the chains that have
     nothing to lengthen by.
 
-    A pinned branch is spelled onto its parent's own segment, so it has the parent's
+    A pinned branch is spelled onto its parent's own CHAIN, so it has the parent's
     ancestors to spend -- unlike a TITLED branch, which names itself and is a chain of
     one.  Here a pinned branch and an unrelated property both derive ``AX``; lengthening
     separates them, and the branch must come out still carrying the identity its PIN
     derived rather than having fallen to its required set or its index.
+
+    **THE PIN IS ``aX`` AND NOT ``x``, AND THAT IS WHAT KEEPS THIS CLAUSE FROM GOING
+    VACUOUS** under ``ce1b93711``.  While a pin FUSED onto the parent's last segment, a pin
+    of ``x`` under property ``a`` spelled ``AX`` and collided with the ``aX`` property under
+    ``b``.  A pin is now a segment of its own, so ``x`` spells ``X`` at depth 1, collides
+    with nothing, and the clause would have graded a lengthening that never happened --
+    passing an ``== "X"`` re-pin while asserting nothing about the order of the two rules.
+    The pin is moved so that the two positions still derive ONE name, which is the
+    precondition the clause is written for.
     """
     hops = {
         "": names.Root("Doc"),
         "/properties/a": names.Property(parent="", key="a"),
         "/properties/b": names.Property(parent="", key="b"),
         "/properties/a/anyOf/0": names.Branch(
-            parent="/properties/a", pins=("x",), required=("q",), index=0
+            parent="/properties/a", pins=("aX",), required=("q",), index=0
         ),
         "/properties/b/properties/aX": names.Property(parent="/properties/b", key="aX"),
     }
     candidate_lists = _candidate_names(hops)
-    assert candidate_lists["/properties/a/anyOf/0"][0] == ("Doc", "AX"), candidate_lists
+    assert candidate_lists["/properties/a/anyOf/0"][0] == ("Doc", "A", "AX"), candidate_lists
+    # The precondition, asserted rather than assumed: the two positions really do derive
+    # one name at depth 1, so what follows is the collision rule and not a re-pin.
+    assert names.spelling(candidate_lists["/properties/a/anyOf/0"][0], 1) == names.spelling(
+        candidate_lists["/properties/b/properties/aX"][0], 1
+    ), candidate_lists
     spelled = names.spell_the_candidates(candidate_lists)
     assert not isinstance(spelled, Refusal), spelled
-    assert spelled["/properties/a/anyOf/0"] == "DocAX", spelled
+    assert spelled["/properties/a/anyOf/0"] == "AAX", spelled
     assert spelled["/properties/b/properties/aX"] == "BAX", spelled
     # The identity is the PIN's and was not given up: the required set would have spelled
     # ``AQ`` and the index ``ABranch0``, and neither appears.  Asked of the RECORD rather
@@ -845,11 +924,15 @@ def test_a_bare_ref_branch_takes_its_targets_distinguishing_name_and_not_its_ind
     assert not isinstance(spelled, Refusal), spelled
     assert spelled == {
         "": "AssetRequirements",
-        "/anyOf/0": "AssetRequirementsImage",
-        "/anyOf/1": "AssetRequirementsJavaScript",
+        # The REMAINDER is the chain's own last segment since ``ce1b93711``, so each branch
+        # spells the distinguishing word alone.  What the candidate decides is the WORD --
+        # the target's remainder against the root, and never the branch's index -- and that
+        # is what is graded here; the root's name is behind it and is what a collision buys.
+        "/anyOf/0": "Image",
+        "/anyOf/1": "JavaScript",
         # The acronym survives, because the word split is the inverse of ``class_name``'s
         # "only the first letter of a word is touched".
-        "/anyOf/2": "AssetRequirementsDAAST",
+        "/anyOf/2": "DAAST",
     }, spelled
     # No branch is spelled as its own target, which is the shadowing the remainder avoids.
     assert not {spelled[p] for p in spelled} & {
@@ -868,7 +951,11 @@ def test_a_bare_ref_branch_takes_its_targets_distinguishing_name_and_not_its_ind
         )
     )
     assert not isinstance(prefixed, Refusal), prefixed
-    assert prefixed["/oneOf/0"] == "GetCreativeFeaturesResponseSuccess", prefixed
+    assert prefixed["/oneOf/0"] == "Success", prefixed
+    assert names.candidate_names("/oneOf/0", {
+        "": names.Root("Get Creative Features Response"),
+        "/oneOf/0": names.Branch(parent="", target="GetCreativeFeaturesSuccess", index=0),
+    })[0] == ("GetCreativeFeaturesResponse", "Success")
 
     # A target sharing NO run with the root spells its whole name onto the base's segment,
     # rather than standing alone and shadowing the import.
@@ -876,7 +963,7 @@ def test_a_bare_ref_branch_takes_its_targets_distinguishing_name_and_not_its_ind
         _candidate_names({"": names.Root("Doc"), "/oneOf/0": names.Branch(parent="", target="Other", index=0)})
     )
     assert not isinstance(unrelated, Refusal), unrelated
-    assert unrelated["/oneOf/0"] == "DocOther", unrelated
+    assert unrelated["/oneOf/0"] == "Other", unrelated
 
     # A target whose name says NOTHING the root's does not leaves the candidate answering
     # nothing -- the same structure §4's root-collision clause has: a candidate that
@@ -904,7 +991,7 @@ def test_a_bare_ref_branch_takes_its_targets_distinguishing_name_and_not_its_ind
         )
     )
     assert not isinstance(spoken, Refusal), spoken
-    assert spoken["/oneOf/0"] == "DocString", spoken
+    assert spoken["/oneOf/0"] == "String", spoken
 
 
 def test_the_ref_target_rung_outranks_the_index_and_nothing_else() -> None:
@@ -930,15 +1017,15 @@ def test_the_ref_target_rung_outranks_the_index_and_nothing_else() -> None:
     ) == ("ImageAsset",)
     assert names.branch_identity(
         names.Branch(parent="", pins=("image",), target="ImageAssetRequirements", index=0), parent
-    ) == ("AssetRequirementsImage",)
+    ) == ("AssetRequirements", "Image")
     assert names.branch_identity(
         names.Branch(parent="", required=("width",), target="ImageAssetRequirements", index=0),
         parent,
-    ) == ("AssetRequirementsWidth",)
+    ) == ("AssetRequirements", "Width")
     # With none of the three, the target wins over the index.
     assert names.branch_identity(
         names.Branch(parent="", target="ImageAssetRequirements", index=0), parent
-    ) == ("AssetRequirementsImage",)
+    ) == ("AssetRequirements", "Image")
     # A NESTED union's branch records no index and a local ``$ref``'s target is a POINTER
     # and not a name, so neither reaches this candidate and both answer nothing.
     assert names.branch_identity(names.Branch(parent=""), parent) is None
@@ -956,7 +1043,7 @@ def test_the_ref_target_rung_outranks_the_index_and_nothing_else() -> None:
     )
     assert not isinstance(two, Refusal) and not isinstance(three, Refusal)
     assert {p: n for p, n in three.items() if p in two} == two, three
-    assert three["/anyOf/2"] == "AssetRequirementsAudio", three
+    assert three["/anyOf/2"] == "Audio", three
 
 
 def test_a_member_type_colliding_with_its_union_falls_to_what_it_requires_one_level_down() -> None:
@@ -1018,9 +1105,11 @@ def test_a_member_type_colliding_with_its_union_falls_to_what_it_requires_one_le
     assert spelled == {
         "": "TargetingOverlayRequirements",
         "/definitions/daypartRequirement": "DaypartRequirement",
-        "/definitions/daypartRequirement/anyOf/1": (
-            "DaypartRequirementTimeGranularityTimezoneModes"
-        ),
+        # The requirement candidate is a SEGMENT of its own since ``ce1b93711``, so the
+        # fall lands on the two keys' own word.  Both halves of the claim survive the
+        # re-pin: the entry keeps the name §4 derives for it, and the branch's name is no
+        # longer a spelling of that entry's chain at all.
+        "/definitions/daypartRequirement/anyOf/1": "TimeGranularityTimezoneModes",
     }, spelled
 
 
