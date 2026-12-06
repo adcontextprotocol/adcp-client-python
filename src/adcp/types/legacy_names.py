@@ -1246,7 +1246,6 @@ from adcp.types._schemas.core.geo_place_support import GeographicPlaceSystemSupp
 from adcp.types._schemas.core.geo_place_system import GeographicPlaceIdentifierSystem as GeographicPlaceIdentifierSystem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.geo_place_type import GeographicPlaceType as GeographicPlaceType
 from adcp.types._schemas.core.geo_region_requirement import GeographicRegionRequirement as GeographicRegionRequirement  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.geo_region_requirement import ObjValues as Countries1
 from adcp.types._schemas.core.geo_region_support import Countries3 as Countries3
 from adcp.types._schemas.core.geo_region_support import GeographicRegionSupport as GeographicRegionSupport  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.get_geo_place_resolution_request import GetGeographicPlaceResolutionRequest as GetGeographicPlaceResolutionRequest  # noqa: E501 -- upstream published this spelling
@@ -4200,7 +4199,6 @@ __all__ = [
     "CoreCreditLimit",
     "CoreSchema",
     "CostPer",
-    "Countries1",
     "Countries3",
     "CountryFusedPostalCodeSystem",
     "CountrySupport",

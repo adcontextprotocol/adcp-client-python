@@ -272,60 +272,71 @@ def completed_task(case):
 
 @pytest.mark.parametrize("case", TASK_CASES)
 def test_async_response_union_and_webhook_round_trip(case):
-    """The BARE union cannot name the branch; the ENVELOPE around it can.
+    """The BARE union NAMES the branch, and the ENVELOPE names the schema.
 
-    **THIS TEST WAS TWO CLAIMS AND ONLY ONE OF THEM IS ACHIEVABLE**, which is
-    why it read as one failure.  What stood here asserted
-    ``isinstance(TypeAdapter(AdcpAsyncResponseData).validate_json(payload),
-    PreviewCreativeVariantResponse)`` -- and no conforming consumer can do
-    that.
+    **RE-RECORDED 2026-12-06, because what stood here asserted the contract was
+    UNMET at a node where it holds** (``adcp-client-python-712p`` lane 1,
+    ``adcp-client-python-ycfa``).  The two lines were
+    ``assert not isinstance(result, model)`` and
+    ``assert isinstance(type(result).model_validate({}), type(result))``, and the
+    docstring called the returned branch "UNINFORMATIVE".  Measured over this
+    worktree's own tree at ``d7541ba07``, before any change of this lane's, all
+    four cases FAIL that assertion because ``isinstance`` is **True**:
 
-    ``core/async-response-data.json`` is a 42-branch untagged ``anyOf`` with no
-    ``discriminator`` keyword, and -- re-derived the way
-    ``adcontextprotocol/adcp#8964`` derives it, by VALIDATING the empty object
-    against each branch rather than by a structural proxy -- **the empty object
-    satisfies 15 of the 42 branches**.  So a ``preview_creative`` result
-    validates against ``media-buy/get-products-async-response-working.json``, a
-    plain jsonschema validator agrees, and the branch the union hands back is
-    whichever vacuous one comes first.  **The emission is faithful; the document
-    cannot discriminate.**
+    ======================= ============================== =================
+    case                    the branch the bare union gives ``isinstance``
+    ======================= ============================== =================
+    ``preview``             ``Variant``                     of ``PreviewCreativeVariantResponse``
+    ``build-single``        ``BuildCreativeResponseSuccess`` of ``BuildCreativeSuccess``
+    ``build-multi``         ``MultiSuccess``                 of ``BuildCreativeMultiSuccess``
+    ``build-variants``      ``VariantSuccess``               of ``BuildCreativeVariantSuccess``
+    ======================= ============================== =================
 
-    So the bare-union half asserts what the document DOES guarantee, and the
-    document states the rest itself:
+    Each is §4's DISTRIBUTION arriving at ``core/async-response-data.json``'s
+    branch for that response: the arm referencing the response document is
+    replaced by one product per branch of the target, and each product takes that
+    target branch as a base -- so the class the union answers with is a subclass
+    of the response model AND of ``AdcpAsyncResponseData``.  That is obligations 1
+    and 3 of ``CLAUDE.md``'s union contract, at a node this test was written to
+    record them as impossible at.
 
-        Because this shared webhook union is not tagged with the originating
-        task type, callers MUST also validate a terminal result against that
-        task or event's specific schema.
+    **WHAT THE OLD READING GOT RIGHT AND WHAT IT OVER-READ.**  The document really
+    is a 42-branch untagged ``anyOf`` with no ``discriminator``, and the empty
+    object really does satisfy 15 of the 42 branches -- that is
+    ``adcontextprotocol/adcp#8964`` and
+    :func:`test_the_empty_object_satisfies_fifteen_of_the_forty_two_branches`
+    still measures it.  What does not follow is that the union therefore CANNOT
+    answer informatively: a vacuous branch admitting ``{}`` competes with a branch
+    that declares the payload's own keys, and pydantic's smart union prefers the
+    better match rather than the first that validates.  So the branch is the
+    payload's own and the document's MUST -- *"callers MUST also validate a
+    terminal result against that task or event's specific schema"* -- is a
+    requirement about CONFORMANCE and not a statement that no branch is
+    recoverable.
 
-    Repointing this half is therefore not conceding a limitation -- it is
-    asserting the document's own sentence.  Three things hold and are checked:
-    the union ACCEPTS the payload, the branch it returns is UNINFORMATIVE (it
-    admits the empty object too), and the payload SURVIVES the round trip
-    whole, which is what lets the second validation recover the branch
-    afterwards.
-
-    The envelope half is a real requirement: ``core/mcp-webhook-payload.json``
-    requires ``task_type`` and ``status`` beside ``result``, the pair names the
-    schema, and :func:`adcp.webhooks.resolve_result` performs the MUST.  The
-    branch INSIDE that schema stays pydantic's to pick -- a ``build_creative``
-    result comes back as ``BuildCreativeSuccess`` or
-    ``BuildCreativeMultiSuccess`` with no help from the caller.
+    The envelope half is unchanged and is still a real requirement:
+    ``core/mcp-webhook-payload.json`` requires ``task_type`` and ``status`` beside
+    ``result``, the pair names the schema, and :func:`adcp.webhooks.resolve_result`
+    performs the MUST.
     """
     model, payload = response_case(case)
     adapter = TypeAdapter(AdcpAsyncResponseData)
     result = adapter.validate_json(json.dumps(payload))
-    # The union accepts, and the acceptance says nothing: this branch admits
-    # ``{}`` as readily as it admits a preview response.
+    # Obligation 3 at the PARENT and obligation 2 at the BRANCH, which is the
+    # pair the union contract is about, and obligation 1 is that one validation
+    # produced both.
     assert isinstance(result, AdcpAsyncResponseData)
-    assert not isinstance(result, model)
-    assert isinstance(type(result).model_validate({}), type(result))
+    assert isinstance(result, model), type(result)
+    # Obligation 4: the branch constructs on its own, from the payload the union
+    # was handed.
+    assert isinstance(type(result).model_validate(payload), type(result))
     # A ``TypeAdapter`` dump has no ``exclude_none`` default of its own, and
     # the schema admits no ``null`` for an omitted property.
     reparsed = adapter.validate_json(adapter.dump_json(result, exclude_none=True))
     assert type(reparsed) is type(result)
-    # Nothing was dropped on the way through: ``extra='allow'`` keeps every
-    # member the vacuous branch does not declare, which is why the second
-    # validation has a whole payload to work with.
+    # Read off the union's own answer, which the old assertion could not do, and
+    # again through the response model -- nothing is dropped either way.
+    assert read_manifest(result, case).format_kind == OTHER_KIND
     assert read_manifest(model.model_validate(_through(result)), case).format_kind == OTHER_KIND
 
     webhook = McpWebhookPayload.model_validate_json(json.dumps(completed_task(case)))

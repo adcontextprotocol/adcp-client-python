@@ -361,6 +361,7 @@ from .._schemas.core.format_option_ref import FormatOptionReference1 as FormatOp
 from .._schemas.core.format_shape_vocabulary import (
     AdcpFormatShapeVocabularyRegistry as AdcpFormatShapeVocabularyRegistry,
 )
+from .._schemas.core.geo_region_requirement import Countries1 as Countries1
 from .._schemas.core.geo_region_support import Countries3 as Countries3
 from .._schemas.core.https_url import HttpsUrl as HttpsUrl
 from .._schemas.core.iana_timezone import IanaTimezoneIdentifier as IanaTimezoneIdentifier
@@ -482,7 +483,6 @@ from .._schemas.core.requirements.catalog_field_binding import CatalogFieldBindi
 from .._schemas.core.requirements.css_asset_requirements import CssAssetRequirements as CssAssetRequirements
 from .._schemas.core.requirements.daast_asset_requirements import DaastAssetRequirements as DaastAssetRequirements
 from .._schemas.core.requirements.html_asset_requirements import HtmlAssetRequirements as HtmlAssetRequirements
-from .._schemas.core.requirements.image_asset_requirements import Bleed as Bleed
 from .._schemas.core.requirements.image_asset_requirements import Bleed1 as Bleed1
 from .._schemas.core.requirements.javascript_asset_requirements import (
     JavascriptAssetRequirements as JavascriptAssetRequirements,
@@ -880,7 +880,6 @@ from .._schemas.protocol.sync_principal_response import Result13 as Result13
 from .._schemas.protocol.sync_principal_response import Result15 as Result15
 from .._schemas.registries.v1_canonical_mapping import ParameterMapping as ParameterMapping
 from .._schemas.registries.v1_canonical_mapping import Structural as Structural
-from .._schemas.registries.v1_canonical_mapping import V1Pattern as V1Pattern
 from .._schemas.registries.v1_canonical_mapping import V1Pattern1 as V1Pattern1
 from .._schemas.signals.activate_signal_response import ActivateSignalResponse1 as ActivateSignalResponse1
 from .._schemas.signals.activate_signal_response import ActivateSignalResponse2 as ActivateSignalResponse2
@@ -1204,7 +1203,6 @@ from .brand import LocalizedStringList as LocalizedStringList
 from .brand import LocalizedStringListEntry as LocalizedStringListEntry
 from .brand import LogoId as LogoId
 from .brand import Name as Name
-from .brand import ResultEntry as ResultEntry
 from .brand import RevocationNotification as RevocationNotification
 from .brand import RightsPricingOption as RightsPricingOption
 from .brand import RightsTerms as RightsTerms
@@ -1243,6 +1241,7 @@ from .brand import VerifyBrandClaimsError as VerifyBrandClaimsError
 from .brand import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequestBulk
 from .brand import VerifyBrandClaimsRequestBulkClaimEntry as VerifyBrandClaimsRequestBulkClaimEntry
 from .brand import VerifyBrandClaimsResponseBulk as VerifyBrandClaimsResponseBulk
+from .brand import VerifyBrandClaimsResponseBulkResultEntry as VerifyBrandClaimsResponseBulkResultEntry
 from .brand import VerifyBrandClaimsResponseBulkSignedResponse as VerifyBrandClaimsResponseBulkSignedResponse
 from .brand import (
     VerifyBrandClaimsResponseBulkSignedResponsePayload as VerifyBrandClaimsResponseBulkSignedResponsePayload,
@@ -1568,6 +1567,7 @@ from .core import AgentWebhookChallengeDeliveryAuthMode as AgentWebhookChallenge
 from .core import AgentWebhookChallengeEventTypesItem as AgentWebhookChallengeEventTypesItem
 from .core import AllowedIntervals as AllowedIntervals
 from .core import AllowedValues as AllowedValues
+from .core import AllValues as AllValues
 from .core import AppItem as AppItem
 from .core import AppItemPlatform as AppItemPlatform
 from .core import ApplicablePackageID as ApplicablePackageID
@@ -2110,7 +2110,9 @@ from .core import GeographicPlaceResolverAuth as GeographicPlaceResolverAuth
 from .core import GeographicPlaceSystemSupport as GeographicPlaceSystemSupport
 from .core import GeographicPlaceType as GeographicPlaceType
 from .core import GeographicRegionRequirement as GeographicRegionRequirement
+from .core import GeographicRegionRequirementCountriesValue as GeographicRegionRequirementCountriesValue
 from .core import GeographicRegionSupport as GeographicRegionSupport
+from .core import GeographicRegionSupportCountriesValue as GeographicRegionSupportCountriesValue
 from .core import GeoMetro as GeoMetro
 from .core import GeoMetrosExclude as GeoMetrosExclude
 from .core import GeoPlaces as GeoPlaces
@@ -2170,6 +2172,7 @@ from .core import Identifier as Identifier
 from .core import Ids as Ids
 from .core import ImageAsset as ImageAsset
 from .core import ImageAssetRequirements as ImageAssetRequirements
+from .core import ImageAssetRequirementsBleed as ImageAssetRequirementsBleed
 from .core import ImageAssetRequirementsColorSpace as ImageAssetRequirementsColorSpace
 from .core import ImageAssetRequirementsFormatsItem as ImageAssetRequirementsFormatsItem
 from .core import ImageCarouselFormatDeclaration as ImageCarouselFormatDeclaration
@@ -3020,6 +3023,7 @@ from .core import URLAssetRequirementsRole as URLAssetRequirementsRole
 from .core import UserMatch as UserMatch
 from .core import V1CreativeNamedFormatReference as V1CreativeNamedFormatReference
 from .core import V2CreativeCanonicalFormatKind as V2CreativeCanonicalFormatKind
+from .core import Values as Values
 from .core import Variant as Variant
 from .core import VariantSuccess as VariantSuccess
 from .core import VASTAsset as VASTAsset
@@ -4236,6 +4240,7 @@ from .media_buy import (
 )
 from .media_buy import SyncReportingReceiptsRequestReceiptsItem as SyncReportingReceiptsRequestReceiptsItem
 from .media_buy import SyncReportingReceiptsResponse as SyncReportingReceiptsResponse
+from .media_buy import SyncReportingReceiptsResponseResultsItem as SyncReportingReceiptsResponseResultsItem
 from .media_buy import SyncReportingStatusRequest as SyncReportingStatusRequest
 from .media_buy import SyncReportingStatusRequestStatusesItem as SyncReportingStatusRequestStatusesItem
 from .media_buy import SyncReportingStatusResponse as SyncReportingStatusResponse
@@ -4613,6 +4618,9 @@ from .registries import FormatIdGlob as FormatIdGlob
 from .registries import V1PatternStructural as V1PatternStructural
 from .registries import V1V2CanonicalFormatMappingRegistry as V1V2CanonicalFormatMappingRegistry
 from .registries import V1V2CanonicalFormatMappingRegistryMappingsItem as V1V2CanonicalFormatMappingRegistryMappingsItem
+from .registries import (
+    V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern as V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern,
+)
 from .registries import (
     V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural as V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural,
 )
@@ -5025,6 +5033,7 @@ __all__ = [
     'AgenticAdvertisingOrgVerificationTokenClaimsVerificationTokenMode',
     'AgenticadvertisingOrgVerificationTokenClaims',
     'Agents',
+    'AllValues',
     'Allocations',
     'AllowedCardAssetTypesItem',
     'AllowedCardMediaAssetType',
@@ -5298,7 +5307,6 @@ __all__ = [
     'BillingParty',
     'Binary',
     'BinaryVerdict',
-    'Bleed',
     'Bleed1',
     'BlockedImpacts',
     'Both',
@@ -5897,6 +5905,7 @@ __all__ = [
     'ControllerErrorError',
     'CoordinatedPlacementsFormatDeclaration',
     'Countries',
+    'Countries1',
     'Countries3',
     'CountryCode',
     'CountryFusedPostalCodeSystem',
@@ -6392,7 +6401,9 @@ __all__ = [
     'GeographicPlaceSystemSupport',
     'GeographicPlaceType',
     'GeographicRegionRequirement',
+    'GeographicRegionRequirementCountriesValue',
     'GeographicRegionSupport',
+    'GeographicRegionSupportCountriesValue',
     'GeographicTargetingLevel',
     'Geometry',
     'GetAccountFinancialsError',
@@ -6768,6 +6779,7 @@ __all__ = [
     'Ids',
     'ImageAsset',
     'ImageAssetRequirements',
+    'ImageAssetRequirementsBleed',
     'ImageAssetRequirementsColorSpace',
     'ImageAssetRequirementsFormatsItem',
     'ImageCarouselFormatDeclaration',
@@ -7905,7 +7917,6 @@ __all__ = [
     'Result5',
     'Result13',
     'Result15',
-    'ResultEntry',
     'ResultEntry1',
     'ResultEntry2',
     'Results',
@@ -8330,6 +8341,7 @@ __all__ = [
     'SyncReportingReceiptsRequestAdjustmentReceiptsItem',
     'SyncReportingReceiptsRequestReceiptsItem',
     'SyncReportingReceiptsResponse',
+    'SyncReportingReceiptsResponseResultsItem',
     'SyncReportingStatusRequest',
     'SyncReportingStatusRequestStatusesItem',
     'SyncReportingStatusResponse',
@@ -8548,11 +8560,11 @@ __all__ = [
     'UserAction',
     'UserMatch',
     'V1CreativeNamedFormatReference',
-    'V1Pattern',
     'V1Pattern1',
     'V1PatternStructural',
     'V1V2CanonicalFormatMappingRegistry',
     'V1V2CanonicalFormatMappingRegistryMappingsItem',
+    'V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern',
     'V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural',
     'V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions',
     'V1V2CanonicalFormatMappingRegistryMappingsItemV2',
@@ -8609,6 +8621,7 @@ __all__ = [
     'ValidationResultStatus',
     'ValueItem',
     'ValueMapping',
+    'Values',
     'Variant',
     'VariantSuccess',
     'Variants1',
@@ -8684,6 +8697,7 @@ __all__ = [
     'VerifyBrandClaimsRequestBulk',
     'VerifyBrandClaimsRequestBulkClaimEntry',
     'VerifyBrandClaimsResponseBulk',
+    'VerifyBrandClaimsResponseBulkResultEntry',
     'VerifyBrandClaimsResponseBulkSignedResponse',
     'VerifyBrandClaimsResponseBulkSignedResponsePayload',
     'VerifyBrandClaimsResponseBulkSignedSuccessPayload',
@@ -8821,7 +8835,7 @@ __adcp_alias_declined__: dict[str, tuple[str, ...]] = {
     'Catalog': ('media_buy.sync_catalogs_response.CatalogsItem',),
     'Category': ('governance.sync_plans_response.CategoriesItem',),
     'ContentStandards': ('protocol.get_adcp_capabilities_response.MediaBuyContentStandards',),
-    'Countries': ('core.geo_region_support.ObjAllValues',),
+    'Countries': ('core.geo_region_requirement.AllValues', 'core.geo_region_support.ObjAllValues'),
     'Creative': ('creative.get_creative_delivery_response.Item', 'creative.list_creatives_response.CreativesItem', 'creative.sync_creatives_response.Item', 'media_buy.build_creative_response.CreativesItem'),
     'Demographics': ('core.targeting_overlay_requirements.TargetingOverlayRequirementsDemographicsAge', 'core.targeting_overlay_support.TargetingOverlaySupportDemographicsAge'),
     'EventSource': ('core.canonical_optimization_goal.Item', 'core.optimization_goal.Item', 'media_buy.sync_event_sources_request.Item'),

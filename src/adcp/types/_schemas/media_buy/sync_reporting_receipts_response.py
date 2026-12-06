@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrIdempotencyKey
 from adcp.types.envelopes import AdcpResponse
@@ -19,6 +19,16 @@ from ..core.reporting_receipt import ReportingReceipt
 from ..core.version_envelope import AdCPVersionEnvelope
 
 
+class Item(BranchDispatchMixin, AdCPBaseModel):
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "anyOf"
+
+
 class RecordedReportingReceiptReceipt(ReportingReceipt):
     """
     Authenticated consumer evidence for one materialization. A receipt closes the knowledge gap between producer availability and consumer reconciliation. Buyer and governance consumers submit independently; neither consumer's receipt implies acceptance by another principal.
@@ -30,7 +40,7 @@ class RecordedReportingReceiptReceipt(ReportingReceipt):
     received_at: WireDatetime
 
 
-class RecordedReportingReceipt(AdCPBaseModel):
+class RecordedReportingReceipt(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -42,7 +52,7 @@ class RecordedReportingReceipt(AdCPBaseModel):
 UnchangedReportingReceiptReceipt = RecordedReportingReceiptReceipt
 
 
-class UnchangedReportingReceipt(AdCPBaseModel):
+class UnchangedReportingReceipt(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -62,7 +72,7 @@ class RecordedReportingAdjustmentReceiptAdjustmentReceipt(ReportingAdjustmentRec
     received_at: WireDatetime
 
 
-class RecordedReportingAdjustmentReceipt(AdCPBaseModel):
+class RecordedReportingAdjustmentReceipt(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -74,7 +84,7 @@ class RecordedReportingAdjustmentReceipt(AdCPBaseModel):
 UnchangedReportingAdjustmentReceiptAdjustmentReceipt = RecordedReportingAdjustmentReceiptAdjustmentReceipt
 
 
-class UnchangedReportingAdjustmentReceipt(AdCPBaseModel):
+class UnchangedReportingAdjustmentReceipt(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -83,7 +93,7 @@ class UnchangedReportingAdjustmentReceipt(AdCPBaseModel):
     adjustment_receipt: UnchangedReportingAdjustmentReceiptAdjustmentReceipt
 
 
-class FailedReportingReceipt(AdCPBaseModel):
+class FailedReportingReceipt(Item):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -91,6 +101,10 @@ class FailedReportingReceipt(AdCPBaseModel):
     result: Annotated[Literal['failed'], PinnedDefault]
     reporting_receipt_id: StrIdempotencyKey
     errors: Annotated[list[Error], Field(max_length=16, min_length=1)]
+
+
+Item._branch_models = (RecordedReportingReceipt, UnchangedReportingReceipt, RecordedReportingAdjustmentReceipt, UnchangedReportingAdjustmentReceipt, FailedReportingReceipt,)
+Item.model_rebuild(force=True)
 
 
 class SyncReportingReceiptsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
@@ -102,7 +116,7 @@ class SyncReportingReceiptsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpR
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#')
     status: Annotated[Literal['completed'], Field(description='Receipt batches complete synchronously with one result per submitted receipt.'), PinnedDefault]
-    results: Annotated[list[RecordedReportingReceipt | UnchangedReportingReceipt | RecordedReportingAdjustmentReceipt | UnchangedReportingAdjustmentReceipt | FailedReportingReceipt], Field(max_length=100, min_length=1)]
+    results: Annotated[list[Item], Field(max_length=100, min_length=1)]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

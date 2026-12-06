@@ -240,7 +240,7 @@ from .._schemas.brand.verify_brand_claims_request import ClaimEntrySubsidiary as
 from .._schemas.brand.verify_brand_claims_request import ClaimEntryTrademark as ClaimEntryTrademark
 from .._schemas.brand.verify_brand_claims_request import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequestBulk
 from .._schemas.brand.verify_brand_claims_response import Payload as VerifyBrandClaimsResponseBulkSignedResponsePayload
-from .._schemas.brand.verify_brand_claims_response import ResultEntry as ResultEntry
+from .._schemas.brand.verify_brand_claims_response import ResultEntry as VerifyBrandClaimsResponseBulkResultEntry
 from .._schemas.brand.verify_brand_claims_response import SignedResponse as VerifyBrandClaimsResponseBulkSignedResponse
 from .._schemas.brand.verify_brand_claims_response import (
     SignedSuccessPayload as VerifyBrandClaimsResponseBulkSignedSuccessPayload,
@@ -415,7 +415,6 @@ __all__ = [
     'LocalizedStringListEntry',
     'LogoId',
     'Name',
-    'ResultEntry',
     'RevocationNotification',
     'RightsPricingOption',
     'RightsTerms',
@@ -452,6 +451,7 @@ __all__ = [
     'VerifyBrandClaimsRequestBulk',
     'VerifyBrandClaimsRequestBulkClaimEntry',
     'VerifyBrandClaimsResponseBulk',
+    'VerifyBrandClaimsResponseBulkResultEntry',
     'VerifyBrandClaimsResponseBulkSignedResponse',
     'VerifyBrandClaimsResponseBulkSignedResponsePayload',
     'VerifyBrandClaimsResponseBulkSignedSuccessPayload',

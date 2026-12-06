@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool
 
-from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
+from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types.constraints import FloatGt0, FormatRendersItemDimensionsAspectRatio, IntMin1, MaxWeightGrams
 
@@ -36,7 +36,20 @@ class Item(StrEnum):
     eps = MemberAlias('EPS')
 
 
-class Uniform(AdCPBaseModel):
+class Bleed(BranchDispatchMixin, AdCPBaseModel):
+    """
+    Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/image-asset-requirements.json', pointer='#/properties/bleed')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = ""
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "oneOf"
+
+
+class Uniform(Bleed):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -44,7 +57,7 @@ class Uniform(AdCPBaseModel):
     uniform: Annotated[NonNegativeFloat, Field(description='Same bleed on all four sides')]
 
 
-class BottomLeftRightTop(AdCPBaseModel):
+class BottomLeftRightTop(Bleed):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -53,6 +66,10 @@ class BottomLeftRightTop(AdCPBaseModel):
     right: NonNegativeFloat
     bottom: NonNegativeFloat
     left: NonNegativeFloat
+
+
+Bleed._branch_models = (Uniform, BottomLeftRightTop,)
+Bleed.model_rebuild(force=True)
 
 
 class ColorSpace(StrEnum):
@@ -89,16 +106,13 @@ class ImageAssetRequirements(AdCPBaseModel):
     aspect_ratio: Annotated[FormatRendersItemDimensionsAspectRatio | None, Field(description="Required aspect ratio (e.g., '16:9', '1:1', '1.91:1')")] = None
     formats: Annotated[list[Item] | None, Field(description='Accepted image file formats')] = None
     min_dpi: Annotated[IntMin1 | None, Field(description='Minimum resolution in dots per inch. Always in DPI regardless of the dimension unit. Standard print requires 300 DPI, newspaper 150 DPI.')] = None
-    bleed: Annotated[Uniform | BottomLeftRightTop | None, Field(description='Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.')] = None
+    bleed: Annotated[Bleed | None, Field(description='Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.')] = None
     color_space: Annotated[ColorSpace | None, Field(description='Required color space. Print typically requires CMYK.')] = None
     max_file_size_kb: Annotated[IntMin1 | None, Field(description='Maximum file size in kilobytes')] = None
     transparency_required: Annotated[StrictBool | None, Field(description='Whether the image must support transparency (requires PNG, WebP, or GIF)')] = None
     animation_allowed: Annotated[StrictBool | None, Field(description='Whether animated images (GIF, animated WebP) are accepted')] = None
     max_animation_duration_ms: Annotated[NonNegativeInt | None, Field(description='Maximum animation duration in milliseconds (if animation_allowed is true)')] = None
     max_weight_grams: Annotated[MaxWeightGrams | None, Field(description='Maximum weight in grams for the finished physical piece (print inserts, flyers). Affects postage calculations and production constraints. Only applicable to print channels.')] = None
-
-
-Bleed = Uniform
 
 
 Bleed1 = BottomLeftRightTop
