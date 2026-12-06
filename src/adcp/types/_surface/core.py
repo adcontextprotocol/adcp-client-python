@@ -878,10 +878,14 @@ from .._schemas.core.geo_place_resolver import GeographicPlaceResolver as Geogra
 from .._schemas.core.geo_place_support import GeographicPlaceSystemSupport as GeographicPlaceSystemSupport
 from .._schemas.core.geo_place_system import GeographicPlaceIdentifierSystem as GeographicPlaceIdentifierSystem
 from .._schemas.core.geo_place_type import GeographicPlaceType as GeographicPlaceType
+from .._schemas.core.geo_region_requirement import AllValues as AllValues
 from .._schemas.core.geo_region_requirement import GeographicRegionRequirement as GeographicRegionRequirement
+from .._schemas.core.geo_region_requirement import Value as GeographicRegionRequirementCountriesValue
+from .._schemas.core.geo_region_requirement import Values as Values
 from .._schemas.core.geo_region_support import GeographicRegionSupport as GeographicRegionSupport
 from .._schemas.core.geo_region_support import ObjAllValues as ObjAllValues
 from .._schemas.core.geo_region_support import ObjValues as ObjValues
+from .._schemas.core.geo_region_support import Value as GeographicRegionSupportCountriesValue
 from .._schemas.core.get_geo_place_resolution_request import (
     GetGeographicPlaceResolutionRequest as GetGeographicPlaceResolutionRequest,
 )
@@ -1651,6 +1655,7 @@ from .._schemas.core.requirements.css_asset_requirements import CSSAssetRequirem
 from .._schemas.core.requirements.daast_asset_requirements import DAASTAssetRequirements as DAASTAssetRequirements
 from .._schemas.core.requirements.html_asset_requirements import HTMLAssetRequirements as HTMLAssetRequirements
 from .._schemas.core.requirements.html_asset_requirements import Sandbox as HTMLAssetRequirementsSandbox
+from .._schemas.core.requirements.image_asset_requirements import Bleed as ImageAssetRequirementsBleed
 from .._schemas.core.requirements.image_asset_requirements import BottomLeftRightTop as BottomLeftRightTop
 from .._schemas.core.requirements.image_asset_requirements import ColorSpace as ImageAssetRequirementsColorSpace
 from .._schemas.core.requirements.image_asset_requirements import ImageAssetRequirements as ImageAssetRequirements
@@ -2080,6 +2085,7 @@ __all__ = [
     'AgentWebhookChallengeEventTypesItem',
     'AgenticAdvertisingOrgVerificationTokenClaims',
     'AgenticAdvertisingOrgVerificationTokenClaimsRole',
+    'AllValues',
     'AllowedIntervals',
     'AllowedValues',
     'AppItem',
@@ -2607,7 +2613,9 @@ __all__ = [
     'GeographicPlaceSystemSupport',
     'GeographicPlaceType',
     'GeographicRegionRequirement',
+    'GeographicRegionRequirementCountriesValue',
     'GeographicRegionSupport',
+    'GeographicRegionSupportCountriesValue',
     'GetCreativeFeaturesAsyncSubmitted',
     'GetCreativeFeaturesResponseCompleted',
     'GetCreativeFeaturesResponseError',
@@ -2661,6 +2669,7 @@ __all__ = [
     'Ids',
     'ImageAsset',
     'ImageAssetRequirements',
+    'ImageAssetRequirementsBleed',
     'ImageAssetRequirementsColorSpace',
     'ImageAssetRequirementsFormatsItem',
     'ImageCarousel',
@@ -3486,6 +3495,7 @@ __all__ = [
     'VASTTrackerConstraintsVastTarget',
     'VASTVideoFormatDeclaration',
     'Value',
+    'Values',
     'Variant',
     'VariantSuccess',
     'VastOffset',

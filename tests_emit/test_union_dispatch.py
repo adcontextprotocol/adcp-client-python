@@ -1299,6 +1299,165 @@ def test_no_union_dispatches_on_a_key_its_document_lets_an_instance_omit() -> No
 
 
 # --------------------------------------------------------------------------- #
+# adcp-client-python-ycfa: a union with NO key is still a parent, at any position
+# --------------------------------------------------------------------------- #
+
+
+def _declared_classes() -> dict[str, type[BaseModel]]:
+    """Every class the emitted tree declares, keyed ``document#pointer``.
+
+    Keyed off each class's own ``__adcp_schema__`` -- §2's binding -- so a class arrives
+    under the NODE it is graded against and not under the module it sits in.  Narrower
+    than :func:`_mixin_classes`, which keys by module path and screens on the dispatch
+    mixin: the clause below has to ask about a branch class that carries no mixin at all,
+    which is exactly the shape the defect it grades produced.
+    """
+    out: dict[str, type[BaseModel]] = {}
+    for found in pkgutil.walk_packages(schemas_pkg.__path__, f"{schemas_pkg.__name__}."):
+        module = importlib.import_module(found.name)
+        for value in vars(module).values():
+            if not (isinstance(value, type) and issubclass(value, BaseModel)):
+                continue
+            ref = value.__dict__.get("__adcp_schema__")
+            if ref is None:
+                continue
+            out[f"{ref.document}#{ref.pointer.lstrip('#')}"] = value
+    return out
+
+
+def _branches_all_declare_a_class(node: Mapping[str, Any], keyword: str) -> bool:
+    """§4's "a ``oneOf``/``anyOf`` of object types" read off the DECLARATION.
+
+    The same reading ``codegen.lower.union.declares_a_class`` makes, over the branches of
+    one occurrence: an object-ish ``type`` -- the branch's own word, else the node's --
+    and a ``properties`` or ``allOf`` to make a class out of.  A bare ``$ref`` branch
+    carries neither, which is why it is NOT in this population: it lowers to the TARGET's
+    symbol, a class another document declares, so a base here could not be its parent.
+    """
+    word = node.get("type")
+    members = node[keyword]
+    return len(members) >= 2 and all(
+        isinstance(one, Mapping)
+        and one.get("type", word) in (None, "object")
+        and ({"properties", "allOf"} & set(one))
+        for one in members
+    )
+
+
+def test_one_union_statement_is_one_shape_at_every_position() -> None:
+    """A union of all-class branches is a PARENT, and the position does not decide.
+
+    **``adcp-client-python-lfir``'s diagnosis, as a gate.**  That row's sentence is *"ONE
+    STATEMENT IS RENDERED TWO WAYS BY POSITION ALONE"*, and nothing in this file said so:
+    every clause here ranges over the bases the tree ALREADY declared, so a union that
+    emitted its branch classes and no base satisfied each of them by having nothing to
+    grade -- the branches carry no mixin, so :func:`_mixin_classes` never sees them, and
+    the orphan set they would have joined never sees them either.  Measured over bundle
+    3.2 at ``d7541ba07``: **six occurrences** emitted two or more distinct branch classes
+    with nothing declared at the union's own pointer, every one of them at a NON-ROOT
+    position, while the ROOT position had been emitting the keyless base all along
+    (``core/postal_area.py``'s ``PostalArea``, ``_BRANCH_DISCRIMINATOR = ""``).
+
+    **THE ASSERTION IS THE CLASS RELATION AND NOT THE POINTER, which is the half a gate
+    keyed on the union's own pointer gets wrong.**  §4's answer at a branch that is itself
+    a composing union is the ENCLOSING base (``lower.union.Enclosing``), so
+    ``adagents.json``'s six ``#/oneOf/1/allOf/0`` branches descend from
+    ``CommunityFormatRegistry`` at ``#/oneOf/1`` -- the contract is MET and no class sits
+    at the pointer the keyword is written at.  A clause demanding one there reports a
+    defect where there is none.  So what is asserted of every emitted branch class is the
+    owner's own four obligations, read as a relation: there EXISTS a union base among its
+    ancestors (obligation 3, ``isinstance(x, Parent)``) that names it in its own branch
+    list (obligations 1 and 2, since that list is what ``_branch_adapter`` dispatches
+    over), and the class constructs (obligation 4, which every other clause here covers).
+
+    Both directions and partitioned by POSITION, because the partition is the finding: a
+    regression that reintroduces the defect reintroduces it at one position, and a count
+    over both cannot say which.
+
+    **THE POPULATION IS THE PUBLISHED DOCUMENT AND NOT THE DOCUMENT OF RECORD**, which is
+    a distinction that cost this clause a false positive on its first run.  §3 inlines a
+    cross-document ``$ref`` INTO the record, so a bare-``$ref`` branch read there carries
+    the target's ``properties`` and is indistinguishable from an inline shape -- which is
+    exactly the branch :func:`_branches_all_declare_a_class` has to screen OUT.  Measured:
+    read off the record, this clause named
+    ``core/placement-definition.json#/properties/format_options/items/anyOf/0`` as an
+    orphan, and that union's other branch is
+    ``{"$ref": core/product-format-declaration.json, "title": …}`` -- a branch whose class
+    another document declares, so the union has no hierarchy to state and the clause was
+    asking for one.  ``bundle.read`` is the published text and keeps the ``$ref`` a
+    ``$ref``; every other question in this file is semantic and reads the record, and this
+    one is syntactic because it is about what the DOCUMENT WROTE at the branch.
+
+    **AND IT IS PERTURBED, because a gate nobody has seen fail is not a gate.**  Graded
+    against a tree emitted with ``lower.union.branches_are_all_classes`` forced to
+    ``False`` -- in the COMPILER, because ``tests_emit/fresh.py`` grades the tree a fresh
+    run emits and a perturbation of the committed modules is read by nothing here -- this
+    clause names **13 branch classes over 5 occurrences, every one of them nested and
+    NONE at a ROOT**:
+
+    * ``brand/verify-brand-claims-response.json#/definitions/result_entry`` (2)
+    * ``core/geo-region-support.json#/properties/countries/additionalProperties`` (2)
+    * ``core/requirements/image-asset-requirements.json#/properties/bleed`` (2)
+    * ``media-buy/sync-reporting-receipts-response.json#/properties/results/items`` (5)
+    * ``registries/v1-canonical-mapping.json#/properties/mappings/items``
+      ``/properties/v1_pattern`` (2)
+
+    With the predicate live it names 0 at either position, over **166 occurrences -- 103
+    at a ROOT and 63 nested -- and 561 branch classes**.  The ROOT column reading 0 under
+    the perturbation is what makes this clause's subject the POSITION rather than the
+    hierarchy: the same statement was already being answered correctly at one of them.
+
+    ``adagents.json#/oneOf/1/allOf/0`` is in neither list, and that is the pointer
+    sentence again: its six branches descend from ``CommunityFormatRegistry`` at
+    ``#/oneOf/1``, so the contract holds there before and after, and a clause demanding a
+    class at ``/allOf/0`` reports a defect where there is none.
+    """
+    declared = _declared_classes()
+    claimed("the classes the emitted tree declares", declared)
+
+    occurrences: dict[tuple[str, str, str], int] = {}
+    for document in sorted(bundle.portable(BUNDLE)):
+        stack: list[tuple[str, Any]] = [("", bundle.read(BUNDLE, document))]
+        while stack:
+            pointer, node = stack.pop()
+            if isinstance(node, Mapping):
+                for keyword in UNION:
+                    members = node.get(keyword)
+                    if isinstance(members, list) and _branches_all_declare_a_class(
+                        node, keyword
+                    ):
+                        occurrences[(document, pointer, keyword)] = len(members)
+                for key, value in node.items():
+                    stack.append((f"{pointer}/{key}", value))
+            elif isinstance(node, list):
+                for index, value in enumerate(node):
+                    stack.append((f"{pointer}/{index}", value))
+    claimed("the bundle's unions whose every branch declares a class", occurrences)
+
+    #: Every emitted branch class of one of those occurrences, with the position its
+    #: union sits at -- ``""`` is a document ROOT and anything else is nested.
+    graded: dict[str, tuple[str, type[BaseModel]]] = {}
+    for (document, pointer, keyword), count in occurrences.items():
+        for index in range(count):
+            key = f"{document}#{pointer}/{keyword}/{index}"
+            cls = declared.get(key)
+            if cls is not None:
+                graded[key] = ("ROOT" if pointer == "" else "nested", cls)
+    claimed("the branch classes those unions emit", graded)
+
+    orphans: dict[str, list[str]] = {"ROOT": [], "nested": []}
+    for key in sorted(graded):
+        where, cls = graded[key]
+        if not any(
+            cls in (parent.__dict__.get("_branch_models") or ())
+            for parent in cls.__mro__[1:]
+            if isinstance(parent, type)
+        ):
+            orphans[where].append(f"{key} -> {cls.__name__}")
+    assert orphans == {"ROOT": [], "nested": []}, orphans
+
+
+# --------------------------------------------------------------------------- #
 # adcp-client-python-82m.23: a union arm's property restatement, dropped whole
 # --------------------------------------------------------------------------- #
 REFINE = "media-buy/refine-proposals-response.json"

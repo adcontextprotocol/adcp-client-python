@@ -434,6 +434,7 @@ __all__ = [
     "Agents",
     "AggregatedTotals",
     "AiTool",
+    "AllValues",
     "Allocations",
     "AllowedCardAssetTypesItem",
     "AllowedCardMediaAssetType",
@@ -767,7 +768,6 @@ __all__ = [
     "BillingParty",
     "Binary",
     "BinaryVerdict",
-    "Bleed",
     "Bleed1",
     "BlockedImpacts",
     "Both",
@@ -1441,6 +1441,7 @@ __all__ = [
     "CoreMediaBuy",
     "CoreSetup",
     "Countries",
+    "Countries1",
     "Countries3",
     "Country",
     "CountryCode",
@@ -1998,7 +1999,9 @@ __all__ = [
     "GeographicPlaceSystemSupport",
     "GeographicPlaceType",
     "GeographicRegionRequirement",
+    "GeographicRegionRequirementCountriesValue",
     "GeographicRegionSupport",
+    "GeographicRegionSupportCountriesValue",
     "GeographicTargetingLevel",
     "Geometry",
     "GetAccountFinancialsError",
@@ -2419,6 +2422,7 @@ __all__ = [
     "Ids",
     "ImageAsset",
     "ImageAssetRequirements",
+    "ImageAssetRequirementsBleed",
     "ImageAssetRequirementsColorSpace",
     "ImageAssetRequirementsFormatsItem",
     "ImageCarouselFormatDeclaration",
@@ -3783,7 +3787,6 @@ __all__ = [
     "Result2",
     "Result3",
     "Result5",
-    "ResultEntry",
     "ResultEntry1",
     "ResultEntry2",
     "Results",
@@ -4272,6 +4275,7 @@ __all__ = [
     "SyncReportingReceiptsRequestAdjustmentReceiptsItem",
     "SyncReportingReceiptsRequestReceiptsItem",
     "SyncReportingReceiptsResponse",
+    "SyncReportingReceiptsResponseResultsItem",
     "SyncReportingStatusRequest",
     "SyncReportingStatusRequestStatusesItem",
     "SyncReportingStatusResponse",
@@ -4534,6 +4538,7 @@ __all__ = [
     "V1PatternStructural",
     "V1V2CanonicalFormatMappingRegistry",
     "V1V2CanonicalFormatMappingRegistryMappingsItem",
+    "V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern",
     "V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural",
     "V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions",
     "V1V2CanonicalFormatMappingRegistryMappingsItemV2",
@@ -4594,6 +4599,7 @@ __all__ = [
     "ValidationResultStatus",
     "ValueItem",
     "ValueMapping",
+    "Values",
     "Variant",
     "VariantSuccess",
     "Variants1",
@@ -4693,6 +4699,7 @@ __all__ = [
     "VerifyBrandClaimsRequestBulkClaimEntry",
     "VerifyBrandClaimsResponse",
     "VerifyBrandClaimsResponseBulk",
+    "VerifyBrandClaimsResponseBulkResultEntry",
     "VerifyBrandClaimsResponseBulkSignedResponse",
     "VerifyBrandClaimsResponseBulkSignedResponsePayload",
     "VerifyBrandClaimsResponseBulkSignedSuccessPayload",
@@ -5339,6 +5346,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VerifyBrandClaimsPayload",
         "VerifyBrandClaimsResponse",
         "VerifyBrandClaimsResponseBulk",
+        "VerifyBrandClaimsResponseBulkResultEntry",
         "VerifyBrandClaimsResponseBulkSignedResponse",
         "VerifyBrandClaimsResponseBulkSignedResponsePayload",
         "VerifyBrandClaimsResponseBulkSignedSuccessPayload",
@@ -6956,11 +6964,17 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "HTTPSURL",
     ),
     "adcp.types._schemas.core.geo_place_type": ("GeographicPlaceType",),
-    "adcp.types._schemas.core.geo_region_requirement": ("GeographicRegionRequirement",),
-    "adcp.types._schemas.core.geo_region_support": (
+    "adcp.types._schemas.core.geo_region_requirement": (
+        "AllValues",
         "Countries1",
+        "GeographicRegionRequirement",
+        "GeographicRegionRequirementCountriesValue",
+        "Values",
+    ),
+    "adcp.types._schemas.core.geo_region_support": (
         "Countries3",
         "GeographicRegionSupport",
+        "GeographicRegionSupportCountriesValue",
         "ObjAllValues",
         "ObjValues",
     ),
@@ -8147,6 +8161,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Bleed1",
         "BottomLeftRightTop",
         "ImageAssetRequirements",
+        "ImageAssetRequirementsBleed",
         "ImageAssetRequirementsColorSpace",
         "ImageAssetRequirementsFormatsItem",
         "Uniform",
@@ -10444,6 +10459,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Results22",
         "Results23",
         "SyncReportingReceiptsResponse",
+        "SyncReportingReceiptsResponseResultsItem",
         "UnchangedReportingAdjustmentReceipt",
         "UnchangedReportingAdjustmentReceiptAdjustmentReceipt",
         "UnchangedReportingReceipt",
@@ -10902,6 +10918,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "V1PatternStructural",
         "V1V2CanonicalFormatMappingRegistry",
         "V1V2CanonicalFormatMappingRegistryMappingsItem",
+        "V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern",
         "V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural",
         "V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions",
         "V1V2CanonicalFormatMappingRegistryMappingsItemV2",
@@ -11753,7 +11770,6 @@ _SPELLED: dict[str, str] = {
     "BiddingPolicyRoas": "Roas",
     "BiddingPolicyRoasStrength": "RoasStrength",
     "BillingNotSupportedDetailsScope": "Scope",
-    "Bleed": "Uniform",
     "Bleed1": "BottomLeftRightTop",
     "BothEmbedding": "UrlEmbedding",
     "BothPreviewRender": "Both",
@@ -12145,7 +12161,7 @@ _SPELLED: dict[str, str] = {
     "CoreMediaBuy": "MediaBuy",
     "CoreSchema": "Union",
     "CoreSetup": "ObjUrlMessageExpiresAt",
-    "Countries1": "ObjValues",
+    "Countries1": "Values",
     "Countries3": "ObjValues",
     "Country": "CountryCode",
     "CountrySupport1": "MaxValuesPerPackage",
@@ -12382,6 +12398,8 @@ _SPELLED: dict[str, str] = {
     "GeographicPlaceCatalogEntryStatus": "Status",
     "GeographicPlaceRequirementCatalogRequirement": "CatalogRequirement",
     "GeographicPlaceResolverAuth": "Auth",
+    "GeographicRegionRequirementCountriesValue": "Value",
+    "GeographicRegionSupportCountriesValue": "Value",
     "Geometry": "ObjTypeCoordinates",
     "GetAccountFinancialsErrorResponse": "GetAccountFinancialsError",
     "GetAccountFinancialsResponse1": "GetAccountFinancialsSuccess",
@@ -12656,6 +12674,7 @@ _SPELLED: dict[str, str] = {
     "IdentityMatchRequestSealedCredentialsItem": "SealedCredentialsItem",
     "IdentityMatchResponse": "IdentityMatchResponseRouterPublisher",
     "IdentityMatchResponseRouterPublisherTmpxProvidersValue": "Value",
+    "ImageAssetRequirementsBleed": "Bleed",
     "ImageAssetRequirementsColorSpace": "ColorSpace",
     "ImageAssetRequirementsFormatsItem": "Item",
     "ImageContent": "ImageAsset",
@@ -13749,6 +13768,7 @@ _SPELLED: dict[str, str] = {
     "SyncPrincipalResponseResult": "Result",
     "SyncReportingReceiptsRequestAdjustmentReceiptsItem": "AdjustmentReceiptsItem",
     "SyncReportingReceiptsRequestReceiptsItem": "ReceiptsItem",
+    "SyncReportingReceiptsResponseResultsItem": "Item",
     "SyncReportingStatusRequestStatusesItem": "Item",
     "SyncReportingStatusResponseResultsItem": "Item",
     "System11": "INPin",
@@ -13895,6 +13915,7 @@ _SPELLED: dict[str, str] = {
     "V1Pattern": "FormatIdGlob",
     "V1Pattern1": "V1PatternStructural",
     "V1V2CanonicalFormatMappingRegistryMappingsItem": "MappingsItem",
+    "V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern": "V1Pattern",
     "V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural": "StructuralStructural",  # noqa: E501
     "V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructuralDimensions": "Dimensions",  # noqa: E501
     "V1V2CanonicalFormatMappingRegistryMappingsItemV2": "V2",
@@ -13991,6 +14012,7 @@ _SPELLED: dict[str, str] = {
     "VerifyBrandClaimsRequest": "VerifyBrandClaimsRequestBulk",
     "VerifyBrandClaimsRequestBulkClaimEntry": "ClaimEntry",
     "VerifyBrandClaimsResponse": "VerifyBrandClaimsResponseBulk",
+    "VerifyBrandClaimsResponseBulkResultEntry": "ResultEntry",
     "VerifyBrandClaimsResponseBulkSignedResponse": "SignedResponse",
     "VerifyBrandClaimsResponseBulkSignedResponsePayload": "Payload",
     "VerifyBrandClaimsResponseBulkSignedSuccessPayload": "SignedSuccessPayload",
@@ -15551,6 +15573,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.brand.verify_brand_claims_response import Payload as VerifyBrandClaimsPayload
     from adcp.types._schemas.brand.verify_brand_claims_response import Payload as VerifyBrandClaimsResponseBulkSignedResponsePayload
     from adcp.types._schemas.brand.verify_brand_claims_response import ResultEntry as ResultEntry
+    from adcp.types._schemas.brand.verify_brand_claims_response import ResultEntry as VerifyBrandClaimsResponseBulkResultEntry
     from adcp.types._schemas.brand.verify_brand_claims_response import SignedResponse as VerifyBrandClaimsResponseBulkSignedResponse
     from adcp.types._schemas.brand.verify_brand_claims_response import SignedResponse as VerifyBrandClaimsSignedResponse
     from adcp.types._schemas.brand.verify_brand_claims_response import SignedSuccessPayload as VerifyBrandClaimsResponseBulkSignedSuccessPayload
@@ -17263,12 +17286,16 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.geo_place_system import GeographicPlaceIdentifierSystem as GeographicPlaceIdentifierSystem
     from adcp.types._schemas.core.geo_place_system import HTTPSURL as HTTPSURL
     from adcp.types._schemas.core.geo_place_type import GeographicPlaceType as GeographicPlaceType
+    from adcp.types._schemas.core.geo_region_requirement import AllValues as AllValues
     from adcp.types._schemas.core.geo_region_requirement import GeographicRegionRequirement as GeographicRegionRequirement
+    from adcp.types._schemas.core.geo_region_requirement import Value as GeographicRegionRequirementCountriesValue
+    from adcp.types._schemas.core.geo_region_requirement import Values as Countries1
+    from adcp.types._schemas.core.geo_region_requirement import Values as Values
     from adcp.types._schemas.core.geo_region_support import GeographicRegionSupport as GeographicRegionSupport
     from adcp.types._schemas.core.geo_region_support import ObjAllValues as ObjAllValues
-    from adcp.types._schemas.core.geo_region_support import ObjValues as Countries1
     from adcp.types._schemas.core.geo_region_support import ObjValues as Countries3
     from adcp.types._schemas.core.geo_region_support import ObjValues as ObjValues
+    from adcp.types._schemas.core.geo_region_support import Value as GeographicRegionSupportCountriesValue
     from adcp.types._schemas.core.get_geo_place_resolution_request import GetGeographicPlaceResolutionRequest as GetGeographicPlaceResolutionRequest
     from adcp.types._schemas.core.get_geo_place_resolution_response import GetGeographicPlaceResolutionResponse as GetGeographicPlaceResolutionResponse
     from adcp.types._schemas.core.hotel_item import Address as HotelItemAddress
@@ -18223,12 +18250,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.requirements.html_asset_requirements import HTMLAssetRequirements as HtmlAssetRequirements
     from adcp.types._schemas.core.requirements.html_asset_requirements import Sandbox as HTMLAssetRequirementsSandbox
     from adcp.types._schemas.core.requirements.html_asset_requirements import Sandbox as Sandbox
+    from adcp.types._schemas.core.requirements.image_asset_requirements import Bleed as Bleed
+    from adcp.types._schemas.core.requirements.image_asset_requirements import Bleed as ImageAssetRequirementsBleed
     from adcp.types._schemas.core.requirements.image_asset_requirements import BottomLeftRightTop as Bleed1
     from adcp.types._schemas.core.requirements.image_asset_requirements import BottomLeftRightTop as BottomLeftRightTop
     from adcp.types._schemas.core.requirements.image_asset_requirements import ColorSpace as ImageAssetRequirementsColorSpace
     from adcp.types._schemas.core.requirements.image_asset_requirements import ImageAssetRequirements as ImageAssetRequirements
     from adcp.types._schemas.core.requirements.image_asset_requirements import Item as ImageAssetRequirementsFormatsItem
-    from adcp.types._schemas.core.requirements.image_asset_requirements import Uniform as Bleed
     from adcp.types._schemas.core.requirements.image_asset_requirements import Uniform as Uniform
     from adcp.types._schemas.core.requirements.javascript_asset_requirements import JavaScriptAssetRequirements as JavaScriptAssetRequirements
     from adcp.types._schemas.core.requirements.javascript_asset_requirements import JavaScriptAssetRequirements as JavascriptAssetRequirements
@@ -20371,6 +20399,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.sync_reporting_receipts_request import ReceiptsItem as SyncReportingReceiptsRequestReceiptsItem
     from adcp.types._schemas.media_buy.sync_reporting_receipts_request import SyncReportingReceiptsRequest as SyncReportingReceiptsRequest
     from adcp.types._schemas.media_buy.sync_reporting_receipts_response import FailedReportingReceipt as FailedReportingReceipt
+    from adcp.types._schemas.media_buy.sync_reporting_receipts_response import Item as SyncReportingReceiptsResponseResultsItem
     from adcp.types._schemas.media_buy.sync_reporting_receipts_response import RecordedReportingAdjustmentReceipt as RecordedReportingAdjustmentReceipt
     from adcp.types._schemas.media_buy.sync_reporting_receipts_response import RecordedReportingAdjustmentReceipt as Results22
     from adcp.types._schemas.media_buy.sync_reporting_receipts_response import RecordedReportingAdjustmentReceiptAdjustmentReceipt as UnchangedReportingAdjustmentReceiptAdjustmentReceipt
@@ -20791,6 +20820,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.registries.v1_canonical_mapping import StructuralStructural as V1CanonicalStructural
     from adcp.types._schemas.registries.v1_canonical_mapping import StructuralStructural as V1V2CanonicalFormatMappingRegistryMappingsItemV1PatternStructuralStructural
     from adcp.types._schemas.registries.v1_canonical_mapping import Transform as V1V2CanonicalFormatMappingRegistryMappingsItemV2ParameterMappingsItemTransform
+    from adcp.types._schemas.registries.v1_canonical_mapping import V1Pattern as V1V2CanonicalFormatMappingRegistryMappingsItemV1Pattern
     from adcp.types._schemas.registries.v1_canonical_mapping import V1PatternStructural as V1CanonicalStructuralPattern
     from adcp.types._schemas.registries.v1_canonical_mapping import V1PatternStructural as V1Pattern1
     from adcp.types._schemas.registries.v1_canonical_mapping import V1PatternStructural as V1PatternStructural

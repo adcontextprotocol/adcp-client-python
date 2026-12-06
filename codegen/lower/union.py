@@ -107,6 +107,18 @@ that states a sibling a class carries (:func:`composes_its_siblings`), and
 node's own position off the node -- which is why the widening is a dispatch and not a
 second reader.
 
+AND THE POSITION IS NOT THE REASON FOR THE SHAPE AT A KEYLESS UNION EITHER (the owner's
+ruling of 2026-12-04, ``adcp-client-python-ycfa``; :func:`branches_are_all_classes`).  The
+two widenings above were still conditional on something a union states -- a sibling, or a
+derivable dispatch key -- and ``CLAUDE.md``'s contract is not: *"A UNION IS A PARENT AND
+ITS BRANCHES ARE SUBCLASSES -- AT EVERY UNION, NOT MOST"*, four obligations, of which 1
+("hand a payload to the PARENT and get the right BRANCH back") and 3
+(``isinstance(x, Parent)``) are IMPOSSIBLE where nothing is declared at the union's own
+pointer.  So the last condition goes too: a union whose branches each DECLARE a class
+takes :func:`lower_union` with ``_BRANCH_DISCRIMINATOR = ""``, the key's absence costs
+§4's third source rather than the parent, and :func:`nested`'s one type is what is left
+for a union holding a branch that is not a class at all.
+
 The PAIRING half needed nothing either, and that was measured rather than assumed:
 ``_base.applied_schema`` conjoins :data:`adcp.types._base.SAME_INSTANCE_FACTS` at every
 ``allOf``/``anyOf``/``oneOf``/``then``/``else`` hop of the pointer it walks, and it never
@@ -2934,7 +2946,19 @@ def lower(node: nodes.Union, mod: compiler.Module) -> ir.Decided | Refusal:
     combinator, 25 had no class at the node, and ROOT-ness and the sibling screen were
     BOTH false at all 25 while one or the other was true at all 56 that did -- the 25
     differing from 40 of the 56 by position alone and by nothing their documents state.
-    Three disjuncts, three facts, one reader.
+
+    **AND SO DOES A UNION WHOSE BRANCHES ARE ALL CLASSES, WITH NO KEY AT ALL**
+    (:func:`branches_are_all_classes`, widened 2026-12-06; ``adcp-client-python-ycfa``).
+    That is the owner's ruling of 2026-12-04 and it retires the condition the disjunct
+    above carries: a DISPATCH KEY decides HOW a payload reaches its branch and never
+    WHETHER the branches have a parent, so a union that derives none still emits the base
+    plus one subclass per branch and the key's absence costs the dispatch alone --
+    ``_BRANCH_DISCRIMINATOR = ""`` and §4's third source, which is exactly what
+    :func:`lower`'s ROOT disjunct has been emitting for a keyless root all along.
+    Measured over the keyless residue: SIX occurrences of bundle 3.2 emitted two or more
+    branch classes and nothing at the union's own pointer, each named at that function.
+
+    Four disjuncts, four facts, one reader.
 
     **CONVERTED to node fields.**  The branch PLAN -- a branch's ``const`` pin, its
     ``required`` set, its title, its conjunct list -- is read off
@@ -2990,7 +3014,12 @@ def lower(node: nodes.Union, mod: compiler.Module) -> ir.Decided | Refusal:
         if isinstance(branches, Refusal):
             return branches
         return decided
-    if node.position is Position.ROOT or composes_its_siblings(node) or dispatches(node, mod):
+    if (
+        node.position is Position.ROOT
+        or composes_its_siblings(node)
+        or dispatches(node, mod)
+        or branches_are_all_classes(node, mod)
+    ):
         base = lower_union(node, mod)
         if isinstance(base, Refusal):
             return base
@@ -3008,6 +3037,17 @@ def nested(node: nodes.Union, mod: compiler.Module) -> ir.Decided | Refusal:
     is :func:`lower_union`'s answer and not this one.  What this function is for is the
     union that states NOTHING a class carries: there is no fact to give a class, so there
     is no class, and the union is one type.
+
+    **NOR DOES ONE WHOSE BRANCHES ARE ALL CLASSES, WHICH IS THE LARGER HALF OF WHAT USED
+    TO ARRIVE** (:func:`branches_are_all_classes`, the owner's ruling of 2026-12-04,
+    ``adcp-client-python-ycfa``).  The sentence above is about a fact with nowhere to go,
+    and a union whose every branch DECLARES a class has one: the branches themselves.
+    They are alternatives, and alternatives need something to be alternatives OF -- so the
+    parent is the fact, whether or not a dispatch key derives.  **What still arrives here
+    is a union with a branch that is NOT a class**: a bare ``$ref`` branch lowering to
+    another document's symbol, a scalar branch, an ``enum`` or a ``const`` branch.  Such a
+    union genuinely has no hierarchy to state, because a base this module emits cannot be
+    inherited by a class another document declares.
 
     **It is not the root row's shape and must not be.**  A root union emits a base
     carrying ``BranchDispatchMixin`` and one subclass per branch because a DOCUMENT must
@@ -3275,6 +3315,85 @@ def dispatches(node: nodes.Union, mod: compiler.Module) -> bool:
     return bool(discriminator(planned, dispatch_key(node), node.required))
 
 
+def branches_are_all_classes(node: nodes.Union, mod: compiler.Module) -> bool:
+    """Does every branch of this union DECLARE a class?  Then the union IS their parent.
+
+    **THE OWNER'S RULING OF 2026-12-04** (``adcp-client-python-ycfa``), asked of a union
+    that derives no dispatch key at all and given in the shape of the thing a developer
+    wants to say:
+
+        *"you want to be able to say that whatever you're working with is A or B -- in
+        this case it is the postal area, or it is the brand claims response. You're not
+        sure if it is the success response or failure response or some other response,
+        but you know that it is the brand claims response."*
+
+    So **the key's absence decides only HOW a payload is dispatched and never WHETHER a
+    parent exists.**  :func:`dispatches` reads §4's FIRST source and makes the CLASS
+    conditional on it, and that is the line this disjunct removes: a union whose branches
+    are each a class is a parent and its branches are subclasses, at every position, which
+    is ``CLAUDE.md``'s four obligations said once rather than twice.
+
+    **MEASURED, AND IT IS WHAT MAKES THIS A FOURTH DISJUNCT RATHER THAN A WIDENING OF THE
+    THIRD.**  Read off ``survey/union_census.py``'s own table over bundle 3.2 (buckets
+    ``C`` and ``F`` -- object-ish combinator, no class at the node -- joined to the
+    ``branch_classes`` column, DISTINCT, because the column lists a class once per branch
+    CHILD and the naive reading answers 20): **302 occurrences carry no class at the node
+    and SIX of them already emit two or more distinct branch classes.**  Those six are the
+    whole population, and at each one obligations 1 and 3 are impossible while 2 and 4
+    already hold -- the branch classes construct and ``strict_validate`` carries the
+    document's rule, so no payload is unsendable and what is missing is the subject:
+
+    ===================================================================== ==== =========
+    occurrence                                                              kw  branches
+    ===================================================================== ==== =========
+    ``adagents.json#/oneOf/1/allOf/0``                                    anyOf     6
+    ``brand/verify-brand-claims-response.json#/definitions/result_entry`` oneOf     2
+    ``core/geo-region-support.json#/properties/countries``
+    ``/additionalProperties``                                             anyOf     2
+    ``core/requirements/image-asset-requirements.json#/properties/bleed`` oneOf     2
+    ``media-buy/sync-reporting-receipts-response.json``
+    ``#/properties/results/items``                                        anyOf     5
+    ``registries/v1-canonical-mapping.json#/properties/mappings/items``
+    ``/properties/v1_pattern``                                            oneOf     2
+    ===================================================================== ==== =========
+
+    **THE CLEANEST WITNESS IS ONE DOCUMENT READ TWICE.**
+    ``brand/verify-brand-claims-response.json#`` has two keyless branches and GETS a base
+    carrying the dispatch mixin; ``#/definitions/result_entry`` has two equally keyless
+    branches and got NOTHING.  One statement rendered two ways by POSITION alone, which is
+    verbatim :func:`dispatches`' own diagnosis one function up -- and
+    :func:`lower`'s ROOT disjunct has been emitting a keyless base all along
+    (``core/postal_area.py``'s ``PostalArea`` carries ``_BRANCH_DISCRIMINATOR = ""``), so
+    the compiler already did the right thing at a root and the wrong thing one position in.
+
+    **READ OFF THE DECLARATION AND RESOLVING NOTHING**, which is why it is
+    :func:`declares_a_class` and not :func:`_branches_of_shapes`.  That function resolves a
+    bare ``$ref`` branch's target to ask whether it has a property map, and §4's shape for
+    a nested union's bare-``$ref`` branch is the TARGET's symbol -- a class another document
+    declares, which cannot inherit a base this one emits.  A union holding one would get a
+    base its own branches do not all descend from, and
+    ``tests_emit/test_the_hierarchy_is_preserved.py`` names that "the same defect read from
+    the other side".  So it is EVERY branch and not two or more, and the reading needs no
+    resolution: :func:`declares_a_class` asks the branch's own declaration for an
+    object-ish ``type`` and a ``properties`` or ``allOf`` to make a class out of.  All six
+    occurrences above state ``properties`` at every branch, so none is screened by this.
+
+    **TWO BRANCHES AT LEAST, because ``lower_union`` refuses a union of one by name** ("a
+    union of one is the branch itself, not a union") where :func:`nested` lowers it as the
+    branch's own type.  An empty ``all()`` would hand that refusal a document the walk
+    reaches today, which is a document LOST rather than a base gained.
+
+    The ``mod.stated`` screen is :func:`dispatches`' and is read there: a position only a
+    composed BASE states a keyword under gets no class, because ``__adcp_schema__`` would
+    name a pointer no document holds.
+    """
+    if mod.stated and node.pointer not in mod.stated:
+        return False
+    if len(node.branches) < 2:
+        return False
+    return all(declares_a_class(node, i) for i in range(len(node.branches)))
+
+
 def _undetermined(node: nodes.Union, mod: compiler.Module) -> None:
     """§4's declaration row at a NESTED union, which is the ROOT's own answer here.
 
@@ -3323,6 +3442,15 @@ def _undetermined(node: nodes.Union, mod: compiler.Module) -> None:
     # kept rather than dropped because this function is also reached for a union whose
     # dispatch the branches state and whose BASE a refusal below took away, and because
     # one reading of §4's first source is the whole point of :func:`_branches_of_shapes`.
+    #
+    # **NOR DOES A UNION WHOSE BRANCHES ARE ALL CLASSES, AND THE DECLARATION TRAVELS WITH
+    # IT** (:func:`branches_are_all_classes`, 2026-12-06).  Such a node now takes
+    # :func:`lower_union`, which declares the same ``oneOf`` WIDENING at the same
+    # :attr:`nodes.Union.stated_at` and for the same reason -- the overlap is a fact about
+    # the BRANCHES and not about which function read them -- so the approximation is not
+    # lost with the ``A | B``, it is written one function over.  What a base buys is the
+    # PARENT, which §4's third source dispatches through; what it does not buy is
+    # exclusivity, which is why the declaration survives the hierarchy.
     if discriminator(planned, dispatch_key(node), node.required):
         return
     if not overlapping(planned, node):

@@ -614,6 +614,7 @@ from .._schemas.media_buy.sync_reporting_receipts_request import (
     SyncReportingReceiptsRequest as SyncReportingReceiptsRequest,
 )
 from .._schemas.media_buy.sync_reporting_receipts_response import FailedReportingReceipt as FailedReportingReceipt
+from .._schemas.media_buy.sync_reporting_receipts_response import Item as SyncReportingReceiptsResponseResultsItem
 from .._schemas.media_buy.sync_reporting_receipts_response import (
     RecordedReportingAdjustmentReceipt as RecordedReportingAdjustmentReceipt,
 )
@@ -1043,6 +1044,7 @@ __all__ = [
     'SyncReportingReceiptsRequestAdjustmentReceiptsItem',
     'SyncReportingReceiptsRequestReceiptsItem',
     'SyncReportingReceiptsResponse',
+    'SyncReportingReceiptsResponseResultsItem',
     'SyncReportingStatusRequest',
     'SyncReportingStatusRequestStatusesItem',
     'SyncReportingStatusResponse',
