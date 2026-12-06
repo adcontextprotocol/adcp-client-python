@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.2.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.1.1...v10.2.0) (2026-12-06)
+
+
+### Features
+
+* **reporting:** support sub-daily reliable reporting ([#2021](https://github.com/adcontextprotocol/adcp-client-python/issues/2021)) ([bd4e331](https://github.com/adcontextprotocol/adcp-client-python/commit/bd4e331218d43e0a8d608642747a063374aaed5b))
+
 ## [10.1.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.1.0...v10.1.1) (2026-12-06)
 
 
