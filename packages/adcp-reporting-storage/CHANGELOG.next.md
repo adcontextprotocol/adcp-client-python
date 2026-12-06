@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.11](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.10...adcp-reporting-storage-v0.2.0-beta.11) (2026-12-06)
+
+
+### Bug Fixes
+
+* **reporting-storage:** raise the adcp floor to 10.2.0 for storage contract 4 ([#2027](https://github.com/adcontextprotocol/adcp-client-python/issues/2027)) ([628a3d2](https://github.com/adcontextprotocol/adcp-client-python/commit/628a3d28165a1f3cfc809a35de490e8d06796ee6))
+
 ## [0.2.0-beta.10](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.9...adcp-reporting-storage-v0.2.0-beta.10) (2026-12-06)
 
 
