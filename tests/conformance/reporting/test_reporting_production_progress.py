@@ -14,6 +14,7 @@ import pytest
 from adcp.reporting.ledger import ReportingScheduleSpec
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 from adcp.reporting.materializer.contracts import ReportingWriterError
+from adcp.reporting.outbox import InMemoryReportingOutbox
 from adcp.reporting.production.offerings import ReportingProductionOffering
 from adcp.reporting.source import (
     ReportingSourceCapabilitiesV1,
@@ -61,6 +62,7 @@ async def test_pt5m_elapsed_periods_commit_obligations_and_zero_revisions(tmp_pa
         periods=12,
         period_duration="PT5M",
         source_in_memory=True,
+        notifications=True,
     ) as h:
         await h.production.activate(account_id=h.item.config.account_id)
         producer = h.production.offerings[0].producer
@@ -83,6 +85,7 @@ async def test_pt5m_elapsed_periods_commit_obligations_and_zero_revisions(tmp_pa
         assert len(snapshot.obligations) == 12
         assert len(snapshot.revisions) == 12
         assert all(revision.row_count == 0 for revision in snapshot.revisions)
+        assert await InMemoryReportingOutbox(h.store).list_events(account_id="acct_a") == ()
         assert len(producer._source.requests) == 12
         assert all(
             request.period.end - request.period.start == timedelta(minutes=5)

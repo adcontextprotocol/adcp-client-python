@@ -1431,6 +1431,7 @@ class InMemoryReportingLedgerStore:
         self, generation_key: ReportingConfigurationGenerationKey
     ) -> datetime | None:
         return self._owed_through.get(generation_key)
+
     async def producer_closed_through(
         self, configuration: ReportingConfiguration
     ) -> datetime | None:

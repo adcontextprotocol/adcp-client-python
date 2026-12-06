@@ -119,7 +119,6 @@ async def database_seed(pool, case="expected", *, baseline=True):
                         second,
                         created_at=opened,
                         observed_at=opened,
-                        data_through=obligation.period.end,
                         supersedes_reporting_revision_id=first.reporting_revision_id,
                     ),
                     rows,

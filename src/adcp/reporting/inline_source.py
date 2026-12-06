@@ -76,10 +76,6 @@ from typing import Any, Literal, Protocol, TypeAlias, runtime_checkable
 from pydantic import TypeAdapter, ValidationError
 
 from adcp._deferred_adapters import deferred_adapter
-from adcp.reporting._data_through import (
-    ReportingDataThroughPrecision,
-    resolve_data_through_precision,
-)
 from adcp.reporting._settlement import settle_task
 from adcp.reporting._source_authorization import inline_publication
 from adcp.reporting.currency import (
@@ -94,6 +90,7 @@ from adcp.reporting.source import (
     ProductConstituentV1,
     ReportingAvailabilityStatus,
     ReportingConstituentCoverageV1,
+    ReportingDataThroughPrecision,
     ReportingFinalityEvidenceV1,
     ReportingMetricAvailabilityV1,
     ReportingSourceCapabilitiesV1,
@@ -111,6 +108,7 @@ from adcp.reporting.source import (
     deterministic_source_publication_id_v1,
     encode_source_batch_manifest_v1,
     publication_content_fingerprint_v1,
+    resolve_data_through_precision,
     source_batch_manifest_reference_v1,
     source_batch_object_set_sha256_v1,
 )

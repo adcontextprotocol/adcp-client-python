@@ -475,7 +475,6 @@ async def test_rc6_period_start_forecast_retains_civil_dst_and_offset_instants(
         assert len(obligations) == 1 and obligations[0].period.end == boundary
         assert obligations[0].period.expected_at == boundary + timedelta(hours=1)
         revision, rows = revision_for(obligations[0])
-        revision = replace(revision, data_through=obligations[0].period.end)
         await h.store.commit_revision(revision, rows)
         next_day = await handler.handle(request(CURRENT), caller=caller)
         assert next_day["next_expected_at"] == (boundary + timedelta(days=1)).isoformat().replace(
