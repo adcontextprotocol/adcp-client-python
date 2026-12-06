@@ -801,9 +801,14 @@ def branch_identity(hop: Branch, parent: tuple[str, ...]) -> tuple[str, ...] | N
     ``None`` where none of them applies.
 
     A title names ITSELF, so it is a chain of one and the branch's ancestors are no part
-    of it.  A ``const``, a required set or an index is spelled ON the parent's own last
-    segment, so a branch named by any of them shares its base's spelling -- which is what
-    §4 writes for the fourth rule as well, ``<Base>Branch<i>``.  The required-set key is
+    of it.  A ``const``, a required set or an index is placed ON the parent's own CHAIN as
+    a segment of its own (:func:`_suffixed`, the owner's DX ruling of 2026-11-23), so a
+    branch named by any of them keeps its base's chain behind it and spells its own word at
+    depth 1 -- which is what a collision then buys back one ancestor at a time.  **It USED
+    to fuse the word onto the parent's last segment**, so the branch "shared its base's
+    spelling" and the shortest name it could have was ``<Base><Const>``; that reading is
+    overruled and the sentence is kept here because it is the one that got written into
+    thirteen clauses of ``tests_emit/test_names_collision.py`` as a pin.  The required-set key is
     deliberate: it is stable when the spec adds an OPTIONAL field and renames exactly
     when requiredness changes, which is a semantic change a caller should meet as an
     ``ImportError`` rather than as a silent repoint.
@@ -1484,9 +1489,9 @@ def _requirement_candidate(hop: Branch, parent: tuple[str, ...]) -> tuple[str, .
 
     :data:`REQUIREMENT_IS_THE_FALL_OF_LAST_RESORT` is the rule and
     ``lower.union._requires_one_of`` is the reading.  Spelled exactly as candidate 3 spells its
-    own set -- sorted, onto the parent's last segment -- because it is the same fact about
-    the same keys and a second spelling of "the branch's required set" is how the two would
-    come to disagree about one document.
+    own set -- sorted, as a SEGMENT of its own on the parent's chain (:func:`_suffixed`) --
+    because it is the same fact about the same keys and a second spelling of "the branch's
+    required set" is how the two would come to disagree about one document.
 
     **IT IS NOT AN IDENTITY CANDIDATE, AND THE PLACEMENT IS THE DECISION.**
     :func:`branch_identity` is what a branch is CALLED and §4's four identity rules are a
