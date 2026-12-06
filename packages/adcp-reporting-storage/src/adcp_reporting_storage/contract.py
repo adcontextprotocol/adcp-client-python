@@ -34,7 +34,7 @@ __all__ = ["STORAGE_CONTRACT", "adcp_storage_contract", "require_adcp_contract"]
 #: The reporting storage contract this distribution's DDL and stores implement.
 STORAGE_CONTRACT = 4
 #: The first adcp release that reads the ledger with :data:`STORAGE_CONTRACT`.
-_FIRST_ADCP = "10.0.0"
+_FIRST_ADCP = "10.2.0"
 #: The last adcp-reporting-storage release of each earlier contract.
 _LAST_STORAGE = {1: "0.2.0b0", 2: "0.2.0b4", 3: "0.2.0b9"}
 

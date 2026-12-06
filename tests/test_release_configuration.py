@@ -191,7 +191,7 @@ def test_storage_distribution_pins_one_adcp_major() -> None:
 
     The floor is the first adcp release of the storage contract the package
     implements (``adcp_reporting_storage.contract``): on next that is
-    10.0.0b24, the first to read ``media_buy_scope`` (contract 3). A floor
+    10.2.0, the first to read sub-daily reliable reporting (contract 4). A floor
     below the contract lets an adcp of another contract install beside the
     storage and fail every reporting turn, as 10.0.0b4 did beside 0.2.0b0
     (#1763). The ceiling stays the next major (see RELEASING.md).
@@ -199,7 +199,7 @@ def test_storage_distribution_pins_one_adcp_major() -> None:
     pyproject = (STORAGE / "pyproject.toml").read_text()
     if (ROOT / "release-please-config.next.json").exists():
         assert re.search(
-            r'"adcp>=10\.0\.0b24,<11"', pyproject
+            r'"adcp>=10\.2\.0,<11"', pyproject
         ), "next's storage floor is the first adcp of its storage contract"
     else:
         assert re.search(r'"adcp>=9\.0\.0(?:b\d+)?,<10"', pyproject), "adcp range must be one major"
