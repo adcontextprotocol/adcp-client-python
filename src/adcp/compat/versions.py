@@ -227,6 +227,41 @@ def negotiate_version(supported: list[str], *, maximum: str) -> str:
     return selected
 
 
+def supported_versions_from_served(served: str | None, *, maximum: str) -> list[str] | None:
+    """The releases a seller supports when its only evidence is what it served.
+
+    ``adcp.supported_versions`` is optional in ``get_adcp_capabilities``. A
+    seller that omits it still names the release it answered discovery with
+    (``adcp_version``), and that release is the evidence: a seller serving
+    this call's line, or a newer line of the same major, speaks the call's
+    ceiling; a seller serving an older line speaks that line when this SDK
+    ships it. Mirrors ``negotiateAdcpRelease`` in the TypeScript SDK.
+
+    Returns ``None`` when the served value is no evidence at all: absent
+    (a 3.0 seller predates ``adcp_version``), malformed, another major, or a
+    prerelease of an older line this SDK does not ship. Callers then apply
+    the major-only rule. A prerelease ceiling never matches a served echo on
+    its own line: only an exact advertised release establishes a preview.
+    """
+    if not isinstance(served, str) or not served:
+        return None
+    try:
+        served = normalize_to_release_precision(served)
+        served_release = resolve_adcp_version_alias(served)
+        ceiling = _release(maximum)
+    except ValueError:
+        return None
+    served_line, ceiling_line = _line(served_release), _line(ceiling)
+    if served_line is None or ceiling_line is None or served_line[0] != ceiling_line[0]:
+        return None
+    if served_line >= ceiling_line:
+        # The seller answered with this call's line or a newer one. Its own
+        # prerelease of the line, such as an rc it still serves, is the line.
+        return None if "-" in ceiling else [maximum]
+    available = {_release(version) for version in get_supported_adcp_versions()}
+    return [served] if served_release in available else None
+
+
 @lru_cache(maxsize=512)
 def _schema(tool: str, direction: Direction, version: str) -> dict[str, Any]:
     if version == "3.0" and direction == "submitted" and tool == "create_media_buy":
