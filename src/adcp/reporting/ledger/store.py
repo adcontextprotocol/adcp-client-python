@@ -1533,6 +1533,7 @@ class InMemoryReportingLedgerStore:
                     revision,
                     self._clock(),
                     consumer_id=obligation.consumer_id,
+                    first_revision=not siblings,
                 )
                 if event is not None:
                     self._record_notification(event)

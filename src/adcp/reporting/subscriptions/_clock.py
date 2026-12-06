@@ -128,9 +128,7 @@ def require_zone(name: str | None, *, field: str = "timezone") -> ZoneInfo:
         detail = (
             "missing_source_timezone"
             if "source" in field
-            else "missing_previous_timezone"
-            if "previous" in field
-            else "missing_account_timezone"
+            else "missing_previous_timezone" if "previous" in field else "missing_account_timezone"
         )
         raise CoverageInputError(detail, f"{field} is required. Supply the IANA zone name.")
     if name[0] in "+-" or name[0].isdigit() or name not in _iana_zones():
@@ -259,35 +257,202 @@ class PeriodCalendar:
         years, months, days, exact = self._parts
         return self.local and bool(exact) and not (years or months or days)
 
-    def _day_boundaries(self, day: date) -> list[datetime]:
+    @lru_cache(maxsize=2048)
+    def _day_start(self, day: date) -> datetime:
+        return _resolve(datetime.combine(day, time()), self._zone)
+
+    @lru_cache(maxsize=2)
+    def _day_boundaries(self, day: date) -> tuple[datetime, ...]:
         """Every boundary on one local date: its day start, then wall-clock multiples
         of the duration after local midnight.
 
         The day start is local midnight, or the first instant after a DST gap
-        at midnight, so a nonexistent midnight still starts the day.
+        at midnight. A civil date skipped in full has no boundaries.
         """
         step = self._parts[3]
         midnight = datetime.combine(day, time())
-        found: set[datetime] = {_resolve(midnight, self._zone)}
+        day_start = self._day_start(day)
+        found: set[datetime] = set()
+        if day_start.astimezone(self._zone).date() == day:
+            found.add(day_start)
         for index in range(86400 // step):
             wall = midnight + timedelta(seconds=index * step)
             for fold in (0, 1):
                 instant = wall.replace(tzinfo=self._zone, fold=fold).astimezone(UTC)
                 if instant.astimezone(self._zone).replace(tzinfo=None) == wall:
                     found.add(instant)
-        return sorted(found)
+        return tuple(sorted(found))
+
+    @lru_cache(maxsize=2048)
+    def _offset_transitions(self, day: date) -> tuple[tuple[datetime, timedelta, timedelta], ...]:
+        anchor = self._day_start(day)
+        minimum = datetime.min.replace(tzinfo=UTC)
+        maximum = datetime.max.replace(tzinfo=UTC)
+        horizon = timedelta(days=2)
+        lower = minimum if anchor - minimum < horizon else anchor - horizon
+        upper = maximum if maximum - anchor < horizon else anchor + horizon
+        interval = timedelta(minutes=30)
+        transitions: list[tuple[datetime, timedelta, timedelta]] = []
+        previous = lower
+        previous_offset = previous.astimezone(self._zone).utcoffset()
+        assert previous_offset is not None
+        while previous < upper:
+            probe = min(previous + interval, upper)
+            probe_offset = probe.astimezone(self._zone).utcoffset()
+            assert probe_offset is not None
+            if probe_offset != previous_offset:
+                low, high = previous, probe
+                while high - low > timedelta(seconds=1):
+                    seconds = int((high - low).total_seconds()) // 2
+                    middle = low + timedelta(seconds=seconds)
+                    if middle.astimezone(self._zone).utcoffset() == previous_offset:
+                        low = middle
+                    else:
+                        high = middle
+                transitions.append((high, previous_offset, probe_offset))
+            previous = probe
+            previous_offset = probe_offset
+        return tuple(transitions)
+
+    @staticmethod
+    def _grid_points_in_interval(
+        midnight: datetime,
+        following_midnight: datetime,
+        interval_start: datetime,
+        interval_end: datetime,
+        step: timedelta,
+    ) -> int:
+        lower = max(midnight, interval_start)
+        upper = min(following_midnight, interval_end)
+        if lower >= upper:
+            return 0
+        microsecond = timedelta(microseconds=1)
+        step_units = step // microsecond
+        lower_units = (lower - midnight) // microsecond
+        upper_units = (upper - midnight) // microsecond
+        first = (lower_units + step_units - 1) // step_units
+        after_last = (upper_units + step_units - 1) // step_units
+        return after_last - first
+
+    def _transition_day_boundary_count(self, day: date) -> int:
+        midnight = datetime.combine(day, time())
+        following_midnight = midnight + timedelta(days=1)
+        step = timedelta(seconds=self._parts[3])
+        count = 86400 // self._parts[3]
+        for transition, old_offset, new_offset in self._offset_transitions(day):
+            old_wall = (transition + old_offset).replace(tzinfo=None)
+            new_wall = (transition + new_offset).replace(tzinfo=None)
+            if new_wall > old_wall:
+                count -= self._grid_points_in_interval(
+                    midnight, following_midnight, old_wall, new_wall, step
+                )
+            else:
+                count += self._grid_points_in_interval(
+                    midnight, following_midnight, new_wall, old_wall, step
+                )
+        day_start = self._day_start(day).astimezone(self._zone).replace(tzinfo=None)
+        if day_start.date() == day and (day_start - midnight) % step:
+            count += 1
+        return count
+
+    @lru_cache(maxsize=2048)
+    def _ordinary_day_start(self, day: date) -> datetime | None:
+        day_start = self._day_start(day)
+        if day_start.astimezone(self._zone).date() != day or day == date.max:
+            return None
+        if self._day_start(day + timedelta(days=1)) - day_start != timedelta(days=1):
+            return None
+        return day_start
+
+    @lru_cache(maxsize=2048)
+    def _boundary_count(self, day: date) -> int:
+        slots = 86400 // self._parts[3]
+        if self._ordinary_day_start(day) is not None:
+            return slots
+        return self._transition_day_boundary_count(day)
+
+    @lru_cache(maxsize=1024)
+    def _year_boundary_count(self, year: int) -> int:
+        cursor = date(year, 1, 1)
+        following_year = date(year + 1, 1, 1)
+        count = 0
+        while cursor < following_year:
+            count += self._boundary_count(cursor)
+            cursor += timedelta(days=1)
+        return count
+
+    @lru_cache(maxsize=2048)
+    def _boundaries_before_year(self, year: int) -> int:
+        origin_year = self.origin.year
+        if year >= origin_year:
+            return sum(self._year_boundary_count(item) for item in range(origin_year, year))
+        return -sum(self._year_boundary_count(item) for item in range(year, origin_year))
+
+    @lru_cache(maxsize=4096)
+    def _boundaries_since_year_start(self, day: date) -> int:
+        cursor = date(day.year, 1, 1)
+        count = 0
+        while cursor < day:
+            count += self._boundary_count(cursor)
+            cursor += timedelta(days=1)
+        return count
+
+    @lru_cache(maxsize=4096)
+    def _boundaries_before_day(self, day: date) -> int:
+        origin = self.origin.date()
+        return (
+            self._boundaries_before_year(day.year)
+            + self._boundaries_since_year_start(day)
+            - self._boundaries_since_year_start(origin)
+        )
+
+    def _local_boundary(self, ordinal: int) -> datetime:
+        slots = 86400 // self._parts[3]
+        day = self.origin.date() + timedelta(days=ordinal // slots)
+        while ordinal < self._boundaries_before_day(day):
+            day -= timedelta(days=1)
+        while ordinal >= self._boundaries_before_day(day + timedelta(days=1)):
+            day += timedelta(days=1)
+        index = ordinal - self._boundaries_before_day(day)
+        ordinary_start = self._ordinary_day_start(day)
+        if ordinary_start is not None:
+            return ordinary_start + timedelta(seconds=self._parts[3] * index)
+        return self._day_boundaries(day)[index]
+
+    def _day_boundary_index(self, day: date, boundary: datetime) -> int:
+        ordinary_start = self._ordinary_day_start(day)
+        if ordinary_start is None:
+            return self._day_boundaries(day).index(boundary)
+        step = timedelta(seconds=self._parts[3])
+        offset = boundary - ordinary_start
+        if offset % step or not 0 <= offset // step < 86400 // self._parts[3]:
+            raise ValueError("instant is not a scheduled period boundary")
+        return offset // step
 
     def _boundaries_from(self, instant: datetime) -> Iterator[datetime]:
         """Sub-daily local boundaries at or after ``instant``, in order."""
         at = utc_instant(instant)
-        day = at.astimezone(self._zone).date() - timedelta(days=1)
+        local_day = at.astimezone(self._zone).date()
+        day = local_day if local_day == date.min else local_day - timedelta(days=1)
+        step = timedelta(seconds=self._parts[3])
+        slots = 86400 // self._parts[3]
         while True:
-            for boundary in self._day_boundaries(day):
-                if boundary >= at:
-                    yield boundary
+            ordinary_start = self._ordinary_day_start(day)
+            if ordinary_start is not None:
+                first = max(0, (at - ordinary_start + step - timedelta(microseconds=1)) // step)
+                for index in range(first, slots):
+                    yield ordinary_start + step * index
+            else:
+                for boundary in self._day_boundaries(day):
+                    if boundary >= at:
+                        yield boundary
+            if day == date.max:
+                raise ValueError("instant exceeds the supported calendar range")
             day += timedelta(days=1)
 
     def boundary(self, ordinal: int) -> datetime:
+        if self._subdaily_local:
+            return self._local_boundary(ordinal)
         years, months, days, exact = self._parts
         local = self.origin
         if years or months:
@@ -301,6 +466,10 @@ class PeriodCalendar:
 
     def first_ordinal_at_or_after(self, instant: datetime) -> int:
         at = utc_instant(instant)
+        if self._subdaily_local:
+            boundary = self.ceil(at)
+            day = boundary.astimezone(self._zone).date()
+            return self._boundaries_before_day(day) + self._day_boundary_index(day, boundary)
         origin = self.boundary(0)
         ordinal = int((at - origin).total_seconds() // self._approx)
         while self.boundary(ordinal) < at:
@@ -319,11 +488,20 @@ class PeriodCalendar:
         """The last boundary at or before ``instant``."""
         at = utc_instant(instant)
         if self._subdaily_local:
-            day = at.astimezone(self._zone).date() + timedelta(days=1)
+            day = at.astimezone(self._zone).date()
+            step = timedelta(seconds=self._parts[3])
+            slots = 86400 // self._parts[3]
             while True:
-                earlier = [item for item in self._day_boundaries(day) if item <= at]
-                if earlier:
-                    return earlier[-1]
+                ordinary_start = self._ordinary_day_start(day)
+                if ordinary_start is not None and ordinary_start <= at:
+                    index = min(slots - 1, (at - ordinary_start) // step)
+                    return ordinary_start + step * index
+                if ordinary_start is None:
+                    earlier = [item for item in self._day_boundaries(day) if item <= at]
+                    if earlier:
+                        return earlier[-1]
+                if day == date.min:
+                    raise ValueError("instant precedes the supported calendar range")
                 day -= timedelta(days=1)
         ordinal = self.first_ordinal_at_or_after(at)
         start = self.boundary(ordinal)

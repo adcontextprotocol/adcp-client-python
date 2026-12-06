@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
 
 from adcp.reporting.ledger.delivery_models import (
     ReportingDeliveryRecord,
@@ -31,16 +30,13 @@ from adcp.reporting.ledger.notification_models import (
 
 
 def revision_event(
-    revision: ReportingRevisionRecord, at: datetime, *, consumer_id: str
+    revision: ReportingRevisionRecord,
+    at: datetime,
+    *,
+    consumer_id: str,
+    first_revision: bool,
 ) -> ReportingDomainEvent | None:
-    no_delivery = revision.row_count == 0 or (
-        bool(revision.control_totals) and _all_control_totals_are_zero(revision)
-    )
-    if (
-        revision.finality == "snapshot"
-        and revision.supersedes_reporting_revision_id is None
-        and no_delivery
-    ):
+    if revision.finality == "snapshot" and first_revision and revision.row_count == 0:
         return None
     return new_event(
         revision.account_id,
@@ -52,13 +48,6 @@ def revision_event(
         ),
         at,
     )
-
-
-def _all_control_totals_are_zero(revision: ReportingRevisionRecord) -> bool:
-    try:
-        return all(Decimal(value) == 0 for _, value in revision.control_totals)
-    except (InvalidOperation, ValueError):
-        return False
 
 
 def adjustment_event(

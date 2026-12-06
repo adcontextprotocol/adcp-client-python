@@ -26,7 +26,8 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Any, Literal, Protocol
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 from zoneinfo import ZoneInfo
 
 from adcp.reporting.currency import validate_currency, validate_currency_units
@@ -44,6 +45,9 @@ from adcp.reporting.ledger.finality import (
     ReportingSourceFinalPolicy,
     ReportingStabilizedPolicy,
 )
+
+if TYPE_CHECKING:
+    from adcp.reporting.subscriptions._clock import PeriodCalendar
 
 ReportingDataThroughPrecision = Literal["exact", "lower_bound", "unknown"]
 
@@ -304,6 +308,25 @@ def _is_elapsed_subday_schedule(schedule: ReportingScheduleSpec) -> bool:
     return schedule.period_duration.startswith("PT") and duration < timedelta(days=1)
 
 
+def _is_local_subday_schedule(schedule: ReportingScheduleSpec) -> bool:
+    return schedule.alignment != "utc" and _is_elapsed_subday_schedule(schedule)
+
+
+@lru_cache(maxsize=128)
+def _local_subday_calendar(
+    schedule: ReportingScheduleSpec, account_timezone: str
+) -> PeriodCalendar:
+    from adcp.reporting.subscriptions._clock import PeriodCalendar
+
+    return PeriodCalendar.for_schedule(
+        period_duration=schedule.period_duration,
+        delivery_sla=schedule.delivery_sla,
+        zone_name=schedule.timezone_name(account_timezone),
+        anchor=schedule.period_anchor,
+        local=True,
+    )
+
+
 def _elapsed_schedule_anchor(schedule: ReportingScheduleSpec, account_timezone: str) -> datetime:
     if schedule.period_anchor is not None:
         return _utc(schedule.period_anchor)
@@ -319,6 +342,8 @@ def _period_instants(
     schedule: ReportingScheduleSpec, account_timezone: str, ordinal: int
 ) -> tuple[datetime, datetime]:
     zone, duration, anchor = _schedule_clock(schedule, account_timezone)
+    if _is_local_subday_schedule(schedule):
+        return _local_subday_calendar(schedule, account_timezone).bounds(ordinal)
     if _is_elapsed_subday_schedule(schedule):
         origin = _elapsed_schedule_anchor(schedule, account_timezone)
         return origin + duration * ordinal, origin + duration * (ordinal + 1)
@@ -335,6 +360,12 @@ def _period_ordinal_at(
 ) -> int:
     zone, duration, anchor = _schedule_clock(schedule, account_timezone)
     at = _utc(instant)
+    if _is_local_subday_schedule(schedule):
+        calendar = _local_subday_calendar(schedule, account_timezone)
+        ordinal = calendar.first_ordinal_at_or_after(at)
+        if calendar.boundary(ordinal) != at:
+            raise ValueError("instant is not a scheduled period boundary")
+        return ordinal
     if _is_elapsed_subday_schedule(schedule):
         delta = at - _elapsed_schedule_anchor(schedule, account_timezone)
     else:
@@ -361,8 +392,9 @@ def derive_period(
     evidence that nothing happened.  That only works if the derivation is
     identical, so it lives here rather than in each side's handler.
 
-    Source-timezone periods use local midnight as their civil-day origin.
-    Other periods use the Unix epoch's local clock or an explicit anchor.
+    Local sub-day periods restart at each local day's first instant. UTC
+    sub-day periods retain elapsed arithmetic from their epoch or explicit
+    anchor. Longer periods use the Unix epoch's local clock or an explicit anchor.
     A configuration activated mid-period
     begins at the next boundary -- a partial first period would be reported as
     complete and understate delivery.
@@ -397,6 +429,8 @@ def first_ordinal_after(
     """
     zone, duration, anchor = _schedule_clock(schedule, account_timezone)
     at = _utc(activated_at)
+    if _is_local_subday_schedule(schedule):
+        return _local_subday_calendar(schedule, account_timezone).first_ordinal_at_or_after(at)
     if _is_elapsed_subday_schedule(schedule):
         ordinal = (at - _elapsed_schedule_anchor(schedule, account_timezone)) // duration
     else:

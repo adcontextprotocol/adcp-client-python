@@ -7,7 +7,7 @@ import sqlite3
 import sys
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -100,10 +100,12 @@ async def test_pt5m_elapsed_periods_commit_obligations_and_zero_revisions(tmp_pa
         ("America/New_York", "PT1H", True),
         ("Asia/Kolkata", "PT1H", True),
         ("America/New_York", "PT7M", False),
-        ("Australia/Lord_Howe", "PT1H", False),
+        # Local hourly boundaries remain exact across Lord Howe's half-hour DST
+        # transition; the spanning period is 90 minutes of elapsed time.
+        ("Australia/Lord_Howe", "PT1H", True),
     ],
 )
-async def test_source_timezone_subday_offering_requires_stable_period_phase(
+async def test_source_timezone_subday_offering_requires_a_duration_dividing_the_day(
     timezone_name,
     duration,
     supported,
@@ -156,6 +158,48 @@ async def test_source_timezone_subday_offering_requires_stable_period_phase(
                     base.verification_key,
                     base.source_offering_id,
                 )
+
+
+@pytest.mark.parametrize(
+    "today",
+    [datetime(2026, 1, 15, tzinfo=timezone.utc), datetime(2026, 7, 15, tzinfo=timezone.utc)],
+    ids=["winter", "summer"],
+)
+async def test_utc_subday_offering_rejects_a_source_timezone_that_is_not_always_utc(
+    today, tmp_path, monkeypatch
+):
+    import adcp.reporting.production.offerings as offerings_module
+
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return today if tz is not None else today.replace(tzinfo=None)
+
+    async with production_harness("memory", tmp_path / "destination.sqlite") as h:
+        base = h.production.offerings[0]
+        source = base.producer._source
+        capabilities = source.capabilities.model_dump(mode="json")
+        capabilities["offerings"][0].update(
+            source_timezone="Europe/London",
+            fastest_safe_cadence="PT5M",
+        )
+        capabilities["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(capabilities)
+        source.capabilities = ReportingSourceCapabilitiesV1.model_validate(capabilities)
+        raw = base.wire()
+        raw["schedule"] = {
+            "period_duration": "PT5M",
+            "alignment": "utc",
+            "delivery_sla": "PT6H",
+        }
+        monkeypatch.setattr(offerings_module, "datetime", FrozenDateTime)
+
+        with pytest.raises(ReportingWriterError, match="UNSUPPORTED_VERIFICATION"):
+            ReportingProductionOffering(
+                ReportingDeliveryOffering.model_validate(raw),
+                base.producer,
+                base.verification_key,
+                base.source_offering_id,
+            )
 
 
 async def test_account_resolved_subday_timezone_is_checked_after_resolution(tmp_path):

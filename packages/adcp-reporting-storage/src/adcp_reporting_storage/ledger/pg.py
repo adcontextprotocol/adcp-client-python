@@ -1833,6 +1833,23 @@ class PgReportingLedgerStore:
                 )
             validate_revision_currency(_obligation_from_row(obligation), revision, rows)
             validate_revision_data_through(_obligation_from_row(obligation), revision)
+            revision_history = await (
+                await connection.execute(
+                    "SELECT EXISTS(SELECT 1 FROM reporting_revisions"
+                    " WHERE account_id=%s AND reporting_obligation_id=%s),"
+                    " EXISTS(SELECT 1 FROM reporting_revisions"
+                    " WHERE account_id=%s AND reporting_obligation_id=%s"
+                    " AND finality='official')",
+                    (
+                        revision.account_id,
+                        revision.reporting_obligation_id,
+                        revision.account_id,
+                        revision.reporting_obligation_id,
+                    ),
+                )
+            ).fetchone()
+            assert revision_history is not None
+            has_revisions, has_official = revision_history
             tables = await self._provisional_tables(connection)
             if not tables.isdisjoint(_PROVISIONAL_HISTORY_TABLES):
                 pending = await (
@@ -1849,32 +1866,14 @@ class PgReportingLedgerStore:
                     raise LedgerConflictError(
                         "OBSERVATION_CONFLICT", "a source acquisition is reserved"
                     )
-            if (
-                revision.finality == "snapshot"
-                and await (
-                    await connection.execute(
-                        "SELECT 1 FROM reporting_revisions WHERE account_id=%s"
-                        " AND reporting_obligation_id=%s AND finality='official' LIMIT 1",
-                        (revision.account_id, revision.reporting_obligation_id),
-                    )
-                ).fetchone()
-            ):
+            if revision.finality == "snapshot" and has_official:
                 raise LedgerConflictError(
                     "OFFICIAL_REVISION_TERMINAL",
                     "a new snapshot cannot follow the official revision",
                 )
             if revision.supersedes_reporting_revision_id:
                 await self._require_current_leaf(connection, revision)
-            elif (
-                revision.finality == "snapshot"
-                and await (
-                    await connection.execute(
-                        "SELECT 1 FROM reporting_revisions WHERE account_id=%s"
-                        " AND reporting_obligation_id=%s LIMIT 1",
-                        (revision.account_id, revision.reporting_obligation_id),
-                    )
-                ).fetchone()
-            ):
+            elif revision.finality == "snapshot" and has_revisions:
                 raise LedgerConflictError(
                     "SUPERSEDES_STALE", "the obligation already has a snapshot root"
                 )
@@ -1964,6 +1963,7 @@ class PgReportingLedgerStore:
                     revision,
                     await self._notification_now(connection),
                     consumer_id=_obligation_from_row(obligation).consumer_id,
+                    first_revision=not has_revisions,
                 )
                 if event is not None:
                     await self._record_notification(connection, event)
