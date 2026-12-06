@@ -1483,6 +1483,10 @@
     "enabled": true,
     "fingerprint": "b54f5cd5ca5ee8e47cd94fb3747fe88dfbe66103e139909fa255e3ccaca5627b"
   },
+  "function:reporting_revision_fill_data_through_precision()": {
+    "enabled": true,
+    "fingerprint": "cc566480b9c07623f795f1643dad52791285fc4f20baf9ecfbb3aac146e17cf1"
+  },
   "function:reporting_sorted_strings(document jsonb)": {
     "enabled": true,
     "fingerprint": "bb166cad808b9decee7f266dcc42e2dd86852e21b1436822ef8426d5d1f18783"
@@ -1898,6 +1902,10 @@
   "trigger:reporting_revisions.reporting_canonical_evidence_immutable": {
     "enabled": true,
     "fingerprint": "adbe244b3ba87012da3111a0cc82527b4dfbe6da20163597a61cbaa84e68c3e8"
+  },
+  "trigger:reporting_revisions.reporting_revision_fill_data_through_precision": {
+    "enabled": true,
+    "fingerprint": "8dd41713ac4d98f8f903c7a8381db56de583245ac3dd6fa157fa3bd708de610c"
   },
   "trigger:reporting_revisions.reporting_reconciliation_reference_immutable": {
     "enabled": true,

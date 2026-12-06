@@ -127,6 +127,7 @@ def test_migrations_are_numbered_files_with_their_upgrade_notes() -> None:
         "0008",
         "0009",
         "0010",
+        "0011",
     ]
     widened, offerings, contract, events = shipped[1], shipped[5], shipped[6], shipped[7]
     scope = shipped[8]
@@ -157,7 +158,14 @@ def test_migrations_are_numbered_files_with_their_upgrade_notes() -> None:
     assert scope.includes == ("ledger/reporting_ledger.sql",)
     assert shipped[9].name == "reporting_finality_evidence"
     assert shipped[9].additive and not shipped[9].contract and not shipped[9].stopped_worker
-    assert [item.version for item in shipped if item.additive] == ["0008", "0009", "0010"]
+    assert shipped[10].name == "reporting_data_through_precision"
+    assert shipped[10].includes == ("ledger/reporting_ledger_data_through_precision.sql",)
+    assert [item.version for item in shipped if item.additive] == [
+        "0008",
+        "0009",
+        "0010",
+        "0011",
+    ]
     for item in shipped:
         assert item.statements(), item.version  # every include resolves
     lines = describe([MigrationStatus(item, None) for item in shipped])

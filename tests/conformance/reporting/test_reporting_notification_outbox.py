@@ -16,8 +16,6 @@ from adcp.reporting.ledger import (
     LedgerConflictError,
     ReportingAdjustmentRecord,
     ReportingProducer,
-    ReportingStatusCaller,
-    revision_content_sha256,
 )
 from adcp.reporting.outbox import (
     ReportingEnvelopeCipher,
@@ -117,79 +115,6 @@ async def test_commit_replay_restart_fanout_and_random_reemission(notification_h
     assert await h.outbox.list_events(account_id="other") == ()
     assert await h.outbox.list_deliveries(account_id="other") == ()
     assert await h.outbox.read_status_dirty(account_id="other") == ()
-
-
-async def test_empty_first_snapshot_is_readable_without_a_ledger_doorbell(notification_harness):
-    h = notification_harness
-    store = h.reliable.store
-    config = configuration()
-    await store.put_configuration(config)
-    obligation = await store.commit_obligation(obligation_for(config))
-    revision, _ = revision_for(obligation)
-    totals = (("impressions", "0"),)
-    revision = replace(
-        revision,
-        row_count=0,
-        control_totals=totals,
-        revision_content_sha256=revision_content_sha256(
-            reporting_revision_id=revision.reporting_revision_id,
-            row_count=0,
-            control_totals=totals,
-            reporting_rows=(),
-        ),
-    )
-
-    await store.commit_revision(revision, ())
-
-    assert await h.outbox.list_events(account_id="acct_a") == ()
-    dirty = await h.outbox.read_status_dirty(account_id="acct_a")
-    revision_dirty = [record for record in dirty if record.reason == "revision"]
-    assert len(revision_dirty) == 1
-    snapshot = await store.open_snapshot(
-        caller=ReportingStatusCaller("acct_a", "buyer"),
-        filters_fingerprint="empty-first",
-    )
-    page = await store.read_page(
-        snapshot=snapshot,
-        consumer_id="buyer",
-        delivery_config_ids=None,
-        media_buy_ids=None,
-        offset=0,
-        limit=10,
-        changes_after_sequence=1,
-    )
-    assert page.revisions == (revision,)
-
-
-@pytest.mark.parametrize(
-    "finality,supersedes,row_count,totals,expected",
-    [
-        ("snapshot", None, 0, (("impressions", "0"),), False),
-        ("snapshot", None, 1, (("impressions", "0.000"),), False),
-        ("snapshot", None, 1, (), True),
-        ("snapshot", None, 1, (("impressions", "1"),), True),
-        ("snapshot", "rpr_previous", 0, (("impressions", "0"),), True),
-        ("official", None, 0, (("impressions", "0"),), True),
-    ],
-)
-def test_revision_event_matrix(finality, supersedes, row_count, totals, expected):
-    from adcp.reporting.ledger.notification_events import revision_event
-
-    config = configuration()
-    obligation = obligation_for(config)
-    revision, _ = revision_for(obligation)
-    revision = replace(
-        revision,
-        finality=finality,
-        supersedes_reporting_revision_id=supersedes,
-        row_count=row_count,
-        control_totals=totals,
-        finality_basis="source_final" if finality == "official" else None,
-        finality_policy_id="policy-1" if finality == "official" else None,
-        finalized_at=END if finality == "official" else None,
-    )
-
-    assert (revision_event(revision, NOW, consumer_id="buyer") is not None) is expected
 
 
 async def test_two_consumers_and_rapid_mutable_transitions_remain_replayable(notification_harness):

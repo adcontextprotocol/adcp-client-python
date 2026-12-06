@@ -13,7 +13,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 
 import pytest
+from pydantic import ValidationError
 
+from adcp.reporting.canonical_json import canonical_json_utf8_v1
+from adcp.reporting.fixtures import (
+    redacted_authoritative_request,
+    redacted_completed_result,
+    redacted_snapshot_request,
+)
 from adcp.reporting.ledger import (
     ConsumerStatusDisabledError,
     ConsumerStatusIngest,
@@ -40,6 +47,12 @@ from adcp.reporting.ledger import (
     revision_content_sha256,
 )
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.ledger.schedule import committed_periods
+from adcp.reporting.source import (
+    SourceBatchManifestV1,
+    encode_source_batch_manifest_v1,
+    publication_content_fingerprint_v1,
+)
 from tests.reporting_offering import HOURLY_SNAPSHOT_OFFERING as _OFFERING
 
 ACCOUNT = "acct_1"
@@ -171,6 +184,41 @@ def test_both_sides_derive_the_same_period_and_expected_at() -> None:
 
 
 @pytest.mark.parametrize(
+    "duration,start,end,expected",
+    [
+        ("PT5M", "2026-02-01T05:00:00+00:00", "2026-02-02T05:00:00+00:00", 288),
+        ("PT5M", "2026-03-08T05:00:00+00:00", "2026-03-09T04:00:00+00:00", 276),
+        ("PT5M", "2026-11-01T04:00:00+00:00", "2026-11-02T05:00:00+00:00", 300),
+        ("PT1H", "2026-03-08T05:00:00+00:00", "2026-03-09T04:00:00+00:00", 23),
+        ("PT1H", "2026-11-01T04:00:00+00:00", "2026-11-02T05:00:00+00:00", 25),
+    ],
+)
+def test_elapsed_subday_periods_cover_each_source_local_day(duration, start, end, expected):
+    activated = datetime.fromisoformat(start)
+    deactivated = datetime.fromisoformat(end)
+    config = _configuration(
+        activated_at=activated,
+        deactivated_at=deactivated,
+        schedule=ReportingScheduleSpec(
+            duration,
+            "PT0S",
+            "custom_timezone",
+            "America/New_York",
+        ),
+    )
+
+    periods = list(committed_periods(config))
+
+    assert len(periods) == expected
+    assert periods[0].start == activated
+    assert periods[-1].end == deactivated
+    assert all(a.end == b.start for a, b in zip(periods, periods[1:]))
+    assert all(
+        period.end - period.start == iso_duration_to_timedelta(duration) for period in periods
+    )
+
+
+@pytest.mark.parametrize(
     ("precision", "data_through"),
     [
         ("unknown", datetime(2026, 9, 1, 2, tzinfo=timezone.utc)),
@@ -213,6 +261,133 @@ def test_revision_data_through_precision_does_not_shift_positional_arguments() -
         item for item in fields(ReportingRevisionRecord) if item.name == "data_through_precision"
     )
     assert precision.kw_only
+
+
+def _rebind_source_manifest(
+    manifest: SourceBatchManifestV1, **updates: Any
+) -> SourceBatchManifestV1:
+    draft = SourceBatchManifestV1.model_construct(**{**dict(manifest), **updates})
+    payload = draft.model_dump(mode="json", exclude_none=True)
+    if draft.data_through is None:
+        payload["data_through"] = None
+    payload["content_fingerprint"] = publication_content_fingerprint_v1(draft)
+    return SourceBatchManifestV1.model_validate(payload)
+
+
+def test_manifest_preserves_declared_source_stability_evidence() -> None:
+    _, manifest, _ = redacted_completed_result(redacted_authoritative_request())
+    payload = manifest.model_dump(mode="json", exclude_none=True)
+    payload["finality_evidence"].update(
+        basis="provider_declared",
+        evidence_ref="source-ledger:close-1",
+        stable_since=payload["finality_evidence"]["observed_at"],
+    )
+    manifest_bytes = canonical_json_utf8_v1(payload)
+
+    retained = SourceBatchManifestV1.model_validate_json(manifest_bytes)
+
+    assert encode_source_batch_manifest_v1(retained) == manifest_bytes
+
+
+@pytest.mark.parametrize("precision", ["exact", "lower_bound"])
+def test_manifest_accepts_declared_data_through_precision(precision: str) -> None:
+    _, manifest, _ = redacted_completed_result(redacted_snapshot_request())
+
+    rebound = _rebind_source_manifest(manifest, data_through_precision=precision)
+
+    assert rebound.data_through_precision == precision
+    assert rebound.resolved_data_through_precision == precision
+
+
+def test_manifest_accepts_unknown_data_through() -> None:
+    _, manifest, _ = redacted_completed_result(redacted_snapshot_request())
+
+    rebound = _rebind_source_manifest(
+        manifest,
+        data_through=None,
+        data_through_precision="unknown",
+    )
+
+    assert rebound.data_through is None
+    assert rebound.resolved_data_through_precision == "unknown"
+
+
+def test_unknown_batch_still_bounds_granular_watermarks_by_observation() -> None:
+    _, manifest, _ = redacted_completed_result(redacted_snapshot_request())
+    with pytest.raises(ValidationError, match="granular .* data_through"):
+        _rebind_source_manifest(
+            manifest,
+            observed_at=manifest.period.start,
+            data_through=None,
+            data_through_precision="unknown",
+        )
+
+
+def test_unknown_batch_still_bounds_event_range_by_observation() -> None:
+    _, manifest, _ = redacted_completed_result(redacted_snapshot_request())
+    cells = [
+        cell.model_copy(update={"data_through": manifest.period.start})
+        for cell in manifest.metric_availability
+    ]
+    constituents = [
+        item.model_copy(update={"data_through": manifest.period.start})
+        for item in manifest.coverage.constituents
+    ]
+    with pytest.raises(ValidationError, match="event-time range"):
+        _rebind_source_manifest(
+            manifest,
+            observed_at=manifest.period.start,
+            data_through=None,
+            data_through_precision="unknown",
+            metric_availability=cells,
+            coverage=manifest.coverage.model_copy(update={"constituents": constituents}),
+        )
+
+
+@pytest.mark.parametrize(
+    ("precision", "data_through"),
+    [
+        ("unknown", datetime(2026, 11, 1, 1, tzinfo=timezone.utc)),
+        ("exact", None),
+        ("lower_bound", None),
+    ],
+)
+def test_manifest_rejects_inconsistent_data_through_precision(
+    precision: str, data_through: datetime | None
+) -> None:
+    _, manifest, _ = redacted_completed_result(redacted_snapshot_request())
+
+    with pytest.raises(ValidationError, match="data_through"):
+        _rebind_source_manifest(
+            manifest,
+            data_through=data_through,
+            data_through_precision=precision,
+        )
+
+
+@pytest.mark.parametrize("offset", [timedelta(seconds=-1), timedelta(seconds=1)])
+@pytest.mark.parametrize("precision", ["exact", "lower_bound"])
+def test_declared_data_through_must_be_inside_the_period(precision: str, offset: timedelta) -> None:
+    _, manifest, _ = redacted_completed_result(redacted_snapshot_request())
+    boundary = manifest.period.start if offset < timedelta() else manifest.period.end
+
+    with pytest.raises(ValidationError, match="inside the reporting period"):
+        _rebind_source_manifest(
+            manifest,
+            data_through=boundary + offset,
+            data_through_precision=precision,
+        )
+
+
+def test_omitted_data_through_precision_preserves_manifest_bytes() -> None:
+    _, manifest, _ = redacted_completed_result(redacted_snapshot_request())
+    manifest_bytes = encode_source_batch_manifest_v1(manifest)
+
+    retained = SourceBatchManifestV1.model_validate_json(manifest_bytes)
+
+    assert "data_through_precision" not in retained.model_dump(exclude_none=True)
+    assert retained.resolved_data_through_precision == "exact"
+    assert encode_source_batch_manifest_v1(retained) == manifest_bytes
 
 
 async def test_revision_rejects_watermark_outside_obligation_period() -> None:

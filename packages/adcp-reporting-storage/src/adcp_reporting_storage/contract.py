@@ -16,7 +16,7 @@ integer on each side, bumped together whenever the shared layout changes:
 * **3** — ``media_buy_scope`` on configurations (reporting scope
   ``all_media_buys``; schema migration ``0009``). Shipped by
   adcp-reporting-storage 0.2.0b5 through 0.2.0b9.
-* **4** — ``data_through_precision`` on revisions. Shipped by
+* **4** — ``data_through_precision`` on revisions (schema migration ``0011``). Shipped by
   adcp-reporting-storage 0.2.0b10 and later.
 
 :func:`require_adcp_contract` runs when a PostgreSQL ledger store is built, so

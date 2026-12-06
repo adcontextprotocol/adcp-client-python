@@ -1,0 +1,7 @@
+-- adcp-migration: 0011 reporting_data_through_precision
+-- adcp-upgrade: additive
+-- Retains whether a revision watermark is exact, a lower bound or unknown.
+-- The compatibility trigger derives exact/unknown for writes from processes
+-- on the preceding storage contract, so the expand phase remains rolling-
+-- deploy safe.
+-- include: ledger/reporting_ledger_data_through_precision.sql

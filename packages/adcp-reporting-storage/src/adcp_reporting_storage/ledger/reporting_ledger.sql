@@ -196,6 +196,30 @@ CREATE TABLE IF NOT EXISTS reporting_revisions (
     )
 );
 
+-- Binaries from the preceding storage contract omit the precision column.
+-- Keep their inserts valid during the expand phase while retaining the same
+-- exact/unknown compatibility rule as the SDK default.
+CREATE OR REPLACE FUNCTION reporting_revision_fill_data_through_precision()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+    IF NEW.data_through_precision IS NULL THEN
+        NEW.data_through_precision := CASE
+            WHEN NEW.data_through IS NULL THEN 'unknown'
+            ELSE 'exact'
+        END;
+    END IF;
+    RETURN NEW;
+END
+$function$;
+
+DROP TRIGGER IF EXISTS reporting_revision_fill_data_through_precision
+    ON reporting_revisions;
+CREATE TRIGGER reporting_revision_fill_data_through_precision
+BEFORE INSERT ON reporting_revisions
+FOR EACH ROW EXECUTE FUNCTION reporting_revision_fill_data_through_precision();
+
 -- An official revision is terminal: at most one per obligation. A later source
 -- correction is an adjustment, never a second official close.
 CREATE UNIQUE INDEX IF NOT EXISTS reporting_revisions_one_official

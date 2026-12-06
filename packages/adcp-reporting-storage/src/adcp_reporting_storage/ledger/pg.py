@@ -153,11 +153,9 @@ from adcp.reporting.ledger.store import (
     encode_cursor,
     issue_is_retirable,
     reject_reserved_authoritative_party,
-    revision_data_through_evidence_matches,
     validate_adjustment_currency,
     validate_managed_revision_rows,
     validate_revision_currency,
-    validate_revision_data_through,
 )
 from adcp_reporting_storage.contract import STORAGE_CONTRACT, require_adcp_contract
 from adcp_reporting_storage.ledger.row_storage import (
@@ -1750,6 +1748,7 @@ class PgReportingLedgerStore:
                 )
             ).fetchone()
         return _utc(row[0]) if row else None
+
     async def producer_closed_through(
         self, configuration: ReportingConfiguration
     ) -> datetime | None:
@@ -1783,6 +1782,11 @@ class PgReportingLedgerStore:
             )
         validate_managed_revision_rows(revision, rows)
         digest = _fingerprint(_revision_payload(revision))
+        from adcp.reporting.ledger.store import (
+            revision_data_through_evidence_matches,
+            validate_revision_data_through,
+        )
+
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, revision.account_id)
             existing = await (
