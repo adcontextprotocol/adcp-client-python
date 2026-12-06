@@ -501,14 +501,20 @@ async def test_get_products_with_preview_urls():
     )
 
     # Parsed result from _parse_response
-    # `status` is required by core/protocol-envelope.json, which this
-    # document composes via allOf. Upstream's generator dropped
-    # allOf-composed required fields, so their fixtures omit it.
+    # `status` is required by core/protocol-envelope.json, which this document
+    # composes via allOf; `cache_scope` by the document's innermost `else`,
+    # which requires ['products', 'cache_scope'] of every response that is
+    # neither `rejected` nor `failed`.
+    #
+    # `errors` is OMITTED and not set to None. The document states `errors` as
+    # an ARRAY on the `failed` arm (`#/oneOf/2`), so `errors: null` is refused
+    # outright -- and under the SDK's None-is-absence rule the two spellings are
+    # the same state anyway. This test grades preview URLs, so an explicit null
+    # here only risked the fixture.
     mock_products_response = GetProductsResponse(
         status="completed",
         products=[product],
         cache_scope="public",
-        errors=None,
     )
     mock_parsed_result = TaskResult(
         status=TaskStatus.COMPLETED, data=mock_products_response, success=True

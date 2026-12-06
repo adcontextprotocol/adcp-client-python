@@ -230,6 +230,100 @@ def test_project_refine_response_keeps_proposals_when_provided() -> None:
     assert response.proposals == []  # framework preserves empty-list intent
 
 
+def test_project_refine_response_omits_proposals_rather_than_nulling_them() -> None:
+    """``proposals=None`` becomes an ABSENT key, never ``proposals: null``.
+
+    ``media-buy/get-products-response.json`` states ``proposals`` as an ARRAY,
+    so a null is refused outright -- which is what made every refine response
+    fail.  Under the SDK's None-is-absence rule the two spellings are the same
+    state, so omission is both correct and the only one the document admits.
+    """
+    req = _refine_request_request_scope()
+    result = RefineResult(
+        products=[],
+        proposals=None,
+        per_refine_outcome=[RefinementOutcome(status="applied")],
+    )
+    response = project_refine_response(result, req.refine or [])
+    assert response.proposals is None
+    assert "proposals" not in response.model_dump()
+
+
+# ---------------------------------------------------------------------------
+# cache_scope on a refine response
+# ---------------------------------------------------------------------------
+
+
+def test_refine_response_declares_public_scope_without_an_account() -> None:
+    """``cache_scope`` is REQUIRED of this arm, and ``public`` is the document's MUST.
+
+    ``media-buy/get-products-response.json``'s ``cache_scope``: *"When the
+    request did NOT include ``account``, the seller MUST return
+    ``cache_scope: 'public'``."*
+    """
+    req = _refine_request_request_scope()
+    result = RefineResult(
+        products=[],
+        proposals=None,
+        per_refine_outcome=[RefinementOutcome(status="applied")],
+    )
+    response = project_refine_response(result, req.refine or [], req)
+    assert response.cache_scope == "public"
+
+
+def test_refine_response_declares_account_scope_for_an_account_request() -> None:
+    """An account-scoped request takes ``account``, which is the safe direction.
+
+    The document names the hazard as UNDER-scoping: *"a seller silently omitting
+    the field on an account-scoped response would cause buyers to mis-key the
+    cache and serve account-overlay payloads to other accounts."*  So an adopter
+    who states nothing on an account request gets the scope that cannot leak.
+    """
+    from adcp.types import GetProductsRequest
+
+    req = GetProductsRequest.model_validate(
+        {
+            "buying_mode": "refine",
+            "refine": [{"scope": "request", "ask": "more video"}],
+            "account": {"account_id": "acct_1"},
+        }
+    )
+    result = RefineResult(
+        products=[],
+        proposals=None,
+        per_refine_outcome=[RefinementOutcome(status="applied")],
+    )
+    response = project_refine_response(result, req.refine or [], req)
+    assert response.cache_scope == "account"
+
+
+def test_adopter_cache_scope_declaration_wins_over_the_derivation() -> None:
+    """On an account request the SELLER chooses, so the adopter's word is final.
+
+    *"When the request included ``account``, the seller MUST return either:
+    'public' (this account prices off the public rate card) or 'account'."*  An
+    adopter whose refined list prices off the public rate card says ``public``
+    and the framework does not overrule it.
+    """
+    from adcp.types import GetProductsRequest
+
+    req = GetProductsRequest.model_validate(
+        {
+            "buying_mode": "refine",
+            "refine": [{"scope": "request", "ask": "more video"}],
+            "account": {"account_id": "acct_1"},
+        }
+    )
+    result = RefineResult(
+        products=[],
+        proposals=None,
+        per_refine_outcome=[RefinementOutcome(status="applied")],
+        cache_scope="public",
+    )
+    response = project_refine_response(result, req.refine or [], req)
+    assert response.cache_scope == "public"
+
+
 # ---------------------------------------------------------------------------
 # has_refine_support
 # ---------------------------------------------------------------------------

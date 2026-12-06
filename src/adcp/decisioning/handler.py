@@ -2558,7 +2558,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             #   GetProductsResponse directly. Skip projection in that case.
             if isinstance(refine_result, RefineResult):
                 projected: GetProductsResponse = project_refine_response(
-                    refine_result, params.refine or []
+                    refine_result, params.refine or [], params
                 )
                 await maybe_persist_draft_after_get_products(self._platform, projected, ctx)
                 return projected

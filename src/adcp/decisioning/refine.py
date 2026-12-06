@@ -43,6 +43,9 @@ logger = logging.getLogger(__name__)
 
 RefinementStatus = Literal["applied", "partial", "unable"]
 
+#: The two values ``media-buy/get-products-response.json``'s ``cache_scope`` admits.
+CacheScope = Literal["public", "account"]
+
 
 @dataclass(frozen=True)
 class RefinementOutcome:
@@ -81,11 +84,21 @@ class RefineResult:
     :param per_refine_outcome: Exactly ``len(request.refine)`` entries,
         in the same order.  Mismatched length is a developer-facing error
         (raised by the framework before the response is built).
+    :param cache_scope: The seller's cache-scope declaration for this
+        response, or ``None`` to let the framework derive it from the
+        request.  ``media-buy/get-products-response.json``'s ``cache_scope``
+        says the SELLER decides: *"When the request included ``account``,
+        the seller MUST return either: 'public' (this account prices off the
+        public rate card) or 'account' (account-specific overrides exist)."*
+        So an adopter whose refined list carries account-specific pricing
+        states ``'account'`` here; leaving it ``None`` takes the derivation
+        below, which is the document's own default.
     """
 
     products: list[Any]
     proposals: list[Any] | None
     per_refine_outcome: list[RefinementOutcome] = field(default_factory=list)
+    cache_scope: CacheScope | None = None
 
 
 def assert_buying_mode_consistent(req: GetProductsRequest) -> None:
@@ -218,16 +231,53 @@ def build_refinement_applied(
     return out
 
 
+def refine_cache_scope(
+    result: RefineResult,
+    request: GetProductsRequest | None = None,
+) -> CacheScope:
+    """Decide the ``cache_scope`` a refine response declares.
+
+    ``media-buy/get-products-response.json``'s ``cache_scope`` is normative about
+    who decides and what the no-account case MUST be:
+
+        *"When the request did NOT include ``account``, the seller MUST return
+        ``cache_scope: 'public'``. When the request included ``account``, the
+        seller MUST return either: 'public' (this account prices off the public
+        rate card) or 'account' (account-specific overrides exist)."*
+
+    So the order is: the adopter's own declaration wins, because on an
+    account-scoped request the choice is the seller's and only the seller knows
+    whether overrides were applied; failing that the request decides, which is
+    the same derivation :mod:`adcp.decisioning.proposal_dispatch` already makes
+    for the committed-proposal body.  An absent request falls to ``public`` --
+    the branch a request carrying no ``account`` MUST be answered with.
+
+    The hazard the document names is under-scoping, not over-scoping: *"a seller
+    silently omitting the field on an account-scoped response would cause buyers
+    to mis-key the cache and serve account-overlay payloads to other accounts."*
+    Deriving ``account`` from the request's ``account`` rather than defaulting to
+    ``public`` is what keeps that from happening to an adopter who states nothing.
+    """
+    if result.cache_scope is not None:
+        return result.cache_scope
+    return "account" if getattr(request, "account", None) is not None else "public"
+
+
 def project_refine_response(
     result: RefineResult,
     refines: list[Any],
+    request: GetProductsRequest | None = None,
 ) -> GetProductsResponse:
     """Project a :class:`RefineResult` into a wire :class:`GetProductsResponse`.
 
     Builds ``refinement_applied[]`` from the request's ``refine[]`` and
-    the adopter's ``per_refine_outcome``, then attaches ``products`` and
-    ``proposals``.
+    the adopter's ``per_refine_outcome``, then attaches ``products``,
+    ``proposals`` and the response's ``cache_scope``.
 
+    :param request: The buyer's request, read for ``account`` so
+        :func:`refine_cache_scope` can derive the scope the document requires.
+        Optional so an adopter calling this directly keeps the two-argument
+        spelling; the derivation then answers ``public``.
     :raises ValueError: When ``len(per_refine_outcome) != len(refines)``
         (developer-facing — adopter contract violation).
     """
@@ -246,12 +296,28 @@ def project_refine_response(
     # ``#/allOf/2`` forbids ``reason``/``suggestions`` on any other status.  A
     # per-ask ``status`` of ``unable`` is a task-body outcome
     # (``applied``/``partial``/``unable``) and does not demote the envelope.
-    return GetProductsResponse(
-        status="completed",
-        products=list(result.products),
-        proposals=list(result.proposals) if result.proposals is not None else None,
-        refinement_applied=refinement_applied,
-    )
+    #
+    # ``cache_scope`` is REQUIRED of this arm and this projection was not stating
+    # it, so EVERY refine response was refused -- the document's innermost ``else``
+    # requires ``['products', 'cache_scope']`` of every response that is neither
+    # ``rejected`` nor ``failed``, which this one is.  See
+    # :func:`refine_cache_scope` for who decides the value.
+    payload: dict[str, Any] = {
+        "status": "completed",
+        "products": list(result.products),
+        "cache_scope": refine_cache_scope(result, request),
+        "refinement_applied": refinement_applied,
+    }
+    # **OMITTED, NEVER NULL.**  ``proposals`` is an ARRAY in the document, so a
+    # ``null`` is a value it refuses outright -- and under the SDK's
+    # ``None``-is-absence rule ``proposals=None`` and an absent ``proposals`` are
+    # the same SDK state anyway (``model_dump`` excludes it either way).  Writing
+    # the key as ``None`` therefore buys nothing and costs the whole response.
+    # An adopter's EMPTY LIST is a different statement -- "proposals were all
+    # omitted" -- and is carried through as ``[]``.
+    if result.proposals is not None:
+        payload["proposals"] = list(result.proposals)
+    return GetProductsResponse.model_validate(payload)
 
 
 def has_refine_support(platform: Any) -> bool:
@@ -285,6 +351,7 @@ def _coerce_enum_value(value: Any) -> str | None:
 
 
 __all__ = [
+    "CacheScope",
     "RefineResult",
     "RefinementOutcome",
     "RefinementStatus",
@@ -292,4 +359,5 @@ __all__ = [
     "build_refinement_applied",
     "has_refine_support",
     "project_refine_response",
+    "refine_cache_scope",
 ]
