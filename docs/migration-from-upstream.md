@@ -1571,7 +1571,7 @@ Re-derivable with `survey/node_keyed_aliases.py --report`, which prints each by 
 
 **NOTHING IN THIS SECTION IS GOING AWAY, and an application that changes none of its imports
 goes on working.** The six sections above are about names that FAIL. This one is about the
-**4,080 that WORK**: an upstream spelling the alias layer binds, resolving onto a
+**4,085 that WORK**: an upstream spelling the alias layer binds, resolving onto a
 class this compiler emitted from a bundle document. Until now they were documented only by
 their absence from those six, and the owner's ruling is that their absence said the wrong
 thing about them.
@@ -1639,7 +1639,7 @@ works needs no edit. **This is a precedence between two live spellings and not a
 deprecation**: no row below is scheduled for removal, and nothing in this section is a
 breaking change. The six sections above keep the breaking changes, which are theirs.
 
-### How the 4,080 rows were derived
+### How the 4,085 rows were derived
 
 Read off the compiler's own record and the alias layers' own tables, never off this file's
 text — `survey/alias_destinations.py`, committed, and `--write` rewrites this section whole.
@@ -1649,28 +1649,28 @@ The tables are the layers `adcp.types.__getattr__` consults, in its order, as ma
 | the table | names | what it is |
 |---|---|---|
 | `adcp.types._adapter.__all__` | 1,112 | upstream's own module-scope flat imports |
-| `adcp.types._flat.__all__` | 3,976 | every word this compiler itself emitted |
+| `adcp.types._flat.__all__` | 3,983 | every word this compiler itself emitted |
 | `adcp.types.legacy_names.__all__` | 3,465 | the legacy names the flat chain serves |
 | `adcp.types.aliases.__all__` | 427 | the hand-maintained alias table |
-| **the union** | **6,085** | a word may stand in two tables |
+| **the union** | **6,091** | a word may stand in two tables |
 
-The union is 6,085 and not 8,980, the 4-table sum, which
+The union is 6,091 and not 8,987, the 4-table sum, which
 double-counts a word that stands in two tables — `adcp-client-python-b2pm` measured the same
 contrast before the retirement replaced the layer set. Of those
-6,085 words, **4,080 reach a class this compiler emitted**, and each
+6,091 words, **4,085 reach a class this compiler emitted**, and each
 row states four things: the word an application writes today, the emitted class, that
 class's own path, and the node the document states it at. The class is the last segment of
 the path, so one column carries both.
 
 A row's target is found by OBJECT and never by name: `adcp.types._surface` is the compiler's
 own per-domain export record, 24 domains, and a path is admissible only
-where the object at it IS the object upstream's word resolves to. 4,080 of the
-4,080 rows have exactly one such path, and 3,993 of them are in the domain
+where the object at it IS the object upstream's word resolves to. 4,085 of the
+4,085 rows have exactly one such path, and 3,998 of them are in the domain
 their own document derives — so no row picks between two paths and none of them is served by
 a module outside the domain surface. Which layer answers is `adcp.types.__getattr__`'s
 precedence order and not a membership test: the chain is `adcp.types._lookup.CONSULTED`'s
 own — `_adapter` then `_flat` then `legacy_names` then `aliases` —
-**_flat** 2,608, **_adapter** 1,031, **legacy_names** 438, **unattributed** 3.
+**_flat** 2,613, **_adapter** 1,031, **legacy_names** 438, **unattributed** 3.
 
 **AND THE TOP-LEVEL DEMAND IS READ AND NOT EXCLUDED, which is a blind spot the adapter
 census has.** That census ranges over what upstream's kept machinery imports and cannot see
@@ -1850,9 +1850,9 @@ there** — §1's machinery, which no document states and this section owes noth
 | `AdCPAsyncResponseData` | `adcp.types.core.AdCPAsyncResponseData` | `core/async-response-data.json#` | _flat |
 | `AdCPAsyncResponseDataCompactTaskInputRequired` | `adcp.types.core.AdCPAsyncResponseDataCompactTaskInputRequired` | `core/async-response-data.json#/anyOf/14` | _flat |
 | `AdCPAsyncResponseDataCompactTaskWorking` | `adcp.types.core.AdCPAsyncResponseDataCompactTaskWorking` | `core/async-response-data.json#/anyOf/13` | _flat |
-| `AdCPAsyncResponseDataGetProductsResponse` | `adcp.types.core.AdCPAsyncResponseDataGetProductsResponse` | `core/async-response-data.json#/anyOf/0` | _flat |
 | `AdCPAsyncResponseDataGetSignalsResponse` | `adcp.types.core.AdCPAsyncResponseDataGetSignalsResponse` | `core/async-response-data.json#/anyOf/15` | _flat |
 | `AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult` | `adcp.types.core.AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult` | `core/async-response-data.json#/anyOf/26` | _flat |
+| `AdCPAsyncResponseDataRejected` | `adcp.types.core.AdCPAsyncResponseDataRejected` | `core/async-response-data.json#/anyOf/1` | _flat |
 | `AdCPAsyncResponseDataSubmitted` | `adcp.types.core.AdCPAsyncResponseDataSubmitted` | `core/async-response-data.json#/anyOf/12` | _flat |
 | `AdCPAudienceSync` | `adcp.types.core.AdCPAudienceSync` | `core/audience-activation-method.json#/oneOf/0` | _flat |
 | `AdCPExtensionFileSchema` | `adcp.types.extensions.AdCPExtensionFileSchema` | `extensions/extension-meta.json#` | _flat |
@@ -1960,23 +1960,23 @@ there** — §1's machinery, which no document states and this section owes noth
 | `AssetUrl` | `adcp.types.core.AssetUrl` | `core/product-card-reference-asset.json#/properties/asset/oneOf/3` | _flat |
 | `AssetVariant` | `adcp.types.core.AssetVariant` | `core/assets/asset-union.json#` | _adapter |
 | `AssetVariantAudio` | `adcp.types.core.AssetVariantAudio` | `core/assets/asset-union.json#/oneOf/2` | _flat |
-| `AssetVariantCatalog` | `adcp.types.core.AssetVariantCatalog` | `core/assets/asset-union.json#/oneOf/15` | _flat |
-| `AssetVariantCss` | `adcp.types.core.AssetVariantCss` | `core/assets/asset-union.json#/oneOf/11` | _flat |
-| `AssetVariantDaastInline` | `adcp.types.core.AssetVariantDaastInline` | `core/assets/asset-union.json#/oneOf/12` | _flat |
-| `AssetVariantDaastTracker` | `adcp.types.core.AssetVariantDaastTracker` | `core/assets/asset-union.json#/oneOf/20` | _flat |
-| `AssetVariantDaastUrl` | `adcp.types.core.AssetVariantDaastUrl` | `core/assets/asset-union.json#/oneOf/12` | _flat |
-| `AssetVariantHtml` | `adcp.types.core.AssetVariantHtml` | `core/assets/asset-union.json#/oneOf/7` | _flat |
+| `AssetVariantCatalog` | `adcp.types.core.AssetVariantCatalog` | `core/assets/asset-union.json#/oneOf/19` | _flat |
+| `AssetVariantCss` | `adcp.types.core.AssetVariantCss` | `core/assets/asset-union.json#/oneOf/14` | _flat |
+| `AssetVariantDaastInline` | `adcp.types.core.AssetVariantDaastInline` | `core/assets/asset-union.json#/oneOf/16` | _flat |
+| `AssetVariantDaastTracker` | `adcp.types.core.AssetVariantDaastTracker` | `core/assets/asset-union.json#/oneOf/24` | _flat |
+| `AssetVariantDaastUrl` | `adcp.types.core.AssetVariantDaastUrl` | `core/assets/asset-union.json#/oneOf/15` | _flat |
+| `AssetVariantHtml` | `adcp.types.core.AssetVariantHtml` | `core/assets/asset-union.json#/oneOf/10` | _flat |
 | `AssetVariantImage` | `adcp.types.core.AssetVariantImage` | `core/assets/asset-union.json#/oneOf/0` | _flat |
-| `AssetVariantJavascript` | `adcp.types.core.AssetVariantJavascript` | `core/assets/asset-union.json#/oneOf/8` | _flat |
-| `AssetVariantMarkdown` | `adcp.types.core.AssetVariantMarkdown` | `core/assets/asset-union.json#/oneOf/13` | _flat |
-| `AssetVariantText` | `adcp.types.core.AssetVariantText` | `core/assets/asset-union.json#/oneOf/5` | _flat |
-| `AssetVariantUrl` | `adcp.types.core.AssetVariantUrl` | `core/assets/asset-union.json#/oneOf/6` | _flat |
-| `AssetVariantVastInline` | `adcp.types.core.AssetVariantVastInline` | `core/assets/asset-union.json#/oneOf/3` | _flat |
-| `AssetVariantVastTracker` | `adcp.types.core.AssetVariantVastTracker` | `core/assets/asset-union.json#/oneOf/19` | _flat |
+| `AssetVariantJavascript` | `adcp.types.core.AssetVariantJavascript` | `core/assets/asset-union.json#/oneOf/11` | _flat |
+| `AssetVariantMarkdown` | `adcp.types.core.AssetVariantMarkdown` | `core/assets/asset-union.json#/oneOf/17` | _flat |
+| `AssetVariantText` | `adcp.types.core.AssetVariantText` | `core/assets/asset-union.json#/oneOf/8` | _flat |
+| `AssetVariantUrl` | `adcp.types.core.AssetVariantUrl` | `core/assets/asset-union.json#/oneOf/9` | _flat |
+| `AssetVariantVastInline` | `adcp.types.core.AssetVariantVastInline` | `core/assets/asset-union.json#/oneOf/4` | _flat |
+| `AssetVariantVastTracker` | `adcp.types.core.AssetVariantVastTracker` | `core/assets/asset-union.json#/oneOf/23` | _flat |
 | `AssetVariantVastUrl` | `adcp.types.core.AssetVariantVastUrl` | `core/assets/asset-union.json#/oneOf/3` | _flat |
 | `AssetVariantVideo` | `adcp.types.core.AssetVariantVideo` | `core/assets/asset-union.json#/oneOf/1` | _flat |
-| `AssetVariantWebhook` | `adcp.types.core.AssetVariantWebhook` | `core/assets/asset-union.json#/oneOf/10` | _flat |
-| `AssetVariantZip` | `adcp.types.core.AssetVariantZip` | `core/assets/asset-union.json#/oneOf/9` | _flat |
+| `AssetVariantWebhook` | `adcp.types.core.AssetVariantWebhook` | `core/assets/asset-union.json#/oneOf/13` | _flat |
+| `AssetVariantZip` | `adcp.types.core.AssetVariantZip` | `core/assets/asset-union.json#/oneOf/12` | _flat |
 | `AssetVideo` | `adcp.types.core.AssetVideo` | `core/product-card-reference-asset.json#/properties/asset/oneOf/1` | _flat |
 | `Assets` | `adcp.types.core.IndividualImageAsset` | `core/format.json#/properties/assets/items/oneOf/0/oneOf/0` | _adapter |
 | `Assets1` | `adcp.types.content_standards.ItemText` | `content-standards/artifact.json#/properties/assets/items/oneOf/0` | _flat |
@@ -2317,7 +2317,7 @@ there** — §1's machinery, which no document states and this section owes noth
 | `BrandResponseAuthorizationResult1` | `adcp.types.core.Trusted` | `core/brand-response-authorization-result.json#/oneOf/0` | legacy_names |
 | `BrandResponseAuthorizationResult2` | `adcp.types.core.Untrusted` | `core/brand-response-authorization-result.json#/oneOf/1` | legacy_names |
 | `Breakpoint` | `adcp.types.formats.CanonicalFormatSellerRenderedStatefulDisplayStatesItemBreakpointsItem` | `formats/canonical/seller_rendered_stateful_display.json#/properties/states/items/properties/breakpoints/items` | _flat |
-| `Brief` | `adcp.types.core.Brief` | `core/assets/asset-union.json#/oneOf/14` | _flat |
+| `Brief` | `adcp.types.core.Brief` | `core/assets/asset-union.json#/oneOf/18` | _flat |
 | `BriefAsset` | `adcp.types.core.BriefAsset` | `core/assets/brief-asset.json#` | _adapter |
 | `BriefFormatAsset` | `adcp.types.core.IndividualBriefAsset` | `core/format.json#/properties/assets/items/oneOf/0/oneOf/13` | _adapter |
 | `BrowserFamily` | `adcp.types.enums.BrowserFamily` | `enums/browser-family.json#` | _flat |
@@ -2554,7 +2554,7 @@ there** — §1's machinery, which no document states and this section owes noth
 | `CapabilityChangeNotificationsSupported` | `adcp.types.protocol.CapabilityChangeNotificationsSupported` | `protocol/get-adcp-capabilities-response.json#/properties/adcp/properties/capability_changes/properties/notifications/oneOf/0` | _flat |
 | `CapabilityChangeNotificationsUnsupported` | `adcp.types.protocol.CapabilityChangeNotificationsUnsupported` | `protocol/get-adcp-capabilities-response.json#/properties/adcp/properties/capability_changes/properties/notifications/oneOf/1` | _flat |
 | `CapabilityChanges` | `adcp.types.protocol.GetAdCPCapabilitiesResponseAdcpCapabilityChanges` | `protocol/get-adcp-capabilities-response.json#/properties/adcp/properties/capability_changes` | legacy_names |
-| `Card` | `adcp.types.core.Card` | `core/assets/asset-union.json#/oneOf/17` | _flat |
+| `Card` | `adcp.types.core.Card` | `core/assets/asset-union.json#/oneOf/21` | _flat |
 | `CardAsset` | `adcp.types.core.CardAsset` | `core/assets/card-asset.json#` | _adapter |
 | `CardAssetMedia` | `adcp.types.core.CardAssetMedia` | `core/assets/card-asset.json#/properties/media` | _flat |
 | `Catalog` | `adcp.types.core.Catalog` | `core/catalog.json#` | _adapter |
@@ -2942,8 +2942,8 @@ there** — §1's machinery, which no document states and this section owes noth
 | `DAASTVersion` | `adcp.types.common.DAASTVersion` | `enums/daast-version.json#` | _flat |
 | `DOOHMotionType` | `adcp.types.enums.DOOHMotionType` | `enums/dooh-motion-type.json#` | _flat |
 | `DaastAsset` | `adcp.types.core.DAASTAsset` | `core/assets/daast-asset.json#` | _adapter |
-| `DaastAsset1` | `adcp.types.core.AssetVariantDaastUrl` | `core/assets/asset-union.json#/oneOf/12` | _adapter |
-| `DaastAsset2` | `adcp.types.core.AssetVariantDaastInline` | `core/assets/asset-union.json#/oneOf/12` | _adapter |
+| `DaastAsset1` | `adcp.types.core.AssetVariantDaastUrl` | `core/assets/asset-union.json#/oneOf/15` | _adapter |
+| `DaastAsset2` | `adcp.types.core.AssetVariantDaastInline` | `core/assets/asset-union.json#/oneOf/16` | _adapter |
 | `DaastAsset3` | `adcp.types.core.DAASTAssetUrl` | `core/assets/daast-asset.json#/oneOf/0` | _flat |
 | `DaastAsset4` | `adcp.types.core.DAASTAssetInline` | `core/assets/daast-asset.json#/oneOf/1` | _flat |
 | `DaastAssetRequirements` | `adcp.types.core.DAASTAssetRequirements` | `core/requirements/daast-asset-requirements.json#` | _flat |
@@ -3091,9 +3091,9 @@ there** — §1's machinery, which no document states and this section owes noth
 | `DisplayTagAsset5` | `adcp.types.core.InlineMarkup` | `core/assets/display-tag-asset.json#/oneOf/1` | _flat |
 | `DisplayTagAsset6` | `adcp.types.core.PairedRedirect` | `core/assets/display-tag-asset.json#/oneOf/2` | _flat |
 | `DisplayTagFormatDeclaration` | `adcp.types.core.DisplayTagFormatDeclaration` | `core/product-format-declaration.json#/oneOf/2` | _flat |
-| `DisplayTagInlineMarkup` | `adcp.types.core.DisplayTagInlineMarkup` | `core/assets/asset-union.json#/oneOf/4` | _flat |
-| `DisplayTagPairedRedirect` | `adcp.types.core.DisplayTagPairedRedirect` | `core/assets/asset-union.json#/oneOf/4` | _flat |
-| `DisplayTagTagUrl` | `adcp.types.core.DisplayTagTagUrl` | `core/assets/asset-union.json#/oneOf/4` | _flat |
+| `DisplayTagInlineMarkup` | `adcp.types.core.DisplayTagInlineMarkup` | `core/assets/asset-union.json#/oneOf/6` | _flat |
+| `DisplayTagPairedRedirect` | `adcp.types.core.DisplayTagPairedRedirect` | `core/assets/asset-union.json#/oneOf/7` | _flat |
+| `DisplayTagTagUrl` | `adcp.types.core.DisplayTagTagUrl` | `core/assets/asset-union.json#/oneOf/5` | _flat |
 | `DistanceUnit` | `adcp.types.enums.DistanceUnit` | `enums/distance-unit.json#` | _flat |
 | `DistributionIDsSource` | `adcp.types.collection.DistributionIDsSource` | `collection/base-collection-source.json#/oneOf/0` | _flat |
 | `DistributionIDsSourceIdentifiersItem` | `adcp.types.collection.DistributionIDsSourceIdentifiersItem` | `collection/base-collection-source.json#/oneOf/0/properties/identifiers/items` | _flat |
@@ -3165,7 +3165,6 @@ there** — §1's machinery, which no document states and this section owes noth
 | `Extensions` | `adcp.types.media_buy.GetProductsResponseExtensionsValue` | `media-buy/get-products-response.json#/properties/extensions/patternProperties/^https?:~1~1[^@]+@sha256:[a-f0-9]{64}$` | _flat |
 | `FRCodePostal` | `adcp.types.core.FRCodePostal` | `core/postal-country-system.json#/anyOf/4` | _flat |
 | `Facet` | `adcp.types.governance.PolicyCategoryDefinitionFacetsItem` | `governance/policy-category-definition.json#/properties/facets/items` | _flat |
-| `Failed` | `adcp.types.account.Failed` | `account/list-account-changes-response.json#/oneOf/1` | _flat |
 | `FailedLookup` | `adcp.types.media_buy.FailedLookup` | `media-buy/get-reporting-status-response.json#/oneOf/1` | _flat |
 | `FailedPrincipalRead` | `adcp.types.protocol.FailedPrincipalRead` | `protocol/get-principal-response.json#/properties/result/oneOf/3` | _flat |
 | `FailedPrincipalSync` | `adcp.types.protocol.FailedPrincipalSync` | `protocol/sync-principal-response.json#/properties/result/oneOf/2` | _flat |
@@ -3480,22 +3479,29 @@ there** — §1's machinery, which no document states and this section owes noth
 | `GetProductsAsyncSubmitted` | `adcp.types.core.GetProductsAsyncSubmitted` | `core/async-response-data.json#/anyOf/4` | _flat |
 | `GetProductsAsyncWorking` | `adcp.types.core.GetProductsAsyncWorking` | `core/async-response-data.json#/anyOf/2` | _flat |
 | `GetProductsBriefRequest` | `adcp.types.media_buy.GetProductsRequest` | `media-buy/get-products-request.json#` | _adapter |
-| `GetProductsCompletion` | `adcp.types.compliance.GetProductsCompletion` | `compliance/task-completion-data.json#/anyOf/0` | _flat |
+| `GetProductsFailed` | `adcp.types.media_buy.GetProductsFailed` | `media-buy/get-products-response.json#/oneOf/2` | _flat |
+| `GetProductsInFlight` | `adcp.types.media_buy.GetProductsInFlight` | `media-buy/get-products-response.json#/oneOf/5` | _flat |
 | `GetProductsInputRequired` | `adcp.types.media_buy.GetProductsInputRequired` | `media-buy/get-products-async-response-input-required.json#` | _adapter |
 | `GetProductsInputRequiredResponse` | `adcp.types.media_buy.GetProductsInputRequired` | `media-buy/get-products-async-response-input-required.json#` | _adapter |
 | `GetProductsRefineRequest` | `adcp.types.media_buy.GetProductsRequest` | `media-buy/get-products-request.json#` | _adapter |
 | `GetProductsRejected` | `adcp.types.media_buy.GetProductsRejected` | `media-buy/get-products-rejected.json#` | _flat |
+| `GetProductsRejectedResponse` | `adcp.types.media_buy.GetProductsRejectedResponse` | `media-buy/get-products-response.json#/oneOf/1` | _flat |
 | `GetProductsRequest` | `adcp.types.media_buy.GetProductsRequest` | `media-buy/get-products-request.json#` | _adapter |
 | `GetProductsRequestRefineItem` | `adcp.types.media_buy.GetProductsRequestRefineItem` | `media-buy/get-products-request.json#/properties/refine/items` | _flat |
 | `GetProductsResponse` | `adcp.types.media_buy.GetProductsResponse` | `media-buy/get-products-response.json#` | _adapter |
+| `GetProductsResponseCompleted` | `adcp.types.core.GetProductsResponseCompleted` | `core/async-response-data.json#/anyOf/0` | _flat |
 | `GetProductsResponseExtensionsValue` | `adcp.types.media_buy.GetProductsResponseExtensionsValue` | `media-buy/get-products-response.json#/properties/extensions/patternProperties/^https?:~1~1[^@]+@sha256:[a-f0-9]{64}$` | _flat |
+| `GetProductsResponseFailed` | `adcp.types.core.GetProductsResponseFailed` | `core/async-response-data.json#/anyOf/0` | _flat |
 | `GetProductsResponseFilterDiagnostics` | `adcp.types.media_buy.GetProductsResponseFilterDiagnostics` | `media-buy/get-products-response.json#/properties/filter_diagnostics` | _flat |
 | `GetProductsResponseFilterDiagnosticsExcludedByValue` | `adcp.types.media_buy.GetProductsResponseFilterDiagnosticsExcludedByValue` | `media-buy/get-products-response.json#/properties/filter_diagnostics/properties/excluded_by/additionalProperties` | _flat |
 | `GetProductsResponseIncompleteItem` | `adcp.types.media_buy.GetProductsResponseIncompleteItem` | `media-buy/get-products-response.json#/properties/incomplete/items` | _flat |
 | `GetProductsResponseRefinementAppliedItem` | `adcp.types.media_buy.GetProductsResponseRefinementAppliedItem` | `media-buy/get-products-response.json#/properties/refinement_applied/items` | _flat |
+| `GetProductsResponseRejected` | `adcp.types.core.GetProductsResponseRejected` | `core/async-response-data.json#/anyOf/0` | _flat |
 | `GetProductsSubmitted` | `adcp.types.media_buy.GetProductsSubmitted` | `media-buy/get-products-async-response-submitted.json#` | _adapter |
 | `GetProductsSubmittedResponse` | `adcp.types.media_buy.GetProductsSubmitted` | `media-buy/get-products-async-response-submitted.json#` | _adapter |
+| `GetProductsSuccess` | `adcp.types.media_buy.GetProductsSuccess` | `media-buy/get-products-response.json#/oneOf/3` | _flat |
 | `GetProductsSuccessResponse` | `adcp.types.media_buy.GetProductsResponse` | `media-buy/get-products-response.json#` | _adapter |
+| `GetProductsUnchanged` | `adcp.types.media_buy.GetProductsUnchanged` | `media-buy/get-products-response.json#/oneOf/0` | _flat |
 | `GetProductsWholesaleRequest` | `adcp.types.media_buy.GetProductsRequest` | `media-buy/get-products-request.json#` | _adapter |
 | `GetProductsWorking` | `adcp.types.media_buy.GetProductsWorking` | `media-buy/get-products-async-response-working.json#` | _adapter |
 | `GetProductsWorkingResponse` | `adcp.types.media_buy.GetProductsWorking` | `media-buy/get-products-async-response-working.json#` | _adapter |
@@ -3892,9 +3898,9 @@ there** — §1's machinery, which no document states and this section owes noth
 | `Location1` | `adcp.types.core.AssetVariantImage` | `core/assets/asset-union.json#/oneOf/0` | legacy_names |
 | `Location13` | `adcp.types.core.DAASTAssetInlineMacroDeclarationsItemLocation` | `core/assets/daast-asset.json#/oneOf/1/properties/macro_declarations/items/properties/location` | _flat |
 | `Location2` | `adcp.types.core.AssetVariantVideo` | `core/assets/asset-union.json#/oneOf/1` | legacy_names |
-| `Location6` | `adcp.types.core.AssetVariantText` | `core/assets/asset-union.json#/oneOf/5` | legacy_names |
-| `Location8` | `adcp.types.core.AssetVariantHtml` | `core/assets/asset-union.json#/oneOf/7` | legacy_names |
-| `Location9` | `adcp.types.core.AssetVariantJavascript` | `core/assets/asset-union.json#/oneOf/8` | legacy_names |
+| `Location6` | `adcp.types.core.AssetVariantText` | `core/assets/asset-union.json#/oneOf/8` | legacy_names |
+| `Location8` | `adcp.types.core.AssetVariantHtml` | `core/assets/asset-union.json#/oneOf/10` | legacy_names |
+| `Location9` | `adcp.types.core.AssetVariantJavascript` | `core/assets/asset-union.json#/oneOf/11` | legacy_names |
 | `Locator` | `adcp.types.core.AttestationReferenceLocator` | `core/attestation-reference.json#/properties/locator` | legacy_names |
 | `Locator1` | `adcp.types.core.AttestationIssuerCredentialIdLocator` | `core/attestation-reference.json#/properties/locator/oneOf/1` | _flat |
 | `LogEventError` | `adcp.types.media_buy.LogEventError` | `media-buy/log-event-response.json#/oneOf/1` | _flat |
@@ -3913,13 +3919,13 @@ there** — §1's machinery, which no document states and this section owes noth
 | `MacroBearingUrl2` | `adcp.types.core.AssetVariantVideo` | `core/assets/asset-union.json#/oneOf/1` | legacy_names |
 | `MacroDeclaration` | `adcp.types.core.MacroDeclaration` | `core/macro-declaration.json#` | _flat |
 | `MacroDeclaration1` | `adcp.types.core.AssetVariantImage` | `core/assets/asset-union.json#/oneOf/0` | legacy_names |
-| `MacroDeclaration10` | `adcp.types.core.AssetVariantZip` | `core/assets/asset-union.json#/oneOf/9` | legacy_names |
+| `MacroDeclaration10` | `adcp.types.core.AssetVariantZip` | `core/assets/asset-union.json#/oneOf/12` | legacy_names |
 | `MacroDeclaration2` | `adcp.types.core.AssetVariantVideo` | `core/assets/asset-union.json#/oneOf/1` | legacy_names |
 | `MacroDeclaration3` | `adcp.types.core.AssetVariantAudio` | `core/assets/asset-union.json#/oneOf/2` | legacy_names |
-| `MacroDeclaration6` | `adcp.types.core.AssetVariantText` | `core/assets/asset-union.json#/oneOf/5` | legacy_names |
-| `MacroDeclaration7` | `adcp.types.core.AssetVariantUrl` | `core/assets/asset-union.json#/oneOf/6` | legacy_names |
-| `MacroDeclaration8` | `adcp.types.core.AssetVariantHtml` | `core/assets/asset-union.json#/oneOf/7` | legacy_names |
-| `MacroDeclaration9` | `adcp.types.core.AssetVariantJavascript` | `core/assets/asset-union.json#/oneOf/8` | legacy_names |
+| `MacroDeclaration6` | `adcp.types.core.AssetVariantText` | `core/assets/asset-union.json#/oneOf/8` | legacy_names |
+| `MacroDeclaration7` | `adcp.types.core.AssetVariantUrl` | `core/assets/asset-union.json#/oneOf/9` | legacy_names |
+| `MacroDeclaration8` | `adcp.types.core.AssetVariantHtml` | `core/assets/asset-union.json#/oneOf/10` | legacy_names |
+| `MacroDeclaration9` | `adcp.types.core.AssetVariantJavascript` | `core/assets/asset-union.json#/oneOf/11` | legacy_names |
 | `MacroDeclarationLocation` | `adcp.types.core.MacroDeclarationLocation` | `core/macro-declaration.json#/properties/location` | _flat |
 | `MacroDialect` | `adcp.types.enums.MacroDialectFamily` | `enums/macro-dialect.json#` | legacy_names |
 | `MacroDialectFamily` | `adcp.types.enums.MacroDialectFamily` | `enums/macro-dialect.json#` | _flat |
@@ -4214,7 +4220,7 @@ there** — §1's machinery, which no document states and this section owes noth
 | `PeriodsView` | `adcp.types.media_buy.PeriodsView` | `media-buy/get-reporting-status-response.json#/oneOf/0/oneOf/1` | _flat |
 | `PhysicalChecksums` | `adcp.types.core.SHA256PhysicalChecksum` | `core/reporting-verification.json#/properties/physical_checksums/items/oneOf/0` | _flat |
 | `PhysicalChecksums1` | `adcp.types.core.SHA512PhysicalChecksum` | `core/reporting-verification.json#/properties/physical_checksums/items/oneOf/1` | _flat |
-| `PixelTracker` | `adcp.types.core.PixelTracker` | `core/assets/asset-union.json#/oneOf/18` | _flat |
+| `PixelTracker` | `adcp.types.core.PixelTracker` | `core/assets/asset-union.json#/oneOf/22` | _flat |
 | `PixelTrackerAsset` | `adcp.types.core.PixelTrackerAsset` | `core/assets/pixel-tracker-asset.json#` | _adapter |
 | `PixelTrackerEvent` | `adcp.types.enums.PixelTrackingEvent` | `enums/pixel-tracking-event.json#` | _adapter |
 | `PixelTrackerImg` | `adcp.types.core.PixelTrackerImg` | `core/tracker-execution-selector.json#/oneOf/0` | _flat |
@@ -4545,7 +4551,7 @@ there** — §1's machinery, which no document states and this section owes noth
 | `Public` | `adcp.types.core.Public` | `core/wholesale-feed-event.json#/$defs/appliesTo/oneOf/0` | _flat |
 | `PublicPackageRequest` | `adcp.types.media_buy.PackageRequest` | `media-buy/package-request.json#` | legacy_names |
 | `PublicPackageUpdate` | `adcp.types.media_buy.PackageUpdate` | `media-buy/package-update.json#` | legacy_names |
-| `PublishedPost` | `adcp.types.core.PublishedPost` | `core/assets/asset-union.json#/oneOf/16` | _flat |
+| `PublishedPost` | `adcp.types.core.PublishedPost` | `core/assets/asset-union.json#/oneOf/20` | _flat |
 | `PublishedPostAsset` | `adcp.types.core.PublishedPostAsset` | `core/assets/published-post-asset.json#` | _adapter |
 | `PublishedPostAsset1` | `adcp.types.core.AssetVariantImage` | `core/assets/asset-union.json#/oneOf/0` | legacy_names |
 | `PublishedPostAsset2` | `adcp.types.core.AssetVariantVideo` | `core/assets/asset-union.json#/oneOf/1` | legacy_names |
@@ -4703,7 +4709,7 @@ there** — §1's machinery, which no document states and this section owes noth
 | `RegistryFeedResponseFreshness` | `adcp.types.core.RegistryFeedResponseFreshness` | `core/registry-feed-response.json#/properties/freshness` | _flat |
 | `RegulatoryBasi` | `adcp.types.governance.AttributeDefinitionRegulatoryBasisItem` | `governance/attribute-definition.json#/properties/regulatory_basis/items` | _flat |
 | `RegulatoryFramework` | `adcp.types.governance.PolicyCategoryDefinitionRegulatoryFrameworksItem` | `governance/policy-category-definition.json#/properties/regulatory_frameworks/items` | _flat |
-| `Rejected` | `adcp.types.core.Rejected` | `core/async-response-data.json#/anyOf/1` | _flat |
+| `Rejected` | `adcp.types.compliance.Rejected` | `compliance/task-completion-data.json#/anyOf/0` | _flat |
 | `RejectedCompleted` | `adcp.types.media_buy.RejectedCompleted` | `media-buy/request-proposals-response.json#/anyOf/2` | _flat |
 | `RelatedCollection` | `adcp.types.core.CollectionRelatedCollectionsItem` | `core/collection.json#/properties/related_collections/items` | _flat |
 | `RelationshipNotifications` | `adcp.types.protocol.GetAdCPCapabilitiesResponseMediaBuyRelationshipNotifications` | `protocol/get-adcp-capabilities-response.json#/properties/media_buy/properties/relationship_notifications` | legacy_names |
@@ -5448,7 +5454,6 @@ there** — §1's machinery, which no document states and this section owes noth
 | `UnavailableLookup` | `adcp.types.media_buy.UnavailableLookup` | `media-buy/get-reporting-status-response.json#/oneOf/1/oneOf/0` | _flat |
 | `UnavailableLookupAdcpError` | `adcp.types.media_buy.UnavailableLookupAdcpError` | `media-buy/get-reporting-status-response.json#/oneOf/1/oneOf/0/properties/adcp_error` | _flat |
 | `UnavailableLookupErrorsItem` | `adcp.types.media_buy.UnavailableLookupErrorsItem` | `media-buy/get-reporting-status-response.json#/oneOf/1/oneOf/0/properties/errors/items` | _flat |
-| `Unchanged` | `adcp.types.media_buy.Unchanged` | `media-buy/list-products-response.json#/oneOf/1` | _flat |
 | `UnchangedReportingAdjustmentReceipt` | `adcp.types.media_buy.UnchangedReportingAdjustmentReceipt` | `media-buy/sync-reporting-receipts-response.json#/properties/results/items/anyOf/3` | _flat |
 | `UnchangedReportingAdjustmentReceiptAdjustmentReceipt` | `adcp.types.media_buy.UnchangedReportingAdjustmentReceiptAdjustmentReceipt` | `media-buy/sync-reporting-receipts-response.json#/properties/results/items/anyOf/2/properties/adjustment_receipt` | _flat |
 | `UnchangedReportingConsumerStatus` | `adcp.types.media_buy.UnchangedReportingConsumerStatus` | `media-buy/sync-reporting-status-response.json#/properties/results/items/oneOf/1` | _flat |
@@ -5600,7 +5605,7 @@ there** — §1's machinery, which no document states and this section owes noth
 | `Variants2` | `adcp.types.core.TargetLocalizationReadback` | `core/creative-localization-readback.json#/properties/variants/items/oneOf/1` | _flat |
 | `VastAsset` | `adcp.types.core.VASTAsset` | `core/assets/vast-asset.json#` | _adapter |
 | `VastAsset1` | `adcp.types.core.AssetVariantVastUrl` | `core/assets/asset-union.json#/oneOf/3` | _adapter |
-| `VastAsset2` | `adcp.types.core.AssetVariantVastInline` | `core/assets/asset-union.json#/oneOf/3` | _adapter |
+| `VastAsset2` | `adcp.types.core.AssetVariantVastInline` | `core/assets/asset-union.json#/oneOf/4` | _adapter |
 | `VastAsset3` | `adcp.types.core.VASTAssetUrl` | `core/assets/vast-asset.json#/oneOf/0` | _flat |
 | `VastAsset4` | `adcp.types.core.VASTAssetInline` | `core/assets/vast-asset.json#/oneOf/1` | _flat |
 | `VastAssetRequirements` | `adcp.types.core.VASTAssetRequirements` | `core/requirements/vast-asset-requirements.json#` | _flat |
@@ -5766,13 +5771,13 @@ there** — §1's machinery, which no document states and this section owes noth
 | `ZipAsset` | `adcp.types.core.ZipAsset` | `core/assets/zip-asset.json#` | _adapter |
 
 **WHAT IS NOT A ROW, counted and attributed rather than omitted.**
-6,085 words stand in the 4 tables and 4,080 are rows. **The other
-2,005 resolve too** — none of them is a failure this derivation
+6,091 words stand in the 4 tables and 4,085 are rows. **The other
+2,006 resolve too** — none of them is a failure this derivation
 discovered — but each reaches something other than a class compiled from a document, so the
 triple a row states has no third element, and each already has a section of its own above:
 
 * **926** — a `frozenset`, a tuple or a helper upstream's restored files declare — `MEDIA_BUY_LEGACY_STATUS_VALUES` is the measured case. §1's subject.
-* **917** — upstream's own hand-written declaration, served from the file restored at upstream's own path. §1's subject: no document states it, so there is no emitted class and no node.
+* **918** — upstream's own hand-written declaration, served from the file restored at upstream's own path. §1's subject: no document states it, so there is no emitted class and no node.
 * **160** — an `Annotated` constrained scalar or a union over branches — a type expression and not a class, so it has no `adcp.types.<domain>.<Name>` of its own. §3's subject.
 * **2** — upstream's `canonical_creative` and `projections` layers, which SUBCLASS a class of ours. §5's subject — the word reaches their subclass and not our emitted class, which is exactly the substitution a row here must not claim.
 
@@ -6654,3 +6659,59 @@ assert isinstance(asset, AssetVariant)            # the union base
 `Estimate` already existed as classes elsewhere — `formats/canonical/coordinated_placements.py` and
 `media_buy/build_creative_response.py` — and newly reach the flat surface because a product took
 the same leaf word in another module. Artifact: `test-results/cause-a/snapshot-transitions.txt`.
+
+## §17. The last thirteen published words, each one answered
+
+**These thirteen are the whole of what upstream's 1,197 published names still owed a
+sentence.** `tests_emit/test_every_upstream_name_resolves_or_is_noted.py` derives that
+population from upstream's own hand-written `__all__` at the pinned rev and will not accept a
+mention: a name counts as answered only where this document gives a REASON. The count was 146
+when that gate landed; aliases and the sections above took it to thirteen, and this section
+takes it to zero.
+
+**EVERY ROW IS ONE OF `CLAUDE.md`'s FOUR ANSWERS, and "it does not map" is not among them.**
+Eleven are **MAP IT** — the subject is emitted and a word moved — and two are **CLOSED**, with
+the document that dropped the subject named. None of the thirteen is an emitter defect: each
+subject was found, at its own node, and the reason the old spelling raises is in the row.
+
+**THREE OF THE ELEVEN HAVE NO WORD OF OUR OWN, AND THAT IS NOT AN OMISSION.** Upstream's
+generator minted a class per POSITION, including for a position whose document states a
+constrained *scalar* or a bare union — `class GeoRegion(ScalarStr)`,
+`FormatAssetUnion = Annotated[...]`. This tree lowers such a node to the ANNOTATION on the
+field that holds it, because `rebuild-plan.md` §4 forbids minting a public name for a node
+that declares no object, and `CLAUDE.md`'s own rule is that the SDK exists so a developer can
+construct, read and dump a payload. So the subject is reached through the field, the row names
+the field, and no second spelling is invented to stand in for a `str`.
+
+| the word upstream published | the answer | what holds the subject today, and the document that says so |
+|---|---|---|
+| `DurationUnit` | map it | the enum at `core/duration.json#/properties/unit`, published as `adcp.types.FrequencyCapDurationUnit`. Upstream reached it through `adcp.types.domains.enums.duration_unit`; this bundle states the values on the duration document itself |
+| `FormatAssetUnion` | map it | `core/format.json#/properties/assets/items`, published as `adcp.types.LegacyFormatAssetsItem`. Upstream's word was an `Annotated` union spelling over the arms, not a class; the arms are reachable and the payload picks one, per §14 |
+| `GroupFormatAssetUnion` | map it | `core/format.json#/properties/assets/items/oneOf/1/properties/assets/items`, published as `adcp.types.RepeatableGroupAssetAssetsItem` — the assets of one repetition of a group, which is the node upstream's word was derived from |
+| `GeoRegion` | map it, no word | `core/targeting.json#/properties/geo_regions/items` states `{"type": "string", "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"}` and nothing else, so this tree carries the pattern on the field: `adcp.types.TargetingOverlay.geo_regions` is a `list[str]` constrained to it. Pass ISO 3166-2 strings; upstream's `ScalarStr` subclass bought nothing a `str` does not |
+| `IdentityMatchTmpxMacro` | closed | upstream's own docstring calls it *"Deprecated 3.1.8 TMPX macro/value compatibility model"*, and the pinned bundle states no `tmpx_macro` node in any of its 1,054 documents. `trusted-match/identity-match-response.json` carries `tmpx_providers`, keyed by the emitting `provider_id`, each entry an ordered list of `{slot_id, value}` chunks; the ad-server MACRO NAME is the publisher's and is resolved from `(provider_id, slot_id)` by `trusted-match/publisher-tmpx-config.json`. There is no macro name on the wire to carry |
+| `MediaBuyDelivery` | map it | `media-buy/get-media-buy-delivery-response.json#/properties/media_buy_deliveries/items`, published as `adcp.types.GetMediaBuyDeliveryResponseMediaBuyDeliveriesItem` and at the domain path `adcp.types.domains.media_buy.get_media_buy_delivery_response.MediaBuyDeliveriesItem`. The flat word is lengthened because `media_buy_delivery_webhook_result.json` declares the same leaf |
+| `ProviderRegistrationTmpxMacro` | closed | upstream's own docstring calls it *"Deprecated 3.1.8 registered macro-name compatibility model"*. `trusted-match/provider-registration.json` registers `tmpx_slots` — provider-local `slot_id` values — and states no macro name, deliberately: its own text says publishers map `(provider_id, slot_id)` to a local destination *"so the destination namespace stays publisher-owned and the router never accepts a destination name from an untrusted provider"* |
+| `PublisherDomain` | map it | `core/domain-name.json#`, published as `adcp.types.DomainName`. `patches/8525` extracted the domain-name constraint into its own document, so the five positions at which upstream minted a separate `PublisherDomain` — `core/canonical-product.json`, `core/product.json`, `core/publisher-property-selector.json` and twice under `protocol/get-adcp-capabilities-response.json` — are one subject here with one spelling |
+| `RefinementApplied` | map it | `media-buy/get-products-response.json#/properties/refinement_applied/items`, published as `adcp.types.GetProductsResponseRefinementAppliedItem`. Upstream's word was the `Annotated` list alias; the ITEM is the subject, and every branch of the response carries the same list |
+| `RequestSigningRequiredForItem` | map it, no word | `protocol/get-adcp-capabilities-response.json#/properties/request_signing/properties/required_for/items` states `{"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}`, so the constraint rides on the field: `adcp.types.RequestSigning.required_for` is a list of task names matching it. Pass the task names as strings |
+| `SignalCoverageRange` | map it | `core/signal-listing.json#/properties/range`, published as `adcp.types.SignalListingRange` and at `adcp.types.domains.core.signal_listing.ObjMinMax`. The node `signals/get-signals-response.json#/properties/signals/items/properties/range` is a reference to it, so the subject belongs to the listing document and is spelled from there |
+| `SyncAccountsSetup` | map it | `core/account.json#/properties/setup`, published as `adcp.types.Setup` (and `adcp.types.CoreSetup`). `account/sync-accounts-response.json` reaches it through a `$ref`, and §1's rule is that a named node which is a bare reference binds the symbol the referenced document declares rather than minting a second one |
+| `ViewThreshold` | map it, one to many | `pricing-options/cpv-option.json#/properties/parameters/properties/view_threshold` is a two-arm `oneOf` and upstream collapsed it to one `ScalarFloat`. The percentage arm is a `float` in `[0, 1]` carried on `adcp.types.CPVPricingOptionParameters.view_threshold`; the time arm is `adcp.types.DurationSeconds`. Hand the value over and the model picks the arm, as §14 says |
+
+### Re-deriving this section
+
+The population is upstream's `__all__` at the rev `survey/upstream-machinery-9.6.1.tsv`
+records, and the gate reads it out of git rather than out of a list:
+
+```bash
+eval "$(scripts/worktree_env.sh --export)"
+python -m pytest tests_emit/test_every_upstream_name_resolves_or_is_noted.py
+```
+
+A name that joins the unserved set reddens there and owes one of the four answers — a row
+here, a row in one of §1 to §6, or an alias. The adapter table
+`survey/adapter-surface-9.6.1.tsv` carries the join's own verdict for each of the thirteen
+and is where to start: ten read `DOCUMENT-NO-WORD-NO-IDENTITY`, which means a document states
+the subject and no key of the join reached our class for it — a reading owed, never a name
+without a subject.

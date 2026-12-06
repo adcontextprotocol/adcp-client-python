@@ -15,7 +15,7 @@
 from adcp.types._schemas.sponsored_intelligence.si_terminate_session_request import *
 from adcp.types._schemas.sponsored_intelligence.si_terminate_session_request import (
     Action as Action,
-    Reason as Reason,
+    SITerminateSessionRequestReason as SITerminateSessionRequestReason,
     SiTerminateSessionRequest as SiTerminateSessionRequest,
     TerminationContext as TerminationContext,
     TransactionIntent as TransactionIntent,
