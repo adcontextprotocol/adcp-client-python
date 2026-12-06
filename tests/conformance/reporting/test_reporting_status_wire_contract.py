@@ -260,7 +260,8 @@ async def test_mixed_generation_retention_uses_the_latest_common_boundary(status
         "+00:00", "Z"
     )
     assert response["health"] == "action_required"
-    assert len(response["issues"]) == 2
+    assert [issue["code"] for issue in response["issues"]].count("HISTORY_UNAVAILABLE") == 2
+    assert [issue["code"] for issue in response["issues"]].count("PRODUCTION_FAILED") == 2
 
 
 @pytest.mark.parametrize(

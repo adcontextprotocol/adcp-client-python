@@ -312,7 +312,8 @@ def _first_period() -> ReportingPeriodBoundary:
 
 
 async def test_unresolved_scope_escalates_once_past_its_recovery_deadline() -> None:
-    store = InMemoryReportingLedgerStore()
+    now = [_at(8, 59)]
+    store = InMemoryReportingLedgerStore(clock=lambda: now[0])
     configuration = _all_scope()
     await store.put_configuration(configuration)
     scope = _Scope(MissingHistoricalMediaBuyScope("buy edited after cutoff"))
@@ -322,10 +323,40 @@ async def test_unresolved_scope_escalates_once_past_its_recovery_deadline() -> N
     assert period.expected_at + configuration.automated_recovery_window == _at(9)
     before = await producer.run_configuration(configuration, now=_at(8, 59))
     assert before.escalated == [] and before.obligations_committed == []
+    delayed = await ReportingStatusHandler(store).handle({"view": "summary"}, caller=CALLER)
+    assert delayed["health"] == "delayed"
+    assert delayed["scope"]["scope_closed"] is False
+    assert delayed["obligation_counts"]["total"] == 0
+    assert [
+        (issue["code"], issue["severity"], issue["recommended_action"])
+        for issue in delayed["issues"]
+    ] == [("PRODUCTION_FAILED", "delayed", "wait_for_retry")]
+    filtered = await ReportingStatusHandler(store).handle(
+        {"view": "summary", "media_buy_ids": ["mb_a"]}, caller=CALLER
+    )
+    assert filtered["health"] == "delayed"
+    assert filtered["scope"]["scope_closed"] is False
+    assert [issue["code"] for issue in filtered["issues"]] == ["PRODUCTION_FAILED"]
+
+    now[0] = _at(9)
     after = await producer.run_configuration(configuration, now=_at(9))
     assert after.escalated == [ReportingProducer._obligation_id(configuration, period)]
     assert after.obligations_committed == []
     assert await store.list_generation_obligations(configuration.generation_key) == ()
+    assert (
+        await store.list_revisions(
+            account_id=configuration.account_id,
+            reporting_obligation_id=ReportingProducer._obligation_id(configuration, period),
+        )
+        == ()
+    )
+    action_required = await ReportingStatusHandler(store).handle({"view": "summary"}, caller=CALLER)
+    assert action_required["health"] == "action_required"
+    assert action_required["scope"]["scope_closed"] is False
+    assert [
+        (issue["code"], issue["severity"], issue["recommended_action"])
+        for issue in action_required["issues"]
+    ] == [("PRODUCTION_FAILED", "action_required", "contact_seller")]
 
 
 async def test_zero_buy_period_publishes_a_zero_row_snapshot_without_the_source() -> None:
@@ -352,6 +383,12 @@ async def test_zero_buy_period_publishes_a_zero_row_snapshot_without_the_source(
     assert period["coverage"]["status"] == "full"
     assert period["coverage"]["media_buy_ids"] == []
     assert period["coverage"]["evaluated_at"] == "2026-09-01T02:00:00Z"
+    filtered = await ReportingStatusHandler(store).handle(
+        {"view": "summary", "media_buy_ids": ["mb_a"]}, caller=CALLER
+    )
+    assert filtered["health"] == "complete"
+    assert filtered["issues"] == []
+    assert filtered["scope"]["scope_closed"] is True
 
 
 async def test_an_explicit_empty_snapshot_scope_also_closes_with_zero_rows() -> None:

@@ -103,6 +103,17 @@ async def test_continuation_pages_do_not_rebuild_the_status_snapshot() -> None:
     assert snapshot_reads == 1
 
 
+async def test_materialized_walk_carries_missing_obligation_issue_on_every_page() -> None:
+    store = await _ledger(3)
+    pages = await _walk(ReportingStatusHandler(store, page_size=1), {"view": "periods"})
+
+    assert len(pages) > 1
+    assert pages[0]["scope"]["scope_closed"] is False
+    assert [issue["code"] for issue in pages[0]["issues"]] == ["PRODUCTION_FAILED"]
+    assert all(page["issues"] == pages[0]["issues"] for page in pages)
+    assert all(page["scope"] == pages[0]["scope"] for page in pages)
+
+
 async def test_walk_identity_binds_the_materialized_projection() -> None:
     store = await _ledger(3)
     statuses = ReportingStatusHandler(store, page_size=1, consumer_status_enabled=True)
@@ -348,8 +359,8 @@ async def _re_versioned_ledger(generations: int, *, buys: int) -> InMemoryReport
 async def test_a_heavily_re_versioned_account_pages_within_budget_and_completely() -> None:
     # Staging's account 6082151998 had 334 generations. Every page repeats the
     # scope (the whole evaluated denominator) and bounded issues for a horizon
-    # that starts before ledger_retained_from. The records must make room for
-    # both projections.
+    # that starts before ledger_retained_from and generations that still have
+    # open periods. The records must make room for both projections.
     store = await _re_versioned_ledger(334, buys=8)
     request = {
         "view": "periods",
@@ -368,6 +379,7 @@ async def test_a_heavily_re_versioned_account_pages_within_budget_and_completely
         assert page["ledger_snapshot_id"] == pages[0]["ledger_snapshot_id"]
     assert len(pages[0]["scope"]["delivery_config_generations"]) == 334
     assert len(pages[0]["issues"]) == 100
-    assert all(i["code"] == "HISTORY_UNAVAILABLE" for i in pages[0]["issues"])
+    codes = {issue["code"] for issue in pages[0]["issues"]}
+    assert codes == {"HISTORY_UNAVAILABLE", "PRODUCTION_FAILED"}
     seen = [record for page in pages for record in _record_ids(page)]
     assert len(seen) == len(set(seen)) == pages[0]["pagination"]["total_count"] == 668

@@ -264,14 +264,14 @@ def _digest(pages: list[dict[str, Any]]) -> str:
 # SHA-256 of each walk's pages as canonical JSON. Opaque cursor bindings
 # participate in the digest alongside the public response fields.
 _EXPECTED_PAGE_DIGESTS: dict[str, str] = {
-    "periods": "82d44d13e9c909898131f7f5fde64e75bf84eda9f02cf5be31ee35fa4c3cfc74",
-    "periods_without_statuses": "083b7ede5117863fb784f5e557fd0f891e1453e9a9d64f20451f070676f539ae",
-    "periods_node_budget": "b50c5c437610590cc7862c4df38d028fb74cdd130edf6464573f9ae308a30cb6",
-    "periods_filtered": "7c3e768de00ffde7da7ba381031d4428671c95425896e269f1b25a665fda87ed",
+    "periods": "4a7d661486adb190b583eff39fad2f3bd16106e020a922129eb26de91a167171",
+    "periods_without_statuses": "0f303fb48d074e868e39389ec40ec2f085b13140ac9ddf190a7f67242a1d25a9",
+    "periods_node_budget": "6a2b21a45008db685dd48c37d7e1fd90d1c1bbe5efeadba977abd5283307fae1",
+    "periods_filtered": "ff4bfa1ae6027f96d1ef2e8f2f61c9e94a7fbe70fb3b7a2b5d3adc6b19d0ce6f",
     "periods_buy_horizon": "76f32a2cf248ffb659fa5b1c85d716f8d903fcdcd71b643a97ea6235b571799f",
-    "periods_incremental": "53acbb21ecf81400e50e573ff478a9dc1526097cbc874d506c66bd03f23e6c6b",
-    "summary": "cbec158182ce3ee06ed7f44064072b1aa4706482b188c273ca497c14aa47ccbb",
-    "summary_filtered": "1dc6cd549556afc710ab80b4726337b76b0165fcf99a65606c3f1029eafb2dd0",
+    "periods_incremental": "533e0ccbc25fd0f5d92e9763de342ff5652505ebb3a7e7a07911aaf2ae914c35",
+    "summary": "2495054b9eaf279492ffe9fcc02c33607d4758cc48a81799744e5fbd0a6568b7",
+    "summary_filtered": "955e8ee3531ac6bfe77ebaa855666c3316f3cb2f6f764638f9ad472a445165c4",
     "revision": "d373d0d8dc601c7e0a7e61745bd7f1137a63d1c15b8af95fdfdcdef1a64fccbb",
 }
 

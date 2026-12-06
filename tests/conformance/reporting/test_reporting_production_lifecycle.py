@@ -198,7 +198,14 @@ async def test_production_official_receipts_adjustment_and_frozen_wire_cycle(
                 _, value = await mounted.call(
                     client,
                     "get_reporting_status",
-                    {"account": request["account"], "view": "summary"},
+                    {
+                        "account": request["account"],
+                        "view": "summary",
+                        "period": {
+                            "start": item.obligation.period.start.isoformat(),
+                            "end": item.obligation.period.end.isoformat(),
+                        },
+                    },
                 )
                 assert value.get("status") == "completed", value
                 return value
@@ -262,7 +269,14 @@ async def test_production_official_receipts_adjustment_and_frozen_wire_cycle(
                 _, complete = await mounted.call(
                     client,
                     "get_reporting_status",
-                    {"account": request["account"], "view": "summary"},
+                    {
+                        "account": request["account"],
+                        "view": "summary",
+                        "period": {
+                            "start": item.obligation.period.start.isoformat(),
+                            "end": item.obligation.period.end.isoformat(),
+                        },
+                    },
                     transport=transport,
                 )
                 assert complete["health"] == "complete"

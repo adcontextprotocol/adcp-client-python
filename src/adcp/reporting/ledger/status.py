@@ -622,6 +622,7 @@ class ReportingStatusHandler:
             _parse(filters["period_end"]),
             reconciliation=reconciliation,
             consumer_status_enabled=self._consumer_status_enabled,
+            period_close_grace=self._period_close_grace,
         )
         # A read renders this snapshot and schedules nothing, so no projection
         # here searches for the next deadline (next_due_at).
@@ -698,6 +699,7 @@ class ReportingStatusHandler:
             request=request,
             obligations=tuple(p.obligation for p in result.obligations),
             owed_through=dict(getattr(snapshot, "owed_through", ()) or ()),
+            scope_closed=result.scope_closed,
         )
         obligations = tuple(p.obligation for p in result.obligations)
         if view == "summary":
@@ -970,6 +972,7 @@ def _scope_to_wire(
     request: dict[str, Any],
     obligations: Sequence[ReportingObligationRecord] = (),
     owed_through: Mapping[ReportingConfigurationGenerationKey, datetime] | None = None,
+    scope_closed: bool | None = None,
 ) -> dict[str, Any]:
     """The denominator this read's health was computed over.
 
@@ -1006,12 +1009,17 @@ def _scope_to_wire(
         # No further obligation can enter a horizon that has already elapsed,
         # and a subscription's owed set must also be frozen through it: until
         # then a period may still be added, which is not missing history.
-        "scope_closed": horizon_end <= _utc(ledger_as_of)
-        and all(o.period.end <= ledger_as_of for o in obligations)
-        and all(
-            owed.get(item.generation_key) is not None and owed[item.generation_key] >= horizon_end
-            for item in configurations
-            if item.owed_set
+        "scope_closed": (
+            scope_closed
+            if scope_closed is not None
+            else horizon_end <= _utc(ledger_as_of)
+            and all(o.period.end <= ledger_as_of for o in obligations)
+            and all(
+                owed.get(item.generation_key) is not None
+                and owed[item.generation_key] >= horizon_end
+                for item in configurations
+                if item.owed_set
+            )
         ),
         # True when the caller named no media buys, so the scope is every buy
         # it can reach rather than an enumerated subset.

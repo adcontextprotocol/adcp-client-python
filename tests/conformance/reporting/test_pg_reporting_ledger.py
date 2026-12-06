@@ -785,8 +785,12 @@ async def test_the_status_handler_projects_a_postgres_ledger(
     revision, rows = _revision(obligation)
     await store.commit_revision(revision, rows)
     handler = ReportingStatusHandler(store)
+    period = {
+        "start": obligation.period.start.isoformat(),
+        "end": obligation.period.end.isoformat(),
+    }
 
-    summary = await handler.handle({"view": "summary"}, caller=CALLER)
+    summary = await handler.handle({"view": "summary", "period": period}, caller=CALLER)
     assert summary["obligation_counts"] == {
         "total": 1,
         "waiting": 0,
@@ -797,7 +801,7 @@ async def test_the_status_handler_projects_a_postgres_ledger(
     }
     assert summary["health"] == "complete"
 
-    periods = await handler.handle({"view": "periods"}, caller=CALLER)
+    periods = await handler.handle({"view": "periods", "period": period}, caller=CALLER)
     assert periods["periods"][0]["reporting_obligation_id"] == obligation.reporting_obligation_id
     assert periods["revisions"][0]["revision_content_sha256"] == revision.revision_content_sha256
 

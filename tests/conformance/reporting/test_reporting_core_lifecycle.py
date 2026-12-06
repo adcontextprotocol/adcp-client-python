@@ -314,7 +314,14 @@ async def _reconcile(
     return await reconcile_reporting_core(
         client,
         GetReportingStatusRequest.model_validate(
-            {"account": {"account_id": ACCOUNT}, "view": "periods"}
+            {
+                "account": {"account_id": ACCOUNT},
+                "view": "periods",
+                "period": {
+                    "start": expected[0].period_start,
+                    "end": expected[-1].period_end,
+                },
+            }
         ),
         expected_periods=expected,
     )
@@ -663,10 +670,14 @@ async def test_missing_period_claim_requires_complete_finality_denominator(
     # and internally consistent -- exactly the shape that hides an omission.
     await _run_worker_at(ledger, source, now=first.end + timedelta(minutes=30))
     if all_finalities:
-        # Expand the real seller's configuration denominator, without rewriting
-        # its response or introducing an obligation for this other generation.
+        # Expand the real seller's finality denominator with a generation that
+        # deactivated before it owed a full period.
         await ledger.put_configuration(
-            replace(_configuration("official"), delivery_config_id="official_delivery")
+            replace(
+                _configuration("official"),
+                delivery_config_id="official_delivery",
+                deactivated_at=first.start,
+            )
         )
 
     # The seller obligated one period; the buyer expects two.
