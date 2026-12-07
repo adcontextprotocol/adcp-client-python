@@ -28,6 +28,7 @@ from adcp.reporting.ledger import (
     ReportingScheduleSpec,
     ReportingSourceFinalPolicy,
     ReportingStatusCaller,
+    WorkerTurn,
 )
 from adcp.reporting.ledger.store import LedgerConflictError
 from adcp.reporting.service import (
@@ -1028,6 +1029,259 @@ async def test_worker_isolates_configuration_and_extension_errors_and_retries() 
     finally:
         await service.close()
     await service.wait()
+
+
+async def test_scheduled_lock_retry_runs_before_the_full_pass_finishes() -> None:
+    from adcp.reporting.inline_storage import _InlineStorageLockContentionError
+
+    retry_finished = asyncio.Event()
+    release_other_configuration = asyncio.Event()
+    attempts = 0
+    service = ReliableReportingService.memory(
+        account_context=_account_context,
+        clock=lambda: NOW,
+        worker_interval=timedelta(hours=1),
+    )
+    service.sources.register(
+        "gam",
+        ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)]),
+        capability_offerings=[_capability_offering("gam")],
+    )
+    failed = _configuration(account_id="account-a")
+    other = _configuration(account_id="account-b")
+    await service.configure(failed)
+    await service.configure(other)
+    await service.initialize()
+
+    async def contested(*args: Any, **kwargs: Any) -> WorkerTurn:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise _InlineStorageLockContentionError()
+        retry_finished.set()
+        return WorkerTurn()
+
+    async def slow(*args: Any, **kwargs: Any) -> WorkerTurn:
+        await release_other_configuration.wait()
+        return WorkerTurn()
+
+    service._bindings[failed.generation_key].producer.run_configuration = contested
+    service._bindings[other.generation_key].producer.run_configuration = slow
+    try:
+        await service.start()
+        await asyncio.wait_for(retry_finished.wait(), 4)
+        assert attempts == 2
+    finally:
+        release_other_configuration.set()
+        await service.close()
+
+
+async def test_reconfigured_worker_releases_idle_generation_guards() -> None:
+    service = ReliableReportingService.memory(account_context=_account_context)
+    service.sources.register(
+        "gam",
+        ScriptedReportingAdapter(redacted_capabilities(), []),
+        capability_offerings=[_capability_offering("gam")],
+    )
+    try:
+        for version in range(1, 6):
+            configuration = replace(_configuration(), delivery_config_version=version)
+            await service.configure(configuration)
+            await service.run_worker()
+            assert service._generation_locks == {}
+    finally:
+        await service.close()
+
+
+async def test_removed_generation_keeps_guard_until_waiting_turns_finish(monkeypatch) -> None:
+    service = ReliableReportingService.memory(account_context=_account_context)
+    service.sources.register(
+        "gam",
+        ScriptedReportingAdapter(redacted_capabilities(), []),
+        capability_offerings=[_capability_offering("gam")],
+    )
+    configuration = _configuration()
+    await service.configure(configuration)
+    await service.initialize()
+    key = configuration.generation_key
+    first_entered, second_entered = asyncio.Event(), asyncio.Event()
+    release_first, release_second = asyncio.Event(), asyncio.Event()
+
+    async def turn(entered: asyncio.Event, release: asyncio.Event) -> None:
+        async with service._generation_turn(key):
+            entered.set()
+            await release.wait()
+
+    first = asyncio.create_task(turn(first_entered, release_first))
+    second: asyncio.Task[None] | None = None
+    try:
+        await first_entered.wait()
+        guard = service._generation_locks[key]
+        second = asyncio.create_task(turn(second_entered, release_second))
+        await asyncio.sleep(0)
+        assert service._generation_lock_users[key] == 2
+
+        async def unavailable(_store: InMemoryReportingLedgerStore) -> tuple[()]:
+            return ()
+
+        monkeypatch.setattr(InMemoryReportingLedgerStore, "list_all_configurations", unavailable)
+        await service._refresh_agent_bindings()
+        assert key not in service._bindings
+        assert service._generation_locks[key] is guard
+
+        release_first.set()
+        await second_entered.wait()
+        assert service._generation_locks[key] is guard
+        release_second.set()
+        await asyncio.gather(first, second)
+        assert key not in service._generation_locks
+    finally:
+        release_first.set()
+        release_second.set()
+        if second is not None:
+            await asyncio.gather(first, second, return_exceptions=True)
+        else:
+            await asyncio.gather(first, return_exceptions=True)
+        await service.close()
+
+
+async def test_removed_generation_releases_guard_after_retry_finishes(monkeypatch) -> None:
+    service = ReliableReportingService.memory(account_context=_account_context)
+    service.sources.register(
+        "gam",
+        ScriptedReportingAdapter(redacted_capabilities(), []),
+        capability_offerings=[_capability_offering("gam")],
+    )
+    configuration = _configuration()
+    await service.configure(configuration)
+    await service.initialize()
+    key = configuration.generation_key
+    monkeypatch.setattr("adcp.reporting.service._LOCK_RETRY_INITIAL_SECONDS", 0.01)
+
+    async def unavailable(_store: InMemoryReportingLedgerStore) -> tuple[()]:
+        return ()
+
+    monkeypatch.setattr(InMemoryReportingLedgerStore, "list_all_configurations", unavailable)
+    service._scheduled_retry_enabled = True
+    async with service._generation_turn(key):
+        service._schedule_lock_retry(key)
+    retry = service._lock_retry_tasks[key]
+    try:
+        await service._refresh_agent_bindings()
+        assert key not in service._bindings
+        assert key in service._generation_locks
+        await asyncio.wait_for(retry, 1)
+        assert key not in service._lock_retry_tasks
+        assert key not in service._generation_locks
+    finally:
+        service._scheduled_retry_enabled = False
+        if not retry.done():
+            retry.cancel()
+            await asyncio.gather(retry, return_exceptions=True)
+        await service.close()
+
+
+def test_retry_classifies_only_lock_contention() -> None:
+    from adcp.reporting.inline_storage import InlineStorageError, _InlineStorageLockContentionError
+
+    service = ReliableReportingService.memory(account_context=_account_context)
+    storage_error = InlineStorageError("RESOURCE_UNAVAILABLE")
+    assert not service._is_lock_contention(storage_error)
+    assert service._is_lock_contention(_InlineStorageLockContentionError())
+    assert not service._is_lock_contention(RuntimeError("other failure"))
+
+
+async def test_scheduled_retry_commits_after_real_postgres_row_lock_timeout(monkeypatch) -> None:
+    psycopg = pytest.importorskip("psycopg")
+    from adcp_reporting_storage import PgReportingLedgerStore
+    from adcp_reporting_storage.migrations import migrate
+    from adcp_reporting_storage.outbox.status_pg import PgStatusNotificationStore
+
+    from tests.conformance.reporting._generation_support import (
+        isolated_reporting_pool,
+        obligation_for,
+    )
+    from tests.conformance.reporting.test_reporting_production_lock_retry import lock_limit
+
+    first_failed = asyncio.Event()
+    other_started = asyncio.Event()
+    retry_finished = asyncio.Event()
+    release_other = asyncio.Event()
+    attempts = 0
+    failed = _configuration(account_id="account-a")
+    other = _configuration(account_id="account-b")
+    obligation = obligation_for(failed)
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool, notifications=True)
+        await store.create_schema()
+        await migrate(pool)
+        await PgStatusNotificationStore(store).create_schema()
+        await store.put_configuration(failed)
+        async with pool.connection() as connection:
+            await connection.execute(
+                "INSERT INTO reporting_status_accounts (account_id) VALUES (%s)"
+                " ON CONFLICT DO NOTHING",
+                (failed.account_id,),
+            )
+
+        async def capture(_component: str, error: BaseException) -> None:
+            if isinstance(error, psycopg.errors.LockNotAvailable):
+                first_failed.set()
+
+        service = ReliableReportingService(
+            store=store,
+            account_context=_account_context,
+            clock=lambda: NOW,
+            worker_interval=timedelta(hours=1),
+            worker_error_handler=capture,
+        )
+        service.sources.register(
+            "gam",
+            ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)]),
+            capability_offerings=[_capability_offering("gam")],
+        )
+        await service.configure(failed)
+        await service.configure(other)
+        await service.initialize()
+
+        async def contested(*args: Any, **kwargs: Any) -> WorkerTurn:
+            nonlocal attempts
+            attempts += 1
+            await store.commit_agent_obligation(failed, obligation)
+            retry_finished.set()
+            return WorkerTurn()
+
+        async def slow(*args: Any, **kwargs: Any) -> WorkerTurn:
+            other_started.set()
+            await release_other.wait()
+            return WorkerTurn()
+
+        service._bindings[failed.generation_key].producer.run_configuration = contested
+        service._bindings[other.generation_key].producer.run_configuration = slow
+        try:
+            async with lock_limit(pool, monkeypatch, "30ms"):
+                async with pool.connection() as blocker, blocker.transaction():
+                    await blocker.execute(
+                        "SELECT 1 FROM reporting_status_accounts WHERE account_id=%s FOR UPDATE",
+                        (failed.account_id,),
+                    )
+                    await service.start()
+                    await asyncio.wait_for(first_failed.wait(), 5)
+                    await asyncio.wait_for(other_started.wait(), 5)
+                await asyncio.wait_for(retry_finished.wait(), 5)
+            assert attempts == 2
+            async with pool.connection() as connection:
+                stored = await (
+                    await connection.execute(
+                        "SELECT reporting_obligation_id FROM reporting_obligations"
+                        " WHERE account_id=%s",
+                        (failed.account_id,),
+                    )
+                ).fetchall()
+            assert stored == [(obligation.reporting_obligation_id,)]
+        finally:
+            release_other.set()
+            await service.close()
 
 
 async def test_background_worker_reports_an_error_and_recovers_on_the_next_turn() -> None:

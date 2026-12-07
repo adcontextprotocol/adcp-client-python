@@ -2,7 +2,9 @@
 
 The pure projection helpers (memory snapshots, evidence validation, decoding a
 stored snapshot) are :mod:`adcp.reporting.ledger.status_snapshot`; these
-functions run on a caller-owned connection inside the account transaction.
+functions run on a caller-owned connection. Settlement writes hold the account
+transaction. Standalone status reads use a consistent read-only snapshot; a
+bound read shares the adopter's transaction boundary.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ if TYPE_CHECKING:
 __all__ = [
     "apply_intents_on",
     "persist_replay_lifecycles_on",
+    "project_snapshot_on",
     "read_settled_snapshot_on",
     "read_snapshot_on",
     "settle_snapshot_on",
@@ -83,6 +86,27 @@ async def read_snapshot_on(
     if owed:
         raw["owed_sets"] = [row[0] for row in owed]
     return snapshot_from_storage(raw)
+
+
+async def project_snapshot_on(
+    store: PgReportingLedgerStore, connection: Any, *, account_id: str
+) -> ReportingStatusSnapshot:
+    """Project one captured account view without persisting lifecycle transitions.
+
+    A retirement timestamp names a durable transition. Until a writer commits
+    it, retain the persisted lifecycle rather than presenting a synthetic time.
+    """
+    from adcp.reporting.outbox.status import settled_replay
+
+    snapshot = await read_snapshot_on(
+        connection,
+        account_id=account_id,
+        clock=store._clock,
+        include_issue_scopes=await store._issue_scope_storage_on(connection),
+    )
+    if any(intent.action == "retire_mismatch" for intent in lifecycle_intents(snapshot)):
+        return snapshot
+    return settled_replay(snapshot)
 
 
 async def apply_intents_on(

@@ -178,6 +178,7 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class _InlineStorageFailure:
     code: InlineStorageErrorCode
+    lock_contended: bool = False
 
 
 CurrencyResolver: TypeAlias = Callable[
@@ -2097,7 +2098,10 @@ class ReportingProducer:
         admitted_constituents: tuple[ReportingConstituent, ...] | None,
         cancel: asyncio.Event,
     ) -> ReportingSourceExecutorResult | _InlineStorageFailure:
-        from adcp.reporting.inline_storage import InlineStorageError
+        from adcp.reporting.inline_storage import (
+            InlineStorageError,
+            _InlineStorageLockContentionError,
+        )
 
         try:
             with bind_inline_publication(
@@ -2116,7 +2120,9 @@ class ReportingProducer:
                 )
                 return await self._source.execute(request, cancel=cancel)
         except InlineStorageError as error:
-            return _InlineStorageFailure(error.code)
+            return _InlineStorageFailure(
+                error.code, isinstance(error, _InlineStorageLockContentionError)
+            )
 
     @asynccontextmanager
     async def _revision_publication(
@@ -3520,12 +3526,17 @@ class ReportingProducer:
             return None
 
         if isinstance(result, _InlineStorageFailure):
-            from adcp.reporting.inline_storage import InlineStorageError
+            from adcp.reporting.inline_storage import (
+                InlineStorageError,
+                _InlineStorageLockContentionError,
+            )
 
             # Return closed data from the executor task: a raw driver exception
             # must not survive through a context manager or Task wakeup frame.
             if result.code == "RESOURCE_UNAVAILABLE" and first_core is not None:
                 first_core.interrupted()
+            if result.lock_contended:
+                raise _InlineStorageLockContentionError()
             raise InlineStorageError(result.code)
 
         if not result.ok:

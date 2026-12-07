@@ -10,7 +10,7 @@ module is the durable backend.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from importlib.resources import files
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -69,13 +69,17 @@ class _PgStorage:
             raise InlineStorageError("SCHEMA_UNREADY")
 
     @asynccontextmanager
-    async def _transaction(self) -> AsyncIterator[Any]:
+    async def _transaction(
+        self, *, before_tables: Callable[[Any], Awaitable[None]] | None = None
+    ) -> AsyncIterator[Any]:
         from psycopg.errors import UndefinedTable
 
         async with self._pool.connection() as connection, connection.transaction():
             # DO NOTHING's conflict winner must be visible to the next SELECT,
             # regardless of a pool's default isolation level.
             await connection.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+            if before_tables is not None:
+                await before_tables(connection)
             try:
                 await connection.execute(
                     "LOCK TABLE reporting_inline_objects, reporting_inline_seals "

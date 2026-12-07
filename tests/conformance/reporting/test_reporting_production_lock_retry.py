@@ -2,6 +2,8 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+from dataclasses import replace
+from datetime import timedelta
 
 import pytest
 from adcp_reporting_storage import PgReportingLedgerStore, PgReportingMaterializerStore
@@ -9,8 +11,16 @@ from adcp_reporting_storage import PgReportingLedgerStore, PgReportingMaterializ
 from adcp.reporting.ledger import LedgerConflictError, ProducerOfferings, ReportingProducer
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 
-from ._generation_support import START, UncalledSource, configuration, isolated_reporting_pool
+from ._generation_support import (
+    START,
+    UncalledSource,
+    configuration,
+    isolated_reporting_pool,
+    obligation_for,
+    revision_for,
+)
 from ._production_support import production_harness
+from .test_reporting_notification_outbox import statement
 from .test_reporting_production_lock_order import source_turn
 from .test_reporting_publication_time import public_outcome, setup
 
@@ -23,21 +33,20 @@ def producer(store):
 
 
 @asynccontextmanager
-async def lock_limit(pool, monkeypatch, value):
+async def lock_limit(pool, monkeypatch, value, *, setting="lock_timeout"):
+    assert setting in {"lock_timeout", "statement_timeout"}
     checkout = pool.connection
 
     @asynccontextmanager
     async def connection(*args, **kwargs):
         async with checkout(*args, **kwargs) as connection:
-            previous = (await (await connection.execute("SHOW lock_timeout")).fetchone())[0]
-            await connection.execute("SELECT set_config('lock_timeout',%s,false)", (value,))
+            previous = (await (await connection.execute(f"SHOW {setting}")).fetchone())[0]
+            await connection.execute("SELECT set_config(%s,%s,false)", (setting, value))
             try:
                 yield connection
             finally:
-                assert (await (await connection.execute("SHOW lock_timeout")).fetchone()) == (
-                    value,
-                )
-                await connection.execute("SELECT set_config('lock_timeout',%s,false)", (previous,))
+                assert (await (await connection.execute(f"SHOW {setting}")).fetchone()) == (value,)
+                await connection.execute("SELECT set_config(%s,%s,false)", (setting, previous))
 
     with monkeypatch.context() as patch:
         patch.setattr(pool, "connection", connection)
@@ -124,6 +133,388 @@ async def test_default_lock_wait_is_bounded_and_rolls_back(held):
                     "SELECT lease_worker_id,lease_expires_at FROM reporting_configurations"
                 )
             ).fetchone() == (None, None)
+
+
+@pytest.mark.parametrize("publication", ["obligation", "revision", "source", "inline_source"])
+@pytest.mark.parametrize("timeout", ["lock_timeout", "statement_timeout"])
+async def test_producer_keeps_account_lock_queue_position(publication, timeout, monkeypatch):
+    from adcp_reporting_storage.inline_storage import PgReportingSealStore
+    from adcp_reporting_storage.migrations import migrate
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool)
+        await store.create_schema()
+        seals = None
+        if publication == "inline_source":
+            await migrate(pool)
+            seals = PgReportingSealStore(pool=pool)
+            await seals.create_schema()
+        config = configuration()
+        await store.put_configuration(config)
+        obligation = obligation_for(config)
+        if publication == "revision":
+            await store.commit_obligation(obligation)
+            revision, rows = revision_for(obligation)
+
+        async def publish():
+            if publication == "obligation":
+                return await store.commit_agent_obligation(config, obligation)
+            if publication == "revision":
+                return await store.commit_revision(revision, rows)
+            async with store.source_publication(config.account_id, seals=seals):
+                return True
+
+        async with lock_limit(pool, monkeypatch, "30ms", setting=timeout):
+            async with pool.connection() as blocker, blocker.transaction():
+                await blocker.execute(
+                    "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                    (config.account_id,),
+                )
+                pending = asyncio.create_task(publish())
+                await asyncio.sleep(0.1)
+                assert not pending.done()
+            assert await asyncio.wait_for(pending, 3)
+
+
+@pytest.mark.parametrize("publication", ["obligation", "revision", "source"])
+async def test_caller_owned_publication_keeps_its_lock_timeout(publication, monkeypatch):
+    psycopg = pytest.importorskip("psycopg")
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool)
+        await store.create_schema()
+        config = configuration()
+        await store.put_configuration(config)
+        obligation = obligation_for(config)
+        if publication == "revision":
+            await store.commit_obligation(obligation)
+            revision, rows = revision_for(obligation)
+
+        async with pool.connection() as blocker, blocker.transaction():
+            await blocker.execute(
+                "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                (config.account_id,),
+            )
+            async with lock_limit(pool, monkeypatch, "30ms"):
+                with pytest.raises(psycopg.errors.LockNotAvailable):
+                    async with store.transaction():
+                        if publication == "obligation":
+                            await store.commit_agent_obligation(config, obligation)
+                        elif publication == "revision":
+                            await store.commit_revision(revision, rows)
+                        else:
+                            async with store.source_publication(config.account_id):
+                                pass
+
+
+async def test_stuck_account_holder_retries_without_blocking_other_configurations():
+    psycopg = pytest.importorskip("psycopg")
+    from adcp.reporting.fixtures import redacted_capabilities
+    from adcp.reporting.ledger import WorkerTurn
+    from adcp.reporting.service import ReliableReportingService
+    from adcp.reporting.testing import ScriptedReportingAdapter
+    from tests.test_reliable_reporting_service import (
+        NOW,
+        _account_context,
+        _capability_offering,
+        _configuration,
+        _rows,
+    )
+
+    first_failed = asyncio.Event()
+    other_finished = asyncio.Event()
+    retry_finished = asyncio.Event()
+    failed = _configuration(account_id="account-a")
+    other = _configuration(account_id="account-b")
+    obligation = obligation_for(failed)
+    other_obligation = obligation_for(other)
+    attempts = 0
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool, producer_lock_timeout=timedelta(milliseconds=100))
+        await store.create_schema()
+
+        async def capture(_component: str, error: BaseException) -> None:
+            if isinstance(error, psycopg.errors.LockNotAvailable):
+                first_failed.set()
+
+        service = ReliableReportingService(
+            store=store,
+            account_context=_account_context,
+            clock=lambda: NOW,
+            worker_interval=timedelta(hours=1),
+            worker_error_handler=capture,
+        )
+        service.sources.register(
+            "gam",
+            ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)]),
+            capability_offerings=[_capability_offering("gam")],
+        )
+        await service.configure(failed)
+        await service.configure(other)
+        await service.initialize()
+
+        async def contested(*args, **kwargs) -> WorkerTurn:
+            nonlocal attempts
+            attempts += 1
+            await store.commit_agent_obligation(failed, obligation)
+            retry_finished.set()
+            return WorkerTurn()
+
+        async def unaffected(*args, **kwargs) -> WorkerTurn:
+            await store.commit_agent_obligation(other, other_obligation)
+            other_finished.set()
+            return WorkerTurn()
+
+        service._bindings[failed.generation_key].producer.run_configuration = contested
+        service._bindings[other.generation_key].producer.run_configuration = unaffected
+        try:
+            async with pool.connection() as blocker, blocker.transaction():
+                await blocker.execute(
+                    "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                    (failed.account_id,),
+                )
+                await service.start()
+                await asyncio.wait_for(first_failed.wait(), 5)
+                await asyncio.wait_for(other_finished.wait(), 5)
+                assert failed.generation_key in service._lock_retry_tasks
+                assert not retry_finished.is_set()
+                assert (
+                    await store.get_obligation(
+                        account_id=other.account_id,
+                        reporting_obligation_id=other_obligation.reporting_obligation_id,
+                    )
+                    == other_obligation
+                )
+                assert (
+                    await store.get_obligation(
+                        account_id=failed.account_id,
+                        reporting_obligation_id=obligation.reporting_obligation_id,
+                    )
+                    is None
+                )
+            await asyncio.wait_for(retry_finished.wait(), 10)
+            assert attempts >= 2
+            assert (
+                await store.get_obligation(
+                    account_id=failed.account_id,
+                    reporting_obligation_id=obligation.reporting_obligation_id,
+                )
+                == obligation
+            )
+        finally:
+            await service.close()
+
+
+async def test_cancelled_producer_wait_rolls_back_and_releases_connection():
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool)
+        await store.create_schema()
+        config = configuration()
+        await store.put_configuration(config)
+        obligation = obligation_for(config)
+        async with pool.connection() as blocker, blocker.transaction():
+            await blocker.execute(
+                "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                (config.account_id,),
+            )
+            pending = asyncio.create_task(store.commit_agent_obligation(config, obligation))
+            await asyncio.sleep(0.1)
+            assert not pending.done()
+            pending.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(pending, 3)
+        async with pool.connection() as connection:
+            count = await (
+                await connection.execute("SELECT count(*) FROM reporting_obligations")
+            ).fetchone()
+            assert count == (0,)
+        assert await asyncio.wait_for(store.commit_agent_obligation(config, obligation), 3)
+
+
+async def test_large_account_publication_progresses_after_status_settlement(monkeypatch):
+    from adcp_reporting_storage.ledger import status_snapshot
+    from adcp_reporting_storage.migrations import migrate
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool, notifications=True)
+        await store.create_schema()
+        await migrate(pool)
+        config = configuration()
+        for index in range(347):
+            current = config if index == 0 else replace(config, delivery_config_id=f"daily-{index}")
+            await store.put_configuration(current)
+        obligation = obligation_for(config)
+        await store.commit_obligation(obligation)
+        first_status = statement(obligation)
+        await store.record_consumer_status(first_status)
+        async with pool.connection() as connection:
+            await connection.execute(
+                "INSERT INTO reporting_consumer_statuses"
+                " SELECT (jsonb_populate_record(NULL::reporting_consumer_statuses,"
+                " to_jsonb(s) || jsonb_build_object("
+                " 'reporting_status_id', 'bulk-' || g::text,"
+                " 'period_start', s.period_start + g * interval '1 hour',"
+                " 'period_end', s.period_end + g * interval '1 hour',"
+                " 'reporting_obligation_id', NULL))).*"
+                " FROM reporting_consumer_statuses s CROSS JOIN generate_series(1,411) g"
+                " WHERE s.reporting_status_id = %s",
+                (first_status.reporting_status_id,),
+            )
+            counts = await (
+                await connection.execute(
+                    "SELECT (SELECT count(*) FROM reporting_configurations),"
+                    " (SELECT count(*) FROM reporting_consumer_statuses)"
+                )
+            ).fetchone()
+            assert counts == (347, 412)
+
+        entered, release = asyncio.Event(), asyncio.Event()
+        original = status_snapshot.settle_snapshot_on
+        holder_pid = None
+
+        async def settle(*args, **kwargs):
+            nonlocal holder_pid
+            holder_pid = args[1].info.backend_pid
+            entered.set()
+            await release.wait()
+            return await original(*args, **kwargs)
+
+        revision, rows = revision_for(obligation)
+        second_status = replace(
+            first_status,
+            reporting_status_id="consumer-status-buyer-second",
+            supersedes_reporting_status_id=first_status.reporting_status_id,
+        )
+        monkeypatch.setattr(status_snapshot, "settle_snapshot_on", settle)
+        status_work = asyncio.create_task(store.record_consumer_status(second_status))
+        try:
+            await asyncio.wait_for(entered.wait(), 15)
+            snapshot = await asyncio.wait_for(
+                store.read_status_snapshot(
+                    caller=OwnershipCaller(config.account_id, config.consumer_id)
+                ),
+                15,
+            )
+            assert len(snapshot.configurations) == 347
+            assert len(snapshot.statuses) == 412
+            publisher_pid = None
+            lock_account = PgReportingLedgerStore._lock_account
+
+            async def observe_lock(connection, *args, **kwargs):
+                nonlocal publisher_pid
+                if asyncio.current_task() is publication:
+                    publisher_pid = connection.info.backend_pid
+                return await lock_account(connection, *args, **kwargs)
+
+            monkeypatch.setattr(PgReportingLedgerStore, "_lock_account", staticmethod(observe_lock))
+            publication = asyncio.create_task(store.commit_revision(revision, rows))
+            async with pool.connection() as check:
+                await wait_for_blocker(check, lambda: publisher_pid, holder_pid)
+            assert not publication.done()
+        finally:
+            release.set()
+        await asyncio.wait_for(status_work, 30)
+        assert (await asyncio.wait_for(publication, 30)).reporting_revision_id == (
+            revision.reporting_revision_id
+        )
+        assert (await store.commit_revision(revision, rows)).reporting_revision_id == (
+            revision.reporting_revision_id
+        )
+        async with pool.connection() as connection:
+            changes = await (
+                await connection.execute(
+                    "SELECT record_kind, record_id, seq FROM reporting_ledger_changes"
+                    " WHERE account_id=%s AND record_kind IN ('consumer_status', 'revision')"
+                    " ORDER BY seq",
+                    (config.account_id,),
+                )
+            ).fetchall()
+        assert changes[-1][:2] == ("revision", revision.reporting_revision_id)
+        assert sum(kind == "revision" for kind, _, _ in changes) == 1
+        assert len({seq for _, _, seq in changes}) == len(changes)
+
+
+@pytest.mark.parametrize("marker_available", [True, False])
+async def test_inline_seal_reports_only_lock_contention_as_retryable(monkeypatch, marker_available):
+    from adcp_reporting_storage.inline_storage import PgReportingSealStore
+    from adcp_reporting_storage.migrations import migrate
+    from adcp_reporting_storage.outbox.status_pg import PgStatusNotificationStore
+
+    from adcp.reporting.inline_storage import InlineStorageError, _InlineStorageLockContentionError
+
+    if not marker_available:
+        from adcp.reporting import inline_storage as sdk_inline_storage
+
+        monkeypatch.delattr(sdk_inline_storage, "_InlineStorageLockContentionError")
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool, notifications=True)
+        await store.create_schema()
+        await migrate(pool)
+        await PgStatusNotificationStore(store).create_schema()
+        seals = PgReportingSealStore(pool=pool)
+        await seals.create_schema()
+        async with pool.connection() as connection:
+            await connection.execute(
+                "INSERT INTO reporting_status_accounts (account_id) VALUES (%s)", ("acct_a",)
+            )
+        async with pool.connection() as blocker, blocker.transaction():
+            await blocker.execute(
+                "SELECT 1 FROM reporting_status_accounts WHERE account_id=%s FOR UPDATE",
+                ("acct_a",),
+            )
+            async with lock_limit(pool, monkeypatch, "30ms"):
+                with pytest.raises(InlineStorageError) as caught:
+                    async with store.source_publication("acct_a", seals=seals):
+                        pass
+        assert caught.value.code == "RESOURCE_UNAVAILABLE"
+        if marker_available:
+            assert isinstance(caught.value, _InlineStorageLockContentionError)
+        else:
+            assert type(caught.value) is InlineStorageError
+        assert caught.value.__context__ is None
+
+
+async def test_inline_seal_acquires_account_before_table_locks(monkeypatch):
+    from adcp_reporting_storage.inline_storage import PgReportingSealStore
+    from adcp_reporting_storage.migrations import migrate
+    from adcp_reporting_storage.outbox.status_pg import PgStatusNotificationStore
+
+    psycopg = pytest.importorskip("psycopg")
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool, notifications=True)
+        await store.create_schema()
+        await migrate(pool)
+        await PgStatusNotificationStore(store).create_schema()
+        seals = PgReportingSealStore(pool=pool)
+        await seals.create_schema()
+        attempted_table_lock = asyncio.Event()
+        execute = psycopg.AsyncConnection.execute
+
+        async def observe(connection, query, *args, **kwargs):
+            if isinstance(query, str) and query.startswith("LOCK TABLE reporting_inline_objects"):
+                attempted_table_lock.set()
+            return await execute(connection, query, *args, **kwargs)
+
+        async def publication():
+            async with store.source_publication("acct_a", seals=seals):
+                return True
+
+        with monkeypatch.context() as patch:
+            patch.setattr(psycopg.AsyncConnection, "execute", observe)
+            async with pool.connection() as blocker, blocker.transaction():
+                await blocker.execute("LOCK TABLE reporting_inline_seals IN ACCESS EXCLUSIVE MODE")
+                pending = asyncio.create_task(publication())
+                await asyncio.wait_for(attempted_table_lock.wait(), 5)
+                async with pool.connection() as probe, probe.transaction():
+                    available = await (
+                        await probe.execute(
+                            "SELECT pg_try_advisory_xact_lock(hashtext('adcp.reporting:acct_a'))"
+                        )
+                    ).fetchone()
+                    assert available == (False,)
+            assert await asyncio.wait_for(pending, 5)
 
 
 @pytest.mark.parametrize("caller_transaction, attempts", [(False, 3), (True, 1)])
