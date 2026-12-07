@@ -327,6 +327,11 @@ class PgReportingLedgerStore:
             async with self._pool.connection() as connection:
                 yield connection
 
+    def _standalone_producer_wait(self) -> bool:
+        """A caller-bound transaction retains its own lock-wait policy."""
+        bound = _BOUND_CONNECTION.get()
+        return bound is None or bound[:2] != (self._pool, asyncio.current_task())
+
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[PgReportingLedgerStore]:
         """Group source operations into one committed status boundary.
@@ -479,18 +484,30 @@ class PgReportingLedgerStore:
         self, account_id: str, *, seals: ReportingSealStore | None = None
     ) -> AsyncIterator[InlineSealPublisher | None]:
         from psycopg import Error
+        from psycopg.errors import DeadlockDetected, LockNotAvailable
 
+        from adcp.reporting import inline_storage as sdk_inline_storage
         from adcp.reporting.inline_storage import InlineStorageError
         from adcp_reporting_storage.inline_storage import PgReportingSealStore
 
+        # The declared SDK dependency range includes releases without this
+        # private classification; they retain the closed public code.
+        lock_contention_type = getattr(
+            sdk_inline_storage, "_InlineStorageLockContentionError", None
+        )
+        standalone = self._standalone_producer_wait()
         if isinstance(seals, PgReportingSealStore) and seals._pool is self._pool:
             # The backend's audited READ COMMITTED transaction owns both the
             # account lock and seal write. A second pool checkout would deadlock
             # with a size-one pool, and would separate the publication boundary.
             failure = None
+            lock_contended = False
             try:
-                async with seals._transaction() as connection:
-                    await self._lock_account(connection, account_id)
+
+                async def acquire_account(connection: Any) -> None:
+                    await self._lock_account(connection, account_id, producer=standalone)
+
+                async with seals._transaction(before_tables=acquire_account) as connection:
                     owner = asyncio.current_task()
 
                     async def publish(key: str, sealed: SealedSlice) -> SealedSlice:
@@ -504,15 +521,23 @@ class PgReportingLedgerStore:
                     yield publish
             except InlineStorageError as error:
                 failure = error.code
+                lock_contended = lock_contention_type is not None and isinstance(
+                    error, lock_contention_type
+                )
+            except (DeadlockDetected, LockNotAvailable):
+                failure = "RESOURCE_UNAVAILABLE"
+                lock_contended = True
             except Error:
                 failure = "RESOURCE_UNAVAILABLE"
             if failure is not None:
+                if lock_contended and lock_contention_type is not None:
+                    raise lock_contention_type()
                 raise InlineStorageError(failure)
             return
         # Keep the live authorization check and ledger commit on the same
         # account transaction, including commits replayed after a restart.
         async with self.transaction(), self._connection() as connection:
-            await self._lock_account(connection, account_id)
+            await self._lock_account(connection, account_id, producer=standalone)
             yield None
 
     async def create_schema(self) -> None:
@@ -1156,7 +1181,7 @@ class PgReportingLedgerStore:
             yield connection
 
     @staticmethod
-    async def _lock_account(connection: Any, account_id: str) -> None:
+    async def _lock_account(connection: Any, account_id: str, *, producer: bool = False) -> None:
         """Serialize this account's feed appends so seq order == commit order.
 
         Steps 2 and 3 of the reporting lock order (see
@@ -1165,10 +1190,30 @@ class PgReportingLedgerStore:
         migrations and empty-ledger replacements lock the status tables first
         for the same reason; keep the two in step.
         """
+        if producer:
+            # Staying in the advisory-lock queue lets this writer follow the
+            # current holders while later account work queues behind it.
+            previous = await (
+                await connection.execute(
+                    "SELECT current_setting('lock_timeout'), current_setting('statement_timeout')"
+                )
+            ).fetchone()
+            assert previous is not None
+            await connection.execute("SELECT set_config('lock_timeout', '0', true)")
+            await connection.execute("SELECT set_config('statement_timeout', '0', true)")
+            await connection.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
+            )
+            await connection.execute("SELECT set_config('lock_timeout', %s, true)", (previous[0],))
+            await connection.execute(
+                "SELECT set_config('statement_timeout', %s, true)", (previous[1],)
+            )
+        else:
+            await PgReportingLedgerStore._bound_lock_waits(connection)
+            await connection.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
+            )
         await PgReportingLedgerStore._bound_lock_waits(connection)
-        await connection.execute(
-            "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
-        )
         # Optional C lock order: account, boundary cursor, canonical typed scopes,
         # then source evidence. A/B schemas and custom stores need no C methods.
         present = await (
@@ -1420,8 +1465,9 @@ class PgReportingLedgerStore:
     ) -> ReportingObligationRecord:
         """Commit only while the generation's lifecycle remains the observed one."""
         key = configuration.generation_key
+        standalone = self._standalone_producer_wait()
         async with self.transaction(), self._connection() as connection:
-            await self._lock_account(connection, key.account_id)
+            await self._lock_account(connection, key.account_id, producer=standalone)
             retained = await self._list_configurations_on(
                 connection,
                 account_id=key.account_id,
@@ -1788,8 +1834,9 @@ class PgReportingLedgerStore:
             validate_revision_data_through,
         )
 
+        standalone = self._standalone_producer_wait()
         async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, revision.account_id)
+            await self._lock_account(connection, revision.account_id, producer=standalone)
             existing = await (
                 await connection.execute(
                     f"SELECT {_REVISION_COLUMNS}, content_sha256 FROM reporting_revisions"  # noqa: S608  # nosec B608
@@ -3346,27 +3393,21 @@ class PgReportingLedgerStore:
 
         from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
         from adcp.reporting.materializer.capture import private_snapshot
-        from adcp_reporting_storage.ledger.status_snapshot import read_settled_snapshot_on
+        from adcp_reporting_storage.ledger.status_snapshot import project_snapshot_on
 
         principal = ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id)
         bound = _BOUND_CONNECTION.get()
         if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
             # The adopter's transaction owns the boundary, rollback and retry.
             return private_snapshot(
-                await self._settled_status_snapshot(caller.account_id), principal
+                await project_snapshot_on(self, bound[2], account_id=caller.account_id), principal
             )
         try:
             # A status read needs one consistent boundary, not exclusivity: read
             # the last committed writer boundary without queueing behind the
             # account's in-flight writers.
             async with self._pool.connection() as connection, self._snapshot_read(connection):
-                settled = await read_settled_snapshot_on(
-                    self, connection, account_id=caller.account_id
-                )
-            if settled is None:
-                # Lifecycle is owed: persisting it allocates issue identities,
-                # which only the account lock holder may do.
-                settled = await self._settled_status_snapshot(caller.account_id)
+                settled = await project_snapshot_on(self, connection, account_id=caller.account_id)
         except (LockNotAvailable, QueryCanceled) as error:
             # The bounded lock wait or the adopter's statement timeout expired.
             # The request is valid and an identical retry succeeds once the
@@ -3524,13 +3565,6 @@ class PgReportingLedgerStore:
             )
         ).fetchone()
         return bool(row and row[0])
-
-    async def _settled_status_snapshot(self, account_id: str) -> ReportingStatusSnapshot:
-        from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
-
-        async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, account_id)
-            return await settle_snapshot_on(self, connection, account_id=account_id)
 
     @staticmethod
     async def _get_consumer_status(

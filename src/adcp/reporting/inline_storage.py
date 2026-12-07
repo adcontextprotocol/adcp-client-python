@@ -93,6 +93,13 @@ class InlineStorageError(RuntimeError):
         super().__init__(_MESSAGES[code])
 
 
+class _InlineStorageLockContentionError(InlineStorageError):
+    """Closed resource failure that retains its account-lock retry classification."""
+
+    def __init__(self) -> None:
+        super().__init__("RESOURCE_UNAVAILABLE")
+
+
 P = ParamSpec("P")
 T = TypeVar("T")
 

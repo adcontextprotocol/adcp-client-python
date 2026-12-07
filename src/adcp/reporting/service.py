@@ -16,6 +16,7 @@ import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
+from random import SystemRandom
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Protocol, cast, runtime_checkable
 from uuid import uuid4
@@ -140,6 +141,11 @@ logger = logging.getLogger(__name__)
 #: source read. A shorter ``worker_interval`` is used instead. A failing run
 #: backs off, doubling up to ``worker_interval``.
 _NOTIFICATION_INTERVAL = timedelta(seconds=5)
+_LOCK_RETRY_INITIAL_SECONDS = 1.0
+_LOCK_RETRY_MAX_SECONDS = 30.0
+_LOCK_RETRY_CONCURRENCY = 4
+_LOCK_RETRY_JITTER_FRACTION = 0.2
+_LOCK_RETRY_RANDOM = SystemRandom()
 
 
 @runtime_checkable
@@ -998,6 +1004,10 @@ class ReliableReportingService:
             tuple[ReportingConfiguration, ReportingAccountContext],
         ] = {}
         self._turn_lock = asyncio.Lock()
+        self._generation_locks: dict[ReportingConfigurationGenerationKey, asyncio.Lock] = {}
+        self._lock_retry_tasks: dict[ReportingConfigurationGenerationKey, asyncio.Task[None]] = {}
+        self._lock_retry_slots = asyncio.Semaphore(_LOCK_RETRY_CONCURRENCY)
+        self._scheduled_retry_enabled = False
         self._subscriptions = reporting_subscriptions
         self._subscription_planner: Any | None = None
         self._managed: ManagedSubscriptions | None = None
@@ -2386,21 +2396,87 @@ class ReliableReportingService:
         than ``worker_interval``. Notifications committed during a pass go out
         from their own loop instead of waiting for the pass to end.
         """
-        if self._notification_worker is None:
-            await self._worker_loop()
-            return
-        notifications = asyncio.create_task(
-            self._notification_loop(), name="adcp-reliable-reporting-notifications"
-        )
+        self._scheduled_retry_enabled = True
         try:
-            await self._worker_loop()
-        except BaseException:
-            await cancel_and_settle(notifications)
-            raise
-        # Shutdown and scheduler failure both set the stop flag: the loop
-        # finishes the run in progress and starts no other. Notifications it
-        # did not deliver stay in the outbox for the next process.
-        await settle_task(notifications)
+            if self._notification_worker is None:
+                await self._worker_loop()
+                return
+            notifications = asyncio.create_task(
+                self._notification_loop(), name="adcp-reliable-reporting-notifications"
+            )
+            try:
+                await self._worker_loop()
+            except BaseException:
+                await cancel_and_settle(notifications)
+                raise
+            # Shutdown and scheduler failure both set the stop flag: the loop
+            # finishes the run in progress and starts no other. Notifications it
+            # did not deliver stay in the outbox for the next process.
+            await settle_task(notifications)
+        finally:
+            self._scheduled_retry_enabled = False
+            for retry in tuple(self._lock_retry_tasks.values()):
+                await cancel_and_settle(retry)
+            self._lock_retry_tasks.clear()
+
+    @staticmethod
+    def _is_lock_contention(error: BaseException) -> bool:
+        from adcp.reporting.inline_storage import _InlineStorageLockContentionError
+
+        if isinstance(error, _InlineStorageLockContentionError):
+            return True
+        try:
+            from psycopg.errors import DeadlockDetected, LockNotAvailable
+        except ImportError:
+            return False
+        return isinstance(error, (DeadlockDetected, LockNotAvailable))
+
+    def _schedule_lock_retry(self, key: ReportingConfigurationGenerationKey) -> None:
+        if not self._scheduled_retry_enabled or key in self._lock_retry_tasks:
+            return
+        task = asyncio.create_task(
+            self._retry_configuration(key), name="adcp-reliable-reporting-lock-retry"
+        )
+        self._lock_retry_tasks[key] = task
+
+    async def _retry_configuration(self, key: ReportingConfigurationGenerationKey) -> None:
+        delay = _LOCK_RETRY_INITIAL_SECONDS
+        try:
+            while True:
+                interval = min(
+                    delay
+                    * _LOCK_RETRY_RANDOM.uniform(
+                        1 - _LOCK_RETRY_JITTER_FRACTION, 1 + _LOCK_RETRY_JITTER_FRACTION
+                    ),
+                    _LOCK_RETRY_MAX_SECONDS,
+                )
+                await self._lifecycle.wait_for_stop(interval)
+                if self._lifecycle.stopping:
+                    return
+                async with self._lock_retry_slots:
+                    async with self._generation_locks.setdefault(key, asyncio.Lock()):
+                        async with self._configuration_lock:
+                            binding = self._bindings.get(key)
+                        if binding is None or binding.configuration.quarantined:
+                            return
+                        try:
+                            with source_turn():
+                                await binding.producer.run_configuration(binding.configuration)
+                        except Exception as error:
+                            await self._report_worker_error(
+                                "configuration:"
+                                f"{key.account_id}:{key.delivery_config_id}@"
+                                f"{key.delivery_config_version}",
+                                error,
+                            )
+                            if not self._is_lock_contention(error):
+                                return
+                        else:
+                            return
+                delay = min(delay * 2, _LOCK_RETRY_MAX_SECONDS)
+        finally:
+            if self._lock_retry_tasks.get(key) is asyncio.current_task():
+                self._lock_retry_tasks.pop(key, None)
 
     async def _notification_loop(self) -> None:
         worker = self._notification_worker
@@ -2508,18 +2584,25 @@ class ReliableReportingService:
                 ):
                     if self._lifecycle.stopping:
                         break
-                    try:
-                        turn.configurations[key] = await binding.producer.run_configuration(
-                            binding.configuration, now=now
-                        )
-                    except Exception as error:
-                        turn.configuration_errors[key] = error
-                        await self._report_worker_error(
-                            "configuration:"
-                            f"{key.account_id}:{key.delivery_config_id}@"
-                            f"{key.delivery_config_version}",
-                            error,
-                        )
+                    async with self._generation_locks.setdefault(key, asyncio.Lock()):
+                        try:
+                            turn.configurations[key] = await binding.producer.run_configuration(
+                                binding.configuration, now=now
+                            )
+                        except Exception as error:
+                            turn.configuration_errors[key] = error
+                            await self._report_worker_error(
+                                "configuration:"
+                                f"{key.account_id}:{key.delivery_config_id}@"
+                                f"{key.delivery_config_version}",
+                                error,
+                            )
+                            if self._is_lock_contention(error):
+                                self._schedule_lock_retry(key)
+                        else:
+                            retry = self._lock_retry_tasks.pop(key, None)
+                            if retry is not None:
+                                retry.cancel()
             extensions = (
                 ("materialization", self._materialization_worker),
                 ("notification", self._notification_worker),
