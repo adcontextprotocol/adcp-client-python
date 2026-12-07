@@ -122,10 +122,32 @@ def test_scope_modes_round_trip_without_mutating_inputs_or_field_presence(scope)
     ],
 )
 def test_malformed_or_conflicting_explicit_scopes_fail_closed(scope):
+    """**ASKED OF ``strict_validate``, WHICH IS THE SURFACE A WIRE PAYLOAD ANSWERS TO.**
+
+    Two of these cases are a selector beside an explicitly null OTHER selector --
+    ``{"all_media_buys": true, "media_buy_ids": null}`` and its mirror -- and since the
+    branch screen reads an explicit ``None`` as its key's absence they are ADMITTED by the
+    constructor and dump as the one selector they name:
+
+        Scope.model_validate({"all_media_buys": True, "media_buy_ids": None})
+            -> OK, dumps {"all_media_buys": true}
+        Scope.strict_validate({"all_media_buys": True, "media_buy_ids": None})
+            -> REFUSED
+
+    The document refuses the payload because ``maxProperties`` counts the keys an instance
+    HOLDS and that instance holds two, so the accepted set over documents has not moved --
+    which is the whole of ``CLAUDE.md`` §2's split: *"the class takes the ergonomic shape and
+    ``strict_validate`` carries the rule"*, and *"a test that grades wire behaviour must go
+    through ``strict_validate``.  It is the new surface.  A test asserting a validation rule
+    against a bare constructor or a bare ``model_dump`` is asking the wrong object."*
+
+    The genuinely conflicting case -- TWO REAL selectors -- is refused by both surfaces, so
+    nothing about fail-closed is weakened: what moved is which object is asked.
+    """
     raw = onboarding_request(scope)
     before = deepcopy(raw)
     with pytest.raises(ValidationError):
-        SyncAccountsRequest.model_validate(raw)
+        SyncAccountsRequest.strict_validate(raw)
     assert raw == before
 
 

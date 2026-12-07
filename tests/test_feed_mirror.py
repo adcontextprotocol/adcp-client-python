@@ -693,25 +693,34 @@ async def test_missing_or_unknown_scope_keeps_last_good_mirror(scope) -> None:
             },
             {
                 "products": [make_product_dict("p2")],
-                "cache_scope": None,
+                "cache_scope": "public",
                 "wholesale_feed_version": "v2",
             },
         ]
     )
-    # Unknown literals always fail; a missing scope fails in strict mode.
+    # **THE FIXTURE IS CONFORMANT AND THE BAD SCOPE IS APPLIED AT THE MIRROR BOUNDARY, for
+    # BOTH parametrisations** (the owner's ruling of 2026-12-07: *"omitting cache scope if it
+    # is required by schema is a bug of the tests"*).  `media-buy/get-products-response.json`
+    # requires `cache_scope` on its success arm, so a body carrying `cache_scope: None` -- or
+    # omitting it -- is refused, and `StubClient` itself calls
+    # `GetProductsResponse.model_validate`: the refusal escaped from the FIXTURE and never
+    # reached the mirror this clause is about.  Measured, omitting it is refused exactly as
+    # `None` is, so this was never the None-is-absence subject.
+    #
+    # The `invalid` branch already had the right technique and now both use it: build a
+    # response the document admits, then set the field past validation so the MIRROR's own
+    # check is what refuses.  The subject survives -- a bad scope leaves the last good mirror
+    # standing -- and the payload on the wire is one the schema accepts.
     mirror = FeedMirror(client, strict_scope=True)
     await mirror.bootstrap("product")
-    if scope == "invalid":
-        # Invalid wire literals are normally rejected by Pydantic. Exercise
-        # the mirror boundary as well, with a transport returning unchecked data.
-        original = client.get_products
+    original = client.get_products
 
-        async def unchecked(request):
-            result = await original(request)
-            object.__setattr__(result.data, "cache_scope", scope)
-            return result
+    async def unchecked(request):
+        result = await original(request)
+        object.__setattr__(result.data, "cache_scope", scope)
+        return result
 
-        client.get_products = unchecked
+    client.get_products = unchecked
     with pytest.raises(FeedMirrorError, match="cache_scope"):
         await mirror.refresh("product")
     assert set(mirror.products) == {"p1"}
@@ -1029,17 +1038,55 @@ async def test_failed_read_raises() -> None:
 # ---------------------------------------------------------------------------
 
 
+
+def _clear_scope(client, method: str, index: int | None = None) -> None:
+    """Make ``client``'s next response(s) carry no ``cache_scope``, past validation.
+
+    **THE FIXTURE MUST BE CONFORMANT AND THE DEGRADATION MUST STILL BE EXERCISED**, and
+    those two pull apart here: `media-buy/get-products-response.json` REQUIRES
+    ``cache_scope`` on its success arm, so a stub body that omits it -- or states it as
+    ``None`` -- is refused by ``StubClient``'s own ``model_validate`` and the refusal never
+    reaches the code under test.  Measured 2026-12-07: omitting the key is refused exactly as
+    ``None`` is, which is why this was never the None-is-absence subject.
+
+    So the wire payload stays one the document admits and the attribute is cleared
+    afterwards with ``object.__setattr__``, which is the technique
+    ``test_missing_or_unknown_scope_keeps_last_good_mirror`` already used for its invalid
+    literal.  ``index`` clears only the n-th call where a clause needs one good page and one
+    degraded one.
+    """
+    original = getattr(client, method)
+    seen = {"n": 0}
+
+    async def cleared(request):
+        result = await original(request)
+        if index is None or seen["n"] == index:
+            object.__setattr__(result.data, "cache_scope", None)
+        seen["n"] += 1
+        return result
+
+    setattr(client, method, cleared)
+
 @pytest.mark.asyncio
 async def test_default_mirror_treats_missing_scope_as_public_with_deprecation() -> None:
     client = StubClient(
         products=[
             {
                 "products": [make_product_dict("p1")],
-                "cache_scope": None,
+                "cache_scope": "public",
                 "wholesale_feed_version": "v1",
             }
         ]
     )
+    # **THE SUBJECT IS A 3.0 PEER THAT OMITS `cache_scope`, AND THAT PEER'S PAYLOAD IS ONE
+    # THIS SCHEMA REFUSES** -- `media-buy/get-products-response.json` requires it on the
+    # success arm, so `StubClient`'s own `model_validate` refused the fixture before the
+    # mirror saw anything (the owner's ruling of 2026-12-07: omitting a required field is a
+    # bug of the tests).  The DEGRADATION is still deliberate SDK behaviour -- the mirror
+    # warns `omitted cache_scope` and reads it as `public` -- so the clause stays and only
+    # the fixture changes: conformant on the wire, the field cleared past validation so the
+    # mirror's own path is what runs.
+    _clear_scope(client, "get_products")
     mirror = FeedMirror(client)
     assert mirror.strict_scope is False
     assert mirror.product_state.cache_scope == "public"
@@ -1096,9 +1143,13 @@ async def test_shared_public_mirror_and_overlays_are_always_strict() -> None:
     client = StubClient(
         products=[
             {"products": [make_product_dict("p1")], "cache_scope": "public"},
-            {"products": [make_product_dict("p2")], "cache_scope": None},
+            {"products": [make_product_dict("p2")], "cache_scope": "public"},
         ]
     )
+    # Conformant on the wire, cleared on the SECOND page only -- see `_clear_scope` for the
+    # ruling and the measurement.  The subject is that a shared public mirror and its account
+    # overlay are BOTH strict, so the second page must be the one that offends.
+    _clear_scope(client, "get_products", index=1)
     public = FeedMirror(client)
     await public.bootstrap("product")
     overlay = public.for_account(
@@ -1121,9 +1172,13 @@ async def test_default_mirror_inherits_scope_across_pages_like_8_0() -> None:
                 "cache_scope": "account",
                 "pagination": {"has_more": True, "cursor": "c2"},
             },
-            {"products": [make_product_dict("p2")], "cache_scope": None},
+            {"products": [make_product_dict("p2")], "cache_scope": "public"},
         ]
     )
+    # Conformant on the wire, cleared on the SECOND page only -- see `_clear_scope`.  The
+    # subject is 8.0's inheritance: page 1 states `account` and page 2 omits it, so the
+    # omission must land on page 2 and the mirror must carry `account` forward.
+    _clear_scope(client, "get_products", index=1)
     mirror = FeedMirror(client, account=account)
     with pytest.warns(DeprecationWarning, match="omitted cache_scope"):
         await mirror.bootstrap("product")

@@ -481,6 +481,7 @@ def test_completed_payload_does_not_invent_newer_response_defaults() -> None:
     coordinator = MediaBuyLifecycleCoordinator(client, _caps(["3.0"], tools=tools), tools)
     wire = copy.deepcopy(_CASES[1]["legacy_response"])
     wire["status"] = "completed"
+    wire["cache_scope"] = "public"
     typed = LegacyGetProductsResponse.model_validate(wire)
 
     payload = coordinator._completed_payload(
@@ -489,7 +490,15 @@ def test_completed_payload_does_not_invent_newer_response_defaults() -> None:
         MediaBuyLifecycle.ESTABLISHED,
     )
 
-    assert "cache_scope" not in payload
+    # `cache_scope` HAS LEFT THE must-not-appear LIST, for the reason the docstring already
+    # gives about `status`: it is no longer a default the model could invent.
+    # `media-buy/get-products-response.json` REQUIRES it on the success arm, so a 3.x seller
+    # states it or the response is refused outright -- measured 2026-12-07, omitting it is
+    # refused exactly as `None` is.  It appears here because the WIRE said so and with the
+    # value the wire gave, which is the opposite of an invention, so the assertion is on the
+    # VALUE.  `replayed` stays: nothing requires it and a model-side default would be an
+    # invention.
+    assert payload["cache_scope"] == wire["cache_scope"]
     assert "replayed" not in payload
     assert payload["status"] == wire["status"]
 

@@ -143,6 +143,9 @@ The gaps are not exotic and you will meet them on ordinary fields:
 | an optional property | `X \| None = None` | `None` means *absent* to the document and *an explicit null* to the annotation — two different payloads |
 | `oneOf` branches split by which key is present | one class, both fields optional | the exclusivity has nowhere to live in the signature |
 | a `pattern`, a `maxLength`, a conditional | an `Annotated` constraint, or a rule | expressible, but only some of them, and only one at a time |
+| `format: uri` **and** a `pattern` | a URL carrier (`AdCPWireUrl`, `HostedWireUrl`, `WireAnyUrl`) | pydantic refuses to put a `pattern` on a URL type at all, so the carrier keeps the field and the pattern becomes a declared widening the document still enforces |
+| `maxProperties: 1` | one class, both selectors optional | `maxProperties` counts the keys an instance **holds**, so `{"a": true, "b": null}` holds two — the class reads the null as absence and admits it, the document does not |
+
 
 Some of these we close at the type — an optional non-nullable property now refuses an
 explicit null. Others cannot be closed without making the class *wrong in the other
@@ -161,6 +164,30 @@ developer experience of the alternative are not.**
 Use `model_validate` where the payload has already been checked, or where you are
 constructing an instance yourself rather than parsing one. Use `strict_validate` at every
 boundary where a payload arrives from somewhere else.
+
+**AND ASSERT THROUGH IT IN YOUR TESTS.** A test that expects a payload to be *refused* is
+grading wire behaviour, so it has to ask the surface that carries the document's rule — a
+`pytest.raises(ValidationError)` around a bare constructor grades the annotation instead, and
+the annotation is deliberately the more permissive of the two. Measured on this package's own
+suite: eleven clauses asserted a refusal against a constructor and read as regressions the
+moment a class took its ergonomic shape, while every payload they named is still refused by
+`strict_validate` — the accepted set over documents had not moved at all.
+
+```python
+# grades the annotation, and passes or fails for reasons the document does not state
+with pytest.raises(ValidationError):
+    Scope.model_validate({"all_media_buys": True, "media_buy_ids": None})
+
+# grades the document, which is what "must be refused" means
+with pytest.raises(ValidationError):
+    Scope.strict_validate({"all_media_buys": True, "media_buy_ids": None})
+```
+
+**A corollary for fixtures: build them conformant.** A stub that fabricates a response the
+schema refuses fails inside the fixture, not in the code under test — so the clause reports a
+defect in whatever it was exercising and the real cause is one call earlier. Where the subject
+*is* a non-conformant peer, construct a payload the document admits and then perturb it past
+validation, so the degradation path you mean to grade is the thing that runs.
 
 ---
 
