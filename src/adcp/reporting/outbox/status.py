@@ -66,6 +66,97 @@ class StatusTurn:
     events: int = 0
 
 
+@dataclass(frozen=True)
+class StatusRevisionTransition:
+    reporting_revision_id: str
+    as_of: datetime
+
+
+def revision_transition_from_dirty(
+    snapshot: ReportingStatusSnapshot,
+    dirty: tuple[ReportingStatusDirty, ...],
+) -> StatusRevisionTransition | None:
+    """Return the revision when a captured transaction contains only its commit."""
+    if len(dirty) != 1:
+        return None
+    change = dirty[0]
+    if (
+        change.reason != "revision"
+        or change.before is not None
+        or change.after is None
+        or change.after.record_kind != "revision"
+    ):
+        return None
+    return StatusRevisionTransition(change.after.record_id, snapshot.as_of)
+
+
+def revision_transition_from_snapshots(
+    before: ReportingStatusSnapshot,
+    after: ReportingStatusSnapshot,
+    *,
+    other_changes: bool = False,
+) -> StatusRevisionTransition | None:
+    """Prove that consecutive captured inputs differ only by one revision commit."""
+    if other_changes:
+        return None
+    unchanged = (
+        "configurations",
+        "obligations",
+        "statuses",
+        "lifecycles",
+        "issue_scopes",
+        "consumer_ids",
+        "adjustments",
+        "owed_through",
+    )
+    if any(getattr(before, name) != getattr(after, name) for name in unchanged):
+        return None
+    previous = {revision.reporting_revision_id: revision for revision in before.revisions}
+    current = {revision.reporting_revision_id: revision for revision in after.revisions}
+    added = current.keys() - previous.keys()
+    if len(added) != 1 or previous.keys() - current.keys():
+        return None
+    if any(current[key] != value for key, value in previous.items()):
+        return None
+    return StatusRevisionTransition(next(iter(added)), after.as_of)
+
+
+def _empty_first_snapshot_is_only_health_change(
+    previous: StatusCheckpoint | None,
+    result: StatusProjectionResult,
+    transition: StatusRevisionTransition | None,
+) -> bool:
+    if (
+        previous is None
+        or transition is None
+        or previous.snapshot.get("health") != "waiting"
+        or result.health not in {"healthy", "complete"}
+        or previous.snapshot.get("issues") != result.canonical()["issues"]
+    ):
+        return False
+    owners = [
+        obligation
+        for obligation in result.obligations
+        if any(
+            revision.reporting_revision_id == transition.reporting_revision_id
+            for revision in obligation.revisions
+        )
+    ]
+    if len(owners) != 1:
+        return False
+    if transition.as_of >= owners[0].obligation.period.expected_at:
+        return False
+    revisions = owners[0].revisions
+    if len(revisions) != 1:
+        return False
+    revision = revisions[0]
+    return (
+        revision.reporting_revision_id == transition.reporting_revision_id
+        and revision.finality == "snapshot"
+        and revision.row_count == 0
+    )
+
+
 class StatusNotificationStore(Protocol):
     """Opt-in C participant; no methods are added to the ledger/outbox protocols."""
 
@@ -128,33 +219,36 @@ def advance_checkpoint(
     fired_at: datetime,
     source_sequence: int,
     baseline: bool = False,
+    revision_transition: StatusRevisionTransition | None = None,
 ) -> tuple[StatusCheckpoint, ReportingDomainEvent | None]:
     """Shared mutation/sweep primitive. Caller already owns the typed scope lock."""
     if result.intents:
         raise ReportingNotificationError("status_lifecycle_pending")
     generation = previous.generation if previous is not None else 0
     event = None
-    if (
+    changed = (
         not baseline
         and result.publishable
         and (previous is None or previous.fingerprint != result.fingerprint)
-    ):
+    )
+    if changed:
         generation += 1
-        event = ReportingDomainEvent(
-            result.scope.account_id,
-            str(uuid4()),
-            fired_at,
-            StatusChanged(
-                scope=result.scope,
-                health=result.health,
-                fingerprint=result.fingerprint,
-                checkpoint_generation=generation,
-                previous_health=previous.snapshot["health"] if previous else None,
-                issue_ids=result.issue_ids,
-            ),
-            cause_generation=generation,
-        )
-        event.body(subscriber_id="validation", idempotency_key="0" * 32)
+        if not _empty_first_snapshot_is_only_health_change(previous, result, revision_transition):
+            event = ReportingDomainEvent(
+                result.scope.account_id,
+                str(uuid4()),
+                fired_at,
+                StatusChanged(
+                    scope=result.scope,
+                    health=result.health,
+                    fingerprint=result.fingerprint,
+                    checkpoint_generation=generation,
+                    previous_health=previous.snapshot["health"] if previous else None,
+                    issue_ids=result.issue_ids,
+                ),
+                cause_generation=generation,
+            )
+            event.body(subscriber_id="validation", idempotency_key="0" * 32)
     return (
         StatusCheckpoint(
             scope=result.scope,

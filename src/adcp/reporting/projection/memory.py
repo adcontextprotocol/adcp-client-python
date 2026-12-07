@@ -26,6 +26,7 @@ from adcp.reporting.outbox.status import (
     StatusDueLease,
     StatusTurn,
     escalation_identity,
+    revision_transition_from_snapshots,
     settled_replay,
 )
 from adcp.reporting.outbox.status_memory import (
@@ -221,14 +222,30 @@ class InMemoryReportingStatusProjection(InMemoryStatusNotificationStore):
             return self._account(account_id).ready
 
     def _apply_value(
-        self, value: ReportingProjectionInput, *, through: int, silent: bool = False
+        self,
+        value: ReportingProjectionInput,
+        *,
+        through: int,
+        silent: bool = False,
+        previous: ReportingProjectionInput | None = None,
     ) -> int:
+        snapshot = settled_replay(value.core)
+        revision_transition = (
+            revision_transition_from_snapshots(
+                previous.core,
+                snapshot,
+                other_changes=previous.reconciliation != value.reconciliation,
+            )
+            if previous is not None
+            else None
+        )
         return self._apply(
-            settled_replay(value.core),
+            snapshot,
             through=through,
             reconciliation=value.reconciliation,
             consumer_status_enabled=self.consumer_status_enabled,
             enqueue=self.ledger._notification_state is not None and not silent,
+            revision_transition=revision_transition,
         )
 
     async def activate(self, *, account_id: str) -> bool:
@@ -358,7 +375,11 @@ class InMemoryReportingStatusProjection(InMemoryStatusNotificationStore):
         value = with_projection_core(
             value, settled_replay(with_replay_lifecycles(value.core, state.current.core))
         )
-        count = self._apply_value(value, through=state.checkpoint_floor + cursor)
+        count = self._apply_value(
+            value,
+            through=state.checkpoint_floor + cursor,
+            previous=state.current,
+        )
         state.current, state.cursor = value, cursor
         return StatusTurn(True, count)
 
