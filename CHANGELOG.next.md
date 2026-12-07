@@ -1,5 +1,23 @@
 # Changelog
 
+## [10.3.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.2.1...v10.3.0) (2026-12-07)
+
+
+### Features
+
+* **adagents:** match authorized_agents URLs under the AdCP 3.3 rules ([#2035](https://github.com/adcontextprotocol/adcp-client-python/issues/2035)) ([ea1047b](https://github.com/adcontextprotocol/adcp-client-python/commit/ea1047b676f0bdf2566470dfd18151555264e1b7))
+
+
+### Bug Fixes
+
+* **decisioning:** name the failing fields in capabilities validation errors ([#2037](https://github.com/adcontextprotocol/adcp-client-python/issues/2037)) ([90d3fb6](https://github.com/adcontextprotocol/adcp-client-python/commit/90d3fb6cdd95fd702e814db27fe4b2e8a412fc27)), closes [#1896](https://github.com/adcontextprotocol/adcp-client-python/issues/1896)
+* **negotiation:** support extend_hold in refine_proposals preflight and verification ([#2036](https://github.com/adcontextprotocol/adcp-client-python/issues/2036)) ([52625cb](https://github.com/adcontextprotocol/adcp-client-python/commit/52625cb51a598b77edc81ec61fc93557c5fdfd43)), closes [#1904](https://github.com/adcontextprotocol/adcp-client-python/issues/1904)
+* **reporting:** correct contract 5 release guidance ([#2042](https://github.com/adcontextprotocol/adcp-client-python/issues/2042)) ([acb46d3](https://github.com/adcontextprotocol/adcp-client-python/commit/acb46d3452dd979bea36baacbb8b8368dba88f38))
+* **reporting:** expose uncommitted periods in status ([#2031](https://github.com/adcontextprotocol/adcp-client-python/issues/2031)) ([2f2b9ab](https://github.com/adcontextprotocol/adcp-client-python/commit/2f2b9ab8fbd1b7d6e7cf0254245423c7c998df56))
+* **reporting:** materialize paged status walks ([#2032](https://github.com/adcontextprotocol/adcp-client-python/issues/2032)) ([68940f6](https://github.com/adcontextprotocol/adcp-client-python/commit/68940f6f48010e2469491fa01bde5ff62fc55154))
+* **reporting:** prevent account status work from starving publication ([#2039](https://github.com/adcontextprotocol/adcp-client-python/issues/2039)) ([8f628cc](https://github.com/adcontextprotocol/adcp-client-python/commit/8f628cc85f9bc44f5333a284894497df597c0c1a))
+* **reporting:** suppress empty first snapshot status notifications ([#2040](https://github.com/adcontextprotocol/adcp-client-python/issues/2040)) ([b91f772](https://github.com/adcontextprotocol/adcp-client-python/commit/b91f77237ea2a7647356b2c83fa9eea3431820b6))
+
 ## [10.2.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.2.0...v10.2.1) (2026-12-06)
 
 
