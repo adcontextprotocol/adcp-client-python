@@ -21,6 +21,7 @@ from adcp.reporting.outbox.status import (
     StatusDueLease,
     StatusTurn,
     escalation_identity,
+    revision_transition_from_snapshots,
     settled_replay,
 )
 from adcp.reporting.projection.capture import (
@@ -539,14 +540,26 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         *,
         through: int,
         silent: bool = False,
+        previous: ReportingProjectionInput | None = None,
     ) -> int:
+        snapshot = settled_replay(value.core)
+        revision_transition = (
+            revision_transition_from_snapshots(
+                previous.core,
+                snapshot,
+                other_changes=previous.reconciliation != value.reconciliation,
+            )
+            if previous is not None
+            else None
+        )
         return await self._apply_on(
             connection,
-            settled_replay(value.core),
+            snapshot,
             through=through,
             reconciliation=value.reconciliation,
             consumer_status_enabled=self.consumer_status_enabled,
             enqueue=self.ledger._notifications_enabled and not silent,
+            revision_transition=revision_transition,
         )
 
     async def _project_version_on(self, connection: Any, account_id: str) -> StatusTurn:
@@ -591,7 +604,12 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             value, settled_replay(with_replay_lifecycles(value.core, prior.core))
         )
         await persist_replay_lifecycles_on(self.ledger, connection, value.core)
-        count = await self._apply_value_on(connection, value, through=floor + cursor)
+        count = await self._apply_value_on(
+            connection,
+            value,
+            through=floor + cursor,
+            previous=prior,
+        )
         await connection.execute(
             "UPDATE reporting_projection_accounts SET"
             " cursor=%s,current_input=%s::jsonb,current_as_of=%s"

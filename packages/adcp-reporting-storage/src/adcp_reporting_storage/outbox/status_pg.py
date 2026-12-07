@@ -27,6 +27,7 @@ from adcp.reporting.ledger.notification_models import (
     ReportingDomainEvent,
     ReportingNotificationError,
     StatusChanged,
+    decode_dirty,
     decode_status_scope,
     event_storage,
 )
@@ -42,9 +43,11 @@ from adcp.reporting.outbox.models import DeliveryBinding
 from adcp.reporting.outbox.status import (
     StatusCheckpoint,
     StatusDueLease,
+    StatusRevisionTransition,
     StatusTurn,
     advance_checkpoint,
     escalation_identity,
+    revision_transition_from_dirty,
     settled_replay,
 )
 from adcp_reporting_storage.ledger.pg import PG_AVAILABLE, PgReportingLedgerStore
@@ -363,6 +366,7 @@ class PgStatusNotificationStore:
         reconciliation: tuple[ReportingDeliveryRecord, ...] | None = None,
         consumer_status_enabled: bool = True,
         enqueue: bool = True,
+        revision_transition: StatusRevisionTransition | None = None,
     ) -> int:
         await self._lock_scopes_on(connection, snapshot)
         snapshot = settled_replay(snapshot)
@@ -397,6 +401,7 @@ class PgStatusNotificationStore:
                 fired_at=await database_now(connection, self.ledger._clock),
                 source_sequence=through,
                 baseline=baseline,
+                revision_transition=revision_transition,
             )
             await self._write_on(connection, checkpoint)
             if event is not None and enqueue:
@@ -589,14 +594,23 @@ class PgStatusNotificationStore:
         through = await self._account_on(connection, account_id)
         row = await (
             await connection.execute(
-                "SELECT through, input FROM reporting_status_boundaries WHERE account_id=%s"
+                "SELECT first_sequence, through, input FROM reporting_status_boundaries"
+                " WHERE account_id=%s"
                 " AND through > %s ORDER BY through LIMIT 1",
                 (account_id, through),
             )
         ).fetchone()
         if row is None:
             return StatusTurn(False)
-        snapshot = snapshot_from_storage(row[1])
+        snapshot = snapshot_from_storage(row[2])
+        dirty_rows = await (
+            await connection.execute(
+                "SELECT snapshot FROM reporting_status_dirty WHERE account_id=%s"
+                " AND sequence BETWEEN %s AND %s ORDER BY sequence",
+                (account_id, row[0], row[1]),
+            )
+        ).fetchall()
+        dirty = tuple(decode_dirty(item[0]) for item in dirty_rows)
         await self._lock_scopes_on(connection, snapshot)
         replay = await (
             await connection.execute(
@@ -606,11 +620,16 @@ class PgStatusNotificationStore:
         ).fetchone()
         snapshot = _with_replay(snapshot, replay[0])
         await persist_replay_lifecycles_on(self.ledger, connection, snapshot)
-        count = await self._apply_on(connection, snapshot, through=row[0])
+        count = await self._apply_on(
+            connection,
+            snapshot,
+            through=row[1],
+            revision_transition=revision_transition_from_dirty(snapshot, dirty),
+        )
         await connection.execute(
             "UPDATE reporting_status_accounts SET dirty_sequence=%s, replay_lifecycles=%s::jsonb"
             " WHERE account_id=%s",
-            (row[0], _replay_storage(snapshot), account_id),
+            (row[1], _replay_storage(snapshot), account_id),
         )
         return StatusTurn(True, count)
 

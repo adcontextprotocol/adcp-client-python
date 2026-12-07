@@ -9,17 +9,30 @@ from datetime import timedelta
 import pytest
 from adcp_reporting_storage import PgStatusNotificationStore
 
-from adcp.reporting.ledger import InMemoryReportingLedgerStore, ReportingSubscriptionGeneration
+from adcp.reporting.ledger import (
+    InMemoryReportingLedgerStore,
+    ReportingSubscriptionGeneration,
+    revision_content_sha256,
+)
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
-from adcp.reporting.ledger.status_projection import StatusProjectionInput, project_status_scope
+from adcp.reporting.ledger.status_projection import (
+    ReportingStatusSnapshot,
+    StatusProjectionInput,
+    project_status_scope,
+)
 from adcp.reporting.outbox import (
     InMemoryStatusNotificationStore,
     ReportingStatusScope,
     ReportingStatusSweeper,
     StatusChanged,
     validate_notification_payload,
+)
+from adcp.reporting.outbox.status import (
+    StatusCheckpoint,
+    StatusRevisionTransition,
+    advance_checkpoint,
 )
 
 from ._generation_support import END, START, configuration, obligation_for, revision_for
@@ -140,6 +153,100 @@ async def test_one_source_transaction_never_exposes_intermediate_rows(status_har
     status_operation_3 = await h.status.project_one(account_id="acct_a")
     assert not (status_operation_3).did_work
     assert not await h.events()
+
+
+@pytest.mark.parametrize("concurrent_issue", [False, True])
+async def test_empty_first_snapshot_status_change_requires_an_informative_change(
+    status_harness, concurrent_issue
+):
+    h = status_harness
+    h.clock.now = END
+    obligation, revision, _ = await h.seed()
+    await h.status.baseline(account_id=obligation.account_id)
+    totals = (("impressions", "7"),)
+    revision = replace(
+        revision,
+        row_count=0,
+        control_totals=totals,
+        revision_content_sha256=revision_content_sha256(
+            reporting_revision_id=revision.reporting_revision_id,
+            row_count=0,
+            control_totals=totals,
+            reporting_rows=[],
+        ),
+    )
+    async with h.ledger.transaction():
+        await h.ledger.commit_revision(revision, [])
+        if concurrent_issue:
+            await h.ledger.ensure_issue_opened(
+                account_id=obligation.account_id,
+                consumer_id="buyer",
+                issue_key="concurrent-provider-issue",
+                observed_at=h.clock(),
+                status_scope=ReportingStatusScope.for_obligation(obligation),
+            )
+
+    await h.drain()
+
+    expected = 2 if concurrent_issue else 0
+    assert len(await h.status.outbox.list_events(account_id=obligation.account_id)) == expected
+    if not concurrent_issue:
+        checkpoints = await h.status.checkpoints(account_id=obligation.account_id)
+        assert {checkpoint.generation for checkpoint in checkpoints} == {1}
+
+
+def test_empty_snapshot_status_change_uses_complete_commit_history() -> None:
+    config = configuration()
+    obligation = obligation_for(config)
+    first, _ = revision_for(obligation, suffix="retained")
+    later, _ = revision_for(obligation, suffix="later")
+    totals = (("impressions", "7"),)
+    later = replace(
+        later,
+        row_count=0,
+        control_totals=totals,
+        supersedes_reporting_revision_id=None,
+        revision_content_sha256=revision_content_sha256(
+            reporting_revision_id=later.reporting_revision_id,
+            row_count=0,
+            control_totals=totals,
+            reporting_rows=[],
+        ),
+    )
+    scope = ReportingStatusScope.for_obligation(obligation)
+    result = project_status_scope(
+        StatusProjectionInput(
+            ReportingStatusSnapshot(
+                account_id=obligation.account_id,
+                as_of=END,
+                configurations=(config,),
+                obligations=(obligation,),
+                revisions=(first, later),
+            ),
+            scope,
+        )
+    )
+    result = replace(result, health="healthy", issues=(), fingerprint="f" * 64)
+    previous = StatusCheckpoint(
+        scope,
+        "0" * 64,
+        0,
+        {"health": "waiting", "issues": []},
+        obligation.period.expected_at,
+        1,
+        False,
+        True,
+    )
+
+    _, event = advance_checkpoint(
+        previous,
+        result,
+        fired_at=END,
+        source_sequence=2,
+        revision_transition=StatusRevisionTransition(later.reporting_revision_id, END),
+    )
+
+    assert event is not None
 
 
 @pytest.mark.parametrize("zero_recovery", [False, True])

@@ -26,9 +26,11 @@ from adcp.reporting.outbox.memory import InMemoryReportingOutbox, NotificationSt
 from adcp.reporting.outbox.status import (
     StatusCheckpoint,
     StatusDueLease,
+    StatusRevisionTransition,
     StatusTurn,
     advance_checkpoint,
     escalation_identity,
+    revision_transition_from_dirty,
     settled_replay,
 )
 from adcp.reporting.revision_selection import REPORTING_SELECTOR_VERSION
@@ -234,6 +236,7 @@ class InMemoryStatusNotificationStore:
         reconciliation: tuple[ReportingDeliveryRecord, ...] | None = None,
         consumer_status_enabled: bool = True,
         enqueue: bool = True,
+        revision_transition: StatusRevisionTransition | None = None,
     ) -> int:
         self._projection_fence(snapshot.account_id)
         snapshot = settled_replay(snapshot)
@@ -260,6 +263,7 @@ class InMemoryStatusNotificationStore:
                 fired_at=self.ledger._clock(),
                 source_sequence=through,
                 baseline=baseline,
+                revision_transition=revision_transition,
             )
             self._state.checkpoints[scope.checkpoint_key] = checkpoint
             if event is not None and enqueue:
@@ -286,7 +290,11 @@ class InMemoryStatusNotificationStore:
         snapshot = settled_replay(
             with_replay_lifecycles(boundary.snapshot, self._state.replay.get(account_id))
         )
-        count = self._apply(snapshot, through=boundary.through)
+        count = self._apply(
+            snapshot,
+            through=boundary.through,
+            revision_transition=revision_transition_from_dirty(snapshot, boundary.dirty),
+        )
         self._state.replay[account_id] = snapshot
         self._state.accounts[account_id] = (boundary.through, escalation_identity(self.escalation))
         return StatusTurn(True, count)
