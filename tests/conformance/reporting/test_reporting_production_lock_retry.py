@@ -177,7 +177,7 @@ async def test_producer_keeps_account_lock_queue_position(publication, timeout, 
 
 @pytest.mark.parametrize("publication", ["obligation", "revision", "source"])
 async def test_caller_owned_publication_keeps_its_lock_timeout(publication, monkeypatch):
-    from psycopg.errors import LockNotAvailable
+    psycopg = pytest.importorskip("psycopg")
 
     async with isolated_reporting_pool(autocommit=True) as pool:
         store = PgReportingLedgerStore(pool=pool)
@@ -195,7 +195,7 @@ async def test_caller_owned_publication_keeps_its_lock_timeout(publication, monk
                 (config.account_id,),
             )
             async with lock_limit(pool, monkeypatch, "30ms"):
-                with pytest.raises(LockNotAvailable):
+                with pytest.raises(psycopg.errors.LockNotAvailable):
                     async with store.transaction():
                         if publication == "obligation":
                             await store.commit_agent_obligation(config, obligation)

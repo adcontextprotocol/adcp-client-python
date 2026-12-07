@@ -76,7 +76,11 @@ from adcp.reporting.ledger.producer import (
 )
 from adcp.reporting.ledger.provisional import ProvisionalPolicy
 from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
-from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor
+from adcp.reporting.ledger.store import (
+    LedgerConflictError,
+    ReportingWorkerRetryPolicy,
+    decode_cursor,
+)
 from adcp.reporting.service_lifecycle import (
     ReliableReportingServiceError,
     ReliableReportingShutdownTimeoutError,
@@ -2419,17 +2423,14 @@ class ReliableReportingService:
                 await cancel_and_settle(retry)
             self._lock_retry_tasks.clear()
 
-    @staticmethod
-    def _is_lock_contention(error: BaseException) -> bool:
+    def _is_lock_contention(self, error: BaseException) -> bool:
         from adcp.reporting.inline_storage import _InlineStorageLockContentionError
 
         if isinstance(error, _InlineStorageLockContentionError):
             return True
-        try:
-            from psycopg.errors import DeadlockDetected, LockNotAvailable
-        except ImportError:
-            return False
-        return isinstance(error, (DeadlockDetected, LockNotAvailable))
+        return isinstance(self.store, ReportingWorkerRetryPolicy) and isinstance(
+            error, self.store.worker_lock_errors()
+        )
 
     def _schedule_lock_retry(self, key: ReportingConfigurationGenerationKey) -> None:
         if not self._scheduled_retry_enabled or key in self._lock_retry_tasks:

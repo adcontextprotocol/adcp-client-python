@@ -1032,7 +1032,7 @@ async def test_worker_isolates_configuration_and_extension_errors_and_retries() 
 
 
 async def test_scheduled_lock_retry_runs_before_the_full_pass_finishes() -> None:
-    from psycopg.errors import LockNotAvailable
+    from adcp.reporting.inline_storage import _InlineStorageLockContentionError
 
     retry_finished = asyncio.Event()
     release_other_configuration = asyncio.Event()
@@ -1057,7 +1057,7 @@ async def test_scheduled_lock_retry_runs_before_the_full_pass_finishes() -> None
         nonlocal attempts
         attempts += 1
         if attempts == 1:
-            raise LockNotAvailable("canceling statement due to lock timeout")
+            raise _InlineStorageLockContentionError()
         retry_finished.set()
         return WorkerTurn()
 
@@ -1077,22 +1077,20 @@ async def test_scheduled_lock_retry_runs_before_the_full_pass_finishes() -> None
 
 
 def test_retry_classifies_only_lock_contention() -> None:
-    from psycopg.errors import LockNotAvailable
-
     from adcp.reporting.inline_storage import InlineStorageError, _InlineStorageLockContentionError
 
-    assert ReliableReportingService._is_lock_contention(LockNotAvailable())
+    service = ReliableReportingService.memory(account_context=_account_context)
     storage_error = InlineStorageError("RESOURCE_UNAVAILABLE")
-    assert not ReliableReportingService._is_lock_contention(storage_error)
-    assert ReliableReportingService._is_lock_contention(_InlineStorageLockContentionError())
-    assert not ReliableReportingService._is_lock_contention(RuntimeError("other failure"))
+    assert not service._is_lock_contention(storage_error)
+    assert service._is_lock_contention(_InlineStorageLockContentionError())
+    assert not service._is_lock_contention(RuntimeError("other failure"))
 
 
 async def test_scheduled_retry_commits_after_real_postgres_row_lock_timeout(monkeypatch) -> None:
+    psycopg = pytest.importorskip("psycopg")
     from adcp_reporting_storage import PgReportingLedgerStore
     from adcp_reporting_storage.migrations import migrate
     from adcp_reporting_storage.outbox.status_pg import PgStatusNotificationStore
-    from psycopg.errors import LockNotAvailable
 
     from tests.conformance.reporting._generation_support import (
         isolated_reporting_pool,
@@ -1122,10 +1120,11 @@ async def test_scheduled_retry_commits_after_real_postgres_row_lock_timeout(monk
             )
 
         async def capture(_component: str, error: BaseException) -> None:
-            if isinstance(error, LockNotAvailable):
+            if isinstance(error, psycopg.errors.LockNotAvailable):
                 first_failed.set()
 
-        service = ReliableReportingService.memory(
+        service = ReliableReportingService(
+            store=store,
             account_context=_account_context,
             clock=lambda: NOW,
             worker_interval=timedelta(hours=1),
