@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator, Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -42,7 +42,7 @@ from adcp.reporting.source import (
 CID = "campaign-redacted-1"  # Deliberately different from media_buy_id.
 SECOND_CID = "campaign-redacted-2"
 METRICS = ["impressions", "clicks", "viewability", "completed_views"]
-OBSERVED_AT = datetime(2026, 11, 6, 12, tzinfo=timezone.utc)
+OBSERVED_AT = datetime(2026, 11, 6, 12, tzinfo=UTC)
 ROW = {
     "media_buy_id": "media-buy-redacted",
     "impressions": 10,

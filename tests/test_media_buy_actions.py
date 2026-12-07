@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +28,7 @@ from adcp.media_buy_actions import (
 )
 from adcp.validation.schema_loader import get_named_validator
 
-NOW = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
 GOLDEN_FIXTURE = Path(__file__).parent / "fixtures" / "media_buy_action_assessment.json"
 ACTION_SCHEMA = (
     Path(__file__).parent.parent

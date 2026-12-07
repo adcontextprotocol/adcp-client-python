@@ -33,7 +33,7 @@ import json
 import warnings
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
@@ -1265,7 +1265,7 @@ class WebhookSender:
         if value.get("notification_type", notification_type) != notification_type:
             raise ValueError("notification_type does not match the preparation method")
         value["notification_type"] = notification_type
-        value.setdefault("fired_at", datetime.now(timezone.utc).isoformat())
+        value.setdefault("fired_at", datetime.now(UTC).isoformat())
         key = idempotency_key or value.get("idempotency_key") or generate_webhook_idempotency_key()
         return WebhookSender.prepare_raw(
             url=url,
@@ -2027,7 +2027,7 @@ class WebhookSender:
             )
 
         key = idempotency_key or generate_webhook_idempotency_key()
-        timestamp = fired_at or datetime.now(timezone.utc)
+        timestamp = fired_at or datetime.now(UTC)
         webhook = WholesaleFeedWebhook.model_validate(
             {
                 "idempotency_key": key,

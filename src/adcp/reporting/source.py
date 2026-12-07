@@ -65,7 +65,7 @@ from __future__ import annotations
 import asyncio
 import re
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated, Any, Final, Literal, Protocol, runtime_checkable
 
 from pydantic import (
@@ -289,14 +289,14 @@ def _instant(value: datetime) -> str:
     producers cannot disagree about whether ``dataThrough`` reached the period
     end.
     """
-    moment = value.astimezone(timezone.utc)
+    moment = value.astimezone(UTC)
     return f"{moment.strftime('%Y-%m-%dT%H:%M:%S')}.{moment.microsecond // 1000:03d}Z"
 
 
 def _aware(value: datetime, field: str) -> datetime:
     if value.tzinfo is None:
         raise ValueError(f"{field} must be timezone-aware")
-    return value.astimezone(timezone.utc).replace(microsecond=(value.microsecond // 1000) * 1000)
+    return value.astimezone(UTC).replace(microsecond=(value.microsecond // 1000) * 1000)
 
 
 def iso_duration_milliseconds_v1(value: str) -> int:

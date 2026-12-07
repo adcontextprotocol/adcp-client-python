@@ -21,8 +21,7 @@ Both surfaces an adopter can reach are pinned here:
 from __future__ import annotations
 
 from datetime import datetime
-
-from typing_extensions import assert_type
+from typing import assert_type
 
 from adcp.types import CreateMediaBuySuccessResponse, GeneratedTaskStatus
 from adcp.types.legacy import LegacyCreateMediaBuyResponse1

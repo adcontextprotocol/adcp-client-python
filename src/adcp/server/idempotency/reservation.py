@@ -8,7 +8,7 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Protocol
 
 from adcp.exceptions import IdempotencyConflictError
@@ -126,7 +126,7 @@ class PgReservation:
             cursor = await self._connection.execute(self._backend._sql_now)
             row = await cursor.fetchone()
             assert row is not None
-            expires_at = datetime.fromtimestamp(float(row[0]) + self._ttl_seconds, timezone.utc)
+            expires_at = datetime.fromtimestamp(float(row[0]) + self._ttl_seconds, UTC)
             cursor = await self._connection.execute(
                 self._backend._sql_put_if_absent,
                 (self._scope_key, self._key, self._payload_hash, encoded, expires_at),

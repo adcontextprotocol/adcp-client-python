@@ -59,7 +59,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal, Protocol, get_args, runtime_checkable
 
 if TYPE_CHECKING:
@@ -463,7 +463,7 @@ class MediaBuyChange:
 def _rfc3339(value: datetime) -> str:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("timestamp must be timezone-aware")
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def record_media_buy_change(
@@ -547,7 +547,7 @@ def record_media_buy_change(
         origin_value["connection_id"] = connection_id
     entry: dict[str, Any] = {
         "revision": revision,
-        "timestamp": _rfc3339(timestamp or datetime.now(timezone.utc)),
+        "timestamp": _rfc3339(timestamp or datetime.now(UTC)),
         "action": action,
         "origin": origin_value,
     }

@@ -6,7 +6,7 @@ import asyncio
 import json
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -153,7 +153,7 @@ async def factory_harness(
         # PostgreSQL delivery leases use database time. Keep this end-to-end
         # factory clock live; deterministic scheduling is covered in memory.
         clock = (
-            (lambda: datetime.now(timezone.utc))
+            (lambda: datetime.now(UTC))
             if pool is not None
             else DeterministicReportingClock(END)
         )

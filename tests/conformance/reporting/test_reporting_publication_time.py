@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from adcp_reporting_storage import PgReportingLedgerStore
@@ -73,7 +73,7 @@ class DelayedReader:
 @pytest.fixture(params=["memory", "postgres"])
 async def store(request):
     if request.param == "memory":
-        yield InMemoryReportingLedgerStore(clock=lambda: datetime.now(timezone.utc))
+        yield InMemoryReportingLedgerStore(clock=lambda: datetime.now(UTC))
     else:
         async with isolated_reporting_pool() as pool:
             ledger = PgReportingLedgerStore(pool=pool)
@@ -109,7 +109,7 @@ async def setup(
         ROWS,
         official=finality == "official",
         product_ids=(key.report_definition_id,),
-        clock=(lambda: datetime.now(timezone.utc)) if real else (lambda: observed),
+        clock=(lambda: datetime.now(UTC)) if real else (lambda: observed),
     )
     source.executions = []
     config = ReportingConfiguration(

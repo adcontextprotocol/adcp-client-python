@@ -14,7 +14,7 @@ import re
 import unicodedata
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
@@ -866,7 +866,7 @@ class PrincipalService:
                 PrincipalChange(
                     record.principal_id,
                     identity.subject,
-                    datetime.now(timezone.utc),
+                    datetime.now(UTC),
                     reason,
                     destination_id,
                 )
@@ -880,7 +880,7 @@ class PrincipalService:
                         PrincipalChange(
                             record.principal_id,
                             identity.subject,
-                            datetime.now(timezone.utc),
+                            datetime.now(UTC),
                             "reporting_subscription_changed",
                             destination_id,
                             subscription_id=item.subscription_id,
@@ -924,7 +924,7 @@ class PrincipalService:
                 PrincipalChange(
                     record.principal_id,
                     identity.subject,
-                    datetime.now(timezone.utc),
+                    datetime.now(UTC),
                     "declarations_intersection_changed",
                 )
             )
@@ -1021,7 +1021,7 @@ class PrincipalService:
                 item.model_dump(mode="json", exclude_none=True)
                 for item in (previous.retired_destinations if previous else None) or []
             ]
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             for destination_id, old in prior.items():
                 retired.append(
                     {
@@ -1112,7 +1112,7 @@ class PrincipalService:
 
     def _now(self) -> datetime:
         clock = self._subscriptions.clock if self._subscriptions else None
-        return clock() if clock else datetime.now(timezone.utc)
+        return clock() if clock else datetime.now(UTC)
 
     async def update_subscription_status(self, *args: Any, **kwargs: Any) -> bool:
         """Deprecated: renamed :meth:`record_subscription_readback`; kept for one beta."""

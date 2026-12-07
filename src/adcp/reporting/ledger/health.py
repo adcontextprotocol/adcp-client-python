@@ -29,7 +29,7 @@ import base64
 import hashlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.ledger.models import (
@@ -52,7 +52,7 @@ __all__ = [
 
 
 def _utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True)

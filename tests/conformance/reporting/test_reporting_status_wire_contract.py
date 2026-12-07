@@ -1,7 +1,7 @@
 """The authoritative read, pure projection and status wire share one invariant."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -289,7 +289,7 @@ def test_consumer_status_accepts_elapsed_period_in_repeated_local_hour():
         alignment="custom_timezone",
         period_timezone="America/New_York",
     )
-    repeated_hour = datetime(2026, 11, 1, 6, tzinfo=timezone.utc)
+    repeated_hour = datetime(2026, 11, 1, 6, tzinfo=UTC)
     ordinal = first_ordinal_after(
         schedule,
         account_timezone="UTC",
@@ -316,8 +316,8 @@ def test_consumer_status_accepts_elapsed_period_in_repeated_local_hour():
 
 
 def test_consumer_status_accepts_frozen_legacy_period_across_repeated_local_hour():
-    start = datetime(2026, 11, 1, 5, tzinfo=timezone.utc)
-    end = datetime(2026, 11, 1, 7, tzinfo=timezone.utc)
+    start = datetime(2026, 11, 1, 5, tzinfo=UTC)
+    end = datetime(2026, 11, 1, 7, tzinfo=UTC)
     schedule = ReportingScheduleSpec(
         "PT1H",
         "PT5M",

@@ -41,7 +41,7 @@ import uuid
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, NoReturn, cast
 from urllib.parse import urlsplit
 
@@ -248,7 +248,7 @@ def create_mcp_webhook_payload(
         ... )
     """
     if timestamp is None:
-        timestamp = datetime.now(timezone.utc)
+        timestamp = datetime.now(UTC)
     if idempotency_key is None:
         idempotency_key = generate_webhook_idempotency_key()
     if not operation_id:
@@ -912,7 +912,7 @@ def create_a2a_webhook_payload(
         >>> response = await httpx.post(webhook_url, json=payload_dict)
     """
     if timestamp is None:
-        timestamp = datetime.now(timezone.utc)
+        timestamp = datetime.now(UTC)
 
     # Convert datetime to ISO string for A2A protocol
     timestamp_str = timestamp.isoformat() if isinstance(timestamp, datetime) else timestamp

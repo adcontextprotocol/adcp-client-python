@@ -27,12 +27,11 @@ See: https://github.com/adcontextprotocol/adcp-client-python/issues/1277
 from __future__ import annotations
 
 import warnings
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Self
 
 from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler, ValidatorFunctionWrapHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema, SchemaValidator, core_schema
-from typing_extensions import Self
 
 #: **WHAT THIS MODULE PUBLISHES, AS A LITERAL** -- ``codegen/facade.producers`` enumerates a
 #: publisher by this declaration and nothing else, so a module that binds public names and

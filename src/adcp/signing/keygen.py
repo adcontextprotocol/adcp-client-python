@@ -48,7 +48,7 @@ import re
 import secrets
 import sys
 import unicodedata
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -236,7 +236,7 @@ def _default_kid(alg: str) -> str:
     ``REQUEST_SIGNATURE_INVALID``. The suffix prevents that at no
     readability cost.
     """
-    date = datetime.now(timezone.utc).strftime("%Y%m%d")
+    date = datetime.now(UTC).strftime("%Y%m%d")
     return f"adcp-{alg}-{date}-{secrets.token_hex(2)}"
 
 

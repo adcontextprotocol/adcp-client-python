@@ -64,7 +64,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, cast
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
@@ -110,7 +110,7 @@ class ConsumerStatusDisabledError(RuntimeError):
 
 
 def _utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True)
@@ -517,7 +517,7 @@ class ConsumerStatusIngest:
         return obligation
 
     def _now(self) -> datetime:
-        return _utc(self.clock() if self.clock is not None else datetime.now(timezone.utc))
+        return _utc(self.clock() if self.clock is not None else datetime.now(UTC))
 
     @staticmethod
     def _to_record(

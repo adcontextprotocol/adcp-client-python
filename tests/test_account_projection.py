@@ -14,6 +14,7 @@ projection helpers here do, by returning a copy of the model with
 from __future__ import annotations
 
 import pytest
+from adcp.types.domains.core.business_entity import Address, Bank
 
 from adcp.decisioning import (
     project_account_for_response,
@@ -23,7 +24,6 @@ from adcp.types import (
     Account,
     BusinessEntity,
 )
-from adcp.types.domains.core.business_entity import Address, Bank
 
 
 def _bank_fixture() -> Bank:

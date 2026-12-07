@@ -23,7 +23,7 @@ import re
 import secrets
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any, ClassVar, Protocol, TypeAlias, runtime_checkable
 from urllib.parse import unquote_plus, urlsplit
@@ -416,7 +416,7 @@ class InMemoryCompatibilityContinuationStore:
         self._claimed_by: dict[str, str] = {}
         self._operations: dict[tuple[str, str], CompatibilityPurchaseOperation] = {}
         self._lock = asyncio.Lock()
-        self._clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
+        self._clock: Callable[[], datetime] = lambda: datetime.now(UTC)
         self._max_records = max_records
         self._max_bytes = max_bytes
 
@@ -695,7 +695,7 @@ class LegacyPurchaseCoordinator:
         if len(key) < _MIN_TOKEN_DERIVATION_KEY_BYTES or not any(key):
             raise ValueError("token_derivation_key must be a high-entropy secret of 32+ bytes")
         self._token_derivation_key = key
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
 
     async def issue_legacy_create_continuation(
         self,
@@ -1861,7 +1861,7 @@ def _validate_unbundled_v25_result(payload: JsonObject, version: str) -> None:
 def _aware_utc(value: datetime, *, field: str) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None:
         raise _invalid(f"{field} must be a timezone-aware datetime")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _require_text(value: str, field: str) -> None:

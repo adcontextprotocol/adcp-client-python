@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import base64
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -195,7 +195,7 @@ def test_svix_python_signer_interop() -> None:
 
     body = b'{"hello":"world"}'
     msg_id = "msg_interop_2"
-    now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+    now_dt = datetime.now(UTC).replace(microsecond=0)
     ts_int = int(now_dt.timestamp())
 
     wh: Any = svix.Webhook(_SECRET_WHSEC)
@@ -221,7 +221,7 @@ def _library_webhook() -> Any:
 def test_library_signature_verifies_with_sdk_wrapper() -> None:
     """Reference ``standardwebhooks.Webhook.sign`` → SDK verify."""
     body = '{"hello":"wörld","emoji":"\U0001f680"}'.encode()
-    now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+    now_dt = datetime.now(UTC).replace(microsecond=0)
     ts_int = int(now_dt.timestamp())
     headers = {
         HEADER_ID: "msg_lib_1",

@@ -4,7 +4,7 @@ import copy
 import json
 import sqlite3
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -89,7 +89,7 @@ async def test_source_timezone_admission_uses_the_resolved_network_zone(
             h.item.config,
             delivery_config_version=2,
             account_timezone="UTC",
-            activated_at=datetime(2026, 3, 8, 5, tzinfo=timezone.utc),
+            activated_at=datetime(2026, 3, 8, 5, tzinfo=UTC),
             schedule=ReportingScheduleSpec("P1D", "PT1H", "source_timezone", "America/New_York"),
         )
         binding = replace(h.item.binding, generation_key=config.generation_key)

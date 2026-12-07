@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 from zoneinfo import ZoneInfo
@@ -138,7 +138,7 @@ ReportingIssueStateValue = Literal["open", "acknowledged", "resolved", "waived"]
 def _utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         raise ValueError("reporting ledger timestamps must be timezone-aware")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def iso_duration_to_timedelta(value: str) -> timedelta:
@@ -297,7 +297,7 @@ def _schedule_clock(
         instant = (
             _utc(schedule.period_anchor)
             if schedule.period_anchor is not None
-            else datetime(1970, 1, 1, tzinfo=timezone.utc)
+            else datetime(1970, 1, 1, tzinfo=UTC)
         )
         anchor = instant.astimezone(zone).replace(tzinfo=None)
     return zone, duration, anchor
@@ -335,7 +335,7 @@ def _elapsed_schedule_anchor(schedule: ReportingScheduleSpec, account_timezone: 
 
 def _elapsed_schedule_origin(schedule: ReportingScheduleSpec, account_timezone: str) -> datetime:
     zone = ZoneInfo(schedule.timezone_name(account_timezone))
-    return datetime(1970, 1, 1).replace(tzinfo=zone).astimezone(timezone.utc)
+    return datetime(1970, 1, 1).replace(tzinfo=zone).astimezone(UTC)
 
 
 def _period_instants(
@@ -350,8 +350,8 @@ def _period_instants(
     # Civil-time boundaries use the first occurrence of an ambiguous local
     # time. A spring-forward gap can collapse a slot to zero elapsed time;
     # the shared schedule iterator skips that slot, never inventing a report.
-    start = (anchor + duration * ordinal).replace(tzinfo=zone).astimezone(timezone.utc)
-    end = (anchor + duration * (ordinal + 1)).replace(tzinfo=zone).astimezone(timezone.utc)
+    start = (anchor + duration * ordinal).replace(tzinfo=zone).astimezone(UTC)
+    end = (anchor + duration * (ordinal + 1)).replace(tzinfo=zone).astimezone(UTC)
     return start, end
 
 
@@ -666,7 +666,7 @@ class ReportingObligationRecord:
     coverage_status: Literal["full", "partial", "none", "unknown"] = "full"
     package_ids: tuple[str, ...] = ()
     definition: ReportingDefinitionBinding | None = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     # None describes legacy evidence only. New writes must freeze a currency;
     # neither a restart nor a source response may fill an unknown historical one.
     currency: str | None = None

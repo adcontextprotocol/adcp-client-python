@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, localcontext
 from typing import Any
 
@@ -530,7 +530,7 @@ async def test_adapter_currency_and_monetary_totals_are_only_evidence(
             await validate_reporting_source_execution(
                 capabilities=adapter.capabilities,
                 request=adapter.request.model_copy(
-                    update={"deadline_at": datetime.now(timezone.utc) + timedelta(hours=1)}
+                    update={"deadline_at": datetime.now(UTC) + timedelta(hours=1)}
                 ),
                 result=adapter.result,
                 object_reader=staging,
@@ -1036,7 +1036,7 @@ async def test_control_total_units_use_trusted_semantics_instead_of_guessing_fro
         manifest = await validate_reporting_source_execution(
             capabilities=adapter.capabilities,
             request=adapter.request.model_copy(
-                update={"deadline_at": datetime.now(timezone.utc) + timedelta(hours=1)}
+                update={"deadline_at": datetime.now(UTC) + timedelta(hours=1)}
             ),
             result=adapter.result,
             object_reader=staging,

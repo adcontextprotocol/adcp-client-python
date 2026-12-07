@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -52,7 +52,7 @@ from adcp.types import GetMediaBuyDeliveryResponse
 from adcp.validation.schema_loader import get_named_validator
 
 # The snapshot fixture declares a thirty-minute availability lag.
-NOW = datetime(2026, 11, 1, 3, 30, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 1, 3, 30, tzinfo=UTC)
 SCHEDULE = ReportingScheduleSpec(period_duration="PT1H", delivery_sla="PT10M", alignment="utc")
 DEFINITION = ReportingDefinitionBinding(
     report_definition_uri="https://contracts.example.test/reporting/paid-media-daily-v1",
@@ -85,7 +85,7 @@ def _configuration(
         feed_purpose="analytics",
         schedule=SCHEDULE,
         required_finality="snapshot",
-        activated_at=datetime(2026, 11, 1, 1, 20, tzinfo=timezone.utc),
+        activated_at=datetime(2026, 11, 1, 1, 20, tzinfo=UTC),
         media_buy_ids=("media-buy-redacted",),
         definition=DEFINITION,
     )

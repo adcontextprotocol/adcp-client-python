@@ -1,7 +1,7 @@
 """Versioned complete forecasts preserve activation, due times and captured state."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from itertools import islice
 from zoneinfo import ZoneInfo
 
@@ -204,8 +204,8 @@ def test_source_timezone_daily_periods_are_local_midnights_with_stable_identity(
 
 async def test_source_timezone_period_close_retry_keeps_the_same_identity(schedules):
     h = schedules
-    start = datetime(2026, 3, 8, 5, tzinfo=timezone.utc)
-    end = datetime(2026, 3, 9, 4, tzinfo=timezone.utc)
+    start = datetime(2026, 3, 8, 5, tzinfo=UTC)
+    end = datetime(2026, 3, 9, 4, tzinfo=UTC)
     config = replace(
         configuration(),
         activated_at=start,
@@ -225,7 +225,7 @@ async def test_source_timezone_period_close_retry_keeps_the_same_identity(schedu
 
 async def test_source_timezone_period_status_preserves_its_schedule_calendar():
     adcp_version = "3.3"
-    start = datetime(2026, 9, 14, 18, 30, tzinfo=timezone.utc)
+    start = datetime(2026, 9, 14, 18, 30, tzinfo=UTC)
     end = start + timedelta(days=1)
     async with reliable_factory("memory") as h:
         h.clock.now = end + timedelta(hours=1)
@@ -296,23 +296,23 @@ def test_captured_clock_phase_is_unchanged_for_existing_alignments(alignment, zo
     config = replace(
         configuration(),
         account_timezone="America/New_York",
-        activated_at=datetime(2026, 3, 8, tzinfo=timezone.utc),
-        deactivated_at=datetime(2026, 3, 11, tzinfo=timezone.utc),
+        activated_at=datetime(2026, 3, 8, tzinfo=UTC),
+        deactivated_at=datetime(2026, 3, 11, tzinfo=UTC),
         schedule=schedule,
     )
     first = next(committed_periods(config))
-    assert first.start == datetime(2026, 3, 8, tzinfo=timezone.utc)
+    assert first.start == datetime(2026, 3, 8, tzinfo=UTC)
     assert first.end == datetime(
         2026,
         3,
         9 if alignment == "utc" else 8,
         0 if alignment == "utc" else 23,
-        tzinfo=timezone.utc,
+        tzinfo=UTC,
     )
 
 
 def test_consumer_status_uses_the_source_timezone_calendar():
-    start = datetime(2026, 3, 8, 5, tzinfo=timezone.utc)
+    start = datetime(2026, 3, 8, 5, tzinfo=UTC)
     config = replace(
         configuration(),
         activated_at=start,
@@ -346,7 +346,7 @@ def test_consumer_status_uses_the_source_timezone_calendar():
             "PT1H",
             "source_timezone",
             "America/New_York",
-            datetime(2026, 1, 1, tzinfo=timezone.utc),
+            datetime(2026, 1, 1, tzinfo=UTC),
         ),
     ],
 )
@@ -357,7 +357,7 @@ def test_source_timezone_schedule_requires_a_resolved_zone_and_no_anchor(schedul
 
 @pytest.mark.parametrize("duration", ["PT1H", "PT10M"])
 def test_nonexistent_civil_slots_are_skipped_without_duplicate_or_reordered_periods(duration):
-    start = datetime(2026, 3, 8, 5, tzinfo=timezone.utc)
+    start = datetime(2026, 3, 8, 5, tzinfo=UTC)
     config = replace(
         configuration(),
         activated_at=start,

@@ -374,7 +374,7 @@ async def read_inbound_body(
                 chunk = await asyncio.wait_for(iterator.__anext__(), timeout=wait)
         except StopAsyncIteration:
             break
-        except asyncio.TimeoutError:
+        except TimeoutError:
             raise InboundBodyRejectedError(
                 "body_timeout", "request body read deadline exceeded"
             ) from None

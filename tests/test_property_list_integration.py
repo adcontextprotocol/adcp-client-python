@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import socket
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import httpx2
@@ -384,7 +384,7 @@ async def test_request_proposals_filters_without_breaking_bound_references(
 @pytest.mark.asyncio
 async def test_issued_reference_resolves_through_real_mcp_and_list_token_check(monkeypatch):
     calls = []
-    expiry = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    expiry = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
 
     async def unused(self, *args, **kwargs):
         raise NotImplementedError

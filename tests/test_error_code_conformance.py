@@ -43,7 +43,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from adcp.types.domains.enums.error_code import ErrorCode
 
 # ---------------------------------------------------------------------------

@@ -17,7 +17,7 @@ from __future__ import annotations
 import warnings
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, ClassVar, Generic, Literal
 
 from typing_extensions import TypeVar
@@ -601,7 +601,7 @@ class RequestContext(ToolContext, Generic[TMeta]):
     auth_principal: str | None = None
     buyer_agent: BuyerAgent | None = None
     transport: Literal["mcp", "a2a"] | None = None
-    now: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    now: datetime = field(default_factory=lambda: datetime.now(UTC))
     state: StateReader = field(default_factory=_make_default_state_reader)
     resolve: ResourceResolver = field(default_factory=_make_default_resolver)
     # ``recipes`` — populated by the framework on dispatch paths that

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from adcp_reporting_storage import PgReportingLedgerStore
@@ -290,7 +290,7 @@ async def test_unchanged_scheduled_read_is_an_observation_without_a_revision(mak
 
 
 async def test_pt5m_reobservation_only_supersedes_changed_content(make_harness):
-    start = datetime(2026, 11, 1, 2, 5, tzinfo=timezone.utc)
+    start = datetime(2026, 11, 1, 2, 5, tzinfo=UTC)
     end = start + timedelta(minutes=5)
     producer, store, fetch, clock = await make_harness(
         _capabilities(
@@ -323,7 +323,7 @@ async def test_pt5m_reobservation_only_supersedes_changed_content(make_harness):
 
 
 async def test_pt5m_backlog_progresses_past_the_per_turn_bound(make_harness):
-    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 1, tzinfo=UTC)
     period_count = 130
     end = start + timedelta(minutes=5 * period_count)
     producer, store, fetch, _ = await make_harness(

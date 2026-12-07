@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -49,7 +49,7 @@ from adcp.reporting.source import (
 )
 from tests.test_reporting_producer_retry import FailingSource
 
-END = datetime(2026, 11, 2, tzinfo=timezone.utc)
+END = datetime(2026, 11, 2, tzinfo=UTC)
 PROVIDER_ROW = '{"campaign_id":"campaign-redacted-1","impressions":10}\n'
 
 
@@ -403,18 +403,18 @@ async def test_contractual_cutoff_waits_for_snapshot_availability(store_class: A
 @pytest.mark.parametrize(
     ("period_end", "days_after", "ready_time", "expected"),
     [
-        (END, 1, "06:00", datetime(2026, 11, 2, 11, tzinfo=timezone.utc)),
+        (END, 1, "06:00", datetime(2026, 11, 2, 11, tzinfo=UTC)),
         (
-            datetime(2026, 11, 1, 4, tzinfo=timezone.utc),
+            datetime(2026, 11, 1, 4, tzinfo=UTC),
             0,
             "01:30",
-            datetime(2026, 11, 1, 6, 30, tzinfo=timezone.utc),
+            datetime(2026, 11, 1, 6, 30, tzinfo=UTC),
         ),
         (
-            datetime(2026, 3, 8, 5, tzinfo=timezone.utc),
+            datetime(2026, 3, 8, 5, tzinfo=UTC),
             0,
             "02:30",
-            datetime(2026, 3, 8, 7, 30, tzinfo=timezone.utc),
+            datetime(2026, 3, 8, 7, 30, tzinfo=UTC),
         ),
     ],
 )

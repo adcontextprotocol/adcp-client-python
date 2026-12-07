@@ -6,7 +6,7 @@ import asyncio
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Protocol
 
 import httpx
@@ -115,7 +115,7 @@ class ReportingNotificationWorker:
             cipher,
             signing,
         )
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
         self.lease_seconds, self.retry_seconds = lease_seconds, retry_seconds
         if activity is not None and id(activity) != id(outbox):
             raise ReportingNotificationError("activity_requires_reporting_outbox")
@@ -243,7 +243,7 @@ class ReportingNotificationWorker:
                     outcome = await asyncio.wait_for(
                         self._attempt(lease, opened, observation), timeout=self.lease_seconds * 0.8
                     )
-            except (TimeoutError, asyncio.TimeoutError):
+            except TimeoutError:
                 # Worker cancellation is not an observed HTTP timeout. A
                 # reservation remains pending until a known result is ACKed.
                 if observation.reservation is not None:

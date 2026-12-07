@@ -1,7 +1,7 @@
 """Producer retry scheduling protects an unavailable reporting source."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -33,7 +33,7 @@ from adcp.reporting.source import (
     reporting_source_capabilities_sha256_v1,
 )
 
-NOW = datetime(2026, 11, 1, 2, 10, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 1, 2, 10, tzinfo=UTC)
 CONTRACT = redacted_capabilities().offering(OFFICIAL_OFFERING_ID).contract
 
 
@@ -95,7 +95,7 @@ def configuration(account: str = "account-1", config: str = "config-1") -> Repor
             period_duration="PT1H", delivery_sla="PT10M", alignment="utc"
         ),
         required_finality="official",
-        activated_at=datetime(2026, 11, 1, 0, 20, tzinfo=timezone.utc),
+        activated_at=datetime(2026, 11, 1, 0, 20, tzinfo=UTC),
         media_buy_ids=("media-buy-1",),
         definition=ReportingDefinitionBinding(
             report_definition_uri=CONTRACT.report_definition_uri,
@@ -302,7 +302,7 @@ async def test_unbounded_provider_retry_floor_does_not_crash_worker():
     turn = WorkerTurn()
     await worker.acquire_obligation(config, obligation, turn=turn, now=NOW)
     assert turn.slices_failed == [obligation.reporting_obligation_id]
-    assert turn.earliest_retry_at == datetime.max.replace(tzinfo=timezone.utc)
+    assert turn.earliest_retry_at == datetime.max.replace(tzinfo=UTC)
 
 
 async def test_manual_replay_can_resume_retryable_work_after_terminal_error():

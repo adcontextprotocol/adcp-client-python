@@ -67,7 +67,7 @@ import json
 import logging
 import random
 from dataclasses import replace as _dc_replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 from urllib.parse import urlsplit
 
@@ -95,9 +95,6 @@ from adcp.decisioning.capabilities import (
 )
 from adcp.decisioning.capabilities import (
     Adcp as CapsAdcp,
-)
-from adcp.types.protocol import (
-    GetAdCPCapabilitiesResponseMediaBuyFeatures as MediaBuyFeatures,
 )
 from adcp.decisioning.capabilities import (
     MediaBuy as CapsMediaBuy,
@@ -146,6 +143,9 @@ from adcp.types.legacy import (
 from adcp.types.legacy import (
     LegacyListCreativeFormatsResponse as ListCreativeFormatsResponse,
 )
+from adcp.types.protocol import (
+    GetAdCPCapabilitiesResponseMediaBuyFeatures as MediaBuyFeatures,
+)
 
 from . import upstream as upstream_helpers
 
@@ -185,7 +185,7 @@ def _order_confirmed_at(order: dict[str, Any]) -> str:
     value = order.get("confirmed_at") or order.get("updated_at") or order.get("created_at")
     if value is not None:
         return str(value)
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 # ---------------------------------------------------------------------------
@@ -545,7 +545,7 @@ def _make_account_store(
                         existing.billing = billing_value
                         existing.billing_entity = billing_entity_payload
                         existing.sandbox = bool(incoming.sandbox)
-                        existing.updated_at = datetime.now(timezone.utc)
+                        existing.updated_at = datetime.now(UTC)
                         action = "updated"
                     # Pass through the buyer-supplied BusinessEntity (bank
                     # and all) so to_wire_sync_accounts_row exercises the
@@ -1954,7 +1954,7 @@ class V3ReferenceSeller(DecisioningPlatform, SalesPlatform):
         # a now-anchored window. Adopters with a richer reporting
         # surface plumb a request-level start/end through.
         if report_period is None:
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             report_period = {
                 "start": now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat(),
                 "end": now.isoformat(),
@@ -2118,7 +2118,7 @@ class V3ReferenceSeller(DecisioningPlatform, SalesPlatform):
         event_time = (
             int(period_end.timestamp())
             if isinstance(period_end, datetime)
-            else int(datetime.now(timezone.utc).timestamp())
+            else int(datetime.now(UTC).timestamp())
         )
         # ``performance_index`` is the spec field; default to 1.0 if
         # the buyer omitted it (the spec allows it on conversion-rate

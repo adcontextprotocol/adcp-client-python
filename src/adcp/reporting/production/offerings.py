@@ -6,7 +6,7 @@ import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -65,7 +65,7 @@ def _source_timezone_is_always_utc(timezone_name: str, today_ordinal: int) -> bo
     start = datetime.combine(
         today - timedelta(days=_OFFSET_HORIZON_DAYS),
         datetime.min.time(),
-        tzinfo=timezone.utc,
+        tzinfo=UTC,
     )
     end = start + timedelta(days=_OFFSET_HORIZON_DAYS * 2)
     instant = start
@@ -94,7 +94,7 @@ def _utc_schedule_supports_source_timezone(
         and duration < _DAY_MILLISECONDS
         and not _source_timezone_is_always_utc(
             timezone_name,
-            datetime.now(timezone.utc).date().toordinal(),
+            datetime.now(UTC).date().toordinal(),
         )
     )
 

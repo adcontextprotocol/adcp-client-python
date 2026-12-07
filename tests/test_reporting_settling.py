@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -43,9 +43,9 @@ ACCOUNT = "account-redacted"
 CONFIG_ID = "settling-config"
 DEFINITION_ID = "PAID_MEDIA_DAILY_V1"
 SCHEDULE = ReportingScheduleSpec(period_duration="PT1H", delivery_sla="PT10M", alignment="utc")
-ACTIVATED_AT = datetime(2026, 11, 1, 0, 20, tzinfo=timezone.utc)
+ACTIVATED_AT = datetime(2026, 11, 1, 0, 20, tzinfo=UTC)
 SOURCE_FINAL_POLICY = ReportingSourceFinalPolicy("source-close-v1", "seller-close-signal")
-DEACTIVATED_AT = datetime(2026, 11, 1, 2, tzinfo=timezone.utc)
+DEACTIVATED_AT = datetime(2026, 11, 1, 2, tzinfo=UTC)
 
 
 def _capabilities(
@@ -152,7 +152,7 @@ async def _harness(
     _MutableFetch,
     list[datetime],
 ]:
-    clock = [clock_at or datetime(2026, 11, 1, 2, 10, tzinfo=timezone.utc)]
+    clock = [clock_at or datetime(2026, 11, 1, 2, 10, tzinfo=UTC)]
     fetch = _MutableFetch()
     fetch.source_signal = finality_policy.source_signal if finality_policy else None
     staging = InMemoryStagingStore()

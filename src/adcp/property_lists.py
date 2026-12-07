@@ -10,7 +10,7 @@ from collections import OrderedDict
 from collections.abc import Callable, Iterator, Mapping
 from copy import deepcopy
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any, Literal, TypeVar, cast
 
@@ -328,7 +328,7 @@ class MCPPropertyListFetcher:
             ) from None
         token_digest = hashlib.sha256((auth_token or "").encode()).hexdigest()
         key = (agent_url, list_id, token_digest)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         # Purge expired entries so credential-scoped caches stay bounded.
         for old_key, entry in list(self._cache.items()):
             if entry.cache_valid_until is None or entry.cache_valid_until <= now:
@@ -434,7 +434,7 @@ class MCPPropertyListFetcher:
         if (
             self.max_cache_entries
             and expiry is not None
-            and expiry > datetime.now(timezone.utc)
+            and expiry > datetime.now(UTC)
             and len(identifiers) <= self.max_cached_identifiers
             and cache_weight <= self.max_cache_bytes
         ):

@@ -18,7 +18,7 @@ import secrets
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, localcontext
 from typing import Any, Protocol, cast
 
@@ -977,7 +977,7 @@ async def _verify_destination(
         or resource.expires_at
         < max(
             prepared.delivery.resource_retained_until,
-            datetime.now(timezone.utc) + timedelta(days=prepared.binding.resource_retention_days),
+            datetime.now(UTC) + timedelta(days=prepared.binding.resource_retention_days),
         )
         or resource.reader_compatibility != prepared.binding.reader_compatibility
     ):
@@ -1039,7 +1039,7 @@ async def _verify_destination(
         _native(observed, resource, cap.verification_path)
         if observed != native:
             raise failure("SOURCE_INVALID")
-    at = datetime.now(timezone.utc)
+    at = datetime.now(UTC)
     canonical = verifier.key.canonicalization
     verification = ReportingVerificationRecord(
         verified_at=at,
@@ -1157,7 +1157,7 @@ async def _verify_files(
         created is None
         or created.tzinfo is None
         or created < prepared.revision.created_at
-        or created > datetime.now(timezone.utc)
+        or created > datetime.now(UTC)
     ):
         raise failure("SOURCE_INVALID")
     entries = manifest["files"]

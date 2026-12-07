@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from adcp._principal_ref import PrincipalRef
@@ -49,7 +49,7 @@ class _LeaseHeartbeat:
             try:
                 await asyncio.wait_for(self.stopped.wait(), self.seconds / 3)
                 return
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 # The heartbeat interval elapsed; renew the owned lease below.
                 pass
             held = False
@@ -150,7 +150,7 @@ class ReportingMaterializerService:
         heartbeat = _LeaseHeartbeat(self.store, reserved, self.lease_seconds, cancel)
         task = asyncio.create_task(heartbeat.run())
         context = ReportingIOContext(
-            datetime.now(timezone.utc) + timedelta(seconds=self.io_timeout_seconds),
+            datetime.now(UTC) + timedelta(seconds=self.io_timeout_seconds),
             cancel,
             heartbeat,
         )

@@ -17,7 +17,7 @@ import threading
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from adcp.signing import _rfc9421
@@ -420,7 +420,7 @@ def verify_request_signature(
     )
 
     if options.revocation_list is not None:
-        as_of = datetime.fromtimestamp(options.now, tz=timezone.utc)
+        as_of = datetime.fromtimestamp(options.now, tz=UTC)
         if options.revocation_list.is_stale(as_of):
             raise SignatureVerificationError(
                 REQUEST_SIGNATURE_REVOCATION_STALE,

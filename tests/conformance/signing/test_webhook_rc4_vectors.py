@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import json
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from importlib.resources import files
 
 import pytest
@@ -46,8 +46,8 @@ def vector_options(vector):
         stale_at = vector["reference_now"] - state["revocation_list_stale_seconds"]
         revocation = RevocationList(
             issuer="https://test-agent.example.test",
-            updated=datetime.fromtimestamp(stale_at - 1, timezone.utc).isoformat(),
-            next_update=datetime.fromtimestamp(stale_at, timezone.utc).isoformat(),
+            updated=datetime.fromtimestamp(stale_at - 1, UTC).isoformat(),
+            next_update=datetime.fromtimestamp(stale_at, UTC).isoformat(),
         )
     return WebhookVerifyOptions(
         jwks_resolver=keys.get,

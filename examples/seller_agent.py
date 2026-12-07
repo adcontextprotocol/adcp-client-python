@@ -21,7 +21,7 @@ import logging
 import os
 import uuid
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
 from typing import Any, ClassVar
 
@@ -165,7 +165,7 @@ legacy_routes_by_option_id: dict[str, dict[str, Any]] = {}
 
 
 def _now_z() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _package_creative_ids(pkg: dict[str, Any]) -> list[str]:
@@ -1781,8 +1781,8 @@ class DemoSeller(ADCPHandler):
         self, params: dict[str, Any], context: Any = None
     ) -> dict[str, Any]:
         deliveries = []
-        today = datetime.now(timezone.utc).date().isoformat()
-        tomorrow = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
+        today = datetime.now(UTC).date().isoformat()
+        tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
         start = params.get("start_date")
         end = params.get("end_date")
         if start is not None and end is not None and start >= end:
@@ -2022,7 +2022,7 @@ class DemoStore(TestControllerStore):
                 if rows is not None:
                     mb.setdefault("injected_delivery", {})[field] = deepcopy(rows)
         event: dict[str, Any] = {
-            "delivery_date": delivery_date or datetime.now(timezone.utc).date().isoformat(),
+            "delivery_date": delivery_date or datetime.now(UTC).date().isoformat(),
         }
         for metric, value in (
             ("impressions", impressions),

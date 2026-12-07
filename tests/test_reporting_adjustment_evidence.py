@@ -7,7 +7,7 @@ import json
 import traceback
 from copy import deepcopy
 from dataclasses import FrozenInstanceError, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -35,9 +35,9 @@ SECRET = "private-body-marker"
 SCOPE = ReportingAdjustmentScope(
     "https://seller.example/agent", "account-1", "consumer-1", "obligation-1"
 )
-NOW = datetime(2026, 9, 3, tzinfo=timezone.utc)
+NOW = datetime(2026, 9, 3, tzinfo=UTC)
 CONTEXT = ReportingAdjustmentReceiptContext(
-    SCOPE, "revision-official", datetime(2026, 9, 2, tzinfo=timezone.utc), (("spend", "USD"),)
+    SCOPE, "revision-official", datetime(2026, 9, 2, tzinfo=UTC), (("spend", "USD"),)
 )
 
 
@@ -434,7 +434,7 @@ def test_maximum_consumer_identity_is_preserved_without_normalization() -> None:
     "kwargs",
     [
         {"observed_at": datetime(2026, 9, 3)},
-        {"observed_at": datetime(2026, 9, 1, tzinfo=timezone.utc)},
+        {"observed_at": datetime(2026, 9, 1, tzinfo=UTC)},
         {"reporting_receipt_id": "short"},
         {"reporting_receipt_id": SECRET + " bad"},
         {"reporting_receipt_id": SECRET + "\n"},
@@ -461,7 +461,7 @@ def test_current_rejected_leaf_is_superseded_exactly_and_accepted_is_terminal() 
         {"reporting_adjustment_id": "another"},
         {"adjusts_reporting_revision_id": "another"},
         {"rejection_codes": None},
-        {"observed_at": datetime(2026, 9, 4, tzinfo=timezone.utc)},
+        {"observed_at": datetime(2026, 9, 4, tzinfo=UTC)},
     ],
 )
 def test_invalid_or_foreign_current_leaf_is_rejected(updates: dict[str, Any]) -> None:

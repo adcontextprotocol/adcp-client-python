@@ -233,7 +233,7 @@ async def run_status_service(
                 if not worked:
                     try:
                         await asyncio.wait_for(stop.wait(), 1)
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         # The poll interval elapsed; check for work or shutdown again.
                         pass
 

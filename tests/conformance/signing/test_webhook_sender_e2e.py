@@ -27,6 +27,8 @@ import pytest
 fastapi = pytest.importorskip("fastapi")
 FastAPI = fastapi.FastAPI
 Request = fastapi.Request
+from datetime import UTC
+
 from fastapi.responses import JSONResponse  # noqa: E402
 
 from adcp.server.idempotency import MemoryBackend, WebhookDedupStore
@@ -134,9 +136,9 @@ async def test_retry_with_same_idempotency_key_dedupes() -> None:
     The key binds the payload, so the retry repeats the first call's
     ``timestamp``: a fresh one makes a different body under the same key,
     which the receiver refuses with 409."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    sent_at = datetime(2026, 10, 18, 12, 0, tzinfo=timezone.utc)
+    sent_at = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
     app, _ = _build_receiver_app()
     async with _build_sender(app) as sender:
         first = await sender.send_mcp(

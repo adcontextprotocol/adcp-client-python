@@ -6,14 +6,14 @@ import json
 from typing import Any
 
 import pytest
+from adcp.types.domains.media_buy.package_request import PackageRequest as _LegacyPackageRequest
+from adcp.types.domains.media_buy.package_update import PackageUpdate as _LegacyPackageUpdate
 from pydantic import ValidationError
 
 from adcp._version import resolve_adcp_version
 from adcp.server.base import ADCPHandler, ToolContext
 from adcp.server.mcp_tools import create_tool_caller
 from adcp.types import CreativeAsset, PackageRequest, PackageUpdate, SyncCreativesRequest
-from adcp.types.domains.media_buy.package_request import PackageRequest as _LegacyPackageRequest
-from adcp.types.domains.media_buy.package_update import PackageUpdate as _LegacyPackageUpdate
 from adcp.validation import ValidationHookConfig, get_schema, validate_request
 
 _BASE = {

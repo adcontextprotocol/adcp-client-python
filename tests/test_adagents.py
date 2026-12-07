@@ -4321,6 +4321,7 @@ class TestPublisherDomainsCompactForm:
         from adcp.types.domains.core.publisher_property_selector import (
             PublisherPropertySelector1,
         )
+
         from adcp.validation import (
             validate_publisher_properties_item,
         )

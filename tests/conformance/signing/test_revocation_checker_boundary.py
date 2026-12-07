@@ -13,7 +13,7 @@ import json
 import threading
 import traceback
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -290,8 +290,8 @@ def test_live_signed_issuer_grace_stale_rejection_and_recovery(monkeypatch):
             payload = {
                 "version": 1,
                 "issuer": "https://issuer.example.test",
-                "updated": datetime.fromtimestamp(NOW + updated, timezone.utc).isoformat(),
-                "next_update": datetime.fromtimestamp(NOW + following, timezone.utc).isoformat(),
+                "updated": datetime.fromtimestamp(NOW + updated, UTC).isoformat(),
+                "next_update": datetime.fromtimestamp(NOW + following, UTC).isoformat(),
                 "revoked_kids": [],
                 "revoked_jtis": [],
             }
@@ -316,7 +316,7 @@ def test_live_signed_issuer_grace_stale_rejection_and_recovery(monkeypatch):
             jwks_resolver=StaticJwksResolver({"keys": [operator_jwk]}),
             fetcher=fetch,
             clock=lambda: state["mono"],
-            wall_clock=lambda: datetime.fromtimestamp(state["wall"], timezone.utc),
+            wall_clock=lambda: datetime.fromtimestamp(state["wall"], UTC),
         )
 
         def check(kid):

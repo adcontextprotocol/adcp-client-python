@@ -13,7 +13,7 @@ import hashlib
 import hmac
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 import rfc8785
@@ -641,7 +641,7 @@ def verify_refine_proposals_response(
     capability = _as_dict(proposal_refinement) if proposal_refinement is not None else None
     supported = capability.get("supported_dimensions") if capability is not None else None
     supported_dimensions = set(supported) if isinstance(supported, list) else None
-    verification_time = now or datetime.now(timezone.utc)
+    verification_time = now or datetime.now(UTC)
     if verification_time.tzinfo is None or verification_time.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
     if not wire_faithful:

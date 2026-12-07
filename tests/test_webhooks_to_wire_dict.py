@@ -16,7 +16,7 @@ call. The load-bearing properties:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -36,7 +36,7 @@ def test_a2a_task_round_trips_to_camelcase_wire_keys() -> None:
         status=GeneratedTaskStatus.completed,
         context_id="ctx_456",
         result={"media_buy_id": "mb_1"},
-        timestamp=datetime(2026, 5, 8, 12, 0, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 5, 8, 12, 0, 0, tzinfo=UTC),
     )
 
     wire = to_wire_dict(payload)
@@ -108,7 +108,7 @@ def test_mcp_payload_requires_registered_operation_id() -> None:
                 "task_id": "task_123",
                 "task_type": "create_media_buy",
                 "status": "completed",
-                "timestamp": datetime.now(timezone.utc),
+                "timestamp": datetime.now(UTC),
             }
         )
 
@@ -123,7 +123,7 @@ def test_mcp_pydantic_model_dumps_to_snake_case_wire_keys() -> None:
         task_type="create_media_buy",
         operation_id="op_test_123",
         status="completed",
-        timestamp=datetime(2026, 5, 8, 12, 0, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 5, 8, 12, 0, 0, tzinfo=UTC),
     )
 
     wire = to_wire_dict(model)

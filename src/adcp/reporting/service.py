@@ -15,7 +15,7 @@ import logging
 import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Protocol, cast, runtime_checkable
 from uuid import uuid4
@@ -938,7 +938,7 @@ class ReliableReportingService:
                 "production serves reporting subscriptions through managed delivery; "
                 "supply SubscriptionOptions.bind_managed_generation"
             )
-        effective_clock = clock or (lambda: datetime.now(timezone.utc))
+        effective_clock = clock or (lambda: datetime.now(UTC))
         self.store = store
         self._production: ReportingProductionSupport | None = None
         self._production_options = production

@@ -16,7 +16,7 @@ import argparse
 import importlib.metadata
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 if _storage_split():  # wheels before the storage split (#1510)
@@ -174,7 +174,7 @@ def main():
     # The runtime fairness test keeps a historical source observation. The
     # separate publication-time test selects a real UTC sample after fetch.
     # Production turns and PostgreSQL lease scheduling always use real clocks.
-    source_observed_at = datetime.now(timezone.utc)
+    source_observed_at = datetime.now(UTC)
     for currency, verifier in verifiers.items():
         key = verifier.key
         source_class = LiveAccountSource if args.live_source_observation else AccountSource
@@ -182,7 +182,7 @@ def main():
             key,
             root / ("source-" + currency),
             clock=(
-                (lambda: datetime.now(timezone.utc))
+                (lambda: datetime.now(UTC))
                 if args.live_source_observation
                 else (lambda: source_observed_at)
             ),

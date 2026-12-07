@@ -2161,6 +2161,9 @@ if TYPE_CHECKING:
         AcceptancePolicyRule as AcceptancePolicyRule,
     )
     from adcp.types import (
+        AcceptedLoss as AcceptedLoss,
+    )
+    from adcp.types import (
         AcceptProposalRequest,
         AcceptProposalResponse,
         # Account types
@@ -2509,19 +2512,30 @@ if TYPE_CHECKING:
         aliases,
     )
     from adcp.types import (
+        AssetInstance as AssetInstance,
+    )
+    from adcp.types import (
+        AuthorizedAgent as AuthorizedAgent,
+    )
+    from adcp.types import (
+        LegacyProductFormatDeclaration as LegacyProductFormatDeclaration,
+    )
+    from adcp.types import (
+        MediaBuyPackage as MediaBuyPackage,
+    )
+    from adcp.types import (
+        Refine as Refine,
+    )
+    from adcp.types import (
         RegistryAcceptancePolicyProfileReference as RegistryAcceptancePolicyProfileReference,
     )
-    from adcp.types import _generated as generated
     from adcp.types import (
-        AcceptedLoss as AcceptedLoss,
-        AssetInstance as AssetInstance,
-        AuthorizedAgent as AuthorizedAgent,
-        LegacyProductFormatDeclaration as LegacyProductFormatDeclaration,
-        Refine as Refine,
-        VerifyBrandClaimsSignedResponse as VerifyBrandClaimsSignedResponse,
-        MediaBuyPackage as MediaBuyPackage,
         VerifyBrandClaimsPayload as VerifyBrandClaimsPayload,
     )
+    from adcp.types import (
+        VerifyBrandClaimsSignedResponse as VerifyBrandClaimsSignedResponse,
+    )
+    from adcp.types import _generated as generated
     from adcp.types.aliases import (
         AccountReferenceById,
         AccountReferenceByNaturalKey,

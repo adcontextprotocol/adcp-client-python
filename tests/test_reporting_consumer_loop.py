@@ -8,7 +8,7 @@ in ``consumer_status_pending`` for the whole flight.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -25,9 +25,9 @@ from adcp.reporting import (
 from adcp.reporting._reconcile import ExpectedReportingPeriod
 from adcp.types import ReportingConsumerStatus, ReportingObligation, ReportingRevision
 
-PERIOD_START = datetime(2026, 9, 1, 1, 0, tzinfo=timezone.utc)
-PERIOD_END = datetime(2026, 9, 1, 2, 0, tzinfo=timezone.utc)
-EXPECTED_AT = datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)
+PERIOD_START = datetime(2026, 9, 1, 1, 0, tzinfo=UTC)
+PERIOD_END = datetime(2026, 9, 1, 2, 0, tzinfo=UTC)
+EXPECTED_AT = datetime(2026, 9, 1, 3, 0, tzinfo=UTC)
 RECOVERY = timedelta(hours=2)
 
 #: Full coverage over the frozen denominator. Spelled out rather than

@@ -8,7 +8,7 @@ import math
 import re
 import zlib
 from collections.abc import AsyncIterator
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, Literal, TypeVar, cast
 from urllib.parse import quote as url_quote
@@ -145,8 +145,8 @@ def _retry_after_seconds(
             pass
         else:
             if retry_at.tzinfo is None:
-                retry_at = retry_at.replace(tzinfo=timezone.utc)
-            seconds = (retry_at - datetime.now(timezone.utc)).total_seconds()
+                retry_at = retry_at.replace(tzinfo=UTC)
+            seconds = (retry_at - datetime.now(UTC)).total_seconds()
             if math.isfinite(seconds):
                 return min(MAX_RETRY_AFTER_SECONDS, max(0.0, seconds))
 

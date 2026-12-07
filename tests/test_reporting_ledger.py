@@ -9,7 +9,7 @@ consumer's own statement degrades only its own view.
 from __future__ import annotations
 
 from dataclasses import fields, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 import pytest
@@ -80,7 +80,7 @@ def _configuration(**overrides) -> ReportingConfiguration:
         feed_purpose="analytics",
         schedule=HOURLY,
         required_finality="official",
-        activated_at=datetime(2026, 9, 1, 0, 20, tzinfo=timezone.utc),
+        activated_at=datetime(2026, 9, 1, 0, 20, tzinfo=UTC),
         media_buy_ids=("mb_1",),
         automated_recovery_window=timedelta(hours=6),
     )
@@ -178,9 +178,9 @@ def test_both_sides_derive_the_same_period_and_expected_at() -> None:
     configuration = _configuration()
     ordinal = _ordinal_for(configuration, 1)
     boundary = derive_period(HOURLY, account_timezone="UTC", ordinal=ordinal)
-    assert boundary.start == datetime(2026, 9, 1, 1, 0, tzinfo=timezone.utc)
-    assert boundary.end == datetime(2026, 9, 1, 2, 0, tzinfo=timezone.utc)
-    assert boundary.expected_at == datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)
+    assert boundary.start == datetime(2026, 9, 1, 1, 0, tzinfo=UTC)
+    assert boundary.end == datetime(2026, 9, 1, 2, 0, tzinfo=UTC)
+    assert boundary.expected_at == datetime(2026, 9, 1, 3, 0, tzinfo=UTC)
 
 
 @pytest.mark.parametrize(
@@ -310,7 +310,7 @@ def test_local_subday_boundaries_accept_the_minimum_utc_instant() -> None:
         zone_name="UTC",
         local=True,
     )
-    minimum = datetime.min.replace(tzinfo=timezone.utc)
+    minimum = datetime.min.replace(tzinfo=UTC)
 
     assert calendar.ceil(minimum) == minimum
     assert calendar.floor(minimum) == minimum
@@ -371,7 +371,7 @@ def test_lord_howe_hourly_periods_follow_local_boundaries_across_half_hour_dst(
 @pytest.mark.parametrize(
     ("precision", "data_through"),
     [
-        ("unknown", datetime(2026, 9, 1, 2, tzinfo=timezone.utc)),
+        ("unknown", datetime(2026, 9, 1, 2, tzinfo=UTC)),
         ("exact", None),
         ("lower_bound", None),
     ],
@@ -392,7 +392,7 @@ def test_revision_rejects_inconsistent_data_through_precision(
 @pytest.mark.parametrize(
     ("data_through", "precision"),
     [
-        (datetime(2026, 9, 1, 2, tzinfo=timezone.utc), "exact"),
+        (datetime(2026, 9, 1, 2, tzinfo=UTC), "exact"),
         (None, "unknown"),
     ],
 )
@@ -497,7 +497,7 @@ def test_unknown_batch_still_bounds_event_range_by_observation() -> None:
 @pytest.mark.parametrize(
     ("precision", "data_through"),
     [
-        ("unknown", datetime(2026, 11, 1, 1, tzinfo=timezone.utc)),
+        ("unknown", datetime(2026, 11, 1, 1, tzinfo=UTC)),
         ("exact", None),
         ("lower_bound", None),
     ],
@@ -608,7 +608,7 @@ def test_periods_track_wall_clock_across_a_dst_transition() -> None:
         alignment="custom_timezone",
         period_timezone="America/New_York",
         # Anchor on a local midnight so periods are local calendar days.
-        period_anchor=datetime(2026, 10, 30, 4, 0, tzinfo=timezone.utc),
+        period_anchor=datetime(2026, 10, 30, 4, 0, tzinfo=UTC),
     )
     spans = {
         derive_period(schedule, account_timezone="UTC", ordinal=ordinal).start: (
@@ -639,7 +639,7 @@ async def test_an_obligation_is_committed_before_any_source_data_exists(finality
     await store.put_configuration(configuration)
     producer = ReportingProducer(source=_NullSource(), offerings=ProducerOfferings(), store=store)
     committed = await producer.close_elapsed_periods(
-        configuration, now=datetime(2026, 9, 1, 3, 30, tzinfo=timezone.utc)
+        configuration, now=datetime(2026, 9, 1, 3, 30, tzinfo=UTC)
     )
     assert [item.period.start.isoformat() for item in committed][:2] == [
         "2026-09-01T01:00:00+00:00",
@@ -660,7 +660,7 @@ async def test_closing_periods_twice_commits_each_obligation_once() -> None:
     configuration = _configuration(definition=_OFFICIAL_DEFINITION)
     await store.put_configuration(configuration)
     producer = ReportingProducer(source=_NullSource(), offerings=ProducerOfferings(), store=store)
-    now = datetime(2026, 9, 1, 5, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 9, 1, 5, 0, tzinfo=UTC)
     first = await producer.close_elapsed_periods(configuration, now=now)
     second = await producer.close_elapsed_periods(configuration, now=now)
     assert first and second == []
@@ -674,7 +674,7 @@ async def test_subday_closing_resumes_after_a_frozen_legacy_dst_period() -> None
         "custom_timezone",
         "America/New_York",
     )
-    activated = datetime(2026, 11, 1, 4, tzinfo=timezone.utc)
+    activated = datetime(2026, 11, 1, 4, tzinfo=UTC)
     configuration = _configuration(
         schedule=schedule,
         activated_at=activated,
@@ -726,7 +726,7 @@ async def test_a_period_that_has_not_closed_is_not_obligated() -> None:
     # Exactly at the boundary: the obligation appears in the first snapshot
     # strictly after it, never at it.
     committed = await producer.close_elapsed_periods(
-        configuration, now=datetime(2026, 9, 1, 2, 0, tzinfo=timezone.utc)
+        configuration, now=datetime(2026, 9, 1, 2, 0, tzinfo=UTC)
     )
     assert [item.period.end.isoformat() for item in committed] == ["2026-09-01T02:00:00+00:00"]
 
@@ -1074,7 +1074,7 @@ async def _seeded(
     care about the clock gets settled health rather than whatever the wall
     clock happens to say on the day the suite runs.
     """
-    boundary = ledger_as_of or datetime(2026, 9, 30, tzinfo=timezone.utc)
+    boundary = ledger_as_of or datetime(2026, 9, 30, tzinfo=UTC)
     store = InMemoryReportingLedgerStore(clock=lambda: boundary)
     configuration = _configuration(consumer_id=consumer_id)
     await store.put_configuration(configuration)
@@ -1085,7 +1085,7 @@ async def _seeded(
 async def test_summary_reports_waiting_before_anything_is_due() -> None:
     # The obligation is committed at the period close, but nothing is late
     # until expected_at.
-    store, obligation = await _seeded(ledger_as_of=datetime(2026, 9, 1, 2, 1, tzinfo=timezone.utc))
+    store, obligation = await _seeded(ledger_as_of=datetime(2026, 9, 1, 2, 1, tzinfo=UTC))
     handler = ReportingStatusHandler(store)
     payload = await handler.handle({"view": "summary"}, caller=CALLER)
     assert payload["health"] == "waiting"
@@ -1094,7 +1094,7 @@ async def test_summary_reports_waiting_before_anything_is_due() -> None:
 
 
 async def test_summary_reports_delayed_once_expected_at_has_passed() -> None:
-    store, obligation = await _seeded(ledger_as_of=datetime(2026, 9, 1, 3, 30, tzinfo=timezone.utc))
+    store, obligation = await _seeded(ledger_as_of=datetime(2026, 9, 1, 3, 30, tzinfo=UTC))
     payload = await ReportingStatusHandler(store).handle({"view": "summary"}, caller=CALLER)
     assert payload["health"] == "delayed"
     assert payload["issues"][0]["code"] == "REPORT_OVERDUE"
@@ -1103,7 +1103,7 @@ async def test_summary_reports_delayed_once_expected_at_has_passed() -> None:
 
 async def test_summary_escalates_after_the_automated_recovery_window() -> None:
     # Never park a dead feed in delayed.
-    store, obligation = await _seeded(ledger_as_of=datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc))
+    store, obligation = await _seeded(ledger_as_of=datetime(2026, 9, 1, 12, 0, tzinfo=UTC))
     payload = await ReportingStatusHandler(store).handle({"view": "summary"}, caller=CALLER)
     assert payload["health"] == "action_required"
     assert payload["issues"][0]["recommended_action"] == "contact_seller"
@@ -1112,7 +1112,7 @@ async def test_summary_escalates_after_the_automated_recovery_window() -> None:
 async def test_status_issue_limit_keeps_actionable_issues_and_complete_counts() -> None:
     from adcp.validation.schema_loader import get_named_validator
 
-    ledger_as_of = datetime(2026, 9, 30, tzinfo=timezone.utc)
+    ledger_as_of = datetime(2026, 9, 30, tzinfo=UTC)
     store = InMemoryReportingLedgerStore(clock=lambda: ledger_as_of)
     configuration = _configuration()
     await store.put_configuration(configuration)
@@ -1271,7 +1271,7 @@ async def test_an_unknown_revision_looks_the_same_as_an_unauthorized_one() -> No
 
 
 async def test_scope_data_through_is_the_weakest_member() -> None:
-    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=timezone.utc))
+    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=UTC))
     configuration = _configuration()
     await store.put_configuration(configuration)
     early = await store.commit_obligation(_obligation(configuration, ordinal=1))
@@ -1287,7 +1287,7 @@ async def test_scope_data_through_is_the_weakest_member() -> None:
 
 
 async def test_scope_data_through_is_unknown_when_one_satisfied_member_is_unknown() -> None:
-    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=timezone.utc))
+    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=UTC))
     configuration = _configuration()
     await store.put_configuration(configuration)
     obligations = (
@@ -1348,7 +1348,7 @@ async def test_a_statement_records_and_replays_idempotently() -> None:
 
 async def test_obligation_missing_needs_no_seller_obligation_id() -> None:
     # Requiring one would make the first missing report invisible again.
-    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=timezone.utc))
+    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=UTC))
     await store.put_configuration(_configuration())
     ingest = ConsumerStatusIngest(store, enabled=True, clock=store._clock)
     result = await ingest.handle(
@@ -1468,7 +1468,7 @@ async def test_a_conflicting_statement_degrades_only_the_submitting_caller() -> 
 
 
 async def test_received_against_a_superseded_revision_is_a_mismatch() -> None:
-    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=timezone.utc))
+    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=UTC))
     configuration = _configuration(required_finality="snapshot")
     await store.put_configuration(configuration)
     obligation = await store.commit_obligation(_obligation(configuration))
@@ -1519,7 +1519,7 @@ async def test_missing_consumer_status_does_not_degrade_seller_health() -> None:
 async def test_a_chain_filed_before_the_obligation_attaches_after_repair() -> None:
     # The repair path: obligation_missing is filed, the seller creates the
     # obligation, and the existing chain must attach rather than be lost.
-    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=timezone.utc))
+    store = InMemoryReportingLedgerStore(clock=lambda: datetime(2026, 9, 30, tzinfo=UTC))
     configuration = _configuration()
     await store.put_configuration(configuration)
     ingest = ConsumerStatusIngest(store, enabled=True, clock=store._clock)
@@ -1622,7 +1622,7 @@ async def _received_then_restated(
 
 
 def _utc_at(*parts: int) -> datetime:
-    return datetime(*parts, tzinfo=timezone.utc)
+    return datetime(*parts, tzinfo=UTC)
 
 
 async def test_content_mismatch_round_trips_with_its_closed_code() -> None:

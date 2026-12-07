@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any, Literal, TypedDict
 
@@ -198,7 +198,7 @@ def _log_warning(
         DebugLogEntry(
             type="warning",
             message=f"Schema validation warning for {tool_name}: {summary}",
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             schema_variant=outcome.variant,
             issues=[
                 {

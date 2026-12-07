@@ -1207,7 +1207,7 @@ class ServiceProcess:
         self.process.stdin.write(json.dumps(value).encode() + b"\n")
         try:
             await asyncio.wait_for(self.process.stdin.drain(), 5)
-        except (TimeoutError, asyncio.TimeoutError, BrokenPipeError, ConnectionResetError):
+        except (TimeoutError, BrokenPipeError, ConnectionResetError):
             raise AssertionError(self.diagnostic("stdin_failed")) from None
 
     async def event(self, point: str, *, timeout_seconds: float = 30) -> dict[str, Any]:
@@ -1215,7 +1215,7 @@ class ServiceProcess:
         self.trace(f"waiting:{point}")
         try:
             raw = await asyncio.wait_for(self.process.stdout.readline(), timeout_seconds)
-        except (TimeoutError, asyncio.TimeoutError):
+        except TimeoutError:
             raise AssertionError(self.diagnostic(f"deadline:{point}")) from None
         if not raw:
             # Reading stderr to EOF here can itself hang on a living child;
@@ -1242,7 +1242,7 @@ class ServiceProcess:
     async def finish(self, *, code: int = 0) -> None:
         try:
             actual = await asyncio.wait_for(self.process.wait(), 15)
-        except (TimeoutError, asyncio.TimeoutError):
+        except TimeoutError:
             raise AssertionError(self.diagnostic("exit_deadline")) from None
         assert actual == code, self.diagnostic(f"expected_exit:{code}")
         self.trace("exited")
@@ -1259,13 +1259,13 @@ class ServiceProcess:
             self.process.stdin.close()
         try:
             await asyncio.wait_for(self.process.wait(), 15)
-        except (TimeoutError, asyncio.TimeoutError):
+        except TimeoutError:
             raise AssertionError(self.diagnostic("kill_deadline")) from None
 
     async def watchdog(self) -> None:
         try:
             await asyncio.wait_for(self.process.wait(), 90)
-        except (TimeoutError, asyncio.TimeoutError):
+        except TimeoutError:
             self.lifetime_expired = True
             self.trace("lifetime_deadline")
             await self.kill()

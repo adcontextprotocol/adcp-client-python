@@ -14,7 +14,7 @@ import time
 import warnings
 from collections.abc import Awaitable, Callable, Coroutine, Iterator, Mapping
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import wraps
 from typing import TYPE_CHECKING, Any, ParamSpec, TypedDict, TypeVar, cast
 from uuid import uuid4
@@ -2787,7 +2787,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type=task_type,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
         method = getattr(self.adapter, task_type)
@@ -2799,7 +2799,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type=task_type,
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
         parsed_result: TaskResult[Any] = self.adapter._parse_response(raw_result, response_type)
@@ -3139,7 +3139,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_products",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3152,7 +3152,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_products",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3235,7 +3235,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_creative_formats",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3248,7 +3248,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_creative_formats",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3404,7 +3404,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="preview_creative",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3417,7 +3417,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="preview_creative",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3451,7 +3451,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="sync_creatives",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3464,7 +3464,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="sync_creatives",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3509,7 +3509,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_creatives",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3522,7 +3522,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_creatives",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3578,7 +3578,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_media_buy_delivery",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3591,7 +3591,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_media_buy_delivery",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3640,7 +3640,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_media_buys",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3653,7 +3653,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_media_buys",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3697,7 +3697,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_signals",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3710,7 +3710,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_signals",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3742,7 +3742,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="activate_signal",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3755,7 +3755,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="activate_signal",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3786,7 +3786,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="provide_performance_feedback",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3799,7 +3799,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="provide_performance_feedback",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3858,7 +3858,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="create_media_buy",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3871,7 +3871,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="create_media_buy",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3941,7 +3941,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="update_media_buy",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -3954,7 +3954,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="update_media_buy",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4030,7 +4030,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="build_creative",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4043,7 +4043,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="build_creative",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4068,7 +4068,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_account_changes",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4081,7 +4081,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_account_changes",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4113,7 +4113,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_accounts",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4126,7 +4126,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_accounts",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4157,7 +4157,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="sync_accounts",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4170,7 +4170,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="sync_accounts",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4202,7 +4202,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_account_financials",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4215,7 +4215,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_account_financials",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4246,7 +4246,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="report_usage",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4259,7 +4259,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="report_usage",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4350,7 +4350,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="log_event",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4363,7 +4363,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="log_event",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4396,7 +4396,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="sync_event_sources",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4409,7 +4409,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="sync_event_sources",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4441,7 +4441,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="sync_audiences",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4454,7 +4454,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="sync_audiences",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4486,7 +4486,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="sync_catalogs",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4499,7 +4499,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="sync_catalogs",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4532,7 +4532,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_creative_delivery",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4545,7 +4545,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_creative_delivery",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4591,7 +4591,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_transformers",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4604,7 +4604,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_transformers",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4647,7 +4647,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_adcp_capabilities",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4660,7 +4660,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_adcp_capabilities",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4778,7 +4778,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_task_status",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4791,7 +4791,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_task_status",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4823,7 +4823,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_tasks",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4836,7 +4836,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_tasks",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4874,7 +4874,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="create_content_standards",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4887,7 +4887,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="create_content_standards",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4918,7 +4918,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_content_standards",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4931,7 +4931,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_content_standards",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4962,7 +4962,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_content_standards",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -4975,7 +4975,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_content_standards",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5006,7 +5006,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="update_content_standards",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5019,7 +5019,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="update_content_standards",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5053,7 +5053,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="calibrate_content",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5066,7 +5066,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="calibrate_content",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5099,7 +5099,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="validate_content_delivery",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5112,7 +5112,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="validate_content_delivery",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5146,7 +5146,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_media_buy_artifacts",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5159,7 +5159,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_media_buy_artifacts",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5197,7 +5197,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="si_get_offering",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5210,7 +5210,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="si_get_offering",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5243,7 +5243,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="si_initiate_session",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5256,7 +5256,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="si_initiate_session",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5289,7 +5289,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="si_send_message",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5302,7 +5302,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="si_send_message",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5335,7 +5335,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="si_terminate_session",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5348,7 +5348,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="si_terminate_session",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5376,7 +5376,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_creative_features",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5389,7 +5389,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_creative_features",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5412,7 +5412,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="sync_plans",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5425,7 +5425,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="sync_plans",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5448,7 +5448,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="check_governance",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5461,7 +5461,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="check_governance",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5484,7 +5484,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="report_plan_outcome",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5497,7 +5497,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="report_plan_outcome",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5535,7 +5535,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_plan_audit_logs",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5548,7 +5548,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_plan_audit_logs",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5583,7 +5583,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="create_property_list",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5596,7 +5596,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="create_property_list",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5631,7 +5631,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_property_list",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5644,7 +5644,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_property_list",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5679,7 +5679,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_property_lists",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5692,7 +5692,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_property_lists",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5727,7 +5727,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="update_property_list",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5740,7 +5740,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="update_property_list",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5775,7 +5775,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="delete_property_list",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5788,7 +5788,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="delete_property_list",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5826,7 +5826,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="create_collection_list",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5839,7 +5839,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="create_collection_list",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5872,7 +5872,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_collection_list",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5885,7 +5885,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_collection_list",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5916,7 +5916,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="list_collection_lists",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5929,7 +5929,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="list_collection_lists",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5960,7 +5960,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="update_collection_list",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -5973,7 +5973,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="update_collection_list",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6004,7 +6004,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="delete_collection_list",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6017,7 +6017,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="delete_collection_list",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6054,7 +6054,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="sync_governance",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6067,7 +6067,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="sync_governance",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6105,7 +6105,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="context_match",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6118,7 +6118,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="context_match",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6152,7 +6152,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="identity_match",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6165,7 +6165,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="identity_match",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6202,7 +6202,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_brand_identity",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6215,7 +6215,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_brand_identity",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6248,7 +6248,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="get_rights",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6261,7 +6261,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="get_rights",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6297,7 +6297,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="acquire_rights",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6310,7 +6310,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="acquire_rights",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6358,7 +6358,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="update_rights",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6371,7 +6371,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="update_rights",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6442,7 +6442,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type="comply_test_controller",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -6455,7 +6455,7 @@ class ADCPClient:
                 agent_id=self.agent_config.id,
                 task_type="comply_test_controller",
                 status=raw_result.status,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
@@ -7256,7 +7256,7 @@ class ADCPClient:
                 operation_id=authenticated_operation_id,
                 agent_id=self.agent_config.id,
                 task_type=authenticated_task_type,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 metadata={
                     "task_id": webhook.task_id,
                     "status": webhook.status.value,
@@ -7331,13 +7331,13 @@ class ADCPClient:
         def _a2a_timestamp(ts: Any) -> datetime | str:
             """Convert a proto Timestamp (or string) to datetime/ISO string."""
             if ts is None:
-                return datetime.now(timezone.utc)
+                return datetime.now(UTC)
             if isinstance(ts, str):
-                return ts or datetime.now(timezone.utc)
+                return ts or datetime.now(UTC)
             try:
-                return cast(datetime, ts.ToDatetime().replace(tzinfo=timezone.utc))
+                return cast(datetime, ts.ToDatetime().replace(tzinfo=UTC))
             except AttributeError:
-                return datetime.now(timezone.utc)
+                return datetime.now(UTC)
 
         adcp_data: Any = None
         text_message: str | None = None
@@ -7355,7 +7355,7 @@ class ADCPClient:
             timestamp = (
                 _a2a_timestamp(payload.status.timestamp)
                 if has_status and payload.status.HasField("timestamp")
-                else datetime.now(timezone.utc)
+                else datetime.now(UTC)
             )
 
             if has_status and payload.status.HasField("message") and payload.status.message.parts:
@@ -7383,7 +7383,7 @@ class ADCPClient:
             timestamp = (
                 _a2a_timestamp(payload.status.timestamp)
                 if has_status and payload.status.HasField("timestamp")
-                else datetime.now(timezone.utc)
+                else datetime.now(UTC)
             )
 
             if payload.artifacts:
@@ -7423,7 +7423,7 @@ class ADCPClient:
                 operation_id=operation_id,
                 agent_id=self.agent_config.id,
                 task_type=task_type,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 metadata={
                     "task_id": task_id,
                     "protocol": "a2a",

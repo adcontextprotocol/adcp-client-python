@@ -770,7 +770,7 @@ class ReportingProductionSupport:
                 self._started.set()
                 try:
                     await asyncio.wait_for(self._stop.wait(), self.poll_seconds)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pass
         except asyncio.CancelledError:
             self._stop.set()
@@ -865,7 +865,7 @@ class ReportingProductionSupport:
                 self._notification_started.set()
                 try:
                     await asyncio.wait_for(self._stop.wait(), self.poll_seconds)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pass
         except asyncio.CancelledError:
             self._stop.set()

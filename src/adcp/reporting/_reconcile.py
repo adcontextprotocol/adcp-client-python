@@ -15,7 +15,7 @@ import logging
 from collections import Counter, defaultdict
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from math import isfinite
 from typing import TYPE_CHECKING, Any, NoReturn, Protocol, TypeVar
@@ -1648,7 +1648,7 @@ def build_reporting_receipt(
         "verification_profile": profile,
         "observed_row_count": observation.row_count,
         "observed_control_totals": observation.control_totals,
-        "observed_at": observed_at or datetime.now(timezone.utc),
+        "observed_at": observed_at or datetime.now(UTC),
     }
     if observation.canonical_content_digest:
         payload["observed_canonical_content_digest"] = observation.canonical_content_digest
@@ -1721,7 +1721,7 @@ def _evaluate_reporting_ledger(
         )
     leaves, partition_complete, index = _validate_read_ledger(ledger)
     complete_read = complete_read and partition_complete
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     outcomes: list[ObligationReconciliation] = []
     unique_revisions: dict[str, ReportingRevision] = {}
     for obligation in ledger.obligations:

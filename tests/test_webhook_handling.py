@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re as _re
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -627,7 +627,7 @@ class TestA2AWebhooks:
             id="task_123",
             context_id="ctx_456",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -661,7 +661,7 @@ class TestA2AWebhooks:
             id="task_456",
             context_id="ctx_789",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(artifact_id="test_artifact", parts=[Part(root=DataPart(data=error_data))])
@@ -690,7 +690,7 @@ class TestA2AWebhooks:
         task = Task(
             id="task_789",
             context_id="ctx_111",
-            status=A2ATaskStatus(state="failed", timestamp=datetime.now(timezone.utc).isoformat()),
+            status=A2ATaskStatus(state="failed", timestamp=datetime.now(UTC).isoformat()),
             artifacts=[
                 Artifact(
                     artifact_id="test_artifact",
@@ -716,7 +716,7 @@ class TestA2AWebhooks:
         task = Task(
             id="task_111",
             context_id="ctx_222",
-            status=A2ATaskStatus(state="working", timestamp=datetime.now(timezone.utc).isoformat()),
+            status=A2ATaskStatus(state="working", timestamp=datetime.now(UTC).isoformat()),
             artifacts=[
                 Artifact(
                     artifact_id="test_artifact",
@@ -745,7 +745,7 @@ class TestA2AWebhooks:
             id="task_222",
             context_id="ctx_333",
             status=A2ATaskStatus(
-                state="input-required", timestamp=datetime.now(timezone.utc).isoformat()
+                state="input-required", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -773,7 +773,7 @@ class TestA2AWebhooks:
             id="task_333",
             context_id="ctx_444",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[],  # Empty artifacts
         )
@@ -792,7 +792,7 @@ class TestA2AWebhooks:
             id="task_444",
             context_id="ctx_555",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -819,7 +819,7 @@ class TestA2AWebhooks:
             id="task_555",
             context_id="ctx_666",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -849,7 +849,7 @@ class TestA2AWebhooks:
             context_id="ctx_888",
             status=A2ATaskStatus(
                 state=TaskState.working,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 message=Message(
                     message_id="msg_777",
                     role=Role.agent,
@@ -881,7 +881,7 @@ class TestA2AWebhooks:
             context_id="ctx_999",
             status=A2ATaskStatus(
                 state=TaskState.input_required,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 message=Message(
                     message_id="msg_888",
                     role=Role.agent,
@@ -910,7 +910,7 @@ class TestA2AWebhooks:
             context_id="ctx_000",
             status=A2ATaskStatus(
                 state=TaskState.submitted,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 message=Message(
                     message_id="msg_999",
                     role=Role.agent,
@@ -937,7 +937,7 @@ class TestA2AWebhooks:
             context_id="ctx_1010",
             status=A2ATaskStatus(
                 state=TaskState.working,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 message=None,  # No message
             ),
         )
@@ -956,7 +956,7 @@ class TestA2AWebhooks:
             id="task_666",
             context_id="ctx_777",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -1025,7 +1025,7 @@ class TestUnifiedInterface:
             id="task_a2a",
             context_id="ctx_a2a",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -1050,7 +1050,7 @@ class TestUnifiedInterface:
             context_id="ctx_event",
             status=A2ATaskStatus(
                 state=TaskState.working,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 message=Message(
                     message_id="msg_event",
                     role=Role.agent,
@@ -1087,7 +1087,7 @@ class TestUnifiedInterface:
             id="task_2",
             context_id="ctx_2",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -1140,7 +1140,7 @@ class TestExtractWebhookResultData:
             id="task_456",
             context_id="ctx_456",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -1173,7 +1173,7 @@ class TestExtractWebhookResultData:
             context_id="ctx_777",
             status=A2ATaskStatus(
                 state=TaskState.working,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 message=Message(
                     message_id="msg_777",
                     role=Role.agent,
@@ -1203,7 +1203,7 @@ class TestExtractWebhookResultData:
             id="task_789",
             context_id="ctx_789",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(artifact_id="artifact_789", parts=[Part(root=DataPart(data=wrapped_data))])
@@ -1241,7 +1241,7 @@ class TestExtractWebhookResultData:
             id="task_222",
             context_id="ctx_222",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[],
         )
@@ -1257,7 +1257,7 @@ class TestExtractWebhookResultData:
             id="task_333",
             context_id="ctx_333",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(
@@ -1281,7 +1281,7 @@ class TestExtractWebhookResultData:
             id="task_444",
             context_id="ctx_444",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(artifact_id="artifact_old", parts=[Part(root=DataPart(data=old_data))]),
@@ -1303,7 +1303,7 @@ class TestExtractWebhookResultData:
             context_id="ctx_555",
             status=A2ATaskStatus(
                 state=TaskState.working,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 message=None,
             ),
         )
@@ -1338,7 +1338,7 @@ class TestExtractWebhookResultData:
             id="task_777",
             context_id="ctx_777",
             status=A2ATaskStatus(
-                state="completed", timestamp=datetime.now(timezone.utc).isoformat()
+                state="completed", timestamp=datetime.now(UTC).isoformat()
             ),
             artifacts=[
                 Artifact(

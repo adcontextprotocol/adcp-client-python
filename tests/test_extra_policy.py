@@ -17,11 +17,11 @@ from typing import Any
 
 import pytest
 from adcp.types.domains.core.media_buy_features import MediaBuyFeatures
-from adcp.types.domains.governance.check_governance_request import CheckGovernanceRequest
 from pydantic import ConfigDict, ValidationError
 
 from adcp._version import _read_packaged_version
 from adcp.types.base import AdCPBaseModel
+from adcp.types.domains.governance.check_governance_request import CheckGovernanceRequest
 from adcp.validation.version import resolve_bundle_key
 
 _BUNDLE_KEY = resolve_bundle_key(_read_packaged_version())

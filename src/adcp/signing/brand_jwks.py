@@ -725,7 +725,7 @@ async def _fetch_brand_json(
 
     try:
         return await asyncio.wait_for(bounded(), timeout=timeout_seconds)
-    except asyncio.TimeoutError as exc:
+    except TimeoutError as exc:
         raise BrandJsonResolverError(
             "fetch_failed",
             f"brand.json fetch exceeded its {timeout_seconds:g} s total deadline",

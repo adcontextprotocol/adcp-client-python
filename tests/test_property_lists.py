@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import socket
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -81,7 +81,7 @@ async def test_scoped_list_client_uses_known_contract_without_capability_discove
 @pytest.mark.asyncio
 async def test_pages_types_expiry_and_auth_isolated_cache(monkeypatch):
     fetcher = MCPPropertyListFetcher()
-    expiry = datetime.now(timezone.utc) + timedelta(hours=1)
+    expiry = datetime.now(UTC) + timedelta(hours=1)
     client = install_client(
         monkeypatch,
         fetcher,
@@ -106,7 +106,7 @@ async def test_pages_types_expiry_and_auth_isolated_cache(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("expiry", [None, datetime(2000, 1, 1, tzinfo=timezone.utc)])
+@pytest.mark.parametrize("expiry", [None, datetime(2000, 1, 1, tzinfo=UTC)])
 async def test_missing_or_expired_timestamp_does_not_cache(monkeypatch, expiry):
     fetcher = MCPPropertyListFetcher()
     client = install_client(monkeypatch, fetcher, [page([], expiry=expiry)] * 2)
@@ -117,7 +117,7 @@ async def test_missing_or_expired_timestamp_does_not_cache(monkeypatch, expiry):
 
 @pytest.mark.asyncio
 async def test_earliest_page_expiry_and_compliance_probe_bypasses_cache(monkeypatch):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     fetcher = MCPPropertyListFetcher()
     install_client(
         monkeypatch,
@@ -487,7 +487,7 @@ async def test_resolution_identifier_limit_fails_without_caching(monkeypatch, fi
         {"type": "domain", "value": f"site{index}.com"} for index in range(first_page_count)
     ]
     resolver = MCPPropertyListFetcher(max_identifiers=2)
-    expiry = datetime.now(timezone.utc) + timedelta(hours=1)
+    expiry = datetime.now(UTC) + timedelta(hours=1)
     install_client(
         monkeypatch,
         resolver,
@@ -523,7 +523,7 @@ async def test_large_resolutions_return_without_exceeding_cache_budget(monkeypat
     resolver = MCPPropertyListFetcher(
         **({"max_cached_identifiers": 1} if budget == "count" else {"max_cache_bytes": 1})
     )
-    expiry = datetime.now(timezone.utc) + timedelta(hours=1)
+    expiry = datetime.now(UTC) + timedelta(hours=1)
     two = page(
         [{"type": "domain", "value": "first.com"}, {"type": "domain", "value": "second.com"}],
         expiry=expiry,
@@ -539,7 +539,7 @@ async def test_large_resolutions_return_without_exceeding_cache_budget(monkeypat
 @pytest.mark.asyncio
 async def test_weighted_cache_eviction_and_clear(monkeypatch):
     resolver = MCPPropertyListFetcher(max_cached_identifiers=3)
-    expiry = datetime.now(timezone.utc) + timedelta(hours=1)
+    expiry = datetime.now(UTC) + timedelta(hours=1)
     two = page(
         [{"type": "domain", "value": "first.com"}, {"type": "domain", "value": "second.com"}],
         expiry=expiry,
@@ -601,7 +601,7 @@ async def test_canonical_property_list_overlay_support_allows_inventory_subset(m
 @pytest.mark.asyncio
 async def test_cache_accounts_for_large_reference_keys(monkeypatch):
     resolver = MCPPropertyListFetcher(max_cache_bytes=100)
-    expiry = datetime.now(timezone.utc) + timedelta(hours=1)
+    expiry = datetime.now(UTC) + timedelta(hours=1)
     client = install_client(monkeypatch, resolver, [page([], expiry=expiry)] * 2)
     await resolver.resolve(REF)
     await resolver.resolve(REF)

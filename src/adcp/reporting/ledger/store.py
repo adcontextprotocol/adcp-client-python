@@ -41,7 +41,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from itertools import islice
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, runtime_checkable
 from uuid import uuid4
@@ -720,7 +720,7 @@ class ReportingLedgerStore(Protocol):
 
 
 def _utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _fingerprint(value: object) -> str:
@@ -1056,7 +1056,7 @@ class InMemoryReportingLedgerStore:
     def __init__(
         self, *, clock: Callable[[], datetime] | None = None, notifications: bool = False
     ) -> None:
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
         self._lock = asyncio.Lock()
         self._configurations: dict[ReportingConfigurationGenerationKey, ReportingConfiguration] = {}
         self._obligations: dict[str, ReportingObligationRecord] = {}

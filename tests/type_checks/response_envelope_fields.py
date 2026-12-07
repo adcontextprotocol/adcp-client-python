@@ -16,9 +16,10 @@ and through ``ProtocolEnvelope`` as a common ancestor of the arms of one
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, assert_type
 
-from typing_extensions import assert_type
+from adcp.types.domains.core.pagination_response import PaginationResponse
+from adcp.types.domains.creative.list_creatives_response import QuerySummary
 
 from adcp.types import (
     CreateMediaBuyErrorResponse,
@@ -31,8 +32,6 @@ from adcp.types import (
     SyncCreativesResponse1,
     UpdateMediaBuyResponse3,
 )
-from adcp.types.domains.core.pagination_response import PaginationResponse
-from adcp.types.domains.creative.list_creatives_response import QuerySummary
 
 
 def echo_envelope(response: ProtocolEnvelope) -> str | None:

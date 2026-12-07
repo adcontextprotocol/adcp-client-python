@@ -9,7 +9,7 @@ accepted by mypy --strict with zero type: ignore lines.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from adcp.decisioning import (
@@ -29,7 +29,7 @@ from adcp.types import (
     MediaBuyStatus,
 )
 
-CONFIRMED_AT = datetime(2026, 5, 28, 12, 0, tzinfo=timezone.utc)
+CONFIRMED_AT = datetime(2026, 5, 28, 12, 0, tzinfo=UTC)
 
 
 class SyncSeller(DecisioningPlatform, SalesPlatform[dict[str, Any]]):

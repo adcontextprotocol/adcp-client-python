@@ -9,7 +9,7 @@ Ed25519/ECDSA verify keeps the cost of rejection bounded.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 
@@ -117,7 +117,7 @@ class RevocationList:
             raw = raw[:-1] + "+00:00"
         ts = datetime.fromisoformat(raw)
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         return ts < now
 
     @classmethod

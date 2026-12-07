@@ -945,7 +945,7 @@ def _validated_ads_txt_url(url: str) -> str:
 def _ads_txt_remaining(deadline: float) -> float:
     remaining = deadline - asyncio.get_running_loop().time()
     if remaining <= 0:
-        raise asyncio.TimeoutError("ads.txt redirect deadline exceeded")
+        raise TimeoutError("ads.txt redirect deadline exceeded")
     return remaining
 
 
@@ -1064,7 +1064,7 @@ async def _fetch_ads_txt_managerdomains(
             ),
             timeout=timeout,
         )
-    except (asyncio.TimeoutError, httpx.RequestError, AdagentsValidationError) as exc:
+    except (TimeoutError, httpx.RequestError, AdagentsValidationError) as exc:
         logger.debug("ads.txt MANAGERDOMAIN discovery failed for %s: %s", publisher_domain, exc)
         return []
 

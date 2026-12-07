@@ -38,7 +38,7 @@ import zlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -210,7 +210,7 @@ class FixedCurrencyResolver:
 
 
 def _utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _source_run_id(cutoff: datetime) -> str:
@@ -633,7 +633,7 @@ class ReportingProducer:
         self._worker_id = worker_id
         self._lease_seconds = lease_seconds
         self._max_periods_per_turn = max_periods_per_turn
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
         self._currency_resolver = (
             currency_resolver
             if currency_resolver is not None
@@ -1965,7 +1965,7 @@ class ReportingProducer:
             try:
                 retry_at = completed_at + delay
             except OverflowError:
-                retry_at = datetime.max.replace(tzinfo=timezone.utc)
+                retry_at = datetime.max.replace(tzinfo=UTC)
             entry = RetryScheduleEntry(
                 key,
                 completed_at if blocked else retry_at,
@@ -3500,7 +3500,7 @@ class ReportingProducer:
             cancel.set()
             await cancel_and_settle(execution)
             raise
-        except asyncio.TimeoutError:
+        except TimeoutError:
             cancel.set()
             # wait_for's own cancellation join can be interrupted by a second
             # cancellation of this producer (notably on Python 3.10). Retain

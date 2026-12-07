@@ -36,7 +36,7 @@ import os
 import secrets
 from collections.abc import AsyncIterator
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -102,7 +102,7 @@ DEFINITION_ID = "hourly_delivery_v1"
 #: whole waiting -> delayed -> action_required walk fits in a few simulated
 #: hours rather than needing a day of test clock.
 SCHEDULE = ReportingScheduleSpec(period_duration="PT1H", delivery_sla="PT1H", alignment="utc")
-ACTIVATED_AT = datetime(2026, 9, 1, 0, 20, tzinfo=timezone.utc)
+ACTIVATED_AT = datetime(2026, 9, 1, 0, 20, tzinfo=UTC)
 RECOVERY_WINDOW = timedelta(hours=2)
 
 DEFINITION = ReportingDefinitionBinding(
@@ -146,7 +146,7 @@ class SimulatedSource:
         self.answers[period_start] = answer
 
     def __call__(self, request: Any) -> Any:
-        start = request.period.start.astimezone(timezone.utc)
+        start = request.period.start.astimezone(UTC)
         self.calls.append(start)
         if start not in self.answers:
             # Unscripted period: the source has nothing to say yet, which is
@@ -339,8 +339,8 @@ async def test_reporting_core_lifecycle(ledger: PgReportingLedgerStore) -> None:
     assert installed[0].definition == DEFINITION
 
     first, second, third = _period(0), _period(1), _period(2)
-    assert first.start == datetime(2026, 9, 1, 1, 0, tzinfo=timezone.utc)
-    assert first.expected_at == datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)
+    assert first.start == datetime(2026, 9, 1, 1, 0, tzinfo=UTC)
+    assert first.expected_at == datetime(2026, 9, 1, 3, 0, tzinfo=UTC)
 
     # 2 & 3. Close the first period with the source deliberately silent. The
     #        obligation is committed anyway -- that is what makes a missing

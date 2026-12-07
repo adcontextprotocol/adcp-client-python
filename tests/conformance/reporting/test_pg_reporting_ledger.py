@@ -27,7 +27,7 @@ import os
 import secrets
 from collections.abc import AsyncIterator
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
 
@@ -91,7 +91,7 @@ _TABLES = (
 
 
 async def test_retry_schedule_is_shared_in_postgres(store: PgReportingLedgerStore) -> None:
-    first = RetryScheduleEntry("source:test", datetime(2026, 11, 1, tzinfo=timezone.utc), 1)
+    first = RetryScheduleEntry("source:test", datetime(2026, 11, 1, tzinfo=UTC), 1)
     assert await store.record_retry_schedule(first) == first
     assert await store.get_retry_schedule(scope_key=first.scope_key) == first
 
@@ -171,7 +171,7 @@ def _configuration(**overrides) -> ReportingConfiguration:
         feed_purpose="analytics",
         schedule=HOURLY,
         required_finality="official",
-        activated_at=datetime(2026, 9, 1, 0, 20, tzinfo=timezone.utc),
+        activated_at=datetime(2026, 9, 1, 0, 20, tzinfo=UTC),
         media_buy_ids=("mb_1",),
     )
     defaults.update(overrides)
@@ -184,7 +184,7 @@ def _boundary(ordinal: int = 0):
     base = first_ordinal_after(
         HOURLY,
         account_timezone="UTC",
-        activated_at=datetime(2026, 9, 1, 0, 20, tzinfo=timezone.utc),
+        activated_at=datetime(2026, 9, 1, 0, 20, tzinfo=UTC),
     )
     return derive_period(HOURLY, account_timezone="UTC", ordinal=base + ordinal)
 
@@ -752,7 +752,7 @@ async def test_the_feed_is_account_isolated(store: PgReportingLedgerStore) -> No
 
 async def test_a_lease_excludes_a_second_worker(store: PgReportingLedgerStore) -> None:
     await store.put_configuration(_configuration())
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     first = await store.lease_period_close(worker_id="w1", now=now, lease_seconds=60)
     assert first is not None and first.account_id == ACCOUNT
     assert await store.lease_period_close(worker_id="w2", now=now, lease_seconds=60) is None
@@ -764,7 +764,7 @@ async def test_a_lease_excludes_a_second_worker(store: PgReportingLedgerStore) -
 async def test_an_expired_lease_is_reclaimable(store: PgReportingLedgerStore) -> None:
     # A worker that dies mid-close must not wedge the period forever.
     await store.put_configuration(_configuration())
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     assert await store.lease_period_close(worker_id="w1", now=now, lease_seconds=1) is not None
     assert (
         await store.lease_period_close(
@@ -1021,7 +1021,7 @@ async def test_an_rc2_era_row_replays_as_unchanged_after_the_upgrade(
     rc2_payload = {
         "chain": list(record.chain_key),
         "consumer_status": record.consumer_status,
-        "status_as_of": record.status_as_of.astimezone(timezone.utc).isoformat(),
+        "status_as_of": record.status_as_of.astimezone(UTC).isoformat(),
         "supersedes": None,
         "obligation": record.reporting_obligation_id,
         "revision": record.reporting_revision_id,
@@ -1083,7 +1083,7 @@ async def test_issue_lifecycle_transitions_over_postgres(
         issue_key=key,
         account_id=account,
         consumer_id="buyer_pg",
-        observed_at=datetime(2026, 9, 1, 3, tzinfo=timezone.utc),
+        observed_at=datetime(2026, 9, 1, 3, tzinfo=UTC),
     )
     assert opened.issue_state == "open"
     assert opened.generation == 1
@@ -1095,7 +1095,7 @@ async def test_issue_lifecycle_transitions_over_postgres(
         issue_key=key,
         account_id=account,
         consumer_id="buyer_pg",
-        observed_at=datetime(2026, 9, 1, 9, tzinfo=timezone.utc),
+        observed_at=datetime(2026, 9, 1, 9, tzinfo=UTC),
     )
     assert again.issue_id == opened.issue_id
     assert again.opened_at == opened.opened_at
@@ -1104,7 +1104,7 @@ async def test_issue_lifecycle_transitions_over_postgres(
         issue_key=key,
         account_id=account,
         state="acknowledged",
-        at=datetime(2026, 9, 1, 4, tzinfo=timezone.utc),
+        at=datetime(2026, 9, 1, 4, tzinfo=UTC),
         external_ref="OPS-9001",
     )
     assert acknowledged.issue_state == "acknowledged"
@@ -1119,7 +1119,7 @@ async def test_issue_lifecycle_transitions_over_postgres(
         issue_key=key,
         account_id=account,
         state="acknowledged",
-        at=datetime(2026, 9, 1, 5, tzinfo=timezone.utc),
+        at=datetime(2026, 9, 1, 5, tzinfo=UTC),
     )
     assert reacknowledged.external_ref == "OPS-9001"
 
@@ -1127,10 +1127,10 @@ async def test_issue_lifecycle_transitions_over_postgres(
         issue_key=key,
         account_id=account,
         state="waived",
-        at=datetime(2026, 9, 1, 6, tzinfo=timezone.utc),
+        at=datetime(2026, 9, 1, 6, tzinfo=UTC),
     )
     assert waived.issue_state == "waived"
-    assert waived.retired_at == datetime(2026, 9, 1, 6, tzinfo=timezone.utc)
+    assert waived.retired_at == datetime(2026, 9, 1, 6, tzinfo=UTC)
     # Waived is live-for-blocking but not published: the caller's view stays
     # degraded while the issue leaves issues[].
     assert waived.live is True
@@ -1143,7 +1143,7 @@ async def test_issue_lifecycle_transitions_over_postgres(
             issue_key=key,
             account_id=account,
             state="acknowledged",
-            at=datetime(2026, 9, 1, 7, tzinfo=timezone.utc),
+            at=datetime(2026, 9, 1, 7, tzinfo=UTC),
         )
     assert caught.value.code == "ISSUE_STATE_TRANSITION_INVALID"
 
@@ -1152,7 +1152,7 @@ async def test_issue_lifecycle_transitions_over_postgres(
         issue_key=key,
         account_id=account,
         consumer_id="buyer_pg",
-        observed_at=datetime(2026, 9, 1, 8, tzinfo=timezone.utc),
+        observed_at=datetime(2026, 9, 1, 8, tzinfo=UTC),
     )
     assert blocked.issue_id == opened.issue_id
     assert blocked.issue_state == "waived"
@@ -1167,10 +1167,10 @@ async def test_a_recurrence_after_retirement_gets_a_new_generation_over_postgres
         issue_key=key,
         account_id=account,
         consumer_id="buyer_pg",
-        observed_at=datetime(2026, 9, 1, 3, tzinfo=timezone.utc),
+        observed_at=datetime(2026, 9, 1, 3, tzinfo=UTC),
     )
     retired = await store.retire_issue(
-        issue_key=key, account_id=account, at=datetime(2026, 9, 1, 4, tzinfo=timezone.utc)
+        issue_key=key, account_id=account, at=datetime(2026, 9, 1, 4, tzinfo=UTC)
     )
     assert retired is not None
     assert retired.issue_state == "resolved"
@@ -1179,7 +1179,7 @@ async def test_a_recurrence_after_retirement_gets_a_new_generation_over_postgres
     # Convergent: retiring twice is not an error.
     assert (
         await store.retire_issue(
-            issue_key=key, account_id=account, at=datetime(2026, 9, 1, 5, tzinfo=timezone.utc)
+            issue_key=key, account_id=account, at=datetime(2026, 9, 1, 5, tzinfo=UTC)
         )
         is None
     )
@@ -1188,7 +1188,7 @@ async def test_a_recurrence_after_retirement_gets_a_new_generation_over_postgres
         issue_key=key,
         account_id=account,
         consumer_id="buyer_pg",
-        observed_at=datetime(2026, 9, 1, 6, tzinfo=timezone.utc),
+        observed_at=datetime(2026, 9, 1, 6, tzinfo=UTC),
     )
     assert recurrence.generation == first.generation + 1
     assert recurrence.issue_id != first.issue_id
@@ -1264,17 +1264,17 @@ async def test_retire_issue_leaves_a_waiver_alone_over_postgres(
         issue_key=key,
         account_id=account,
         consumer_id="buyer_pg",
-        observed_at=datetime(2026, 9, 1, 3, tzinfo=timezone.utc),
+        observed_at=datetime(2026, 9, 1, 3, tzinfo=UTC),
     )
     waived = await store.set_issue_state(
         issue_key=key,
         account_id=account,
         state="waived",
-        at=datetime(2026, 9, 1, 4, tzinfo=timezone.utc),
+        at=datetime(2026, 9, 1, 4, tzinfo=UTC),
     )
     assert (
         await store.retire_issue(
-            issue_key=key, account_id=account, at=datetime(2026, 9, 1, 5, tzinfo=timezone.utc)
+            issue_key=key, account_id=account, at=datetime(2026, 9, 1, 5, tzinfo=UTC)
         )
         is None
     )

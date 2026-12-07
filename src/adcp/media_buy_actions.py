@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from typing import Any, Protocol
@@ -1145,7 +1145,7 @@ def _evaluate_flight_constraints(
     if "minimum_notice" in constraint:
         minimum = _duration(constraint.get("minimum_notice"))
         effective = result
-        clock = _aware(now or datetime.now(timezone.utc))
+        clock = _aware(now or datetime.now(UTC))
         if minimum is None or effective is None or clock is None:
             outcome = ConstraintOutcome.unknown
         else:
@@ -1186,7 +1186,7 @@ def _evaluate_effective_timing_constraints(
 ) -> tuple[ConstraintCheck, ...]:
     checks: list[ConstraintCheck] = []
     effective = _aware(intent.effective_at)
-    clock = _aware(now or datetime.now(timezone.utc))
+    clock = _aware(now or datetime.now(UTC))
     if "minimum_notice" in constraint:
         minimum = _duration(constraint.get("minimum_notice"))
         if effective is None or clock is None or minimum is None:
@@ -1255,7 +1255,7 @@ def _intent_from_mutation(
     elif mutation.action == "remove_packages":
         removals = 1
     elif mutation.action in _CONSTRAINT_ACTIONS["effective_timing"]:
-        effective_at = now or datetime.now(timezone.utc)
+        effective_at = now or datetime.now(UTC)
 
     packages = _as_sequence(current.get("packages"))
     current_count = len(
@@ -1479,7 +1479,7 @@ def _datetime(value: Any) -> datetime | None:
 def _aware(value: datetime | None) -> datetime | None:
     if value is None or value.tzinfo is None or value.utcoffset() is None:
         return None
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _time_from_mutation(value: Any) -> datetime | None:

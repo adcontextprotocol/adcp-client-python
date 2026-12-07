@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import warnings
+from datetime import UTC
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +86,7 @@ def test_an_extra_covered_derived_component_verifies() -> None:
     refuses nothing extra. ``http-message-signatures`` resolves ``@path``,
     so a real signature that covers it verifies.
     """
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from http_message_signatures import HTTPMessageSigner, HTTPSignatureKeyResolver
     from http_message_signatures.algorithms import ED25519
@@ -108,8 +109,8 @@ def test_an_extra_covered_derived_component_verifies() -> None:
     HTTPMessageSigner(signature_algorithm=ED25519, key_resolver=Key()).sign(
         message,
         key_id="test-ed25519-2026",
-        created=datetime.fromtimestamp(created, timezone.utc),
-        expires=datetime.fromtimestamp(created + 300, timezone.utc),
+        created=datetime.fromtimestamp(created, UTC),
+        expires=datetime.fromtimestamp(created + 300, UTC),
         nonce="KXYnfEfJ0PBRZXQyVXfVQA",
         label="sig1",
         tag="adcp/request-signing/v1",
@@ -263,14 +264,14 @@ def test_stale_revocation_list_raises_stale() -> None:
 def test_revocation_list_parses_z_suffix_on_python_3_10() -> None:
     # AdCP vectors use `Z` for UTC; Python 3.10's fromisoformat rejects it.
     # RevocationList.is_stale must normalize before parsing.
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     stale = RevocationList(
         issuer="x",
         updated="2020-01-01T00:00:00Z",
         next_update="2020-01-01T00:00:01Z",
     )
-    now = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2030, 1, 1, tzinfo=UTC)
     assert stale.is_stale(now) is True
 
     fresh = RevocationList(

@@ -14,13 +14,13 @@ import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from functools import cmp_to_key
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast
+from typing import TYPE_CHECKING, Any, Literal, NotRequired, Required, TypeAlias, cast
 
 from pydantic import BaseModel, RootModel
-from typing_extensions import NotRequired, Required, TypedDict
+from typing_extensions import TypedDict
 
 from adcp._version import normalize_to_release_precision, resolve_adcp_version_alias
 from adcp.compat.purchase_continuation import (
@@ -302,7 +302,7 @@ class MediaBuyLifecycleCoordinator:
         self._principal_id = principal_id
         self._target_binding = target_binding
         self._continuation_ttl = continuation_ttl
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
         idempotency = getattr(getattr(capabilities, "adcp", None), "idempotency", None)
         idempotency_supported = getattr(idempotency, "supported", False) is True
         replay_ttl_seconds = getattr(idempotency, "replay_ttl_seconds", None)
@@ -1447,7 +1447,7 @@ def _assert_declared_legacy_fields(
 def _aware_utc(value: datetime) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None:
         raise ValueError("clock must return a timezone-aware datetime")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 __all__ = [

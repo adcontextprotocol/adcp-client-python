@@ -22,7 +22,7 @@ import json
 import sqlite3
 from contextlib import asynccontextmanager
 from dataclasses import asdict, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from adcp.decisioning.capabilities import Account as AccountCapabilities
 from adcp.reporting.fixtures import redacted_capabilities
@@ -202,7 +202,7 @@ class _SQLiteSession(ReportingDestinationSession):
                 "warehouse_relation",
                 path + "/table",
                 "immutable_location",
-                datetime.now(timezone.utc)
+                datetime.now(UTC)
                 + timedelta(days=self.provider.resource_retention_days + 1),
                 reader_compatibility=content.binding.reader_compatibility,
             )
@@ -443,7 +443,7 @@ async def production_harness(
     if reconciled and finality_policy is None:
         finality_policy = reference_source_final()
     async with AsyncExitStack() as stack:
-        clock = ManualClock(datetime.now(timezone.utc))
+        clock = ManualClock(datetime.now(UTC))
         pool = existing_pool
         if existing_store is not None:
             store = existing_store

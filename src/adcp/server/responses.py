@@ -23,7 +23,7 @@ Usage:
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import RootModel
@@ -43,7 +43,7 @@ def _rfc3339_now() -> str:
     the Zulu form (``...Z``) keeps response timestamps acceptable to
     every common validator without losing precision.
     """
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 _logger = logging.getLogger("adcp.server")
@@ -954,8 +954,8 @@ def format_expected_confirmation_at(value: datetime | str) -> str:
         raise TypeError("expected_confirmation_at must be a datetime or an RFC 3339 string")
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError("expected_confirmation_at must carry a timezone")
-    parsed = parsed.astimezone(timezone.utc)
-    if parsed < datetime.now(timezone.utc):
+    parsed = parsed.astimezone(UTC)
+    if parsed < datetime.now(UTC):
         _logger.warning("expected_confirmation_at %s is in the past", parsed.isoformat())
     return parsed.isoformat().replace("+00:00", "Z")
 

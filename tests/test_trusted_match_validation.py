@@ -1,9 +1,4 @@
 import pytest
-from pydantic import TypeAdapter, ValidationError
-
-from adcp.types.domains.trusted_match.identity_match_response import (
-    IdentityMatchResponse,
-)
 from adcp.types.domains.trusted_match.provider_identity_match_response import (
     IdentityMatchResponseProviderRouter,
 )
@@ -14,6 +9,11 @@ from adcp.types.domains.trusted_match.provider_registration import (
 )
 from adcp.types.domains.trusted_match.publisher_tmpx_config import (
     PublisherTmpxMacroMapping,
+)
+from pydantic import TypeAdapter, ValidationError
+
+from adcp.types.domains.trusted_match.identity_match_response import (
+    IdentityMatchResponse,
 )
 
 

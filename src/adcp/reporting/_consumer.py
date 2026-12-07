@@ -41,7 +41,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, Protocol
 
 from pydantic import RootModel
@@ -147,7 +147,7 @@ def _utc(value: datetime) -> datetime:
             f"{value!r} is naive; consumer-status timestamps must carry an explicit "
             "timezone (use datetime.now(timezone.utc), not datetime.now())"
         )
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _iso(value: datetime) -> str:

@@ -38,7 +38,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 import httpx
@@ -385,7 +385,7 @@ def _parse_iso8601(ts: str) -> datetime:
         raw = raw[:-1] + "+00:00"
     parsed = datetime.fromisoformat(raw)
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+        parsed = parsed.replace(tzinfo=UTC)
     return parsed
 
 
@@ -709,7 +709,7 @@ class CachingRevocationChecker(_CheckerState):
         fetcher: RevocationListFetcher | None = None,
         grace_multiplier: float = DEFAULT_GRACE_MULTIPLIER,
         clock: Callable[[], float] = time.monotonic,
-        wall_clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         history_admission: Callable[[RevocationList], bool] | None = None,
     ) -> None:
         # Reject the common footgun of passing time.time (wall-clock
@@ -752,7 +752,7 @@ class CachingRevocationChecker(_CheckerState):
         fetcher: RevocationListFetcher | None = None,
         grace_multiplier: float = DEFAULT_GRACE_MULTIPLIER,
         clock: Callable[[], float] = time.monotonic,
-        wall_clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         history_admission: Callable[[RevocationList], bool] | None = None,
     ) -> CachingRevocationChecker:
         """Build a checker from the issuer origin alone.
@@ -950,7 +950,7 @@ class AsyncCachingRevocationChecker(_CheckerState):
         fetcher: AsyncRevocationListFetcher | None = None,
         grace_multiplier: float = DEFAULT_GRACE_MULTIPLIER,
         clock: Callable[[], float] = time.monotonic,
-        wall_clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         history_admission: Callable[[RevocationList], bool] | None = None,
         allowed_algs: frozenset[str] = ALLOWED_JWS_ALGS,
     ) -> None:
@@ -992,7 +992,7 @@ class AsyncCachingRevocationChecker(_CheckerState):
         fetcher: AsyncRevocationListFetcher | None = None,
         grace_multiplier: float = DEFAULT_GRACE_MULTIPLIER,
         clock: Callable[[], float] = time.monotonic,
-        wall_clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         history_admission: Callable[[RevocationList], bool] | None = None,
         allowed_algs: frozenset[str] = ALLOWED_JWS_ALGS,
     ) -> AsyncCachingRevocationChecker:

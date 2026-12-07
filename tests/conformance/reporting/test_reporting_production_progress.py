@@ -7,7 +7,7 @@ import sqlite3
 import sys
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -162,7 +162,7 @@ async def test_source_timezone_subday_offering_requires_a_duration_dividing_the_
 
 @pytest.mark.parametrize(
     "today",
-    [datetime(2026, 1, 15, tzinfo=timezone.utc), datetime(2026, 7, 15, tzinfo=timezone.utc)],
+    [datetime(2026, 1, 15, tzinfo=UTC), datetime(2026, 7, 15, tzinfo=UTC)],
     ids=["winter", "summer"],
 )
 async def test_utc_subday_offering_rejects_a_source_timezone_that_is_not_always_utc(

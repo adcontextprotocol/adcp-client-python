@@ -3,6 +3,7 @@
 import importlib
 import json
 from copy import deepcopy
+from datetime import UTC
 
 import pytest
 from mcp.server import MCPServer
@@ -242,7 +243,7 @@ async def test_hook_changes_only_mcp_payload_in_combined_app():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("summary", ["Readable", None])
 async def test_formatter_receives_baseline_json_values(summary):
-    from datetime import datetime, timezone
+    from datetime import datetime
     from decimal import Decimal
 
     from pydantic import BaseModel, Field
@@ -254,7 +255,7 @@ async def test_formatter_receives_baseline_json_values(summary):
         async def get_products(self, params, context=None):
             return {
                 "products": [],
-                "timestamp": datetime(2026, 10, 2, tzinfo=timezone.utc),
+                "timestamp": datetime(2026, 10, 2, tzinfo=UTC),
                 "price": Decimal("1.25"),
                 "pair": (1, 2),
                 "nested": Nested(value="ok"),

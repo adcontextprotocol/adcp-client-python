@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import BaseModel, ConfigDict
@@ -355,7 +355,7 @@ def test_finalize_requires_unchanged_live_source_terms() -> None:
         request,
         response,
         source_proposals=source,
-        now=datetime(2026, 8, 24, tzinfo=timezone.utc),
+        now=datetime(2026, 8, 24, tzinfo=UTC),
     ).valid
 
     changed = deepcopy(response)
@@ -369,7 +369,7 @@ def test_finalize_requires_unchanged_live_source_terms() -> None:
             request,
             changed,
             source_proposals=source,
-            now=datetime(2026, 8, 24, tzinfo=timezone.utc),
+            now=datetime(2026, 8, 24, tzinfo=UTC),
         ).issues
     }
     assert "finalize_terms_changed" in codes
@@ -382,7 +382,7 @@ def test_finalize_requires_unchanged_live_source_terms() -> None:
             request,
             expired,
             source_proposals=source,
-            now=datetime(2026, 8, 24, tzinfo=timezone.utc),
+            now=datetime(2026, 8, 24, tzinfo=UTC),
         ).issues
     }
     assert "proposal_expired" in codes
@@ -411,7 +411,7 @@ def test_finalize_recomputes_source_digest_and_requires_draft() -> None:
             request,
             response,
             source_proposals={"source-1": source},
-            now=datetime(2026, 8, 24, tzinfo=timezone.utc),
+            now=datetime(2026, 8, 24, tzinfo=UTC),
         ).issues
     }
 
@@ -425,7 +425,7 @@ def test_finalize_recomputes_source_digest_and_requires_draft() -> None:
             request,
             response,
             source_proposals={"source-1": wrong_identity},
-            now=datetime(2026, 8, 24, tzinfo=timezone.utc),
+            now=datetime(2026, 8, 24, tzinfo=UTC),
         ).issues
     }
     assert "source_proposal_identity" in identity_codes
@@ -448,7 +448,7 @@ def test_finalize_response_requires_committed_successor() -> None:
         request,
         response,
         source_proposals={"source-1": _proposal(proposal_id="source-1")},
-        now=datetime(2026, 8, 24, tzinfo=timezone.utc),
+        now=datetime(2026, 8, 24, tzinfo=UTC),
     )
 
     assert "invalid_response_schema" in {issue.code for issue in result.issues}
@@ -482,7 +482,7 @@ def test_finalize_accepts_parsed_source_with_retained_wire_digest() -> None:
         request,
         response,
         source_proposals={"source-1": source},
-        now=datetime(2026, 8, 24, tzinfo=timezone.utc),
+        now=datetime(2026, 8, 24, tzinfo=UTC),
     )
 
     assert result.valid, result.issues

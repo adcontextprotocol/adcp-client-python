@@ -33,7 +33,7 @@ import hashlib
 import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from adcp._version import (
@@ -115,7 +115,7 @@ _ISSUE_SEVERITY_PRIORITY = {"action_required": 0, "delayed": 1, "info": 2}
 
 
 def _utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _iso(value: datetime) -> str:

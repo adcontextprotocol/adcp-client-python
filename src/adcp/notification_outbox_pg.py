@@ -20,7 +20,7 @@ import sys
 import time
 import uuid
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -490,7 +490,7 @@ class PgNotificationOutbox:
         )
         nonce = os.urandom(12)
         encrypted = self._ciphers[self._key_id].encrypt(nonce, protected, aad)
-        deadline = datetime.now(timezone.utc) + timedelta(
+        deadline = datetime.now(UTC) + timedelta(
             seconds=self.delivery_retry_horizon_seconds
         )
         params = (

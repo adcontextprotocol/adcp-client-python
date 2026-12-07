@@ -15,7 +15,7 @@ import re
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import TracebackType
 from typing import Any, Literal, Protocol, TypeVar
 
@@ -399,7 +399,7 @@ class ReportingIOContext:
     async def _run(self, call: Callable[[], Awaitable[T]], *, effect: ReportingExternalEffect) -> T:
         if self.cancel.is_set():
             raise asyncio.CancelledError
-        remaining = (self.deadline_at - datetime.now(timezone.utc)).total_seconds()
+        remaining = (self.deadline_at - datetime.now(UTC)).total_seconds()
         if remaining <= 0:
             raise ReportingWriterError(
                 ReportingWriterFailure("DEADLINE_EXCEEDED", "same_identity", effect)
@@ -571,7 +571,7 @@ class ReportingDestinationSession(ABC):
                 raise
         if self.context.cancel.is_set():
             raise asyncio.CancelledError
-        if kind is None and datetime.now(timezone.utc) >= self.context.deadline_at:
+        if kind is None and datetime.now(UTC) >= self.context.deadline_at:
             raise ReportingWriterError(
                 ReportingWriterFailure("DEADLINE_EXCEEDED", "same_identity", "unknown")
             )

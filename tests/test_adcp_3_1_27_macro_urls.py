@@ -5,9 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from adcp.types.domains.core.assets.image_asset import ImageAsset
 
 from adcp.types import CreateMediaBuyRequest, SyncCreativesRequest
-from adcp.types.domains.core.assets.image_asset import ImageAsset
 from adcp.validation.schema_loader import (
     _build_format_checker,
     _draft7_validator_type,

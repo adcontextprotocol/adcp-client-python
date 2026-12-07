@@ -35,7 +35,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from collections.abc import Awaitable, Callable, Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal, TypeVar
 
 from adcp.reporting.source import (
@@ -98,7 +98,7 @@ def _fail(code: ReportingSourceConformanceCode, message: str) -> ReportingSource
 
 
 def _utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 # --------------------------------------------------------------------------
@@ -120,7 +120,7 @@ async def _with_deadline(
     and settle.  An executor that ignores the event is then hard-cancelled --
     the harness stays bounded even when the thing it is grading does not.
     """
-    now = clock() if clock is not None else datetime.now(timezone.utc)
+    now = clock() if clock is not None else datetime.now(UTC)
     remaining = (_utc(deadline_at) - _utc(now)).total_seconds()
     if cancel.is_set() or remaining <= 0:
         raise _fail(
@@ -130,7 +130,7 @@ async def _with_deadline(
     task = asyncio.ensure_future(operation())
     try:
         return await asyncio.wait_for(asyncio.shield(task), timeout=remaining)
-    except asyncio.TimeoutError as error:
+    except TimeoutError as error:
         cancel.set()
         task.cancel()
         # Observe the cancellation so a late failure cannot surface as an

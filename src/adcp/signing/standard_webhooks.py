@@ -33,7 +33,7 @@ from __future__ import annotations
 import base64
 import hmac
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from standardwebhooks import Webhook
 from standardwebhooks.webhooks import EmptyWebhookSecretError
@@ -60,7 +60,7 @@ class StandardWebhookError(Exception):
 
 def _to_datetime(timestamp: int, *, header: str | None = None) -> datetime:
     try:
-        return datetime.fromtimestamp(timestamp, tz=timezone.utc)
+        return datetime.fromtimestamp(timestamp, tz=UTC)
     except (OverflowError, OSError, ValueError) as exc:
         if header is not None:
             raise StandardWebhookError(f"invalid webhook-timestamp {header!r}") from exc

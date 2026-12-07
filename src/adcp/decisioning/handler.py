@@ -2987,7 +2987,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             result = await (
                 asyncio.wait_for(coro, timeout=deadline) if deadline is not None else coro
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             # Deadline expired. The platform coroutine is cancelled; for
             # sync adopters an admitted underlying thread runs to completion,
             # retaining its bounded admission permit. Saturated calls that

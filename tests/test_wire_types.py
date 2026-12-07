@@ -16,7 +16,7 @@ import hashlib
 import json
 import pickle
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -103,7 +103,7 @@ def test_attribute_api_is_the_parsed_type() -> None:
     parsed = Model.model_validate(WIRE)
     assert isinstance(parsed.when, datetime)
     assert (parsed.when.year, parsed.when.tzinfo.utcoffset(None)) == (2026, timedelta(0))
-    assert parsed.when == datetime(2026, 10, 1, tzinfo=timezone.utc)
+    assert parsed.when == datetime(2026, 10, 1, tzinfo=UTC)
     assert isinstance(parsed.url, AnyUrl)
     assert (parsed.url.scheme, parsed.url.host, parsed.url.path) == (
         "https",
@@ -123,7 +123,7 @@ def test_equality_and_hashing_match_the_pydantic_types() -> None:
     assert parsed.url == plain
     assert plain == parsed.url
     assert len({parsed.url, plain}) == 1
-    assert len({parsed.when, datetime(2026, 10, 1, tzinfo=timezone.utc)}) == 1
+    assert len({parsed.when, datetime(2026, 10, 1, tzinfo=UTC)}) == 1
     assert len({parsed.uid, uuid.UUID(int=parsed.uid.int)}) == 1
 
 
@@ -150,7 +150,7 @@ def test_a_value_built_in_python_serializes_in_the_pydantic_form() -> None:
         "uid": "00000000-0000-4000-8000-00000000abcd",
         "email": "a@b.example",
     }
-    utc = Model(**{**built.model_dump(), "when": datetime(2026, 10, 1, tzinfo=timezone.utc)})
+    utc = Model(**{**built.model_dump(), "when": datetime(2026, 10, 1, tzinfo=UTC)})
     assert utc.model_dump(mode="json")["when"] == "2026-10-01T00:00:00Z"
 
 
@@ -344,7 +344,7 @@ def test_model_dump_as_received_keeps_an_admitted_null_and_the_wire_alias() -> N
 @pytest.mark.parametrize(
     "text, expected",
     [
-        (str(datetime(2026, 10, 1, tzinfo=timezone.utc)), "2026-10-01T00:00:00Z"),  # space, not T
+        (str(datetime(2026, 10, 1, tzinfo=UTC)), "2026-10-01T00:00:00Z"),  # space, not T
         ("2026-10-01T00:00:00+0000", "2026-10-01T00:00:00Z"),  # offset without a colon
         ("2026-10-01T00:00Z", "2026-10-01T00:00:00Z"),  # no seconds
         ("1790000000", "2026-09-21T14:13:20Z"),  # epoch string
