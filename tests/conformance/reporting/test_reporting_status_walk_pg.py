@@ -64,9 +64,20 @@ async def test_memory_and_postgres_status_walks_are_byte_for_byte_equal() -> Non
         await _seed(postgres, 55)
 
         for node_budget in (None, 500):
-            assert await _walk(
+            memory_pages = await _walk(
                 ReportingStatusHandler(memory, page_node_budget=node_budget)
-            ) == await _walk(ReportingStatusHandler(postgres, page_node_budget=node_budget))
+            )
+            postgres_pages = await _walk(
+                ReportingStatusHandler(postgres, page_node_budget=node_budget)
+            )
+
+            assert memory_pages == postgres_pages
+            assert len(memory_pages) > 1
+            assert memory_pages[0]["scope"]["scope_closed"] is False
+            assert [issue["code"] for issue in memory_pages[0]["issues"]] == [
+                "PRODUCTION_FAILED"
+            ]
+            assert all(page["issues"] == memory_pages[0]["issues"] for page in memory_pages)
 
 
 def _empty_walk(walk_id: str) -> ReportingStatusWalk:

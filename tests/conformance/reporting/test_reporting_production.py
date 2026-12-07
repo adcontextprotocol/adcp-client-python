@@ -40,7 +40,14 @@ async def test_actual_source_publication_builds_canonical_evidence(backend, coun
         assert item.writer.writes == 1
         await drain(h.projection, item.config.account_id)
         page = await support.handler.get_reporting_status(
-            {"account": {"account_id": item.config.account_id}, "view": "summary"},
+            {
+                "account": {"account_id": item.config.account_id},
+                "view": "summary",
+                "period": {
+                    "start": item.obligation.period.start.isoformat(),
+                    "end": item.obligation.period.end.isoformat(),
+                },
+            },
             ToolContext(caller_identity=item.binding.consumer_id),
         )
         assert page["health"] == "complete"
@@ -95,7 +102,15 @@ async def test_actual_admission_verified_finish_and_private_polling(
         await drain(h.projection, item.config.account_id)
         context = ToolContext(caller_identity=item.binding.consumer_id)
         response = await support.handler.get_reporting_status(
-            {"account": {"account_id": item.config.account_id}, "view": "summary"}, context
+            {
+                "account": {"account_id": item.config.account_id},
+                "view": "summary",
+                "period": {
+                    "start": item.obligation.period.start.isoformat(),
+                    "end": item.obligation.period.end.isoformat(),
+                },
+            },
+            context,
         )
         assert response["health"] == "complete"
         rows = []

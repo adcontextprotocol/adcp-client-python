@@ -10,6 +10,7 @@ from adcp.reporting.ledger import ReportingMaterializationCheck, derive_period
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.types import GetReportingStatusResponse
 
+from ._durable_materializer_support import durable_case
 from ._feed_support import (
     ARRAYS,
     feed_harness,
@@ -26,6 +27,15 @@ from ._receipt_support import extra_materialization, receipt_case, request_for
 from .test_reporting_notification_outbox import statement
 
 __all__ = ["feeds"]
+
+
+async def test_frozen_feed_keeps_a_missing_period_scope_open() -> None:
+    async with feed_harness("memory") as h:
+        case = await durable_case(h.store)
+        page = await h.store.read_reporting_feed(feed_request(case), caller=case.binding.principal)
+        assert page["health"] == "delayed"
+        assert [issue["code"] for issue in page["issues"]] == ["PRODUCTION_FAILED"]
+        assert page["scope"]["scope_closed"] is False
 
 
 async def test_frozen_feed_caps_and_prioritizes_status_issues() -> None:
