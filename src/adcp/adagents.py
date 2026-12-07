@@ -61,8 +61,10 @@ async def fetch_publisher_signing_pins(
     """
     from adcp.signing.canonical import canonicalize_target_uri
 
-    # A malformed agent URL, or a malformed entry URL below, fails the lookup.
-    canonicalize_target_uri(agent_url)
+    # An agent URL that names no agent (malformed, not HTTP(S), or carrying
+    # userinfo) fails the lookup; so does a malformed entry URL below.
+    if _canonical_agent_url(agent_url) is None:
+        raise ValueError("agent_url must be an HTTP(S) URL without userinfo")
     # The 3.3 Agent URL matching rule: an origin-only entry authorizes the
     # agent at that origin, whatever its path (adcontextprotocol/adcp#8862).
     # An entry with a query, even an empty ``?``, is not origin-only, and a
@@ -75,7 +77,7 @@ async def fetch_publisher_signing_pins(
         for entry in record.get("authorized_agents", []):
             if not isinstance(entry, dict) or not isinstance(entry.get("url"), str):
                 continue
-            canonicalize_target_uri(entry["url"])
+            canonicalize_target_uri(_whatwg_special_url(entry["url"]) or entry["url"])
             if matches_agent(entry["url"]):
                 matches.append(entry)
         if not matches:
@@ -552,8 +554,14 @@ def uses_origin_only_agent_matching(adcp_version: str | None = None) -> bool:
 
     ``adcp_version`` is the negotiated or targeted AdCP release, as a release
     (``"3.2"``, ``"3.3-rc.3"``) or a full bundle version (``"3.3.0"``).
-    ``None`` uses the release this SDK is pinned to. A version that does not
-    parse fails closed to the pre-3.3 exact matching.
+    ``None`` uses the release this SDK is pinned to. Pass the release your
+    side negotiated or targets, never one the agent being checked asserted,
+    so the counterparty cannot choose its own matching rule.
+
+    Raises:
+        ValueError: ``adcp_version`` is given but is not a parseable AdCP
+            version string. It is never treated as some other release,
+            since the pre-3.3 rule ignores the scheme.
     """
     from adcp._version import (
         is_adcp_version_at_least,
@@ -561,15 +569,54 @@ def uses_origin_only_agent_matching(adcp_version: str | None = None) -> bool:
         resolve_adcp_version_alias,
     )
 
+    if adcp_version is None:
+        version = resolve_adcp_version(None)
+    elif isinstance(adcp_version, str) and adcp_version.strip():
+        version = resolve_adcp_version_alias(adcp_version.strip())
+    else:
+        raise ValueError(f"adcp_version {adcp_version!r} is not an AdCP version string")
     try:
-        version = (
-            resolve_adcp_version(None)
-            if adcp_version is None
-            else resolve_adcp_version_alias(adcp_version.strip())
-        )
         return is_adcp_version_at_least(version, ORIGIN_ONLY_AGENT_MATCHING_SINCE)
-    except (AttributeError, ValueError):
-        return False
+    except ValueError as exc:
+        raise ValueError(f"adcp_version {adcp_version!r} is not an AdCP version string") from exc
+
+
+_SCHEME_PREFIX = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*):")
+# WHATWG URL: leading and trailing C0 controls and spaces are stripped.
+_C0_OR_SPACE = "".join(chr(c) for c in range(0x21))
+
+
+def _whatwg_special_url(url: object) -> str | None:
+    """Spell an HTTP(S) URL as the WHATWG URL parser reads it, or ``None``.
+
+    For the special schemes ``http`` and ``https`` the WHATWG parser, which
+    Node and browsers use, reads a backslash before the query or fragment as
+    ``/``, and ignores how many slashes follow ``scheme:``, so
+    ``https:host/p`` and ``https:\\\\host\\p`` both name ``https://host/p``.
+    The AdCP server canonicalizes agent URLs through Node, so it matches them
+    that way (adcontextprotocol/adcp#9011). Python's ``urlsplit`` instead
+    reads ``host\\p`` as the host and ``https:host/p`` as having no host.
+
+    Returns ``None`` for a non-string, a URL whose scheme is not ``http`` or
+    ``https``, and one with nothing after the slashes. Surrounding C0
+    controls and spaces are stripped, as WHATWG does.
+    """
+    if not isinstance(url, str):
+        return None
+    raw = url.strip(_C0_OR_SPACE)
+    scheme_match = _SCHEME_PREFIX.match(raw)
+    if scheme_match is None:
+        return None
+    scheme = scheme_match.group(1).lower()
+    if scheme not in ("http", "https"):
+        return None
+    rest = raw[scheme_match.end() :]
+    split_at = min((i for i in (rest.find("?"), rest.find("#")) if i >= 0), default=len(rest))
+    rest = rest[:split_at].replace("\\", "/") + rest[split_at:]
+    rest = rest.lstrip("/")
+    if not rest or rest[0] in "?#":
+        return None
+    return f"{scheme}://{rest}"
 
 
 @dataclass(frozen=True)
@@ -588,19 +635,22 @@ def _canonical_agent_url(url: object) -> _CanonicalAgentUrl | None:
     a non-HTTP(S) or unparseable URL, a host ending in more than one dot, and
     a URL carrying userinfo: credentials are rejected, never stripped, as the
     AdCP server and the TypeScript SDK do (adcontextprotocol/adcp#9011).
+
+    The URL is first read as the WHATWG URL parser reads an HTTP(S) URL, as
+    Node and browsers do (see :func:`_whatwg_special_url`), so
+    ``https:agent.example.com/mcp`` and ``https://agent.example.com\\mcp``
+    name the agent at ``https://agent.example.com/mcp``.
     """
     from adcp.signing.canonical import canonicalize_target_uri
 
-    if not isinstance(url, str):
+    raw = _whatwg_special_url(url)
+    if raw is None:
         return None
-    raw = url.strip()
     try:
         parts = urlsplit(raw)
     except ValueError:
         return None
-    if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
-        return None
-    if "@" in parts.netloc:
+    if not parts.netloc or "@" in parts.netloc:
         return None
     try:
         canonical = canonicalize_target_uri(raw)
@@ -681,6 +731,11 @@ def agent_url_matches_authorized_entry(
 
     Supply-path verification is not affected; it keeps exact matching until
     a new supply-path semantics version (AdCP 4.0).
+
+    Pass the release your side negotiated or targets as ``adcp_version``.
+    Never pass a version the agent being checked asserted: it would choose
+    its own matching rule. An ``adcp_version`` that does not parse raises
+    ``ValueError``.
     """
     return _agent_matcher(agent_url, adcp_version)(entry_url)
 
@@ -701,10 +756,12 @@ def find_authorized_agent_entries(
     the SDK's pinned release): at AdCP 3.3 or later an origin-only entry lists
     every agent at its origin, whatever the agent's path, and every matching
     entry is returned, so callers take the union of their scopes
-    (adcontextprotocol/adcp#9011).
+    (adcontextprotocol/adcp#9011). Never pass a version the agent being
+    checked asserted: it would choose its own matching rule.
 
     Raises AdagentsValidationError if the document is not an object with an
-    ``authorized_agents`` array.
+    ``authorized_agents`` array, and ValueError if ``adcp_version`` is given
+    but does not parse.
     """
     if not isinstance(adagents_data, dict):
         raise AdagentsValidationError("adagents_data must be a dictionary")
@@ -824,17 +881,26 @@ def verify_agent_authorization(
         property_type: Type of property (website, app, etc.) - optional
         property_identifiers: List of identifiers to match - optional
         adcp_version: The negotiated or targeted AdCP release. ``None`` uses
-            the release this SDK is pinned to.
+            the release this SDK is pinned to. Never pass a version the agent
+            being checked asserted: it would choose its own matching rule.
 
     Returns:
         True if agent is authorized, False otherwise
 
     Raises:
         AdagentsValidationError: If adagents_data is malformed
+        ValueError: If ``adcp_version`` is given but does not parse
 
     Notes:
         - If property_type/identifiers are None, checks if agent is authorized
           for ANY property on this domain
+        - With a property filter, each matching entry's selectors
+          (``property_ids``, ``property_tags``, ``publisher_properties``,
+          inline ``properties``) are resolved against the file, as
+          :func:`get_properties_by_agent` does, and the filter is checked
+          against the resolved properties. A legacy entry without
+          ``authorization_type`` and without a non-empty ``properties`` array
+          still authorizes every property.
         - Implements AdCP domain matching rules
         - Agent URLs are matched with :func:`agent_url_matches_authorized_entry`.
           At AdCP 3.3 or later an origin-only entry authorizes every agent at
@@ -844,41 +910,38 @@ def verify_agent_authorization(
           the union of theirs. Below 3.3 an entry matches only the same URL,
           ignoring protocol, trailing slash and query.
     """
-    for agent in find_authorized_agent_entries(adagents_data, agent_url, adcp_version=adcp_version):
-        # Found matching agent - now check properties
-        properties = agent.get("properties")
+    matches = find_authorized_agent_entries(adagents_data, agent_url, adcp_version=adcp_version)
+    if matches and property_type is None and property_identifiers is None:
+        # No property filter: a listed agent is authorized for some property.
+        return True
+    resolution_inputs: tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]] | None = None
+    for agent in matches:
+        if not agent.get("authorization_type"):
+            # Legacy entry without authorization_type: a missing or empty
+            # ``properties`` array authorizes every property, as before.
+            legacy_properties = agent.get("properties")
+            if legacy_properties is None or legacy_properties == []:
+                return True
+        # Resolve the entry's selectors (property_ids, property_tags,
+        # publisher_properties, inline properties) to the properties it
+        # authorizes. A selector entry carries no ``properties`` key, so
+        # reading that key alone authorized it for every property.
+        if resolution_inputs is None:
+            resolution_inputs = _property_resolution_inputs(adagents_data)
+        for prop in _resolve_agent_properties(agent, *resolution_inputs):
+            # Check property type if specified
+            if property_type is not None and prop.get("property_type", "") != property_type:
+                continue
 
-        # If properties field is missing or empty, agent is authorized for all properties
-        if properties is None or (isinstance(properties, list) and len(properties) == 0):
-            return True
-
-        # If no property filters specified, we found the agent - authorized
-        if property_type is None and property_identifiers is None:
-            return True
-
-        # Check specific property authorization
-        if isinstance(properties, list):
-            for prop in properties:
-                if not isinstance(prop, dict):
-                    continue
-
-                # Check property type if specified
-                if property_type is not None:
-                    prop_type = prop.get("property_type", "")
-                    if prop_type != property_type:
-                        continue
-
-                # Check identifiers if specified
-                if property_identifiers is not None:
-                    prop_identifiers = prop.get("identifiers", [])
-                    if not isinstance(prop_identifiers, list):
-                        continue
-
-                    if identifiers_match(property_identifiers, prop_identifiers):
-                        return True
-                else:
-                    # Property type matched and no identifier check needed
-                    return True
+            # Check identifiers if specified
+            if property_identifiers is None:
+                # Property type matched and no identifier check needed
+                return True
+            prop_identifiers = prop.get("identifiers", [])
+            if isinstance(prop_identifiers, list) and identifiers_match(
+                property_identifiers, prop_identifiers
+            ):
+                return True
 
     return False
 
@@ -1882,7 +1945,9 @@ async def verify_agent_for_property(
         timeout: Request timeout in seconds
         client: Optional httpx.AsyncClient for connection pooling
         adcp_version: The negotiated or targeted AdCP release, passed to
-            :func:`verify_agent_authorization`
+            :func:`verify_agent_authorization`. Never pass a version the
+            agent being checked asserted: it would choose its own matching
+            rule.
 
     Returns:
         True if agent is authorized, False otherwise
@@ -2301,7 +2366,8 @@ def get_properties_by_agent(
         adagents_data: Parsed adagents.json data
         agent_url: URL of the agent to filter by
         adcp_version: The negotiated or targeted AdCP release. ``None`` uses
-            the release this SDK is pinned to.
+            the release this SDK is pinned to. Never pass a version the agent
+            being checked asserted: it would choose its own matching rule.
 
     Returns:
         List of properties for the specified agent (empty if agent not found)
@@ -2373,7 +2439,8 @@ def resolve_properties_for_agent(
         adcp_version: The negotiated or targeted AdCP release, which selects
             the ``authorized_agents[].url`` matching rule (see
             :func:`find_authorized_agent_entries`). ``None`` uses the release
-            this SDK is pinned to.
+            this SDK is pinned to. Never pass a version the agent being
+            checked asserted: it would choose its own matching rule.
 
     Returns:
         List of properties for the specified agent.
@@ -2413,17 +2480,10 @@ def resolve_properties_for_agent(
     raise ValueError("mode must be 'strict' or 'permissive'")
 
 
-def _resolve_properties_for_agent(
+def _property_resolution_inputs(
     adagents_data: dict[str, Any],
-    agent_url: str,
-    *,
-    permissive_bare_top_level: bool,
-    bare_entry_domain: str | None = None,
-    adcp_version: str | None = None,
-) -> list[dict[str, Any]]:
-    """Implementation shared by strict and opt-in permissive property resolution."""
-    matches = find_authorized_agent_entries(adagents_data, agent_url, adcp_version=adcp_version)
-
+) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    """The unrevoked top-level properties and their publisher-domain index."""
     top_level_properties = adagents_data.get("properties", [])
     if not isinstance(top_level_properties, list):
         top_level_properties = []
@@ -2438,8 +2498,20 @@ def _resolve_properties_for_agent(
             and p["publisher_domain"] in revoked
         )
     ]
+    return revoked_top_level, _build_domain_index(revoked_top_level)
 
-    domain_index = _build_domain_index(revoked_top_level)
+
+def _resolve_properties_for_agent(
+    adagents_data: dict[str, Any],
+    agent_url: str,
+    *,
+    permissive_bare_top_level: bool,
+    bare_entry_domain: str | None = None,
+    adcp_version: str | None = None,
+) -> list[dict[str, Any]]:
+    """Implementation shared by strict and opt-in permissive property resolution."""
+    matches = find_authorized_agent_entries(adagents_data, agent_url, adcp_version=adcp_version)
+    revoked_top_level, domain_index = _property_resolution_inputs(adagents_data)
 
     resolved: list[dict[str, Any]] = []
     for agent in matches:
@@ -3237,7 +3309,9 @@ async def fetch_agent_authorizations(
         adcp_version: The negotiated or targeted AdCP release, which selects
             the ``authorized_agents[].url`` matching rule (see
             :func:`verify_agent_authorization`). ``None`` uses the release
-            this SDK is pinned to.
+            this SDK is pinned to. Never pass a version the agent being
+            checked asserted: it would choose its own matching rule. One
+            that does not parse raises ``ValueError`` before any fetch.
 
     Returns:
         Dictionary mapping publisher domain to AuthorizationContext.
@@ -3261,6 +3335,8 @@ async def fetch_agent_authorizations(
           to enable connection pooling
     """
     import asyncio
+
+    uses_origin_only_agent_matching(adcp_version)  # an unparseable version raises here
 
     # Create tasks to fetch all adagents.json files in parallel
     async def fetch_authorization_for_domain(

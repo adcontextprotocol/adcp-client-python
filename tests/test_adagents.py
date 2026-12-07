@@ -1430,7 +1430,16 @@ class TestVerifyAgentForProperty:
                     "authorization_type": "property_ids",
                     "property_ids": ["site1", "site2"],
                 }
-            ]
+            ],
+            "properties": [
+                {
+                    "property_id": f"site{n}",
+                    "property_type": "website",
+                    "name": f"Site {n}",
+                    "identifiers": [{"type": "domain", "value": f"site{n}.example.com"}],
+                }
+                for n in (1, 2, 3)
+            ],
         }
 
         mock_response = MagicMock()
@@ -1440,16 +1449,25 @@ class TestVerifyAgentForProperty:
 
         mock_client = create_mock_httpx_client(mock_response)
 
-        # Verify authorized agent
+        # Verify authorized agent: the property_ids selector resolves site1.
         result = await verify_agent_for_property(
             publisher_domain="example.com",
             agent_url="https://agent.example.com",
-            property_identifiers=[{"type": "property_id", "value": "site1"}],
+            property_identifiers=[{"type": "domain", "value": "site1.example.com"}],
             client=mock_client,
         )
 
         assert result is True
         mock_client.stream.assert_called_once()
+
+        # site3 is not selected, so the entry does not authorize it (#1908 review).
+        mock_client = create_mock_httpx_client(mock_response)
+        assert not await verify_agent_for_property(
+            publisher_domain="example.com",
+            agent_url="https://agent.example.com",
+            property_identifiers=[{"type": "domain", "value": "site3.example.com"}],
+            client=mock_client,
+        )
 
 
 class TestGetAllProperties:
