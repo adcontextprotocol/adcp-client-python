@@ -49,15 +49,37 @@ per direction, and the split between them is the MARKER:
 
 * :func:`test_the_rule_layer_reads_a_marked_none_as_absence`;
 * :func:`test_the_rule_layer_reads_a_nullable_none_as_a_value`.
+
+**AND SO DOES THE BRANCH SCREEN, WHICH IS THE THIRD READER AND WAS THE LAST ONE LEFT
+DISAGREEING.**  A keyless union base asks each branch's DOCUMENT whether it admits the
+payload (``BranchDispatchMixin._document_refusal``) and hands the raw mapping to
+``jsonschema``, which has one reading of ``None`` and it is ``null``.  So identical state
+got opposite verdicts, measured at ``3f38af631``:
+
+    AssetVariant(asset_type="image", url=…, width=1, height=1)              -> AssetVariantImage
+    AssetVariant(asset_type="image", url=…, width=1, height=1, format=None) -> refused
+
+and the second DUMPS to the first, which is the same shape as the rule-layer defect above:
+one class answering two ways about one payload, with its own dump valid where the model it
+came from was not.  Three clauses, matching the rule layer's pair plus the screen's own
+bound:
+
+* :func:`test_the_branch_screen_reads_a_marked_none_as_absence`;
+* :func:`test_the_branch_screen_keeps_a_required_nones_null`, the exception §2 states --
+  ``base._the_absence_rule`` keeps a REQUIRED field's ``null``, so the screen must too;
+* :func:`test_strict_validate_at_a_union_base_still_refuses_the_null`, which is where the
+  accepted set over DOCUMENTS is asserted not to have moved with the screen.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
+import constructed
 import pytest
-from nodeset import claimed
+from nodeset import claimed, partitions
 
 from adcp.types._base import omits_null
 
@@ -454,3 +476,260 @@ def test_the_rule_layer_reads_a_nullable_none_as_a_value() -> None:
         if not _reads_as_present(obj.model_construct(**{key: None}), key)
     ]
     assert not dropped, dropped
+
+
+def _union_bases() -> dict[str, Any]:
+    """Every emitted KEYLESS union BASE: the class that DECLARES ``_branch_models`` and
+    states neither dispatch carrier.
+
+    The runtime's OWN reading of what a base is -- ``_Dispatching.__call__``'s guard and
+    :meth:`BranchDispatchMixin._dispatching` both test ``cls.__dict__``, so a branch, a
+    consumer's refinement and every non-union class are excluded by the same test the
+    dispatch uses rather than by a second one written here.
+
+    **KEYLESS, AND THE SCOPE IS :meth:`BranchDispatchMixin._admitted`'S OWN.**  That method
+    returns early for a ``_BRANCH_DISCRIMINATOR`` and for a ``_BRANCH_PRESENCE``, in both
+    cases because the branch is a function of the payload computed before any branch is
+    tried -- *"there is no first match, no declaration order"* -- so the document screen
+    these clauses are about is never reached there.  Ranging over all 176 bases instead
+    would grade the presence TAG, which reads its key set three times
+    (:meth:`_presence_tag`, :meth:`_no_clause`, :meth:`_untagged`) and is a different
+    subject with a different repair; :meth:`_presence_tag`'s docstring carries that
+    measurement.
+    """
+    import adcp.types._generated as generated
+
+    out: dict[str, Any] = {}
+    for name in dir(generated):
+        if name.startswith("_"):
+            continue
+        obj = getattr(generated, name, None)
+        if not (isinstance(obj, type) and obj.__dict__.get("_branch_models")):
+            continue
+        if obj._BRANCH_DISCRIMINATOR or obj._BRANCH_PRESENCE:
+            continue
+        out[obj.__name__] = obj
+    return out
+
+
+def _screen_population() -> dict[tuple[str, str], tuple[Any, Any, str, dict[str, Any]]]:
+    """``(base, branch, wire key, admitted payload)`` per union base the screen can be put to.
+
+    **THE PAYLOAD IS THE INSTRUMENT'S AND NEVER HAND-WRITTEN**
+    (``codegen.verify.witness.Construction``, read through :func:`constructed.whole` so the
+    suite keeps one construction over the bundle a run reads).  A clause about which BRANCH
+    a payload selects needs a payload the base ADMITS, and a hand-built one would be this
+    file's own opinion of what the document states.
+
+    The pointer is handed over WITHOUT its ``#``, because the construction keys a node by
+    the JSON pointer alone and a ``SchemaRef`` spells the fragment: ``value("x.json", "#")``
+    raises ``KeyError: '#'`` and would have emptied this population silently.  What comes
+    back is a :class:`codegen.verify.witness.Built`, and ``.value`` is the payload.
+
+    The key is DERIVED twice over: the branch is whichever one the admitted payload actually
+    selects, and the property is one that branch carries, that the payload does not state,
+    and that :func:`adcp.types._base.omits_null` marks -- optional, with its document
+    refusing a ``null``, which is exactly the set where a ``None`` is this SDK's spelling of
+    absence.  So a property that gains or loses the marker moves through these clauses with
+    nothing edited.
+    """
+    built = constructed.whole()
+    out: dict[tuple[str, str], tuple[Any, Any, str, dict[str, Any]]] = {}
+    for name, base in sorted(_union_bases().items()):
+        ref = base.__dict__.get("__adcp_schema__")
+        if ref is None:
+            continue
+        try:
+            drawn = built.value(ref.document, ref.pointer.lstrip("#")).value
+        except Exception:  # pragma: no cover - a node the construction draws nothing at
+            continue
+        if not isinstance(drawn, Mapping):
+            continue
+        try:
+            branch = type(base.model_validate(drawn))
+        except Exception:  # pragma: no cover - a drawn value the CLASS narrows
+            continue
+        for key, field in branch.model_fields.items():
+            wire = field.alias or key
+            if wire in drawn or not omits_null(field):
+                continue
+            out[(name, wire)] = (base, branch, wire, dict(drawn))
+            break
+    return out
+
+
+def test_the_branch_screen_reads_a_marked_none_as_absence() -> None:
+    """**A ``None`` AT A MARKED PROPERTY SELECTS THE BRANCH ITS ABSENCE SELECTS.**
+
+    The refuter, measured at ``3f38af631``: ``core/assets/asset-union.json`` is keyless, so
+    ``BranchDispatchMixin._admitted`` asks each branch's document whether it admits the
+    payload -- and ``AssetVariant(asset_type="image", url=…, width=1, height=1)`` was
+    answered ``AssetVariantImage`` while the same call with ``format=None`` was refused
+    *"None is not of type 'string'"*.  ``format`` is optional and its document states no
+    ``null``, so the second call's own dump IS the first call's payload.
+
+    Both halves are asserted, because the branch alone would be satisfied by a screen that
+    admitted everything: the branch is the SAME, and the two constructions DUMP to the same
+    bytes -- which is the sentence "``None`` is absence" means at this layer.
+
+    **THE DUMP HALF IS SCOPED TO A PROPERTY WHOSE DEFAULT IS ``None``, and the scope is a
+    measurement rather than a convenience.**  Where the field carries a non-``None`` default
+    the two constructions are NOT the same state: an omitted key takes the default and
+    appears on the dump, while a supplied ``None`` is dropped by
+    :func:`adcp.types.base._the_absence_rule` and does not.  Asserting them equal would be
+    asserting that a default is never applied.  Measured over this population:
+    ``AccountNotifications.supports_webhook_activity`` and ``Budget.accounting_mode`` are
+    two of the members where they differ, and in both the BRANCH is the same -- which is
+    what this clause is about.
+    """
+    population = _screen_population()
+    claimed("union bases put to the screen at a marked property", population)
+    assert population, (
+        "no union base's admitted payload leaves a marked property unstated, so this "
+        "clause ranges over nothing"
+    )
+    disagreed = []
+    compared = 0
+    for (name, wire), (base, branch, key, payload) in sorted(population.items()):
+        try:
+            with_none = base.model_validate({**payload, key: None})
+        except Exception as refused:  # noqa: BLE001
+            disagreed.append((name, wire, "refused", str(refused).splitlines()[:2]))
+            continue
+        if type(with_none) is not branch:
+            disagreed.append((name, wire, "branch", branch.__name__, type(with_none).__name__))
+            continue
+        field = next(
+            f for n, f in branch.model_fields.items() if (f.alias or n) == key
+        )
+        if field.default is not None or field.default_factory is not None:
+            continue
+        compared += 1
+        if with_none.model_dump(mode="json") != base.model_validate(payload).model_dump(
+            mode="json"
+        ):
+            disagreed.append((name, wire, "dump"))
+    assert not disagreed, disagreed
+    assert compared, "no member of the population has a None default, so the dump half is vacuous"
+
+
+def test_the_branch_screen_keeps_a_required_nones_null() -> None:
+    """**THE CLAUSE THAT BOUNDS THE ONE ABOVE: a REQUIRED property's ``None`` is a ``null``.**
+
+    §2's dump row keys the omission on ``required``, and
+    :func:`adcp.types.base._the_absence_rule` *"keeps a required field's ``null`` whatever
+    its type admits"* -- so the screen must not read that ``None`` as absence either.
+    Without this clause the one above would read the same on a screen that struck every
+    ``None`` from every payload, which would admit at a branch whose document requires the
+    key and hand the caller a branch the document denies.
+
+    Measured as the shape that makes it load-bearing:
+    ``media-buy/get-products-response.json`` requires ``cache_scope`` on every non-rejected
+    branch, and ``GetProductsResponse(…, cache_scope=None)`` is refused exactly as
+    ``GetProductsResponse(…)`` with the key omitted is.
+
+    **THE ASSERTION IS "NOT THIS BRANCH" AND NOT "REFUSED", BECAUSE A UNION IS NOT ONE
+    NODE.**  A key one branch requires can be absent at ANOTHER, and the base landing on
+    that other branch is the document answering rather than the screen misreading.
+    Measured: ``AdCPAsyncResponseData`` with ``status=None`` reaches
+    ``GetProductsAsyncWorking``, and it does so at ``3f38af631`` as well -- the same answer
+    before and after this change -- so a clause demanding a refusal would be grading the
+    union's own shape and calling it this screen's defect.  What the screen must not do is
+    keep the branch that REQUIRES the key.
+    """
+    built = constructed.whole()
+    population: dict[tuple[str, str], tuple[Any, Any, str, dict[str, Any]]] = {}
+    for name, base in sorted(_union_bases().items()):
+        ref = base.__dict__.get("__adcp_schema__")
+        if ref is None:
+            continue
+        try:
+            drawn = built.value(ref.document, ref.pointer.lstrip("#")).value
+        except Exception:  # pragma: no cover - a node the construction draws nothing at
+            continue
+        if not isinstance(drawn, Mapping):
+            continue
+        try:
+            branch = type(base.model_validate(drawn))
+        except Exception:  # pragma: no cover - a drawn value the CLASS narrows
+            continue
+        for key, field in branch.model_fields.items():
+            wire = field.alias or key
+            if wire in drawn and field.is_required():
+                population[(name, wire)] = (base, branch, wire, dict(drawn))
+                break
+    claimed("union bases put to the screen at a required property", population)
+    assert population, "no admitted payload states a required property of its own branch"
+    kept = []
+    for (name, wire), (base, branch, key, payload) in sorted(population.items()):
+        try:
+            got = base.model_validate({**payload, key: None})
+        except Exception:  # noqa: BLE001 - a refusal is the common answer here
+            continue
+        if type(got) is branch:
+            kept.append((name, wire, branch.__name__))
+    assert not kept, kept
+
+
+def test_strict_validate_at_a_union_base_still_refuses_the_null() -> None:
+    """**THE READING STOPS AT THE SCREEN: the accepted set over DOCUMENTS does not move.**
+
+    ``BranchDispatchMixin._document_refusal`` is reached only from
+    :meth:`BranchDispatchMixin._admitted`, so ``strict_validate`` -- which grades a WIRE
+    payload, where a ``null`` is a value somebody wrote -- asks the document about the
+    payload exactly as given.  That is the same split this file's first clause asserts for a
+    plain class, asserted here for a union base, because the screen is the one reader where
+    the two readings of ``None`` could have been collapsed into one.
+
+    **PARTITIONED AND NOT COUNTED, because the document is entitled to admit a ``null``
+    even here.**  At a base's own pointer the combinator means "some branch admits", and a
+    branch that declares the property at all is not necessarily the one asked -- so an
+    accepted member is a fact about the DOCUMENT and not a screen leaking.  What separates
+    the two is whether there was ever a refusal to leak: an accepted member must be accepted
+    with the key OMITTED as well, which is the document admitting both forms and nothing to
+    do with ``None``.  Measured over the 52 keyless members: **50 refuse and name the key
+    at its own ``loc``, 0 refuse anywhere else, 2 accept** --
+    ``AdCPAsyncResponseData.context_id`` and ``AssetRequirements.min_width``, both accepted
+    with the key omitted too.
+
+    "Refused ELSEWHERE" is the part that would mean the screen's reading had reached this
+    entry point: the payload differs from the admitted one at exactly one key, so a refusal
+    at any other location is a refusal the omission would have produced too.
+    """
+    population = _screen_population()
+    naming_the_key: list[tuple[str, str]] = []
+    elsewhere: list[tuple[str, str]] = []
+    accepted: list[tuple[str, str]] = []
+    omission_refused: list[Any] = []
+    for member, (base, _branch, key, payload) in sorted(population.items()):
+        with_none = {**payload, key: None}
+        try:
+            base.strict_validate(with_none)
+        except Exception as refused:  # noqa: BLE001
+            reported = getattr(refused, "errors", None)
+            rows = reported() if callable(reported) else []
+            if any(tuple(row["loc"]) == (key,) for row in rows):
+                naming_the_key.append(member)
+            else:
+                elsewhere.append(member)
+            continue
+        accepted.append(member)
+        try:
+            base.strict_validate(payload)
+        except Exception:  # noqa: BLE001
+            omission_refused.append(member)
+    partitions(
+        population,
+        refuses_naming_the_key=naming_the_key,
+        refuses_elsewhere=elsewhere,
+        admits_the_null=accepted,
+    )
+    assert naming_the_key, (
+        "no union base's document refuses the null the screen now reads as absence, so "
+        "this clause cannot show the two entry points still differ"
+    )
+    assert not elsewhere, elsewhere
+    assert not omission_refused, (
+        "these members' documents admit the null and REFUSE the omission, so the "
+        f"acceptance is not the document admitting both forms: {omission_refused}"
+    )

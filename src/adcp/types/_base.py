@@ -1981,6 +1981,46 @@ def _as_document(value: Any) -> Any:
     return value
 
 
+def _holds_an_explicit_none(value: Any) -> bool:
+    """Does ``value`` carry a key whose value is ``None`` anywhere inside it.
+
+    :func:`_holds_a_model`'s shape and its reason: almost no payload the branch screen
+    sees carries one, and :func:`_without_its_absent_keys` would otherwise allocate a copy
+    of every refused payload for nothing.  A ``None`` inside a LIST is not a key's value
+    and is not one of these -- there is no key for the absence rule to omit.
+    """
+    if isinstance(value, Mapping):
+        return any(v is None or _holds_an_explicit_none(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_holds_an_explicit_none(v) for v in value)
+    return False
+
+
+def _without_its_absent_keys(value: Any) -> Any:
+    """``value`` with every explicit ``None`` read as its key's ABSENCE.
+
+    **THE SDK'S OWN SPELLING OF ABSENCE, APPLIED TO WHAT THE DOCUMENT IS ASKED ABOUT**
+    (``docs/plan/rebuild-plan.md`` §2's dump row, and the owner's *"for None we just
+    serialize them as non-existent without null"*).  This is the payload
+    :func:`adcp.types.base._the_absence_rule` would put on the wire for an OPTIONAL
+    property, so a construction and the dump of that construction are asked the same
+    question.
+
+    Recursive through mappings and lists because the dump is: the asset dict inside
+    ``CreativeManifest.assets``'s ``patternProperties`` carries its own ``None``s and the
+    screen asked at the OUTER union sees them.
+
+    A ``None`` that is a LIST ELEMENT is left alone -- the rule is about a key's value and
+    an element has no key -- and so is a nested model, which :func:`_as_document` dumps
+    and whose own absence rule has already run.
+    """
+    if isinstance(value, Mapping):
+        return {k: _without_its_absent_keys(v) for k, v in value.items() if v is not None}
+    if isinstance(value, (list, tuple)):
+        return [_without_its_absent_keys(v) for v in value]
+    return value
+
+
 def _refuse(schema: dict, payload: Any, name: str, *, root: dict | None = None) -> None:
     """Raise pydantic's ``ValidationError`` for every way ``schema`` refuses ``payload``.
 
@@ -2821,6 +2861,34 @@ class BranchDispatchMixin(_MixedInto):
         A value that is neither answers ``None``: the branches of a presence union are
         object classes, so a scalar names no branch, and a refusal is the honest answer
         rather than a guess at one.
+
+        **THE MAPPING ROUTE AND THE MODEL ROUTE READ A ``None`` DIFFERENTLY, AND THAT IS
+        KNOWN, MEASURED AND DELIBERATELY LEFT -- IT IS NOT THIS METHOD'S TO CLOSE.**  The
+        model route below is :func:`adcp.types._runtime.supplied`'s key set, and that
+        function's whole subject is that *"a ``None`` at a null-refusing optional property
+        is ABSENT, not present"*; ``frozenset(value)`` says the opposite about the same
+        property.  Measured on ``core/creative-manifest.json``, whose branches are
+        ``format_id`` XOR ``format_kind``: ``{…, "format_kind": None}`` is TAGGED
+        ``CanonicalFormatManifest`` here and the same state as a model is untagged.
+
+        **WHY IT IS NOT CLOSED HERE: THERE ARE THREE READERS OF THIS KEY SET AND ONLY ONE
+        OF THEM IS THIS LINE.**  :meth:`_no_clause` and :meth:`_untagged` read it again,
+        and :meth:`_no_clause`'s own docstring rests on this line's answer -- *"the kind is
+        silent only where exactly one clause holds, and that payload got a tag and never
+        reached this method"*.  Dropping the ``None`` here alone was tried and measured:
+        the tag goes away, ``_no_clause`` still finds exactly one clause holding, the kind
+        is silent, and the method returns a ``ValidationError`` WITH ZERO ROWS -- which
+        pydantic reads as no error at all, so a nested ``CreativeManifest`` carrying
+        ``format_kind: None`` was ACCEPTED inside
+        ``creative/get-creative-delivery-response.json``.  Two SDK clauses record the
+        opposite as a decision, with a ``rebuild-plan.md`` §6 citation
+        (``tests/test_delivery_manifest_readback.py::test_delivery_refuses_an_explicitly_null_format_kind``),
+        so the reading is the owner's to move and the repair is all three readers at once.
+
+        :meth:`_admitted`'s screen does NOT reach a presence union for the same reason it
+        does not reach a discriminated one -- *"a callable discriminator computes the branch
+        from the payload's key set BEFORE any branch is tried"* -- so the absence reading
+        stated there stops at the keyless bases and this line is unchanged by it.
         """
         if isinstance(value, Mapping):
             keys = frozenset(value)
@@ -3095,6 +3163,56 @@ class BranchDispatchMixin(_MixedInto):
         very class gives.  ``None`` both where the document admits the payload and where
         the branch names no document -- a branch with no ``__adcp_schema__`` states
         nothing to ask, and a refusal written here would be this method's own opinion.
+
+        **AN EXPLICIT ``None`` IS READ AS ITS KEY'S ABSENCE AS WELL AS AS A JSON ``null``,
+        AND THE BRANCH IS ADMITTED WHERE THE DOCUMENT ADMITS EITHER.**  This SDK's own rule
+        is that a ``None`` at an OPTIONAL property is absence -- §2's dump row omits it, the
+        annotation is a plain ``T | None``, and :func:`adcp.types._runtime.supplied` drops it
+        from the key set a document RULE is asked about -- while the screen handed the raw
+        mapping to ``jsonschema``, which has one reading of ``None`` and it is ``null``.  So
+        identical state got opposite verdicts, measured at ``3f38af631``:
+
+            AssetVariant(asset_type="image", url=…, width=1, height=1)
+                -> AssetVariantImage
+            AssetVariant(asset_type="image", url=…, width=1, height=1, format=None)
+                -> refused, "None is not of type 'string'"
+
+        and the second dumps to the first, so the union refused a payload its own dump is
+        valid for -- the SAME defect ``supplied``'s docstring records at the RULE layer
+        (``core/wholesale-feed-webhook.json``, three failures), at the SCREEN.
+
+        **THE TWO READINGS ARE NOT ALTERNATIVES TO CHOOSE BETWEEN: §2 ALREADY DECIDED IT PER
+        PROPERTY, AND THIS SCREEN HAS NO PROPERTY.**  :func:`omits_null` is "a ``None`` here
+        is absence" (optional, document refuses ``null``) and :func:`omits_none` is "a
+        ``None`` here is a value the document states" (the 171 fields carrying
+        :data:`OmittedWhenNone`); a REQUIRED property keeps its ``null``, which
+        ``base._the_absence_rule`` does and this does not undo.  The screen is asked about a
+        raw mapping before any branch is chosen, so it has no ``FieldInfo`` to read the
+        marker off -- and asking the DOCUMENT under both readings resolves the same split
+        from the same source: where the property's document admits a ``null`` the as-given
+        reading answers, where it refuses one only the absence reading can, and where the
+        property is required the absence reading says ``required`` and both refuse.
+
+        **MONOTONE, which is what keeps the before/after diff one-directional**: the second
+        question is asked only after the first refused, so no branch admitted before this
+        stops being admitted, and the refusal REPORTED is still the as-given one -- the
+        sentence every existing clause grades is unchanged.
+
+        **AND IT CANNOT ADMIT A PAYLOAD A RULE REFUSES, which is the one place the
+        document-level reading is wider than the per-field marker.**  A presence-keyed rule
+        over a null-ADMITTING property would fire under the as-given reading and not under
+        the absence one.  :meth:`_dispatch` has already run
+        ``_branch_adapter().validate_python(value)`` before :meth:`_admitted` asks this, and
+        that pass runs :meth:`RuleBound._enforce_adcp_rules` on the branch -- which reads
+        presence through :func:`adcp.types._runtime.supplied`, the marker-correct reader.  So
+        the rule layer still answers, with the marker, and this screen only decides WHICH
+        BRANCH a construction lands in.
+
+        **``strict_validate`` IS UNTOUCHED.**  It grades a WIRE payload, where a JSON
+        ``null`` is a value somebody wrote; the absence rule is about a PYTHON ``None`` this
+        SDK puts nowhere on the wire (``adcp.types.base.is_no_explicit_null``'s note at the
+        marker's removal).  This method is reached only from :meth:`_admitted`, so the
+        reading stops at the branch screen.
         """
         ref = branch.__dict__.get("__adcp_schema__") or getattr(
             branch, "__adcp_schema__", None
@@ -3104,7 +3222,18 @@ class BranchDispatchMixin(_MixedInto):
         try:
             _refuse_at(ref, value, branch.__name__, module=branch.__module__)
         except ValidationError as err:
-            return err
+            if not _holds_an_explicit_none(value):
+                return err
+            try:
+                _refuse_at(
+                    ref,
+                    _without_its_absent_keys(value),
+                    branch.__name__,
+                    module=branch.__module__,
+                )
+            except ValidationError:
+                return err
+            return None
         return None
 
     @classmethod
