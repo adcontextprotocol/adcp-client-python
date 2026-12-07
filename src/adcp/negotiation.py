@@ -11,9 +11,10 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 
 import rfc8785
@@ -46,6 +47,14 @@ _REVISION_FIELDS = (
 #: Typed dimensions gated by ``proposal_refinement.supported_dimensions``
 #: besides the ``constraints`` keys, which name their own dimensions.
 _TYPED_DIMENSIONS = ("product_changes", "installment_changes", "alternatives", "criteria")
+#: Actions that change no terms and run as an all-or-none batch of their own
+#: kind. ``extend_hold`` is experimental ``media_buy.hold_extension`` (AdCP 3.3).
+_ATOMIC_ACTIONS = ("finalize", "extend_hold")
+_ACTIONS = ("revise", *_ATOMIC_ACTIONS)
+#: ``core/hold-policy.json`` ``positive_duration``: days, hours, minutes, seconds.
+_HOLD_DURATION = re.compile(
+    r"P(?=.*[1-9])(?=\d|T)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?"
+)
 
 
 @deferred_adapter
@@ -278,7 +287,9 @@ def preflight_refine_proposals(
     A missing declaration means support is unknown and does not fail
     preflight.  An explicit ``supported_dimensions`` list is authoritative;
     omitted typed dimensions are reported before transport.  Free-text
-    ``ask`` is intentionally not capability-gated.
+    ``ask`` is intentionally not capability-gated.  A declared capability
+    without ``hold_extension: true`` refuses ``extend_hold``
+    (``media_buy.hold_extension`` defaults to false).
     """
 
     request_data = (
@@ -320,6 +331,7 @@ def preflight_refine_proposals(
     supported = capability.get("supported_dimensions") if capability is not None else None
     supported_dimensions = set(supported) if isinstance(supported, list) else None
     max_alternatives = capability.get("max_alternatives") if capability is not None else None
+    hold_extension = capability.get("hold_extension") if capability is not None else None
 
     for index, refinement in enumerate(refinements):
         pointer = f"/refinements/{index}"
@@ -346,11 +358,19 @@ def preflight_refine_proposals(
         action = refinement.get("action")
         if isinstance(action, str):
             actions.add(action)
-        if action not in {"revise", "finalize"}:
+        if action not in _ACTIONS:
             issues.append(
                 NegotiationVerificationIssue(
                     "invalid_request_schema",
-                    "action must be explicitly set to revise or finalize",
+                    "action must be explicitly set to revise, finalize or extend_hold",
+                    f"{pointer}/action",
+                )
+            )
+        if action == "extend_hold" and capability is not None and hold_extension is not True:
+            issues.append(
+                NegotiationVerificationIssue(
+                    "unsupported_action",
+                    "seller does not declare proposal_refinement.hold_extension",
                     f"{pointer}/action",
                 )
             )
@@ -365,13 +385,13 @@ def preflight_refine_proposals(
                     pointer,
                 )
             )
-        if action == "finalize":
+        if action in _ATOMIC_ACTIONS:
             forbidden = change_fields | ({"change_kind"} if "change_kind" in refinement else set())
             for key in sorted(forbidden):
                 issues.append(
                     NegotiationVerificationIssue(
                         "invalid_request_schema",
-                        "finalize cannot include revision fields",
+                        f"{action} cannot include revision fields",
                         f"{pointer}/{key}",
                     )
                 )
@@ -419,6 +439,14 @@ def preflight_refine_proposals(
             NegotiationVerificationIssue(
                 "mixed_finalize_batch",
                 "a batch containing finalize must contain only finalize entries",
+                "/refinements",
+            )
+        )
+    if "extend_hold" in actions and actions != {"extend_hold"}:
+        issues.append(
+            NegotiationVerificationIssue(
+                "mixed_extend_hold_batch",
+                "a batch containing extend_hold must contain only extend_hold entries",
                 "/refinements",
             )
         )
@@ -483,6 +511,117 @@ def _parse_datetime(value: Any) -> datetime | None:
     except ValueError:
         return None
     return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
+
+
+def _parse_hold_duration(value: Any) -> timedelta | None:
+    """Parse a ``hold_policy`` duration; a day is exactly 24 hours of elapsed time."""
+
+    if not isinstance(value, str) or len(value) > 64:
+        return None
+    match = _HOLD_DURATION.fullmatch(value)
+    if match is None:
+        return None
+    days, hours, minutes, seconds = (int(part) if part else 0 for part in match.groups())
+    try:
+        return timedelta(days=days, hours=hours, minutes=minutes, seconds=seconds)
+    except OverflowError:
+        return None
+
+
+def _extend_hold_issues(
+    proposal: Mapping[str, Any],
+    source_data: Mapping[str, Any],
+    pointer: str,
+    *,
+    wire_source: bool,
+) -> list[NegotiationVerificationIssue]:
+    """Check a successful ``extend_hold`` successor against its committed source.
+
+    ``refine-proposals-response.json``: a successful extension is reported as
+    ``finalized`` and returns a committed successor with a later
+    ``expires_at``. ``proposal-refinement.json``: the successor keeps the
+    source's ``hold_policy`` and ``hold_placed_at`` unchanged.
+    ``hold-policy.json``: an extension needs ``extendable`` true and stays
+    within ``hold_placed_at`` plus ``max_total_duration``.
+    """
+
+    issues: list[NegotiationVerificationIssue] = []
+    if source_data.get("proposal_status") != "committed":
+        issues.append(
+            NegotiationVerificationIssue(
+                "source_proposal_state",
+                "extend_hold requires a committed source proposal",
+                pointer,
+            )
+        )
+    if proposal.get("proposal_status") != "committed":
+        issues.append(
+            NegotiationVerificationIssue(
+                "successor_proposal_state",
+                "an extended hold must be a committed proposal",
+                f"{pointer}/proposal_status",
+            )
+        )
+    expires_at = _parse_datetime(proposal.get("expires_at"))
+    source_expires_at = _parse_datetime(source_data.get("expires_at"))
+    if expires_at is None or source_expires_at is None or expires_at <= source_expires_at:
+        issues.append(
+            NegotiationVerificationIssue(
+                "hold_not_extended",
+                "extend_hold must return an expires_at later than the source proposal's",
+                f"{pointer}/expires_at",
+            )
+        )
+
+    source_policy = source_data.get("hold_policy")
+    if not isinstance(source_policy, Mapping):
+        return issues
+    if source_policy.get("extendable") is not True:
+        issues.append(
+            NegotiationVerificationIssue(
+                "hold_not_extendable",
+                "the source hold_policy is not extendable, so the extension must be "
+                "declined with hold_unavailable",
+                pointer,
+            )
+        )
+    # A parsed source model can add defaults to its dumped hold_policy, so the
+    # carried-forward policy is compared only against the original wire mapping.
+    if wire_source and proposal.get("hold_policy") != source_policy:
+        issues.append(
+            NegotiationVerificationIssue(
+                "hold_policy_changed",
+                "extend_hold must carry the source hold_policy forward unchanged",
+                f"{pointer}/hold_policy",
+            )
+        )
+    placed_at = _parse_datetime(source_data.get("hold_placed_at"))
+    if "hold_placed_at" in source_data and (
+        placed_at is None or _parse_datetime(proposal.get("hold_placed_at")) != placed_at
+    ):
+        issues.append(
+            NegotiationVerificationIssue(
+                "hold_placed_at_changed",
+                "extend_hold must carry the source hold_placed_at forward unchanged",
+                f"{pointer}/hold_placed_at",
+            )
+        )
+    max_total = _parse_hold_duration(source_policy.get("max_total_duration"))
+    if (
+        max_total is not None
+        and placed_at is not None
+        and expires_at is not None
+        and expires_at > placed_at + max_total
+    ):
+        issues.append(
+            NegotiationVerificationIssue(
+                "hold_policy_exceeded",
+                "an extended expires_at must not be later than hold_placed_at plus "
+                "hold_policy.max_total_duration",
+                f"{pointer}/expires_at",
+            )
+        )
+    return issues
 
 
 def _failed_constraints(constraints: Mapping[str, Any], terms: Mapping[str, Any]) -> set[str]:
@@ -674,7 +813,7 @@ def verify_refine_proposals_response(
         issues.append(
             NegotiationVerificationIssue(
                 "mixed_finalize_batch",
-                "a finalize batch must contain only finalized results",
+                "a finalize or extend_hold batch must contain only finalized results",
                 "/results",
             )
         )
@@ -705,6 +844,7 @@ def verify_refine_proposals_response(
         allowed_outcomes = {
             "revise": {"revised", "partial", "unable"},
             "finalize": {"finalized", "unable"},
+            "extend_hold": {"finalized", "unable"},
         }
         if action in allowed_outcomes and outcome not in allowed_outcomes[action]:
             issues.append(
@@ -726,11 +866,11 @@ def verify_refine_proposals_response(
                     f"{pointer}/reason_code",
                 )
             )
-        if reason_code in {"hold_unavailable", "batch_aborted"} and action != "finalize":
+        if reason_code in {"hold_unavailable", "batch_aborted"} and action not in _ATOMIC_ACTIONS:
             issues.append(
                 NegotiationVerificationIssue(
                     "reason_mismatch",
-                    f"reason_code {reason_code!r} is valid only for finalize",
+                    f"reason_code {reason_code!r} is valid only for finalize or extend_hold",
                     f"{pointer}/reason_code",
                 )
             )
@@ -846,16 +986,28 @@ def verify_refine_proposals_response(
                             proposal_pointer,
                         )
                     )
-                if not isinstance(source_terms, dict):
+                # A successful extend_hold also reports finalized, against a
+                # committed source (refine-proposals-response.json outcome).
+                atomic_action = "extend_hold" if action == "extend_hold" else "finalize"
+                if not isinstance(source_terms, dict) or source_data is None:
                     issues.append(
                         NegotiationVerificationIssue(
                             "source_proposal_required",
-                            "finalize verification requires the original source proposal",
+                            f"{atomic_action} verification requires the original source proposal",
                             proposal_pointer,
                         )
                     )
                 else:
-                    if source_status != "draft":
+                    if atomic_action == "extend_hold":
+                        issues.extend(
+                            _extend_hold_issues(
+                                proposal,
+                                source_data,
+                                proposal_pointer,
+                                wire_source=not isinstance(source, BaseModel),
+                            )
+                        )
+                    elif source_status != "draft":
                         issues.append(
                             NegotiationVerificationIssue(
                                 "source_proposal_state",
@@ -894,8 +1046,9 @@ def verify_refine_proposals_response(
                     elif not hmac.compare_digest(computed_source_digest, finalized_digest):
                         issues.append(
                             NegotiationVerificationIssue(
-                                "finalize_terms_changed",
-                                "finalize must preserve the source proposal's commercial_terms",
+                                f"{atomic_action}_terms_changed",
+                                f"{atomic_action} must preserve the source proposal's "
+                                "commercial_terms",
                                 f"{proposal_pointer}/commercial_terms",
                             )
                         )
@@ -1132,7 +1285,7 @@ def verify_refine_proposals_response(
         issues.append(
             NegotiationVerificationIssue(
                 "reason_mismatch",
-                "batch_aborted requires a sibling finalize failure",
+                "batch_aborted requires a sibling finalize or extend_hold failure",
                 "/results",
             )
         )

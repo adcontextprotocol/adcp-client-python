@@ -77,6 +77,7 @@ from adcp.decisioning.measurement_terms import check_advertised_measurement_term
 from adcp.decisioning.negotiation import (
     preflight_refinement_batch_or_raise,
     snapshot_refinement_sources,
+    validate_extend_hold_source_states_or_raise,
     validate_finalize_source_states_or_raise,
     validate_refinement_response_or_raise,
 )
@@ -2675,10 +2676,22 @@ class PlatformHandler(ADCPHandler[ToolContext]):
                                 field="refinements.proposal_id",
                                 details={"proposal_id": proposal_id},
                             )
+                        if (
+                            refinement.get("action") == "extend_hold"
+                            and record.state != ProposalState.COMMITTED
+                        ):
+                            raise AdcpError(
+                                "INVALID_STATE",
+                                message="extend_hold requires a committed source proposal",
+                                recovery="correctable",
+                                field="refinements.proposal_id",
+                                details={"proposal_id": proposal_id},
+                            )
                         source_proposals[proposal_id] = record.proposal_payload
 
         source_proposals = snapshot_refinement_sources(source_proposals)
         validate_finalize_source_states_or_raise(params, source_proposals)
+        validate_extend_hold_source_states_or_raise(params, source_proposals)
 
         async def validate_completed(result: Any) -> None:
             validate_refinement_response_or_raise(

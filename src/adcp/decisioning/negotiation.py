@@ -2,9 +2,9 @@
 
 The framework validates a whole batch before adopter policy runs, prepares
 immutable proposal lineage and terms digests, and validates the completed
-response before a transaction commits. Finalize batches require an adopter-
-supplied async transaction context so every requested hold commits or rolls
-back together.
+response before a transaction commits. Finalize and extend_hold batches
+require an adopter-supplied async transaction context so every requested hold
+commits or rolls back together.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import inspect
 from collections.abc import Awaitable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Protocol
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
@@ -128,6 +128,71 @@ def validate_finalize_source_states_or_raise(
             )
 
 
+def _parse_expires_at(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
+
+
+def validate_extend_hold_source_states_or_raise(
+    request: BaseModel | Mapping[str, Any],
+    source_proposals: Mapping[str, BaseModel | Mapping[str, Any]],
+    *,
+    now: datetime | None = None,
+) -> None:
+    """Reject an extend_hold whose source is not a committed, unexpired hold.
+
+    AdCP 3.3 ``proposal-refinement.json``: extend_hold (experimental,
+    ``media_buy.hold_extension``) MUST target a committed, unexpired proposal
+    that holds inventory, and one that holds none fails with ``INVALID_STATE``.
+    A source whose ``hold_policy.available`` is false holds none. A source
+    that is not committed fails with ``INVALID_STATE``, and one past its
+    ``expires_at`` with ``PROPOSAL_EXPIRED``. Runs before any adopter policy or
+    inventory mutation; a source missing from ``source_proposals`` is not
+    checked here.
+    """
+
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("now must be timezone-aware")
+    for index, refinement in enumerate(_wire_refinements(request)):
+        if refinement.get("action") != "extend_hold":
+            continue
+        source_id = str(refinement.get("proposal_id"))
+        source = source_proposals.get(source_id)
+        if source is None:
+            continue
+        source_data = _wire_mapping(source)
+        code = "INVALID_STATE"
+        if source_data.get("proposal_id") != source_id:
+            message = "source proposal payload does not match the requested proposal_id"
+        elif source_data.get("proposal_status") != "committed":
+            message = "extend_hold requires a committed source proposal"
+        else:
+            expires_at = _parse_expires_at(source_data.get("expires_at"))
+            policy = source_data.get("hold_policy")
+            if expires_at is None:
+                message = "extend_hold requires a source proposal with a valid expires_at"
+            elif expires_at <= moment:
+                code = "PROPOSAL_EXPIRED"
+                message = "extend_hold requires an unexpired source proposal"
+            elif isinstance(policy, Mapping) and policy.get("available") is False:
+                message = "extend_hold requires a source proposal that holds inventory"
+            else:
+                continue
+        raise AdcpError(
+            code,
+            message=message,
+            recovery="correctable",
+            field=f"refinements.{index}.proposal_id",
+            details={"proposal_id": source_id},
+        )
+
+
 def _issues_details(issues: Sequence[NegotiationVerificationIssue]) -> dict[str, Any]:
     return {
         "issues": [
@@ -145,7 +210,9 @@ def preflight_refinement_batch_or_raise(
 
     Unsupported typed dimensions use the canonical
     ``UnsupportedRefinementDimensionDetails`` keys. Other malformed batch
-    conditions use ``VALIDATION_ERROR``. No adopter callback has run when
+    conditions use ``VALIDATION_ERROR``, among them an ``extend_hold`` entry
+    when the seller does not declare ``proposal_refinement.hold_extension``
+    (a ``None`` capability declares nothing). No adopter callback has run when
     either error is raised.
     """
 
@@ -161,7 +228,12 @@ def preflight_refinement_batch_or_raise(
             details={"schema_errors": exc.errors(include_url=False)},
         ) from exc
 
-    result = preflight_refine_proposals(wire_request, proposal_refinement)
+    # The seller's own declaration is authoritative: without
+    # proposal_refinement.hold_extension, extend_hold is an unknown action
+    # (get_adcp_capabilities media_buy.proposal_refinement.hold_extension).
+    result = preflight_refine_proposals(
+        wire_request, {} if proposal_refinement is None else proposal_refinement
+    )
     if result.valid:
         return
     unsupported = next(
@@ -285,34 +357,46 @@ async def execute_refinement_batch(
 
     ``process`` owns commercial decisions but receives entries only after the
     entire request passes capability/cardinality preflight. A batch containing
-    ``finalize`` requires ``finalize_transaction``; that async context manager
-    must stage every inventory hold and commit only on clean exit. Callback,
-    lineage, digest, or response-validation failures exit exceptionally and
-    therefore roll the whole finalize batch back.
+    ``finalize`` or ``extend_hold`` is all-or-none and requires
+    ``finalize_transaction``; that async context manager must stage every
+    inventory hold (or hold extension) and commit only on clean exit.
+    Callback, lineage, digest, or response-validation failures exit
+    exceptionally and therefore roll the whole batch back.
     """
 
     preflight_refinement_batch_or_raise(request, proposal_refinement)
     refinements = _wire_refinements(request)
     source_snapshot = snapshot_refinement_sources(source_proposals)
-    is_finalize = any(item.get("action") == "finalize" for item in refinements)
-    if is_finalize and finalize_transaction is None:
+    atomic_action = next(
+        (
+            action
+            for action in ("finalize", "extend_hold")
+            if any(item.get("action") == action for item in refinements)
+        ),
+        None,
+    )
+    is_atomic = atomic_action is not None
+    if is_atomic and finalize_transaction is None:
         raise AdcpError(
             "UNSUPPORTED_FEATURE",
-            message="finalize requires an atomic refinement transaction",
+            message=f"{atomic_action} requires an atomic refinement transaction",
             recovery="terminal",
             field="refinements",
             details={"missing": "atomic_finalize_transaction"},
         )
-    if is_finalize and source_proposals is None:
+    if is_atomic and source_proposals is None:
         raise AdcpError(
             "UNSUPPORTED_FEATURE",
-            message="finalize requires the original source proposals for terms verification",
+            message=(
+                f"{atomic_action} requires the original source proposals for terms verification"
+            ),
             recovery="terminal",
             field="refinements",
             details={"missing": "source_proposals"},
         )
-    if is_finalize:
+    if is_atomic:
         validate_finalize_source_states_or_raise(request, source_snapshot)
+        validate_extend_hold_source_states_or_raise(request, source_snapshot, now=now)
 
     transaction = (
         finalize_transaction(request, context)
@@ -334,10 +418,10 @@ async def execute_refinement_batch(
                     )
                 results.append(prepare_refinement_result(refinement, candidate))
 
-            finalize_failed = is_finalize and any(
+            batch_failed = is_atomic and any(
                 result.get("outcome") == "unable" for result in results
             )
-            if finalize_failed:
+            if batch_failed:
                 results = [
                     (
                         result
@@ -346,7 +430,9 @@ async def execute_refinement_batch(
                             "source_proposal_id": result.get("source_proposal_id"),
                             "outcome": "unable",
                             "reason_code": "batch_aborted",
-                            "reason": "A sibling entry prevented the all-or-none finalize batch.",
+                            "reason": (
+                                f"A sibling entry prevented the all-or-none {atomic_action} batch."
+                            ),
                         }
                     )
                     for result in results
@@ -371,7 +457,7 @@ async def execute_refinement_batch(
                 source_proposals=source_snapshot,
                 now=now,
             )
-            if finalize_failed:
+            if batch_failed:
                 raise _FinalizeBatchRollbackError(response)
             return response
     except _FinalizeBatchRollbackError as exc:
@@ -385,6 +471,7 @@ __all__ = [
     "preflight_refinement_batch_or_raise",
     "prepare_refinement_result",
     "snapshot_refinement_sources",
+    "validate_extend_hold_source_states_or_raise",
     "validate_finalize_source_states_or_raise",
     "validate_refinement_response_or_raise",
 ]
