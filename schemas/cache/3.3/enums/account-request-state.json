@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/account-request-state.json",
   "title": "Account Request State",
   "x-added-in": "3.3.0",
   "x-status": "experimental",

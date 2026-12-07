@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/error-details/creative-representation-unresolved.json",
   "title": "Creative Representation Unresolved Details",
   "description": "Required details shape for CREATIVE_REPRESENTATION_UNRESOLVED. Carries one structured incompatibility reason for every candidate retained in the CreativeRepresentationSet.",
   "x-adcp-validation": {
@@ -20,7 +19,7 @@
         ]
       },
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/representation-rejection.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/representation-rejection.json"
       }
     }
   },

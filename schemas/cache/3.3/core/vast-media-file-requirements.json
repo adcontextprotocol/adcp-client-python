@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vast-media-file-requirements.json",
   "title": "VAST MediaFile Requirements",
   "description": "Technical acceptance requirements for the alternative video or audio `<MediaFile>` renditions in a resolved VAST `<InLine>` linear creative. A linear creative satisfies this object when at least one of its MediaFile elements satisfies every declared field; incompatible sibling renditions do not reject the creative. Omitted fields are governed by the enclosing format declaration's `technical_requirements_complete` assertion and MUST NOT be inferred from prose or implementation defaults. When a declared constraint cannot be proven from VAST metadata or safe inspection of the referenced media bytes, compatibility is undeclared rather than assumed. Container identity MUST come from authoritative metadata or byte inspection, never only a URI filename extension. Audio VAST declarations use audio MIME types and do not set the dimension constraints below because VAST audio MediaFiles carry width and height values of 0.",
   "type": "object",
@@ -8,7 +7,7 @@
     "delivery_methods": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/vast-media-delivery-method.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/vast-media-delivery-method.json"
       },
       "minItems": 1,
       "uniqueItems": true,

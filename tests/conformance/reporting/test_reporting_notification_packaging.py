@@ -146,6 +146,21 @@ def redacted_stage_stderr(stderr):
     )
 
 
+def signal_owned_group(process: subprocess.Popen[str], sig: signal.Signals) -> None:
+    """Signal an installed task and fall back to its direct child when group signals are denied."""
+    try:
+        os.killpg(process.pid, sig)
+    except ProcessLookupError:
+        # The owned group already exited; still drain its pipes and reap the child below.
+        pass
+    except PermissionError:
+        if process.poll() is None:
+            try:
+                process.send_signal(sig)
+            except ProcessLookupError:
+                pass
+
+
 def run_step(command, *, label, cwd, value=None, timeout=120, progress=None):
     started = time.monotonic()
     environment = {key: item for key, item in os.environ.items() if key != "PYTHONPATH"}
@@ -188,11 +203,7 @@ def run_step(command, *, label, cwd, value=None, timeout=120, progress=None):
         # Give only this task-owned process group a bounded graceful shutdown,
         # then escalate. A timeout is a failing gate, never an implicit retry.
         cleanup = "terminated"
-        try:
-            os.killpg(process.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            # The owned group already exited; still drain its pipes and reap the child below.
-            pass
+        signal_owned_group(process, signal.SIGTERM)
         if progress is not None:
             progress.signal_owned(signal.SIGTERM)
         try:
@@ -202,10 +213,7 @@ def run_step(command, *, label, cwd, value=None, timeout=120, progress=None):
             if progress is not None:
                 progress.signal_owned(signal.SIGKILL)
             if progress is None or not progress.supervised:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                signal_owned_group(process, signal.SIGKILL)
             try:
                 stdout, stderr = process.communicate(timeout=5)
             except subprocess.TimeoutExpired as error:
@@ -385,7 +393,9 @@ def built_distribution(tmp_path_factory, request):
     shutil.copytree(ROOT / "src", project / "src", ignore=ignore_build_inputs)
     pin = (ROOT / "src/adcp/ADCP_VERSION").read_text().strip()
     current = pin if "-" in pin else ".".join(pin.split(".")[:2])
-    for version in dict.fromkeys(("3.0", "3.1", "3.1.15", current)):
+    # The same bundles setup.py's build_py copies into a wheel: the historical
+    # 3.0 / 3.1 / 3.1.15 inputs, the 3.2 contract and the current pin.
+    for version in dict.fromkeys(("3.0", "3.1", "3.1.15", "3.2", current)):
         shutil.copytree(
             ROOT / "schemas" / "cache" / version, project / "schemas" / "cache" / version
         )

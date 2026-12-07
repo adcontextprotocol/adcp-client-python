@@ -84,7 +84,10 @@ def test_invalid_sibling_cannot_break_lookup(url: Any) -> None:
     assert find_authorized_agent_entries(doc, AGENT) == [valid]
     assert verify_agent_authorization(doc, AGENT)
     assert get_properties_by_agent(doc, AGENT) == doc["properties"]
-    assert resolve_properties_for_agent(doc, AGENT, mode="permissive") == doc["properties"]
+    assert (
+        resolve_properties_for_agent(doc, AGENT, mode="permissive", allow_any_domain=True)
+        == doc["properties"]
+    )
     assert doc == before
     if not isinstance(url, str) or not url:
         assert any(error.kind == "missing_url" for error in validate_adagents_structure(doc).errors)
@@ -107,3 +110,85 @@ def test_normalization_strips_surrounding_whitespace_on_either_side() -> None:
     assert normalize_url(" https://interchange.io ") == "interchange.io"
     assert normalize_url(" https://interchange.io ") == normalize_url("https://interchange.io")
     assert find_authorized_agent_entries(document(), f"  {AGENT}  ")
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://sales.example.com", "https://SALES.example.com/", "http://sales.example.com:80"],
+)
+def test_an_origin_only_entry_lists_every_agent_at_its_origin(url: str) -> None:
+    """AdCP 3.3.0-beta.6 (adcontextprotocol/adcp#8862): matching only widens."""
+    doc = document(url)
+    assert find_authorized_agent_entries(doc, AGENT) == doc["authorized_agents"]
+    assert get_properties_by_agent(doc, AGENT) == doc["properties"]
+    assert verify_agent_authorization(doc, AGENT)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://sales.example.com/?q=x",
+        "https://sales.example.com:8443",
+        "https://example.com",
+        "https://sales.example.com.evil.test",
+    ],
+)
+def test_only_a_bare_origin_widens(url: str) -> None:
+    assert find_authorized_agent_entries(document(url), AGENT) == []
+
+
+def _pinned(*entries: dict[str, Any]) -> dict[str, Any]:
+    return {"authorized_agents": list(entries)}
+
+
+def _jwk() -> dict[str, Any]:
+    import base64
+
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    raw = Ed25519PrivateKey.generate().public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    x = base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+    return {"kty": "OKP", "crv": "Ed25519", "x": x}
+
+
+@pytest.mark.asyncio
+async def test_signing_pins_combine_every_matching_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AdCP 3.3.0-rc.0 (adcontextprotocol/adcp#8943, #9016).
+
+    Every matching entry authorizes the agent. It is pinned only if each one
+    carries signing_keys; then the pin is their union, and copies of a key keep
+    the earliest revoked_at.
+    """
+    from adcp import adagents
+
+    k1, k2 = _jwk(), _jwk()
+    origin = {"url": "https://sales.example.com", "signing_keys": [k1]}
+    exact = {"url": AGENT, "signing_keys": [k2]}
+    later = {**k1, "revoked_at": "2026-12-01T00:00:00Z"}
+    earlier = {**k1, "revoked_at": "2026-11-01T00:00:00Z"}
+    records = {
+        "union.example": _pinned(origin, exact),
+        "absent.example": _pinned(origin, {"url": AGENT}),
+        "empty.example": _pinned(origin, {"url": AGENT, "signing_keys": []}),
+        "revoked.example": _pinned(
+            {**origin, "signing_keys": [later]}, {**exact, "signing_keys": [earlier, k1]}
+        ),
+        "other.example": _pinned({"url": "https://other.example.com", "signing_keys": [k1]}),
+    }
+
+    async def fetch(domain: str) -> dict[str, Any]:
+        return records[domain]
+
+    monkeypatch.setattr(adagents, "fetch_adagents", fetch)
+    pins = await adagents.fetch_publisher_signing_pins(
+        ["union.example", "absent.example", "empty.example", "revoked.example"], AGENT
+    )
+    assert pins == {
+        "union.example": [k1, k2],
+        "absent.example": None,
+        "empty.example": None,
+        "revoked.example": [earlier],
+    }
+    with pytest.raises(ValueError, match="matching agent"):
+        await adagents.fetch_publisher_signing_pins(["other.example"], AGENT)

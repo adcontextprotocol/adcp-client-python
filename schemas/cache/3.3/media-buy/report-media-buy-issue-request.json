@@ -1,9 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/report-media-buy-issue-request.json",
   "title": "Report Media Buy Issue Request",
   "x-added-in": "3.3.0",
-  "description": "Raise a seller-action report against an authorized media buy, optionally scoped to a package or creative. Completion of this task means the report was stored, not human acknowledgement or resolution. Reporting does not pause a buy or remove a creative. Requires advertised media_buy.issue_reporting and a matching available_actions entry.",
+  "description": "Raise a seller-action report against an authorized media buy, optionally scoped to a package or creative. Completion of this task means the report was stored, not human acknowledgement or resolution. Reporting does not pause a buy or remove a creative. Requires advertised media_buy.issue_reporting and a matching available_actions entry. Rejects `context_id`, which is not request authority, and `status` and `acknowledged_at`, which only the seller sets.",
   "x-tool-summary": "Report urgent seller-side delivery, creative, safety, or tracking issues.",
   "x-mutates-state": true,
   "x-operation-family": "report_media_buy_issue",
@@ -13,24 +12,25 @@
   "type": "object",
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
     },
     "account": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-account-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-account-ref.json"
     },
     "media_buy_id": {
       "type": "string",
+      "maxLength": 255,
       "minLength": 1,
       "x-entity": "media_buy"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     },
     "idempotency_key": {
       "type": "string",
@@ -40,11 +40,13 @@
     },
     "package_id": {
       "type": "string",
+      "maxLength": 255,
       "minLength": 1,
       "x-entity": "package"
     },
     "creative_id": {
       "type": "string",
+      "maxLength": 255,
       "minLength": 1,
       "x-entity": "creative"
     },
@@ -77,7 +79,7 @@
       "maxLength": 4096
     },
     "push_notification_config": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/push-notification-config.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json",
       "description": "Uniform SDK envelope field. Does not subscribe to issue state changes; use get_media_buy_issue to observe acknowledgement and resolution."
     }
   },
@@ -89,10 +91,29 @@
     "category",
     "description"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "context_id"
+        ]
+      },
+      {
+        "required": [
+          "status"
+        ]
+      },
+      {
+        "required": [
+          "acknowledged_at"
+        ]
+      }
+    ]
+  },
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     }
   ]
 }

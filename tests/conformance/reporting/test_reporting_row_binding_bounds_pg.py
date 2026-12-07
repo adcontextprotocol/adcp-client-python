@@ -188,9 +188,9 @@ async def test_a_binding_registered_against_the_original_limit_fails_closed_unti
 
 
 def _ledger_ddl() -> str:
-    from adcp_reporting_storage.ledger.pg import _DDL_PATH
+    from importlib.resources import files
 
-    return _DDL_PATH.read_text()
+    return files("adcp_reporting_storage.ledger").joinpath("reporting_ledger.sql").read_text()
 
 
 async def test_a_255_character_binding_id_and_credential_ref_write_and_read_back_a_revision(

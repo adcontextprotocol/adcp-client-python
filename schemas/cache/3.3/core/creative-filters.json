@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-filters.json",
   "title": "Creative Filters",
   "description": "Filter criteria for querying creatives from a creative library. By default, archived creatives are excluded from results. To include archived creatives, explicitly filter by status='archived' or include 'archived' in the statuses array.",
   "type": "object",
@@ -9,7 +8,7 @@
       "type": "array",
       "description": "Filter creatives by owning accounts. Useful for agencies managing multiple client accounts.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/account-ref.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-ref.json"
       },
       "minItems": 1
     },
@@ -17,7 +16,7 @@
       "type": "array",
       "description": "Filter by creative approval statuses",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/creative-status.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-status.json"
       },
       "minItems": 1
     },
@@ -72,7 +71,7 @@
     },
     "assigned_to_packages": {
       "type": "array",
-      "description": "Filter creatives assigned to any of these packages. Sales-agent-specific — standalone creative agents SHOULD ignore this filter.",
+      "description": "Filter creatives assigned to any of these packages. Sales-agent-specific \u2014 standalone creative agents SHOULD ignore this filter.",
       "items": {
         "type": "string"
       },
@@ -80,7 +79,7 @@
     },
     "media_buy_ids": {
       "type": "array",
-      "description": "Filter creatives assigned to any of these media buys. Sales-agent-specific — standalone creative agents SHOULD ignore this filter.",
+      "description": "Filter creatives assigned to any of these media buys. Sales-agent-specific \u2014 standalone creative agents SHOULD ignore this filter.",
       "items": {
         "type": "string"
       },
@@ -88,7 +87,7 @@
     },
     "unassigned": {
       "type": "boolean",
-      "description": "Filter for unassigned creatives when true, assigned creatives when false. Sales-agent-specific — standalone creative agents SHOULD ignore this filter."
+      "description": "Filter for unassigned creatives when true, assigned creatives when false. Sales-agent-specific \u2014 standalone creative agents SHOULD ignore this filter."
     },
     "has_served": {
       "type": "boolean",
@@ -98,7 +97,7 @@
       "type": "array",
       "description": "Return creatives with at least one package assignment carrying any requested current indicator type. Values within this field use OR logic; this field composes with other filters using AND logic. Sales-agent-specific: sellers support this filter only when media_buy.relationship_notifications.projection_tasks includes list_creatives. Other agents SHOULD ignore it and apply remaining filters. Buyers needing exact results MUST verify capability support and paginate the outer result set; assignment_projection: matching bounds nested rows.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/indicator-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/indicator-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -117,7 +116,7 @@
       "x-removed-in": "4.0.0",
       "description": "Deprecated in AdCP 3.2; removed in AdCP 4.0. Filter legacy named-format creatives. Use `format_kinds` for canonical libraries.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-id.json"
       },
       "minItems": 1
     },
@@ -125,7 +124,7 @@
       "type": "array",
       "description": "Filter by canonical format kinds. Returns creatives matching any supplied kind.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-format-kind.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-kind.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -134,7 +133,7 @@
       "type": "array",
       "description": "Filter by asset types present on direct object values in the creative's top-level `assets` map. A creative matches when any directly assigned object has an `asset_type` in this array (OR within this field); this filter is conjunctive with every other active filter (AND across fields). Do not inspect array-valued slots or recurse into nested asset fields such as `cards[].media`; broader traversal is deferred. Agents that do not implement this filter MUST ignore it and apply the remaining filters rather than reject the request. Exact asset-type values use the shared AssetContentType vocabulary; `published_post` selects existing-published-post reference creatives without relying on publisher-specific format IDs.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/asset-content-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/asset-content-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -144,7 +143,7 @@
       "description": "When true, return only creatives with dynamic variables (DCO). When false, return only static creatives."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json",
       "description": "Vendor-namespaced extension parameters for seller- or platform-specific creative filter criteria not covered by standard fields. Keys MUST be namespaced under a vendor or platform key (e.g., ext.gam, ext.platform_x). Sellers MUST treat all values as untrusted buyer input; avoid unbounded logging or labels, and do not interpolate values into caller-visible error strings, LLM prompts, SQL queries, or system commands without sanitization. Persistent use of an extension key across multiple buyers is a signal to propose standardization."
     }
   },

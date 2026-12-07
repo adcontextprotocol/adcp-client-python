@@ -16,7 +16,9 @@ from adcp.reporting.ledger import (
     LedgerConflictError,
     ReportingAdjustmentRecord,
     ReportingProducer,
+    revision_content_sha256,
 )
+from adcp.reporting.ledger.notification_events import revision_event
 from adcp.reporting.outbox import (
     ReportingEnvelopeCipher,
     ReportingLegacyAuthentication,
@@ -58,6 +60,21 @@ async def seed(
         )
     await store.commit_revision(revision, rows)
     return obligation, revision, rows
+
+
+def revision_with_rows(obligation, *, suffix, rows, control_totals):
+    revision, _ = revision_for(obligation, suffix=suffix)
+    return replace(
+        revision,
+        row_count=len(rows),
+        control_totals=control_totals,
+        revision_content_sha256=revision_content_sha256(
+            reporting_revision_id=revision.reporting_revision_id,
+            row_count=len(rows),
+            control_totals=control_totals,
+            reporting_rows=rows,
+        ),
+    )
 
 
 def statement(obligation, consumer="buyer", suffix="one"):
@@ -115,6 +132,58 @@ async def test_commit_replay_restart_fanout_and_random_reemission(notification_h
     assert await h.outbox.list_events(account_id="other") == ()
     assert await h.outbox.list_deliveries(account_id="other") == ()
     assert await h.outbox.read_status_dirty(account_id="other") == ()
+
+
+async def test_empty_first_snapshot_suppression_uses_row_count_on_memory_and_postgres(
+    notification_harness,
+):
+    h = notification_harness
+    empty_config = configuration("acct_empty")
+    await h.reliable.store.put_configuration(empty_config)
+    empty_obligation = await h.reliable.store.commit_obligation(obligation_for(empty_config))
+    empty_revision = revision_with_rows(
+        empty_obligation,
+        suffix="empty",
+        rows=[],
+        control_totals=(("impressions", "7"),),
+    )
+    await h.reliable.store.commit_revision(empty_revision, [])
+
+    rows_config = configuration("acct_rows")
+    await h.reliable.store.put_configuration(rows_config)
+    rows_obligation = await h.reliable.store.commit_obligation(obligation_for(rows_config))
+    rows = [{"media_buy_id": rows_obligation.media_buy_ids[0], "impressions": 0}]
+    rows_revision = revision_with_rows(
+        rows_obligation,
+        suffix="zero-total",
+        rows=rows,
+        control_totals=(("impressions", "0"),),
+    )
+    await h.reliable.store.commit_revision(rows_revision, rows)
+
+    assert await h.outbox.list_events(account_id="acct_empty") == ()
+    (event,) = await h.outbox.list_events(account_id="acct_rows")
+    assert event.cause.reporting_revision_id == rows_revision.reporting_revision_id
+
+
+def test_empty_snapshot_suppression_uses_commit_history_not_supersedes_field() -> None:
+    config = configuration("acct_history")
+    obligation = obligation_for(config)
+    revision = revision_with_rows(
+        obligation,
+        suffix="retained-root",
+        rows=[],
+        control_totals=(),
+    )
+
+    event = revision_event(
+        revision,
+        NOW,
+        consumer_id="buyer",
+        first_revision=False,
+    )
+
+    assert event is not None
 
 
 async def test_two_consumers_and_rapid_mutable_transitions_remain_replayable(notification_harness):

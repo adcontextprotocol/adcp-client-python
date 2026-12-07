@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/webhook-challenge.json",
   "title": "Webhook Challenge",
   "description": "Proof-of-control challenge payload sent by a seller to an account-level notification_configs[] URL before activating a new or changed active subscriber. The seller sends this payload as an HTTPS POST after URL normalization and SSRF validation, and before treating the subscriber as active. The challenge POST itself MUST be signed with the seller's RFC 9421 webhook profile key even when the candidate config selects legacy delivery auth; new signers use `adcp_use: \"request-signing\"` and deprecated `webhook-signing` keys remain accepted during the compatibility window. `delivery_auth` describes the future webhook delivery mode, not the challenge's own signing mode.",
   "type": "object",
@@ -99,13 +98,13 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "event_types": {
       "type": "array",
       "description": "Normalized notification types requested by the subscriber at the time of the challenge. Part of the endpoint proof scope; changing event_types[] requires a fresh challenge before the new set can become active.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/notification-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/notification-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -120,7 +119,7 @@
     "delivery_auth",
     "event_types"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "Endpoint proof-of-control challenge",

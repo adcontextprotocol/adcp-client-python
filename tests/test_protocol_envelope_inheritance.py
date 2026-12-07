@@ -206,3 +206,21 @@ def test_envelope_state_used_to_land_in_extra() -> None:
     )
     assert response.model_extra == {}
     assert response.context_id == "ctx_1"
+
+
+# ---- what used to follow, and where its two subjects went --------------------------
+#
+# Seven clauses graded ``adcp.types.canonical_creative`` here: its
+# ``CanonicalBoundaryModel`` extra policy, its deleted ``.pyi`` stub and its
+# clone-versus-subclass ancestry. That module is declared UNRESOLVABLE-UPSTREAM and
+# names nothing in this tree, so the clauses went with their subject rather than being
+# re-pointed at a class that does not exist.
+#
+# Upstream 10.2.1 rewrote one of them: ``status`` at a success branch is the envelope's
+# full ``TaskStatus`` and only its DEFAULT is ``completed``, not a
+# ``Literal['completed']`` that refuses terminal results the document admits
+# (adcp#9302). That claim survives, graded where upstream's own docstring already
+# points -- ``tests/test_async_result_dispatch.py``, which puts each terminal status to
+# the emitted model. Here a keyless union's branch carries a DERIVED discriminator, so
+# the question this file answers is the parent's: hand the payload to
+# ``UpdateMediaBuyResponse`` and the branch that comes back is the document's.

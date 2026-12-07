@@ -142,7 +142,9 @@ REMOVED_ENUM_VALUES: dict[str, tuple[str, str]] = {
 # the rewrite is a prefix rename, with one exception: a root discovery schema
 # whose basename collided with a task-schema directory split into
 # ``<stem>_discovery`` (its own classes) and ``<stem>`` (the aggregator).
-# The deleted ``_generated_poc_alias`` module was the runtime half of the same contract.
+# The deleted ``_generated_poc_alias`` module was the runtime half of the same
+# contract: 9.x served the old path at runtime through that deprecation alias,
+# and v10 removed it, so this codemod is now the only migration path.
 DEPRECATED_TYPES_ROOT = "adcp.types.generated_poc"
 CANONICAL_TYPES_ROOT = "adcp.types.domains"
 ROOT_DISCOVERY_SUFFIX = "_discovery"
@@ -168,9 +170,10 @@ def _split_halves(stem: str) -> tuple[str, str] | None:
     Answered by what the installed SDK ships rather than a table here, so a
     schema added to ``scripts/generate_types.py``'s ``ROOT_DISCOVERY_SCHEMAS``
     tomorrow is resolved without touching this file. The ``_discovery`` suffix
-    was the retired generator's own — the deleted ``_generated_poc_alias``
-    module served it at runtime — and this emission ships no ``_discovery``
-    module, so no stem splits and the answer is ``None`` for every stem today.
+    was the retired generator's own (``scripts/generate_types.py``) — the deleted
+    ``_generated_poc_alias`` module served it at runtime — and this emission ships
+    no ``_discovery`` module, so no stem splits and the answer is ``None`` for
+    every stem today.
     """
     if not stem or "." in stem:
         return None

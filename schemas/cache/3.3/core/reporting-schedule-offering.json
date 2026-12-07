@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-schedule-offering.json",
   "title": "Reporting Schedule Offering",
   "x-status": "experimental",
   "description": "Schedule constraint advertised by a seller. Unlike an installed reporting-schedule, an offering may resolve an account-specific upstream source timezone or let a billing-cycle configuration select its own anchor and IANA timezone.",
@@ -12,7 +11,7 @@
       "maxLength": 64
     },
     "alignment": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-schedule.json#/definitions/ReportingScheduleAlignment"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-schedule.json#/definitions/ReportingScheduleAlignment"
     },
     "period_anchor_policy": {
       "type": "string",
@@ -55,6 +54,36 @@
       "if": {
         "properties": {
           "alignment": {
+            "enum": [
+              "account_timezone",
+              "source_timezone",
+              "billing_cycle"
+            ]
+          }
+        },
+        "required": [
+          "alignment"
+        ]
+      },
+      "then": {
+        "properties": {
+          "period_duration": {
+            "anyOf": [
+              {
+                "pattern": "^P(?:0+[YMD])*T"
+              },
+              {
+                "pattern": "^P[^T]*(?:T(?:0+[HMS])*)?$"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "alignment": {
             "const": "billing_cycle"
           }
         },
@@ -66,6 +95,16 @@
         "required": [
           "period_anchor_policy"
         ],
+        "not": {
+          "properties": {
+            "period_duration": {
+              "pattern": "^P(?:0+[YMD])*T"
+            }
+          },
+          "required": [
+            "period_duration"
+          ]
+        },
         "allOf": [
           {
             "if": {
@@ -193,5 +232,5 @@
     "iana_timezone": "Every advertised fixed period_timezone MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Unknown identifiers and numeric UTC offsets are invalid.",
     "source_compatibility": "The resolved schedule MUST be compatible with the pinned report definition calendar. A seller MUST NOT advertise or accept a schedule merely because it can query the source eventually; it must be able to produce the exact promised periods natively or through lossless finer-grained re-bucketing."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

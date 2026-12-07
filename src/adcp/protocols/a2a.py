@@ -476,6 +476,7 @@ class A2AAdapter(ProtocolAdapter):
                 error=str(exc),
                 success=False,
                 idempotency_key=idempotency_key,
+                dispatched=False,
             )
 
         if tool_name != "get_adcp_capabilities" and self.signing_capability_check:
@@ -923,6 +924,26 @@ class A2AAdapter(ProtocolAdapter):
     async def get_media_buys(self, params: dict[str, Any]) -> TaskResult[Any]:
         """Get media buys with status, creative approval state, and optional delivery snapshots."""
         return await self._call_a2a_tool("get_media_buys", params)
+
+    async def list_collections(self, params: dict[str, Any]) -> TaskResult[Any]:
+        """List collection cards (AdCP 3.3)."""
+        return await self._call_a2a_tool("list_collections", params)
+
+    async def list_proposals(self, params: dict[str, Any]) -> TaskResult[Any]:
+        """List open opportunities and proposals (AdCP 3.3)."""
+        return await self._call_a2a_tool("list_proposals", params)
+
+    async def report_media_buy_issue(self, params: dict[str, Any]) -> TaskResult[Any]:
+        """Report an urgent issue on a media buy (AdCP 3.3)."""
+        return await self._call_a2a_tool("report_media_buy_issue", params)
+
+    async def get_media_buy_issue(self, params: dict[str, Any]) -> TaskResult[Any]:
+        """Read a media-buy issue's acknowledgement and resolution (AdCP 3.3)."""
+        return await self._call_a2a_tool("get_media_buy_issue", params)
+
+    async def request_account(self, params: dict[str, Any]) -> TaskResult[Any]:
+        """Request, match or change an advertiser account (AdCP 3.3)."""
+        return await self._call_a2a_tool("request_account", params)
 
     async def get_signals(self, params: dict[str, Any]) -> TaskResult[Any]:
         """Get signals."""

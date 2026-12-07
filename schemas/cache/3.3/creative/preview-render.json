@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/preview-render.json",
   "title": "Preview Render",
   "description": "A single rendered piece of a creative preview with discriminated output format",
   "discriminator": {
@@ -71,7 +70,7 @@
           }
         },
         "renderer": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/preview-renderer-metadata.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/preview-renderer-metadata.json",
           "description": "Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation."
         }
       },
@@ -146,7 +145,7 @@
           }
         },
         "renderer": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/preview-renderer-metadata.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/preview-renderer-metadata.json",
           "description": "Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation."
         }
       },
@@ -226,7 +225,7 @@
           }
         },
         "renderer": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/preview-renderer-metadata.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/preview-renderer-metadata.json",
           "description": "Optional renderer implementation and safety metadata for audit and reproducibility. Authority is still resolved from capability discovery and placement delegation."
         }
       },

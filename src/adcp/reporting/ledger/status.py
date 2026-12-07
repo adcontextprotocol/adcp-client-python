@@ -30,9 +30,10 @@ shape, because a distinguishable "not found" is an enumeration oracle.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Sequence
+import logging
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
 from adcp._version import (
@@ -47,6 +48,7 @@ from adcp.reporting.ledger.models import (
     ConsumerStatusRecord,
     ReportingAdjustmentRecord,
     ReportingConfiguration,
+    ReportingConfigurationGenerationKey,
     ReportingDeliveryEscalation,
     ReportingHealth,
     ReportingIssue,
@@ -54,6 +56,7 @@ from adcp.reporting.ledger.models import (
     ReportingRevisionRecord,
 )
 from adcp.reporting.ledger.notification_models import ReportingStatusScope
+from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE, bound_to_period_closes
 from adcp.reporting.ledger.schedule import next_reporting_expectation, next_reporting_period_start
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
@@ -70,16 +73,45 @@ from adcp.reporting.ledger.store import (
     decode_cursor,
     encode_cursor,
 )
+from adcp.validation.schema_validator import DEFAULT_MAX_PAYLOAD_NODES, count_payload_nodes
 
 __all__ = [
+    "DEFAULT_STATUS_PAGE_NODE_BUDGET",
     "ReportingStatusCaller",
     "ReportingStatusHandler",
     "ReportingStatusView",
 ]
 
+logger = logging.getLogger(__name__)
+
 ReportingStatusView = Literal["summary", "periods", "revision"]
 
+# The most records a periods page carries, whatever the buyer asks for: the
+# schema's ``pagination.max_results`` maximum. Also the batch size for reading
+# a store that does not capture snapshots itself.
 _DEFAULT_PAGE_SIZE = 100
+# ``pagination.max_results`` bounds and default, from core/pagination-request.json.
+_MAX_RESULTS_MIN = 1
+_MAX_RESULTS_MAX = 100
+_MAX_RESULTS_DEFAULT = 50
+
+#: Default largest periods page, in JSON nodes as
+#: :func:`adcp.validation.count_payload_nodes` counts them. A buyer's SDK
+#: refuses a response of :data:`~adcp.validation.DEFAULT_MAX_PAYLOAD_NODES`
+#: nodes or more as untrusted input, so a page must stay under that whatever
+#: the seller's own validation allows. Four fifths of it leaves room for what
+#: is added after the page is rendered: version conversion, subscription
+#: coverage, and a seller's response enhancer.
+DEFAULT_STATUS_PAGE_NODE_BUDGET = DEFAULT_MAX_PAYLOAD_NODES * 4 // 5
+
+_PAGE_RECORD_KEYS = {
+    "obligation": "periods",
+    "revision": "revisions",
+    "adjustment": "adjustments",
+    "consumer_status": "consumer_statuses",
+}
+_STATUS_ISSUE_LIMIT = 100
+_ISSUE_SEVERITY_PRIORITY = {"action_required": 0, "delayed": 1, "info": 2}
 
 
 def _utc(value: datetime) -> datetime:
@@ -88,6 +120,11 @@ def _utc(value: datetime) -> datetime:
 
 def _iso(value: datetime) -> str:
     return _utc(value).isoformat().replace("+00:00", "Z")
+
+
+def _issues_to_wire(issues: Sequence[ReportingIssue]) -> list[dict[str, Any]]:
+    prioritized = sorted(issues, key=lambda issue: _ISSUE_SEVERITY_PRIORITY[issue.severity])
+    return [issue.to_wire() for issue in prioritized[:_STATUS_ISSUE_LIMIT]]
 
 
 @dataclass(frozen=True)
@@ -110,20 +147,81 @@ class ReportingStatusCaller:
 
 
 class ReportingStatusHandler:
-    """Render one captured status snapshot using the same pure projection as push."""
+    """Render one captured status snapshot using the same pure projection as push.
+
+    A ``periods`` page carries at most ``pagination.max_results`` records
+    (schema default 50, maximum 100), and never more than ``page_size``.
+    It is also cut short once its rendered size would pass
+    ``page_node_budget`` JSON nodes, because a record names every media buy
+    in its generation and a page of large generations can otherwise exceed
+    what a buyer's SDK will parse. A shorter page is a correct step of the
+    walk: the cursor carries the absolute offset of the next record under the
+    same ``ledger_snapshot_id``. A page always carries at least one record,
+    so a walk always ends.
+
+    Args:
+        store: The reporting ledger.
+        page_size: The most records the seller serves on one page; a buyer's
+            larger ``max_results`` is lowered to it. Also the batch size for
+            reading a store that does not capture snapshots itself.
+        page_node_budget: The most JSON nodes a periods page may hold, or
+            ``None`` to bound pages by record count alone. Defaults to
+            :data:`DEFAULT_STATUS_PAGE_NODE_BUDGET`.
+        consumer_status_enabled: Include the caller's consumer statuses.
+        escalation: Seller escalation contact projected into issues.
+        period_close_grace: How long after a period boundary a read holds
+            ``ledger_as_of`` at that boundary while the period's obligation is
+            not yet committed. Defaults to
+            :data:`~adcp.reporting.ledger.period_close.DEFAULT_PERIOD_CLOSE_GRACE`.
+    """
 
     def __init__(
         self,
         store: ReportingLedgerStore,
         *,
         page_size: int = _DEFAULT_PAGE_SIZE,
+        page_node_budget: int | None = DEFAULT_STATUS_PAGE_NODE_BUDGET,
         consumer_status_enabled: bool = False,
         escalation: ReportingDeliveryEscalation | None = None,
+        period_close_grace: timedelta = DEFAULT_PERIOD_CLOSE_GRACE,
     ) -> None:
+        if type(page_size) is not int or page_size < 1:
+            raise ValueError("page_size must be a positive integer")
+        if page_node_budget is not None and (
+            type(page_node_budget) is not int or page_node_budget < 1
+        ):
+            raise ValueError("page_node_budget must be a positive integer or None")
+        if not isinstance(period_close_grace, timedelta) or period_close_grace < timedelta(0):
+            raise ValueError("period_close_grace must be a non-negative timedelta")
         self._store = store
         self._page_size = page_size
+        self._page_node_budget = page_node_budget
         self._consumer_status_enabled = consumer_status_enabled
         self._escalation = escalation
+        self._period_close_grace = period_close_grace
+
+    @property
+    def page_size(self) -> int:
+        """The most records the seller serves on one periods page."""
+        return self._page_size
+
+    @property
+    def page_node_budget(self) -> int | None:
+        """The most JSON nodes a periods page may hold; ``None`` when unbounded."""
+        return self._page_node_budget
+
+    def _page_limit(self, request: Mapping[str, Any]) -> int:
+        """The buyer's ``max_results`` within the schema, lowered to ``page_size``."""
+        requested = (request.get("pagination") or {}).get("max_results")
+        if requested is None:
+            requested = _MAX_RESULTS_DEFAULT
+        if type(requested) is not int or not _MAX_RESULTS_MIN <= requested <= _MAX_RESULTS_MAX:
+            raise LedgerConflictError(
+                "INVALID_PAGE_SIZE",
+                f"pagination.max_results must be an integer from {_MAX_RESULTS_MIN}"
+                f" to {_MAX_RESULTS_MAX}",
+            )
+        return min(requested, self._page_size)
 
     async def handle(
         self, request: dict[str, Any], *, caller: ReportingStatusCaller
@@ -260,19 +358,8 @@ class ReportingStatusHandler:
         snapshot = private_snapshot(
             snapshot, ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id)
         )
-        snapshot_id = (
-            "rpls_"
-            + _fingerprint(
-                [
-                    caller.account_id,
-                    caller.consumer_id,
-                    filters,
-                    snapshot.max_sequence,
-                ]
-            )[:32]
-        )
         if reconciliation is not None:
-            from adcp.reporting.ledger._delivery_state import fingerprint, principal
+            from adcp.reporting.ledger._delivery_state import principal
 
             reconciliation = tuple(
                 r
@@ -280,6 +367,33 @@ class ReportingStatusHandler:
                 if principal(r).account_id == caller.account_id
                 and principal(r).consumer_id == caller.consumer_id
             )
+        # No snapshot later than a period's end may omit its obligation, and a
+        # read must not close the period itself: hold the boundary at a close
+        # still in progress. See adcp.reporting.ledger.period_close.
+        bounded = bound_to_period_closes(snapshot, reconciliation, grace=self._period_close_grace)
+        snapshot, reconciliation = bounded.snapshot, bounded.reconciliation
+        sequence = snapshot.max_sequence
+        identity: int | list[int] = sequence
+        if bounded.changes_through is not None:
+            # The checkpoint stops before the first hidden record; the identity
+            # still moves with every record shown, so a commit between pages
+            # restarts the walk exactly as it does for an unbounded snapshot.
+            sequence = min(sequence, bounded.changes_through)
+            identity = [snapshot.max_sequence, sequence]
+        snapshot_id = (
+            "rpls_"
+            + _fingerprint(
+                [
+                    caller.account_id,
+                    caller.consumer_id,
+                    filters,
+                    identity,
+                ]
+            )[:32]
+        )
+        if reconciliation is not None:
+            from adcp.reporting.ledger._delivery_state import fingerprint
+
             snapshot_id = (
                 "rpls_"
                 + _fingerprint(
@@ -325,7 +439,9 @@ class ReportingStatusHandler:
             reconciliation=reconciliation,
             consumer_status_enabled=self._consumer_status_enabled,
         )
-        result = project_status_scope(value)
+        # A read renders this snapshot and schedules nothing, so no projection
+        # here searches for the next deadline (next_due_at).
+        result = project_status_scope(value, find_next_due_at=False)
         if result.intents:
             raise LedgerConflictError(
                 "STATUS_PROJECTION_UNAVAILABLE", "status lifecycle is pending"
@@ -346,9 +462,18 @@ class ReportingStatusHandler:
             revision = next(
                 (r for r in snapshot.revisions if r.reporting_revision_id == revision_id), None
             )
+            if revision is None and revision_id in bounded.hidden_revision_ids:
+                # Published after a close that is still in progress, so not yet
+                # in a snapshot this read may take. It exists: never not-found.
+                raise LedgerConflictError(
+                    "REPORTING_STATUS_UNAVAILABLE",
+                    "reporting status is temporarily unavailable; retry the request",
+                )
             if revision is None:
                 raise LedgerConflictError(
-                    "REFERENCE_NOT_FOUND", "no such revision is available to this caller"
+                    "REFERENCE_NOT_FOUND",
+                    "no such revision is available to this caller",
+                    field="reporting_revision_id",
                 )
             owner = next(
                 (
@@ -388,6 +513,7 @@ class ReportingStatusHandler:
             ledger_as_of=snapshot.as_of,
             request=request,
             obligations=tuple(p.obligation for p in result.obligations),
+            owed_through=dict(getattr(snapshot, "owed_through", ()) or ()),
         )
         obligations = tuple(p.obligation for p in result.obligations)
         if view == "summary":
@@ -414,7 +540,8 @@ class ReportingStatusHandler:
                             scope=ReportingStatusScope(
                                 c.account_id, c.generation_key, consumer_id=scope.consumer_id
                             ),
-                        )
+                        ),
+                        find_next_due_at=False,
                     ).health
                     in request["health"]
                 )
@@ -446,7 +573,7 @@ class ReportingStatusHandler:
                 "data_through": _iso(watermark) if watermark else None,
                 **({"next_expected_at": _iso(next_expected)} if next_expected is not None else {}),
                 "obligation_counts": counts,
-                "issues": [i.to_wire() for i in result.issues],
+                "issues": _issues_to_wire(result.issues),
             }
         owners = {o.reporting_obligation_id: o for o in obligations}
         records: dict[tuple[str, str], Any] = {
@@ -472,18 +599,44 @@ class ReportingStatusHandler:
             for seq, kind, record_id, _ in sorted(snapshot.changes)
             if seq > lower and (kind, record_id) in records
         ]
-        window = selected[offset : offset + self._page_size]
-        has_more = offset + self._page_size < len(selected)
-        periods = []
-        for kind, record in window:
-            if kind != "obligation":
-                continue
-            scoped = project_status_scope(
-                replace(value, scope=ReportingStatusScope.for_obligation(record, scope.consumer_id))
-            )
-            item = scoped.obligations[0]
-            periods.append(
-                _obligation_to_wire(
+        limit = self._page_limit(request)
+        page: dict[str, list[dict[str, Any]]] = {
+            "periods": [],
+            "revisions": [],
+            "adjustments": [],
+            "consumer_statuses": [],
+        }
+        payload = {
+            **common,
+            "health": result.health,
+            "issues": _issues_to_wire(result.issues),
+            "changes_checkpoint": _encode_checkpoint(sequence, caller=caller),
+            "periods": page["periods"],
+            "revisions": page["revisions"],
+            "adjustments": page["adjustments"],
+            "materializations": [],
+            "receipts": [],
+            # Sized at its largest, with a cursor, so the budget holds either way.
+            "pagination": {"total_count": 0, "has_more": True, "cursor": ""},
+        }
+        if self._consumer_status_enabled:
+            payload["consumer_statuses"] = page["consumer_statuses"]
+        budget = self._page_node_budget
+        base_nodes = count_payload_nodes(payload)
+        page_nodes = base_nodes
+        taken = 0
+        for kind, record in selected[offset : offset + limit]:
+            if kind == "obligation":
+                # Shares value.snapshot, so the snapshot's index is built once
+                # per page and this costs the obligation's own records.
+                scoped = project_status_scope(
+                    replace(
+                        value, scope=ReportingStatusScope.for_obligation(record, scope.consumer_id)
+                    ),
+                    find_next_due_at=False,
+                )
+                item = scoped.obligations[0]
+                wire = _obligation_to_wire(
                     record,
                     revisions=item.revisions,
                     health=scoped.health,
@@ -491,47 +644,52 @@ class ReportingStatusHandler:
                     issues=scoped.issues,
                     statuses=item.statuses,
                 )
+            elif kind == "revision":
+                wire = _revision_to_wire(record, owners.get(record.reporting_obligation_id))
+            elif kind == "adjustment":
+                wire = _adjustment_to_wire(record)
+            else:
+                wire = _consumer_status_to_wire(record)
+            nodes = count_payload_nodes(wire)
+            if budget is not None and taken and page_nodes + nodes > budget:
+                break
+            page[_PAGE_RECORD_KEYS[kind]].append(wire)
+            page_nodes += nodes
+            taken += 1
+        if budget is not None and page_nodes > budget:
+            # Progress beats refusal: one record is served even when it does not
+            # fit, and validation downstream decides what happens to the page.
+            logger.warning(
+                "get_reporting_status periods page for account %s is %d nodes (%d of"
+                " scope and issues, %d record(s)), over the %d page node budget",
+                caller.account_id,
+                page_nodes,
+                base_nodes,
+                taken,
+                budget,
             )
-        payload = {
-            **common,
-            "health": result.health,
-            "issues": [issue.to_wire() for issue in result.issues],
-            "changes_checkpoint": _encode_checkpoint(snapshot.max_sequence, caller=caller),
-            "periods": periods,
-            "revisions": [
-                _revision_to_wire(r, owners.get(r.reporting_obligation_id))
-                for kind, r in window
-                if kind == "revision"
-            ],
-            "adjustments": [_adjustment_to_wire(a) for kind, a in window if kind == "adjustment"],
-            "materializations": [],
-            "receipts": [],
-            "pagination": {
-                "total_count": len(selected),
-                "has_more": has_more,
-                **(
-                    {
-                        "cursor": encode_cursor(
-                            {
-                                "ownership": 2,
-                                "account": caller.account_id,
-                                "consumer": caller.consumer_id,
-                                "snapshot": snapshot_id,
-                                "offset": offset + self._page_size,
-                                "lower": lower,
-                                "as_of": snapshot.as_of.isoformat(),
-                            }
-                        )
-                    }
-                    if has_more
-                    else {}
-                ),
-            },
+        has_more = offset + taken < len(selected)
+        payload["pagination"] = {
+            "total_count": len(selected),
+            "has_more": has_more,
+            **(
+                {
+                    "cursor": encode_cursor(
+                        {
+                            "ownership": 2,
+                            "account": caller.account_id,
+                            "consumer": caller.consumer_id,
+                            "snapshot": snapshot_id,
+                            "offset": offset + taken,
+                            "lower": lower,
+                            "as_of": snapshot.as_of.isoformat(),
+                        }
+                    )
+                }
+                if has_more
+                else {}
+            ),
         }
-        if self._consumer_status_enabled:
-            payload["consumer_statuses"] = [
-                _consumer_status_to_wire(s) for kind, s in window if kind == "consumer_status"
-            ]
         return payload
 
 
@@ -624,11 +782,15 @@ def _scope_data_through(projections: Any) -> datetime | None:
     A scope is only good through its *weakest* member: reporting the newest
     watermark would claim completeness the laggard has not delivered.
     """
-    watermarks = [
-        projection.current_revision.data_through
+    revisions = [
+        projection.current_revision
         for projection in projections
         if projection.current_revision is not None
-        and projection.current_revision.data_through is not None
+    ]
+    if any(revision.data_through is None for revision in revisions):
+        return None
+    watermarks = [
+        revision.data_through for revision in revisions if revision.data_through is not None
     ]
     return min(watermarks) if watermarks else None
 
@@ -639,6 +801,7 @@ def _scope_to_wire(
     ledger_as_of: datetime,
     request: dict[str, Any],
     obligations: Sequence[ReportingObligationRecord] = (),
+    owed_through: Mapping[ReportingConfigurationGenerationKey, datetime] | None = None,
 ) -> dict[str, Any]:
     """The denominator this read's health was computed over.
 
@@ -657,13 +820,31 @@ def _scope_to_wire(
     retained_from = status_retained_from(configurations, ledger_as_of)
     horizon_start = _parse(requested.get("start")) or retained_from
     horizon_end = _parse(requested.get("end")) or _utc(ledger_as_of)
-    generations = {item.generation_key: item for item in configurations}
+    # A reporting subscription keeps one generation per resolved offering;
+    # they share (id, version, feed_purpose), which the wire lists once.
+    generations = {
+        (
+            item.account_id,
+            item.delivery_config_id,
+            item.delivery_config_version,
+            item.feed_purpose,
+        ): item
+        for item in configurations
+    }
+    owed = owed_through or {}
     return {
         "period_start": _iso(horizon_start),
         "period_end": _iso(horizon_end),
-        # No further obligation can enter a horizon that has already elapsed.
+        # No further obligation can enter a horizon that has already elapsed,
+        # and a subscription's owed set must also be frozen through it: until
+        # then a period may still be added, which is not missing history.
         "scope_closed": horizon_end <= _utc(ledger_as_of)
-        and all(o.period.end <= ledger_as_of for o in obligations),
+        and all(o.period.end <= ledger_as_of for o in obligations)
+        and all(
+            owed.get(item.generation_key) is not None and owed[item.generation_key] >= horizon_end
+            for item in configurations
+            if item.owed_set
+        ),
         # True when the caller named no media buys, so the scope is every buy
         # it can reach rather than an enumerated subset.
         "all_accessible_media_buys": not request.get("media_buy_ids"),
@@ -734,6 +915,8 @@ def _obligation_coverage(obligation: ReportingObligationRecord) -> dict[str, Any
     at the period boundary, and a coverage claim carrying a later evaluation
     instant is describing a scope that did not exist when the period closed.
     """
+    if obligation.coverage is not None:
+        return obligation.coverage.to_wire()
     media_buy_ids = list(obligation.media_buy_ids)
     package_ids = list(obligation.package_ids)
     full = obligation.coverage_status == "full"
@@ -756,35 +939,100 @@ def _obligation_coverage(obligation: ReportingObligationRecord) -> dict[str, Any
 def _coverage_roll_up(
     obligations: Sequence[ReportingObligationRecord], *, as_of: datetime
 ) -> dict[str, Any]:
-    media_buy_ids = sorted(
-        {item for obligation in obligations for item in obligation.media_buy_ids}
+    buy_states: dict[str, set[str]] = {}
+    package_states: dict[str, set[str]] = {}
+    limitations: dict[tuple[str, str, tuple[str, ...]], dict[str, Any]] = {}
+    for obligation in obligations:
+        buys, packages = _item_states(obligation)
+        for media_buy_id, state in buys.items():
+            buy_states.setdefault(media_buy_id, set()).add(state)
+        for package_id, state in packages.items():
+            package_states.setdefault(package_id, set()).add(state)
+        if obligation.coverage is not None:
+            for item in obligation.coverage.limitations:
+                key = (item.media_buy_id, item.reason, item.package_ids)
+                limitations[key] = item.to_wire()
+    fully_covered_buys = sorted(
+        buy_id for buy_id, states in buy_states.items() if states == {"full"}
     )
-    package_ids = sorted({item for obligation in obligations for item in obligation.package_ids})
-    statuses = {obligation.coverage_status for obligation in obligations}
+    partially_covered_buys = sorted(
+        buy_id
+        for buy_id, states in buy_states.items()
+        if "partial" in states or ("full" in states and states != {"full"})
+    )
+    unsupported_buys = sorted(buy_id for buy_id, states in buy_states.items() if states == {"none"})
+    unknown_buys = sorted(
+        buy_id
+        for buy_id, states in buy_states.items()
+        if buy_id not in fully_covered_buys
+        and buy_id not in partially_covered_buys
+        and buy_id not in unsupported_buys
+    )
+    covered_packages = sorted(
+        package_id for package_id, states in package_states.items() if states == {"full"}
+    )
+    unsupported_packages = sorted(
+        package_id for package_id, states in package_states.items() if states == {"none"}
+    )
+    unknown_packages = sorted(
+        package_id
+        for package_id in package_states
+        if package_id not in covered_packages and package_id not in unsupported_packages
+    )
+    covered = bool(fully_covered_buys or partially_covered_buys or covered_packages)
+    incomplete = bool(
+        partially_covered_buys
+        or unsupported_buys
+        or unknown_buys
+        or unsupported_packages
+        or unknown_packages
+    )
     status = (
         "full"
-        if statuses <= {"full"}
-        else ("partial" if statuses.intersection({"full", "partial"}) else "none")
+        if not incomplete
+        else "partial" if covered else "unknown" if unknown_buys or unknown_packages else "none"
     )
-    if "unknown" in statuses:
-        status = "unknown"
     evaluated = (
         max(obligation.scope_resolved_at for obligation in obligations) if obligations else as_of
     )
     return {
         "status": status,
         "evaluated_at": _iso(evaluated),
-        "media_buy_ids": media_buy_ids,
-        "fully_covered_media_buy_ids": media_buy_ids if status == "full" else [],
-        "partially_covered_media_buy_ids": [],
-        "unsupported_media_buy_ids": [],
-        "unknown_media_buy_ids": [],
-        "package_ids": package_ids,
-        "covered_package_ids": package_ids if status == "full" else [],
-        "unsupported_package_ids": [],
-        "unknown_package_ids": [],
-        "limitations": [],
+        "media_buy_ids": sorted(buy_states),
+        "fully_covered_media_buy_ids": fully_covered_buys,
+        "partially_covered_media_buy_ids": partially_covered_buys,
+        "unsupported_media_buy_ids": unsupported_buys,
+        "unknown_media_buy_ids": unknown_buys,
+        "package_ids": sorted(package_states),
+        "covered_package_ids": covered_packages,
+        "unsupported_package_ids": unsupported_packages,
+        "unknown_package_ids": unknown_packages,
+        "limitations": [limitations[key] for key in sorted(limitations)],
     }
+
+
+def _item_states(
+    obligation: ReportingObligationRecord,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Each buy's and package's coverage state in one obligation."""
+    coverage = obligation.coverage
+    if coverage is None:
+        return (
+            {buy: obligation.coverage_status for buy in obligation.media_buy_ids},
+            {package: obligation.coverage_status for package in obligation.package_ids},
+        )
+    buys = {
+        **{buy: "full" for buy in coverage.fully_covered_media_buy_ids},
+        **{buy: "partial" for buy in coverage.partially_covered_media_buy_ids},
+        **{buy: "none" for buy in coverage.unsupported_media_buy_ids},
+        **{buy: "unknown" for buy in coverage.unknown_media_buy_ids},
+    }
+    packages = {
+        **{package: "full" for package in coverage.covered_package_ids},
+        **{package: "none" for package in coverage.unsupported_package_ids},
+        **{package: "unknown" for package in coverage.unknown_package_ids},
+    }
+    return buys, packages
 
 
 def _obligation_to_wire(
@@ -823,8 +1071,17 @@ def _obligation_to_wire(
         "production_status": production_status,
         "revision_count": len(revisions),
         "adjustment_count": 0,
-        "issues": [issue.to_wire() for issue in issues],
+        "issues": _issues_to_wire(issues),
     }
+    if obligation.schedule.period_timezone is not None:
+        payload["schedule"]["period_timezone"] = obligation.schedule.period_timezone
+    if obligation.offering_id is not None:
+        # 3.3 reporting-obligation.json: the subscription's resolved offering,
+        # authoritative for the obligation's timing.
+        payload["offering_id"] = obligation.offering_id
+    if obligation.stub:
+        # adcp#8617: a billing cutover stub, present and true only on one.
+        payload["stub"] = True
     if statuses:
         current = next((item for item in statuses if not item.superseded), None)
         payload["consumer_status_count"] = len(statuses)
@@ -847,6 +1104,8 @@ def _revision_to_wire(
     is the honest outcome, because the seller has not supplied what Core
     requires.
     """
+    data_through_precision = revision.data_through_precision
+    assert data_through_precision is not None
     payload: dict[str, Any] = {
         "reporting_revision_id": revision.reporting_revision_id,
         "revision_content_sha256": revision.revision_content_sha256,
@@ -854,7 +1113,7 @@ def _revision_to_wire(
         "finality": revision.finality,
         "observed_at": _iso(revision.observed_at),
         "data_through": _iso(revision.data_through) if revision.data_through else None,
-        "data_through_precision": "exact" if revision.data_through else "unknown",
+        "data_through_precision": data_through_precision,
         "row_count": revision.row_count,
         "control_totals": [
             _legacy_total_to_wire(name, value, obligation)

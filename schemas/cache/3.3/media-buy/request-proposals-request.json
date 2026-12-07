@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/request-proposals-request.json",
   "title": "Request Proposals Request",
   "description": "Ask a seller to create one or more indicative media-plan proposals from a brief. Provide exactly one brand source: either top-level brand or a natural-key account containing brand and operator. Each returned proposal_id identifies one immutable draft snapshot; revise or finalize it through refine_proposals, or decline it through decline_proposals.",
   "x-tool-summary": "Ask a seller to create one or more draft media-plan proposals from a campaign brief.",
@@ -14,10 +13,10 @@
   },
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
     },
     "context_id": {
       "type": "string",
@@ -27,7 +26,7 @@
     "context": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         }
       ],
       "x-adcp-schema-uri": "/schemas/core/context.json"
@@ -40,7 +39,7 @@
     "push_notification_config": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json"
         }
       ],
       "x-adcp-schema-uri": "/schemas/core/push-notification-config.json"
@@ -55,13 +54,13 @@
     "account": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-account-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-account-ref.json"
         }
       ],
       "description": "Alternative brand source for proposal terms. Provide either this natural-key account containing brand and operator or top-level brand, not both."
     },
     "brand": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-key.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json",
       "description": "Alternative brand source for proposal terms. Provide either top-level brand or a natural-key account containing brand and operator, not both."
     },
     "brief": {
@@ -70,12 +69,12 @@
       "description": "Campaign goal, strategy, and requirements that are not represented in structured criteria."
     },
     "criteria": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/product-discovery-criteria.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/product-discovery-criteria.json"
     },
     "opportunity": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/opportunity-context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/opportunity-context.json"
         },
         {
           "properties": {
@@ -90,7 +89,7 @@
     "include_collections": {
       "type": "boolean",
       "default": false,
-      "description": "Experimental (media_buy.collection_cards). When true, asks the seller to return the response-level collections array: the full object for each collection the returned products' collections selectors reference. Sellers MUST NOT return collections unless this is true, and when it is true they SHOULD include every referenced collection. This request rejects unknown fields, so a seller validating against an earlier schema may reject the flag; send it only to a seller that lists media_buy.collection_cards in experimental_features. Buyers detect omitted collections by comparing product selectors with the returned array and resolve those from the publisher's adagents.json.",
+      "description": "Experimental (media_buy.collection_cards). When true, asks the seller to return the response-level collections array: the full object for each collection the returned products' collections selectors reference. Sellers MUST NOT return collections unless this is true, and when it is true they SHOULD include every referenced collection. The 3.2 schema of this request rejects unknown fields, so a seller validating against it rejects the flag; send it only to a seller that lists media_buy.collection_cards in experimental_features. Buyers detect omitted collections by comparing product selectors with the returned array and resolve those from the publisher's adagents.json.",
       "x-status": "experimental",
       "x-added-in": "3.3.0"
     }
@@ -121,7 +120,7 @@
   ],
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     },
     {
       "not": {
@@ -140,5 +139,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

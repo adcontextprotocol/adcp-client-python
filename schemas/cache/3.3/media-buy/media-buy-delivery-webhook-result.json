@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/media-buy-delivery-webhook-result.json",
   "title": "Media Buy Delivery Webhook Result",
   "description": "Payload-only delivery report result carried under core/mcp-webhook-payload.json result for task_type media_buy_delivery. This is not a top-level webhook POST body and does not include protocol envelope fields such as task_id or status. `aggregated_totals` is API-only (`get_media_buy_delivery`) and MUST NOT appear in this payload; see webhooks.mdx.",
   "x-adcp-validation": {
@@ -80,7 +79,7 @@
       "pattern": "^[A-Z]{3}$"
     },
     "attribution_window": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attribution-window.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/attribution-window.json",
       "description": "Attribution methodology and lookback windows used for conversion metrics in this report."
     },
     "media_buy_deliveries": {
@@ -134,7 +133,7 @@
             "description": "Timestamp when this row became final. Present only when is_final is true."
           },
           "pricing_model": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pricing-model.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pricing-model.json"
           },
           "pacing_index": {
             "type": "number",
@@ -144,7 +143,7 @@
           "totals": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-metrics.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
               },
               {
                 "type": "object",
@@ -165,7 +164,7 @@
             "items": {
               "allOf": [
                 {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-metrics.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
                 },
                 {
                   "type": "object",
@@ -180,7 +179,7 @@
                       "minimum": 0
                     },
                     "pricing_model": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pricing-model.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pricing-model.json"
                     },
                     "rate": {
                       "type": "number",
@@ -192,8 +191,8 @@
                       "pattern": "^[A-Z]{3}$"
                     },
                     "delivery_status": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/delivery-status.json",
-                      "description": "System-reported operational state of this package. Reflects actual delivery state independent of buyer pause control. 'not_delivering' means zero impressions were recorded for the entire reporting_period while the package was in-flight. Sellers SHOULD only report 'not_delivering' once the package's data is_final for the period — a provisional (is_final: false) zero may still be measurement catching up, not genuine non-delivery."
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/delivery-status.json",
+                      "description": "System-reported operational state of this package. Reflects actual delivery state independent of buyer pause control. 'not_delivering' means zero impressions were recorded for the entire reporting_period while the package was in-flight. Sellers SHOULD only report 'not_delivering' once the package's data is_final for the period \u2014 a provisional (is_final: false) zero may still be measurement catching up, not genuine non-delivery."
                     },
                     "paused": {
                       "type": "boolean"
@@ -217,7 +216,7 @@
                       "type": "array",
                       "description": "Qualified standard delivery values for this package. Each entry is the delivered counterpart to a standard-scope package.committed_metrics or by_package[].missing_metrics row, using the same atomic key (scope, metric_id, qualifier). Sellers report one row per full qualifier set at package grain; when a metric appears here, its flat scalar counterpart on the package MUST be omitted to avoid two sources of truth. Vendor-scope values continue to use vendor_metric_values. Buyers reconcile rows directly and perform any compatible cross-package aggregation themselves.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/package-delivery-metric-value.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/package-delivery-metric-value.json"
                       }
                     }
                   },
@@ -261,17 +260,17 @@
       "type": "array",
       "description": "Task-specific delivery errors or warnings.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
       }
     },
     "sandbox": {
       "type": "boolean"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

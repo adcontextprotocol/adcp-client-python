@@ -80,6 +80,9 @@ def test_advertised_tools_covers_every_specialism_wire_tool() -> None:
         "get_reporting_status",
         "sync_reporting_status",
         "sync_reporting_receipts",
+        # Managed reporting subscriptions (advertised only when the service serves them)
+        "get_principal",
+        "sync_principal",
         # AdCP 3.2 compact lifecycle (advertised subset is capability-filtered)
         "list_products",
         "request_proposals",
@@ -88,9 +91,14 @@ def test_advertised_tools_covers_every_specialism_wire_tool() -> None:
         "buy_products",
         "accept_proposal",
         "control_media_buy",
+        # AdCP 3.3 experimental reads (advertised only when declared)
+        "list_proposals",
+        "list_collections",
         # Account roster (unioned into every sales-* claim)
         "sync_accounts",
         "list_accounts",
+        # AdCP 3.3 account.requests (advertised only when the AccountStore serves it)
+        "request_account",
         # Creative (Builder + AdServer)
         "build_creative",
         "preview_creative",

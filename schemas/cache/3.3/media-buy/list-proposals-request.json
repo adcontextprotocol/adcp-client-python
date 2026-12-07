@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/list-proposals-request.json",
   "title": "List Proposals Request",
   "x-status": "experimental",
   "description": "Read the seller's current proposals for an account, optionally narrowed to opportunities or proposal IDs. Experimental (media_buy.open_opportunities): sellers implementing it MUST list the feature id in experimental_features. Each invocation completes synchronously and never mutates proposal or opportunity state. It is the authoritative current-state and repair read for proposal.created notifications, for proposal.offered notifications (the buy-scoped sibling for seller offers against accepted media buys, defined with media_buy.seller_offers), and for proposal records in list_account_changes; buyers use the notification or the change feed to learn that something changed, not routine polling. Results are visible to every principal the seller authorizes for the account, the same as other account-scoped reads, and never cross accounts.",
@@ -13,10 +12,10 @@
   },
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
     },
     "idempotency_key": {
       "type": "string",
@@ -27,13 +26,14 @@
     },
     "context_id": {
       "type": "string",
+      "maxLength": 255,
       "minLength": 1,
       "description": "MCP compatibility field: servers ignore this value; A2A uses transport-native Message/Task contextId."
     },
     "context": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         }
       ],
       "x-adcp-schema-uri": "/schemas/core/context.json"
@@ -46,7 +46,7 @@
     "push_notification_config": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json"
         }
       ],
       "x-adcp-schema-uri": "/schemas/core/push-notification-config.json",
@@ -55,7 +55,7 @@
     "account": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-account-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-account-ref.json"
         }
       ],
       "description": "Account whose proposals to read."
@@ -79,6 +79,7 @@
       "description": "Return only proposals whose snapshot media_buy_id is one of these buys: seller offers and other amendments against those buys, plus the accepted snapshots that created them. Proposals with no media_buy_id are returned only when no media_buy_ids filter is supplied. Unknown or inaccessible IDs are omitted, not errors. Combines with the other filters as an AND.",
       "items": {
         "type": "string",
+        "maxLength": 255,
         "minLength": 1,
         "x-entity": "media_buy"
       },
@@ -101,15 +102,17 @@
     },
     "dispositions": {
       "type": "array",
+      "maxItems": 32,
       "description": "Return only proposals in these dispositions. Defaults to every disposition. Terminal snapshots are retained for at least 30 days after their disposition changed.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/proposal-disposition.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/proposal-disposition.json"
       },
       "minItems": 1,
       "uniqueItems": true
     },
     "cursor": {
       "type": "string",
+      "maxLength": 4096,
       "minLength": 1
     },
     "max_results": {
@@ -119,7 +122,7 @@
       "default": 25
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -127,10 +130,10 @@
   ],
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     }
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "Read the open proposals for one opportunity after a proposal.created notification",

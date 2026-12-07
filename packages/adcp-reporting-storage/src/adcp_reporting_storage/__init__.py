@@ -35,6 +35,10 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     __version__: str
+    from adcp_reporting_storage.contract import STORAGE_CONTRACT as STORAGE_CONTRACT
+    from adcp_reporting_storage.contract import (
+        require_adcp_contract as require_adcp_contract,
+    )
     from adcp_reporting_storage.feed.pg import PgReportingFeedStore as PgReportingFeedStore
     from adcp_reporting_storage.inline_storage import (
         PgReportingSealStore as PgReportingSealStore,
@@ -56,6 +60,9 @@ if TYPE_CHECKING:
     )
     from adcp_reporting_storage.ledger.delivery_pg import (
         PgReportingReconciliationStore as PgReportingReconciliationStore,
+    )
+    from adcp_reporting_storage.ledger.issue_events import (
+        ReportingIssueEventLease as ReportingIssueEventLease,
     )
     from adcp_reporting_storage.ledger.orphan_collector import (
         ReportingOrphanBindingResultV1 as ReportingOrphanBindingResultV1,
@@ -169,9 +176,6 @@ if TYPE_CHECKING:
         ReportingOwnershipMigrationError as ReportingOwnershipMigrationError,
     )
     from adcp_reporting_storage.migration import (
-        ReportingSchemaAheadError as ReportingSchemaAheadError,
-    )
-    from adcp_reporting_storage.migration import (
         backfill_legacy_reporting as backfill_legacy_reporting,
     )
     from adcp_reporting_storage.migration import (
@@ -194,6 +198,9 @@ if TYPE_CHECKING:
     )
     from adcp_reporting_storage.migration import (
         require_owned_schema_or_empty as require_owned_schema_or_empty,
+    )
+    from adcp_reporting_storage.migrations import (
+        ReportingUpgradeNotContractedError as ReportingUpgradeNotContractedError,
     )
     from adcp_reporting_storage.outbox.pg import PgReportingOutbox as PgReportingOutbox
     from adcp_reporting_storage.outbox.status_activity_pg import (
@@ -229,15 +236,29 @@ if TYPE_CHECKING:
     from adcp_reporting_storage.submissions.pg import (
         PgReportingSubmissionIntentStore as PgReportingSubmissionIntentStore,
     )
+    from adcp_reporting_storage.subscriptions.pg import (
+        PgPrincipalRecordStore as PgPrincipalRecordStore,
+    )
+    from adcp_reporting_storage.subscriptions.pg import (
+        PgReportingSubscriptionStateStore as PgReportingSubscriptionStateStore,
+    )
 
 #: Public name -> (module under this package, attribute). Resolved on first use.
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
+    # The storage contract shared with adcp (see ``contract``)
+    "STORAGE_CONTRACT": ("contract", "STORAGE_CONTRACT"),
+    "require_adcp_contract": ("contract", "require_adcp_contract"),
     # Stores
     "PgReportingLedgerStore": ("ledger.pg", "PgReportingLedgerStore"),
     "PgReportingReconciliationStore": ("ledger.delivery_pg", "PgReportingReconciliationStore"),
     "PgReportingMaterializerStore": ("materializer.pg", "PgReportingMaterializerStore"),
     "PgReportingReceiptStore": ("receipts.pg", "PgReportingReceiptStore"),
     "PgReportingFeedStore": ("feed.pg", "PgReportingFeedStore"),
+    "PgPrincipalRecordStore": ("subscriptions.pg", "PgPrincipalRecordStore"),
+    "PgReportingSubscriptionStateStore": (
+        "subscriptions.pg",
+        "PgReportingSubscriptionStateStore",
+    ),
     "PgReportingProjectionStore": ("projection.pg", "PgReportingProjectionStore"),
     "PgReportingStatusProjection": ("projection.pg", "PgReportingStatusProjection"),
     "PgReportingProjectionOutbox": ("projection.notifications", "PgReportingProjectionOutbox"),
@@ -255,7 +276,8 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     # Caller-ownership migration
     "ReportingOwnershipBackfill": ("migration", "ReportingOwnershipBackfill"),
     "ReportingOwnershipMigrationError": ("migration", "ReportingOwnershipMigrationError"),
-    "ReportingSchemaAheadError": ("migration", "ReportingSchemaAheadError"),
+    # Expand/contract upgrade of an earlier release's ledger (#1856)
+    "ReportingUpgradeNotContractedError": ("migrations", "ReportingUpgradeNotContractedError"),
     "backfill_legacy_reporting": ("migration", "backfill_legacy_reporting"),
     "legacy_generation_digest": ("migration", "legacy_generation_digest"),
     "migrate_legacy_reporting": ("migration", "migrate_legacy_reporting"),
@@ -264,6 +286,8 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "replace_empty_owned_reporting": ("migration", "replace_empty_owned_reporting"),
     "replace_empty_owned_reporting_sync": ("migration", "replace_empty_owned_reporting_sync"),
     "require_owned_schema_or_empty": ("migration", "require_owned_schema_or_empty"),
+    # The issue-lifecycle event outbox the issue observer reads (#1258)
+    "ReportingIssueEventLease": ("ledger.issue_events", "ReportingIssueEventLease"),
     # Host change feed
     "ReportingChangeCursorExpiredError": (
         "ledger.change_feed",
@@ -350,6 +374,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
 
 _LAZY_SUBMODULES = frozenset(
     {
+        "contract",
         "feed",
         "inline_storage",
         "ledger",
@@ -361,6 +386,7 @@ _LAZY_SUBMODULES = frozenset(
         "receipts",
         "service",
         "submissions",
+        "subscriptions",
     }
 )
 

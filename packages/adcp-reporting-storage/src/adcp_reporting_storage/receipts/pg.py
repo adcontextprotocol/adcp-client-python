@@ -6,7 +6,6 @@ import json
 from collections.abc import Callable, Coroutine
 from datetime import datetime
 from functools import wraps
-from importlib.resources import files
 from typing import Any, ParamSpec, TypeVar, cast
 
 from adcp.reporting.canonical_json import canonical_json_sha256_v1
@@ -84,11 +83,9 @@ class PgReportingReceiptStore(PgReportingMaterializerStore):
 
     @_storage_errors("store.create_schema")
     async def create_schema(self) -> None:
-        async with self._connection() as connection, connection.transaction():
-            await self._create_schema_on(connection)
-            root = files("adcp_reporting_storage.ledger")
-            await connection.execute(root.joinpath("reporting_materializer.sql").read_text())
-            await connection.execute(root.joinpath("reporting_receipt_ingestion.sql").read_text())
+        await self._install_schema(
+            ("ledger/reporting_materializer.sql", "ledger/reporting_receipt_ingestion.sql")
+        )
 
     @_storage_errors("store.receipt_ingestion_ready")
     async def receipt_ingestion_ready(self) -> bool:

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/principal-relationship-status.json",
   "title": "Principal Relationship Status",
   "description": "State of the seller's commercial relationship with the authenticated caller, as get_principal reports it in relationship.status.",
   "type": "string",

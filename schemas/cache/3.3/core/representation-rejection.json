@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/representation-rejection.json",
   "title": "Representation Rejection",
   "description": "Structured incompatibility reason for one candidate in a failed CreativeRepresentationSet resolution.",
   "type": "object",

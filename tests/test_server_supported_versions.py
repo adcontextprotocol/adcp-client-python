@@ -44,7 +44,9 @@ class VersionSelectionSeller(ADCPHandler[ToolContext]):
 REQUEST = {"buying_mode": "brief", "brief": "sports"}
 
 
-@pytest.mark.parametrize("selection", [[], "3.2", ["3.3"], ["3.2.1"], ["3.2-rc.8"], [None], [{}]])
+@pytest.mark.parametrize(
+    "selection", [[], "3.2", ["3.3-rc.2"], ["3.2.1"], ["3.2-rc.8"], [None], [{}]]
+)
 @pytest.mark.parametrize("factory", [ServeConfig, create_mcp_server, create_a2a_server, MCPToolSet])
 def test_invalid_selections_fail_at_construction(factory: Any, selection: Any) -> None:
     with pytest.raises(ConfigurationError, match="supported_versions"):
@@ -126,13 +128,15 @@ async def test_unversioned_defaults_and_legacy_probes_cannot_escape_selection(
     assert seller.versions == []
 
 
-async def test_a2a_packaged_default_also_obeys_selection() -> None:
+async def test_a2a_omitted_envelope_is_served_as_the_newest_selected_release() -> None:
+    """An unpinned A2A server runs on its newest selected release, not the packaged one."""
     seller = VersionSelectionSeller()
     executor = ADCPAgentExecutor(seller, validation=None, supported_versions=["3.1"])
-    with pytest.raises(ADCPTaskError) as caught:
-        await executor._tool_callers["get_products"](REQUEST)
-    assert caught.value.errors[0].code == "VERSION_UNSUPPORTED"
-    assert seller.versions == []
+    context = ToolContext()
+    response = await executor._tool_callers["get_products"](REQUEST, context)
+    assert response["products"] == []
+    assert seller.versions == [None]
+    assert context.application_adcp_version == "3.1"
 
 
 async def test_hooks_are_checked_before_dispatch_and_aliases_remain_explicit() -> None:
@@ -278,7 +282,7 @@ def test_decisioning_selection_validates_before_allocating_executor_and_reaches_
     serve_module = importlib.import_module("adcp.decisioning.serve")
     with patch.object(serve_module, "ThreadPoolExecutor") as executor:
         with pytest.raises(ConfigurationError, match="supported_versions"):
-            create_adcp_server_from_platform(_BarePlatform(), supported_versions=["3.3"])
+            create_adcp_server_from_platform(_BarePlatform(), supported_versions=["3.3-rc.2"])
         executor.assert_not_called()
     handler, executor, _ = create_adcp_server_from_platform(
         _BarePlatform(), supported_versions=["3.2"]

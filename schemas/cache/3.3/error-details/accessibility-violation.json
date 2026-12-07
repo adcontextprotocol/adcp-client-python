@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/error-details/accessibility-violation.json",
   "title": "Accessibility Violation Details",
   "description": "Experimental recommended error.details shape for accessibility-related CREATIVE_REJECTED errors. Batches bounded diagnostic failures without minting a new top-level error code. Each pointer is rooted at the complete task request payload, matching core error pointer conventions. When the rejected manifest was resolved from a creative_id and no asset path exists in the request, pointer is /creative_id (or the corresponding batch-item creative_id path); that pointer is attribution only, not a nested repair path. Producers populate error.field from the first violation's request-rooted pointer in JSONPath-lite form for backward-compatible clients. Producers include at most four complete violations, set truncated when more exist, and MUST measure the complete error after JSON serialization to keep it at or below 4096 bytes; field caps reduce ordinary payload size but do not replace that serialized-size check. Producers omit additional violations or remediation text rather than truncating a JSON Pointer token.",
   "x-status": "experimental",

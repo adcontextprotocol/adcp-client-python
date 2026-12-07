@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/audience-evidence-selection.json",
   "title": "Audience Evidence Selection",
   "description": "Decision readback for the exact immutable audience-evidence snapshot used in product recommendation, required eligibility, or package construction. Sellers MUST return this readback when evidence requirements affect inclusion or ranking even if get_products.fields omitted audience_evidence_selections. A constructed package MUST return a matching selection for every buyer audience_evidence_pin and for every evidence item used to satisfy package audience_evidence_requirements. Sellers MUST retain the full snapshot and evaluations for at least as long as the package remains available through media-buy read surfaces. AdCP 3.2 introduces no buyer-controlled snapshot URL: buyers cache product evidence, sellers retain the source record, and this digest-pinned readback detects catalog mutation. Full evidence may be embedded but is not required on every product or package.",
   "type": "object",
@@ -33,7 +32,7 @@
       "description": "How this evidence affected the seller's decision. This is not targeting execution."
     },
     "evidence": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/audience-evidence.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/audience-evidence.json",
       "description": "Optional inline immutable snapshot. Its identity, version, and digest MUST equal the surrounding fields."
     },
     "attestation_evaluations": {
@@ -43,12 +42,12 @@
         "type": "object",
         "properties": {
           "reference": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-reference.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/attestation-reference.json"
           },
           "evaluation": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-evaluation.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/attestation-evaluation.json"
               },
               {
                 "properties": {
@@ -74,7 +73,7 @@
                       "action_id",
                       "action_digest"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
                 "required": [
@@ -88,13 +87,13 @@
           "reference",
           "evaluation"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1,
       "maxItems": 10
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -104,5 +103,5 @@
     "content_digest",
     "decision_use"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

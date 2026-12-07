@@ -21,119 +21,121 @@ lookup. `validate_adagents_structure(document)` reports invalid URL types throug
 its existing `missing_url` diagnostic. The listing helper returns matching entry
 objects in source order and does not modify the document.
 
-## Attributing properties to a publisher
+## Attributing properties to a publisher domain
 
-After resolving the agent's selectors, use `properties_for_publisher_domain`
-to select a publisher's inventory from a shared manifest:
+One adagents.json is often served at several publisher domains (a media
+group's shared file) or names a network's publishers. When syncing a file for
+publisher domain `D`, `properties_for_publisher_domain(properties, D)` returns
+the properties that are `D`'s:
+
+- a property that declares `publisher_domain` belongs to `D` when that value
+  names `D` (its identifiers are not consulted);
+- otherwise it belongs to `D` when a `type: "domain"` identifier names `D` or
+  any subdomain (`www.D`, `m.D`, `shop.D`, the pattern `*.D`);
+- a property with no domain at all (an app known only by bundle ID, a DOOH
+  venue) is excluded unless `include_domainless=True`.
+
+`www.D` is treated as `D`, and hosts compare case-insensitively in A-label
+form. `D` must be a registrable hostname: an IP literal, a single label or a
+public suffix (`co.uk`, `github.io`) raises `AdagentsValidationError`.
+Attribution does not authorize anything; apply it to the output of
+`get_properties_by_agent` or `resolve_properties_for_agent`.
 
 ```python
 from adcp import get_properties_by_agent, properties_for_publisher_domain
 
 authorized = get_properties_by_agent(document, agent_url)
-properties = properties_for_publisher_domain(authorized, "www.example.org")
+ours = properties_for_publisher_domain(authorized, "example.org")
+apps = [
+    p
+    for p in properties_for_publisher_domain(authorized, "example.org", include_domainless=True)
+    if p not in ours
+]
 ```
 
-An explicit property `publisher_domain` takes precedence over identifiers and
-must name the requested publisher. Otherwise, a `type="domain"` or
-`type="subdomain"` identifier must
-name that publisher or any subdomain. For example, `shop.example.org` and
-`ctv.example.org` both belong to `example.org`. Host case, trailing dots, IDNA
-and a leading `www.` alias within the same registrable domain are normalized.
-The alias rule respects both public and private suffixes, so `www.com` cannot
-become `com` and `www.github.io` cannot become `github.io`. Domain matching uses
-`domain_matches`, including an explicit `*.example.org` pattern.
-Wildcard domain inventory such as `*.example.org` belongs to `example.org`;
-publisher-domain arguments must be concrete hostnames.
+## Permissive resolution is gated to the fetched domain
 
-Properties with neither a publisher anchor nor a domain identifier, such as
-bundle-only apps, are kept by default. Pass `include_unattributed=False` to
-exclude them. Invalid domain claims are excluded. The helper returns original
-objects in input order without changing the document. Attribution trusts the
-manifest's claims; it does not establish cross-domain authority.
+A bare `authorized_agents` entry has no typed binding, so nothing in the file
+stops `attacker.example` from bare-listing an agent and claiming another
+publisher's site, app or venue. `resolve_properties_for_agent(...,
+mode="permissive")` therefore requires `publisher_domain=`, the domain the
+document was fetched for. The bare-entry fallback then keeps only properties
+whose identifiers are all `type: "domain"` and name that domain or a
+subdomain. A property whose own `publisher_domain` names another domain is
+dropped, as is any property with a bundle, store or venue identifier. Typed
+selectors are unaffected. `allow_any_domain=True` keeps the unfiltered SDK 9
+result, none of it checked against the fetched domain.
 
-## Gating bare-entry resolution
-
-When using permissive resolution, supply the domain from the fetch origin:
+To mark what the gate excludes instead of losing it silently, resolve both
+ways and take the difference. The excluded properties are not authorized. A
+property identified only by domains can be checked with
+`verify_cross_domain_properties` (below), which asks the publishers it names
+whether they vouch for it. A property carrying a bundle, store or venue
+identifier stays unconfirmed: the gate refused it because a domain cannot
+vouch for those identifiers, and the cross-domain check does not vouch for
+them either.
 
 ```python
-from adcp import fetch_adagents, resolve_properties_for_agent
-
-document = await fetch_adagents(domain, validate_structure=False)
-properties = resolve_properties_for_agent(
-    document, agent_url, mode="permissive", publisher_domain=domain
+gated = resolve_properties_for_agent(
+    document, agent_url, mode="permissive", publisher_domain="example.org"
 )
+everything = resolve_properties_for_agent(
+    document, agent_url, mode="permissive", allow_any_domain=True
+)
+excluded = [p for p in everything if p not in gated]
+domain_only = [
+    p
+    for p in excluded
+    if p.get("identifiers") and all(i.get("type") == "domain" for i in p["identifiers"])
+]
+check = await verify_cross_domain_properties(
+    domain_only, source_domain="example.org", agent_url=agent_url
+)
+unconfirmed = [p for p in excluded if p not in domain_only]  # never restore these
 ```
-
-For bare-entry fallback, each property must have a domain identifier naming
-the publisher or a subdomain. The property's own `publisher_domain` cannot
-satisfy this gate. Apps, venues and other inventory without a matching domain
-identifier are excluded. Typed authorization selectors keep their existing
-behavior in both modes. Omitting `publisher_domain` preserves the existing
-permissive behavior; strict resolution remains the default.
 
 ## Verifying cross-domain claims
 
-Use `verify_cross_domain_properties` on resolved inventory before trusting
-claims about other domains:
+When a file served at `A` authorizes an agent for a property on another
+publisher's domain `B`, `await verify_cross_domain_properties(properties,
+source_domain=A, agent_url=...)` keeps the claim only when `B` vouches: the
+document governing `B` (fetched with `fetch_adagents`, so `B`'s
+`authoritative_location`, or its ads.txt `MANAGERDOMAIN` when `B` publishes no
+file, is followed) authorizes the agent, under strict resolution and `B`'s
+revocations, for every identifier of the property. A domain identifier is
+vouched for by its registrable domain (`shop.b.com` by `b.com`); a declared
+`publisher_domain` by that domain. Properties on `A` or its subdomains are
+`A`'s own claims and need no fetch.
 
-```python
-from adcp import (
-    fetch_adagents,
-    get_properties_by_agent,
-    properties_for_publisher_domain,
-    verify_cross_domain_properties,
-)
+The result puts every property in exactly one list, and leaves what to do
+with each to the caller:
 
-source_domain = "network.example"
-document = await fetch_adagents(source_domain)
-authorized = get_properties_by_agent(document, agent_url)
-verified = await verify_cross_domain_properties(
-    authorized, source_domain, agent_url
-)
-publisher_properties = properties_for_publisher_domain(verified, "publisher.example")
-```
+| List | Meaning | `reason` |
+| --- | --- | --- |
+| `verified` | On `A`, or every named publisher vouched for it | — |
+| `unverified` | A named publisher's file loaded and does not authorize the claim, or the claim names no usable hostname | `not_vouched`, `invalid_domain` |
+| `undetermined` | Not checked: a file did not load, or the `max_domains` budget ran out | `fetch_failed`, `domain_limit` |
+| `domainless` | Names no domain, so no publisher can vouch for it | — |
 
-The source domain must come from the trusted fetch origin. For every external
-publisher anchor and domain or subdomain identifier, the helper fetches that domain's own
-manifest and strictly resolves the same agent's selectors. The remote
-authorization must cover the claimed inventory and be attributable to the
-checked domain. A matching agent URL alone is insufficient. All claimed typed
-identifiers must match an authorized property of the same type, using
-`identifiers_match`; a matching property ID cannot override different domain
-or bundle identifiers. When identifiers are absent, a publisher-scoped
-property ID is used.
+`unverified` and `undetermined` hold `UnverifiedProperty` records with the
+`domain` and the `reason`. Only `verified` is vouched for: a property naming
+several publishers needs each to vouch for all of it, a bare entry in `B`'s
+file vouches for nothing, and a property one publisher refuses is
+`unverified` even if another publisher's file failed to load. Only domain
+claims are checked; a bundle, store or venue identifier on a verified
+property is as trustworthy as the resolution that produced it.
 
-A verified publisher anchor also covers that publisher's subdomain identifiers.
-Parent domains and unrelated domains require their own verification. Wildcard
-inventory is verified at its base hostname, and Unicode and IDNA domain
-identities compare equivalently. The permissive gate continues to require
-`type="domain"`; attribution and verification also recognize `type="subdomain"`.
+A network's adagents.json can name thousands of publishers, and at most
+`max_domains` (default 50) distinct domains are fetched per call: the first
+ones named, in input order, whether or not your fetcher serves them from a
+cache. Calling again with the same claims fetches the same domains again. For
+a large file:
 
-The default fetcher is `fetch_adagents`, which applies the existing URL/DNS,
-response size and redirect protections, follows `authoritative_location`, and
-discovers ads.txt `MANAGERDOMAIN` delegation. Delegation still requires the
-resolved manifest to authorize inventory attributable to the checked publisher;
-an unanchored app in a shared manager file is insufficient. Remote revocations
-override authorization. A missing, invalid or unavailable manifest excludes
-that domain's claims and logs the failure at debug level. Each external domain
-is fetched once per call, sequentially, without recursively verifying its
-other claims. There is no persistent verification cache, so later calls can
-observe revocations.
-
-Local inventory, including subdomains of the source, passes through. Inventory
-with no domain identifier or publisher anchor also passes through because
-there is no remote domain to check. Use `include_unattributed=False` during
-attribution to exclude it, and use the domain gate above for bare entries.
-
-For custom timeouts, deterministic tests or caller-controlled discovery, pass
-an async `fetcher(domain) -> dict`. It must provide secure discovery and follow
-publisher delegation. For example:
-
-```python
-async def fetch_publisher(domain: str) -> dict:
-    return await fetch_adagents(domain, timeout=5.0)
-
-verified = await verify_cross_domain_properties(
-    authorized, source_domain, agent_url, fetcher=fetch_publisher
-)
-```
+- run the check outside the sync path;
+- pass a `fetcher=` that caches documents by domain (it receives a domain and
+  returns the parsed document);
+- treat `domain_limit` as "not checked yet", and call with slices whose claims
+  name at most `max_domains` distinct publishers between them. A single
+  property naming more than `max_domains` publishers needs a larger budget;
+- retry `fetch_failed` claims on their own schedule, so a publisher whose file
+  keeps failing does not use up every call's budget.

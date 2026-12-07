@@ -120,7 +120,8 @@ def _resolver_for(jwk: dict[str, object]) -> object:
 def test_parse_compact_jws_splits_segments() -> None:
     # Build a fake compact-shaped string inline so the test literal isn't
     # a plausible-looking JWT (high-entropy-secret scanners flag otherwise).
-    header_b64 = b64url_encode(b"FAKE-HEADER")
+    # joserfc's extract_compact decodes the header, so it must be JSON with alg.
+    header_b64 = b64url_encode(b'{"alg":"FAKE"}')
     payload_b64 = b64url_encode(b"FAKE-PAYLOAD")
     sig_b64 = b64url_encode(b"FAKE-SIG")
     token = f"{header_b64}.{payload_b64}.{sig_b64}"
@@ -336,6 +337,18 @@ def test_reject_non_json_payload() -> None:
 
     with pytest.raises(JwsMalformedError, match="not valid JSON"):
         verify_jws_document(token, jwks_resolver=_resolver_for(jwk), expected_typ=EXPECTED_TYP)
+
+
+def test_reject_signature_by_a_private_member_beside_the_key() -> None:
+    """The resolved key is its public members; a ``d`` naming another key never verifies."""
+    jwk, _key = _ed25519_jwk_and_key()
+    other = ed25519.Ed25519PrivateKey.generate()
+    header = {"alg": "EdDSA", "kid": jwk["kid"], "typ": EXPECTED_TYP}
+    token = _sign_compact(header, PAYLOAD_JSON, jws_alg="EdDSA", private_key=other)
+    carrying = {**jwk, "d": b64url_encode(other.private_bytes_raw())}
+
+    with pytest.raises(JwsSignatureInvalidError):
+        verify_jws_document(token, jwks_resolver=_resolver_for(carrying), expected_typ=EXPECTED_TYP)
 
 
 def test_verify_jws_document_rejects_non_string_non_dict() -> None:

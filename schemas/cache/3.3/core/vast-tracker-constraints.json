@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vast-tracker-constraints.json",
   "title": "VAST Tracker Constraints",
   "description": "Shared VAST TrackingEvents constraints used by tracker assets and production execution selectors. The target/event matrix is closed, progress alone carries offset, and selector version arrays may contain only versions in which the event exists.",
   "type": "object",
@@ -53,7 +52,7 @@
     "vast_versions": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/vast-version.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/vast-version.json"
       },
       "minItems": 1,
       "uniqueItems": true

@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-requirement.json",
   "title": "Geographic Place Requirement",
-  "description": "Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later.",
+  "description": "Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
   "type": "object",
   "definitions": {
     "catalogRequirement": {
@@ -17,7 +16,7 @@
           "additionalProperties": {
             "type": "array",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-type.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-type.json"
             },
             "minItems": 1,
             "uniqueItems": true
@@ -38,14 +37,14 @@
       "required": [
         "countries"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "properties": {
     "systems": {
       "type": "object",
       "propertyNames": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-system.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-system.json"
       },
       "additionalProperties": {
         "$ref": "#/definitions/catalogRequirement"
@@ -56,5 +55,19 @@
   "required": [
     "systems"
   ],
-  "additionalProperties": false
+  "additionalProperties": true,
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "max_values_per_package"
+        ]
+      },
+      {
+        "required": [
+          "max_packages"
+        ]
+      }
+    ]
+  }
 }

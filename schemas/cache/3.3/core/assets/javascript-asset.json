@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/javascript-asset.json",
   "title": "JavaScript Asset",
   "description": "Inline JavaScript content asset. For third-party display ad markup, use the display_tag asset with delivery_type `inline_markup`; for measurement scripts use a typed tracker; for seller-hosted HTML5 bundles use zip.",
   "type": "object",
@@ -15,7 +14,7 @@
       "description": "JavaScript content"
     },
     "module_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/javascript-module-type.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/javascript-module-type.json",
       "description": "JavaScript module type"
     },
     "accessibility": {
@@ -42,7 +41,7 @@
       }
     },
     "provenance": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/provenance.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
       "description": "Provenance metadata for this asset, overrides manifest-level provenance"
     }
   },

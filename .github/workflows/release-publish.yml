@@ -1,5 +1,10 @@
 name: Release publish
 
+# Publishes releases from main and from the next draft-spec line. Each line's
+# Release Please workflow dispatches this file with --ref set to its branch,
+# and the build waits for that branch's CI at the release commit. Keep the
+# workflow file name: PyPI Trusted Publishing is bound to it.
+
 on:
   workflow_dispatch:
     inputs:
@@ -28,7 +33,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next'
     runs-on: ubuntu-24.04
     # Allow the 85-minute main CI lane plus queueing and distribution builds.
     timeout-minutes: 120
@@ -55,7 +60,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
-      - name: Wait for successful main CI at the release commit
+      - name: Wait for successful branch CI at the release commit
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ inputs.release_sha }}
@@ -66,6 +71,7 @@ jobs:
           # adcp tags are vX.Y.Z; the storage component tags carry its name.
           case "$PACKAGE" in
             adcp) [[ "$RELEASE_TAG" =~ ^v[0-9] ]] ;;
+            # main releases the SDK 9 storage line; next releases its SDK 10 beta.
             adcp-reporting-storage) [[ "$RELEASE_TAG" =~ ^adcp-reporting-storage-v[0-9] ]] ;;
             *) echo "unknown package $PACKAGE" >&2; exit 1 ;;
           esac
@@ -73,13 +79,13 @@ jobs:
           git merge-base --is-ancestor "$RELEASE_SHA" HEAD
           for attempt in {1..220}; do
             if gh run list --workflow CI --event push --commit "$RELEASE_SHA" --json headSha,headBranch,status,conclusion --limit 20 |
-              jq -e --arg sha "$RELEASE_SHA" 'any(.[]; .headSha == $sha and .headBranch == "main" and .status == "completed" and .conclusion == "success")'; then
+              jq -e --arg sha "$RELEASE_SHA" --arg branch "$GITHUB_REF_NAME" 'any(.[]; .headSha == $sha and .headBranch == $branch and .status == "completed" and .conclusion == "success")'; then
               git checkout --detach "$RELEASE_SHA"
               exit 0
             fi
             sleep 30
           done
-          echo 'Main CI did not pass for the release commit' >&2
+          echo "$GITHUB_REF_NAME CI did not pass for the release commit" >&2
           exit 1
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -93,6 +99,10 @@ jobs:
             python -m build
           else
             python -m build --outdir dist/ packages/adcp-reporting-storage
+            # The adcp wheel of this same release commit, for the companion
+            # gate below when the storage floor is not on PyPI yet (a storage
+            # contract bump, #1947). Outside dist/: only storage is published.
+            python -m build --wheel --outdir "$RUNNER_TEMP/adcp-dist" .
           fi
           python -m twine check dist/*
       # Every release, on main and on next, needs a published companion it
@@ -105,7 +115,10 @@ jobs:
       # records on the PostgreSQL service above. For adcp the companion is the
       # newest published adcp-reporting-storage its range admits; for
       # adcp-reporting-storage it is the oldest and the newest published adcp
-      # its own requirement accepts.
+      # its own requirement accepts. On a storage contract bump the storage
+      # floor is the adcp release of this same commit, not yet on PyPI: the
+      # gate then smokes the storage wheel with the adcp wheel built above,
+      # after checking that wheel is the floor (#1947).
       - name: Require a companion release the built distribution works with
         env:
           PACKAGE: ${{ inputs.package }}
@@ -116,7 +129,8 @@ jobs:
             version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
             python scripts/check_companion_releases.py "$version" --dist dist/adcp-*.whl
           else
-            python scripts/check_companion_releases.py --package "$PACKAGE" --dist dist/adcp_reporting_storage-*.whl
+            python scripts/check_companion_releases.py --package "$PACKAGE" --dist dist/adcp_reporting_storage-*.whl \
+              --adcp-dist "$RUNNER_TEMP"/adcp-dist/adcp-*.whl
           fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:

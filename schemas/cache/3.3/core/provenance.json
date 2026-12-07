@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/provenance.json",
   "title": "Provenance",
-  "description": "Declares how content was produced, whether AI was involved, and what disclosure obligations apply. Attaches to creative manifests, individual assets, or content-standards artifacts. When present at multiple levels, the most specific provenance object replaces the inherited one entirely (no field-level merging). Provenance is a claim by the declaring party — receiving parties should verify claims independently via their own detection tools.",
+  "description": "Declares how content was produced, whether AI was involved, and what disclosure obligations apply. Attaches to creative manifests, individual assets, or content-standards artifacts. When present at multiple levels, the most specific provenance object replaces the inherited one entirely (no field-level merging). Provenance is a claim by the declaring party \u2014 receiving parties should verify claims independently via their own detection tools.",
   "type": "object",
   "properties": {
     "digital_source_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/digital-source-type.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/digital-source-type.json",
       "description": "IPTC-aligned classification of AI involvement in producing this content"
     },
     "synthetic_depiction": {
@@ -39,7 +38,7 @@
     },
     "human_oversight": {
       "type": "string",
-      "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` — the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
+      "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
       "enum": [
         "none",
         "prompt_only",
@@ -119,7 +118,7 @@
         "type": "object",
         "properties": {
           "method": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/embedded-provenance-method.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/embedded-provenance-method.json",
             "description": "How provenance data is carried within the content"
           },
           "standard": {
@@ -129,12 +128,12 @@
           },
           "provider": {
             "type": "string",
-            "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context — not a wire identifier.",
+            "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
             "x-max-length-4.0": 128
           },
           "verify_agent": {
             "type": "object",
-            "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing — the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
+            "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
             "properties": {
               "agent_url": {
                 "type": "string",
@@ -151,7 +150,7 @@
             "required": [
               "agent_url"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "embedded_at": {
             "type": "string",
@@ -174,17 +173,17 @@
         "type": "object",
         "properties": {
           "media_type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/watermark-media-type.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/watermark-media-type.json",
             "description": "Media category of the watermarked content"
           },
           "provider": {
             "type": "string",
-            "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context — not a wire identifier.",
+            "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
             "x-max-length-4.0": 128
           },
           "verify_agent": {
             "type": "object",
-            "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing — the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
+            "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
             "properties": {
               "agent_url": {
                 "type": "string",
@@ -201,10 +200,10 @@
             "required": [
               "agent_url"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "c2pa_action": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/c2pa-watermark-action.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/c2pa-watermark-action.json",
             "description": "C2PA action classification for this watermark"
           },
           "embedded_at": {
@@ -226,7 +225,7 @@
       "properties": {
         "required": {
           "type": "boolean",
-          "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain — useful as a routing and audit input — not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover."
+          "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover."
         },
         "jurisdictions": {
           "type": "array",
@@ -260,25 +259,25 @@
                 "minProperties": 1,
                 "properties": {
                   "persistence": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/disclosure-persistence.json",
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-persistence.json",
                     "description": "How long the disclosure must persist during content playback or display"
                   },
                   "min_duration_ms": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial — without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available."
+                    "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available."
                   },
                   "positions": {
                     "type": "array",
                     "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
                     "items": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/disclosure-position.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/disclosure-position.json"
                     },
                     "minItems": 1,
                     "uniqueItems": true
                   },
                   "ext": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
                   }
                 }
               }
@@ -298,7 +297,7 @@
     },
     "verification": {
       "type": "array",
-      "description": "Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim — verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.",
+      "description": "Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim \u2014 verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.",
       "minItems": 1,
       "items": {
         "type": "object",
@@ -343,7 +342,7 @@
       "x-max-items-4.0": 4
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   }
 }

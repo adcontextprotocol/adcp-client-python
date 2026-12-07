@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-delivery-offering.json",
   "title": "Reporting Delivery Offering",
   "x-status": "experimental",
   "description": "One atomic combination a seller can honor. Buyers MUST NOT form a cross-product from separate capability arrays; each installed configuration selects one offering_id and values within that offering. A Core API-delivered offering requires no Managed external-materialization canonicalization code or contract, but every resulting revision still carries the fixed RFC 8785/JCS revision-binding canonicalization and digest.",
@@ -46,10 +45,54 @@
       "x-entity": "reporting_definition",
       "description": "Immutable semantic definition for metric, grain, attribution, action-report-time, timezone/calendar, source/API mapping, and restatement/finality policy. Configurations and revisions MUST echo this exact value."
     },
+    "standard_dimensions": {
+      "type": "array",
+      "items": {
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-dimension.json"
+      },
+      "maxItems": 16,
+      "uniqueItems": true,
+      "x-status": "experimental",
+      "x-added-in": "3.3.0",
+      "description": "Experimental (media_buy.reporting_subscriptions). The offering's breakdown mapped onto the standard reporting dimension vocabulary, so a buyer can resolve a subscription selector's match from the wire. Empty for an offering that reports totals only. Sellers advertising media_buy.reporting_subscriptions MUST include it on every offering. A contract_version 1.2 report definition names each geography dimension it maps with its standard name and fills it with codes, never display names (reporting-report-definition.json dimensions)."
+    },
+    "unmapped_dimensions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "maxItems": 16,
+      "uniqueItems": true,
+      "x-status": "experimental",
+      "x-added-in": "3.3.0",
+      "description": "Experimental (media_buy.reporting_subscriptions). Native report-definition dimensions with no standard mapping. Present when any exist. They count as distinct under match exact and never count toward finest."
+    },
+    "dimension_systems": {
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-dimension-systems.json",
+      "x-status": "experimental",
+      "x-added-in": "3.3.0",
+      "description": "Experimental (media_buy.reporting_subscriptions). The metro system, and the postal countries and systems, this offering reports in. Required when standard_dimensions includes metro or postal_area, so a buyer knows which codes the rows carry and a subscription selector can name them."
+    },
+    "available_from": {
+      "type": "string",
+      "format": "date-time",
+      "x-status": "experimental",
+      "x-added-in": "3.3.0",
+      "description": "Experimental (media_buy.reporting_subscriptions). When this offering became, or becomes, available. Before it the offering is not a candidate for subscription resolution or configuration. Absent: available since before any retained obligation."
+    },
+    "withdrawn_at": {
+      "type": "string",
+      "format": "date-time",
+      "x-status": "experimental",
+      "x-added-in": "3.3.0",
+      "description": "Experimental (media_buy.reporting_subscriptions). When the seller withdrew, or will withdraw, this offering. From it the offering is not a candidate, and subscriptions that resolved it move to their next candidate as a resolution change, a cutover at withdrawn_at, so periods that started before it stay owed under it in full. A withdrawn offering stays in offerings, with withdrawn_at, while any obligation that resolved it is retained, so buyers can still read its schedule. Sellers advertising media_buy.reporting_subscriptions MUST NOT remove an offering from offerings any other way while such an obligation is retained."
+    },
     "report_definition_uri": {
       "type": "string",
       "format": "uri",
-      "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+      "pattern": "^https://",
       "description": "Retrievable immutable reporting-report-definition.json document on the authenticated seller/provider or AdCP-registry origin."
     },
     "report_definition_sha256": {
@@ -75,8 +118,8 @@
         "schema_uri": {
           "type": "string",
           "format": "uri",
-          "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
-          "description": "Authenticated seller/provider or AdCP-registry HTTPS origin only; never an IP literal, userinfo URL, redirect target, or mutable validation authority."
+          "pattern": "^https://",
+          "description": "Authenticated seller/provider or AdCP-registry HTTPS origin only; never a redirect target or mutable validation authority. Consumers fetch it under safe_schema_fetch, which rejects userinfo, IP literals, localhost, and private or reserved destinations."
         },
         "schema_sha256": {
           "type": "string",
@@ -102,7 +145,7 @@
         "primary_keys": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-canonicalization-contract.json#/definitions/ReportingPrimaryKey"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-canonicalization-contract.json#/definitions/ReportingPrimaryKey"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -125,7 +168,7 @@
         "canonicalization_uri": {
           "type": "string",
           "format": "uri",
-          "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+          "pattern": "^https://",
           "description": "Retrievable exact canonicalization contract on the authenticated seller/provider or AdCP-registry origin. SDKs apply the same bounded, redirect-free SSRF controls as schema_uri and verify canonicalization_sha256 before use."
         },
         "canonicalization_sha256": {
@@ -144,23 +187,23 @@
         "grain",
         "primary_keys"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "schedule": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-schedule-offering.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-schedule-offering.json",
       "description": "Period and availability SLA this offering can honor. For example, PT1H with snapshot finality explicitly advertises hourly provisional snapshots; a separate P1D official offering advertises daily finalized reporting."
     },
     "supported_finality": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/reporting-finality.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-finality.json"
       },
       "minItems": 1,
       "uniqueItems": true,
       "description": "Finality classes available under this exact report definition, schedule, and delivery method. snapshot is an explicit provisional capability, not inferred from poll frequency. Use separate atomic offerings when snapshot and official schedules or methods differ."
     },
     "reconciliation_mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-reconciliation-mode.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-reconciliation-mode.json",
       "description": "Receipt contract included in this atomic offering. Billing offerings MUST require consumer_receipt."
     },
     "method": {
@@ -177,7 +220,7 @@
           "pattern": "^[a-z][a-z0-9_.-]*$"
         },
         "orchestration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-delivery-method.json#/definitions/ReportingOrchestration"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-method.json#/definitions/ReportingOrchestration"
         },
         "destination_modes": {
           "type": "array",
@@ -203,7 +246,7 @@
           "required": [
             "domain"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "format": {
           "type": "string",
@@ -223,7 +266,7 @@
         },
         "producer_identity": {
           "type": "object",
-          "description": "Seller principal a buyer grants access to for this exact buyer-hosted destination offering.",
+          "description": "Seller principal a buyer grants access to for this exact buyer-hosted destination offering. For https_put, provider.domain is the seller operator's domain and identity is the canonical origin of the seller agent that signs every write under the Web Bot Auth profile. The receiver authorizes that origin; it resolves keys only from each write's verified Signature-Agent, never from this field.",
           "properties": {
             "provider": {
               "type": "object",
@@ -237,7 +280,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "identity": {
               "type": "string",
@@ -245,7 +288,7 @@
               "maxLength": 512
             },
             "cloud": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-dataset-share-destination.json#/definitions/ReportingCloud"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-dataset-share-destination.json#/definitions/ReportingCloud"
             },
             "region": {
               "type": "string",
@@ -265,12 +308,12 @@
               "cloud"
             ]
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "reader_compatibility": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-resource.json#/definitions/ReportingReaderCompatibilityItem"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-resource.json#/definitions/ReportingReaderCompatibilityItem"
           },
           "uniqueItems": true,
           "maxItems": 32
@@ -330,7 +373,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "required": [
@@ -345,6 +388,58 @@
     "reconciliation_mode"
   ],
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "standard_dimensions": {
+            "contains": {
+              "const": "metro"
+            }
+          }
+        },
+        "required": [
+          "standard_dimensions"
+        ]
+      },
+      "then": {
+        "required": [
+          "dimension_systems"
+        ],
+        "properties": {
+          "dimension_systems": {
+            "required": [
+              "metro"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "standard_dimensions": {
+            "contains": {
+              "const": "postal_area"
+            }
+          }
+        },
+        "required": [
+          "standard_dimensions"
+        ]
+      },
+      "then": {
+        "required": [
+          "dimension_systems"
+        ],
+        "properties": {
+          "dimension_systems": {
+            "required": [
+              "postal_area"
+            ]
+          }
+        }
+      }
+    },
     {
       "if": {
         "properties": {
@@ -394,9 +489,10 @@
     }
   ],
   "x-adcp-validation": {
+    "subscription_rows": "A seller advertising media_buy.reporting_subscriptions MUST publish, on every offering with method, a reporting_profile whose row schema (schema_uri) declares account_id as a required string property, and whose primary_keys include account_id. Subscription delivery stamps every row with the account it reports and can consolidate many accounts into one destination, so without the column the rows would not validate and without the key they could collide. Core offerings, delivered per account through the API transports, are exempt. SDKs refuse such an offering with SUBSCRIPTIONS_REQUIRE_ACCOUNT_ID_KEY.",
     "tier_boundaries": "An offering without method is Core: delivered through existing API transports, with no destination, manifest, or Managed external-materialization canonicalization code or contract required. Every Core revision nevertheless carries the fixed RFC 8785/JCS revision-binding canonicalization and digest. method requires the managed_delivery capability. reconciliation_mode consumer_receipt requires a managed method and the reconciled_billing capability, and such offerings MUST carry the full external canonicalization_* contract in reporting_profile. delivery_only offerings omit that external canonicalization contract.",
     "safe_schema_fetch": "schema_uri, canonicalization_uri, and report_definition_uri origins must be the authenticated seller, the named provider, or an AdCP registry. Reject userinfo, IP literals, localhost, private/reserved DNS results, redirects, and DNS/connect-target mismatch; pin resolution, cap bytes/time, require the expected content type, verify the corresponding SHA-256 before parsing, and cache by digest. The canonicalization and report-definition documents MUST validate against their AdCP contract schemas. The fetched row schema's $schema MUST equal schema_dialect, whose metaschema is SDK-bundled and never network-fetched. Before compiling with no network-capable resolver installed, recursively reject every $ref not beginning with #, all $dynamicRef and $recursiveRef keywords, cyclic references, excessive depth/node count, oversized regexes, and unsupported vocabularies. Fetched content and annotations are untrusted data, never agent or LLM instructions.",
     "snapshot_declaration": "A snapshot claim is the atomic combination of supported_finality containing snapshot, this exact schedule, report definition/profile, and delivery method. Sellers MUST NOT imply a faster snapshot cadence from polling, webhook, or transport support that is not advertised by such an offering."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/flight-item.json",
   "title": "Flight Item",
   "description": "A flight route within a flight-type catalog. Carries origin/destination, airline, pricing, and schedule data that platforms use for flight ads and dynamic travel remarketing. Maps to Google DynamicFlightsAsset, Meta flight catalogs, and similar formats.",
   "type": "object",
@@ -26,7 +25,7 @@
       "required": [
         "airport_code"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "destination": {
       "type": "object",
@@ -45,14 +44,14 @@
       "required": [
         "airport_code"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "airline": {
       "type": "string",
       "description": "Airline name or IATA airline code."
     },
     "price": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/price.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/price.json",
       "description": "Ticket price or starting fare."
     },
     "description": {
@@ -91,12 +90,12 @@
       "type": "array",
       "description": "Typed creative asset pools for this flight. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (destination hero), 'images_vertical' (9:16 for Stories), 'images_square' (1:1). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/offering-asset-group.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/offering-asset-group.json"
       },
       "minItems": 1
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

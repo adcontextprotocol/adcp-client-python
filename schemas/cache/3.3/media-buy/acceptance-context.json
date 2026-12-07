@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/acceptance-context.json",
   "title": "Acceptance Context",
   "description": "Buyer-declared facts used for coarse seller acceptance matching during product and proposal discovery. Sellers may infer omitted facts, but uncertainty never implies acceptance.",
   "type": "object",
@@ -29,7 +28,7 @@
         "required": [
           "subject_category"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1
     },
@@ -43,7 +42,7 @@
       "uniqueItems": true
     },
     "advertiser_industry": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/advertiser-industry.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/advertiser-industry.json"
     },
     "advertiser_jurisdictions": {
       "type": "array",
@@ -66,7 +65,7 @@
       "description": "Jurisdictions in which the proposed advertising will be delivered. Seller acceptance rules' jurisdictions and jurisdiction_groups match this field."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "x-adcp-validation": {
@@ -78,5 +77,5 @@
     ]
   },
   "minProperties": 1,
-  "additionalProperties": false
+  "additionalProperties": true
 }

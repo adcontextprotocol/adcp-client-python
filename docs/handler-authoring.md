@@ -57,12 +57,31 @@ storyboards, agents that deliberately signal
 
 ### MCP schema modes
 
-The default MCP ``schema_mode="compact"`` keeps ``tools/list`` responses
-small by using local JSON Schema ``$ref`` entries and ``$defs``. It applies
-to **both** ``inputSchema`` and ``outputSchema``. MCP clients must resolve
-those references before inspecting nested fields. If a client does not
-resolve local JSON Schema references, use the compatibility escape hatch when
-constructing the MCP server:
+AdCP asks agents to keep each ``tools/list`` page under 128 KiB and not to
+publish response schemas there. The defaults follow it:
+
+* **No ``outputSchema``.** Tools still return their result as
+  ``structuredContent``; only the listing omits the response schema, as the
+  TypeScript SDK's framework tools do. Pass ``advertise_output_schemas=True``
+  to ``serve()`` / ``create_mcp_server()`` / ``get_tools_for_handler()`` to
+  publish them again.
+* **``schema_mode="lean"``** inputs. Every root field keeps its name. A field
+  the root schema or a branch of its root rules requires (``packages`` on
+  ``create_media_buy``), and every scalar or scalar-list field, keeps its
+  schema; every other optional object or array field keeps only its type and
+  description. Descriptions keep their first sentence, ``title`` /
+  ``examples`` are dropped, and ``x-adcp-schema`` gives the published schema's
+  URL for a client that wants the full shape. A 14-tool sales agent lists
+  about 95 KB, against 540 KB with the previous defaults.
+
+The server validates every request against the exact bundled contract in
+every mode, so a leaner listing never admits a request the contract refuses.
+``schema_mode="compact"`` restores the previous default, which keeps each
+optional root field's bounded schema (about 285 KB for the same agent without
+output schemas). It uses local JSON Schema ``$ref`` entries and ``$defs``, as
+``"lean"`` does; MCP clients must resolve those references before inspecting
+nested fields. If a client does not resolve local JSON Schema references, use
+the compatibility escape hatch when constructing the MCP server:
 
 ```python
 from adcp.server import create_mcp_server
@@ -82,8 +101,10 @@ budget.
 ``schema_mode="defs"`` is also available when a client resolves references
 and needs the complete, unpruned Pydantic schema graph.
 
-**Pinned servers.** A server with an ``adcp_version`` pin advertises the bundled wire schemas of that release rather than the Pydantic
-graph. ``schema_mode`` applies there too: ``"compact"`` keeps every root field
+**Pinned servers.** A server with an ``adcp_version`` pin, or with
+``supported_versions`` (which pins it to the newest listed release),
+advertises the bundled wire schemas of that release rather than the Pydantic
+graph. ``schema_mode`` applies there too: ``"lean"`` bounds it as above, and ``"compact"`` keeps every root field
 with its description and rules, every required nested field, every scalar
 with its constraints, and re-admits each dropped optional nested field as
 ``true``, while dropping nested cross-field rules (``if``/``then``/``else``,
@@ -103,7 +124,6 @@ both figures and warns past half of either bound:
 ```
 mcp server tools/list payload: 466730 bytes and 17181 JSON members across 11 tools
 ```
-
 
 **Keeping discovery small.** The two levers are the number of tools you
 advertise (declare ``advertised_tools``; avoid ``advertise_all=True`` unless
@@ -827,6 +847,49 @@ Entries may also be generated `Error` models or wire mappings; one without
 the list as `AdcpError("INVALID_REQUEST", message="2 problems", errors=problems)`.
 A list in `details["errors"]` whose entries carry a string `code` and
 `message` is lifted into `errors[]` too.
+
+### Did the failed mutation apply? (`mutation_outcome`)
+
+AdCP 3.3 lets an error on a state-changing request say whether seller state
+changed, so the buyer knows whether to re-plan:
+
+- `not_applied`: you hold pre-commit evidence that nothing was written, such
+  as a typed rejection from validation that runs before the first write.
+- `unknown`: some of the change may have committed, and the idempotency claim
+  is fenced so a same-key resend cannot run the mutation again.
+- `applied`: the change committed and the error reports a later failure.
+
+Leave it unset on reads, on warnings and whenever you make no claim. A
+timeout, a crash, or anything raised during or after a write is not
+pre-commit evidence.
+
+```python
+raise AdcpError("BUDGET_TOO_LOW", message="budget below minimum",
+                recovery="correctable", field="packages[0].budget",
+                mutation_outcome="not_applied")
+```
+
+The framework sets `not_applied` itself on the rejections it raises before a
+mutating handler runs (schema and model validation, version gates,
+pre-validation hooks) and on `IDEMPOTENCY_CONFLICT`. It never sets the field
+on an error your method raises, and never on the `INTERNAL_ERROR` that wraps an
+unexpected exception.
+
+Reject an unsupported or removed targeting dimension with
+`UnsupportedTargetingDimensionError`, which emits `UNSUPPORTED_FEATURE` with
+the `unsupported-targeting-dimension` details:
+
+```python
+from adcp.decisioning import UnsupportedTargetingDimensionError
+
+raise UnsupportedTargetingDimensionError(
+    unsupported_dimension="geo_metros",
+    field="packages[0].targeting_overlay.geo_metros",
+    deprecated=True,
+    replacement_dimension="geo_regions",
+    mutation_outcome="not_applied",
+)
+```
 
 ## Response builders
 
@@ -1704,16 +1767,15 @@ try:
     if config.active is not False:
         # Challenge new or changed active durable subscriptions before
         # activation. Inactive configs are stored without a network challenge.
-        auth_kwargs = (
-            {"authentication": config.authentication}
-            if config.authentication
-            else {"sender": sender}
-        )
         await challenge_webhook_destination(
             url=str(config.url),
             account_id=account_id,
             subscriber_id=config.subscriber_id,
-            **auth_kwargs,
+            seller_agent_url=seller_agent_url,
+            event_types=config.event_types,
+            sender=sender,
+            authentication=config.authentication,
+            signing_profile=config.signing_profile,
             policy=WebhookDestinationPolicy.production(),
             field="accounts[0].notification_configs[0].url",
         )
@@ -1746,10 +1808,12 @@ need `http://localhost` or private-network endpoints. The helper returns both
 subscription state. The proof-of-control helper uses the SDK-managed pinned
 transport, posts a `webhook.challenge`, and requires the receiver to echo the
 challenge value in a JSON `challenge` or `token` field. For omitted
-`authentication`, pass an RFC 9421 `WebhookSender.from_jwk(...)` without
-`client=`. Bearer/HMAC durable configs must pass
-`authentication=config.authentication`; custom egress clients, proxies, and
-mTLS transports are reserved for normal delivery paths, not registration
+`authentication`, pass an RFC 9421 sender that supports the config's selected
+signing profile without `client=`; use `WebhookSender.from_jwk(...)` for
+`adcp/webhook-signing/v1`, and `WebhookSender.from_wba(...)` or
+`with_web_bot_auth(...)` for `web-bot-auth`. Bearer/HMAC durable configs must
+pass `authentication=config.authentication`; custom egress clients, proxies,
+and mTLS transports are reserved for normal delivery paths, not registration
 proof-of-control.
 
 ### Wholesale feed notifications
@@ -2090,14 +2154,71 @@ Independent servers can select different subsets without mutating their shared
 handler. A custom external A2A `request_handler` owns dispatch, so its factory
 rejects an explicit SDK selection rather than advertising unenforced versions.
 
+### Serve extra wire versions
+
+`version_aliases` serves another wire version as one of the server's releases,
+for buyers built against a prerelease whose contract the release still
+accepts:
+
+```python
+serve(MySeller(), version_aliases={"3.3-rc.2": "3.3"})
+```
+
+`serve`, `ServeConfig`, `create_mcp_server`, `create_a2a_server`,
+`adcp.decisioning.serve`, `MCPToolSet`, `create_tool_caller` and the testing
+helpers accept it. A request claiming an alias is accepted on every tool and
+transport, task polling (`get_task_status`, `list_tasks`) and
+`comply_test_controller` included. It is validated, converted and handled as
+its target: `ToolContext.resolved_adcp_version` is the target, never the alias.
+`get_adcp_capabilities` advertises each alias in `adcp.supported_versions`
+while it advertises the target (after the `response_enhancer` runs, so an
+enhancer cannot drop it), `VERSION_UNSUPPORTED` lists it in
+`details.supported_versions`, and responses echo it where the target's response
+schema admits `adcp_version` (see "Response `adcp_version`" in
+`docs/validation-contract.md`).
+
+Each key must be a release-precision prerelease of its target's own release
+line that the SDK does not serve natively: `3.3-rc.2` for `3.3` is accepted,
+while a stable key (`3.4` for `3.3`) or another line's prerelease
+(`3.3-beta.1` for `3.2`) is refused, since it would advertise a release the
+server does not serve and break the spec's downshift rule. Targets must be
+native releases the server serves (in `supported_versions`, when given). Configuration errors raise
+`ConfigurationError` at construction. With `supported_versions`, the aliases
+follow the selection: `supported_versions=["3.3"], version_aliases={"3.3-rc.2":
+"3.3"}` serves `["3.3", "3.3-rc.2"]`.
+
+The built-in aliases need no entry: `3.2-rc.7` (served as `3.2`) and
+`3.3-rc.3` (served as `3.3`; the rc.3 to 3.3.0 schema delta only adds
+`maxItems`/`maxLength` bounds, adcontextprotocol/adcp#9223). The `3.3-rc.3`
+alias is deprecated and is removed in SDK 11.0; a seller that still needs it
+then passes `version_aliases={"3.3-rc.3": "3.3"}`. An explicit
+`supported_versions` list must name a built-in alias (or restate it in
+`version_aliases`) to serve it.
+
+### Pre-validation hooks and middleware
+
+`pre_validation_hooks` maps a tool name to a hook or an ordered list of hooks.
+The `"*"` key (`adcp.server.GLOBAL_PRE_VALIDATION_HOOK_KEY`) runs for every
+tool, before that tool's own hooks, so a cross-cutting hook covers tools added
+later. `"*"` hooks never apply to `comply_test_controller`, and the SDK's
+managed controller (`test_controller=`) runs no pre-validation hooks at all.
+
+`SkillMiddleware` runs before hooks: the middleware chain wraps the tool
+caller, so each middleware receives the caller's raw request. Each hook
+receives a shallow copy of the args, so a hook that sets top-level keys or
+returns a new dict never changes what middleware holds, before or after
+`call_next()`. Middleware can therefore pair the original request with the
+response. Nested values are shared; a hook must copy one before mutating it in
+place.
+
 ### HTTP Host and Origin policy
 
 `serve`, `ServeConfig`, `create_mcp_server`, `create_a2a_server` and
-`build_asgi_app` accept `allowed_hosts`, `allowed_origins` and
-`enable_dns_rebinding_protection`. The policy covers MCP, A2A, AgentCard and
-ADCP discovery, and operational paths. All HTTP transports use the SDK's
-loopback allowlist by default; configure public hosts when deploying A2A.
-Configured entries extend the loopback defaults.
+`build_asgi_app` accept `allowed_hosts`, `allowed_origins`,
+`enable_dns_rebinding_protection` and `host_validator`. The policy covers MCP,
+A2A, AgentCard and ADCP discovery, and operational paths. All HTTP transports
+use the SDK's loopback allowlist by default; configure public hosts when
+deploying. Configured entries extend the loopback defaults.
 
 ```python
 serve(
@@ -2108,14 +2229,79 @@ serve(
 )
 ```
 
-A bare Host entry accepts that host with or without a port. An explicit port
-accepts only that value; `:*` accepts a port suffix. Origins use exact matching
-or an explicit `:*` port suffix. Domain wildcards such as `*.example` are not
-expanded. Missing Origin is valid for native clients. A supplied Origin is
-checked on protocol and operational requests. Public GET/HEAD reads of
+Host matching is case-insensitive, and one trailing dot (`example.com.`) is
+removed from entries and request Hosts alike. A bare Host entry accepts that
+host with or without a port. An explicit port accepts only that value; `:*` accepts any
+port suffix. Disallowed Hosts return 421 on every path, including discovery.
+
+#### Proxied and multi-tenant hostnames
+
+Sellers behind a reverse proxy or serving one hostname per tenant can use a
+leftmost-label wildcard instead of listing every Host:
+
+```python
+serve(
+    handler,
+    transport="both",
+    allowed_hosts=["*.agents.example.com", "agents.example.com"],
+)
+```
+
+- `*.agents.example.com` matches exactly one extra label
+  (`acme.agents.example.com`), the same rule as a TLS wildcard certificate.
+- `**.agents.example.com` matches one or more labels
+  (`eu.acme.agents.example.com`).
+- Neither matches the apex `agents.example.com`; list it separately.
+- Wildcard entries follow the same port rules as other entries.
+- Requests whose Host has userinfo (`@`), a path, whitespace, an empty label,
+  a non-numeric port or raw non-ASCII are rejected before matching. Internationalized names arrive as punycode, so list the A-label
+  form (`*.xn--bcher-kva.example`); a non-ASCII entry raises `ValueError`.
+- Only a whole leftmost label may be a wildcard. `tenant-*.example.com`,
+  `a.*.example.com` and a bare `*` raise `ValueError` when the server is built.
+- A wildcard must sit under a domain someone can register, checked against
+  the SDK's bundled Public Suffix List (both sections). `*.com`, `*.co.uk` and
+  `*.github.io` raise `ValueError`; `*.acme.github.io` is accepted. Dev names
+  (`*.localhost`, `*.test`, `*.example`, `*.invalid`) are always accepted.
+
+When tenancy lives in a database, pass a callable:
+
+```python
+def host_validator(hostname: str) -> bool:
+    return tenant_cache.contains(hostname)
+
+serve(handler, transport="both", host_validator=host_validator)
+```
+
+The callable runs only when no `allowed_hosts` entry (including the loopback
+defaults) matches. It receives the lowercased hostname without the port, after
+malformed values have been rejected. It runs synchronously on the event loop
+for each such request, so keep it fast and non-blocking: answer from an
+in-memory cache you refresh elsewhere. An `async def` validator raises
+`TypeError` when the server is built. Only a return value of `True` admits the
+Host; any other value, or an exception, rejects it.
+`host_validator` has no effect when `enable_dns_rebinding_protection=False`.
+
+The SDK logs a WARNING, once per policy per process, when protection is on,
+no `host_validator` is set, every `allowed_hosts` entry is a loopback or dev
+host (`localhost`, `*.localhost`, loopback or unspecified IPs, `.test`,
+`.example`, `.invalid`), and the listener may be public. That configuration
+answers 421 to any request addressed to a public hostname. `serve` judges it
+against the address it binds and stays quiet on a loopback IP or for stdio.
+`create_mcp_server` uses its `host`; `create_a2a_server` and `build_asgi_app`
+do not know where you will serve the app, so they warn whenever the policy is
+loopback-only. A bind address given as a hostname is taken as deliberate and
+never warned about.
+
+#### Origin
+
+Origins use exact matching or an explicit `:*` port suffix; wildcards are not
+expanded for Origins. Missing Origin is valid for native clients. The Origin
+check applies to protocol requests (MCP and A2A POSTs) and operational
+endpoints. It does not apply to public discovery: GET/HEAD reads of
 `/.well-known/agent-card.json`, `/.well-known/agent.json` and
-`/.well-known/adcp-agents.json` accept any Origin. Host checks still apply to
-every path. Disallowed Hosts return 421 and disallowed Origins return 403.
+`/.well-known/adcp-agents.json` accept any Origin, so a directory crawler or
+browser can fetch the AgentCard from anywhere. A disallowed Origin on a
+protocol request returns 403.
 
 Origin policy does not install CORS response headers. If browser clients need
 to read public discovery, configure `CORSMiddleware` separately, for example

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/package-format-snapshot.json",
   "title": "Package Format Snapshot",
   "description": "Immutable package-time snapshot of one selected Product format declaration. Product-format fields remain flattened at the root for 3.x compatibility; product, placement, exact execution-version, and digest fields bind the seller's package-time decision. A contract-bearing snapshot is durably identified even when no preview or observation feature is offered.",
   "type": "object",
@@ -18,7 +17,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/placement-ref.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-ref.json"
           },
           {
             "required": [
@@ -30,11 +29,11 @@
       "description": "Nonempty, duplicate-free effective placement set, sorted by publisher_domain then placement_id using ascending UTF-8 bytes without Unicode normalization. Omission binds the product-wide common effective contract; it never means an inferred list of all current placements."
     },
     "execution_vast_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/vast-version.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/vast-version.json",
       "description": "Exact VAST execution version selected for first-class VAST tracker matching when no sibling delivery document supplies one. The value is immutable for the package."
     },
     "execution_daast_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/daast-version.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/daast-version.json",
       "description": "Exact DAAST execution version selected for first-class DAAST tracker matching when no sibling delivery document supplies one. The value is immutable for the package."
     },
     "tracker_execution_contract_digest": {
@@ -54,7 +53,7 @@
   ],
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/product-format-declaration.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-format-declaration.json"
     },
     {
       "if": {

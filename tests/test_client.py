@@ -239,7 +239,9 @@ async def test_get_products():
         result = await client.get_products(request)
 
         # Verify adapter method was called
-        mock_get.assert_called_once_with({"brief": "test campaign", "buying_mode": "brief"})
+        mock_get.assert_called_once_with(
+            {"brief": "test campaign", "buying_mode": "brief"}
+        )
         # Verify parsing was called with correct type
         mock_parse.assert_called_once_with(mock_raw_result, GetProductsResponse)
         # Verify final result
@@ -1276,7 +1278,7 @@ async def test_get_media_buys_parses_response():
             GetMediaBuysRequest.model_validate({"account": {"account_id": "acct-1"}})
         )
         mock_adapter.assert_called_once_with(
-            {"account": {"account_id": "acct-1"}, "include_history": 0, "include_snapshot": False}
+            {"account": {"account_id": "acct-1"}}
         )
         assert result.success is True
         assert isinstance(result.data, GetMediaBuysResponse)
@@ -1364,7 +1366,7 @@ async def test_get_media_buys_parses_snapshot_response():
             )
         )
         mock_adapter.assert_called_once_with(
-            {"account": {"account_id": "acct-1"}, "include_history": 0, "include_snapshot": True}
+            {"account": {"account_id": "acct-1"}, "include_snapshot": True}
         )
         assert result.success is True
         assert isinstance(result.data, GetMediaBuysResponse)

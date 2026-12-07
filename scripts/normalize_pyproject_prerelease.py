@@ -28,13 +28,25 @@ _PEP440_LABELS = {
     "rc": "rc",
 }
 _REPOSITORY = "adcontextprotocol/adcp-client-python"
-#: Release Please branch -> the pyproject.toml that branch's component versions.
+# Release Please head branch -> the pyproject.toml that branch's component
+# versions, by the branch each release line targets. ``main`` cuts the current
+# major and the ``adcp-reporting-storage`` distribution; ``next`` cuts SDK 10
+# pre-releases of both (see RELEASING.md).
 _RELEASE_BRANCHES = {
-    "release-please--branches--main": "pyproject.toml",
-    "release-please--branches--main--components--adcp": "pyproject.toml",
-    "release-please--branches--main--components--adcp-reporting-storage": (
-        "packages/adcp-reporting-storage/pyproject.toml"
-    ),
+    "main": {
+        "release-please--branches--main": "pyproject.toml",
+        "release-please--branches--main--components--adcp": "pyproject.toml",
+        "release-please--branches--main--components--adcp-reporting-storage": (
+            "packages/adcp-reporting-storage/pyproject.toml"
+        ),
+    },
+    "next": {
+        "release-please--branches--next": "pyproject.toml",
+        "release-please--branches--next--components--adcp": "pyproject.toml",
+        "release-please--branches--next--components--adcp-reporting-storage": (
+            "packages/adcp-reporting-storage/pyproject.toml"
+        ),
+    },
 }
 
 
@@ -107,14 +119,21 @@ def _github(path: str, token: str, *, body: dict[str, Any] | None = None) -> Any
         return json.load(response)
 
 
-def normalize_release_prs(prs: list[dict[str, Any]], token: str) -> None:
+def normalize_release_prs(
+    prs: list[dict[str, Any]], token: str, target_branch: str = "main"
+) -> None:
     """Normalize each component's Release Please PR with the App credential that opened it.
 
+    ``target_branch`` is the release line whose workflow opened the PRs; each PR
+    must target that branch from one of that line's Release Please branches.
     Release Please opens one PR per component (``separate-pull-requests``), so a
-    run may propose both the ``adcp`` and the ``adcp-reporting-storage`` PR; each
-    is normalized in its own ``pyproject.toml``.
+    run on ``main`` may propose both the ``adcp`` and the ``adcp-reporting-storage``
+    PR; each is normalized in its own ``pyproject.toml``.
     """
-    if len(prs) > len(_RELEASE_BRANCHES):
+    if target_branch not in _RELEASE_BRANCHES:
+        raise ValueError("unexpected release target branch")
+    branches = _RELEASE_BRANCHES[target_branch]
+    if len(prs) > len(branches):
         raise ValueError("more release PRs than release components")
     seen: set[str] = set()
     for proposed in prs:
@@ -122,15 +141,15 @@ def normalize_release_prs(prs: list[dict[str, Any]], token: str) -> None:
         pr = _github(f"pulls/{number}", token)
         branch = pr["head"]["ref"]
         if (
-            pr["base"]["ref"] != "main"
+            pr["base"]["ref"] != target_branch
             or pr["base"]["repo"]["full_name"] != _REPOSITORY
             or pr["head"]["repo"]["full_name"] != _REPOSITORY
-            or branch not in _RELEASE_BRANCHES
+            or branch not in branches
             or branch in seen
         ):
             raise ValueError("unexpected release PR identity")
         seen.add(branch)
-        pyproject = _RELEASE_BRANCHES[branch]
+        pyproject = branches[branch]
         original = _github(f"contents/{pyproject}?ref={urllib.parse.quote(branch, safe='')}", token)
         contents = base64.b64decode(original["content"], validate=False).decode()
         normalized = normalize_pyproject_text(contents)
@@ -159,11 +178,19 @@ def main() -> int:
         help="Path to pyproject.toml.",
     )
     parser.add_argument("--release-prs", action="store_true", help="Normalize Release Please PRs")
+    parser.add_argument(
+        "--target-branch",
+        default="main",
+        choices=sorted(_RELEASE_BRANCHES),
+        help="Release line whose Release Please PR is normalized (default: main).",
+    )
     args = parser.parse_args()
 
     if args.release_prs:
         normalize_release_prs(
-            json.loads(os.environ["PROPOSAL_PRS"] or "[]"), os.environ["GH_TOKEN"]
+            json.loads(os.environ["PROPOSAL_PRS"] or "[]"),
+            os.environ["GH_TOKEN"],
+            args.target_branch,
         )
         return 0
 

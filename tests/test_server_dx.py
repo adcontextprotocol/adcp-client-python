@@ -847,7 +847,10 @@ def test_controller_scenarios_match_packaged_schema():
         if "if" in condition and "scenario" in condition["if"].get("properties", {})
     }
 
-    assert set(SCENARIOS) == documented
+    # reset_state takes no params, so the request schema describes it in the
+    # scenario description rather than an if/then branch (AdCP 3.3.0-beta.4).
+    assert "reset_state" in schema["properties"]["scenario"]["description"]
+    assert set(SCENARIOS) - {"reset_state"} == documented
 
 
 class TestTestControllerError:
@@ -1031,6 +1034,28 @@ class TestHandleTestController:
                 None,
                 {"operation": "advance_time", "target_health": "delayed"},
             ),
+            (
+                "reporting_subscription_probe",
+                {
+                    "operation": "reduce_grant",
+                    "account_id": "acct-1",
+                    "allowed_tasks": ["get_reporting_status", "sync_reporting_receipts"],
+                },
+                None,
+                {"operation": "reduce_grant", "account_id": "acct-1"},
+            ),
+            (
+                "reporting_subscription_probe",
+                {"operation": "set_account_timezone", "account_id": "acct-1", "timezone": "UTC"},
+                None,
+                {"timezone": "UTC"},
+            ),
+            (
+                "reporting_subscription_probe",
+                {"operation": "advance_time", "target_time": "2026-11-01T00:00:00Z"},
+                None,
+                {"target_time": "2026-11-01T00:00:00Z"},
+            ),
         ],
     )
     @pytest.mark.asyncio
@@ -1121,6 +1146,18 @@ class TestHandleTestController:
                 "reporting_core_lifecycle_probe",
                 {"operation": "prepare", "target_health": "delayed"},
             ),
+            ("reporting_subscription_probe", {"operation": "revoke_grant"}),
+            ("reporting_subscription_probe", {"operation": "reduce_grant", "account_id": "a"}),
+            (
+                "reporting_subscription_probe",
+                {"operation": "regrant", "account_id": "a", "allowed_tasks": ["x"]},
+            ),
+            (
+                "reporting_subscription_probe",
+                {"operation": "revoke_grant", "account_id": "a", "timezone": "UTC"},
+            ),
+            ("reporting_subscription_probe", {"operation": "advance_time"}),
+            ("reporting_subscription_probe", {"operation": "publish_adjustment"}),
         ],
     )
     @pytest.mark.asyncio
@@ -1434,7 +1471,8 @@ class TestRegisterTestController:
         from adcp.validation.schema_loader import get_mcp_schema
 
         mcp = MCPServer("test")
-        register_test_controller(mcp, MinimalStore())
+        # The exact schema is the "inline" listing; the default is lean.
+        register_test_controller(mcp, MinimalStore(), schema_mode="inline")
 
         tool = mcp._tool_manager._tools["comply_test_controller"]
         assert tool.parameters == get_mcp_schema("comply_test_controller", "request")
@@ -1630,6 +1668,16 @@ class TestPydanticSchemas:
             schema = _PYDANTIC_OUTPUT_SCHEMAS[tool]
 
             # The status the envelope states, and the one place it is stated.
+            #
+            # Upstream asks this of the SUCCESS branch instead -- ``"status" not in
+            # success_schema["required"]`` over a two-variant ``anyOf`` of ``const:
+            # "completed"`` and the lifecycle enum. That reading belongs to the rendering
+            # that dropped ``status`` from ``required`` to make room for the legacy
+            # widening, which the docstring above records as superseded: the field is
+            # stated ONCE, on the envelope, where it IS required, and the widening is of
+            # its accepted VALUES. Both halves of upstream's claim survive below -- the
+            # task-envelope spelling and the lifecycle enum -- asked at the node that
+            # states them.
             envelope = next(
                 resolved
                 for entry in schema["allOf"]
@@ -1646,6 +1694,9 @@ class TestPydanticSchemas:
             assert set(legacy_status["enum"]) == media_buy_statuses
 
             success_schema = _branch(schema, 0)
+            # The null arm left the published schema with the never-null marker
+            # (#1547), so the property is the enum reference itself and not its
+            # ``anyOf``'s first entry.
             media_buy_status = _deref(schema, success_schema["properties"]["media_buy_status"])
             assert set(media_buy_status["enum"]) == media_buy_statuses
 

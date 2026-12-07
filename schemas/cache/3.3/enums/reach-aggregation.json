@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/reach-aggregation.json",
   "title": "Reach Aggregation",
   "description": "How reach in a cross-buy aggregate was combined. This distinction determines whether aggregate reach is a valid denominator for frequency.",
   "type": "string",

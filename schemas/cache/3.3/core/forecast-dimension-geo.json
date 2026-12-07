@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/forecast-dimension-geo.json",
   "title": "Geo Forecast Dimension",
   "description": "A geographic dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.",
   "type": "object",
@@ -11,7 +10,7 @@
       "description": "Dimension family discriminator."
     },
     "geo_level": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/geo-level.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/geo-level.json",
       "description": "Geographic level for this forecast point."
     },
     "system": {
@@ -122,7 +121,7 @@
       "then": {
         "properties": {
           "system": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/metro-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json"
           }
         },
         "required": [
@@ -149,12 +148,12 @@
       "then": {
         "anyOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/postal-country-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-country-system.json"
           },
           {
             "properties": {
               "system": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/legacy-postal-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/legacy-postal-system.json"
               }
             },
             "required": [

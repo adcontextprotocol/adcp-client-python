@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/later-proposals-state.json",
   "title": "Later Proposals State",
   "x-status": "experimental",
   "x-added-in": "3.3.0",
@@ -25,7 +24,7 @@
     "min_interval": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/duration.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
         },
         {
           "not": {
@@ -74,5 +73,5 @@
       "min_interval"
     ]
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

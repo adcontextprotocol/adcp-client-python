@@ -36,6 +36,7 @@
     "fix_product_fields_item_reference": true,
     "fix_audience_evidence_attestation_subject": true,
     "fix_legacy_purchase_accepted_losses": true,
+    "dedupe_enum_member_values": true,
     "drop_empty_model_arms_from_array_fields": true,
     "preserve_request_signing_operation_strings": true,
     "enforce_change_term_runtime_constraints": true,
@@ -67,7 +68,6 @@
     "fix_update_rights_legacy_response_defaults": true,
     "fix_list_creatives_format_reference_xor": true,
     "rewrite_scalar_rootmodels": true,
-    "defer_rootmodel_builds": true,
     "rewrite_generated_enums_to_strenum": true,
     "annotate_registry_track_verdict": true,
     "preserve_geo_place_system_map_keys": true,
@@ -75,10 +75,11 @@
     "preserve_wire_text_on_normalizing_fields": true,
     "insert_task_message_markers": true,
     "point_integer_fields_at_the_schema_integer_type": true,
-    "remove_imports_shadowed_by_a_local_class": true,
+    "remove_imports_shadowed_by_a_local_class": "Its only target was core/wholesale_feed_event.py, where fix_signal_listing_range_subclasses added a Range import but missed the duplicate Range class it should have deleted. That pass now deletes the class, so no import is shadowed. Kept as a guard for the generator's import-and-redeclare pattern.",
     "remove_unused_pydantic_field_imports": true,
     "emit_open_asset_unions": true,
     "declare_root_schema_module_exports": true,
-    "strip_extra_blank_lines_at_eof": true
+    "strip_extra_blank_lines_at_eof": true,
+    "point_rootmodels_at_adcp_root": true
   }
 }

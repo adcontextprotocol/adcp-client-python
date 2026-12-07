@@ -297,6 +297,9 @@ class _LoaderState:
         #: ``MAJOR.MINOR`` while its documents reference the exact release,
         #: for example ``/schemas/3.2.1/`` inside the ``3.2`` cache.
         self.path_versions: tuple[str, ...] = (bundle_key,)
+        #: ``tool_name`` -> whether that release's sync response schema composes
+        #: ``core/protocol-envelope.json``. Answered from the schema document.
+        self.composes_envelope: dict[str, bool] = {}
 
 
 def _bundle_path_versions(root: _SchemaRoot, bundle_key: str) -> tuple[str, ...]:
@@ -1034,6 +1037,58 @@ def get_schema(
     )
 
 
+def _is_protocol_envelope_arm(arm: Any) -> bool:
+    """Whether a root ``allOf`` arm is ``core/protocol-envelope.json``.
+
+    Bundled schemas arrive with the reference already inlined, so the arm is
+    recognised by what the envelope contributes: a required ``status``. An
+    unresolved reference to the envelope document counts too.
+    """
+    if not isinstance(arm, dict):
+        return False
+    ref = arm.get("$ref")
+    if isinstance(ref, str):
+        return urldefrag(ref)[0].endswith("/core/protocol-envelope.json")
+    required = arm.get("required")
+    properties = arm.get("properties")
+    return (
+        isinstance(required, list)
+        and "status" in required
+        and isinstance(properties, dict)
+        and "status" in properties
+    )
+
+
+def response_composes_protocol_envelope(
+    tool_name: str,
+    *,
+    version: str | None = None,
+) -> bool | None:
+    """Whether the release's own response schema for ``tool_name`` composes the envelope.
+
+    The envelope (``core/protocol-envelope.json``) requires ``status``. A release
+    schema that lists it in the root ``allOf`` therefore requires ``status`` on a
+    response; one that does not either forbids it (a closed 3.2.x
+    ``list_products`` root) or does not define it for the success arm. The
+    release's schema is the authority, not its version string, so a maintenance
+    release that composes the envelope changes the answer with no code change.
+    Returns ``None`` when no schema for the tool ships for ``version``.
+    """
+    state = _ensure_state(version)
+    if state is None:
+        return None
+    cached = state.composes_envelope.get(tool_name)
+    if cached is not None:
+        return cached
+    schema = get_schema(tool_name, "sync", version=version)
+    if schema is None:
+        return None
+    arms = schema.get("allOf")
+    composed = isinstance(arms, list) and any(_is_protocol_envelope_arm(arm) for arm in arms)
+    state.composes_envelope[tool_name] = composed
+    return composed
+
+
 def get_named_schema_document(
     relative_path: str,
     *,
@@ -1087,6 +1142,37 @@ def get_bundle_adcp_version(*, version: str | None = None) -> str | None:
         return None
     declared = index.get("adcp_version")
     return declared if isinstance(declared, str) else None
+
+
+#: Where the protocol publishes each release's schemas.
+_PUBLISHED_SCHEMA_BASE = "https://adcontextprotocol.org/schemas"
+
+
+def get_schema_url(
+    tool_name: str,
+    direction: Literal["request", "sync"],
+    *,
+    version: str | None = None,
+) -> str | None:
+    """Return the published URL of a tool's schema in a resolved bundle.
+
+    The URL names the bundle's exact release
+    (``https://adcontextprotocol.org/schemas/3.3.0/media-buy/...``), the
+    same form the bundle's own cross-document ``$ref`` values use. ``None``
+    when the bundle or the tool's source schema is not available.
+    """
+    state = _ensure_state(version)
+    if state is None:
+        return None
+    source = state.source_index.get((tool_name, direction))
+    release = get_bundle_adcp_version(version=version)
+    if source is None or release is None:
+        return None
+    try:
+        relative = source.relative_to(state.root.root)
+    except ValueError:
+        return None
+    return f"{_PUBLISHED_SCHEMA_BASE}/{release}/{relative.as_posix()}"
 
 
 def _reference_file(state: _LoaderState, current_file: Path, reference: str) -> Path:
@@ -1210,12 +1296,32 @@ def _self_contained_schema(
     return rewritten_root
 
 
+#: Keywords whose value maps *names* to schemas. The names are data, not
+#: keywords: a product has a property literally called ``description``, and
+#: stripping it would leave a closed object refusing a valid response.
+_SCHEMA_NAME_MAP_KEYWORDS: frozenset[str] = frozenset(
+    {"properties", "patternProperties", "$defs", "definitions", "dependentSchemas", "dependencies"}
+)
+#: Keywords whose value is not a schema (an instance, or ``dependentRequired``'s
+#: map of property names to name lists); copied untouched.
+_SCHEMA_LITERAL_KEYWORDS: frozenset[str] = frozenset(
+    {"const", "default", "enum", "dependentRequired"}
+)
+
+
 def _strip_schema_annotations(
     value: Any,
     *,
     preserve_description: bool = True,
     preserve_direct_properties: bool = True,
 ) -> Any:
+    """Drop annotation keywords from a schema, keeping every property name.
+
+    Root fields keep their ``description`` (what a reader of ``tools/list``
+    acts on); nested schemas lose theirs. The keys of
+    :data:`_SCHEMA_NAME_MAP_KEYWORDS` are names, never keywords, and the
+    values of :data:`_SCHEMA_LITERAL_KEYWORDS` are instances, never schemas.
+    """
     if isinstance(value, list):
         return [
             _strip_schema_annotations(
@@ -1234,11 +1340,14 @@ def _strip_schema_annotations(
     for key, item in value.items():
         if key in omitted:
             continue
-        if key == "properties" and preserve_direct_properties and isinstance(item, dict):
+        if key in _SCHEMA_LITERAL_KEYWORDS:
+            stripped[key] = item
+        elif key in _SCHEMA_NAME_MAP_KEYWORDS and isinstance(item, dict):
+            keep_description = key == "properties" and preserve_direct_properties
             stripped[key] = {
                 name: _strip_schema_annotations(
                     schema,
-                    preserve_description=True,
+                    preserve_description=keep_description,
                     preserve_direct_properties=False,
                 )
                 for name, schema in item.items()

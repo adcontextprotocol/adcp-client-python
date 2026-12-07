@@ -110,11 +110,13 @@ from adcp.decisioning.specialisms import (
     AudiencePlatform,
     BrandRightsPlatform,
     CampaignGovernancePlatform,
+    CollectionCatalogPlatform,
     CollectionListsPlatform,
     CompactMediaBuyPlatform,
     ContentStandardsPlatform,
     CreativeAdServerPlatform,
     CreativeBuilderPlatform,
+    OpenOpportunitiesPlatform,
     OwnedSignalsPlatform,
     PropertyListsPlatform,
     SalesPlatform,
@@ -169,6 +171,8 @@ async def _run_sync_delegate(method: Any, *args: Any, **kwargs: Any) -> Any:
 _KNOWN_SPECIALISM_PROTOCOLS: tuple[type, ...] = (
     SalesPlatform,
     CompactMediaBuyPlatform,
+    OpenOpportunitiesPlatform,
+    CollectionCatalogPlatform,
     OwnedSignalsPlatform,
     SignalsPlatform,
     AudiencePlatform,
@@ -186,7 +190,15 @@ _KNOWN_SPECIALISM_PROTOCOLS: tuple[type, ...] = (
 # per-tenant (the AccountStore IS the tenant resolver, so threading
 # resolution through itself would loop).
 _ACCOUNT_STORE_METHODS: frozenset[str] = frozenset(
-    {"resolve", "upsert", "upsert_request", "list", "sync_governance"}
+    {
+        "resolve",
+        "upsert",
+        "upsert_request",
+        "list",
+        "list_requests",
+        "request_account",
+        "sync_governance",
+    }
 )
 
 

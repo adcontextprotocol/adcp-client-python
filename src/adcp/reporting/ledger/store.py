@@ -36,13 +36,14 @@ import base64
 import hashlib
 import json
 import logging
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
+from datetime import datetime, timedelta, timezone
+from itertools import islice
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, runtime_checkable
 from uuid import uuid4
 
 from adcp._redaction import refused_at
@@ -55,6 +56,14 @@ from adcp.reporting.currency import (
 )
 from adcp.reporting.evidence import ReportingControlTotalRecord
 from adcp.reporting.ledger.health import issue_id_for_occurrence
+from adcp.reporting.ledger.issue_events import (
+    KIND_FOR_STATE,
+    MemoryIssueEvent,
+    MemoryIssueEventLease,
+    ReportingIssueEventKind,
+    ReportingIssueEventLease,
+    issue_event_id,
+)
 from adcp.reporting.ledger.models import (
     ConsumerStatusRecord,
     LedgerRecordKind,
@@ -77,7 +86,11 @@ from adcp.reporting.ledger.notification_models import (
     issue_evidence,
     validate_scope_refinement,
 )
-from adcp.reporting.ledger.provisional import ProvisionalAcquisition, ProvisionalObservation
+from adcp.reporting.ledger.provisional import (
+    ProvisionalAcquisition,
+    ProvisionalObservation,
+    ProvisionalPolicy,
+)
 
 #: Where a swallowed cause is reported; see ``adcp._redaction.refused_at``.
 logger = logging.getLogger(__name__)
@@ -117,9 +130,23 @@ class LedgerConflictError(RuntimeError):
     matching on prose.
     """
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        field: str | None = None,
+        details: Mapping[str, str | int | float | bool | None] | None = None,
+    ) -> None:
         super().__init__(message)
         self.code = code
+        #: The request field the error is about, carried to the wire error's
+        #: ``field`` (``reporting_revision_id`` for an unknown revision).
+        self.field = field
+        #: Structured facts carried to the wire error's ``details``.
+        self.details: dict[str, str | int | float | bool | None] | None = (
+            dict(details) if details is not None else None
+        )
 
 
 @dataclass(frozen=True)
@@ -149,7 +176,7 @@ class LeasedConfiguration:
 
 @dataclass(frozen=True)
 class RestatementCheckpoint:
-    """Durable scheduling state for successful source observations.
+    """Durable scheduling state for consumed source acquisition ordinals.
 
     ``next_observation`` advances even when the source content is unchanged.
     Without that durable ordinal the next scheduled refresh would replay the
@@ -161,6 +188,8 @@ class RestatementCheckpoint:
     checked_at: datetime
     next_observation: int
     provisional_until: datetime | None = None
+    stabilization_policy: ProvisionalPolicy | None = None
+    next_stabilization_due_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if self.next_observation < 1:
@@ -168,6 +197,47 @@ class RestatementCheckpoint:
         _utc(self.checked_at)
         if self.provisional_until is not None:
             _utc(self.provisional_until)
+        if self.next_stabilization_due_at is not None:
+            _utc(self.next_stabilization_due_at)
+
+    def waiting_for_stabilization(self, now: datetime) -> bool:
+        return self.next_stabilization_due_at is not None and _utc(now) < _utc(
+            self.next_stabilization_due_at
+        )
+
+    @classmethod
+    def after_acquisition(
+        cls,
+        acquisition: ProvisionalAcquisition,
+        checked_at: datetime,
+        provisional_until: datetime | None,
+        previous: RestatementCheckpoint | None,
+        *,
+        retired_stabilized: bool = False,
+    ) -> RestatementCheckpoint:
+        """Consume the ordinal and carry any outstanding scheduled deadline across manual reads."""
+        policy = None
+        due = None
+        if acquisition.request().trigger == "manual_replay":
+            if previous is not None:
+                policy, due = previous.stabilization_policy, previous.next_stabilization_due_at
+                checked_at = previous.checked_at
+                provisional_until = previous.provisional_until
+            else:
+                provisional_until = None
+        elif retired_stabilized:
+            policy = acquisition.policy
+            if not acquisition.legacy_stabilized_close:
+                due = checked_at + policy.cadence
+        return cls(
+            acquisition.account_id,
+            acquisition.obligation_id,
+            checked_at,
+            acquisition.ordinal + 1,
+            provisional_until,
+            policy,
+            due,
+        )
 
 
 @runtime_checkable
@@ -363,6 +433,15 @@ class ReportingWorkerRetryPolicy(Protocol):
 
 
 @runtime_checkable
+class ReportingPeriodCloseCursor(Protocol):
+    """Optional durable boundary used to resume bounded period closing."""
+
+    async def producer_closed_through(
+        self, configuration: ReportingConfiguration
+    ) -> datetime | None: ...
+
+
+@runtime_checkable
 class ReportingLedgerStore(Protocol):
     """Durable home for obligations, revisions, adjustments, and statuses."""
 
@@ -419,6 +498,7 @@ class ReportingLedgerStore(Protocol):
         delivery_config_version: int,
         period_start: datetime,
         period_end: datetime,
+        offering_id: str | None = None,
     ) -> ReportingObligationRecord | None: ...
 
     # -- revisions -------------------------------------------------------
@@ -432,6 +512,8 @@ class ReportingLedgerStore(Protocol):
 
         Enforces terminal officials, exact supersession, and idempotent replay
         of an identical ``reporting_revision_id``.
+        Stores supporting durable observations must atomically reject a new
+        ordinary revision while the obligation has a pending acquisition.
         """
         ...
 
@@ -659,6 +741,9 @@ def _revision_identity(revision: ReportingRevisionRecord) -> str:
         "obligation": revision.reporting_obligation_id,
         "supersedes": revision.supersedes_reporting_revision_id,
     }
+    if revision.data_through_precision == "lower_bound":
+        payload["data_through_precision"] = revision.data_through_precision
+        payload["data_through"] = _utc(revision.data_through).isoformat()  # type: ignore[arg-type]
     if revision.canonical_content_digest is not None:
         payload["canonical_content_digest"] = revision.canonical_content_digest.to_wire()
     if revision.managed_control_totals is not None:
@@ -672,7 +757,7 @@ def _revision_identity(revision: ReportingRevisionRecord) -> str:
 
 def managed_revision_metadata(revision: ReportingRevisionRecord) -> dict[str, Any]:
     """New evidence is exact; omit this block entirely for legacy replay hashes."""
-    return {
+    metadata = {
         "account_id": revision.account_id,
         "created_at": _utc(revision.created_at).isoformat(),
         "observed_at": _utc(revision.observed_at).isoformat(),
@@ -684,6 +769,9 @@ def managed_revision_metadata(revision: ReportingRevisionRecord) -> dict[str, An
         "source_publication_id": revision.source_publication_id,
         "source_manifest_sha256": revision.source_manifest_sha256,
     }
+    if revision.data_through_precision == "lower_bound":
+        metadata["data_through_precision"] = revision.data_through_precision
+    return metadata
 
 
 def validate_managed_revision_rows(
@@ -709,6 +797,152 @@ def validate_managed_revision_rows(
         raise LedgerConflictError(
             "REVISION_CONTENT_MISMATCH", "revision row content does not match its immutable binding"
         )
+
+
+def validate_retained_provisional_observation(
+    revision: ReportingRevisionRecord,
+    observation: ProvisionalObservation,
+    rows: Sequence[dict[str, Any]],
+    *,
+    require_readable: bool = True,
+    require_origin: bool = False,
+) -> None:
+    """Validate an unchanged observation against immutable predecessor content."""
+    validate_snapshot_observation_binding(
+        revision,
+        observation,
+        require_publication=(
+            require_origin
+            or observation.acquisition.policy.until_stabilized
+            or observation.revision_publication_id is not None
+        ),
+    )
+    validate_snapshot_rows(revision, rows, require_readable=require_readable)
+
+
+def validate_snapshot_origin(revision: ReportingRevisionRecord, origin: str | None) -> None:
+    if origin is not None and revision.source_publication_id != origin:
+        raise LedgerConflictError(
+            "STABILIZATION_ORIGIN_CONFLICT",
+            "stabilization history contradicts the snapshot's exact source publication",
+        )
+
+
+def validate_snapshot_observation_binding(
+    revision: ReportingRevisionRecord,
+    observation: ProvisionalObservation,
+    *,
+    require_publication: bool = True,
+) -> None:
+    """An unchanged observation has its own publication and the retained snapshot's content."""
+    from adcp.reporting.source import deterministic_source_publication_id_v1
+
+    manifest = json.loads(observation.manifest_json)
+    if (
+        revision.source_manifest_sha256 is None
+        or manifest.get("content_fingerprint") != f"sha256:{revision.source_manifest_sha256}"
+    ):
+        raise LedgerConflictError(
+            "REVISION_IMMUTABLE", "observation content differs from the snapshot predecessor"
+        )
+    if not require_publication:
+        return
+    source_id = revision.source_publication_id
+    if source_id is not None and revision.reporting_revision_id == f"rpr_{source_id[4:44]}":
+        validate_snapshot_origin(revision, observation.snapshot_origin)
+    observation_source = manifest.get("publication_id")
+    request = observation.acquisition.request()
+    expected_publication = deterministic_source_publication_id_v1(
+        source_execution_key=request.identity.source_execution_key,
+        logical_slice_fingerprint=request.identity.logical_slice_fingerprint,
+        publication_class=request.publication_class,
+        revision_kind=request.revision_kind,
+        supersedes_publication_id=request.supersedes_publication_id,
+    )
+    if (
+        revision.reporting_revision_id != observation.revision_id
+        or source_id is None
+        or revision.reporting_revision_id != f"rpr_{source_id[4:44]}"
+        or observation_source != expected_publication
+        or (
+            observation_source != source_id
+            and (
+                observation.acquisition.predecessor_revision_id != observation.revision_id
+                or f"rpr_{observation_source[4:44]}" == observation.revision_id
+            )
+        )
+        or manifest.get("row_count") != revision.row_count
+        or tuple((t["name"], t["value"]) for t in manifest.get("control_totals", ()))
+        != revision.control_totals
+    ):
+        raise LedgerConflictError(
+            "REVISION_IMMUTABLE", "retained snapshot source publication differs"
+        )
+    validate_snapshot_origin(revision, observation.revision_publication_id)
+    if observation_source != source_id and observation.revision_publication_id is None:
+        raise LedgerConflictError(
+            "STABILIZATION_ORIGIN_UNAVAILABLE",
+            "stabilization history lacks the exact source publication of its referenced snapshot",
+        )
+    from adcp.reporting.source import SourceBatchManifestV1
+
+    source_manifest = SourceBatchManifestV1.model_validate(manifest)
+    if revision.data_through_precision != source_manifest.resolved_data_through_precision or (
+        revision.data_through_precision == "lower_bound"
+        and revision.data_through != source_manifest.data_through
+    ):
+        raise LedgerConflictError(
+            "REVISION_IMMUTABLE",
+            "observation data-through evidence differs from the snapshot predecessor",
+        )
+
+
+def validate_snapshot_rows(
+    revision: ReportingRevisionRecord,
+    rows: Sequence[dict[str, Any]],
+    *,
+    require_readable: bool = True,
+) -> None:
+    from adcp.reporting.ledger.producer import recompute_revision_content_sha256
+
+    if len(rows) != revision.row_count:
+        raise LedgerConflictError("ROW_COUNT_MISMATCH", "row count differs from revision metadata")
+    if recompute_revision_content_sha256(revision, rows) != revision.revision_content_sha256:
+        raise LedgerConflictError(
+            "REVISION_IMMUTABLE", "observation rows differ from the snapshot predecessor"
+        )
+    if require_readable and not revision.readable:
+        raise LedgerConflictError("HISTORY_UNAVAILABLE", "snapshot predecessor is not readable")
+
+
+def validate_provisional_revision(
+    observation: ProvisionalObservation,
+    revision: ReportingRevisionRecord | None,
+) -> bool:
+    """Check the reserved output and identify a candidate for unchanged snapshot reuse."""
+    acquisition = observation.acquisition
+    if revision is None:
+        if acquisition.finality != "snapshot":
+            raise LedgerConflictError(
+                "OBSERVATION_CONFLICT", "official acquisition requires an official revision"
+            )
+        return False
+    reuse_candidate = (
+        revision.finality == "snapshot"
+        and revision.reporting_revision_id != observation.revision_id
+        and acquisition.predecessor_revision_id == observation.revision_id
+        and revision.supersedes_reporting_revision_id == observation.revision_id
+    )
+    if (
+        revision.finality != acquisition.finality
+        or revision.account_id != acquisition.account_id
+        or revision.reporting_obligation_id != acquisition.obligation_id
+        or (revision.reporting_revision_id != observation.revision_id and not reuse_candidate)
+    ):
+        raise LedgerConflictError(
+            "OBSERVATION_CONFLICT", "observation revision differs from the reserved output"
+        )
+    return reuse_candidate
 
 
 def _consumer_status_identity(status: ConsumerStatusRecord) -> str:
@@ -784,6 +1018,29 @@ def check_issue_state_transition(current: str, requested: str) -> None:
         )
 
 
+@runtime_checkable
+class ReportingSubscriptionLedger(Protocol):
+    """Optional store capability for reporting-subscription owed sets.
+
+    A subscription generation holds a sparse owed set: exactly the obligations
+    the subscription engine froze, never a period grid. The planner and the
+    producer use these operations; a store without them cannot hold
+    subscription obligations and is refused rather than half-supported.
+    """
+
+    async def list_generation_obligations(
+        self, generation_key: ReportingConfigurationGenerationKey
+    ) -> tuple[ReportingObligationRecord, ...]: ...
+
+    async def record_owed_set_progress(
+        self, generation_key: ReportingConfigurationGenerationKey, through: datetime
+    ) -> datetime: ...
+
+    async def owed_set_through(
+        self, generation_key: ReportingConfigurationGenerationKey
+    ) -> datetime | None: ...
+
+
 class InMemoryReportingLedgerStore:
     """Process-local reference store. Correct, ordered, and not durable.
 
@@ -791,6 +1048,10 @@ class InMemoryReportingLedgerStore:
     standing in for the database clock a durable store reads. Override it to
     place a test's ledger boundary at a deliberate instant.
     """
+
+    #: Records issue-lifecycle events for the issue observer (see
+    #: :mod:`adcp.reporting.ledger.issue_events`).
+    issue_events_supported: ClassVar[bool] = True
 
     def __init__(
         self, *, clock: Callable[[], datetime] | None = None, notifications: bool = False
@@ -808,7 +1069,10 @@ class InMemoryReportingLedgerStore:
         self._restatement_checkpoints: dict[str, RestatementCheckpoint] = {}
         self._retry_schedules: dict[str, RetryScheduleEntry] = {}
         self._provisional_acquisitions: dict[tuple[str, str, int], ProvisionalAcquisition] = {}
-        self._provisional_observations: dict[tuple[str, str, int], ProvisionalObservation] = {}
+        self._provisional_observations: dict[
+            tuple[str, str],
+            dict[int, ProvisionalObservation],
+        ] = {}
         self._adjustments: dict[str, ReportingAdjustmentRecord] = {}
         self._statuses: dict[tuple[str, str, str], ConsumerStatusRecord] = {}
         self._status_identity: dict[tuple[str, str, str], str] = {}
@@ -821,11 +1085,17 @@ class InMemoryReportingLedgerStore:
         # letting it win every turn.
         self._lease_turns: dict[ReportingConfigurationGenerationKey, int] = {}
         self._lease_turn = 0
+        # Reporting-subscription owed sets: the horizon each generation's
+        # obligations are frozen through.
+        self._owed_through: dict[ReportingConfigurationGenerationKey, datetime] = {}
         # Live occurrence per (account, issue_key), plus the retired generation
         # high-water mark so a recurrence never reuses an id.
         self._issues: dict[tuple[str, str], ReportingIssueLifecycle] = {}
         self._issue_generations: dict[tuple[str, str], int] = {}
         self._issue_status_scopes: dict[tuple[str, str], ReportingStatusScope] = {}
+        # The issue-event outbox, by event id in recording order.
+        self._issue_events: dict[str, MemoryIssueEvent] = {}
+        self._issue_event_seq = 0
         self._notification_state: NotificationState | None = None
         self._status_notification_state: Any = None
         if notifications:
@@ -990,6 +1260,7 @@ class InMemoryReportingLedgerStore:
 
     async def put_configuration(self, configuration: ReportingConfiguration) -> None:
         reject_reserved_authoritative_party(configuration)
+        reject_unfrozen_media_buy_scope(configuration)
         async with self._mutation():
             key = configuration.generation_key
             existing = self._configurations.get(key)
@@ -1088,6 +1359,22 @@ class InMemoryReportingLedgerStore:
                 )
             return obligation
 
+    async def commit_agent_obligation(
+        self, configuration: ReportingConfiguration, obligation: ReportingObligationRecord
+    ) -> ReportingObligationRecord:
+        """Commit only while the generation's lifecycle remains the observed one."""
+        async with self._mutation():
+            retained = self._configurations.get(configuration.generation_key)
+            if (
+                retained is None
+                or obligation.generation_key != configuration.generation_key
+                or configuration_lifecycle(retained) != configuration_lifecycle(configuration)
+            ):
+                raise LedgerConflictError(
+                    "CONFIGURATION_LIFECYCLE_CHANGED", "configuration changed"
+                )
+            return await self.commit_obligation(obligation)
+
     async def get_obligation(
         self, *, account_id: str, reporting_obligation_id: str
     ) -> ReportingObligationRecord | None:
@@ -1103,6 +1390,7 @@ class InMemoryReportingLedgerStore:
         delivery_config_version: int,
         period_start: datetime,
         period_end: datetime,
+        offering_id: str | None = None,
     ) -> ReportingObligationRecord | None:
         key = (
             ReportingConfigurationGenerationKey(
@@ -1110,6 +1398,7 @@ class InMemoryReportingLedgerStore:
                 consumer_id=consumer_id,
                 delivery_config_id=delivery_config_id,
                 delivery_config_version=delivery_config_version,
+                offering_id=offering_id,
             ),
             _utc(period_start).isoformat(),
             _utc(period_end).isoformat(),
@@ -1120,6 +1409,49 @@ class InMemoryReportingLedgerStore:
             if found
             else None
         )
+
+    # -- reporting-subscription owed sets ---------------------------------
+
+    async def list_generation_obligations(
+        self, generation_key: ReportingConfigurationGenerationKey
+    ) -> tuple[ReportingObligationRecord, ...]:
+        """Every obligation of one generation, oldest period first."""
+        found = [
+            self._obligations[identifier]
+            for (key, _start, _end), identifier in self._obligation_by_period.items()
+            if key == generation_key
+        ]
+        return tuple(sorted(found, key=lambda item: _utc(item.period.start)))
+
+    async def record_owed_set_progress(
+        self, generation_key: ReportingConfigurationGenerationKey, through: datetime
+    ) -> datetime:
+        """Advance the horizon an owed set is frozen through; it never regresses."""
+        async with self._mutation():
+            configuration = self._configurations.get(generation_key)
+            if configuration is None or not configuration.owed_set:
+                raise LedgerConflictError(
+                    "UNKNOWN_CONFIGURATION_GENERATION", "owed-set generation is unavailable"
+                )
+            current = self._owed_through.get(generation_key)
+            value = _utc(through) if current is None else max(current, _utc(through))
+            self._owed_through[generation_key] = value
+            return value
+
+    async def owed_set_through(
+        self, generation_key: ReportingConfigurationGenerationKey
+    ) -> datetime | None:
+        return self._owed_through.get(generation_key)
+
+    async def producer_closed_through(
+        self, configuration: ReportingConfiguration
+    ) -> datetime | None:
+        ends = (
+            obligation.period.end
+            for obligation in self._obligations.values()
+            if obligation.generation_key == configuration.generation_key
+        )
+        return max(ends, default=None)
 
     # -- revisions -------------------------------------------------------
 
@@ -1150,6 +1482,12 @@ class InMemoryReportingLedgerStore:
                         f"revision {revision.reporting_revision_id} already exists with "
                         "different content; a restatement is a new revision",
                     )
+                if not revision_data_through_evidence_matches(existing, revision):
+                    raise LedgerConflictError(
+                        "REVISION_IMMUTABLE",
+                        f"revision {revision.reporting_revision_id} already exists with "
+                        "different data-through evidence",
+                    )
                 return existing
             obligation = self._obligations.get(revision.reporting_obligation_id)
             if obligation is None or obligation.account_id != revision.account_id:
@@ -1162,14 +1500,23 @@ class InMemoryReportingLedgerStore:
                     "REPORTING_GENERATION_QUARANTINED", "legacy evidence is read-only"
                 )
             validate_revision_currency(obligation, revision, rows)
+            validate_revision_data_through(obligation, revision)
             siblings = [
                 item
                 for item in self._revisions.values()
                 if item.reporting_obligation_id == revision.reporting_obligation_id
             ]
-            if revision.finality == "official" and any(
-                item.finality == "official" for item in siblings
-            ):
+            checkpoint = self._restatement_checkpoints.get(revision.reporting_obligation_id)
+            ordinal = checkpoint.next_observation if checkpoint else len(siblings)
+            if (
+                revision.account_id,
+                revision.reporting_obligation_id,
+                ordinal,
+            ) in self._provisional_acquisitions:
+                raise LedgerConflictError(
+                    "OBSERVATION_CONFLICT", "a source acquisition is reserved"
+                )
+            if any(item.finality == "official" for item in siblings):
                 raise LedgerConflictError(
                     "OFFICIAL_REVISION_TERMINAL",
                     "an official revision already exists for this obligation; publish a later "
@@ -1177,6 +1524,10 @@ class InMemoryReportingLedgerStore:
                 )
             if revision.supersedes_reporting_revision_id:
                 self._require_current_leaf(revision, siblings)
+            elif revision.finality == "snapshot" and siblings:
+                raise LedgerConflictError(
+                    "SUPERSEDES_STALE", "the obligation already has a snapshot root"
+                )
             self._revisions[revision.reporting_revision_id] = revision
             self._revision_identity[revision.reporting_revision_id] = identity
             self._rows[revision.reporting_revision_id] = tuple(dict(row) for row in rows)
@@ -1189,9 +1540,14 @@ class InMemoryReportingLedgerStore:
             if self._notification_state is not None:
                 from adcp.reporting.ledger.notification_events import revision_event
 
-                self._record_notification(
-                    revision_event(revision, self._clock(), consumer_id=obligation.consumer_id)
+                event = revision_event(
+                    revision,
+                    self._clock(),
+                    consumer_id=obligation.consumer_id,
+                    first_revision=not siblings,
                 )
+                if event is not None:
+                    self._record_notification(event)
                 self._dirty_status(
                     ReportingStatusScope.for_obligation(obligation),
                     "revision",
@@ -1289,35 +1645,95 @@ class InMemoryReportingLedgerStore:
     async def get_provisional_observation(
         self, *, account_id: str, reporting_obligation_id: str
     ) -> ProvisionalObservation | None:
-        observations = [
-            value
-            for (account, obligation, _), value in self._provisional_observations.items()
-            if account == account_id and obligation == reporting_obligation_id
-        ]
-        return max(observations, key=lambda item: item.acquisition.ordinal, default=None)
+        history = await self.list_provisional_observations(
+            account_id=account_id, reporting_obligation_id=reporting_obligation_id, limit=1
+        )
+        return history[0] if history else None
+
+    async def verify_snapshot_origin(self, revision: ReportingRevisionRecord) -> None:
+        owner = (revision.account_id, revision.reporting_obligation_id)
+        for prior in self._provisional_observations.get(owner, {}).values():
+            if prior.revision_id == revision.reporting_revision_id:
+                origin = prior.snapshot_origin
+                if origin is not None:
+                    validate_snapshot_origin(revision, origin)
+                    return
+
+    async def get_stabilization_schedule(
+        self, generation: ReportingConfigurationGenerationKey
+    ) -> ProvisionalPolicy | None:
+        latest: tuple[bool, datetime, int] | None = None
+        result = None
+        for (account, identifier, ordinal), acquisition in self._provisional_acquisitions.items():
+            obligation = self._obligations[identifier]
+            if obligation.generation_key != generation:
+                continue
+            observed = self._provisional_observations.get((account, identifier), {}).get(ordinal)
+            policy = acquisition.stabilization_schedule(
+                obligation.required_finality, pending=observed is None
+            )
+            if policy is None:
+                continue
+            checkpoint = self._restatement_checkpoints.get(identifier)
+            if (
+                observed is None
+                and checkpoint is not None
+                and ordinal != checkpoint.next_observation
+                and not (
+                    ordinal < checkpoint.next_observation
+                    and checkpoint.stabilization_policy == policy
+                )
+            ):
+                continue
+            at = (
+                observed.checked_at
+                if observed
+                else acquisition.request().period.source_read_cutoff_at
+            )
+            order = (observed is not None, at, ordinal)
+            if latest is None or order > latest:
+                latest, result = order, policy
+        return result
+
+    async def list_provisional_observations(
+        self,
+        *,
+        account_id: str,
+        reporting_obligation_id: str,
+        limit: int,
+        scheduled_snapshots_only: bool = False,
+    ) -> tuple[ProvisionalObservation, ...]:
+        if type(limit) is not int or limit <= 0:
+            raise ValueError("observation history limit must be a positive integer")
+        observations = self._provisional_observations.get((account_id, reporting_obligation_id), {})
+        candidates = reversed(observations.values())
+        newest_first = list(
+            islice(
+                (o for o in candidates if not scheduled_snapshots_only or o.is_scheduled_snapshot),
+                min(limit, len(observations)),
+            )
+        )
+        return tuple(reversed(newest_first))
 
     async def commit_provisional_observation(
         self,
         observation: ProvisionalObservation,
-        revision: ReportingRevisionRecord,
+        revision: ReportingRevisionRecord | None,
         rows: Sequence[dict[str, Any]],
     ) -> ReportingRevisionRecord:
         acquisition = observation.acquisition
-        key = (acquisition.account_id, acquisition.obligation_id, acquisition.ordinal)
-        if (
-            revision.account_id != acquisition.account_id
-            or revision.reporting_obligation_id != acquisition.obligation_id
-            or revision.reporting_revision_id != observation.revision_id
-        ):
-            raise LedgerConflictError("OBSERVATION_CONFLICT", "observation identity differs")
+        owner = (acquisition.account_id, acquisition.obligation_id)
+        key = (*owner, acquisition.ordinal)
+        reuse_candidate = validate_provisional_revision(observation, revision)
         async with self._mutation():
-            existing = self._provisional_observations.get(key)
+            existing = self._provisional_observations.get(owner, {}).get(acquisition.ordinal)
             obligation = self._obligations.get(acquisition.obligation_id)
             if obligation is None or not acquisition.binds(obligation):
                 raise LedgerConflictError(
                     "OBSERVATION_CONFLICT",
                     "observation replay differs: acquisition does not bind this obligation",
                 )
+            require_origin = acquisition.requires_snapshot_origin(obligation)
             if existing is not None:
                 if (
                     existing.acquisition != acquisition
@@ -1328,8 +1744,18 @@ class InMemoryReportingLedgerStore:
                     raise LedgerConflictError(
                         "HISTORY_UNAVAILABLE", "observation revision is missing"
                     )
+                retained_revision = self._revisions[existing.revision_id]
+                validate_snapshot_origin(retained_revision, existing.revision_publication_id)
+                if require_origin and retained_revision.finality == "snapshot":
+                    await self.verify_snapshot_origin(retained_revision)
+                    validate_snapshot_origin(retained_revision, observation.revision_publication_id)
                 # A matching observation identity does not make conflicting
                 # publication content an idempotent replay.
+                reused = reuse_candidate and existing.revision_id == observation.revision_id
+                if retained_revision.finality == "snapshot" or revision is None or reused:
+                    validate_retained_provisional_observation(retained_revision, existing, rows)
+                if revision is None or reused:
+                    return retained_revision
                 return await self.commit_revision(revision, rows)
             retained = self._provisional_acquisitions.get(key)
             if retained != acquisition:
@@ -1337,17 +1763,59 @@ class InMemoryReportingLedgerStore:
             checkpoint = self._restatement_checkpoints.get(acquisition.obligation_id)
             if checkpoint is not None and checkpoint.next_observation != acquisition.ordinal:
                 raise LedgerConflictError("OBSERVATION_CONFLICT", "observation ordinal changed")
-            committed = await self.commit_revision(revision, rows)
+            # Consume the reservation inside this transaction before its revision
+            # uses the ordinary commit path. Any publication failure rolls back both.
             await self.record_restatement_checkpoint(
-                RestatementCheckpoint(
-                    acquisition.account_id,
-                    acquisition.obligation_id,
-                    observation.checked_at,
-                    acquisition.ordinal + 1,
-                    observation.provisional_until,
+                RestatementCheckpoint.after_acquisition(
+                    acquisition, observation.checked_at, observation.provisional_until, checkpoint
                 )
             )
-            self._provisional_observations[key] = observation
+            if revision is None or reuse_candidate:
+                if acquisition.predecessor_revision_id != observation.revision_id:
+                    raise LedgerConflictError(
+                        "OBSERVATION_CONFLICT", "snapshot predecessor differs"
+                    )
+                committed = self._revisions.get(observation.revision_id)
+                if (
+                    committed is None
+                    or committed.finality != "snapshot"
+                    or committed.account_id != acquisition.account_id
+                    or committed.reporting_obligation_id != acquisition.obligation_id
+                ):
+                    raise LedgerConflictError(
+                        "HISTORY_UNAVAILABLE", "snapshot predecessor is missing"
+                    )
+                if any(
+                    item.supersedes_reporting_revision_id == observation.revision_id
+                    for item in self._revisions.values()
+                    if item.account_id == acquisition.account_id
+                    and item.reporting_obligation_id == acquisition.obligation_id
+                    and item.finality == "snapshot"
+                ):
+                    raise LedgerConflictError(
+                        "OBSERVATION_CONFLICT", "snapshot predecessor is no longer current"
+                    )
+                if require_origin:
+                    await self.verify_snapshot_origin(committed)
+                validate_retained_provisional_observation(
+                    committed,
+                    observation.bind_revision(committed, require_origin=require_origin),
+                    rows,
+                    require_readable=False,
+                    require_origin=require_origin,
+                )
+                if not committed.readable:
+                    if revision is None:
+                        raise LedgerConflictError(
+                            "HISTORY_UNAVAILABLE", "snapshot predecessor is not readable"
+                        )
+                    committed = await self.commit_revision(revision, rows)
+                    observation = replace(observation, revision_id=committed.reporting_revision_id)
+            else:
+                committed = await self.commit_revision(revision, rows)
+            # The checkpoint enforces ascending ordinals for distinct observations.
+            observation = observation.bind_revision(committed, require_origin=require_origin)
+            self._provisional_observations.setdefault(owner, {})[acquisition.ordinal] = observation
             return committed
 
     async def get_restatement_checkpoint(
@@ -1635,10 +2103,16 @@ class InMemoryReportingLedgerStore:
             from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
             from adcp.reporting.materializer.capture import private_snapshot
 
-            return private_snapshot(
+            snapshot = private_snapshot(
                 settle_memory_snapshot(self, caller.account_id),
                 ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id),
             )
+            owed = tuple(
+                (item.generation_key, self._owed_through[item.generation_key])
+                for item in snapshot.configurations
+                if item.owed_set and item.generation_key in self._owed_through
+            )
+            return replace(snapshot, owed_through=owed) if owed else snapshot
 
     def _current_status_leaf(self, chain_key: tuple[Any, ...]) -> ConsumerStatusRecord | None:
         for item in self._statuses.values():
@@ -1730,6 +2204,7 @@ class InMemoryReportingLedgerStore:
             self._issue_generations[key] = generation
             self._issues[key] = record
             self._dirty_issue(record, status_scope)
+            self._record_issue_transition(None, record)
             return record
 
     async def set_issue_state(
@@ -1794,6 +2269,11 @@ class InMemoryReportingLedgerStore:
             # nothing, while anything that does move retained evidence stays
             # reconstructable for the projector.
             self._dirty_issue(updated, status_scope, live)
+            self._record_issue_transition(
+                live.issue_state,
+                updated,
+                occurred_at=_utc(at) if state == "acknowledged" else None,
+            )
             return updated
 
     async def retire_issue(
@@ -1824,6 +2304,7 @@ class InMemoryReportingLedgerStore:
             )
             self._issues[key] = retired
             self._dirty_issue(retired, status_scope, live)
+            self._record_issue_transition(live.issue_state, retired)
             return retired
 
     async def get_issue(self, *, issue_key: str, account_id: str) -> ReportingIssueLifecycle | None:
@@ -1833,6 +2314,192 @@ class InMemoryReportingLedgerStore:
             # projection re-emit a resolved issue's opened_at.
             live = self._issues.get((account_id, issue_key))
             return live if live is not None and live.live else None
+
+    # -- issue events (adcp-client-python#1258) ---------------------------
+
+    def _record_issue_transition(
+        self,
+        before_state: str | None,
+        after: ReportingIssueLifecycle,
+        *,
+        occurred_at: datetime | None = None,
+    ) -> None:
+        """Record the events one lifecycle write produced. Caller holds the mutation.
+
+        ``before_state`` is ``None`` when the write created the occurrence. A
+        write that leaves the state unchanged records nothing.
+        """
+        kinds: list[tuple[ReportingIssueEventKind, datetime]] = []
+        if before_state is None:
+            kinds.append(("opened", _utc(after.opened_at)))
+            before_state = "open"
+        if after.issue_state != before_state:
+            at = occurred_at or after.retired_at or self._clock()
+            kinds.append((KIND_FOR_STATE[after.issue_state], _utc(at)))
+        for kind, at in kinds:
+            self._insert_issue_event(after, kind, occurred_at=at)
+
+    def _insert_issue_event(
+        self,
+        issue: ReportingIssueLifecycle,
+        kind: ReportingIssueEventKind,
+        *,
+        occurred_at: datetime,
+    ) -> bool:
+        event_id = issue_event_id(issue.issue_id, kind)
+        if event_id in self._issue_events:
+            return False  # exactly once per (issue_id, kind)
+        now = _utc(self._clock())
+        self._issue_event_seq += 1
+        self._issue_events[event_id] = MemoryIssueEvent(
+            seq=self._issue_event_seq,
+            event_id=event_id,
+            account_id=issue.account_id,
+            consumer_id=issue.consumer_id,
+            issue_key=issue.issue_key,
+            issue_id=issue.issue_id,
+            generation=issue.generation,
+            kind=kind,
+            occurred_at=occurred_at,
+            recorded_at=now,
+            due_at=now,
+        )
+        return True
+
+    async def issue_events_ready(self) -> bool:
+        return True
+
+    async def sweep_issue_escalations(self, *, after: timedelta, limit: int = 100) -> int:
+        from adcp.reporting.ledger.status_snapshot import settle_memory_snapshot
+
+        if after < timedelta(0):
+            raise ValueError("after must be nonnegative")
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        async with self._mutation():
+            now = _utc(self._clock())
+            escalated = {e.issue_id for e in self._issue_events.values() if e.kind == "escalated"}
+            accounts = sorted(
+                {
+                    issue.account_id
+                    for issue in self._issues.values()
+                    if issue.issue_state in {"open", "acknowledged"}
+                    and _utc(issue.opened_at) + after <= now
+                    and issue.issue_id not in escalated
+                }
+            )[:limit]
+            recorded = 0
+            for account_id in accounts:
+                # Settle first, as a status read would: a condition that
+                # cleared resolves instead of escalating.
+                settle_memory_snapshot(self, account_id)
+                for issue in sorted(
+                    (i for i in self._issues.values() if i.account_id == account_id),
+                    key=lambda i: (i.opened_at, i.issue_id),
+                ):
+                    if (
+                        issue.issue_state in {"open", "acknowledged"}
+                        and _utc(issue.opened_at) + after <= now
+                        and self._insert_issue_event(
+                            issue, "escalated", occurred_at=_utc(issue.opened_at) + after
+                        )
+                    ):
+                        recorded += 1
+            return recorded
+
+    async def claim_issue_events(
+        self, *, lease_seconds: float = 60.0, limit: int = 20
+    ) -> tuple[MemoryIssueEventLease, ...]:
+        if lease_seconds <= 0:
+            raise ValueError("lease_seconds must be positive")
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        async with self._mutation():
+            now = _utc(self._clock())
+            pending = sorted(
+                (e for e in self._issue_events.values() if e.delivered_at is None),
+                key=lambda e: e.seq,
+            )
+            first_pending: dict[str, int] = {}
+            for event in pending:
+                first_pending.setdefault(event.issue_id, event.seq)
+            due = sorted(
+                (
+                    e
+                    for e in pending
+                    if first_pending[e.issue_id] == e.seq
+                    and e.due_at <= now
+                    and (e.lease_expires_at is None or e.lease_expires_at <= now)
+                ),
+                key=lambda e: (e.due_at, e.seq),
+            )[:limit]
+            token = uuid4().hex
+            expires = now + timedelta(seconds=lease_seconds)
+            claimed: list[MemoryIssueEventLease] = []
+            for event in due:
+                event.lease_token, event.lease_expires_at = token, expires
+                event.attempts += 1
+                claimed.append(
+                    MemoryIssueEventLease(
+                        event_id=event.event_id,
+                        account_id=event.account_id,
+                        consumer_id=event.consumer_id,
+                        issue_key=event.issue_key,
+                        issue_id=event.issue_id,
+                        generation=event.generation,
+                        kind=event.kind,
+                        occurred_at=event.occurred_at,
+                        recorded_at=event.recorded_at,
+                        attempts=event.attempts,
+                        lease_token=token,
+                        lease_expires_at=expires,
+                    )
+                )
+            return tuple(claimed)
+
+    def _leased(self, lease: ReportingIssueEventLease) -> MemoryIssueEvent | None:
+        event = self._issue_events.get(lease.event_id)
+        token = getattr(lease, "lease_token", None)
+        if event is None or event.delivered_at is not None or event.lease_token != token:
+            return None
+        return event
+
+    async def complete_issue_event(self, lease: ReportingIssueEventLease) -> bool:
+        async with self._mutation():
+            event = self._leased(lease)
+            if event is None:
+                return False
+            event.delivered_at = _utc(self._clock())
+            event.lease_token = event.lease_expires_at = None
+            return True
+
+    async def release_issue_event(
+        self, lease: ReportingIssueEventLease, *, retry_after: timedelta
+    ) -> bool:
+        async with self._mutation():
+            event = self._leased(lease)
+            if event is None:
+                return False
+            event.due_at = _utc(self._clock()) + max(retry_after, timedelta(0))
+            event.lease_token = event.lease_expires_at = None
+            return True
+
+    async def prune_issue_events(self, *, older_than: timedelta, limit: int = 1000) -> int:
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        async with self._mutation():
+            horizon = _utc(self._clock()) - older_than
+            expired = sorted(
+                (
+                    e
+                    for e in self._issue_events.values()
+                    if e.delivered_at is not None and e.delivered_at < horizon
+                ),
+                key=lambda e: e.delivered_at or horizon,
+            )[:limit]
+            for event in expired:
+                del self._issue_events[event.event_id]
+            return len(expired)
 
     # -- snapshots -------------------------------------------------------
 
@@ -2010,7 +2677,8 @@ class InMemoryReportingLedgerStore:
     # -- leasing ---------------------------------------------------------
 
     def _configuration_lease_eligible(self, configuration: ReportingConfiguration) -> bool:
-        return not configuration.quarantined
+        # An owed set is never grid-filled; its owner runs it explicitly.
+        return not configuration.quarantined and not configuration.owed_set
 
     async def lease_period_close(
         self, *, worker_id: str, now: datetime, lease_seconds: float
@@ -2082,6 +2750,18 @@ class InMemoryReportingLedgerStore:
                 del self._leases[key]
 
 
+def reject_unfrozen_media_buy_scope(configuration: ReportingConfiguration) -> None:
+    """Refuse an ``all_media_buys`` generation that also names fixed buys.
+
+    Its buys are frozen per period at close; a stored list would be a second,
+    contradictory denominator.
+    """
+    if configuration.media_buy_scope == "all_media_buys" and configuration.media_buy_ids:
+        raise LedgerConflictError(
+            "INVALID_REQUEST", "an all_media_buys generation has no fixed media_buy_ids"
+        )
+
+
 def reject_reserved_authoritative_party(configuration: ReportingConfiguration) -> None:
     """Refuse ``authoritative_party: consumer`` before the generation is stored.
 
@@ -2137,6 +2817,23 @@ def _config_payload(configuration: ReportingConfiguration) -> dict[str, Any]:
         "authoritative_party": configuration.authoritative_party,
         "media_buy_ids": sorted(configuration.media_buy_ids),
         "definition": configuration.definition.to_storage() if configuration.definition else None,
+        **(
+            {"account_binding_sha256": configuration.account_binding_sha256}
+            if configuration.account_binding_sha256 is not None
+            else {}
+        ),
+        **(
+            {"subscription": configuration.subscription.to_storage()}
+            if configuration.subscription is not None
+            else {}
+        ),
+        # Only an all_media_buys generation carries it, so exact-scope
+        # generations keep their content digest and never collide with it.
+        **(
+            {"media_buy_scope": configuration.media_buy_scope}
+            if configuration.media_buy_scope != "media_buy_ids"
+            else {}
+        ),
         "schedule": {
             "period_duration": schedule.period_duration,
             "delivery_sla": schedule.delivery_sla,
@@ -2145,8 +2842,24 @@ def _config_payload(configuration: ReportingConfiguration) -> dict[str, Any]:
             "period_anchor": (
                 _utc(schedule.period_anchor).isoformat() if schedule.period_anchor else None
             ),
+            **_coverage_requirement_terms(configuration),
         },
     }
+
+
+def _coverage_requirement_terms(configuration: ReportingConfiguration) -> dict[str, str]:
+    """The ``coverage_requirement`` member of a generation's stored ``schedule`` terms.
+
+    The requirement is immutable generation content, like the schedule, so it is
+    retained in the generation's existing ``schedule`` document. That keeps the
+    storage contract unchanged: a reader that predates it ignores the member and
+    treats the generation as ``full``, so it withholds a partial period and never
+    over-publishes. Only ``allow_partial`` is written, so every ``full``
+    generation keeps its exact stored bytes and content digest.
+    """
+    if configuration.coverage_requirement == "full":
+        return {}
+    return {"coverage_requirement": configuration.coverage_requirement}
 
 
 def validate_revision_currency(
@@ -2166,6 +2879,32 @@ def validate_revision_currency(
     )
     if revision.managed_control_totals is not None:
         validate_managed_total_units(obligation, revision.managed_control_totals)
+
+
+def validate_revision_data_through(
+    obligation: ReportingObligationRecord, revision: ReportingRevisionRecord
+) -> None:
+    """Require stored revision watermarks to belong to their obligation period."""
+    if revision.data_through is None:
+        return
+    if not (
+        _utc(obligation.period.start) <= _utc(revision.data_through) <= _utc(obligation.period.end)
+    ):
+        raise LedgerConflictError(
+            "INVALID_DATA_THROUGH",
+            "revision data_through must be inside the reporting obligation period",
+        )
+
+
+def revision_data_through_evidence_matches(
+    retained: ReportingRevisionRecord, proposed: ReportingRevisionRecord
+) -> bool:
+    """Compare evidence added after legacy revision digests were frozen."""
+    if retained.data_through_precision != proposed.data_through_precision:
+        return False
+    if retained.data_through_precision == "lower_bound":
+        return retained.data_through == proposed.data_through
+    return True
 
 
 def validate_adjustment_currency(

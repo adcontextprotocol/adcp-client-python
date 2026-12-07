@@ -39,8 +39,10 @@ from adcp.webhook_sender import (
     WebhookSender,
     WebhookSenderResolution,
     WebhookSenderResolver,
+    _sender_signing_algorithms,
 )
 from adcp.webhook_supervisor import RetryPolicy
+from adcp.webhooks import WEBHOOK_SIGNING_PROFILE_ADCP, WEBHOOK_SIGNING_PROFILES
 
 if TYPE_CHECKING:
     from psycopg import AsyncConnection, Connection
@@ -213,6 +215,7 @@ class PgNotificationOutbox:
         table: str = DEFAULT_TABLE,
         encryption_key_id: str = "default",
         decryption_keys: Mapping[str, bytes] | None = None,
+        experimental_agent_identity: bool = False,
     ) -> None:
         try:
             import psycopg_pool  # noqa: F401
@@ -251,6 +254,7 @@ class PgNotificationOutbox:
         self._pool = pool
         self._sender = sender
         self._sender_resolver = sender_resolver
+        self._experimental_agent_identity = experimental_agent_identity
         self.delivery_retry_horizon_seconds = delivery_retry_horizon_seconds
         self._lease_seconds = lease_seconds
         if sender is not None:
@@ -413,6 +417,7 @@ class PgNotificationOutbox:
                     "signature",
                     "signature-input",
                     "content-digest",
+                    "signature-agent",
                 }
             ),
         )
@@ -421,14 +426,25 @@ class PgNotificationOutbox:
                 c in value for c in ("\r", "\n", "\x00")
             ):
                 raise ValueError("invalid notification HTTP headers")
+        profile = prepared.required_signing_profile
+        if profile is not None and profile not in WEBHOOK_SIGNING_PROFILES:
+            raise ValueError(f"unknown webhook signing profile {profile!r}")
         # Credentials/headers are authenticated and encrypted along with the body.
-        return _canonical(
-            {
-                "version": 1,
-                "body": base64.b64encode(prepared.body).decode("ascii"),
-                "extra_headers": headers,
-            }
-        )
+        envelope: dict[str, Any] = {
+            "version": 1,
+            "body": base64.b64encode(prepared.body).decode("ascii"),
+            "extra_headers": headers,
+        }
+        if profile is not None:
+            # The registration's profile binds every attempt; it is part of
+            # the immutable delivery, so a replayed enqueue must match it.
+            envelope["required_signing_profile"] = profile
+            if profile != WEBHOOK_SIGNING_PROFILE_ADCP:
+                # Version 2: an earlier SDK, whose only profile is the default,
+                # refuses (quarantines) the row rather than ignore the profile.
+                # An adcp/webhook-signing/v1 row stays readable to it.
+                envelope["version"] = 2
+        return _canonical(envelope)
 
     def _prepare_insert(
         self,
@@ -456,6 +472,7 @@ class PgNotificationOutbox:
             idempotency_key=prepared.idempotency_key,
             notification_type=notification_type,
             account_id=account_id,
+            experimental_agent_identity=self._experimental_agent_identity,
         )
         if payload.get("account_id") is not None and account_id is None:
             raise ValueError("account-anchored notifications require account_id")
@@ -610,7 +627,7 @@ class PgNotificationOutbox:
         if cipher is None:
             raise ValueError("notification encryption key is unavailable")
         value = json.loads(cipher.decrypt(bytes(nonce), bytes(ciphertext), aad))
-        if not isinstance(value, dict) or value.get("version") != 1:
+        if not isinstance(value, dict) or value.get("version") not in (1, 2):
             raise ValueError("invalid encrypted notification envelope")
         body = base64.b64decode(value["body"], validate=True)
         headers = value.get("extra_headers")
@@ -618,10 +635,25 @@ class PgNotificationOutbox:
             not isinstance(k, str) or not isinstance(v, str) for k, v in headers.items()
         ):
             raise ValueError("invalid stored notification headers")
+        profile = value.get("required_signing_profile")
+        if (value["version"] == 2) != (
+            profile is not None and profile != WEBHOOK_SIGNING_PROFILE_ADCP
+        ) or (profile is not None and profile not in WEBHOOK_SIGNING_PROFILES):
+            raise ValueError("invalid stored notification signing profile")
         validate_notification_body(
-            body, idempotency_key=key, notification_type=kind, account_id=account
+            body,
+            idempotency_key=key,
+            notification_type=kind,
+            account_id=account,
+            experimental_agent_identity=self._experimental_agent_identity,
         )
-        return PreparedWebhook(url=url, idempotency_key=key, body=body, extra_headers=headers)
+        return PreparedWebhook(
+            url=url,
+            idempotency_key=key,
+            body=body,
+            extra_headers=headers,
+            required_signing_profile=profile,
+        )
 
     def _validate_sender(self, sender: WebhookSender) -> None:
         if (
@@ -654,10 +686,8 @@ class PgNotificationOutbox:
             if not isinstance(resolution, WebhookSenderResolution):
                 raise ValueError("invalid sender resolution")
             self._validate_sender(resolution.sender)
-            if (
-                getattr(getattr(resolution.sender, "_auth", None), "alg", None)
-                not in resolution.advertised_algorithms
-            ):
+            algorithms = _sender_signing_algorithms(resolution.sender)
+            if not algorithms or not algorithms <= resolution.advertised_algorithms:
                 raise ValueError("resolved signing algorithm is not advertised")
         except Exception:
             raise ScopePermanentlyUnknown from None
@@ -700,6 +730,12 @@ class PgNotificationOutbox:
 
             async def attempt() -> WebhookDeliveryResult:
                 sender = await self._resolve_sender(row[6])
+                if self._experimental_agent_identity:
+                    return await sender.send_prepared(
+                        prepared,
+                        before_attempt=lambda: self._lease_active(row_id, token),
+                        experimental_agent_identity=True,
+                    )
                 return await sender.send_prepared(
                     prepared, before_attempt=lambda: self._lease_active(row_id, token)
                 )

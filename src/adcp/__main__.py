@@ -227,6 +227,13 @@ def _get_dispatch_table() -> dict[str, tuple[str, TypeAdapter[Any] | None]]:
         "update_media_buy": ("update_media_buy", _ta(UpdateMediaBuyRequest)),
         "get_media_buy_delivery": ("get_media_buy_delivery", _ta(gen.GetMediaBuyDeliveryRequest)),
         "get_media_buys": ("get_media_buys", _ta(gen.GetMediaBuysRequest)),
+        "list_collections": ("list_collections", _ta(gen.ListCollectionsRequest)),
+        "list_proposals": ("list_proposals", _ta(gen.ListProposalsRequest)),
+        "report_media_buy_issue": (
+            "report_media_buy_issue",
+            _ta(gen.ReportMediaBuyIssueRequest),
+        ),
+        "get_media_buy_issue": ("get_media_buy_issue", _ta(gen.GetMediaBuyIssueRequest)),
         # Signals
         "get_signals": ("get_signals", _ta(gen.GetSignalsRequest)),
         "activate_signal": ("activate_signal", _ta(gen.ActivateSignalRequest)),
@@ -240,6 +247,7 @@ def _get_dispatch_table() -> dict[str, tuple[str, TypeAdapter[Any] | None]]:
             _ta(gen.ListAccountChangesRequest),
         ),
         "list_accounts": ("list_accounts", _ta(gen.ListAccountsRequest)),
+        "request_account": ("request_account", _ta(gen.RequestAccountRequest)),
         "sync_accounts": ("sync_accounts", _ta(gen.SyncAccountsRequest)),
         "get_account_financials": (
             "get_account_financials",
@@ -675,6 +683,27 @@ def resolve_agent_config(agent_identifier: str) -> dict[str, Any]:
 
 def main() -> None:
     """Main CLI entry point - compatible with JavaScript version."""
+    if len(sys.argv) > 1 and sys.argv[1] == "migrate":
+        # Seller tooling: apply the reporting storage migrations, a command the
+        # adcp-reporting-storage distribution registers.
+        from adcp.storage import _plugin
+
+        try:
+            migrate_main = _plugin("adcp.commands", "migrate")
+        except ImportError as error:
+            print(error, file=sys.stderr)
+            sys.exit(2)
+        sys.exit(migrate_main(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == "reference-seller":
+        # A sandbox reference seller, for storyboards and cross-SDK interop.
+        from adcp.testing.reporting import main as reference_main
+
+        sys.exit(reference_main(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == "reporting":
+        # Reporting-subscription tooling: explain coverage, compare traces.
+        from adcp.reporting.cli import main as reporting_main
+
+        sys.exit(reporting_main(sys.argv[2:]))
     parser = argparse.ArgumentParser(
         description="AdCP Client - Interact with AdCP agents",
         usage="adcp [options] <agent> [tool] [payload]",

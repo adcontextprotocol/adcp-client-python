@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/published-post-asset.json",
   "title": "Published Post Asset",
   "description": "Reference to an already-published post on a publisher, creator, or social platform. The buyer supplies a reference to the existing post; the seller resolves, authorizes, reviews, and serves the referenced post according to the target product's format declaration. This asset is for post references, not uploaded bytes and not catalog rows.",
   "type": "object",
@@ -91,7 +90,7 @@
       "additionalProperties": true
     },
     "provenance": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/provenance.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
       "description": "Provenance metadata for this reference asset, overrides manifest-level provenance."
     }
   },

@@ -1,11 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/media-buy-frequency-cap-capability.json",
   "title": "Media Buy Frequency Cap Capability",
   "description": "Complete seller-wide executable domain for aggregate MediaBuy frequency caps. Unlike product detail, this root capability cannot inherit omitted values: it declares the supported max-impression mode, entity units, impression limits, and exact window intervals. Product constraints may only narrow this domain.",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/frequency-cap-constraints.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/frequency-cap-constraints.json"
     },
     {
       "type": "object",
@@ -13,7 +12,7 @@
         "supported_control_modes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/media-buy-frequency-cap-control-mode.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-frequency-cap-control-mode.json"
           },
           "minItems": 1,
           "uniqueItems": true

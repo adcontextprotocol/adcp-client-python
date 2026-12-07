@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-catalog-capability.json",
   "title": "Geographic Place Catalog Capability",
   "description": "Catalog version and resolution contract for one supported place identifier system. Versions are exact opaque strings, not ordered ranges.",
   "type": "object",
@@ -30,7 +29,7 @@
       "x-max-items-4.0": 32
     },
     "resolver": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-resolver.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-resolver.json"
     }
   },
   "required": [
@@ -38,7 +37,7 @@
     "supported_versions",
     "resolver"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "x-adcp-validation": {
     "member_of": {
       "field": "current_version",

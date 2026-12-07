@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from adcp._principal_ref import PrincipalRef
 from adcp.reporting._reconcile import (
     ConsumerLoopView,
     ConsumerStatusCheckpoint,
@@ -52,6 +53,9 @@ from adcp.reporting._reconcile import (
     ReportingReconciliationClient,
     ReportingReconciliationError,
     ReportingReconciliationResult,
+    ReportingRevisionRead,
+    ReportingRevisionReadObligation,
+    ReportingRevisionReadTiming,
     ReportingStatusClient,
     ReportingTier,
     build_reporting_receipt,
@@ -69,11 +73,13 @@ from adcp.reporting._reconcile import (
 )
 
 if TYPE_CHECKING:
+    from adcp.reporting import advanced as advanced
     from adcp.reporting import canonical_json as canonical_json
     from adcp.reporting import conformance as conformance
     from adcp.reporting import currency as currency
     from adcp.reporting import fixtures as fixtures
     from adcp.reporting import inline_source as inline_source
+    from adcp.reporting import issue_events as issue_events
     from adcp.reporting import ledger as ledger
     from adcp.reporting import materializer as materializer
     from adcp.reporting import revision_selection as revision_selection
@@ -81,6 +87,24 @@ if TYPE_CHECKING:
     from adcp.reporting import service_production as service_production
     from adcp.reporting import source as source
     from adcp.reporting import testing as testing
+    from adcp.reporting.definition_versions import (
+        ReportDefinitionContractVersion as ReportDefinitionContractVersion,
+    )
+    from adcp.reporting.definition_versions import (
+        UndeclaredReportDefinitions as UndeclaredReportDefinitions,
+    )
+    from adcp.reporting.issue_events import (
+        ReportingIssueEvent as ReportingIssueEvent,
+    )
+    from adcp.reporting.issue_events import (
+        ReportingIssueEventDispatcher as ReportingIssueEventDispatcher,
+    )
+    from adcp.reporting.issue_events import (
+        ReportingIssueEventKind as ReportingIssueEventKind,
+    )
+    from adcp.reporting.issue_events import (
+        ReportingIssueObserver as ReportingIssueObserver,
+    )
     from adcp.reporting.service import (
         ReliableReportingConfigurationError as ReliableReportingConfigurationError,
     )
@@ -117,6 +141,9 @@ if TYPE_CHECKING:
     from adcp.reporting.service_production import (
         ReportingServiceOffering as ReportingServiceOffering,
     )
+    from adcp.reporting.service_subscriptions import (
+        SubscriptionOptions as SubscriptionOptions,
+    )
     from adcp.reporting.testing import (
         DeterministicReportingClock as DeterministicReportingClock,
     )
@@ -150,17 +177,20 @@ if TYPE_CHECKING:
 
 _LAZY_SUBMODULES = frozenset(
     {
+        "advanced",
         "canonical_json",
         "conformance",
         "currency",
         "fixtures",
         "inline_source",
+        "issue_events",
         "ledger",
         "materializer",
         "revision_selection",
         "service",
         "service_production",
         "source",
+        "subscriptions",
         "testing",
     }
 )
@@ -179,8 +209,15 @@ _LAZY_EXPORTS = {
     "ReportingServiceResource": ("service_lifecycle", "ReportingServiceResource"),
     "ReportingAccountContext": ("service", "ReportingAccountContext"),
     "ReportingAdapter": ("service", "ReportingAdapter"),
+    "ReportingIssueEvent": ("issue_events", "ReportingIssueEvent"),
+    "ReportingIssueEventDispatcher": ("issue_events", "ReportingIssueEventDispatcher"),
+    "ReportingIssueEventKind": ("issue_events", "ReportingIssueEventKind"),
+    "ReportingIssueObserver": ("issue_events", "ReportingIssueObserver"),
+    "ReportDefinitionContractVersion": ("definition_versions", "ReportDefinitionContractVersion"),
+    "UndeclaredReportDefinitions": ("definition_versions", "UndeclaredReportDefinitions"),
     "ReportingProductionOptions": ("service_production", "ReportingProductionOptions"),
     "ReportingServiceOffering": ("service_production", "ReportingServiceOffering"),
+    "SubscriptionOptions": ("service_subscriptions", "SubscriptionOptions"),
     "DeterministicReportingClock": ("testing", "DeterministicReportingClock"),
     "FaultInjectingReportingSealStore": ("testing", "FaultInjectingReportingSealStore"),
     "FaultInjectingReportingStagingStore": ("testing", "FaultInjectingReportingStagingStore"),
@@ -234,8 +271,16 @@ __all__ = [
     "ReportingServiceResource",
     "ReportingAccountContext",
     "ReportingAdapter",
+    "ReportingIssueEvent",
+    "ReportingIssueEventDispatcher",
+    "ReportingIssueEventKind",
+    "ReportingIssueObserver",
+    "ReportDefinitionContractVersion",
+    "UndeclaredReportDefinitions",
     "ReportingProductionOptions",
     "ReportingServiceOffering",
+    "PrincipalRef",
+    "SubscriptionOptions",
     "DeterministicReportingClock",
     "FaultInjectingReportingSealStore",
     "FaultInjectingReportingStagingStore",
@@ -261,6 +306,9 @@ __all__ = [
     "ReportingFailureCode",
     "ReportingOperationsContactView",
     "ReportingPinnedDefinition",
+    "ReportingRevisionRead",
+    "ReportingRevisionReadObligation",
+    "ReportingRevisionReadTiming",
     "classify_content_mismatch",
     "consumer_status_chain_key",
     "load_consumer_loop_view",

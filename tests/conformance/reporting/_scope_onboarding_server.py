@@ -20,7 +20,7 @@ from adcp.server.auth import BearerTokenAuth, Principal, auth_context_factory
 from adcp.server.serve import _build_mcp_and_a2a_app
 
 from ._feed_support import MountedFeed, feed_harness, feed_request, mixed_case
-from ._production_support import production_harness
+from ._production_support import production_harness, reference_source_final
 from .test_reporting_production_configuration import state_for, wire_configuration
 
 
@@ -80,8 +80,15 @@ async def scope_fixture(backend, root):
         save()
         return {"accounts": accounts}
 
+    # The scope conversation is a 3.2 one: its fixtures and the 3.2.1-pinned
+    # public client speak that release, and a production mount serves exactly
+    # the release it is pinned to.
     async with production_harness(
-        backend, root / "destination.sqlite", count=0, account_handler=account_task
+        backend,
+        root / "destination.sqlite",
+        count=0,
+        account_handler=account_task,
+        adcp_version="3.2",
     ) as h:
         selected.update(h=h, accepted={})
         requests = {}
@@ -130,7 +137,9 @@ async def exact_fixture(backend, root, count):
         count=count,
         source_publication=True,
         reconciled=True,
+        finality_policy=reference_source_final(),
         poll_seconds=0.02,
+        adcp_version="3.2",
     ) as h:
         await h.production.activate(account_id=h.item.config.account_id)
         for _ in range(600):

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/catalog-item-availability-update.json",
   "title": "Catalog Item Availability Update",
   "description": "An immediate buyer-authored availability override for an item in one immutable incarnation of a buyer-managed catalog. This overlay is distinct from seller review status: suppress makes an otherwise approved item ineligible, while restore removes only the buyer suppression and cannot override seller rejection, withdrawal, policy, rights, or inventory decisions. A suppress overlay persists across scheduled feed fetches and catalog upserts until an explicit restore, expires_at, or deletion of the containing catalog.",
   "type": "object",
@@ -67,7 +66,7 @@
       "description": "Optional expiry for a suppress overlay. At this instant the seller automatically removes the buyer-authored suppression as if it received restore. Valid only with action suppress; omit for an indefinite suppression. Sellers MUST reject a timestamp that is not in the future when the request is processed. On a repeated suppress, this value is complete replacement state: a changed timestamp replaces the prior expiry, and omission clears a prior expiry to make suppression indefinite. Either change returns status applied, not unchanged."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

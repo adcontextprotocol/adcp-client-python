@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/zip-asset.json",
   "title": "Zip Asset",
-  "description": "Bundled creative asset delivered as a zip archive — typically an HTML5 banner with index.html plus supporting CSS, JS, images, and fonts. Receivers unpack the zip, validate internal structure, and serve contents from CDN. Distinct from inline HTML (html asset) and from third-party tag URLs (url asset with url_type tracker_script).",
+  "description": "Bundled creative asset delivered as a zip archive \u2014 typically an HTML5 banner with index.html plus supporting CSS, JS, images, and fonts. Receivers unpack the zip, validate internal structure, and serve contents from CDN. Distinct from inline HTML (html asset) and from third-party tag URLs (url asset with url_type tracker_script).",
   "type": "object",
   "properties": {
     "asset_type": {
@@ -79,8 +78,10 @@
     "sizes": {
       "x-added-in": "3.3.0",
       "type": "array",
+      "maxItems": 32,
       "minItems": 1,
       "items": {
+        "description": "Rejects `unit`: sizes are in pixels, and a unit would change what they mean.",
         "type": "object",
         "required": [
           "width",
@@ -96,12 +97,17 @@
             "minimum": 1
           }
         },
-        "additionalProperties": false
+        "additionalProperties": true,
+        "not": {
+          "required": [
+            "unit"
+          ]
+        }
       },
       "description": "Selectable entry-canvas sizes in logical pixels at which the same representation can render, rather than placement constraints or expanded states. Mutually exclusive with width/height. Omit all size fields for an unsized or responsive asset; absence does not establish compatibility with a size-constrained option."
     },
     "provenance": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/provenance.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
       "description": "Provenance metadata for this asset, overrides manifest-level provenance"
     }
   },

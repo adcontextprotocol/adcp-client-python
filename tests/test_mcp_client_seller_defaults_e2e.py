@@ -1,11 +1,10 @@
 """An SDK client at its defaults can call an SDK seller at its defaults (#1692).
 
-On SDK 10 this failed before the handler ran: the MCP client lists tools
+On 10.0.0b1 this failed before the handler ran: the MCP client lists tools
 before every call, a pinned seller's ``tools/list`` advertised the exact
 bundled wire schemas, and an eleven-tool listing of 106,250 JSON members was
-over the SDK 10 client's member bound. A 9.x seller advertised the same
-listing, so an SDK 10 buyer could not call it either; this line's client has
-no member bound, so the listing is also measured against SDK 10's here.
+over the client's own member bound. Every call raised
+``ADCPResponseTooComplexError``.
 
 Nothing is configured here on either side beyond what the issue's seller
 set, so a regression on either side — the seller's listing growing, or the
@@ -25,9 +24,9 @@ from typing import Any
 import pytest
 
 from adcp import ADCPClient, AgentConfig, Protocol
+from adcp._json_bounds import MAX_JSON_MEMBERS
 from adcp.server import ADCPHandler, create_mcp_server
 from adcp.server.responses import capabilities_response
-from adcp.server.serve import BUYER_RESPONSE_MEMBER_BUDGET
 from adcp.types import GetProductsRequest
 
 
@@ -149,5 +148,5 @@ async def test_default_client_calls_get_products_on_default_seller(
         "result": listing.model_dump(mode="json", by_alias=True, exclude_none=True),
     }
     members = _members(frame)
-    assert members <= BUYER_RESPONSE_MEMBER_BUDGET // 2, members
+    assert members <= MAX_JSON_MEMBERS // 2, members
     assert len(json.dumps(frame)) <= 2 * 1024 * 1024

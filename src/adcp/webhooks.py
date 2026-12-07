@@ -39,7 +39,7 @@ import secrets
 import time
 import uuid
 import warnings
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, NoReturn, cast
@@ -81,6 +81,8 @@ from adcp.types import (
 )
 from adcp.types.base import AdCPBaseModel
 from adcp.webhook_receiver import (
+    DEFAULT_MAX_WEBHOOK_BODY_BYTES,
+    InboundBodyRejectedError,
     LegacyHmacFallback,
     VerifiedSignerLike,
     WebhookKind,
@@ -88,6 +90,8 @@ from adcp.webhook_receiver import (
     WebhookPayload,
     WebhookReceiver,
     WebhookReceiverConfig,
+    check_inbound_body,
+    read_inbound_body,
 )
 from adcp.webhook_result import (
     Resolution,
@@ -282,9 +286,17 @@ def create_mcp_webhook_payload(
     # dict so the union picks by shape, matching the dict path.
     result_value: PydanticBaseModel | dict[str, Any] | None
     if isinstance(result, PydanticBaseModel):
+        explicit_status = "status" in result.model_fields_set
         result_value = result.model_dump(mode="json")
+        if not explicit_status and "status" in result_value:
+            # A defaulted envelope status says "completed" whatever happened.
+            result_value["status"] = status_value
     else:
         result_value = result
+    if isinstance(result_value, dict) and "status" not in result_value:
+        # AdCP 3.3.0-beta.3 (adcp#8547): every task response and async status
+        # payload carries its task status, so the result says it too.
+        result_value = {"status": status_value, **result_value}
 
     payload = McpWebhookPayload.model_validate(
         {
@@ -342,6 +354,111 @@ class ReportingWebhookOperationIdMissingError(ValueError):
         )
 
 
+#: The AdCP RFC 9421 webhook-signing profile (``enums/webhook-signing-profile.json``).
+#: A ``reporting_webhook`` / ``artifact_webhook`` registration without
+#: ``authentication`` or ``signing_profile`` is signed under it.
+WEBHOOK_SIGNING_PROFILE_ADCP = "adcp/webhook-signing/v1"
+#: The Web Bot Auth webhook-signing profile (experimental, AdCP 3.3).
+WEBHOOK_SIGNING_PROFILE_WEB_BOT_AUTH = "web-bot-auth"
+#: Every webhook-signing profile a registration may select.
+WEBHOOK_SIGNING_PROFILES: frozenset[str] = frozenset(
+    {WEBHOOK_SIGNING_PROFILE_ADCP, WEBHOOK_SIGNING_PROFILE_WEB_BOT_AUTH}
+)
+
+
+class WebhookRegistrationError(ValueError):
+    """A webhook registration the seller must reject with ``INVALID_REQUEST``.
+
+    Raised by :func:`webhook_signing_profile_for`. ``field`` names the
+    registration member at fault (``authentication`` or ``signing_profile``)
+    so a handler can report it as ``error.field`` under its own prefix, for
+    example ``reporting_webhook.authentication``.
+    """
+
+    code = "INVALID_REQUEST"
+
+    def __init__(self, message: str, *, field: str) -> None:
+        self.field = field
+        super().__init__(message)
+
+
+def _registration_member(registration: Any, name: str) -> Any:
+    if isinstance(registration, Mapping):
+        return registration.get(name)
+    # Read the stored value directly: ``authentication`` is a deprecated
+    # generated field, and attribute access would warn on every delivery.
+    stored = getattr(registration, "__dict__", {})
+    if name in stored:
+        return stored[name]
+    extra = getattr(registration, "__pydantic_extra__", None) or {}
+    return extra.get(name)
+
+
+def _served_at_or_after_3_3(adcp_version: str) -> bool:
+    from adcp._version import _semver_parts
+
+    core, _prerelease = _semver_parts(adcp_version)
+    return core[:2] >= (3, 3)
+
+
+def webhook_signing_profile_for(
+    registration: PydanticBaseModel | Mapping[str, Any],
+    *,
+    adcp_version: str | None = None,
+) -> str | None:
+    """Return the signing profile deliveries to a webhook registration use.
+
+    Applies to ``reporting_webhook`` and ``artifact_webhook`` registrations
+    (and any registration carrying ``authentication`` / ``signing_profile``).
+    AdCP 3.3 ``core/reporting-webhook.json``:
+
+    * With legacy ``authentication`` (Bearer or HMAC-SHA256), the legacy
+      scheme applies: returns ``None``.
+    * Without it, the seller signs every delivery under ``signing_profile``,
+      :data:`WEBHOOK_SIGNING_PROFILE_ADCP` (``adcp/webhook-signing/v1``)
+      when that is omitted too: returns the profile.
+
+    :param registration: The registration as received or stored: a generated
+        model (``ReportingWebhook``, ``ArtifactWebhook``) or its JSON form.
+    :param adcp_version: The AdCP version the registering request was served
+        at, when known (``ToolContext.resolved_adcp_version``).
+        ``authentication`` is required on a request served below 3.3, so a
+        registration without it is refused there.
+    :raises WebhookRegistrationError: the registration combines
+        ``authentication`` with ``signing_profile`` (the schema forbids it),
+        names an unknown ``signing_profile``, or omits ``authentication`` on a
+        request served below AdCP 3.3. Reject the request with
+        ``INVALID_REQUEST`` and ``error.field`` set from
+        :attr:`WebhookRegistrationError.field`.
+    """
+    authentication = _registration_member(registration, "authentication")
+    profile = _registration_member(registration, "signing_profile")
+    if profile is not None and hasattr(profile, "value"):
+        profile = profile.value
+    if authentication is not None:
+        if profile is not None:
+            raise WebhookRegistrationError(
+                "signing_profile must not be combined with authentication",
+                field="signing_profile",
+            )
+        return None
+    if adcp_version is not None and not _served_at_or_after_3_3(adcp_version):
+        raise WebhookRegistrationError(
+            f"authentication is required on a webhook registration served at AdCP "
+            f"{adcp_version}; only AdCP 3.3 and later sign deliveries when it is omitted",
+            field="authentication",
+        )
+    if profile is None:
+        return WEBHOOK_SIGNING_PROFILE_ADCP
+    if profile not in WEBHOOK_SIGNING_PROFILES:
+        raise WebhookRegistrationError(
+            f"unknown signing_profile {profile!r}; expected one of "
+            f"{sorted(WEBHOOK_SIGNING_PROFILES)}",
+            field="signing_profile",
+        )
+    return cast(str, profile)
+
+
 def _delivery_report_media_buy_ids(result: Mapping[str, Any]) -> tuple[str, ...]:
     deliveries = result.get("media_buy_deliveries")
     if not isinstance(deliveries, list):
@@ -374,7 +491,9 @@ def create_media_buy_delivery_webhook_payload(
         registration: The buyer's ``reporting_webhook`` as stored by the seller.
         task_id: Seller-generated identifier for this report, for example
             ``"delivery_report_67_2026_04_000031"``.
-        result: The ``MediaBuyDeliveryWebhookResult`` body, kept byte-for-byte.
+        result: The ``MediaBuyDeliveryWebhookResult`` body, kept byte-for-byte
+            except that ``aggregated_totals``, which senders must not include,
+            is dropped with a warning.
         status: Envelope status, normally ``"completed"``. It is distinct from
             ``media_buy_deliveries[].status``.
         timestamp: When the report was first generated. Defaults to now (UTC).
@@ -415,11 +534,20 @@ def create_media_buy_delivery_webhook_payload(
             },
         )
         raise ReportingWebhookOperationIdMissingError(media_buy_ids=media_buy_ids)
+    body = result.model_dump(mode="json") if isinstance(result, PydanticBaseModel) else result
+    if "aggregated_totals" in body:
+        # Senders MUST NOT put aggregated_totals in a delivery webhook result;
+        # receivers ignore it. Drop it rather than send a non-conformant body.
+        logger.warning(
+            "Dropped aggregated_totals from a media_buy_delivery webhook result",
+            extra={"task_type": "media_buy_delivery"},
+        )
+        body = {key: value for key, value in body.items() if key != "aggregated_totals"}
     return create_mcp_webhook_payload(
         task_id=task_id,
         status=status,
         task_type=TaskType.media_buy_delivery,
-        result=result,
+        result=body,
         timestamp=timestamp,
         operation_id=operation_id,
         message=message,
@@ -1124,8 +1252,11 @@ def create_webhook_challenge_payload(
     *,
     account_id: str,
     subscriber_id: str,
+    seller_agent_url: str,
+    event_types: Sequence[str],
+    authentication: AdCPBaseModel | Mapping[str, Any] | None = None,
     challenge: str | None = None,
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """Build the durable ``notification_configs[]`` challenge payload."""
 
     if not isinstance(account_id, str) or not account_id:
@@ -1135,12 +1266,43 @@ def create_webhook_challenge_payload(
     challenge_value = generate_webhook_challenge_value() if challenge is None else challenge
     if not isinstance(challenge_value, str) or not challenge_value:
         raise ValueError("challenge must be a non-empty string")
-    return {
+    delivery_auth: dict[str, str] = {"mode": "rfc9421"}
+    if authentication is not None:
+        auth_config = _authentication_to_config(authentication)
+        schemes = auth_config.get("schemes")
+        if not isinstance(schemes, (list, tuple)) or len(schemes) != 1:
+            raise ValueError("authentication.schemes must contain exactly one scheme")
+        mode = str(getattr(schemes[0], "value", schemes[0]))
+        if mode not in ("Bearer", "HMAC-SHA256"):
+            raise ValueError(f"unsupported legacy authentication scheme {mode!r}")
+        credentials = auth_config.get("credentials")
+        if not isinstance(credentials, str) or len(credentials) < 32:
+            raise ValueError(
+                f"authentication.schemes={[mode]!r} requires credentials of at least 32 characters"
+            )
+        _warn_auth_deprecation_once()
+        delivery_auth = {
+            "mode": mode,
+            "credential_fingerprint": hashlib.sha256(credentials.encode("utf-8")).hexdigest(),
+        }
+    payload: dict[str, Any] = {
         "type": "webhook.challenge",
         "challenge": challenge_value,
         "account_id": account_id,
         "subscriber_id": subscriber_id,
+        "seller_agent_url": seller_agent_url,
+        "delivery_auth": delivery_auth,
+        "event_types": list(event_types),
     }
+    from adcp.validation.schema_loader import get_named_validator
+
+    validator = get_named_validator("core/webhook-challenge.json")
+    if validator is None:
+        raise RuntimeError("bundled webhook challenge schema is unavailable")
+    error = next(validator.iter_errors(payload), None)
+    if error is not None:
+        raise ValueError(f"webhook challenge payload failed schema validation ({error.validator})")
+    return payload
 
 
 def validate_webhook_challenge_response(
@@ -1367,83 +1529,15 @@ def _authentication_to_config(authentication: AdCPBaseModel | Mapping[str, Any])
     return dict(authentication)
 
 
-async def _send_legacy_webhook_challenge(
-    *,
-    url: str,
-    authentication: Mapping[str, Any],
-    payload: dict[str, str],
-    timeout_seconds: float | None,
-    policy: WebhookDestinationPolicy,
-    extra_headers: Mapping[str, str] | None,
-) -> httpx.Response:
-    schemes_raw = authentication.get("schemes")
-    if schemes_raw is not None and not isinstance(schemes_raw, (list, tuple)):
-        raise ValueError(f"authentication.schemes must be a list, got {type(schemes_raw).__name__}")
-    schemes = list(schemes_raw or [])
-    if len(schemes) != 1:
-        raise ValueError("authentication.schemes must contain exactly one scheme")
-    auth_scheme = str(getattr(schemes[0], "value", schemes[0]))
-    credentials = authentication.get("credentials")
-
-    if auth_scheme not in ("Bearer", "HMAC-SHA256"):
-        raise ValueError(
-            f"unknown authentication scheme {auth_scheme!r}; "
-            "supported legacy schemes are 'Bearer' and 'HMAC-SHA256'."
-        )
-    if not isinstance(credentials, str) or not credentials:
-        raise ValueError(f"authentication.schemes={[auth_scheme]!r} requires credentials")
-    _validate_header_value("authentication.credentials", credentials)
-    _warn_auth_deprecation_once()
-
-    body_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    if len(body_bytes) > _MAX_BODY_BYTES:
-        raise ValueError(
-            f"serialized webhook challenge body is {len(body_bytes):,} bytes, "
-            f"over the {_MAX_BODY_BYTES:,}-byte cap."
-        )
-
-    headers: dict[str, str] = {"Content-Type": "application/json"}
-    if auth_scheme == "Bearer":
-        headers["Authorization"] = f"Bearer {credentials}"
-    else:
-        get_adcp_signed_headers_for_webhook(
-            headers,
-            secret=credentials,
-            timestamp=str(int(time.time())),
-            payload=payload,
-        )
-
-    if extra_headers:
-        if len(extra_headers) > _MAX_EXTRA_HEADERS:
-            raise ValueError(
-                f"extra_headers has {len(extra_headers)} entries; "
-                f"helper caps at {_MAX_EXTRA_HEADERS}."
-            )
-        for key in extra_headers:
-            normalized = str(key).lower()
-            if normalized in _RESERVED_HEADERS or normalized.startswith(":"):
-                raise ValueError(_reserved_header_message(normalized, key))
-        for key, value in extra_headers.items():
-            _validate_header_value(f"extra_headers[{key!r}]", value)
-            headers[key] = value
-
-    return await _post_managed_webhook_challenge(
-        url=url,
-        body=body_bytes,
-        headers=headers,
-        timeout_seconds=timeout_seconds,
-        policy=policy,
-    )
-
-
 async def _send_sender_webhook_challenge(
     *,
     url: str,
     sender: WebhookSender,
-    payload: dict[str, str],
+    payload: dict[str, Any],
     timeout_seconds: float | None,
     policy: WebhookDestinationPolicy,
     extra_headers: Mapping[str, str] | None,
+    signing_profile: str = WEBHOOK_SIGNING_PROFILE_ADCP,
 ) -> httpx.Response:
     body_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
     if len(body_bytes) > _MAX_BODY_BYTES:
@@ -1452,7 +1546,8 @@ async def _send_sender_webhook_challenge(
             f"over the {_MAX_BODY_BYTES:,}-byte cap."
         )
 
-    auth = getattr(cast(Any, sender), "_auth")
+    # Sign under the profile the config selected, never the sender's default.
+    auth = sender._strategy_for(signing_profile)
     auth_headers = auth.build_auth_headers(method="POST", url=url, body=body_bytes)
     from adcp.webhook_auth import merge_extra_headers
 
@@ -1500,6 +1595,8 @@ async def challenge_webhook_destination(
     url: str | AnyUrl,
     account_id: str,
     subscriber_id: str,
+    seller_agent_url: str,
+    event_types: Sequence[str],
     sender: WebhookSender | None = None,
     authentication: AdCPBaseModel | Mapping[str, Any] | None = None,
     challenge: str | None = None,
@@ -1507,6 +1604,7 @@ async def challenge_webhook_destination(
     policy: WebhookDestinationPolicy | None = None,
     field: str | None = None,
     extra_headers: Mapping[str, str] | None = None,
+    signing_profile: str | None = None,
 ) -> WebhookChallengeResult:
     """Validate and prove control of a durable webhook destination.
 
@@ -1514,20 +1612,14 @@ async def challenge_webhook_destination(
     ``sync_accounts.accounts[].notification_configs[]`` entry. Inactive
     configs can be persisted without calling this helper.
 
-    ``authentication`` follows the durable config's legacy auth selector:
-    when present, the challenge is sent with Bearer or HMAC-SHA256. When
-    omitted, pass an RFC 9421 :class:`WebhookSender`; the helper uses that
-    sender's webhook-signing key and the SDK-managed pinned transport.
+    ``authentication`` describes the durable config's deprecated Bearer or
+    HMAC-SHA256 delivery mode. The challenge itself is always signed by the
+    RFC 9421 ``sender`` and uses the SDK-managed pinned transport.
+    ``signing_profile`` is the config's ``signing_profile`` (AdCP 3.3); the
+    challenge is signed under it, ``adcp/webhook-signing/v1`` when omitted.
     """
 
     error_url = str(url) if isinstance(url, (str, AnyUrl)) else None
-    if sender is not None and authentication is not None:
-        raise WebhookChallengeError(
-            "pass either sender= for RFC 9421 or authentication= for legacy auth, not both",
-            reason="ambiguous_auth_mode",
-            field=field,
-            url=error_url,
-        )
     sender_owns_client = bool(getattr(cast(Any, sender), "_owns_client", False))
     sender_transport_hooks = tuple(getattr(cast(Any, sender), "_transport_hooks", ()))
     if sender is not None and not sender_owns_client:
@@ -1546,30 +1638,47 @@ async def challenge_webhook_destination(
         )
     if sender is not None and not sender.signs_with_rfc9421:
         raise WebhookChallengeError(
-            "proof-of-control requires an RFC 9421 WebhookSender when authentication is omitted",
+            "proof-of-control requires an RFC 9421 WebhookSender",
             reason="sender_auth_mode_mismatch",
             field=field,
             url=error_url,
-            suggestion=(
-                "Use WebhookSender.from_jwk(...) for default durable configs, "
-                "or pass config.authentication for legacy Bearer/HMAC configs."
-            ),
+            suggestion="Use WebhookSender.from_jwk(...) to sign the challenge.",
         )
-    if sender is None and authentication is None:
+    required_profile = signing_profile or WEBHOOK_SIGNING_PROFILE_ADCP
+    if sender is not None and required_profile not in sender.signing_profiles:
         raise WebhookChallengeError(
-            "webhook challenge requires sender= when authentication is omitted",
-            reason="sender_required",
+            f"this WebhookSender cannot sign under the config's {required_profile!r} profile",
+            reason="signing_profile_unavailable",
             field=field,
             url=error_url,
             suggestion=(
-                "Pass the seller's WebhookSender, or pass config.authentication for legacy auth."
+                "Use WebhookSender.from_wba(...) or with_web_bot_auth(...) for web-bot-auth "
+                "configs, and from_jwk(...) / from_pem(...) for adcp/webhook-signing/v1."
             ),
+        )
+    if authentication is not None and signing_profile is not None:
+        raise WebhookChallengeError(
+            "a config with authentication cannot also select a signing_profile",
+            reason="ambiguous_auth_mode",
+            field=field,
+            url=error_url,
+        )
+    if sender is None:
+        raise WebhookChallengeError(
+            "webhook challenge requires an RFC 9421 sender",
+            reason="sender_required",
+            field=field,
+            url=error_url,
+            suggestion="Pass the seller's RFC 9421 WebhookSender.",
         )
     try:
         destination = validate_webhook_destination_url(url, policy=policy, field=field)
         payload = create_webhook_challenge_payload(
             account_id=account_id,
             subscriber_id=subscriber_id,
+            seller_agent_url=seller_agent_url,
+            event_types=event_types,
+            authentication=authentication,
             challenge=challenge,
         )
     except WebhookDestinationValidationError as exc:
@@ -1590,36 +1699,23 @@ async def challenge_webhook_destination(
     challenge_value = payload["challenge"]
 
     try:
-        if sender is not None:
-            effective_timeout = (
-                timeout_seconds
-                if timeout_seconds is not None
-                else float(getattr(cast(Any, sender), "_timeout", _DEFAULT_TIMEOUT_SECONDS))
-            )
-            response = await _send_sender_webhook_challenge(
-                url=destination.effective_url,
-                sender=sender,
-                payload=payload,
-                timeout_seconds=effective_timeout,
-                policy=destination.policy,
-                extra_headers=extra_headers,
-            )
-            status_code = response.status_code
-            response_headers = dict(response.headers)
-            response_body = response.content
-        else:
-            auth_config = _authentication_to_config(cast(Any, authentication))
-            response = await _send_legacy_webhook_challenge(
-                url=destination.effective_url,
-                authentication=auth_config,
-                payload=payload,
-                extra_headers=extra_headers,
-                timeout_seconds=timeout_seconds,
-                policy=destination.policy,
-            )
-            status_code = response.status_code
-            response_headers = dict(response.headers)
-            response_body = response.content
+        effective_timeout = (
+            timeout_seconds
+            if timeout_seconds is not None
+            else float(getattr(cast(Any, sender), "_timeout", _DEFAULT_TIMEOUT_SECONDS))
+        )
+        response = await _send_sender_webhook_challenge(
+            url=destination.effective_url,
+            sender=sender,
+            payload=payload,
+            timeout_seconds=effective_timeout,
+            policy=destination.policy,
+            extra_headers=extra_headers,
+            signing_profile=required_profile,
+        )
+        status_code = response.status_code
+        response_headers = dict(response.headers)
+        response_body = response.content
     except httpx.TimeoutException as exc:
         raise WebhookChallengeError(
             "webhook challenge timed out",
@@ -2162,6 +2258,7 @@ from adcp.webhook_sender import (  # noqa: E402
     WebhookSender,
     WebhookSenderResolution,
     WebhookSenderResolver,
+    WebhookSigningProfileUnavailableError,
 )
 from adcp.webhook_supervisor_pg import (  # noqa: E402
     PgWebhookDeliverySupervisor,
@@ -2177,6 +2274,12 @@ __all__ = [
     "create_media_buy_delivery_webhook_payload",
     "REPORTING_WEBHOOK_OPERATION_ID_MISSING",
     "ReportingWebhookOperationIdMissingError",
+    "WEBHOOK_SIGNING_PROFILE_ADCP",
+    "WEBHOOK_SIGNING_PROFILES",
+    "WEBHOOK_SIGNING_PROFILE_WEB_BOT_AUTH",
+    "WebhookRegistrationError",
+    "WebhookSigningProfileUnavailableError",
+    "webhook_signing_profile_for",
     "generate_webhook_idempotency_key",
     "generate_webhook_challenge_value",
     "create_webhook_challenge_payload",
@@ -2223,6 +2326,11 @@ __all__ = [
     "WebhookPayload",
     "WebhookReceiver",
     "WebhookReceiverConfig",
+    # Receiver — inbound body bounds, before verification (AdCP 3.3)
+    "DEFAULT_MAX_WEBHOOK_BODY_BYTES",
+    "InboundBodyRejectedError",
+    "check_inbound_body",
+    "read_inbound_body",
     # Receiver — payload extraction (legacy helper)
     "extract_webhook_result_data",
     # Receiver — the typed `result` the envelope's (task_type, status) names

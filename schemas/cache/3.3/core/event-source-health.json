@@ -1,13 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/event-source-health.json",
   "title": "Event Source Health",
   "description": "Health assessment for a configured event source. Sellers evaluate the quality, completeness, and volume of events received from this source. Sellers with native quality scores (Snap EQS, Meta EMQ) relay them in detail; sellers without native scores derive status from operational metrics (volume, error rates, tag activity).",
   "type": "object",
   "properties": {
     "status": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/assessment-status.json",
-      "description": "Overall health status. Use this for cross-seller decisions — do not rely on detail.score for comparability. 'insufficient' covers the source-offline case (zero events received over the seller's evaluation window) — disambiguate via `events_received_24h: 0` and a stale `last_event_at`. Sellers MUST surface a corresponding impairment (reason_code: source_offline) on any active media buy whose conversion goals depend on an event source that has gone offline."
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/assessment-status.json",
+      "description": "Overall health status. Use this for cross-seller decisions \u2014 do not rely on detail.score for comparability. 'insufficient' covers the source-offline case (zero events received over the seller's evaluation window) \u2014 disambiguate via `events_received_24h: 0` and a stale `last_event_at`. Sellers MUST surface a corresponding impairment (reason_code: source_offline) on any active media buy whose conversion goals depend on an event source that has gone offline."
     },
     "detail": {
       "type": "object",
@@ -16,7 +15,7 @@
         "score": {
           "type": "number",
           "minimum": 0,
-          "description": "Seller-defined quality score. Scale varies by seller — only compare within the same seller."
+          "description": "Seller-defined quality score. Scale varies by seller \u2014 only compare within the same seller."
         },
         "max_score": {
           "type": "number",
@@ -59,7 +58,7 @@
       "type": "array",
       "description": "Actionable issues detected with this event source. Sellers should limit to the top 3-5 most actionable items. Buyer agents should sort by severity rather than relying on array position.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/diagnostic-issue.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/diagnostic-issue.json"
       }
     }
   },

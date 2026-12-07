@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/signal-catalog-type.json",
   "title": "Signal Availability Type",
   "description": "Commercial/provenance types for signals available for audience targeting",
   "type": "string",

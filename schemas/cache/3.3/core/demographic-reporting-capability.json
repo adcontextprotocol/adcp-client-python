@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/demographic-reporting-capability.json",
   "title": "Demographic Reporting Capability",
   "description": "Product-scoped demographic breakdown capability. Reporting capability is independent of demographic targeting capability: a product can execute an exact buyer age predicate while its measurement source reports only fixed age intervals. Buyers compare requested reporting ranges with this declaration before requesting by_demographic rows and MUST NOT infer reporting alignment from Product.demographic_targeting.",
   "type": "object",
@@ -49,7 +48,7 @@
             "type": "object",
             "properties": {
               "age": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/demographic-age-range.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-age-range.json"
               },
               "demographic": {
                 "type": "string",
@@ -58,7 +57,7 @@
                 "description": "Optional native demographic label returned for this interval."
               },
               "demographic_system": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/demographic-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/demographic-system.json"
               }
             },
             "required": [
@@ -90,7 +89,7 @@
                 }
               }
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "uniqueItems": true
@@ -142,13 +141,13 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "demographic_systems": {
       "type": "array",
       "description": "Measurement-system notations this product may return. A code remains opaque unless its capability interval and response row also carry a canonical age predicate.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/demographic-system.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/demographic-system.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -173,5 +172,5 @@
       ]
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

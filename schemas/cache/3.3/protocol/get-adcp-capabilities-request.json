@@ -1,13 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/protocol/get-adcp-capabilities-request.json",
   "title": "Get AdCP Capabilities Request",
   "description": "Request payload for get_adcp_capabilities task. Protocol-level capability discovery that works across all AdCP protocols.",
   "x-tool-summary": "Discover the AdCP protocols and feature sets supported by this agent.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     }
   ],
   "properties": {
@@ -27,10 +26,10 @@
       "minItems": 1
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "additionalProperties": true

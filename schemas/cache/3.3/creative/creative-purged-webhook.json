@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/creative-purged-webhook.json",
   "title": "Creative Purged Webhook",
-  "description": "Account-level push notification fired when a creative is destroyed from the seller's library — retention sweep, takedown enforcement, legal erasure. Fires per registered subscriber against each `notification_configs[]` entry whose `event_types` includes `creative.purged`. Distinct from `creative.status_changed` because purge is destruction, not a status transition — the creative is gone; status no longer applies. Soft purges retain a tombstone on `list_creatives` (with `include_purged: true`) for the seller's webhook retention window; hard purges do not — this webhook is the buyer's only signal. Sellers MUST NOT coalesce `creative.purged` fires (default no-coalescence window).",
+  "description": "Account-level push notification fired when a creative is destroyed from the seller's library \u2014 retention sweep, takedown enforcement, legal erasure. Fires per registered subscriber against each `notification_configs[]` entry whose `event_types` includes `creative.purged`. Distinct from `creative.status_changed` because purge is destruction, not a status transition \u2014 the creative is gone; status no longer applies. Soft purges retain a tombstone on `list_creatives` (with `include_purged: true`) for the seller's webhook retention window; hard purges do not \u2014 this webhook is the buyer's only signal. Sellers MUST NOT coalesce `creative.purged` fires (default no-coalescence window).",
   "type": "object",
   "properties": {
     "idempotency_key": {
@@ -27,7 +26,7 @@
     "fired_at": {
       "type": "string",
       "format": "date-time",
-      "description": "ISO 8601 timestamp when the seller initiated this fire. Sellers MUST fire `creative.purged` immediately after purge — coalescence is not permitted on this notification type."
+      "description": "ISO 8601 timestamp when the seller initiated this fire. Sellers MUST fire `creative.purged` immediately after purge \u2014 coalescence is not permitted on this notification type."
     },
     "subscriber_id": {
       "type": "string",
@@ -52,7 +51,7 @@
         "soft",
         "hard"
       ],
-      "description": "`soft` — tombstone retained on `list_creatives` (with `include_purged: true`) for the seller's retention window (default 30 days, MUST match the `webhook_activity[]` retention rule). `hard` — no tombstone; the seller MUST NOT retain or echo the asset content elsewhere. `hard` is reserved for legal erasure or equivalent compelled destruction; sellers SHOULD default to `soft`."
+      "description": "`soft` \u2014 tombstone retained on `list_creatives` (with `include_purged: true`) for the seller's retention window (default 30 days, MUST match the `webhook_activity[]` retention rule). `hard` \u2014 no tombstone; the seller MUST NOT retain or echo the asset content elsewhere. `hard` is reserved for legal erasure or equivalent compelled destruction; sellers SHOULD default to `soft`."
     },
     "purged_at": {
       "type": "string",
@@ -60,13 +59,13 @@
       "description": "ISO 8601 timestamp when the seller observed the destruction. Distinct from `fired_at`."
     },
     "reason_code": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/creative-event-reason-code.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-event-reason-code.json",
       "description": "Categorical reason for the purge. Typical values: `retention_expired`, `legal_erasure`, `takedown_request`. Receivers MUST treat unknown reason codes as forward-compatible additions."
     },
     "reason_detail": {
       "type": "string",
       "maxLength": 500,
-      "description": "Human-readable supplement. Sellers MUST NOT include third-party PII or the asset content in this field — the field is meant for operational context, not asset preservation."
+      "description": "Human-readable supplement. Sellers MUST NOT include third-party PII or the asset content in this field \u2014 the field is meant for operational context, not asset preservation."
     },
     "initiator": {
       "type": "string",
@@ -74,10 +73,10 @@
         "seller",
         "system"
       ],
-      "description": "Who initiated the purge. `seller` — explicit decision (legal team, content policy, takedown handler). `system` — automated retention sweep, storage policy enforcement. `buyer` never appears on this event — buyer-initiated destruction (if and when supported) is acknowledged on the `sync_creatives` response path."
+      "description": "Who initiated the purge. `seller` \u2014 explicit decision (legal team, content policy, takedown handler). `system` \u2014 automated retention sweep, storage policy enforcement. `buyer` never appears on this event \u2014 buyer-initiated destruction (if and when supported) is acknowledged on the `sync_creatives` response path."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -93,7 +92,7 @@
     "reason_code",
     "initiator"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "Retention-driven soft purge (tombstone available on list_creatives)",

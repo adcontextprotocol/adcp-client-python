@@ -103,6 +103,14 @@
     "enabled": true,
     "fingerprint": "3cddda27b283bb6e5a335e88170dc75ed50ded8194e1c9e52a73c024e4f90cd3"
   },
+  "column:reporting_configurations.media_buy_scope": {
+    "enabled": true,
+    "fingerprint": "ce6dcd9843bba2b28001a4e07cbc6bd7274481dd89a9f92be249e4b9d0dd5db9"
+  },
+  "column:reporting_configurations.offering_id": {
+    "enabled": true,
+    "fingerprint": "128b66e02f14946100273f112c144af7605d626124d20fe16c1ba30c6b19ae3a"
+  },
   "column:reporting_configurations.quarantined": {
     "enabled": true,
     "fingerprint": "981e469ff869d932309f9e6aab9b07ff394c7439fe2431281320e25b41c4198d"
@@ -166,6 +174,10 @@
   "column:reporting_consumer_statuses.observed_revision_content_sha256": {
     "enabled": true,
     "fingerprint": "85b88fb407e112399f25b5dc8830dfdcb2a8271ecf00e70b662f6917b4a002cd"
+  },
+  "column:reporting_consumer_statuses.offering_id": {
+    "enabled": true,
+    "fingerprint": "128b66e02f14946100273f112c144af7605d626124d20fe16c1ba30c6b19ae3a"
   },
   "column:reporting_consumer_statuses.period_end": {
     "enabled": true,
@@ -483,6 +495,10 @@
     "enabled": true,
     "fingerprint": "fdc4b549138bf90a5af5ed00b87a86ff9a0cbea553e7f017b4d95510708f6f88"
   },
+  "column:reporting_obligations.coverage": {
+    "enabled": true,
+    "fingerprint": "1f539b84d6adb1a8577add320aabb81fdd5c614ad01b46c7b77eb55b995a6556"
+  },
   "column:reporting_obligations.coverage_status": {
     "enabled": true,
     "fingerprint": "ef5a1a6ab4e7e5e6416c04138653c688cda83f8698de309c769190e946038953"
@@ -518,6 +534,10 @@
   "column:reporting_obligations.media_buy_ids": {
     "enabled": true,
     "fingerprint": "3cddda27b283bb6e5a335e88170dc75ed50ded8194e1c9e52a73c024e4f90cd3"
+  },
+  "column:reporting_obligations.offering_id": {
+    "enabled": true,
+    "fingerprint": "128b66e02f14946100273f112c144af7605d626124d20fe16c1ba30c6b19ae3a"
   },
   "column:reporting_obligations.package_ids": {
     "enabled": true,
@@ -671,6 +691,10 @@
     "enabled": true,
     "fingerprint": "fdc4b549138bf90a5af5ed00b87a86ff9a0cbea553e7f017b4d95510708f6f88"
   },
+  "column:reporting_reconciliation_records.offering_id": {
+    "enabled": true,
+    "fingerprint": "128b66e02f14946100273f112c144af7605d626124d20fe16c1ba30c6b19ae3a"
+  },
   "column:reporting_reconciliation_records.payload": {
     "enabled": true,
     "fingerprint": "ac355fc16c02b70cb0a24afee8214cdce5f5cbfdc7fd1630786d5101932ecfa4"
@@ -766,6 +790,10 @@
   "column:reporting_revisions.data_through": {
     "enabled": true,
     "fingerprint": "6f1466ce5d0aaac8471e39834b9c4b1f85d6f7169d9238a245ac035ff518e0fc"
+  },
+  "column:reporting_revisions.data_through_precision": {
+    "enabled": true,
+    "fingerprint": "fdc4b549138bf90a5af5ed00b87a86ff9a0cbea553e7f017b4d95510708f6f88"
   },
   "column:reporting_revisions.finality": {
     "enabled": true,
@@ -983,9 +1011,13 @@
     "enabled": true,
     "fingerprint": "9cf309cbfbca6b2d8395ccb46194e071919c7c838c98bf72df1ea6f0ac368b64"
   },
+  "constraint:reporting_configurations.reporting_configurations_media_buy_scope_check": {
+    "enabled": true,
+    "fingerprint": "37dc3b6b6fbb7d3fcfc507dc9b5a7b2cfe6e52b5f951005e0dfcab4a7ef80c1e"
+  },
   "constraint:reporting_configurations.reporting_configurations_pkey": {
     "enabled": true,
-    "fingerprint": "cb0658b07aa5249a6934cca6248293967db4ab1a848d706c3d5310fa98f08785"
+    "fingerprint": "32ac40fcb53b3780f37f76b062d5a06465e786ee5007f31748b6c964b7b0d20f"
   },
   "constraint:reporting_consumer_statuses.reporting_consumer_statuses_pkey": {
     "enabled": true,
@@ -1091,6 +1123,10 @@
     "enabled": true,
     "fingerprint": "12b7a569e49f4bf374d5dade9ec0a0d812e4dea251366467c95bcd58bee90b9d"
   },
+  "constraint:reporting_obligations.reporting_obligations_coverage_check": {
+    "enabled": true,
+    "fingerprint": "b1f4797f203ce009e3c98997129586dc2f3f9e5fc2f6048d9c8941a69a79cef7"
+  },
   "constraint:reporting_obligations.reporting_obligations_currency_code": {
     "enabled": true,
     "fingerprint": "dba53309a6d9d17fc9830be86ce72a26938650b7997ec692990c5b7ae1847ae2"
@@ -1151,10 +1187,6 @@
     "enabled": true,
     "fingerprint": "4d853add149814edf9eadd3f752bf43f1f7164cba2bd079f0349d4d540a7f20c"
   },
-  "constraint:reporting_reconciliation_records.reporting_reconciliation_reco_account_id_consumer_id_deliv_fkey": {
-    "enabled": true,
-    "fingerprint": "f7048f0b5f2303f298df7ee94bd56f6186581db3b90f20fe6de7e20cc101a296"
-  },
   "constraint:reporting_reconciliation_records.reporting_reconciliation_reco_account_id_consumer_id_names_fkey": {
     "enabled": true,
     "fingerprint": "cd64aa115b1b5e4c228fd2692533f86a726b6b22c0e712748cf07d8d7dddd328"
@@ -1202,6 +1234,10 @@
   "constraint:reporting_reconciliation_records.reporting_reconciliation_records_content_sha256_check": {
     "enabled": true,
     "fingerprint": "9640003b982e9fc0198392d3f62b9faca4c5f1d433b26bf9d986c82d26582133"
+  },
+  "constraint:reporting_reconciliation_records.reporting_reconciliation_records_generation_fkey": {
+    "enabled": true,
+    "fingerprint": "05e3c53d3b2a3593b3b9a62c1b15a274d72b63858790615edb160faa5cc80c53"
   },
   "constraint:reporting_reconciliation_records.reporting_reconciliation_records_payload_check": {
     "enabled": true,
@@ -1266,6 +1302,14 @@
   "constraint:reporting_revisions.reporting_revision_exact_predecessor": {
     "enabled": true,
     "fingerprint": "3cb1592e1e5bb1fd77955efe4598fc6cce7d6639ef0fb5bbdd48dc9ad8ad17d5"
+  },
+  "constraint:reporting_revisions.reporting_revisions_data_through_precision_pairing": {
+    "enabled": true,
+    "fingerprint": "10cb398920d657d3e62a4dcd100bcd34f7c4a32049a22b3fe2cabfa2474cbbb7"
+  },
+  "constraint:reporting_revisions.reporting_revisions_data_through_precision_value": {
+    "enabled": true,
+    "fingerprint": "e619c8545868f9cb2402cd6787cf4356acf36dd0176a15d01eb1d7643f9f4a18"
   },
   "constraint:reporting_revisions.reporting_revisions_pkey": {
     "enabled": true,
@@ -1417,7 +1461,7 @@
   },
   "function:reporting_reconciliation_evidence(r reporting_reconciliation_records)": {
     "enabled": true,
-    "fingerprint": "cfa4e3f5b4c6505d2fe72d9828d95d3760555b1957b6d0754e3bac86c925bfdf"
+    "fingerprint": "a4da1979850b457d288924c30e1b8c6494d88a0fbc872c421d3aee7916159971"
   },
   "function:reporting_reconciliation_guard()": {
     "enabled": true,
@@ -1433,11 +1477,15 @@
   },
   "function:reporting_reconciliation_reference_immutable()": {
     "enabled": true,
-    "fingerprint": "56fa1c28e2461a3ca5d7a68f8356f6ffb7652c0418dfaa6fad87963c849a92c1"
+    "fingerprint": "79878862c9c677cf09565ccd0165628b218c8ef6ef0d0f1b6db4f83190b65175"
   },
   "function:reporting_reconciliation_validate(r reporting_reconciliation_records)": {
     "enabled": true,
-    "fingerprint": "c4790a050f91451c7b7d5974c4513a8f9d2c5703c520604c4b87ba7aea443e8a"
+    "fingerprint": "b54f5cd5ca5ee8e47cd94fb3747fe88dfbe66103e139909fa255e3ccaca5627b"
+  },
+  "function:reporting_revision_fill_data_through_precision()": {
+    "enabled": true,
+    "fingerprint": "cc566480b9c07623f795f1643dad52791285fc4f20baf9ecfbb3aac146e17cf1"
   },
   "function:reporting_sorted_strings(document jsonb)": {
     "enabled": true,
@@ -1485,7 +1533,7 @@
   },
   "index:reporting_configurations.reporting_configurations_pkey": {
     "enabled": true,
-    "fingerprint": "477da25b66a532603d65020ecb7cf334aacf0c68906c04d1c842036ea3c8db74"
+    "fingerprint": "eda08de76fe16b747ca7e52a358fffd02b32043f626933c7e9cfed8b59c3ab9e"
   },
   "index:reporting_consumer_statuses.reporting_consumer_statuses_chain_idx": {
     "enabled": true,
@@ -1577,7 +1625,7 @@
   },
   "index:reporting_obligations.reporting_obligations_period_key": {
     "enabled": true,
-    "fingerprint": "d21697e53fd171d1c462124684fe855a85d978e99ee015389600fddcb724f1df"
+    "fingerprint": "fd6c0095813ea82b1f3ebfaba85c1f90a528bbbd3207734069184bc4ebebdc9b"
   },
   "index:reporting_obligations.reporting_obligations_pkey": {
     "enabled": true,
@@ -1858,6 +1906,10 @@
   "trigger:reporting_revisions.reporting_reconciliation_reference_immutable": {
     "enabled": true,
     "fingerprint": "8660c01502583098822e5af226a33a1379a8c11c72386ea62284404107fc2579"
+  },
+  "trigger:reporting_revisions.reporting_revision_fill_data_through_precision": {
+    "enabled": true,
+    "fingerprint": "8dd41713ac4d98f8f903c7a8381db56de583245ac3dd6fa157fa3bd708de610c"
   },
   "trigger:reporting_status_dirty.reporting_status_dirty_immutable": {
     "enabled": true,

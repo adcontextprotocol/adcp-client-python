@@ -1,15 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/calibrate-content-response.json",
   "title": "Calibrate Content Response",
   "description": "Response payload with verdict and detailed explanations for collaborative calibration",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "oneOf": [
@@ -18,7 +14,7 @@
       "description": "Success response with detailed calibration feedback",
       "properties": {
         "verdict": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/binary-verdict.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/binary-verdict.json"
         },
         "confidence": {
           "type": "number",
@@ -41,7 +37,7 @@
                 "description": "Which feature was evaluated. Data features come from the content-standards feature catalog (e.g., 'brand_safety', 'brand_suitability', 'competitor_adjacency'). Record-level structural checks use reserved namespaces: 'record:malformed_artifact'. Reserved prefixes: 'record:', 'delivery:'."
               },
               "status": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/feature-check-status.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/feature-check-status.json"
               },
               "policy_id": {
                 "type": "string",
@@ -66,10 +62,10 @@
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -78,19 +74,22 @@
     },
     {
       "type": "object",
-      "description": "Error response",
+      "description": "Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.",
+      "not": {
+        "$ref": "#/oneOf/0"
+      },
       "properties": {
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [

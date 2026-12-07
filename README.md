@@ -28,6 +28,7 @@ This README serves both sides of an AdCP integration. Jump to what you're doing:
   - [Simple vs. Standard API](#simple-vs-standard-api)
   - [Available Test Helpers](#available-test-helpers)
 - [Quick Start: Distributed Operations](#quick-start-distributed-operations)
+- [Reporting subscriptions (AdCP 3.3, experimental)](#reporting-subscriptions-adcp-33-experimental)
 - [AdCP version support](#adcp-version-support)
 - [Documentation](#documentation)
 - [Features](#features)
@@ -221,11 +222,12 @@ pip install adcp
 
 > **Note**: This client requires Python 3.10 or later and supports both synchronous and asynchronous workflows.
 
-### Upgrading to SDK 9
+### Upgrading to SDK 10
 
-`pip install adcp` selects SDK 9, which targets AdCP 3.2. To stay on SDK 8,
-pin `adcp>=8,<9`. Read [the SDK 9 migration guide](MIGRATION_v8_to_v9.md)
-before upgrading.
+`pip install adcp` selects SDK 10, which targets AdCP 3.3. To stay on SDK 9
+(AdCP 3.2), pin `adcp>=9,<10`. Read
+[the SDK 10 migration guide](MIGRATION_v9_to_v10.md) before upgrading; the
+10.0.0 entry in [CHANGELOG.md](CHANGELOG.md) lists every change since 9.6.2.
 
 ## Quick Start: Test Helpers
 
@@ -342,20 +344,61 @@ async with ADCPMultiAgentClient(
 # Connections automatically cleaned up here
 ```
 
+## Reporting subscriptions (AdCP 3.3, experimental)
+
+A buyer registers reporting once on its principal, and the subscription follows its grants across every account. **Sellers** add one block to the Reliable Reporting service they already run:
+
+```python
+from adcp.reporting import ReliableReportingService, SubscriptionOptions
+from adcp.storage.postgres import postgres_storage
+
+reporting = ReliableReportingService(
+    storage=postgres_storage(dsn=os.environ["DATABASE_URL"]),  # memory_storage() in development
+    account_context=resolve_account_context,
+    subscriptions=SubscriptionOptions(max_accounts=500),
+)
+reporting.sources.register("gam", gam_source, capability_offerings=[daily_offering])
+platform = reporting.install(MySeller())  # serves get_principal/sync_principal, reconciles on writes
+```
+
+**Buyers** use patch-shaped writes that never deactivate by omission:
+
+```python
+await client.reporting.subscribe(analytics_daily, register_destination=archive)
+await client.reporting.unsubscribe("pacing-hourly")
+report = await client.reporting.reconcile()      # every owed period: delivered, late, missing, withheld
+fleet = await multi.reporting.reconcile()        # every seller of an ADCPMultiAgentClient
+traces = await client.reporting.explain(account_id="acc_a", period="2026-11-03")  # why, rule by rule
+outcome = await client.accounts.ensure(key, billing="operator")  # AccountReady | AccountPending | ...
+```
+
+- **Storage.** One object; process-local storage is refused in production. Apply schema changes with `python -m adcp migrate`.
+- **Grants.** The SDK is the only source of `authorized_at`. End a relationship with `wind_down_grant()` instead of revoking.
+- **Explain.** Seller `reporting.explain_coverage(...)` and buyer `client.reporting.explain(...)` return the same `CoverageTrace`; `python -m adcp reporting diff` compares them.
+- **Events.** `client.reporting.poll()` / `events()` derive events from saved state with deterministic ids; `handle_webhook()` treats a verified webhook as a doorbell.
+- **Receipts.** Off by default; `reconcile(receipts=ReceiptPolicy(mode="verified", commit=...))` receipts a billing revision only after the SDK verified it and your commit returned a reference.
+- **Test kit.** `adcp.testing.reporting.reporting_test_kit(...)` (and the `adcp_reporting_kit` pytest fixture) runs the reference seller under a virtual clock with real buyers and `assert_agreement`.
+
+Guides: [seller](docs/reporting-subscriptions-seller.md) · [buyer](docs/reporting-subscriptions-buyer.md) · [coverage](docs/reporting-subscriptions-coverage.md) · [accounts](docs/accounts-ensure-and-change.md) · [migrating from account-level configs](docs/reporting-subscriptions-migration.md) · [testing](docs/reporting-subscriptions-testing.md) · [errors](docs/reporting-subscriptions-errors.md)
+
 ## AdCP version support
 
-SDK 8 is built against **AdCP 3.2.1**, the AdCP 3.2 general-availability
-release, and makes canonical creatives the primary Python contract. It
-negotiates AdCP 3.0, 3.1, and 3.2. On the wire, 3.2 is `"3.2"`, because
-`adcp_version` carries release precision only. AdCP 3.2.0 was withdrawn and
-is not a supported target. The SDK package version and protocol version are
+SDK 10 is built against **AdCP 3.3.0**, the AdCP 3.3 general-availability
+release, and keeps canonical creatives the primary Python contract. It
+negotiates AdCP 3.0, 3.1, 3.2 and 3.3. On the wire, 3.3 is `"3.3"`, because
+`adcp_version` carries release precision only. `"3.3-rc.3"`, the last 3.3 release
+candidate, is a deprecated alias of `"3.3"` (removed in 11.0), like
+`"3.2-rc.7"` of `"3.2"`: it is accepted, advertised by default, and served as
+3.3. Earlier release candidates are not accepted pins; a peer that advertises
+only one of them negotiates down to `"3.2"`. AdCP 3.2.0 was withdrawn and is not a
+supported target. The SDK package version and protocol version are
 intentionally independent:
 
 ```python
 import adcp
 
-adcp.get_adcp_sdk_version()   # SDK package version, e.g. "8.0.0"
-adcp.get_adcp_spec_version()  # AdCP spec this build targets, e.g. "3.2.1"
+adcp.get_adcp_sdk_version()   # SDK package version, e.g. "10.0.0"
+adcp.get_adcp_spec_version()  # AdCP spec this build targets, e.g. "3.3.0"
 ```
 
 Client calls and server handlers use current application models while the SDK
@@ -385,10 +428,12 @@ the SDK's supported versions in the error details.
 - **[Production seller path](docs/production-seller.md)** - Choose the server abstraction and wire durable multi-tenant tasks and webhook delivery
 - **[Validation contract](docs/validation-contract.md)** - Canonical wire validation versus structural Pydantic models
 - **[Account lifecycle](docs/account-lifecycle.md)** - Provisioning registry, account policy, seller resolution, and shared public feed overlays
+- **[Serving reporting subscriptions](docs/reporting-subscriptions-seller.md)** and **[subscribing to reports](docs/reporting-subscriptions-buyer.md)** - AdCP 3.3 principal-level reporting subscriptions (experimental)
 - **[Reporting source adapters](docs/reporting-source-adapters.md)** - Per-metric availability evidence, coverage, and control totals for inline delivery fetches
 - **[Migrating from SDK 6 to 7](https://github.com/adcontextprotocol/adcp-client-python/blob/main/MIGRATION_v6_to_v7.md)** - Breaking API, security, concurrency, and webhook changes
 - **[Migrating from SDK 7 to 8](https://github.com/adcontextprotocol/adcp-client-python/blob/main/MIGRATION_v7_to_v8.md)** - Secure webhook defaults and telemetry changes
 - **[Migrating from SDK 8 to 9](MIGRATION_v8_to_v9.md)** - Strict validation, HTTP security and reporting caller ownership
+- **[Migrating from SDK 9 to 10](MIGRATION_v9_to_v10.md)** - AdCP 3.3.0: every breaking change with its adopter action, type-level changes and the two `TaskStatus` enums
 - **[Migrating from AdCP 3.1 to 3.2](MIGRATION_ADCP_3.1_TO_3.2.md)** - Compact lifecycle adoption and old/new compatibility matrix
 - **[Durable legacy purchase continuations](docs/legacy-purchase-continuations.md)** - Safe products-only compatibility redemption and crash recovery
 - **[Media-buy lifecycle coordinator](docs/media-buy-lifecycle-coordinator.md)** - Negotiated catalog-to-purchase workflow across AdCP 3.0, 3.1, and 3.2; remaining buyer parity is tracked in [#1154](https://github.com/adcontextprotocol/adcp-client-python/issues/1154)
@@ -795,16 +840,15 @@ sender = WebhookSender.from_jwk(webhook_signing_jwk_with_private_d)
 try:
     # Call only for new or changed active durable subscriptions. Persist
     # active=False configs without challenging; challenge before activation.
-    auth_kwargs = (
-        {"authentication": config.authentication}
-        if config.authentication
-        else {"sender": sender}
-    )
     await challenge_webhook_destination(
         url=config.url,
         account_id=account_id,
         subscriber_id=config.subscriber_id,
-        **auth_kwargs,
+        seller_agent_url=seller_agent_url,
+        event_types=config.event_types,
+        sender=sender,
+        authentication=config.authentication,
+        signing_profile=config.signing_profile,
         field="accounts[0].notification_configs[0].url",
         policy=WebhookDestinationPolicy.production(),
     )
@@ -817,11 +861,14 @@ need `http://localhost` or private-network destinations. Production validation
 requires HTTPS and rejects loopback, private, link-local, reserved, and cloud
 metadata destinations. The challenge helper uses the SDK-managed pinned
 transport and fails unless the receiver echoes the challenge in a JSON
-`challenge` or `token` field. For omitted `authentication`, pass an RFC 9421
-`WebhookSender.from_jwk(...)` without `client=`. Bearer/HMAC durable configs
-must pass `authentication=config.authentication`; custom egress clients,
-proxies, and mTLS transports are for normal delivery paths, not registration
-challenges.
+`challenge` or `token` field. Pass an RFC 9421 sender that supports the config's
+selected signing profile without `client=`; use `WebhookSender.from_jwk(...)`
+for `adcp/webhook-signing/v1`, and `WebhookSender.from_wba(...)` or
+`with_web_bot_auth(...)` for `web-bot-auth`. For deprecated Bearer/HMAC durable
+configs, also pass `authentication=config.authentication`; the challenge binds
+the delivery mode and credential fingerprint into its signed body without
+sending the credential. Custom egress clients, proxies, and mTLS transports are
+for normal delivery paths, not registration challenges.
 
 Wholesale feed notifications use stable types from `adcp` / `adcp.types`:
 
@@ -840,11 +887,9 @@ if "product.updated" in subscription.event_types:
     )
 ```
 
-The webhook-signing JWK MUST be published in your `adagents.json` with
-`adcp_use: "webhook-signing"` — distinct from your `request-signing` key so
-neither signature can be replayed as the other. `WebhookSender.from_jwk`
-refuses to construct from a JWK with the wrong `adcp_use` to fail fast at
-setup rather than at receiver verification.
+Publish the signing JWK in `adagents.json` with `adcp_use: "request-signing"`.
+`WebhookSender.from_jwk` also accepts `webhook-signing` keys for compatibility
+and rejects JWKs whose purpose is outside the webhook signing profile.
 
 ### Debug Mode
 
@@ -1593,6 +1638,10 @@ for domain, ctx in contexts.items():
 See `examples/fetch_agent_authorizations.py` for complete examples.
 
 ## Request Signing (AdCP 3.0 optional, 4.0 required)
+
+AdCP 3.3 identity support is available as an opt-in preview: see the
+[Web Bot Auth and trust.json migration guide](docs/agent-identity-3-3-migration.md)
+for signing, directory publishing, origin binding, demand grants, and preview types.
 
 AdCP defines an optional transport-layer request-signing profile based on
 [RFC 9421 HTTP Message Signatures](https://datatracker.ietf.org/doc/rfc9421/).

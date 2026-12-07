@@ -1,9 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-delivery-method.json",
   "title": "Reporting Delivery Method",
   "x-status": "experimental",
-  "description": "Provider-neutral durable reporting delivery method. The caller may request protocol-managed provisioning or reuse an existing seller-issued binding. Transport names are open so new platforms do not require an AdCP enum change. Credentials, bearer profiles, and private keys MUST NOT appear. Sellers implementing this schema MUST advertise media_buy.reporting_delivery in experimental_features.",
+  "description": "Provider-neutral durable reporting delivery method. The caller may request protocol-managed provisioning or reuse an existing seller-issued binding. Transport names are open so new platforms do not require an AdCP enum change. Credentials, bearer profiles, and private keys MUST NOT appear. For every pattern the seller authenticates as itself, through the producer_identity it advertises, and MUST NOT hold, request, or store a caller-issued secret to deliver, directly or through a processor acting for it. Sellers implementing this schema MUST advertise media_buy.reporting_delivery in experimental_features.",
   "type": "object",
   "definitions": {
     "ReportingOrchestration": {
@@ -32,13 +31,13 @@
           "minLength": 1,
           "maxLength": 64,
           "pattern": "^[a-z][a-z0-9_.-]*$",
-          "description": "Storage transport such as s3, gcs, azure_blob, or sftp."
+          "description": "Storage transport such as s3, gcs, azure_blob, sftp, or https_put (experimental in 3.3). A transport names how immutable objects are written. Delivering rows inline in a request body, without objects and a manifest, is not file_transfer; that is reporting_webhook."
         },
         "orchestration": {
           "$ref": "#/definitions/ReportingOrchestration"
         },
         "destination": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-write-destination.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-write-destination.json"
         },
         "format": {
           "type": "string",
@@ -59,7 +58,7 @@
         "destination",
         "format"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "Dataset share",
@@ -81,7 +80,7 @@
           "$ref": "#/definitions/ReportingOrchestration"
         },
         "destination": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-dataset-share-destination.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-dataset-share-destination.json"
         }
       },
       "required": [
@@ -90,7 +89,7 @@
         "orchestration",
         "destination"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "Warehouse materialization",
@@ -112,7 +111,7 @@
           "$ref": "#/definitions/ReportingOrchestration"
         },
         "destination": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-write-destination.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-write-destination.json"
         }
       },
       "required": [
@@ -121,7 +120,7 @@
         "orchestration",
         "destination"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

@@ -7,8 +7,6 @@ old names must not get ImportError or silently wrong types.
 
 from __future__ import annotations
 
-import pytest
-
 
 class TestPricingTypeRenames:
     """Upstream merged auction/fixed variants into single types."""
@@ -272,9 +270,17 @@ class TestBrandIdentity:
         brand = BrandIdentity(id="acme", names=[{"en": "Acme"}])
         # A scalar root and a mapping root are their own Python values here --
         # §4 compiles both to an alias, so neither carries a `.root` wrapper.
+        # Upstream asserted `brand.id.root` and `brand.names[0].root`; measured
+        # here, `hasattr(brand.id, "root")` is False and the value IS the `str`.
         assert brand.id == "acme"
         assert brand.names[0] == {"en": "Acme"}
-        assert len(BrandIdentity.model_fields) == 29
+        # 30 is the DOCUMENT's count at the pinned bundle, which is upstream's
+        # figure and not ours: `brand.json#/definitions/brand` states 30
+        # properties at 3.3 and 29 at 3.2, the one added being `prohibited_terms`
+        # (0 occurrences in `schemas/cache/3.2/brand.json`, 2 in 3.3). The count
+        # is kept at the document's because the clause below enumerates all 30 by
+        # name, so the two would otherwise contradict each other in one file.
+        assert len(BrandIdentity.model_fields) == 30
 
     def test_brand_identity_field_contract_and_collision_separation(self):
         from adcp.types import BrandIdentity
@@ -297,6 +303,7 @@ class TestBrandIdentity:
             "colors",
             "fonts",
             "tone",
+            "prohibited_terms",
             "tagline",
             "assets",
             "properties",

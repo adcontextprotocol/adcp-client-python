@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/audience-evidence.json",
   "title": "Audience Evidence",
   "description": "An immutable, population-level claim about an inventory audience's composition, affinity, or estimated reach. This object is discovery and planning evidence only: it MUST NOT be interpreted as an exact targeting predicate, proof that any particular impression belongs to the audience, or legal-age verification.",
   "type": "object",
@@ -28,7 +27,7 @@
       "description": "SHA-256 of the RFC 8785 (JCS) canonical evidence core with content_digest and attestation_refs omitted. Attestation references are excluded so independently issued credentials can be attached without changing the immutable evidence snapshot and without creating a recursive digest. This digest is required even when snapshot_id is present so buyers can detect identifier reuse or catalog drift."
     },
     "audience": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/audience-characteristic.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/audience-characteristic.json"
     },
     "relationship": {
       "type": "string",
@@ -79,7 +78,7 @@
         "population_id",
         "version"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "evidence_type": {
       "type": "string",
@@ -91,21 +90,21 @@
       "description": "Nature of the evidence. Independent verification is represented separately by attestation_refs and never inferred from this value."
     },
     "methodology": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-evidence-methodology.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-evidence-methodology.json"
     },
     "subject_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-subject-type.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-subject-type.json"
     },
     "resolution_method": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-resolution-method.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-resolution-method.json",
       "description": "Optional subject-resolution method used by the study or estimate. This describes population methodology, not a promise that the product can execute that resolution at serving time."
     },
     "provider": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
       "description": "Brand responsible for producing the evidence."
     },
     "measurement_window": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/date-range.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/date-range.json"
     },
     "sample_size": {
       "type": "integer",
@@ -135,14 +134,14 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-reference.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/attestation-reference.json"
           },
           {
             "properties": {
               "subject": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-subject.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/attestation-subject.json"
                   },
                   {
                     "properties": {
@@ -176,7 +175,7 @@
       "maxItems": 10
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -261,5 +260,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

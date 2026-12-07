@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/report-plan-adjustment-request.json",
   "title": "Report Plan Adjustment Request",
   "description": "Two-party append-only adjustment lifecycle. The authenticated seller reports commercial evidence; the authenticated plan owner later accepts or disputes that exact record. Reporting alone never changes net cost or headroom.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     },
     {
       "if": {
@@ -177,18 +176,21 @@
     },
     "plan_id": {
       "type": "string",
+      "maxLength": 255,
       "minLength": 1,
       "description": "Plan containing the source outcome.",
       "x-entity": "governance_plan"
     },
     "outcome_id": {
       "type": "string",
+      "maxLength": 255,
       "minLength": 1,
       "description": "Completed outcome whose authoritative commitment is being adjusted.",
       "x-entity": "governance_outcome"
     },
     "adjustment_id": {
       "type": "string",
+      "maxLength": 255,
       "description": "Adjustment to accept or dispute. Required for review.",
       "x-entity": "governance_adjustment"
     },
@@ -242,7 +244,7 @@
         "amount",
         "currency"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "reason": {
       "type": "string",
@@ -290,7 +292,7 @@
         "digest",
         "issued_at"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "idempotency_key": {
       "type": "string",
@@ -300,10 +302,10 @@
       "description": "Caller-generated retry key. Exact replays return the original report or review; reuse with another payload is rejected."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

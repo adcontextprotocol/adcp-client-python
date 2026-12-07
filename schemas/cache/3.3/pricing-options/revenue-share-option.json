@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/revenue-share-option.json",
   "title": "Revenue Share Pricing Option",
-  "description": "Revenue-share pricing. The advertiser pays a fixed decimal commission rate applied to settled commissionable_value attributed to the declared conversion event and event source. Spend is rounded once to the ISO 4217 minor-unit precision of currency after multiplication: spend = round_currency(commissionable_value × commission_rate). This is contingent pricing, not fixed-unit pricing or an auction.",
+  "description": "Revenue-share pricing. The advertiser pays a fixed decimal commission rate applied to settled commissionable_value attributed to the declared conversion event and event source. Spend is rounded once to the ISO 4217 minor-unit precision of currency after multiplication: spend = round_currency(commissionable_value \u00d7 commission_rate). This is contingent pricing, not fixed-unit pricing or an auction.",
   "type": "object",
   "properties": {
     "pricing_option_id": {
@@ -18,7 +17,7 @@
     "event_type": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/event-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/event-type.json"
         }
       ],
       "description": "Conversion event whose attributed value may become commissionable (for example purchase or subscribe)"

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/bidding-policy-capability.json",
   "title": "Bidding Policy Capability",
   "description": "Structured declaration of the canonical bidding policies a seller can preserve without semantic translation. Media-buy/package authored scope and fixed/seller-optimized allocation context are advertised independently. Buyers MUST inspect the exact scope, allocation context, mode, strength, and combination rather than treating presence of this object as blanket support.",
   "x-adcp-hoist": true,
@@ -16,11 +15,11 @@
     }
   },
   "minProperties": 1,
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "scope_capability": {
       "type": "object",
-      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
       "properties": {
         "fixed": {
           "$ref": "#/definitions/policy_profile",
@@ -32,7 +31,31 @@
         }
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "modes"
+            ]
+          },
+          {
+            "required": [
+              "cost_per_strengths"
+            ]
+          },
+          {
+            "required": [
+              "roas_strengths"
+            ]
+          },
+          {
+            "required": [
+              "supported_combinations"
+            ]
+          }
+        ]
+      }
     },
     "policy_profile": {
       "type": "object",
@@ -162,7 +185,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "max_bid_with_cost_per": {
       "type": "object",
@@ -189,7 +212,7 @@
         "kind",
         "cost_per_strengths"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "max_bid_with_roas": {
       "type": "object",
@@ -216,7 +239,7 @@
         "kind",
         "roas_strengths"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   }
 }

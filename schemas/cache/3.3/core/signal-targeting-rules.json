@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/signal-targeting-rules.json",
   "title": "Signal Targeting Rules",
   "description": "Product-level composition rules for selecting signals on packages. The selectable signal menu may come from inline signal_targeting_options or from get_signals for wholesale signal discovery when the product omits inline options. These rules are intentionally product-scoped, not seller-level get_adcp_capabilities, because a single seller may route products through different ad servers with different signal targeting limits. Sellers MUST echo the applied signal_targeting_groups on the resulting package state, including fixed/default selections the seller applies without buyer edits.",
   "type": "object",
@@ -53,15 +52,16 @@
       "type": "array",
       "description": "Optional product-scoped overrides for specific ProductSignalTargetingOption.selection_group values. Use this when one product has mixed behavior, such as fixed seller-applied suppressions, a required pick-one include tier, optional buyer-selected exclusions, or heterogeneous targeting planes that must be represented as separate ANDed clauses. Rules apply only to options whose selection_group matches. When selection_group_rules are present, each packages[].targeting_overlay.signal_targeting_groups child group MUST contain signals from exactly one selection_group and one targeting_mode, and buyers MUST send at most one child group for each (selection_group, targeting_mode) pair. Sellers MUST reject duplicate, mixed, or collapsed groups that combine distinct selection_group_rules into the same child group.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/signal-selection-group-rule.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-selection-group-rule.json"
       },
       "minItems": 1
     },
     "signal_pricing_group_rules": {
       "type": "array",
+      "maxItems": 100,
       "description": "Experimental (signals.pricing_groups). Product-scoped rules for how fees of signals sharing a pricing_group combine; they override get_signals signal_pricing_group_rules for the same pricing_group. A group with no rule is charged 'each', so a seller opts in to 'highest' explicitly. Ungrouped signals are always 'each'.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/signal-pricing-group-rule.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-pricing-group-rule.json"
       },
       "minItems": 1,
       "x-status": "experimental",

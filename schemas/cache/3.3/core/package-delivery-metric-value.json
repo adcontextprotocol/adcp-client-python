@@ -1,11 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/package-delivery-metric-value.json",
   "title": "Package Delivery Metric Value",
   "description": "A qualified standard delivery value reported at package grain. The qualifier is required and must be non-empty; unqualified spend remains on the package's flat spend field.",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-metric-aggregate.json#/oneOf/0"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metric-aggregate.json#/oneOf/0"
     },
     {
       "type": "object",

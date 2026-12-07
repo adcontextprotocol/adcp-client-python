@@ -1,9 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/audience-activation-method.json",
   "title": "Audience Activation Method",
   "x-status": "experimental",
-  "description": "One way buyer audience data can reach a seller for targeting. The pattern field discriminates the entry; each pattern carries only its own fields. Two patterns are AdCP-canonical (sync_audiences, tmp_identity_match); the rest describe integration paths that move data outside the protocol while remaining discoverable through it. Vendor identity is a BrandRef domain so new platforms declare a domain rather than waiting on an enum change. Experimental (x-status: experimental): the audience-activation surface — this schema, product.audience_activation, audience_targeting.supported_activation_methods, and the audience_activation_methods product filter — is new and not yet field-tested across parties. Sellers that implement it MUST list media_buy.audience_activation in experimental_features. Per docs/reference/experimental-status, it MAY change between 3.x releases with notice.",
+  "description": "One way buyer audience data can reach a seller for targeting. The pattern field discriminates the entry; each pattern carries only its own fields. Two patterns are AdCP-canonical (sync_audiences, tmp_identity_match); the rest describe integration paths that move data outside the protocol while remaining discoverable through it. Vendor identity is a BrandRef domain so new platforms declare a domain rather than waiting on an enum change. Experimental (x-status: experimental): the audience-activation surface \u2014 this schema, product.audience_activation, audience_targeting.supported_activation_methods, and the audience_activation_methods product filter \u2014 is new and not yet field-tested across parties. Sellers that implement it MUST list media_buy.audience_activation in experimental_features. Per docs/reference/experimental-status, it MAY change between 3.x releases with notice.",
   "type": "object",
   "oneOf": [
     {
@@ -19,7 +18,7 @@
       "required": [
         "pattern"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "TMP identity match",
@@ -42,14 +41,14 @@
           "required": [
             "agent_url"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
         "pattern",
         "buyer_agent"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "File transfer",
@@ -61,7 +60,7 @@
           "const": "file_transfer"
         },
         "transport": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/cloud-storage-protocol.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/cloud-storage-protocol.json",
           "description": "Storage protocol for the exchange."
         },
         "directions": {
@@ -78,7 +77,7 @@
           "uniqueItems": true
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
           "description": "Platform providing the storage primitive (e.g., the cloud provider's domain)."
         }
       },
@@ -87,7 +86,7 @@
         "transport",
         "vendor"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "Dataset query",
@@ -99,12 +98,12 @@
           "const": "dataset_query"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
           "description": "Data-sharing platform the seller can consume from."
         },
         "consumer_identities": {
           "type": "array",
-          "description": "Principals the buyer grants access to in the vendor's system. identity is always required. cloud and region are optional, paired deployment metadata: omit both for global principals (for example, an IAM principal or federated identity). Their operational meaning is vendor-specific — they may constrain direct-share reachability or select a fulfillment route, or may be routing and cost hints only. They are not compliance boundaries; data-transfer assessments key on the recipient entity's jurisdiction, not the grantee account's region. Optional: sellers MAY instead communicate identities during account setup.",
+          "description": "Principals the buyer grants access to in the vendor's system. identity is always required. cloud and region are optional, paired deployment metadata: omit both for global principals (for example, an IAM principal or federated identity). Their operational meaning is vendor-specific \u2014 they may constrain direct-share reachability or select a fulfillment route, or may be routing and cost hints only. They are not compliance boundaries; data-transfer assessments key on the recipient entity's jurisdiction, not the grantee account's region. Optional: sellers MAY instead communicate identities during account setup.",
           "items": {
             "type": "object",
             "properties": {
@@ -125,7 +124,7 @@
               "identity": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Principal to grant, interpreted relative to the enclosing entry's vendor.domain. Format is vendor-specific and opaque — Snowflake: orgname.accountname; Databricks: sharing recipient identifier; BigQuery: IAM principal.",
+                "description": "Principal to grant, interpreted relative to the enclosing entry's vendor.domain. Format is vendor-specific and opaque \u2014 Snowflake: orgname.accountname; Databricks: sharing recipient identifier; BigQuery: IAM principal.",
                 "maxLength": 128
               }
             },
@@ -140,7 +139,7 @@
                 "cloud"
               ]
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "maxItems": 32
@@ -150,7 +149,7 @@
         "pattern",
         "vendor"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "Clean room",
@@ -162,7 +161,7 @@
           "const": "clean_room"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
           "description": "Clean-room product's operating domain."
         }
       },
@@ -170,7 +169,7 @@
         "pattern",
         "vendor"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "Platform distribution",
@@ -182,7 +181,7 @@
           "const": "platform_distribution"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
           "description": "Distribution platform's operating domain."
         },
         "destination_ref": {
@@ -201,7 +200,7 @@
         "pattern",
         "vendor"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ],
   "examples": [

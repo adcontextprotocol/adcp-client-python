@@ -26,7 +26,7 @@ import logging
 import os
 import sys
 import warnings
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass
@@ -36,10 +36,21 @@ from typing import TYPE_CHECKING, Any, Literal
 logger = logging.getLogger("adcp.server")
 _ADCP_MCP_REQUEST_CONTEXT: ContextVar[Any] = ContextVar("adcp_mcp_request_context")
 
-from adcp.server._hooks import PreValidationHooks
+from adcp._json_bounds import MAX_JSON_MEMBERS
+from adcp.server._hooks import PreValidationHooks, pre_validation_hooks_for_tool
 from adcp.server.base import ADCPHandler, ToolContext
 from adcp.server.helpers import ResponseEnhancer
-from adcp.server.http_policy import HostOriginMiddleware, transport_security_settings
+from adcp.server.http_policy import (
+    HostOriginMiddleware,
+    HostValidator,
+    check_host_policy_once,
+    transport_security_settings,
+)
+from adcp.server.implementation import (
+    ImplementationReport,
+    ImplementationReporter,
+    resolve_implementation_report,
+)
 from adcp.server.mcp_sessions import ADCPStreamableHTTPSessionManager
 from adcp.server.mcp_tools import (
     _HANDLER_TOOLS,
@@ -58,6 +69,7 @@ from adcp.server.operational_routes import (
 from adcp.server.signed_requests import (
     apply_verified_signer,
     check_request_signature_verification,
+    check_wba_authorization,
     wrap_with_signature_verification,
 )
 from adcp.validation.client_hooks import (
@@ -319,6 +331,8 @@ class ServeConfig:
     allowed_hosts: Sequence[str] | None = None
     allowed_origins: Sequence[str] | None = None
     enable_dns_rebinding_protection: bool | None = None
+    # Called with the normalized hostname when no allowed_hosts entry matches.
+    host_validator: HostValidator | None = None
 
     # --- Operational endpoints ---
     unauthenticated_routes: Sequence[Route | Mount] | None = None
@@ -329,11 +343,14 @@ class ServeConfig:
     middleware: Sequence[SkillMiddleware] | None = None
     asgi_middleware: Sequence[tuple[type, dict[str, Any]]] | None = None
     advertise_all: bool = False
+    schema_mode: SchemaMode = "lean"
+    advertise_output_schemas: bool = False
     max_request_size: int | None = None
     validation: ValidationHookConfig | None = None
     pre_validation_hooks: PreValidationHooks | None = None
     response_enhancer: ResponseEnhancer | None = None
     supported_versions: Sequence[str] | None = None
+    version_aliases: Mapping[str, str] | None = None
 
     # --- Discovery manifest ---
     base_url: str | None = None
@@ -343,6 +360,9 @@ class ServeConfig:
     # --- Lifespan hooks (transport="both" only today) ---
     on_startup: Sequence[LifespanHook] | None = None
     on_shutdown: Sequence[LifespanHook] | None = None
+
+    # --- AdCP 3.3 ``adcp.implementation`` self-report ---
+    report_implementation: bool | ImplementationReport = True
 
     # --- Debug endpoints ---
     enable_debug_endpoints: bool = False
@@ -357,6 +377,13 @@ class ServeConfig:
         object.__setattr__(
             self, "supported_versions", resolve_supported_versions(self.supported_versions)
         )
+        if self.version_aliases is not None:
+            # Check (and freeze) the aliases now; serve() folds them into the
+            # served set with the handler it is given.
+            resolve_supported_versions(
+                self.supported_versions, version_aliases=self.version_aliases
+            )
+            object.__setattr__(self, "version_aliases", dict(self.version_aliases))
         _a2a_only = (
             "task_store",
             "push_config_store",
@@ -459,6 +486,18 @@ double-bills / double-allocates in production.
 the chain and to the handler. Middleware cannot mutate what the next
 layer sees by mutating ``params`` — transforms happen on the return
 side only, by modifying the value returned from ``call_next()``.
+
+**Ordering against pre-validation hooks (a stable contract).** Middleware
+runs first: the whole chain wraps the tool caller, so every middleware
+receives the caller's raw request, before ``pre_validation_hooks``, version
+aliasing, conversion and validation. Pre-validation hooks run inside
+``call_next()``, and each hook receives a *shallow copy* of the args. A hook
+that rebinds a top-level key (``args["adcp_version"] = "3.3"``) or returns a
+new dict therefore never changes the ``params`` middleware holds, before or
+after ``call_next()`` returns, so middleware can read the caller's original
+request on the return side (to pair it with the response, say). A hook that
+mutates a *nested* object in place is visible to middleware; copy nested
+values before changing them.
 
 Multiple middlewares compose outermost-first, matching Starlette/ASGI
 semantics — if you pass ``middleware=[Audit(), RateLimit(), Metrics()]``,
@@ -630,15 +669,14 @@ def _log_advertised_tools(
 #: buyer enforces is worse than no warning.
 BUYER_RESPONSE_BYTE_BUDGET: int = 4 * 1024 * 1024
 
-#: The default JSON member bound an SDK 10 buyer applies to one agent
-#: response after the byte budget (the SDK 10 line's own member bound,
-#: which this line does not carry: the 4 MiB budget at eight bytes per
-#: member; 10.0.0b0 and b1
-#: enforced 100,000). A ``tools/list`` is read through the same bound as a
-#: tool result, and the MCP client lists tools before it calls one, so a
-#: listing over this bound fails *every* tool call, not just discovery
-#: (#1692). This SDK line has no client-side member bound of its own.
-BUYER_RESPONSE_MEMBER_BUDGET: int = 524_288
+#: The default JSON member bound a buyer applies to one agent response, after
+#: the byte budget (``adcp._json_bounds.MAX_JSON_MEMBERS``; the derivation is
+#: documented there — the 4 MiB budget at eight bytes per member, which is why
+#: 10.0.0b0 and b1 enforced the inbound 100,000 here instead). A ``tools/list``
+#: is read through the same bound as a tool result, and the MCP client lists
+#: tools before it calls one, so a
+#: listing over this bound fails *every* tool call, not just discovery (#1692).
+BUYER_RESPONSE_MEMBER_BUDGET: int = MAX_JSON_MEMBERS
 
 #: Where to start telling the operator. Half the budget, because the payload
 #: grows with every tool a seller implements and the operator wants to hear
@@ -764,9 +802,9 @@ def warn_if_discovery_payload_is_oversized(
     warnings.warn(
         f"mcp server tools/list is {size} bytes and {members} JSON members across "
         f"{len(tool_defs)} tools. {verdict}\n\n"
-        f"{advice}, and keep schema_mode at its default 'compact' — "
-        "'inline' expands every shared subtree once per reference and is "
-        "what makes this payload large.",
+        f"{advice}, keep schema_mode at its default 'lean' and "
+        "advertise_output_schemas off — 'inline' expands every shared "
+        "subtree once per reference and is what makes this payload large.",
         UserWarning,
         stacklevel=stacklevel,
     )
@@ -881,6 +919,7 @@ async def _dispatch_with_middleware(
     exception-observation behaviors are owned by the transport-level
     executor, not the composer.
     """
+    check_wba_authorization(context)
     if not middleware:
         return await call_handler()
 
@@ -1016,6 +1055,8 @@ def serve(
     asgi_middleware: Sequence[ASGIMiddlewareEntry] | None = None,
     message_parser: MessageParser | None = None,
     advertise_all: bool = False,
+    schema_mode: SchemaMode = "lean",
+    advertise_output_schemas: bool = False,
     max_request_size: int | None = None,
     streaming_responses: bool = False,
     stateless_http: bool = False,
@@ -1025,6 +1066,7 @@ def serve(
     pre_validation_hooks: PreValidationHooks | None = None,
     response_enhancer: ResponseEnhancer | None = None,
     supported_versions: Sequence[str] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
     enable_debug_endpoints: bool = False,
     debug_traffic_source: Callable[[], dict[str, int]] | None = None,
     session_count_source: Callable[[], dict[str, Any]] | None = None,
@@ -1036,11 +1078,13 @@ def serve(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
     on_startup: Sequence[LifespanHook] | None = None,
     on_shutdown: Sequence[LifespanHook] | None = None,
+    report_implementation: bool | ImplementationReport = True,
 ) -> None:
     """Start an MCP or A2A server from an ADCP handler or server builder.
 
@@ -1143,6 +1187,13 @@ def serve(
             advertised surface. Turn on for spec-compliance storyboards
             or when you want to signal ``not_supported`` on a specific
             tool to clients.
+        schema_mode: MCP ``tools/list`` input schema shape; ``"lean"``
+            (default) keeps a sales agent's listing under AdCP's 128 KiB
+            discovery target, ``"compact"`` keeps each optional root
+            field's bounded schema. See :func:`create_mcp_server`.
+        advertise_output_schemas: Advertise each tool's ``outputSchema``
+            in ``tools/list``. Off by default; results are
+            ``structuredContent`` either way. See :func:`create_mcp_server`.
         max_request_size: Maximum request body size in bytes. Defaults
             to 10 MB. Set higher for sellers that legitimately transmit
             very large creative asset payloads; set lower for stricter
@@ -1254,6 +1305,31 @@ def serve(
             ``ValidationHookConfig(requests="off", responses="off")``
             or ``validation=None``. Applies to both MCP and A2A
             transports.
+        pre_validation_hooks: Optional dict mapping a tool name to a
+            ``(tool_name, args) -> args`` hook or ordered hook sequence,
+            run before schema validation. The ``"*"`` key
+            (:data:`~adcp.server.GLOBAL_PRE_VALIDATION_HOOK_KEY`) runs for
+            every tool except ``comply_test_controller``, before that tool's
+            own hooks. Each hook receives a
+            shallow copy of the args; :data:`SkillMiddleware` runs first and
+            keeps the caller's raw request (see its "Ordering" section).
+        supported_versions: Wire versions this server serves; a buyer
+            claiming another is refused with ``VERSION_UNSUPPORTED``.
+            Defaults to every version the SDK serves.
+        version_aliases: Extra wire versions to serve as one of this
+            server's releases, e.g. ``{"3.3-rc.3": "3.3"}``. A request
+            claiming an alias is accepted on every tool and transport
+            (task polling included), validated and handled as the target
+            release, and answered with the alias echoed in
+            ``adcp_version`` where the target response schema allows the
+            field. Aliases are advertised in ``get_adcp_capabilities``
+            ``adcp.supported_versions`` (while their target is) and listed
+            in ``VERSION_UNSUPPORTED`` details. Each key must be a
+            release-precision prerelease of its target's release line
+            (``3.3-rc.2`` for ``3.3``, never ``3.4`` or ``3.3-beta.1`` for
+            ``3.2``) that the SDK does not already serve; targets must be
+            native releases in ``supported_versions``. The SDK's built-in aliases
+            (``3.2-rc.7``, and ``3.3-rc.3`` until 11.0) need no entry.
         response_enhancer: Optional server-wide
             :data:`~adcp.server.ResponseEnhancer` applied to
             framework-tool successes, custom-tool successes, the pre-auth
@@ -1348,6 +1424,16 @@ def serve(
             propagates. SDK cleanup diagnostics omit exception text and
             callable representations. Same ``transport="both"`` restriction
             as ``on_startup``.
+        report_implementation: AdCP 3.3 ``adcp.implementation`` self-report
+            on ``get_adcp_capabilities`` responses served at 3.3 or later.
+            ``True`` (default) adds ``{"name": "adcp", "version": <installed>,
+            "components": [...]}`` listing only the components this server
+            provably wires agent-wide (see :mod:`adcp.server.implementation`).
+            ``False`` omits the block. Pass an
+            :class:`~adcp.server.implementation.ImplementationReport` to add
+            components the SDK cannot detect or further ``sdks[]`` entries.
+            A capabilities response that already declares
+            ``adcp.implementation`` is never changed.
 
     Example (MCP):
         from adcp.server import ADCPHandler, serve
@@ -1384,6 +1470,7 @@ def serve(
         allowed_hosts = config.allowed_hosts
         allowed_origins = config.allowed_origins
         enable_dns_rebinding_protection = config.enable_dns_rebinding_protection
+        host_validator = config.host_validator
         mcp_result_text = config.mcp_result_text
         test_controller = config.test_controller
         context_factory = config.context_factory
@@ -1396,6 +1483,8 @@ def serve(
         unauthenticated_routes = config.unauthenticated_routes
         message_parser = config.message_parser
         advertise_all = config.advertise_all
+        schema_mode = config.schema_mode
+        advertise_output_schemas = config.advertise_output_schemas
         max_request_size = config.max_request_size
         streaming_responses = config.streaming_responses
         stateless_http = config.stateless_http
@@ -1405,6 +1494,7 @@ def serve(
         pre_validation_hooks = config.pre_validation_hooks
         response_enhancer = config.response_enhancer
         supported_versions = config.supported_versions
+        version_aliases = config.version_aliases
         enable_debug_endpoints = config.enable_debug_endpoints
         debug_traffic_source = config.debug_traffic_source
         session_count_source = config.session_count_source
@@ -1416,6 +1506,7 @@ def serve(
         public_url = config.public_url
         on_startup = config.on_startup
         on_shutdown = config.on_shutdown
+        report_implementation = config.report_implementation
 
     if unauthenticated_routes and transport == "stdio":
         raise ValueError("unauthenticated_routes requires an HTTP transport")
@@ -1450,7 +1541,25 @@ def serve(
         supported_versions,
         handler=handler,
         adcp_version=_resolve_handler_adcp_version(handler, None),
+        version_aliases=version_aliases,
     )
+
+    # AdCP 3.3 ``adcp.implementation``: report this SDK and the components
+    # this server provably wires. Runs ahead of the adopter's enhancer so
+    # that enhancer can still amend or drop the block.
+    implementation_report = resolve_implementation_report(report_implementation)
+    if implementation_report is not None:
+        response_enhancer = ImplementationReporter(
+            handler,
+            report=implementation_report,
+            transport=transport,
+            validation=validation,
+            supported_versions=supported_versions,
+            auth=auth,
+            request_signature_verification=request_signature_verification,
+            advertise_all=advertise_all,
+            then=response_enhancer,
+        )
 
     # Compose debug endpoints as the outermost ASGI middleware on HTTP
     # transports. stdio has no HTTP layer, so debug endpoints are ignored
@@ -1483,6 +1592,20 @@ def serve(
             "Single-transport support is tracked as a follow-up to #709."
         )
 
+    _warn_on_host_policy_misconfiguration(
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+        enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
+        # A2A always binds every interface; MCP paths honour host/ADCP_HOST.
+        bind_host=(
+            "0.0.0.0"  # nosec B104
+            if transport == "a2a"
+            else host or os.environ.get("ADCP_HOST") or "0.0.0.0"  # nosec B104
+        ),
+        http=transport != "stdio",
+    )
+
     if transport == "a2a":
         _serve_a2a(
             handler,
@@ -1511,6 +1634,7 @@ def serve(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             auth=auth,
             request_signature_verification=request_signature_verification,
             public_url=public_url,
@@ -1531,6 +1655,8 @@ def serve(
             middleware=middleware,
             asgi_middleware=asgi_middleware,
             advertise_all=advertise_all,
+            schema_mode=schema_mode,
+            advertise_output_schemas=advertise_output_schemas,
             max_request_size=max_request_size,
             streaming_responses=streaming_responses,
             stateless_http=stateless_http,
@@ -1546,6 +1672,7 @@ def serve(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             auth=auth,
             request_signature_verification=request_signature_verification,
         )
@@ -1569,6 +1696,8 @@ def serve(
             asgi_middleware=asgi_middleware,
             message_parser=message_parser,
             advertise_all=advertise_all,
+            schema_mode=schema_mode,
+            advertise_output_schemas=advertise_output_schemas,
             max_request_size=max_request_size,
             streaming_responses=streaming_responses,
             stateless_http=stateless_http,
@@ -1584,6 +1713,7 @@ def serve(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             auth=auth,
             request_signature_verification=request_signature_verification,
             public_url=public_url,
@@ -1593,6 +1723,30 @@ def serve(
     else:
         valid = ", ".join(sorted(("a2a", "both", "streamable-http", "sse", "stdio")))
         raise ValueError(f"Unknown transport {transport!r}. Valid: {valid}")
+
+
+def _warn_on_host_policy_misconfiguration(
+    *,
+    allowed_hosts: Sequence[str] | None,
+    allowed_origins: Sequence[str] | None,
+    enable_dns_rebinding_protection: bool | None,
+    host_validator: HostValidator | None,
+    bind_host: str,
+    http: bool,
+) -> None:
+    """Judge the Host policy with the real listener before the factories do."""
+    if host_validator is not None and enable_dns_rebinding_protection is False:
+        logger.warning(
+            "host_validator is ignored because enable_dns_rebinding_protection=False "
+            "disables Host validation."
+        )
+    check_host_policy_once(
+        transport_security_settings(
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
+        ),
+        bind_host=bind_host,
+        http=http,
+    )
 
 
 def _prepend_debug_endpoint(
@@ -1986,6 +2140,8 @@ def _serve_mcp(
     middleware: Sequence[SkillMiddleware] | None = None,
     asgi_middleware: Sequence[ASGIMiddlewareEntry] | None = None,
     advertise_all: bool = False,
+    schema_mode: SchemaMode = "lean",
+    advertise_output_schemas: bool = False,
     max_request_size: int | None = None,
     streaming_responses: bool = False,
     stateless_http: bool = False,
@@ -2001,6 +2157,7 @@ def _serve_mcp(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
 ) -> None:
@@ -2016,6 +2173,8 @@ def _serve_mcp(
         context_factory=context_factory,
         middleware=middleware,
         advertise_all=advertise_all,
+        schema_mode=schema_mode,
+        advertise_output_schemas=advertise_output_schemas,
         streaming_responses=streaming_responses,
         stateless_http=stateless_http,
         session_idle_timeout=session_idle_timeout,
@@ -2027,6 +2186,7 @@ def _serve_mcp(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
     )
 
     if test_controller is not None:
@@ -2190,6 +2350,7 @@ def _build_a2a_app(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -2223,6 +2384,7 @@ def _build_a2a_app(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         auth=auth,
         public_url=public_url,
     )
@@ -2237,6 +2399,7 @@ def _build_a2a_app(
         transport="a2a",
         message_parser=message_parser,
         bearer_configured=auth is not None,
+        defer_authorization_errors=request_handler is None,
     )
     if include_discovery:
         app = _wrap_with_discovery(
@@ -2252,7 +2415,7 @@ def _build_a2a_app(
     app = HostOriginMiddleware(
         app,
         settings=transport_security_settings(
-            allowed_hosts, allowed_origins, enable_dns_rebinding_protection
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
         ),
     )
     return _apply_asgi_middleware(app, asgi_middleware)
@@ -2286,6 +2449,7 @@ def _serve_a2a(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -2321,6 +2485,7 @@ def _serve_a2a(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         auth=auth,
         request_signature_verification=request_signature_verification,
         public_url=public_url,
@@ -2363,6 +2528,8 @@ def _build_mcp_and_a2a_app(
     middleware: Sequence[SkillMiddleware] | None = None,
     message_parser: MessageParser | None = None,
     advertise_all: bool = False,
+    schema_mode: SchemaMode = "lean",
+    advertise_output_schemas: bool = False,
     max_request_size: int | None = None,
     streaming_responses: bool = False,
     stateless_http: bool = False,
@@ -2378,6 +2545,7 @@ def _build_mcp_and_a2a_app(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -2416,6 +2584,8 @@ def _build_mcp_and_a2a_app(
         context_factory=context_factory,
         middleware=middleware,
         advertise_all=advertise_all,
+        schema_mode=schema_mode,
+        advertise_output_schemas=advertise_output_schemas,
         streaming_responses=streaming_responses,
         stateless_http=stateless_http,
         session_idle_timeout=session_idle_timeout,
@@ -2427,6 +2597,7 @@ def _build_mcp_and_a2a_app(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
     )
     if test_controller is not None:
         from adcp.server.test_controller import register_test_controller
@@ -2488,6 +2659,7 @@ def _build_mcp_and_a2a_app(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         auth=auth,
         public_url=public_url,
     )
@@ -2504,6 +2676,7 @@ def _build_mcp_and_a2a_app(
         transport="a2a",
         message_parser=message_parser,
         bearer_configured=auth is not None,
+        defer_authorization_errors=request_handler is None,
     )
 
     # Lifespan composition: FastMCP's session manager initializes a
@@ -2595,6 +2768,8 @@ def _serve_mcp_and_a2a(
     asgi_middleware: Sequence[ASGIMiddlewareEntry] | None = None,
     message_parser: MessageParser | None = None,
     advertise_all: bool = False,
+    schema_mode: SchemaMode = "lean",
+    advertise_output_schemas: bool = False,
     max_request_size: int | None = None,
     streaming_responses: bool = False,
     stateless_http: bool = False,
@@ -2610,6 +2785,7 @@ def _serve_mcp_and_a2a(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     auth: BearerTokenAuth | None = None,
     request_signature_verification: RequestSignatureVerification | None = None,
     public_url: str | PublicUrlResolver | None = None,
@@ -2663,6 +2839,8 @@ def _serve_mcp_and_a2a(
         middleware=middleware,
         message_parser=message_parser,
         advertise_all=advertise_all,
+        schema_mode=schema_mode,
+        advertise_output_schemas=advertise_output_schemas,
         max_request_size=max_request_size,
         streaming_responses=streaming_responses,
         stateless_http=stateless_http,
@@ -2678,6 +2856,7 @@ def _serve_mcp_and_a2a(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         auth=auth,
         request_signature_verification=request_signature_verification,
         public_url=public_url,
@@ -2780,7 +2959,8 @@ def create_mcp_server(
     context_factory: ContextFactory | None = None,
     middleware: Sequence[SkillMiddleware] | None = None,
     advertise_all: bool = False,
-    schema_mode: SchemaMode = "compact",
+    schema_mode: SchemaMode = "lean",
+    advertise_output_schemas: bool = False,
     streaming_responses: bool = False,
     stateless_http: bool = False,
     session_idle_timeout: float | None = 1800.0,
@@ -2792,6 +2972,8 @@ def create_mcp_server(
     allowed_hosts: Sequence[str] | None = None,
     allowed_origins: Sequence[str] | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
+    version_aliases: Mapping[str, str] | None = None,
 ) -> Any:
     """Create a FastMCP server from an ADCP handler without starting it.
 
@@ -2838,11 +3020,20 @@ def create_mcp_server(
             :func:`~adcp.server.get_tools_for_handler` for semantics;
             use ``True`` for spec-compliance storyboards or when you
             deliberately want to expose a ``not_supported`` tool.
-        schema_mode: Pydantic-derived MCP input discovery shape.
-            ``"compact"`` (default) keeps every root request field while
-            bounding nested detail; ``"defs"`` keeps the complete referenced
-            schema; ``"inline"`` preserves the historical fully expanded
-            shape for clients that do not resolve local JSON Schema references.
+        schema_mode: MCP ``tools/list`` input schema shape.
+            ``"lean"`` (default) keeps a typical sales agent's listing under
+            AdCP's 128 KiB discovery target: optional object and array root
+            fields keep only their type and description, descriptions keep
+            their first sentence, and ``x-adcp-schema`` names the published
+            schema. ``"compact"`` keeps each root field's bounded schema;
+            ``"defs"`` keeps the complete referenced schema; ``"inline"``
+            preserves the historical fully expanded shape for clients that
+            do not resolve local JSON Schema references. Requests are
+            validated against the exact contract in every mode.
+        advertise_output_schemas: Advertise each tool's ``outputSchema`` in
+            ``tools/list``. Off by default (AdCP asks agents not to publish
+            response schemas there); results are ``structuredContent``
+            either way.
         host: Network interface to bind to. Defaults to the ``ADCP_HOST``
             environment variable, then ``"0.0.0.0"`` (all interfaces).
             Use ``"127.0.0.1"`` for local-only development.
@@ -2954,6 +3145,7 @@ def create_mcp_server(
         supported_versions,
         handler=handler,
         adcp_version=_resolve_handler_adcp_version(handler, None),
+        version_aliases=version_aliases,
     )
     resolved_port = port or int(os.environ.get("PORT", "3001"))
     # Intentional server default, configurable by argument or deployment env.
@@ -2962,8 +3154,16 @@ def create_mcp_server(
     )
     mcp: Any = MCPServer(name, instructions=instructions)
     mcp._adcp_supported_versions = supported_versions
+    # register_test_controller lists the controller the same way.
+    mcp._adcp_schema_mode = schema_mode
+    mcp._adcp_advertise_output_schemas = advertise_output_schemas
     mcp._adcp_default_version = (
         _resolve_handler_adcp_version(handler, None) or DEFAULT_UNNEGOTIATED_ADCP_VERSION
+    )
+    from adcp.server.version_policy import resolve_application_adcp_version
+
+    mcp._adcp_application_version = resolve_application_adcp_version(
+        handler, supported_versions=supported_versions
     )
     mcp._adcp_operational_routes = prepare_operational_routes(unauthenticated_routes)
     mcp.settings = _ADCPMCPSettingsProxy(mcp.settings)
@@ -2974,13 +3174,11 @@ def create_mcp_server(
     else:
         object.__setattr__(mcp.settings, "json_response", False)
     object.__setattr__(mcp.settings, "stateless_http", stateless_http)
-    object.__setattr__(
-        mcp.settings,
-        "transport_security",
-        transport_security_settings(
-            allowed_hosts, allowed_origins, enable_dns_rebinding_protection
-        ),
+    security_settings = transport_security_settings(
+        allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
     )
+    check_host_policy_once(security_settings, bind_host=resolved_host)
+    object.__setattr__(mcp.settings, "transport_security", security_settings)
     object.__setattr__(mcp.settings, "session_idle_timeout", session_idle_timeout)
     object.__setattr__(mcp.settings, "max_active_sessions", max_active_sessions)
     object.__setattr__(mcp.settings, "retry_interval", None)
@@ -2994,6 +3192,7 @@ def create_mcp_server(
         middleware=middleware,
         advertise_all=advertise_all,
         schema_mode=schema_mode,
+        advertise_output_schemas=advertise_output_schemas,
         validation=validation,
         pre_validation_hooks=pre_validation_hooks,
         response_enhancer=response_enhancer,
@@ -3243,7 +3442,8 @@ def _register_handler_tools(
     context_factory: ContextFactory | None = None,
     middleware: Sequence[SkillMiddleware] | None = None,
     advertise_all: bool = False,
-    schema_mode: SchemaMode = "compact",
+    schema_mode: SchemaMode = "lean",
+    advertise_output_schemas: bool = False,
     validation: ValidationHookConfig | None = DEFAULT_VALIDATION,
     pre_validation_hooks: PreValidationHooks | None = None,
     response_enhancer: ResponseEnhancer | None = None,
@@ -3256,11 +3456,17 @@ def _register_handler_tools(
     middleware_tuple: tuple[SkillMiddleware, ...] = tuple(middleware or ())
 
     resolved_adcp_version = _resolve_handler_adcp_version(handler, None)
+    # Discovery describes the release the handlers run on: the pin, else the
+    # newest of ``supported_versions`` — the application version, as dispatch
+    # resolves it — else the packaged release through the generated models.
+    from adcp.server.version_policy import default_adcp_version
+
     tool_defs = get_tools_for_handler(
         handler,
         advertise_all=advertise_all,
-        adcp_version=resolved_adcp_version,
+        adcp_version=default_adcp_version(resolved_adcp_version, supported_versions),
         schema_mode=schema_mode,
+        advertise_output_schemas=advertise_output_schemas,
     )
     registered: list[str] = []
     for tool_def in tool_defs:
@@ -3273,7 +3479,7 @@ def _register_handler_tools(
         description = tool_def.get("description", "")
         input_schema = tool_def.get("inputSchema", {"type": "object", "properties": {}})
         output_schema = tool_def.get("outputSchema")
-        hook = (pre_validation_hooks or {}).get(tool_name)
+        hook = pre_validation_hooks_for_tool(pre_validation_hooks, tool_name)
         caller = create_tool_caller(
             handler,
             tool_name,
@@ -3281,6 +3487,7 @@ def _register_handler_tools(
             pre_validation_hook=hook,
             response_enhancer=response_enhancer,
             supported_versions=supported_versions,
+            adcp_version=resolved_adcp_version,
             default_unnegotiated_adcp_version=(
                 resolved_adcp_version or DEFAULT_UNNEGOTIATED_ADCP_VERSION
             ),
@@ -3294,6 +3501,7 @@ def _register_handler_tools(
             context_factory=context_factory,
             middleware=middleware_tuple,
             output_schema=output_schema,
+            advertise_output_schema=advertise_output_schemas,
             response_enhancer=response_enhancer,
             mcp_result_text=mcp_result_text,
         )
@@ -3312,6 +3520,31 @@ def _register_handler_tools(
     )
 
 
+_UNLISTED_OUTPUT_SCHEMA_TOOL: type[Any] | None = None
+
+
+def _unlisted_output_schema_tool_class() -> type[Any]:
+    """An MCP ``Tool`` that lists no ``outputSchema`` yet returns structured results.
+
+    ``tools/list`` reads ``Tool.output_schema``; result conversion reads
+    ``fn_metadata.output_schema``, and drops ``structuredContent`` when it is
+    ``None``. Hiding the schema at the ``Tool`` keeps AdCP results structured
+    while the listing stays small (#1909), as the TypeScript SDK's framework
+    tools already do.
+    """
+    global _UNLISTED_OUTPUT_SCHEMA_TOOL
+    if _UNLISTED_OUTPUT_SCHEMA_TOOL is None:
+        from mcp.server.mcpserver.tools import Tool
+
+        class _UnlistedOutputSchemaTool(Tool):
+            @property
+            def output_schema(self) -> dict[str, Any] | None:
+                return None
+
+        _UNLISTED_OUTPUT_SCHEMA_TOOL = _UnlistedOutputSchemaTool
+    return _UNLISTED_OUTPUT_SCHEMA_TOOL
+
+
 def _register_tool(
     mcp: Any,
     name: str,
@@ -3323,6 +3556,7 @@ def _register_tool(
     context_factory: ContextFactory | None = None,
     middleware: tuple[SkillMiddleware, ...] = (),
     output_schema: dict[str, Any] | None = None,
+    advertise_output_schema: bool = True,
     response_enhancer: ResponseEnhancer | None = None,
 ) -> None:
     """Register a single ADCP tool on an MCP server.
@@ -3330,7 +3564,9 @@ def _register_tool(
     Creates a Tool with a permissive arg model that accepts any fields,
     then overrides the advertised schema with the Pydantic-generated one.
     This ensures MCP clients see the correct schema while the handler
-    receives all parameters as a plain dict.
+    receives all parameters as a plain dict. With
+    ``advertise_output_schema=False`` the tool lists no ``outputSchema``
+    but still returns its result as ``structuredContent``.
     """
     from mcp.server.mcpserver.tools import Tool
     from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase, FuncMetadata
@@ -3414,6 +3650,7 @@ def _register_tool(
                     frozen_reporting_feed=frozen_reporting_feed,
                 )
             else:
+                check_wba_authorization(context)
                 result = await _call_handler()
         except ADCPError as exc:
             # AdCP-typed exceptions (IdempotencyConflictError, ADCPTaskError
@@ -3496,7 +3733,8 @@ def _register_tool(
         return result_dict  # type: ignore[no-any-return]
 
     # Create tool from function (gives us proper fn_metadata scaffolding)
-    tool = Tool.from_function(fn, name=name, description=description, structured_output=True)
+    tool_class = Tool if advertise_output_schema else _unlisted_output_schema_tool_class()
+    tool = tool_class.from_function(fn, name=name, description=description, structured_output=True)
 
     # Override the advertised schema with the Pydantic-generated one
     tool.parameters = input_schema

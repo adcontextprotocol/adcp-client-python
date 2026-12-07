@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/agent-signing-key.json",
   "title": "Agent Signing Key",
   "description": "Publisher-attested public key material for an authorized agent. Verifiers accept a sell-side signature about this publisher's inventory only when the key appears both in this pin and in the agent's own JWKS, so a takeover of the agent domain alone cannot introduce a new key.",
   "type": "object",

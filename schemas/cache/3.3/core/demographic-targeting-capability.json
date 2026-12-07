@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/demographic-targeting-capability.json",
   "title": "Demographic Targeting Capability",
   "description": "Product-scoped demographic execution capability. This declaration is product-scoped because one seller may route products through different ad servers. Buyers compare a requested canonical predicate with these capabilities before purchase; sellers MUST reject predicates they cannot compile exactly. A buyer that chooses a supported alternative submits that predicate as a new request.",
   "type": "object",
@@ -56,7 +55,7 @@
           "type": "array",
           "description": "User-level age determination bases this product can use for exact execution. Sellers MUST publish only bases whose provenance they can preserve and audit; they MUST NOT infer a basis from an opaque platform age bucket. When omitted, the product makes no basis-aware targeting commitment and MUST reject requests that specify accepted_bases.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/age-determination-basis.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/age-determination-basis.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -65,7 +64,7 @@
           "type": "array",
           "description": "Age verification methods available when supported_bases contains verified. This is an availability declaration only: a method must still establish the entire requested age predicate. Threshold-only methods such as World ID cannot establish an arbitrary bounded range.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/age-verification-method.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/age-verification-method.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -83,7 +82,7 @@
                 "x-entity": "demographic_interval_id"
               },
               "age": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/demographic-age-range.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-age-range.json"
               }
             },
             "required": [
@@ -188,6 +187,7 @@
       "properties": {
         "execution_modes": {
           "type": "array",
+          "maxItems": 32,
           "items": {
             "type": "string",
             "enum": [
@@ -203,6 +203,7 @@
         },
         "values": {
           "type": "array",
+          "maxItems": 32,
           "items": {
             "type": "string",
             "enum": [

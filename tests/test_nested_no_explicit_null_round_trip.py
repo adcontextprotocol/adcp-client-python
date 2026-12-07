@@ -258,18 +258,27 @@ def test_an_explicit_clear_reaches_the_wire_through_preserve_explicit_nulls() ->
     assert {"budget_cap_timezone", "daily_budget_cap"} <= request.model_fields_set
     assert ("budget_cap_timezone",) in nullable_request_paths("update_media_buy")
 
-    params = request.model_dump(mode="json", exclude_none=True)
-    assert "budget_cap_timezone" not in params
-    wire = preserve_explicit_nulls(request, params, task_name="update_media_buy")
-    assert wire["budget_cap_timezone"] is None
-    assert wire["daily_budget_cap"] is None
-    # A property the caller never mentioned stays absent: the clear is a
-    # command, and only a supplied key issues it.
-    assert "name" not in wire
+    # Upstream 10 asserted the received ``null`` straight off ``model_dump()``.
+    # Here the dump is the ABSENCE rule's -- an explicit ``None`` on an optional
+    # property means "not supplied" and no ``exclude_none`` setting puts it back
+    # (§2's dump row) -- so the clear is graded on the client's serialisation
+    # path, which is where it actually has to survive.
+    for params in (
+        request.model_dump(mode="json", exclude_none=True),
+        request.model_dump(mode="json", exclude_none=False),
+    ):
+        assert "budget_cap_timezone" not in params
+        wire = preserve_explicit_nulls(request, params, task_name="update_media_buy")
+        assert wire["budget_cap_timezone"] is None
+        assert wire["daily_budget_cap"] is None
+        # A property the caller never mentioned stays absent: the clear is a
+        # command, and only a supplied key issues it.
+        assert "name" not in wire
+        assert "push_notification_config" not in wire
 
-    reread = UpdateMediaBuyRequest.model_validate_json(json.dumps(wire))
-    assert reread.budget_cap_timezone is None
-    assert "budget_cap_timezone" in reread.model_fields_set
+        reread = UpdateMediaBuyRequest.model_validate_json(json.dumps(wire))
+        assert reread.budget_cap_timezone is None
+        assert "budget_cap_timezone" in reread.model_fields_set
 
 
 def test_exclude_none_false_keeps_an_unmarked_none_inside_an_open_dict() -> None:

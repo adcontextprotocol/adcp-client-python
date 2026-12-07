@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-provider.json",
   "title": "Delivery Provider",
   "description": "Provider namespace for an external delivery or data-sharing service. This identifies a platform; it is not a credential, trust root, or authorization statement.",
   "type": "object",
@@ -14,5 +13,5 @@
   "required": [
     "domain"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

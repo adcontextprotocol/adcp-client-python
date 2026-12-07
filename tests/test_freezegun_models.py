@@ -150,6 +150,15 @@ def test_build_all_models_returns_after_a_mirror_module_import() -> None:
     # `adcp.types.domains.<rest>` to the module `adcp.types._schemas.<rest>`
     # already is, "by one prefix substitution read off `__name__`" -- so it is
     # the same hazard with the same shape, and it is what the walk must survive.
+    #
+    # Upstream 10.2.1 answered the same retirement with
+    # `pytest.skip("adcp.types.generated_poc was removed in SDK 10 (#1536)")`.
+    # That guard skips here too -- `find_spec("adcp.types.generated_poc")` is
+    # `None` in this tree -- and the hazard it would stop grading is LIVE, so the
+    # test is re-pointed at the mirror that exists rather than skipped for the
+    # one that does not. The program below already asserts the second key:
+    # `adcp.types.domains.core.format_id is adcp.types._schemas.core.format_id`,
+    # with both in `sys.modules`.
     program = r"""
 import sys
 
@@ -175,7 +184,7 @@ print("ok")
             timeout=120,
         )
     except subprocess.TimeoutExpired:
-        pytest.fail("build_all_models() did not return after a generated_poc alias import")
+        pytest.fail("build_all_models() did not return after a mirror module import")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "ok" in result.stdout
 

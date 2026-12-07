@@ -1,11 +1,15 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/list-proposals-response.json",
   "title": "List Proposals Response",
   "x-status": "experimental",
   "x-added-in": "3.3.0",
   "description": "One page of proposals for the requested account with their seller-tracked dispositions, plus the current state of every opportunity those proposals belong to. Each snapshot is returned byte-for-byte as issued, so terms_digest still verifies; lifecycle state lives beside it, never inside it. Experimental (media_buy.open_opportunities).",
   "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+    }
+  ],
   "properties": {
     "outcome": {
       "type": "string",
@@ -13,15 +17,16 @@
     },
     "proposals": {
       "type": "array",
+      "maxItems": 100,
       "items": {
         "type": "object",
         "properties": {
           "proposal": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-proposal.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-proposal.json",
             "description": "The immutable snapshot exactly as the seller issued it."
           },
           "disposition": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/proposal-disposition.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/proposal-disposition.json"
           },
           "disposition_changed_at": {
             "type": "string",
@@ -39,7 +44,13 @@
             "description": "How the snapshot was created: in a request_proposals response, by refine_proposals, by the seller after the creating task completed under later_proposals consent, or by the seller as an offer against an accepted media buy (media_buy.seller_offers, distinct from later proposals). Always seller_offer for a snapshot with proposal_initiator seller."
           },
           "later_reason": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/later-proposal-reason.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/later-proposal-reason.json"
+          },
+          "offer_reason": {
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/offer-reason.json",
+            "x-status": "experimental",
+            "x-added-in": "3.3.0",
+            "description": "Experimental (media_buy.seller_offers). Why the seller made the offer. Present exactly when origin is seller_offer. It describes the offer and is not part of the proposal's canonical terms."
           }
         },
         "required": [
@@ -99,6 +110,9 @@
               ]
             },
             "then": {
+              "required": [
+                "offer_reason"
+              ],
               "properties": {
                 "proposal": {
                   "properties": {
@@ -125,6 +139,11 @@
               }
             },
             "else": {
+              "not": {
+                "required": [
+                  "offer_reason"
+                ]
+              },
               "properties": {
                 "proposal": {
                   "properties": {
@@ -139,11 +158,12 @@
             }
           }
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "opportunities": {
       "type": "array",
+      "maxItems": 100,
       "description": "Current state of each opportunity referenced by a returned proposal or named in opportunity_ids. One entry per opportunity_id; unknown or inaccessible opportunity IDs are omitted, not errors.",
       "items": {
         "type": "object",
@@ -175,7 +195,7 @@
             ]
           },
           "later_proposals": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/later-proposals-state.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/later-proposals-state.json"
           }
         },
         "required": [
@@ -204,22 +224,19 @@
             ]
           }
         },
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "next_cursor": {
       "type": "string",
+      "maxLength": 4096,
       "minLength": 1
     },
-    "replayed": {
-      "type": "boolean",
-      "const": true
-    },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -227,5 +244,5 @@
     "proposals",
     "opportunities"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

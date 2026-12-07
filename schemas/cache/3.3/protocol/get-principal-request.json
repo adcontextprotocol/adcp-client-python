@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/protocol/get-principal-request.json",
   "title": "Get Principal Request",
   "x-status": "experimental",
   "description": "Read the authenticated principal's seller-resolved identity and current standing configuration with this AdCP agent: the same caller-scoped state that sync_principal replaces, plus retained superseded and revoked destination generations. Identity is resolved from authenticated transport and MUST NOT be accepted from request-body fields. The read is side-effect free: it never creates a principal record, issues identifiers, sends proof challenges, or advances the configuration version. Use it to verify a recognized durable identity before configuration, bootstrap expected_configuration_version before a guarded sync, reconcile after local-state loss, and observe destination setup-state transitions such as action_required becoming ready. Prefer sync_principal only when changing state; prefer this task for every read.",
@@ -8,7 +7,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     },
     {
       "not": {
@@ -38,11 +37,41 @@
     }
   ],
   "properties": {
+    "reporting_subscription_page": {
+      "type": "object",
+      "x-status": "experimental",
+      "description": "Experimental (media_buy.reporting_subscriptions). Page through one reporting subscription's accounts_with_exceptions, accounts_unauthorized, or prior_versions when the inline list in configuration.reporting_subscriptions is shorter than its count. The response carries the usual result plus reporting_subscription_page. An unknown subscription_id fails with INVALID_REQUEST.",
+      "properties": {
+        "subscription_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+          "x-entity": "reporting_subscription"
+        },
+        "list": {
+          "type": "string",
+          "enum": [
+            "accounts_with_exceptions",
+            "accounts_unauthorized",
+            "prior_versions"
+          ]
+        },
+        "pagination": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-request.json"
+        }
+      },
+      "required": [
+        "subscription_id",
+        "list"
+      ],
+      "additionalProperties": true
+    },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "additionalProperties": true,

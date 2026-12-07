@@ -1,21 +1,17 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/account/sync-governance-response.json",
   "title": "Sync Governance Response",
   "description": "Response from governance agent sync. Returns per-account results confirming sync, or operation-level errors on complete failure.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "oneOf": [
     {
       "title": "SyncGovernanceSuccess",
-      "description": "Sync processed — individual accounts may have errors",
+      "description": "Sync processed \u2014 individual accounts may have errors",
       "type": "object",
       "properties": {
         "accounts": {
@@ -25,7 +21,7 @@
             "type": "object",
             "properties": {
               "account": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/account-ref.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-ref.json",
                 "description": "Account reference, echoed from request"
               },
               "status": {
@@ -52,7 +48,7 @@
                   "required": [
                     "url"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1,
                 "maxItems": 1
@@ -61,7 +57,7 @@
                 "type": "array",
                 "description": "Per-account errors (only present when status is 'failed')",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
                 },
                 "minItems": 1
               }
@@ -120,10 +116,10 @@
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -145,15 +141,15 @@
           "type": "array",
           "description": "Operation-level errors (e.g., authentication failure, service unavailable)",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -199,7 +195,7 @@
       }
     },
     {
-      "description": "Partial failure — one account not found",
+      "description": "Partial failure \u2014 one account not found",
       "data": {
         "status": "completed",
         "accounts": [

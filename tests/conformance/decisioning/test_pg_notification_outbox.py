@@ -115,8 +115,15 @@ def sender_mock() -> MagicMock:
     sender._timeout = 10
     sender.signs_with_rfc9421 = True
     sender._auth.alg = "ed25519"
+    sender.signing_algorithms = frozenset({"ed25519"})
+    sender.signing_profiles = frozenset({"adcp/webhook-signing/v1"})
 
-    async def send(value: PreparedWebhook, *, before_attempt: Any = None) -> WebhookDeliveryResult:
+    async def send(
+        value: PreparedWebhook,
+        *,
+        before_attempt: Any = None,
+        experimental_agent_identity: bool = False,
+    ) -> WebhookDeliveryResult:
         assert before_attempt is None or await before_attempt()
         return WebhookDeliveryResult(
             status_code=200,
@@ -174,6 +181,30 @@ async def enqueue(
                 account_id=account,
                 signing_scope_id=scope,
             )
+
+
+async def test_principal_relationship_notification_replays_through_the_stable_outbox(
+    stack: tuple[Any, PgNotificationOutbox, MagicMock],
+) -> None:
+    # AdCP 3.3 declares the relationship reasons, so the stable outbox accepts
+    # them without the experimental identity opt-in and replays them durably.
+    pool, stable_outbox, sender = stack
+    value = WebhookSender.prepare_principal_changed(
+        url=URL,
+        idempotency_key=KEY,
+        payload={
+            "notification_id": "transition_1",
+            "subscriber_id": "buyer",
+            "fired_at": AT,
+            "agent_url": "https://seller.example",
+            "changed_at": AT,
+            "reason": "relationship_changed",
+        },
+    )
+    await enqueue(pool, stable_outbox, value)
+    assert await stable_outbox.process_one()
+    sent = sender.send_prepared.await_args
+    assert sent.args[0].body == value.body
 
 
 async def row(pool: Any, outbox: PgNotificationOutbox, row_id: int) -> dict[str, Any]:

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/content-standards.json",
   "title": "Content Standards",
   "description": "A content standards configuration defining brand safety and suitability policies. Standards are scoped by brand, geography, and channel. Multiple standards can be active simultaneously for different scopes.",
   "type": "object",
@@ -24,7 +23,7 @@
     "channels_any": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/channels.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/channels.json"
       },
       "minItems": 1,
       "description": "Advertising channels. Standards apply to ANY of the listed channels (OR logic)."
@@ -41,7 +40,7 @@
       "type": "array",
       "description": "Bespoke policies for this content-standards configuration, using the same shape as registry entries. Each policy is addressable by policy_id; governance findings reference the policy_id that triggered them.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/policy-entry.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/governance/policy-entry.json"
       },
       "minItems": 1
     },
@@ -52,14 +51,14 @@
         "pass": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/artifact.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json"
           },
           "description": "Artifacts that pass the content standards"
         },
         "fail": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/artifact.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json"
           },
           "description": "Artifacts that fail the content standards"
         }
@@ -69,12 +68,12 @@
       "type": "array",
       "description": "Pricing options for this content standards service. The buyer passes the selected pricing_option_id in report_usage for billing verification.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-pricing-option.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-pricing-option.json"
       },
       "minItems": 1
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

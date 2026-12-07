@@ -17,7 +17,7 @@ import re
 import secrets
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, localcontext
 from typing import Any, Protocol, cast
@@ -40,6 +40,7 @@ from adcp.reporting.ledger.models import (
     ReportingDefinitionBinding,
     ReportingObligationRecord,
     ReportingRevisionRecord,
+    ledger_asdict,
 )
 from adcp.reporting.ledger.producer import revision_content_sha256
 from adcp.reporting.ledger.store import LedgerConflictError, ReportingRowPage, revision_row_offset
@@ -67,6 +68,7 @@ from adcp.reporting.materializer.contracts import (
     object_path,
 )
 from adcp.reporting.revision_selection import select_reporting_revision
+from adcp.types.domains.enums.reporting_custody import ReportingCustody
 
 #: Where a swallowed cause is reported; see ``adcp._redaction.refused_at``.
 logger = logging.getLogger(__name__)
@@ -111,9 +113,9 @@ def _verification_seal(value: ReportingVerifiedDestination) -> bytes:
     content = json.loads(
         json.dumps(
             [
-                asdict(value.request),
-                asdict(value.resource),
-                asdict(value.verification),
+                ledger_asdict(value.request),
+                ledger_asdict(value.resource),
+                ledger_asdict(value.verification),
                 getattr(value, "_materializer_fence", None),
             ],
             default=lambda at: at.isoformat(),
@@ -195,6 +197,10 @@ class ReportingRevisionVerifier(_ClosedValue):
     (value_type, optional unit, decimal scale). This explicit pinned subset has
     no expression evaluator, custom callbacks, mutable registration or network.
     Unsupported formats and definition semantics fail during construction.
+
+    The definition bytes are hashed exactly as installed, so every field they
+    carry, including AdCP 3.3's optional ``source.custody``, is covered by
+    ``report_definition_sha256``. :attr:`custody` exposes that claim.
     """
 
     key: ReportingVerificationKey
@@ -253,6 +259,7 @@ class ReportingRevisionVerifier(_ClosedValue):
             if hashlib.sha256(raw).hexdigest() != expected.lower():
                 raise failure("UNSUPPORTED_VERIFICATION")
         report = _mapping(parse_reporting_json(self.definition_bytes, self.limits))
+        _definition_custody(report)
         schema = _mapping(parse_reporting_json(self.schema_bytes, self.limits))
         contract = _mapping(parse_reporting_json(self.canonicalization_bytes, self.limits))
         if (
@@ -385,6 +392,22 @@ class ReportingRevisionVerifier(_ClosedValue):
     ) -> tuple[tuple[bytes, ...], tuple[ReportingControlTotalRecord, ...]]:
         """Useful to trusted publishers preparing expected evidence before storage."""
         return self._runtime().canonicalize(rows)
+
+    @property
+    def custody(self) -> ReportingCustody | None:
+        """The installed definition's ``source.custody`` claim, or ``None`` if it makes none.
+
+        AdCP 3.3 adds the optional claim: ``system_of_record`` when the producer
+        controls the numbers, ``upstream_derived`` when it obtained them from the
+        provider and system its ``source`` names. The definition digest fixes it
+        for every revision, so no revision carries its own copy. Read it with a
+        revision's ``finality_basis``: an ``upstream_derived`` definition that
+        finalizes by ``contractual_cutoff`` closes figures the producer does not
+        control. Construction already rejected a value outside the enum.
+        """
+        return _definition_custody(
+            _mapping(parse_reporting_json(self.definition_bytes, self.limits))
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -770,6 +793,17 @@ def _mapping(value: object) -> dict[str, Any]:
     if type(value) is not dict:
         raise failure("SOURCE_INVALID")
     return cast(dict[str, Any], value)
+
+
+def _definition_custody(report: dict[str, Any]) -> ReportingCustody | None:
+    """``source.custody`` from a parsed report definition; fail closed on a malformed claim."""
+    source = report.get("source")
+    if type(source) is not dict or "custody" not in source:
+        return None
+    custody = source["custody"]
+    if type(custody) is not str or custody not in {c.value for c in ReportingCustody}:
+        raise failure("UNSUPPORTED_VERIFICATION")
+    return ReportingCustody(custody)
 
 
 def _local_schema(schema: dict[str, Any]) -> None:

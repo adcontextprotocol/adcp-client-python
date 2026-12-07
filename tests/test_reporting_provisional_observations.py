@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import replace
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from adcp_reporting_storage import PgReportingLedgerStore
@@ -15,6 +15,8 @@ from adcp.reporting.fixtures import OFFICIAL_OFFERING_ID
 from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
     ReportingProducer,
+    ReportingScheduleSpec,
+    ReportingSourceFinalPolicy,
     revision_content_sha256,
 )
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
@@ -35,28 +37,73 @@ from tests.test_reporting_settling import (
 )
 
 
+async def test_published_postgres_schema_upgrades_finality_evidence() -> None:
+    from adcp_reporting_storage.migrations import migrate, pending_migrations
+    from adcp_reporting_storage.storage import postgres_storage
+
+    from adcp.reporting import ReliableReportingConfigurationError
+
+    async with isolated_reporting_pool() as pool:
+        await PgReportingLedgerStore(pool=pool).create_schema()
+        await migrate(pool, contract=True)
+        async with pool.connection() as connection:
+            async with connection.transaction():
+                await connection.execute("DROP TABLE adcp_reporting_stabilization_checkpoints")
+                await connection.execute(
+                    "ALTER TABLE reporting_provisional_observations ADD CONSTRAINT "
+                    "reporting_provisional_observations_reporting_revision_id_key "
+                    "UNIQUE (reporting_revision_id)"
+                )
+                await connection.execute("DELETE FROM adcp_schema_migrations WHERE version='0010'")
+
+        storage = postgres_storage(pool=pool)
+        with pytest.raises(ReliableReportingConfigurationError, match="0010"):
+            await storage.check_schema()
+        assert [item.version for item in await pending_migrations(pool)] == ["0010"]
+        assert [item.version for item in await migrate(pool)] == ["0010"]
+        await storage.check_schema()
+        async with pool.connection() as connection:
+            table = await (
+                await connection.execute(
+                    "SELECT to_regclass('adcp_reporting_stabilization_checkpoints')"
+                )
+            ).fetchone()
+            constraint = await (
+                await connection.execute(
+                    "SELECT 1 FROM pg_constraint WHERE conname="
+                    "'reporting_provisional_observations_reporting_revision_id_key'"
+                )
+            ).fetchone()
+        assert table is not None and table[0] is not None
+        assert constraint is None
+
+
 @pytest.fixture(params=["memory", "postgres"])
 async def make_harness(request):
     if request.param == "memory":
 
-        async def build(capabilities):
+        async def build(capabilities, *, finality_policy=None, **kwargs):
             return await _harness(
                 capabilities,
+                finality_policy=finality_policy,
                 store_factory=lambda clock: InMemoryReportingLedgerStore(
                     clock=clock, notifications=True
                 ),
+                **kwargs,
             )
 
         yield build
     else:
         async with isolated_reporting_pool() as pool:
 
-            async def build(capabilities):
+            async def build(capabilities, *, finality_policy=None, **kwargs):
                 return await _harness(
                     capabilities,
+                    finality_policy=finality_policy,
                     store_factory=lambda clock: PgReportingLedgerStore(
                         pool=pool, clock=clock, notifications=True
                     ),
+                    **kwargs,
                 )
 
             yield build
@@ -196,12 +243,13 @@ async def test_adapter_without_window_rereads_with_sdk_default(make_harness):
     refreshed = await producer.run_worker()
 
     assert fetch.calls == ["PROVISIONAL_SNAPSHOT", "PROVISIONAL_SNAPSHOT"]
-    assert len(refreshed.revisions_committed) == 1
-    assert len(await _revisions(store)) == 2
-    assert all(item.finality == "snapshot" for item in await _revisions(store))
+    # The unchanged re-read is an observation, not a revision.
+    assert refreshed.revisions_committed == []
+    assert [item.finality for item in await _revisions(store)] == ["snapshot"]
+    assert (await latest(store)).acquisition.ordinal == 1
 
 
-async def test_unchanged_scheduled_read_is_a_distinct_immutable_observation(make_harness):
+async def test_unchanged_scheduled_read_is_an_observation_without_a_revision(make_harness):
     producer, store, fetch, clock = await make_harness(
         _capabilities(restatement_window="P3D", restatement_cadence="PT1H")
     )
@@ -215,24 +263,19 @@ async def test_unchanged_scheduled_read_is_a_distinct_immutable_observation(make
     refreshed = await producer.run_worker()
 
     assert fetch.calls == ["PROVISIONAL_SNAPSHOT", "PROVISIONAL_SNAPSHOT"]
-    assert len(refreshed.revisions_committed) == 1
-    history = await _revisions(store)
-    assert len(history) == 2 and history[0] == original
-    assert history[1].reporting_revision_id != original.reporting_revision_id
-    assert history[1].supersedes_reporting_revision_id == original.reporting_revision_id
-    assert history[1].observed_at > original.observed_at
-    assert history[1].source_manifest_sha256 == original.source_manifest_sha256
-    assert history[1].revision_content_sha256 != original.revision_content_sha256
+    # emit_only_on_content_change: identical content publishes no revision.
+    assert refreshed.revisions_committed == []
+    assert await _revisions(store) == (original,)
     second = await latest(store)
     assert second.acquisition.ordinal == first.acquisition.ordinal + 1
+    assert second.acquisition.predecessor_revision_id == original.reporting_revision_id
     assert second.checked_at > first.checked_at
     assert second.next_due_at == clock[0] + timedelta(hours=1)
-    assert second.revision_id == history[1].reporting_revision_id
+    assert second.revision_id == original.reporting_revision_id
     current_rows = await store.read_revision_rows(
         account_id=ACCOUNT, reporting_revision_id=second.revision_id
     )
     assert current_rows.rows == original_rows.rows
-    # The legacy SQL layout retains every new revision's rows as well.
     if isinstance(store, PgReportingLedgerStore):
         async with store._pool.connection() as connection:
             counts = await (
@@ -241,9 +284,134 @@ async def test_unchanged_scheduled_read_is_a_distinct_immutable_observation(make
                     " GROUP BY reporting_revision_id ORDER BY reporting_revision_id"
                 )
             ).fetchall()
-        assert sorted(count for _, count in counts) == [1, 1]
+        assert sorted(count for _, count in counts) == [1]
     await producer.run_worker()
     assert len(fetch.calls) == 2
+
+
+async def test_pt5m_reobservation_only_supersedes_changed_content(make_harness):
+    start = datetime(2026, 11, 1, 2, 5, tzinfo=timezone.utc)
+    end = start + timedelta(minutes=5)
+    producer, store, fetch, clock = await make_harness(
+        _capabilities(
+            restatement_window="PT1H",
+            restatement_cadence="PT5M",
+            fastest_safe_cadence="PT5M",
+        ),
+        schedule=ReportingScheduleSpec("PT5M", "PT0S", "utc"),
+        activated_at=start,
+        deactivated_at=end,
+        clock_at=end,
+    )
+
+    await producer.run_worker()
+    original = (await _revisions(store))[0]
+    clock[0] += timedelta(minutes=5)
+    unchanged = await producer.run_worker()
+
+    assert unchanged.revisions_committed == []
+    assert await _revisions(store) == (original,)
+
+    fetch.impressions += 1
+    clock[0] += timedelta(minutes=5)
+    changed = await producer.run_worker()
+    history = await _revisions(store)
+
+    assert len(changed.revisions_committed) == 1
+    assert len(history) == 2
+    assert history[1].supersedes_reporting_revision_id == original.reporting_revision_id
+
+
+async def test_pt5m_backlog_progresses_past_the_per_turn_bound(make_harness):
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    period_count = 130
+    end = start + timedelta(minutes=5 * period_count)
+    producer, store, fetch, _ = await make_harness(
+        _capabilities(
+            restatement_window=None,
+            fastest_safe_cadence="PT5M",
+        ),
+        schedule=ReportingScheduleSpec("PT5M", "PT0S", "utc"),
+        activated_at=start,
+        deactivated_at=end,
+        clock_at=end,
+        max_periods_per_turn=64,
+    )
+
+    turns = [
+        await producer.run_configuration((await store.list_all_configurations())[0])
+        for _ in range(3)
+    ]
+    snapshot = await store.read_status_snapshot(caller=OwnershipCaller(ACCOUNT, "buyer-settling"))
+
+    assert [len(turn.obligations_committed) for turn in turns] == [64, 64, 2]
+    assert [len(turn.revisions_committed) for turn in turns] == [64, 64, 2]
+    assert len(snapshot.obligations) == period_count
+    assert len(snapshot.revisions) == period_count
+    assert len(fetch.calls) == period_count
+
+
+async def test_unchanged_content_repairs_an_unreadable_snapshot(make_harness):
+    producer, store, _, clock = await make_harness(_capabilities(restatement_window=None))
+    await producer.run_worker()
+    original = (await _revisions(store))[0]
+    clock[0] += timedelta(hours=1)
+    await producer.run_worker()
+    observation = await latest(store)
+    rows = (
+        await store.read_revision_rows(
+            account_id=ACCOUNT,
+            reporting_revision_id=original.reporting_revision_id,
+        )
+    ).rows
+    await store.set_revision_readable(
+        account_id=ACCOUNT,
+        reporting_revision_id=original.reporting_revision_id,
+        readable=False,
+    )
+
+    with pytest.raises(LedgerConflictError) as conflict:
+        await store.commit_provisional_observation(observation, None, rows)
+    assert conflict.value.code == "HISTORY_UNAVAILABLE"
+
+    assert observation.next_due_at is not None
+    clock[0] = observation.next_due_at
+    await producer.run_worker()
+    history = await _revisions(store)
+    assert len(history) == 2
+    assert not history[0].readable
+    assert history[1].readable
+    assert history[1].supersedes_reporting_revision_id == original.reporting_revision_id
+    assert (await latest(store)).revision_id == history[1].reporting_revision_id
+
+
+async def test_readability_change_during_unchanged_commit_publishes_repair(
+    make_harness, monkeypatch
+):
+    producer, store, _, clock = await make_harness(_capabilities(restatement_window=None))
+    await producer.run_worker()
+    original = (await _revisions(store))[0]
+    commit_observation = store.commit_provisional_observation
+
+    async def make_predecessor_unreadable(observation, revision, rows):
+        await store.set_revision_readable(
+            account_id=ACCOUNT,
+            reporting_revision_id=original.reporting_revision_id,
+            readable=False,
+        )
+        return await commit_observation(observation, revision, rows)
+
+    monkeypatch.setattr(store, "commit_provisional_observation", make_predecessor_unreadable)
+    clock[0] += timedelta(hours=1)
+    turn = await producer.run_worker()
+
+    history = await _revisions(store)
+    assert len(history) == 2
+    assert not history[0].readable
+    assert history[1].readable
+    assert history[1].supersedes_reporting_revision_id == original.reporting_revision_id
+    assert turn.revisions_committed == [history[1].reporting_revision_id]
+    assert (await latest(store)).revision_id == history[1].reporting_revision_id
 
 
 @pytest.mark.parametrize("offset", [timedelta(minutes=30), timedelta(days=4)])
@@ -259,7 +427,9 @@ async def test_source_boundary_shortens_or_extends_fallback(make_harness, offset
     clock[0] = first.next_due_at
     await producer.run_worker()
     assert len(fetch.calls) == 2
-    assert len(await _revisions(store)) == 2
+    # Either way the second read is unchanged, so it publishes no revision.
+    assert len(await _revisions(store)) == 1
+    assert (await latest(store)).acquisition.ordinal == 1
 
 
 async def test_final_read_at_boundary_and_overdue_restart_never_promote(make_harness):
@@ -271,7 +441,7 @@ async def test_final_read_at_boundary_and_overdue_restart_never_promote(make_har
     final = await latest(store)
     assert final.next_due_at is None
     assert len(fetch.calls) == 2
-    assert len(await _revisions(store)) == 2
+    assert len(await _revisions(store)) == 1
     assert all(item.finality == "snapshot" for item in await _revisions(store))
     await producer.run_worker()
     assert len(fetch.calls) == 2
@@ -373,6 +543,38 @@ async def test_checkpoint_failure_rolls_back_observation_and_retry_keeps_identit
     assert (await latest(store)).acquisition.ordinal == 0
 
 
+async def test_crash_after_revision_write_rolls_back_the_observation_transaction(
+    make_harness, monkeypatch
+):
+    producer, store, fetch, clock = await make_harness(_capabilities(restatement_window=None))
+    commit_revision = store.commit_revision
+
+    async def crash_after_revision_write(revision, rows):
+        await commit_revision(revision, rows)
+        raise RuntimeError("crash after revision write")
+
+    monkeypatch.setattr(store, "commit_revision", crash_after_revision_write)
+    with pytest.raises(RuntimeError, match="crash after revision write"):
+        await producer.run_worker()
+
+    obligation = await _only_obligation(store)
+    identity = {
+        "account_id": ACCOUNT,
+        "reporting_obligation_id": obligation.reporting_obligation_id,
+    }
+    assert await _revisions(store) == ()
+    assert await store.get_restatement_checkpoint(**identity) is None
+    assert await store.get_provisional_observation(**identity) is None
+
+    monkeypatch.setattr(store, "commit_revision", commit_revision)
+    clock[0] += timedelta(hours=2)
+    await producer.run_worker()
+
+    assert fetch.calls == ["PROVISIONAL_SNAPSHOT"]
+    assert len(await _revisions(store)) == 1
+    assert (await latest(store)).acquisition.ordinal == 0
+
+
 async def test_concurrent_same_acquisition_commits_once(make_harness):
     producer, store, fetch, clock = await make_harness(_capabilities(restatement_window=None))
     await producer.run_worker()
@@ -388,7 +590,7 @@ async def test_concurrent_same_acquisition_commits_once(make_harness):
             for _ in range(2)
         ]
     )
-    assert len(await _revisions(store)) == 2
+    assert len(await _revisions(store)) == 1
     assert (await latest(store)).acquisition.ordinal == 1
     checkpoint = await store.get_restatement_checkpoint(
         account_id=ACCOUNT, reporting_obligation_id=obligation.reporting_obligation_id
@@ -486,7 +688,8 @@ async def test_cancellation_after_checkpoint_rolls_back_publication(make_harness
     assert fetch.calls == ["PROVISIONAL_SNAPSHOT"]
 
 
-async def test_watermark_and_history_advance_with_unchanged_rows(make_harness):
+@pytest.mark.parametrize("precision", [None, "lower_bound"])
+async def test_watermark_and_history_advance_with_unchanged_rows(make_harness, precision):
     producer, store, fetch, clock = await make_harness(_capabilities(restatement_window=None))
     source = producer._source
     original_fetch = source._fetch
@@ -497,6 +700,7 @@ async def test_watermark_and_history_advance_with_unchanged_rows(make_harness):
         return replace(
             result,
             data_through=request.period.end - (timedelta(0) if complete else timedelta(minutes=30)),
+            data_through_precision=precision,
         )
 
     source._fetch = observed
@@ -744,7 +948,12 @@ async def test_notification_failure_rolls_back_revision_checkpoint_and_history(
 
 async def test_reserved_snapshot_retry_survives_explicit_close_boundary(make_harness):
     producer, store, fetch, clock = await make_harness(
-        _capabilities(restatement_window="PT3H", official_close_lag="PT4H")
+        _capabilities(
+            restatement_window="PT3H",
+            official_close_lag="PT4H",
+            official_availability_lag="PT4H",
+        ),
+        finality_policy=ReportingSourceFinalPolicy("close-v1", "fixture_closed"),
     )
     await producer.run_worker()
     source = producer._source
@@ -763,10 +972,10 @@ async def test_reserved_snapshot_retry_survives_explicit_close_boundary(make_har
     await producer.run_worker()
     assert requests[1].identity == requests[0].identity
     assert requests[1].publication_class == "PROVISIONAL_SNAPSHOT"
-    assert [revision.finality for revision in await _revisions(store)] == ["snapshot", "snapshot"]
+    assert [revision.finality for revision in await _revisions(store)] == ["snapshot"]
     await producer.run_worker()
     history = await _revisions(store)
-    assert sorted(revision.finality for revision in history) == ["official", "snapshot", "snapshot"]
+    assert sorted(revision.finality for revision in history) == ["official", "snapshot"]
     official = next(revision for revision in history if revision.finality == "official")
     assert (await latest(store)).revision_id == official.reporting_revision_id
     assert (await latest(store)).acquisition.ordinal == 2
@@ -784,7 +993,10 @@ async def test_restart_retries_frozen_snapshot_before_authoritative_readiness(
             offering.update(expected_availability_lag="PT8H", worst_case_availability_lag="PT12H")
     payload["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(payload)
     capabilities = ReportingSourceCapabilitiesV1.model_validate(payload)
-    producer, store, _, clock = await make_harness(capabilities)
+    producer, store, _, clock = await make_harness(
+        capabilities,
+        finality_policy=ReportingSourceFinalPolicy("close-v1", "fixture_closed"),
+    )
     await producer.run_worker()
     source = producer._source
     original_fetch = source._fetch
@@ -830,7 +1042,7 @@ async def test_restart_retries_frozen_snapshot_before_authoritative_readiness(
     if pending_lookup:
         assert requests[1].identity == requests[0].identity
         assert requests[1].publication_class == "PROVISIONAL_SNAPSHOT"
-    assert len(await _revisions(store)) == (2 if pending_lookup else 1)
+    assert len(await _revisions(store)) == 1
     await restarted.run_worker()
     assert len(requests) == (2 if pending_lookup else 1)
     # Waiting for the next offering must not freeze an early source cutoff.
@@ -852,7 +1064,7 @@ async def test_restart_retries_frozen_snapshot_before_authoritative_readiness(
         await restarted.run_worker()
     assert requests[-1].publication_class == "AUTHORITATIVE"
     assert requests[-1].period.source_read_cutoff_at == clock[0]
-    assert len(await _revisions(store)) == 3
+    assert len(await _revisions(store)) == 2
 
 
 async def test_empty_successful_reads_still_append_observations(make_harness):
@@ -864,6 +1076,9 @@ async def test_empty_successful_reads_still_append_observations(make_harness):
     clock[0] += timedelta(hours=1)
     await producer.run_worker()
     history = await _revisions(store)
-    assert len(history) == 2
-    assert all(revision.row_count == 0 and revision.readable for revision in history)
-    assert history[1].supersedes_reporting_revision_id == history[0].reporting_revision_id
+    # The unchanged empty read is retained against the explicit-zero snapshot.
+    assert len(history) == 1
+    assert history[0].row_count == 0 and history[0].readable
+    second = await latest(store)
+    assert second.acquisition.ordinal == 1
+    assert second.revision_id == history[0].reporting_revision_id

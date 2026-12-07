@@ -1,11 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/formats/canonical/html5.json",
   "title": "Canonical Format: HTML5 Banner",
   "description": "Interactive HTML5 banner delivered as a zip archive. Slot: `html5_bundle` (zip asset). Tracking model: MRAID + IAB Open Measurement (OM-SDK) + click-tag macro substitution + backup image fallback. Receivers unpack the zip, validate internal structure, and serve from CDN. Distinct from `image` (static, non-interactive) and `display_tag` (third-party served). The zip's entry point is typically `index.html`; click handling uses `clickTag` (or `clickTAG`) macro substitution.",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/formats/canonical/_base.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/formats/canonical/_base.json"
     },
     {
       "title": "Size-mode mutex",
@@ -226,9 +225,9 @@
             "minimum": 1
           }
         },
-        "additionalProperties": false
+        "additionalProperties": true
       },
-      "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300×250 OR 728×90 OR 970×250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
+      "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
     },
     "min_width": {
       "type": "integer",

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-region-support.json",
   "title": "Geographic Region Support",
   "description": "Country- and value-aware support for selecting canonical ISO 3166-2 subdivisions. all_values is exhaustive for the values active in the seller's support snapshot when the declaration is issued; it does not automatically include values introduced by a later catalog revision. values is an exact finite subset. In seller-wide capabilities, each declared value is individually supported within the response scope, but the declaration does not promise that values are jointly composable or available through the same execution route or account. In Product.overlay_support, the declared values form the binding set of executable targeting permissions for that Product, subject to its declared limits; support does not itself guarantee inventory for every selection.",
   "type": "object",
@@ -12,6 +11,7 @@
         "pattern": "^[A-Z]{2}$"
       },
       "additionalProperties": {
+        "description": "`all_values` and `values` exclude each other.",
         "anyOf": [
           {
             "type": "object",
@@ -25,7 +25,12 @@
             "required": [
               "all_values"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "values"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "type": "object",
@@ -45,7 +50,12 @@
             "required": [
               "values"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "all_values"
+              ]
+            },
+            "additionalProperties": true
           }
         ]
       },
@@ -74,13 +84,13 @@
       "description": "Optional maximum number of independently region-targeted packages created from this configured product."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
     "countries"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "x-adcp-validation": {
     "verifier_constraints": {
       "country_prefix_matches_map_key": {

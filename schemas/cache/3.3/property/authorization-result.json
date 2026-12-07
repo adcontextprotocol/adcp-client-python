@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/property/authorization-result.json",
   "title": "Authorization Result",
   "description": "Result of validating sales agent authorization for a property. Checks if the sales agent is listed in the property's adagents.json.",
   "type": "object",
@@ -40,11 +39,11 @@
         "code",
         "message"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "required": [
     "status"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/audit-observation.json",
   "title": "Creative Audit Observation",
   "description": "Non-blocking observation emitted by a creative governance agent. Audit observations surface claims that deserve human or downstream audit review but are not verifier refutations and are not rejection grounds by themselves.",
   "type": "object",
@@ -69,7 +68,7 @@
             "human_oversight",
             "disclosure_required"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "observed_value": {
           "description": "Verifier observation relevant to the claim, when applicable.",
@@ -96,10 +95,10 @@
         "agent_url",
         "claimed_value"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -110,5 +109,5 @@
     "message",
     "details"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

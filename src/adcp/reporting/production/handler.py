@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import wraps
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -20,7 +20,13 @@ from adcp.reporting._errors import (
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.ledger.consumer_status import ConsumerStatusIngest
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
+from adcp.reporting.ledger.models import ReportingRevisionRecord
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
+from adcp.reporting.ledger.revision_content import (
+    check_revision_page,
+    record_unreadable_content,
+    require_readable_revision,
+)
 from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
 from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor, encode_cursor
 from adcp.reporting.receipts.errors import ReportingReceiptError
@@ -61,8 +67,17 @@ def _request(value: Any) -> dict[str, Any]:
     )
 
 
-def _task_error(task: str, code: str, message: str) -> ADCPTaskError:
-    return ADCPTaskError(operation=task, errors=[reporting_error(code, message)])
+def _task_error(
+    task: str,
+    code: str,
+    message: str,
+    *,
+    field: str | None = None,
+    details: Mapping[str, str | int | float | bool | None] | None = None,
+) -> ADCPTaskError:
+    return ADCPTaskError(
+        operation=task, errors=[reporting_error(code, message, field=field, details=details)]
+    )
 
 
 _Method = TypeVar("_Method", bound=Callable[..., Any])
@@ -217,13 +232,35 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             names.add("sync_reporting_status")
         return names | set(self._application_tools & _APPLICATION_TASKS)
 
+    async def _subscription_grant(
+        self, task: str, request: dict[str, Any], context: ToolContext | None
+    ) -> ReportingDeliveryPrincipal | None:
+        """Check a reporting subscription's grant for ``task``; ``None`` when not served."""
+        hooks = getattr(self.production, "subscription_hooks", None)
+        if hooks is None or not isinstance(request.get("account"), dict):
+            return None
+        try:
+            caller = await self._authorize(request, context)
+            await hooks.require(caller, request, context, task)
+        except (ReportingReceiptError, LedgerConflictError) as error:
+            raise _task_error(
+                task, error.code, str(error), field=getattr(error, "field", None)
+            ) from None
+        return caller
+
     @_admitted
     async def get_reporting_status(
         self,
         params: GetReportingStatusRequest | dict[str, Any],
         context: ToolContext | None = None,
     ) -> dict[str, Any] | NotImplementedResponse:
-        return await super().get_reporting_status(params, context)
+        request = _request(params)
+        caller = await self._subscription_grant("get_reporting_status", request, context)
+        response = await super().get_reporting_status(params, context)
+        hooks = getattr(self.production, "subscription_hooks", None)
+        if caller is None or hooks is None or not isinstance(response, dict):
+            return response
+        return cast(dict[str, Any], await hooks.coverage(response, caller, request, context))
 
     @_admitted
     async def sync_reporting_receipts(
@@ -235,6 +272,7 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             raise _task_error(
                 "sync_reporting_receipts", "NOT_SUPPORTED", "receipt task is unavailable"
             )
+        await self._subscription_grant("sync_reporting_receipts", _request(params), context)
         return await super().sync_reporting_receipts(params, context)
 
     async def _authorize(
@@ -290,8 +328,15 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                 dict.fromkeys([*base.get("supported_protocols", ()), "media_buy"])
             )
         response["account"] = self.production.configuration_task.account_capabilities()
+        from adcp.reporting.definition_versions import served_reporting_delivery
+
         declaration = self.production._declared_capabilities()
-        reporting = declaration["reporting_delivery"]
+        # A caller below AdCP 3.3 is not offered a 1.2 report definition.
+        reporting = served_reporting_delivery(
+            declaration["reporting_delivery"],
+            self.production.definition_versions,
+            context.resolved_adcp_version if context is not None else None,
+        )
         if reporting:
             response["media_buy"] = {
                 **response.get("media_buy", {}),
@@ -316,6 +361,8 @@ class ReportingProductionHandler(ReportingReceiptHandler):
         params: SyncAccountsRequest | dict[str, Any],
         context: ToolContext | None = None,
     ) -> dict[str, Any]:
+        field: str | None = None
+        details: Mapping[str, str | int | float | bool | None] | None = None
         try:
             self.production._assert_components()
             return await self.production.configuration_task.execute(
@@ -323,6 +370,7 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             )
         except LedgerConflictError as error:
             code, message = error.code, str(error)
+            field, details = error.field, error.details
         except ReportingReceiptError as error:
             code, message = error.code, str(error)
         except (ReliableReportingConfigurationError, ReliableReportingUnavailableError):
@@ -332,7 +380,7 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                 "REPORTING_CONFIGURATION_UNAVAILABLE",
                 "reporting configuration is unavailable",
             )
-        raise _task_error("sync_accounts", code, message)
+        raise _task_error("sync_accounts", code, message, field=field, details=details)
 
     @_admitted
     async def sync_reporting_status(
@@ -345,6 +393,9 @@ class ReportingProductionHandler(ReportingReceiptHandler):
         try:
             request = _request(params)
             caller = await self._authorize(request, context)
+            hooks = getattr(self.production, "subscription_hooks", None)
+            if hooks is not None:
+                await hooks.require(caller, request, context, "sync_reporting_status")
             result = await ConsumerStatusIngest(self.production.store, enabled=True).handle(
                 request,
                 account_id=caller.account_id,
@@ -373,6 +424,8 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                 dict[str, Any] | NotImplementedResponse,
                 await self._delegate("get_media_buy_delivery", params, context),
             )
+        field: str | None = None
+        owed: ReportingRevisionRecord | None = None
         try:
             from adcp.validation.schema_loader import get_named_validator
 
@@ -380,6 +433,9 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             if validator is None or next(validator.iter_errors(request), None) is not None:
                 raise LedgerConflictError("INVALID_REQUEST", "exact revision request is invalid")
             caller = await self._authorize(request, context)
+            hooks = getattr(self.production, "subscription_hooks", None)
+            if hooks is not None:
+                await hooks.require(caller, request, context, "get_media_buy_delivery")
             revision_id = request["reporting_revision_id"]
             status_request = {
                 "account": request["account"],
@@ -390,17 +446,25 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             # ownership/visibility and complete captured reconciliation checks.
             projected = await self.get_reporting_status(status_request, context)
             if not isinstance(projected, dict) or "revision" not in projected:
-                raise LedgerConflictError("REFERENCE_NOT_FOUND", "no such revision is available")
+                raise LedgerConflictError(
+                    "REFERENCE_NOT_FOUND",
+                    "no such revision is available",
+                    field="reporting_revision_id",
+                )
             store = self.production.store
             revision = await store.get_revision(
                 account_id=caller.account_id, reporting_revision_id=revision_id
             )
             if revision is None:
-                raise LedgerConflictError("REFERENCE_NOT_FOUND", "no such revision is available")
-            if not revision.readable:
-                # A retained revision this seller still owes but cannot serve is never
-                # not-found, and never rows that fail the binding.
-                raise ReportingRowStoreError("ROWS_UNAVAILABLE", "revision rows are unreadable")
+                raise LedgerConflictError(
+                    "REFERENCE_NOT_FOUND",
+                    "no such revision is available",
+                    field="reporting_revision_id",
+                )
+            # A retained revision this seller still owes but cannot serve is never
+            # not-found, and never rows that fail the binding.
+            require_readable_revision(revision)
+            owed = revision
             pagination = request.get("pagination") or {}
             limit = pagination.get("max_results", 50)
             if type(limit) is not int or not 1 <= limit <= 100:
@@ -459,15 +523,18 @@ class ReportingProductionHandler(ReportingReceiptHandler):
                     else None
                 ),
             )
-            if page.total_count != revision.row_count or page.reporting_revision_id != revision_id:
-                raise ReportingNotificationError("reporting_revision_content_unavailable")
+            check_revision_page(revision, page)
             if await self._authorize(request, context) != caller:
                 raise ReportingReceiptError("UNAUTHORIZED")
             after = await store.get_revision(
                 account_id=caller.account_id, reporting_revision_id=revision_id
             )
             if after != revision:
-                raise LedgerConflictError("REFERENCE_NOT_FOUND", "no such revision is available")
+                raise LedgerConflictError(
+                    "REFERENCE_NOT_FOUND",
+                    "no such revision is available",
+                    field="reporting_revision_id",
+                )
             wire = projected["revision"]
             totals = (
                 [r.to_wire() for r in revision.managed_control_totals]
@@ -503,6 +570,7 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             raise
         except (ReportingReceiptError, LedgerConflictError) as error:
             code, message = error.code, str(error)
+            field = getattr(error, "field", None)
         except (ReliableReportingConfigurationError, ReliableReportingUnavailableError):
             raise
         except Exception as error:
@@ -512,12 +580,15 @@ class ReportingProductionHandler(ReportingReceiptHandler):
             ):
                 # Operator codes never reach a buyer, so a buyer cannot probe whether an
                 # object exists. Rows that are missing or fail their binding inside the
-                # retention window are SERVICE_UNAVAILABLE, never not-found.
+                # retention window are SERVICE_UNAVAILABLE, never not-found, and the
+                # loss is recorded so status reads open REVISION_UNREADABLE.
+                if owed is not None:
+                    await record_unreadable_content(self.production.store, owed, error)
                 code = "SERVICE_UNAVAILABLE"
                 message = "reporting revision rows are temporarily unavailable"
             else:
                 code, message = "REPORTING_CONTENT_UNAVAILABLE", "reporting content is unavailable"
-        raise _task_error("get_media_buy_delivery", code, message)
+        raise _task_error("get_media_buy_delivery", code, message, field=field)
 
 
 def _application_method(task: str) -> Callable[..., Any]:

@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/warning.json",
   "title": "Warning",
   "description": "A non-blocking observation returned with a successful operation. The operation succeeded exactly as its success arm states. Warnings are immediate receipts, not durable lifecycle state; a continuing condition MUST also appear on its authoritative read surface as an indicator, defect, delivery issue, approval state, or other applicable resource state.",
   "type": "object",
   "properties": {
     "code": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/warning-code.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/warning-code.json"
     },
     "message": {
       "type": "string",
@@ -15,7 +14,7 @@
       "maxLength": 2000
     },
     "affected_resource": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/warning-resource.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/warning-resource.json",
       "description": "Resource or relationship affected by this warning. Required so multi-package and multi-creative responses remain machine-joinable."
     },
     "details": {
@@ -24,7 +23,7 @@
       "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/account-timezone-capability.json",
   "title": "Account Timezone Capability",
   "description": "Declares where the operational timezone for advertiser accounts comes from. Account timezone is the default calendar-day boundary for account-scoped behavior unless a feature explicitly declares a different basis. It does not replace explicit timezone fields for reporting, billing, or another feature whose upstream clock differs.",
   "type": "object",
@@ -11,7 +10,7 @@
         "seller_fixed",
         "account_fixed"
       ],
-      "description": "seller_fixed means every account uses fixed_timezone. account_fixed means each account has an immutable timezone returned on Account and selected or assigned during account establishment."
+      "description": "seller_fixed means every account uses fixed_timezone. account_fixed means each account has its own timezone, returned on Account and selected or assigned when the account opens."
     },
     "fixed_timezone": {
       "type": "string",
@@ -134,5 +133,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

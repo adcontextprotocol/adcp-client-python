@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-projection-slot-override.json",
   "title": "Canonical Projection Slot Override",
   "description": "A single slot override used when projecting a legacy named format to a v2 canonical ProductFormatDeclaration. The override replaces the canonical format's default slot with an asset-group-vocabulary entry.",
   "type": "object",
@@ -15,7 +14,7 @@
     },
     "asset_type": {
       "type": "string",
-      "description": "Asset type — `image`, `video`, `audio`, `text`, `html`, `javascript`, `url`, `zip`, `brief`, `catalog`, `published_post`, or another canonical slot asset type."
+      "description": "Asset type \u2014 `image`, `video`, `audio`, `text`, `html`, `javascript`, `url`, `zip`, `brief`, `catalog`, `published_post`, or another canonical slot asset type."
     },
     "required": {
       "type": "boolean",

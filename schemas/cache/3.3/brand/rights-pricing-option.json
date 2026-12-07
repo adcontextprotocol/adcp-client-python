@@ -1,17 +1,17 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/brand/rights-pricing-option.json",
   "title": "Rights Pricing Option",
-  "description": "A pricing option for licensable rights. Separate from media-buy pricing options — rights pricing includes period, impression caps, overage rates, and use-type scoping.",
+  "description": "A pricing option for licensable rights. Separate from media-buy pricing options \u2014 rights pricing includes period, impression caps, overage rates, and use-type scoping.",
   "x-status": "experimental",
   "type": "object",
   "properties": {
     "pricing_option_id": {
       "type": "string",
+      "maxLength": 255,
       "description": "Unique identifier for this pricing option. Referenced in acquire_rights and report_usage."
     },
     "model": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pricing-model.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pricing-model.json",
       "description": "Pricing model (cpm, flat_rate, etc.)"
     },
     "price": {
@@ -26,14 +26,15 @@
     },
     "uses": {
       "type": "array",
+      "maxItems": 32,
       "description": "Which rights uses this pricing option covers. A single option can bundle multiple uses (e.g., likeness + voice).",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/right-use.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/right-use.json"
       },
       "minItems": 1
     },
     "period": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/rights-billing-period.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/rights-billing-period.json",
       "description": "Billing period for flat_rate and time-based models"
     },
     "impression_cap": {
@@ -48,10 +49,11 @@
     },
     "description": {
       "type": "string",
+      "maxLength": 2000,
       "description": "Human-readable description of this pricing option"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

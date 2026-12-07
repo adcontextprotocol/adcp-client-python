@@ -67,6 +67,10 @@ if TYPE_CHECKING:
     )
 
 
+#: AdCP 3.3 ``error.mutation_outcome`` values (``core/error.json``).
+MutationOutcome = Literal["not_applied", "unknown", "applied"]
+
+
 class AdcpError(Exception):
     """Wire-shaped structured error raised by platform methods.
 
@@ -114,6 +118,16 @@ class AdcpError(Exception):
     :param retry_after: Seconds to wait before retrying. Only
         meaningful with ``recovery='transient'``.
     :param details: Free-form extras for codes that need them.
+    :param mutation_outcome: Whether the failed state-changing request
+        changed seller state (AdCP 3.3 ``error.mutation_outcome``):
+        ``'not_applied'`` only with pre-commit evidence that no write was
+        attempted (a typed rejection from validation that runs before the
+        first write), ``'unknown'`` when some of the change may have
+        committed and the idempotency claim is fenced, ``'applied'`` when
+        the change committed and the error reports a later failure. Leave
+        it ``None`` on reads and whenever the seller makes no claim. The
+        framework sets ``'not_applied'`` on the rejections it raises
+        before a mutating handler runs.
     :param errors: Every problem found, for a request rejected with
         several at once (a whole-request preflight). Each entry is an
         :class:`AdcpError`, a generated ``Error`` model or a wire mapping
@@ -150,6 +164,7 @@ class AdcpError(Exception):
         retry_after: int | None = None,
         details: dict[str, Any] | None = None,
         errors: Sequence[AdcpError | Error | Mapping[str, Any]] | None = None,
+        mutation_outcome: MutationOutcome | None = None,
     ) -> None:
         super().__init__(message or code)
         self.code = code
@@ -158,6 +173,7 @@ class AdcpError(Exception):
         self.suggestion = suggestion
         self.retry_after = retry_after
         self.details = details or {}
+        self.mutation_outcome = mutation_outcome
         if errors is not None:
             self.errors: list[dict[str, Any]] = [
                 _error_entry_to_wire(entry, recovery) for entry in errors
@@ -189,6 +205,7 @@ class AdcpError(Exception):
             retry_after=first.get("retry_after"),
             details=dict(details) if isinstance(details, Mapping) else None,
             errors=errors,
+            mutation_outcome=first.get("mutation_outcome"),
         )
 
     def __str__(self) -> str:
@@ -213,6 +230,8 @@ class AdcpError(Exception):
             out["suggestion"] = self.suggestion
         if self.retry_after is not None:
             out["retry_after"] = self.retry_after
+        if self.mutation_outcome is not None:
+            out["mutation_outcome"] = self.mutation_outcome
         if self.details:
             details = sanitize_error_details(self.code, self.details)
             if details:
@@ -332,15 +351,22 @@ class TaskHandoff(Generic[T]):
     where the work runs (in-process / framework-managed / adopter-owned).
     """
 
-    __slots__ = ("_fn",)
+    __slots__ = ("_fn", "_expected_confirmation_at")
 
-    def __init__(self, fn: Callable[[Any], Awaitable[T] | T]) -> None:
+    def __init__(
+        self,
+        fn: Callable[[Any], Awaitable[T] | T],
+        *,
+        expected_confirmation_at: str | None = None,
+    ) -> None:
         # ``fn`` is ``Callable[[TaskHandoffContext], Awaitable[T] | T]``
         # but TaskHandoffContext lives in dispatch.py to avoid a cycle.
         # The framework calls ``handoff._fn(task_ctx)`` at dispatch time;
         # adopters pass either a coroutine function or a sync callable
         # and the dispatcher detects via ``inspect.iscoroutine``.
         self._fn = fn
+        # RFC 3339 estimate projected onto the Submitted envelope (AdCP 3.3).
+        self._expected_confirmation_at = expected_confirmation_at
 
     def __repr__(self) -> str:
         return "TaskHandoff(<sealed>)"
@@ -428,9 +454,14 @@ class WorkflowHandoff:
     registry-side only.
     """
 
-    __slots__ = ("_fn",)
+    __slots__ = ("_fn", "_expected_confirmation_at")
 
-    def __init__(self, fn: Callable[[Any], Awaitable[None] | None]) -> None:
+    def __init__(
+        self,
+        fn: Callable[[Any], Awaitable[None] | None],
+        *,
+        expected_confirmation_at: str | None = None,
+    ) -> None:
         # ``fn`` is ``Callable[[TaskHandoffContext], Awaitable[None] |
         # None]`` — the framework calls it once synchronously (or
         # awaits it if a coroutine) at handoff time. Return value
@@ -438,6 +469,8 @@ class WorkflowHandoff:
         # ``registry.complete()`` later, NOT via fn return.
         # TaskHandoffContext lives in task_registry.py to avoid a cycle.
         self._fn = fn
+        # RFC 3339 estimate projected onto the Submitted envelope (AdCP 3.3).
+        self._expected_confirmation_at = expected_confirmation_at
 
     def __repr__(self) -> str:
         return "WorkflowHandoff(<sealed>)"
@@ -586,6 +619,10 @@ class Account(Generic[TMeta]):
         publisher-identity grants. This is response metadata about the
         authenticated caller's access, not proof of downstream serving
         authorization for any individual request.
+    :param timezone: The account's IANA timezone, emitted as ``timezone``.
+    :param operator: The account's operator domain, emitted as ``operator``.
+    :param revision: The account's revision, emitted as ``revision`` to
+        AdCP 3.2+ callers.
     :param mode: SDK-internal account mode — ``'live'`` (default,
         production), ``'sandbox'`` (adopter's test infra), or
         ``'mock'`` (Phase 2 — SDK routes to mock-server backend).
@@ -617,6 +654,16 @@ class Account(Generic[TMeta]):
     rate_card: str | None = None
     reporting_bucket: ReportingBucket | None = None
     authorization: AccountAuthorization | dict[str, Any] | None = None
+    #: The account's IANA timezone (wire ``timezone``). Sellers advertising
+    #: reporting subscriptions populate it: account-timezone offerings never
+    #: fall back to UTC.
+    timezone: str | None = None
+    #: The operator domain the account belongs to (wire ``operator``).
+    operator: str | None = None
+    #: The account's optimistic-concurrency revision (wire ``revision``, AdCP
+    #: 3.2+). Buyers read it from ``list_accounts`` and send it with a
+    #: ``request_account`` change, so a concurrent change is never overwritten.
+    revision: int | None = None
 
     # SDK-internal account mode for sandbox-authority gating. Default
     # ``'live'`` preserves all existing-adopter behavior — pre-mode

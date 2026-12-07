@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/get-creative-features-terminal-success.json",
   "title": "GetCreativeFeaturesSuccess",
   "type": "object",
   "description": "Terminal success response. In AdCP 3.x evaluation_id is an optional migration field that providers SHOULD emit; it becomes required in AdCP 4.0. When present, it is the provider-side reconciliation identity allocated when the evaluation was accepted and remains stable across exact replays and asynchronous completion.",
@@ -15,7 +14,7 @@
       "type": "array",
       "description": "Feature values for the evaluated creative",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/creative-feature-result.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/creative/creative-feature-result.json"
       }
     },
     "detail_url": {
@@ -27,7 +26,7 @@
       "type": "array",
       "description": "Non-blocking audit observations from the governance agent. Observations surface audit-worthy claims that are not verifier refutations and are not rejection grounds by themselves.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/audit-observation.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/creative/audit-observation.json"
       }
     },
     "pricing_option_id": {
@@ -46,14 +45,14 @@
       "description": "ISO 4217 currency code for vendor_cost."
     },
     "consumption": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-consumption.json",
-      "description": "Structured consumption details for this evaluation. Informational — lets the buyer verify that vendor_cost is consistent with the rate card. vendor_cost is the billing source of truth."
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-consumption.json",
+      "description": "Structured consumption details for this evaluation. Informational \u2014 lets the buyer verify that vendor_cost is consistent with the rate card. vendor_cost is the billing source of truth."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

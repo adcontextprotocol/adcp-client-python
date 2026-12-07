@@ -9,9 +9,8 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import asdict, replace
+from dataclasses import replace
 from datetime import timedelta
-from importlib.resources import files
 from secrets import token_hex
 from typing import TYPE_CHECKING, Any
 
@@ -19,7 +18,11 @@ from pydantic import TypeAdapter
 
 from adcp._deferred_adapters import deferred_adapter
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryRecord
-from adcp.reporting.ledger.models import ReportingDeliveryEscalation, ReportingIssueLifecycle
+from adcp.reporting.ledger.models import (
+    ReportingDeliveryEscalation,
+    ReportingIssueLifecycle,
+    ledger_asdict,
+)
 from adcp.reporting.ledger.notification_models import (
     ReportingDomainEvent,
     ReportingNotificationError,
@@ -49,15 +52,17 @@ from adcp_reporting_storage.ledger.status_snapshot import (
     persist_replay_lifecycles_on,
     settle_snapshot_on,
 )
-from adcp_reporting_storage.migration import schema_ahead_error
 from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
 
+# ReportingStatusScope.checkpoint_key, in column order: offering_id is '' for
+# an account-level generation and names a subscription generation's offering.
 _KEY = (
-    "account_id, consumer_namespace, delivery_config_id, version, scope_kind, obligation_namespace"
+    "account_id, consumer_namespace, delivery_config_id, version, scope_kind,"
+    " obligation_namespace, offering_id"
 )
 _WHERE = (
     "account_id=%s AND consumer_namespace=%s AND delivery_config_id=%s AND version=%s"
-    " AND scope_kind=%s AND obligation_namespace=%s"
+    " AND scope_kind=%s AND obligation_namespace=%s AND offering_id=%s"
 )
 _CHECKPOINT = (
     "scope, fingerprint, generation, snapshot, next_due_at, source_sequence, baseline, publishable,"
@@ -79,7 +84,7 @@ def _replay_storage(snapshot: ReportingStatusSnapshot) -> str:
         [
             {
                 "lifecycle": _lifecycle_adapter().dump_python(i, mode="json"),
-                "scope": asdict(scopes[i.issue_id]) if i.issue_id in scopes else None,
+                "scope": ledger_asdict(scopes[i.issue_id]) if i.issue_id in scopes else None,
             }
             for i in snapshot.lifecycles
         ]
@@ -164,11 +169,10 @@ async def _enqueue_on(connection: Any, event: ReportingDomainEvent) -> None:
         raise ReportingNotificationError("invalid_status_projection")
     key = cause.scope.checkpoint_key
     await connection.execute(
-        "INSERT INTO reporting_status_notification_events"
-        " (account_id, consumer_namespace, delivery_config_id, version, scope_kind,"
-        " obligation_namespace, notification_id, notification_type, cause_kind, cause_id,"
+        f"INSERT INTO reporting_status_notification_events ({_KEY},"  # nosec B608
+        " notification_id, notification_type, cause_kind, cause_id,"
         " cause_generation, fingerprint, fired_at, snapshot)"
-        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb)",
+        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb)",
         (
             *key,
             event.notification_id,
@@ -193,6 +197,28 @@ def _checkpoint(row: Any) -> StatusCheckpoint | None:
     if row is None or not row[-1]:
         return None
     return StatusCheckpoint(decode_status_scope(row[0]), *row[1:-1])
+
+
+@asynccontextmanager
+async def _readiness_read() -> AsyncIterator[None]:
+    """Report a busy database as ``status_storage_busy``: not ready, not failed.
+
+    Readiness reads take no account lock, but a relation lock (DDL) or a
+    statement timeout can still cancel them, directly or through the schema
+    catalog check. Capability discovery then omits the status claim for this
+    response instead of failing the buyer's call.
+    """
+    from psycopg.errors import LockNotAvailable, QueryCanceled
+
+    busy = (LockNotAvailable, QueryCanceled)
+    try:
+        yield
+    except busy as error:
+        raise ReportingNotificationError("status_storage_busy") from error
+    except ReportingNotificationError as error:
+        if not isinstance(error.__context__, busy):
+            raise
+        raise ReportingNotificationError("status_storage_busy") from error
 
 
 class PgStatusNotificationStore:
@@ -235,7 +261,7 @@ class PgStatusNotificationStore:
         return True
 
     async def managed_delivery_recorded(self, *, account_id: str) -> bool:
-        async with self.ledger._pool.connection() as connection:
+        async with _readiness_read(), self.ledger._pool.connection() as connection:
             managed = await (
                 await connection.execute(
                     "SELECT EXISTS(SELECT 1 FROM reporting_reconciliation_records"
@@ -248,19 +274,14 @@ class PgStatusNotificationStore:
     async def create_schema(self) -> None:
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
-        async with self.ledger._pool.connection() as connection, connection.transaction():
-            await self.ledger._create_schema_on(connection)
-            await connection.execute(
-                files("adcp_reporting_storage.ledger")
-                .joinpath("reporting_status_notifications.sql")
-                .read_text()
-            )
-            await connection.execute(
-                files("adcp_reporting_storage.ledger")
-                .joinpath("reporting_status_selector_version.sql")
-                .read_text()
-            )
-            await validate_status_schema(connection)
+        await self.ledger._install_schema(
+            (
+                "ledger/reporting_status_notifications.sql",
+                "ledger/reporting_status_selector_version.sql",
+                "ledger/reporting_status_checkpoint_offerings.sql",
+            ),
+            verify=validate_status_schema,
+        )
 
     @asynccontextmanager
     async def _transaction(self, account_id: str) -> AsyncIterator[Any]:
@@ -289,20 +310,18 @@ class PgStatusNotificationStore:
         # Insert placeholders before allocating random IDs. New and existing
         # typed scopes have exactly the same row-lock/notification boundary.
         for scope in projection_scopes(snapshot):
-            try:
-                await connection.execute(
-                    f"INSERT INTO reporting_status_scope_checkpoints ({_KEY}, scope, fingerprint,"  # nosec B608
-                    " snapshot, source_sequence, baseline, publishable, selector_writer_floor)"
-                    " VALUES (%s,%s,%s,%s,%s,%s,%s::jsonb,%s,"
-                    ' \'{"health":"waiting"}\',0,FALSE,FALSE,2)'
-                    f" ON CONFLICT ({_KEY}) DO NOTHING",  # nosec B608
-                    (*scope.checkpoint_key, json.dumps(asdict(scope)), "0" * 64),
-                )
-            except Exception as error:
-                ahead = schema_ahead_error(error)
-                if ahead is not None:
-                    raise ahead from error
-                raise
+            await connection.execute(
+                f"INSERT INTO reporting_status_scope_checkpoints ({_KEY}, scope,"  # nosec B608
+                " fingerprint, snapshot, source_sequence, baseline, publishable,"
+                " selector_writer_floor) VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,"
+                ' \'{"health":"waiting"}\',0,FALSE,FALSE,2)'
+                f" ON CONFLICT ({_KEY}) DO NOTHING",  # nosec B608
+                (
+                    *scope.checkpoint_key,
+                    json.dumps(ledger_asdict(scope)),
+                    "0" * 64,
+                ),
+            )
         await (
             await connection.execute(
                 "SELECT 1 FROM reporting_status_scope_checkpoints WHERE account_id=%s"
@@ -320,7 +339,7 @@ class PgStatusNotificationStore:
             " selector_writer_floor=%s"
             f" WHERE {_WHERE}",  # nosec B608
             (
-                json.dumps(asdict(checkpoint.scope)),
+                json.dumps(ledger_asdict(checkpoint.scope)),
                 checkpoint.fingerprint,
                 checkpoint.generation,
                 json.dumps(checkpoint.snapshot),
@@ -351,8 +370,7 @@ class PgStatusNotificationStore:
         rows = await (
             await connection.execute(
                 "SELECT scope FROM reporting_status_scope_checkpoints WHERE account_id=%s"
-                " ORDER BY account_id, consumer_namespace, delivery_config_id, version,"
-                " scope_kind, obligation_namespace",
+                f" ORDER BY {_KEY}",  # nosec B608
                 (snapshot.account_id,),
             )
         ).fetchall()
@@ -390,6 +408,11 @@ class PgStatusNotificationStore:
         await _enqueue_on(connection, event)
 
     async def baseline(self, *, account_id: str) -> bool:
+        # Lock order (adcp_reporting_storage._schema_install): ``_transaction``
+        # takes the account lock and this account's status rows, then the
+        # status writes below precede the ledger reads of settle_snapshot_on.
+        # A booting create_schema() takes no lock when its schema is installed,
+        # and otherwise locks the status tables before the ledger tables too.
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
         async with self._transaction(account_id) as connection:
@@ -429,9 +452,22 @@ class PgStatusNotificationStore:
             return True
 
     async def baseline_ready(self, *, account_id: str) -> bool:
+        """Read readiness from committed state; never wait on the account's writers.
+
+        Capability discovery asks this per account. The account lock serializes
+        writers, but readiness is a property of committed state: ``baseline``
+        and each selector-rebuild phase commit their readiness columns in one
+        transaction, so one read-only snapshot sees each of them whole or not
+        at all. Waiting for an in-flight writer would only move the answer by
+        that writer's commit, which the probe cannot observe anyway.
+        """
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
-        async with self._transaction(account_id) as connection:
+        async with (
+            _readiness_read(),
+            self.ledger._pool.connection() as connection,
+            self.ledger._snapshot_read(connection),
+        ):
             await validate_status_schema(connection)
             row = await (
                 await connection.execute(
@@ -481,8 +517,7 @@ class PgStatusNotificationStore:
             await (
                 await connection.execute(
                     "SELECT 1 FROM reporting_status_scope_checkpoints WHERE account_id=%s"
-                    " ORDER BY account_id, consumer_namespace, delivery_config_id, version,"
-                    " scope_kind, obligation_namespace FOR UPDATE",
+                    f" ORDER BY {_KEY} FOR UPDATE",  # nosec B608
                     (account_id,),
                 )
             ).fetchall()

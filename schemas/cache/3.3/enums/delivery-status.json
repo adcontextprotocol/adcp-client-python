@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/delivery-status.json",
   "title": "Delivery Status",
   "description": "Operational delivery state of a media buy package. Consumers MUST tolerate unrecognized values.",
   "type": "string",

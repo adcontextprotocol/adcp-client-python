@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-receipt.json",
   "title": "Reporting Receipt",
   "x-status": "experimental",
   "description": "Authenticated consumer evidence for one materialization. A receipt closes the knowledge gap between producer availability and consumer reconciliation. Buyer and governance consumers submit independently; neither consumer's receipt implies acceptance by another principal.",
@@ -50,7 +49,7 @@
       ]
     },
     "verification_profile": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-verification-profile.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-verification-profile.json"
     },
     "observed_row_count": {
       "type": "integer",
@@ -58,20 +57,21 @@
     },
     "observed_control_totals": {
       "type": "array",
+      "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-control-total.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-control-total.json"
       },
       "uniqueItems": true
     },
     "observed_canonical_content_digest": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-canonical-content-digest.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-canonical-content-digest.json"
     },
     "observed_manifest_sha256": {
       "type": "string",
       "pattern": "^[A-Fa-f0-9]{64}$"
     },
     "observed_native_version_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-native-version-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-native-version-ref.json"
     },
     "consumer_commit_ref": {
       "type": "string",
@@ -81,6 +81,7 @@
     },
     "rejection_codes": {
       "type": "array",
+      "maxItems": 100,
       "items": {
         "type": "string",
         "minLength": 1,
@@ -198,5 +199,5 @@
     "acceptance_match": "accepted requires exact equality with the selected materialization verification evidence: row count and control totals always; canonical digest or manifest digest when selected. A mismatch MUST be submitted or recorded as rejected.",
     "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A consumer retains one current leaf per obligation and revision: a new ID may supersede only that current rejected leaf. History remains append-only; an accepted current leaf is terminal."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

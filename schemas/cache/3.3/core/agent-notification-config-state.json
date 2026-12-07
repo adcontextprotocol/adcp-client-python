@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/agent-notification-config-state.json",
   "title": "Agent Notification Config State",
   "description": "Credential-free readback of one caller-scoped agent-level webhook subscription. The optional legacy authentication selector identifies the scheme only; write-only credentials can never appear.",
   "type": "object",
@@ -20,7 +19,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/notification-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/notification-type.json"
           },
           {
             "not": {
@@ -48,13 +47,14 @@
       "description": "Echoed from the desired configuration when set."
     },
     "authentication": {
+      "description": "Rejects `credentials`: credentials are write-only and never read back.",
       "type": "object",
       "deprecated": true,
       "properties": {
         "schemes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/auth-scheme.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/auth-scheme.json"
           },
           "minItems": 1,
           "maxItems": 1
@@ -63,14 +63,19 @@
       "required": [
         "schemes"
       ],
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "required": [
+          "credentials"
+        ]
+      }
     },
     "active": {
       "type": "boolean",
       "default": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -78,5 +83,5 @@
     "url",
     "event_types"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/cpp-option.json",
   "title": "CPP Pricing Option",
   "description": "Cost Per Point (Gross Rating Point) pricing for TV and audio campaigns. If fixed_price is present, it's fixed pricing. If absent, it's auction-based.",
   "type": "object",
@@ -37,14 +36,14 @@
     },
     "price_guidance": {
       "description": "Optional pricing guidance for auction-based bidding",
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/price-guidance.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/pricing-options/price-guidance.json"
     },
     "parameters": {
       "type": "object",
       "description": "CPP-specific parameters for demographic targeting",
       "properties": {
         "demographic_system": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/demographic-system.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/demographic-system.json",
           "description": "Measurement system for the demographic field. Defaults to nielsen when omitted."
         },
         "demographic": {
@@ -69,18 +68,13 @@
     },
     "price_breakdown": {
       "description": "Breakdown of how fixed_price was derived from the list (rate card) price. Only meaningful when fixed_price is present.",
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/price-breakdown.json"
-    },
-    "price_adjustments": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/price-adjustments.json",
-      "x-added-in": "3.3.0",
-      "x-status": "experimental"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/pricing-options/price-breakdown.json"
     },
     "eligible_adjustments": {
       "type": "array",
-      "description": "Adjustment kinds applicable to this pricing option. Tells buyer agents which adjustments are available before negotiation. When absent, no adjustments are pre-declared — the buyer should check price_breakdown if present.",
+      "description": "Adjustment kinds applicable to this pricing option. Tells buyer agents which adjustments are available before negotiation. When absent, no adjustments are pre-declared \u2014 the buyer should check price_breakdown if present.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/adjustment-kind.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/adjustment-kind.json"
       },
       "uniqueItems": true
     }
@@ -91,10 +85,5 @@
     "currency",
     "parameters"
   ],
-  "dependencies": {
-    "price_adjustments": [
-      "fixed_price"
-    ]
-  },
   "additionalProperties": true
 }

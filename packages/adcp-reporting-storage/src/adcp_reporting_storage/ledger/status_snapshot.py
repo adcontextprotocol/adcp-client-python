@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 __all__ = [
     "apply_intents_on",
     "persist_replay_lifecycles_on",
+    "read_settled_snapshot_on",
     "read_snapshot_on",
     "settle_snapshot_on",
 ]
@@ -71,6 +72,16 @@ async def read_snapshot_on(
             )
         ).fetchall()
         raw[key] = [row[0] for row in rows]
+    # A reporting subscription's owed-set horizons (AdCP 3.3). The key is
+    # present only when some exist, so earlier snapshots decode unchanged.
+    owed = await (
+        await connection.execute(
+            "SELECT to_jsonb(p) FROM adcp_reporting_owed_set_progress p WHERE account_id = %s",
+            (account_id,),
+        )
+    ).fetchall()
+    if owed:
+        raw["owed_sets"] = [row[0] for row in owed]
     return snapshot_from_storage(raw)
 
 
@@ -113,43 +124,65 @@ async def persist_replay_lifecycles_on(
     rows used by polling, including repairs for an old writer's interrupted
     status/issue pair. The enclosing account lock fences concurrent ingestion.
     """
+    from adcp_reporting_storage.ledger.issue_events import record_issue_transition_on
     from adcp_reporting_storage.ledger.pg import _save_waiver_binding
 
     scopes = dict(snapshot.issue_scopes)
     for issue in sorted(snapshot.lifecycles, key=lambda i: (i.issue_key, i.generation)):
-        await connection.execute(
-            "INSERT INTO reporting_issue_lifecycle"
-            " (account_id, issue_key, generation, issue_id, consumer_id, opened_at,"
-            " issue_state, external_ref, retired_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)"
-            " ON CONFLICT (account_id, issue_key, generation) DO NOTHING",
-            (
-                issue.account_id,
-                issue.issue_key,
-                issue.generation,
-                issue.issue_id,
-                issue.consumer_id,
-                issue.opened_at,
-                issue.issue_state,
-                issue.external_ref,
-                issue.retired_at,
-            ),
-        )
-        await _save_waiver_binding(connection, issue)
-        if issue.issue_state != "open":
+        inserted = await (
             await connection.execute(
-                "UPDATE reporting_issue_lifecycle SET issue_state=%s, external_ref=%s,"
-                " retired_at=%s"
-                " WHERE account_id=%s AND issue_key=%s AND generation=%s"
-                " AND issue_state IN ('open','acknowledged')",
+                "INSERT INTO reporting_issue_lifecycle"
+                " (account_id, issue_key, generation, issue_id, consumer_id, opened_at,"
+                " issue_state, external_ref, retired_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+                " ON CONFLICT (account_id, issue_key, generation) DO NOTHING RETURNING 1",
                 (
-                    issue.issue_state,
-                    issue.external_ref,
-                    issue.retired_at,
                     issue.account_id,
                     issue.issue_key,
                     issue.generation,
+                    issue.issue_id,
+                    issue.consumer_id,
+                    issue.opened_at,
+                    issue.issue_state,
+                    issue.external_ref,
+                    issue.retired_at,
                 ),
             )
+        ).fetchone()
+        if inserted is not None:
+            await record_issue_transition_on(
+                connection, before_state=None, after=issue, clock=store._clock
+            )
+        await _save_waiver_binding(connection, issue)
+        if issue.issue_state != "open":
+            # The account lock is held, so the state read here is the one the
+            # update below replaces.
+            before = await (
+                await connection.execute(
+                    "SELECT issue_state FROM reporting_issue_lifecycle"
+                    " WHERE account_id=%s AND issue_key=%s AND generation=%s",
+                    (issue.account_id, issue.issue_key, issue.generation),
+                )
+            ).fetchone()
+            moved = await (
+                await connection.execute(
+                    "UPDATE reporting_issue_lifecycle SET issue_state=%s, external_ref=%s,"
+                    " retired_at=%s"
+                    " WHERE account_id=%s AND issue_key=%s AND generation=%s"
+                    " AND issue_state IN ('open','acknowledged') RETURNING 1",
+                    (
+                        issue.issue_state,
+                        issue.external_ref,
+                        issue.retired_at,
+                        issue.account_id,
+                        issue.issue_key,
+                        issue.generation,
+                    ),
+                )
+            ).fetchone()
+            if moved is not None and before is not None:
+                await record_issue_transition_on(
+                    connection, before_state=before[0], after=issue, clock=store._clock
+                )
         scope = scopes.get(issue.issue_id)
         if scope is not None:
             # Existing scope may already be more precise because a later source
@@ -188,19 +221,49 @@ async def settle_snapshot_on(
     at = as_of or await database_now(connection, store._clock)
     has_scope_storage = await store._issue_scope_storage_on(connection)
     for _ in range(3):
-        snapshot = await read_snapshot_on(
-            connection, account_id=account_id, as_of=at, include_issue_scopes=has_scope_storage
+        snapshot, intents = await _planned_snapshot_on(
+            connection, account_id=account_id, as_of=at, has_scope_storage=has_scope_storage
         )
-        if not has_scope_storage:
-            # Pre-outbox Core schemas retain lifecycle but have no scope table.
-            # Derive scope from authenticated status evidence for this read;
-            # notification-enabled participants require durable scope storage.
-            snapshot = apply_intents_to_snapshot(
-                snapshot,
-                tuple(i for i in lifecycle_intents(snapshot) if i.action == "refine_scope"),
-            )
-        intents = lifecycle_intents(snapshot)
         if not intents:
             return snapshot
         await apply_intents_on(store, connection, intents)
     raise ReportingNotificationError("status_lifecycle_did_not_converge")
+
+
+async def read_settled_snapshot_on(
+    store: PgReportingLedgerStore, connection: Any, *, account_id: str
+) -> ReportingStatusSnapshot | None:
+    """The account's snapshot when it is already settled, without writing.
+
+    Returns ``None`` when lifecycle intents are still owed: persisting them
+    allocates issue identities, which only :func:`settle_snapshot_on` may do
+    under the account lock. Consumer-status ingestion, and every status-dirtying
+    write of a notification-enabled ledger, settle lifecycle in their own
+    transaction, so a committed boundary normally has nothing owed and a
+    read-only snapshot transaction can answer without the account lock.
+    """
+    from adcp_reporting_storage.outbox.pg import database_now
+
+    at = await database_now(connection, store._clock)
+    has_scope_storage = await store._issue_scope_storage_on(connection)
+    snapshot, intents = await _planned_snapshot_on(
+        connection, account_id=account_id, as_of=at, has_scope_storage=has_scope_storage
+    )
+    return None if intents else snapshot
+
+
+async def _planned_snapshot_on(
+    connection: Any, *, account_id: str, as_of: datetime, has_scope_storage: bool
+) -> tuple[ReportingStatusSnapshot, tuple[StatusLifecycleIntent, ...]]:
+    snapshot = await read_snapshot_on(
+        connection, account_id=account_id, as_of=as_of, include_issue_scopes=has_scope_storage
+    )
+    if not has_scope_storage:
+        # Pre-outbox Core schemas retain lifecycle but have no scope table.
+        # Derive scope from authenticated status evidence for this read;
+        # notification-enabled participants require durable scope storage.
+        snapshot = apply_intents_to_snapshot(
+            snapshot,
+            tuple(i for i in lifecycle_intents(snapshot) if i.action == "refine_scope"),
+        )
+    return snapshot, lifecycle_intents(snapshot)

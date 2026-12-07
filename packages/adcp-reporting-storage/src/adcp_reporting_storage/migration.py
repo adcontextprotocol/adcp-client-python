@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.evidence import consumer_reference, principal_reference
+from adcp_reporting_storage._schema_install import lock_rank
 
 try:
     from adcp.reporting.service_lifecycle import ReportingOperatorActionError
@@ -26,7 +27,6 @@ except ImportError:  # adcp 9.0.0 predates it; startup then wraps the error.
 __all__ = [
     "ReportingOwnershipBackfill",
     "ReportingOwnershipMigrationError",
-    "ReportingSchemaAheadError",
     "backfill_legacy_reporting",
     "legacy_generation_digest",
     "migrate_legacy_reporting",
@@ -42,41 +42,6 @@ class ReportingOwnershipMigrationError(ReportingOperatorActionError):
 
     Service startup re-raises it unwrapped, so the operator sees the remedy.
     """
-
-
-_CONTRACT_2_REMEDY = (
-    "Run adcp>=10.0.0b7 with adcp-reporting-storage>=0.2.0b1 on every reporting process."
-    " Downgrading is unsupported: to go back, restore the backup taken before the upgrade."
-    " This is not a caller-ownership migration; do not run migrate_legacy_reporting."
-)
-# PostgreSQL: no unique index or constraint matches an ON CONFLICT target.
-_NO_MATCHING_CONFLICT_KEY = "42P10"
-
-
-class ReportingSchemaAheadError(ReportingOperatorActionError):
-    """adcp-reporting-storage 0.2 or later upgraded this ledger (storage contract 2).
-
-    This release implements storage contract 1: its generation, obligation
-    and status keys name the columns before ``offering_id`` was added, so it
-    can neither start on the upgraded ledger nor write to it. Service startup
-    re-raises it unwrapped, so the operator sees the remedy.
-    """
-
-
-def schema_ahead_error(error: BaseException) -> ReportingSchemaAheadError | None:
-    """The contract-2 refusal for a write whose conflict key the upgrade widened.
-
-    A running process of this release meets an upgraded ledger as PostgreSQL
-    42P10 on its ``ON CONFLICT`` writes, since the unique keys they name now
-    include ``offering_id``. ``None`` for any other error.
-    """
-    if getattr(error, "sqlstate", None) != _NO_MATCHING_CONFLICT_KEY:
-        return None
-    return ReportingSchemaAheadError(
-        "this reporting write names a key that a newer adcp-reporting-storage (storage contract"
-        " 2, with offering_id) has widened, so the ledger was upgraded while this process ran. "
-        + _CONTRACT_2_REMEDY
-    )
 
 
 @dataclass(frozen=True)
@@ -119,22 +84,9 @@ async def require_owned_schema_or_empty(connection: Any) -> None:
             "SELECT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace"
             " WHERE n.nspname=current_schema() AND c.relname='reporting_configurations'),"
             " EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema()"
-            " AND table_name='reporting_configurations' AND column_name='consumer_id'),"
-            # The generation key, not the column: a ledger a newer release has expanded but
-            # not yet contracted carries offering_id beside the four-column key this release
-            # writes, and this release runs on it unchanged during a rolling upgrade (#1856).
-            " EXISTS (SELECT 1 FROM pg_constraint pk JOIN pg_attribute a"
-            " ON a.attrelid=pk.conrelid AND a.attnum=ANY(pk.conkey)"
-            " WHERE pk.conrelid=to_regclass(quote_ident(current_schema())"
-            " || '.reporting_configurations') AND pk.contype='p' AND a.attname='offering_id')"
+            " AND table_name='reporting_configurations' AND column_name='consumer_id')"
         )
     ).fetchone()
-    if row[2]:
-        raise ReportingSchemaAheadError(
-            "adcp-reporting-storage 0.2 or later has upgraded this reporting ledger to storage"
-            " contract 2 (its generation key includes offering_id). This release implements"
-            " storage contract 1 and cannot run against it. " + _CONTRACT_2_REMEDY
-        )
     if row[0] and not row[1]:
         raise ReportingOwnershipMigrationError(
             "If all legacy tables are empty, call replace_empty_legacy_reporting. "
@@ -225,7 +177,18 @@ def _replacement_steps(sql: Any, *, owned: bool) -> _Steps:
     if any(kind == "f" for _, _, kind in tables):
         raise ReportingOwnershipMigrationError("foreign reporting tables cannot be verified")
     oids = [oid for oid, _, _ in tables]
-    for _, table, _ in tables:
+    # The reporting lock order (adcp_reporting_storage._schema_install): status
+    # tables first, as account writers lock their status rows before the
+    # ledger, so a replacement and a running worker never wait on each other
+    # in opposite directions.
+    # Never sit in a lock queue: a waiting ACCESS EXCLUSIVE request makes every
+    # reader of the table queue behind it. Fail fast instead; nothing commits.
+    yield _Statement(
+        "SELECT set_config('lock_timeout',"
+        " LEAST(COALESCE(NULLIF(setting::integer, 0), 5000), 5000)::text, true)"
+        " FROM pg_catalog.pg_settings WHERE name = 'lock_timeout'"
+    )
+    for _, table, _ in sorted(tables, key=lambda row: lock_rank(row[1])):
         yield _Statement(
             sql.SQL("LOCK TABLE {} IN ACCESS EXCLUSIVE MODE").format(sql.Identifier(current, table))
         )
@@ -300,6 +263,13 @@ def _replacement_steps(sql: Any, *, owned: bool) -> _Steps:
     row_typed = [name for name, typed in functions if typed]
     if row_typed:
         yield _drop_functions(sql, row_typed)
+    # The provisional history view depends on ledger tables; RESTRICT protects
+    # any application object that depends on the view.
+    yield _Statement(
+        sql.SQL("DROP VIEW IF EXISTS {} RESTRICT").format(
+            sql.Identifier(current, "adcp_reporting_provisional_history")
+        )
+    )
     if tables:
         yield _Statement(
             sql.SQL("DROP TABLE {} RESTRICT").format(
@@ -619,6 +589,7 @@ async def migrate_legacy_reporting(
             "reporting_ledger.sql",
             "reporting_ledger_account_generations.sql",
             "reporting_ledger_obligation_currency.sql",
+            "reporting_ledger_data_through_precision.sql",
             "reporting_ledger_reconciliation.sql",
             "reporting_notification_outbox.sql",
             "reporting_webhook_activity.sql",
@@ -629,6 +600,7 @@ async def migrate_legacy_reporting(
             "reporting_status_notifications.sql",
             "reporting_status_selector_version.sql",
             "reporting_projection.sql",
+            "reporting_status_checkpoint_offerings.sql",
             "reporting_projection_notifications.sql",
             "reporting_projection_feed.sql",
             "reporting_production.sql",
@@ -813,7 +785,23 @@ async def backfill_legacy_reporting(
                         params.append(mapping.consumer_id)
                     elif column == "quarantined":
                         selected.append(sql.SQL("TRUE"))
+                    elif table == "reporting_revisions" and column == "data_through_precision":
+                        selected.append(
+                            sql.SQL(
+                                "CASE WHEN data_through IS NULL THEN 'unknown' ELSE 'exact' END"
+                            )
+                        )
                     elif column in {"lease_worker_id", "lease_expires_at"}:
+                        selected.append(sql.SQL("NULL"))
+                    elif column == "offering_id" and column not in row:
+                        # Legacy evidence predates reporting subscriptions: it is
+                        # all account-level generations.
+                        selected.append(sql.SQL("''"))
+                    elif column == "media_buy_scope" and column not in row:
+                        # Legacy generations name their buys exactly.
+                        selected.append(sql.SQL("'media_buy_ids'"))
+                    elif column == "coverage" and column not in row:
+                        # Legacy obligations retained only their coverage status.
                         selected.append(sql.SQL("NULL"))
                     elif column in row:
                         selected.append(sql.Identifier(column))

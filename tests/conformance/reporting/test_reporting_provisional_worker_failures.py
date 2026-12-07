@@ -51,7 +51,9 @@ async def test_one_observation_conflict_preserves_sibling_progress_and_retry(bac
 async def test_basic_ledger_observation_conflict_does_not_abort_later_periods():
     from tests.test_reporting_settling import _capabilities, _harness
 
-    producer, store, fetch, clock = await _harness(_capabilities(restatement_window=None))
+    producer, store, fetch, clock = await _harness(
+        _capabilities(restatement_window=None), deactivated_at=None
+    )
     producer._max_periods_per_turn = 2
     clock[0] += timedelta(hours=1)
     original = store.reserve_provisional_acquisition

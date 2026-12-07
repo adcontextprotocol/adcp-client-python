@@ -1,12 +1,19 @@
 """The authoritative read, pure projection and status wire share one invariant."""
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from adcp.reporting.ledger import ReportingDeliveryEscalation
+from adcp.reporting.ledger import (
+    ReportingDeliveryEscalation,
+    ReportingPeriodBoundary,
+    ReportingScheduleSpec,
+    derive_period,
+)
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.ledger.consumer_status import validate_consumer_status_timing
+from adcp.reporting.ledger.models import first_ordinal_after
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.reporting.ledger.status_projection import StatusProjectionInput, project_status_scope
 from adcp.reporting.ledger.store import LedgerConflictError
@@ -98,6 +105,45 @@ async def test_whole_summary_and_periods_schema_including_empty_scope(status_har
             assert response["scope"]["media_buy_ids"] == ["mb_acct_a"]
 
 
+@pytest.mark.parametrize(
+    ("precision", "data_through"),
+    [
+        ("exact", END),
+        ("lower_bound", END - timedelta(minutes=5)),
+        ("unknown", None),
+    ],
+)
+async def test_period_status_preserves_revision_data_through_precision(
+    status_harness, precision, data_through
+):
+    h = status_harness
+    config = configuration()
+    await h.ledger.put_configuration(config)
+    obligation = obligation_for(config)
+    await h.ledger.commit_obligation(obligation)
+    revision, rows = revision_for(obligation)
+    await h.ledger.commit_revision(
+        replace(
+            revision,
+            data_through=data_through,
+            data_through_precision=precision,
+        ),
+        rows,
+    )
+
+    response = ReportingStatusHandler(h.ledger).render_snapshot(
+        {"view": "periods"},
+        caller=CALLER,
+        snapshot=await h.ledger.read_status_snapshot(caller=OwnershipCaller("acct_a", "buyer")),
+    )
+
+    validate_read(response)
+    assert response["revisions"][0]["data_through_precision"] == precision
+    assert response["revisions"][0]["data_through"] == (
+        data_through.isoformat().replace("+00:00", "Z") if data_through else None
+    )
+
+
 async def test_current_unreadable_leaf_cannot_be_masked_by_a_readable_superseded_revision(
     status_harness,
 ):
@@ -121,7 +167,9 @@ async def test_current_unreadable_leaf_cannot_be_masked_by_a_readable_superseded
     assert response["health"] == "action_required"
     (event,) = await h.events()
     assert event.cause.issue_ids == tuple(sorted(i["issue_id"] for i in response["issues"]))
-    assert {i["code"] for i in response["issues"]} == {"RESOURCE_EXPIRED"}
+    assert [(i["code"], i["reporting_revision_id"]) for i in response["issues"]] == [
+        ("REVISION_UNREADABLE", replacement.reporting_revision_id)
+    ]
 
 
 async def test_period_feed_media_filters_bind_cursor_and_match_connection_bound_page(
@@ -232,6 +280,73 @@ async def test_ingest_validates_locked_calendar_and_observation(status_harness, 
         await h.ledger.record_consumer_status(replace(statement(obligation), **change))
     assert exc.value.code == code
     assert not await h.ledger.list_consumer_statuses(account_id="acct_a", consumer_id="buyer")
+
+
+def test_consumer_status_accepts_elapsed_period_in_repeated_local_hour():
+    schedule = ReportingScheduleSpec(
+        "PT5M",
+        "PT5M",
+        alignment="custom_timezone",
+        period_timezone="America/New_York",
+    )
+    repeated_hour = datetime(2026, 11, 1, 6, tzinfo=timezone.utc)
+    ordinal = first_ordinal_after(
+        schedule,
+        account_timezone="UTC",
+        activated_at=repeated_hour,
+    )
+    period = derive_period(schedule, account_timezone="UTC", ordinal=ordinal)
+    config = replace(
+        configuration(),
+        schedule=schedule,
+        account_timezone="UTC",
+        activated_at=period.start,
+        deactivated_at=period.end,
+    )
+    record = replace(
+        statement(obligation_for(config)),
+        period_start=period.start,
+        period_end=period.end,
+        period_source_timezone=period.source_timezone,
+        status_as_of=period.end,
+        recorded_at=period.end,
+    )
+
+    validate_consumer_status_timing(record, config, as_of=period.end)
+
+
+def test_consumer_status_accepts_frozen_legacy_period_across_repeated_local_hour():
+    start = datetime(2026, 11, 1, 5, tzinfo=timezone.utc)
+    end = datetime(2026, 11, 1, 7, tzinfo=timezone.utc)
+    schedule = ReportingScheduleSpec(
+        "PT1H",
+        "PT5M",
+        alignment="custom_timezone",
+        period_timezone="America/New_York",
+    )
+    period = ReportingPeriodBoundary(
+        period_key="2026-11-01T05:00:00Z_PT1H",
+        start=start,
+        end=end,
+        source_timezone="America/New_York",
+        expected_at=end + timedelta(minutes=5),
+    )
+    config = replace(
+        configuration(),
+        schedule=schedule,
+        activated_at=start,
+        deactivated_at=end,
+    )
+    record = replace(
+        statement(obligation_for(config)),
+        period_start=start,
+        period_end=end,
+        period_source_timezone=period.source_timezone,
+        status_as_of=end,
+        recorded_at=end,
+    )
+
+    validate_consumer_status_timing(record, config, as_of=end, accepted_period=period)
 
 
 def test_escalation_wire_seconds_are_exact_integers():

@@ -16,9 +16,9 @@ async def inspect_publisher(domain: str, agent_url: str):
     return report, properties
 ```
 
-The domain gate restricts bare-entry fallback to properties with a matching
-domain identifier. See [publisher agent discovery](adagents-discovery.md) for
-publisher attribution and cross-domain verification.
+Permissive mode requires `publisher_domain=`: a bare entry's top-level
+properties are kept only when they are domains under the fetched publisher (see
+[publisher agent discovery](adagents-discovery.md#permissive-resolution-is-gated-to-the-fetched-domain)).
 
 The opt-out preserves JSON-object and endpoint checks, authorization-array shape,
 renderer catalog trust checks, URL/DNS SSRF gates, response size caps, and redirect
@@ -61,7 +61,7 @@ See the executable strict typing example in
 On a direct manifest 404, MANAGERDOMAIN discovery follows a manual HTTPS ads.txt
 redirect walk. The [IAB ads.txt 1.1 access method, section 3.1](https://dev.iabtechlab.com/wp-content/uploads/2022/04/Ads.txt-1.1.pdf)
 defines the root domain using the PSL and requires the single off-domain
-location to be terminal. The SDK uses its bundled ICANN and PRIVATE PSL, so
+location to be terminal. The SDK uses its pinned ICANN and PRIVATE PSL snapshot (`adcp.signing.PSL_SNAPSHOT`), so
 `publisher.co.uk` and `attacker.co.uk`, or separate `github.io` tenants, have
 different roots. Unknown publisher roots are refused when a redirect needs
 root-domain accounting.

@@ -1,15 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/protocol/list-tasks-response.json",
   "title": "List Tasks Response",
   "description": "Response from the list_tasks AdCP tool, a 3.x protocol-namespace alias for legacy AdCP tasks/list. Contains filtered AdCP application-layer task results and reconciliation data while preserving the legacy 3.x domain field shape; distinct from transport-native MCP/A2A task responses.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "properties": {
@@ -96,12 +92,11 @@
         "type": "object",
         "properties": {
           "task_id": {
-            "type": "string",
-            "description": "Unique identifier for this task",
-            "x-entity": "task"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-id.json",
+            "description": "Unique identifier for this task"
           },
           "task_type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/task-type.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/task-type.json",
             "description": "Type of AdCP operation"
           },
           "domain": {
@@ -114,7 +109,7 @@
             ]
           },
           "status": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/task-status.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/task-status.json",
             "description": "Current task status"
           },
           "created_at": {
@@ -149,13 +144,13 @@
       }
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/pagination-response.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

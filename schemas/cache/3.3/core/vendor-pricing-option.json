@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-pricing-option.json",
   "title": "Vendor Pricing Option",
-  "description": "A pricing option offered by a vendor agent (signals, creative, governance). Combines pricing_option_id with the pricing model fields. Pass pricing_option_id in report_usage for billing verification. All vendor discovery responses return pricing_options as an array — vendors may offer multiple options (volume tiers, context-specific rates, different models per product line).",
+  "description": "A pricing option offered by a vendor agent (signals, creative, governance). Combines pricing_option_id with the pricing model fields. Pass pricing_option_id in report_usage for billing verification. All vendor discovery responses return pricing_options as an array \u2014 vendors may offer multiple options (volume tiers, context-specific rates, different models per product line).",
   "allOf": [
     {
       "type": "object",
@@ -17,7 +16,7 @@
           "deprecated": true,
           "description": "**DEPRECATED in 3.2.** Legacy named-format pricing scope. Use applies_to_output_capability_ids.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-id.json"
           },
           "minItems": 1
         },
@@ -37,7 +36,7 @@
       ]
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/signal-pricing.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-pricing.json"
     }
   ]
 }

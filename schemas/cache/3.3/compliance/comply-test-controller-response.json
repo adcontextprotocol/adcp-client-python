@@ -1,17 +1,88 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/compliance/comply-test-controller-response.json",
   "title": "Comply Test Controller Response",
   "description": "Response from the comply_test_controller tool. Shape varies by scenario type: list_scenarios returns available scenarios, force_* returns state transition results, simulate_* returns simulation results.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
+  "definitions": {
+    "SetAccountTimezoneResult": {
+      "type": "object",
+      "x-status": "experimental",
+      "x-added-in": "3.3.0",
+      "description": "SimulationSuccess.simulated for reporting_subscription_probe set_account_timezone (experimental, media_buy.reporting_subscriptions). Like the probe's other operations it carries simulated_now and account_id, and it names the instant the change applied the way revoke_grant names unauthorized_at and regrant names authorized_at. timezone_cutovers previews what get_reporting_status subscription_coverage records for the change, so a storyboard can compare the two.",
+      "properties": {
+        "simulated_now": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The caller's sandbox clock after the call."
+        },
+        "account_id": {
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 1,
+          "description": "The account whose timezone the call set, as params.account_id named it.",
+          "x-entity": "account"
+        },
+        "previous_timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "The account's IANA timezone before the change. list_accounts shows only the new zone, so this is the only place a caller recovers the old one before reading coverage. Equal to timezone when the call changed nothing."
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "The account's IANA timezone after the call, as list_accounts shows it: params.timezone."
+        },
+        "changed_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-status": "experimental",
+          "x-added-in": "3.3.0",
+          "description": "The instant on the caller's sandbox clock at which the change applied: the simulated_now of the call that made it. Account-timezone periods cut over at the first old-timezone boundary at or after this instant. A repeat at the same simulated_now returns the same value. Absent when the call named the account's current timezone and changed nothing."
+        },
+        "timezone_cutovers": {
+          "type": "array",
+          "maxItems": 100,
+          "x-status": "experimental",
+          "x-added-in": "3.3.0",
+          "description": "The cutovers the change records, shaped as get_reporting_status subscription_coverage[].timezone_cutovers[] entries: one per account_timezone-aligned offering the seller offers, each naming offering_id, previous_timezone, timezone, and effective_at, the end of that offering's last old-timezone period that started before changed_at. Coverage lists the same instants for the offerings a subscription covers, and MAY merge entries that share boundaries into one without offering_id. Empty when the call changed nothing or the seller offers no account_timezone-aligned offering.",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-subscription-coverage.json#/properties/timezone_cutovers/items"
+              },
+              {
+                "required": [
+                  "offering_id",
+                  "previous_timezone"
+                ]
+              }
+            ],
+            "description": "Rejects `changed_at`, which belongs to the result, not to a cutover.",
+            "not": {
+              "required": [
+                "changed_at"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "simulated_now",
+        "account_id",
+        "previous_timezone",
+        "timezone",
+        "timezone_cutovers"
+      ],
+      "additionalProperties": true
+    }
+  },
   "oneOf": [
     {
       "title": "ListScenariosSuccess",
@@ -27,13 +98,13 @@
           "items": {
             "type": "string"
           },
-          "description": "Scenarios this seller has implemented. Runners and sellers MUST accept unknown scenario strings (open-for-extension) — new scenarios may be added in additive releases. Adopters who advertise `catalog_item_availability_probe` support deterministic cross-principal reference, eligibility-gate, expiry-clock, and catalog-generation tests for the catalog availability storyboard. Adopters who advertise `compact_product_lifecycle_probe` support deterministic synchronous list/request/finalize/decline/accept/control/readback behavior for a prepared product and strict post-deadline expiry of a committed proposal. Adopters who advertise `compact_direct_buy_lifecycle_probe` support deterministic synchronous list/buy/control/readback behavior for a prepared product. Adopters who advertise `reporting_core_lifecycle_probe` support deterministic obligation-before-report, clock-health, zero-row reporting, provisional-restatement, and post-received restatement-grace tests without wall-clock waits. `reliable_reporting_core_integrity_probe`, `reliable_reporting_managed_delivery_probe`, and `reliable_reporting_reconciled_billing_probe` seed the source-calendar/checkpoint, managed-resource, and receipt/adjustment workflows used by the Reliable Reporting tier storyboards. Adopters who advertise `force_creative_purge` opt in to deterministic creative purge coverage for account-level lifecycle webhooks. Adopters who advertise `force_media_buy_purge` opt in to deterministic deletion-independent idempotency replay coverage. Adopters who advertise `seed_measurement_catalog` opt in to deterministic measurement-catalog fixtures used by vendor_metric precondition storyboards. Adopters who advertise `query_upstream_traffic` opt in to the upstream-traffic conformance contract; storyboards that declare `check: upstream_traffic` grade not_applicable against adopters who do not advertise it. Adopters who advertise `query_provenance_audit_observations` opt in to sandbox-only audit-observation assertions for accepted creatives. Adopters who advertise `force_upstream_unavailable` opt in to stale-cache conformance testing via the `stale_response_advisory` storyboard. Adopters who advertise `force_hold_unavailable` opt in to deterministic hold-failure coverage for `refine_proposals` finalize (experimental, `media_buy.hold_policy`)."
+          "description": "Scenarios this seller has implemented. Runners and sellers MUST accept unknown scenario strings (open-for-extension) \u2014 new scenarios may be added in additive releases. Adopters who advertise `catalog_item_availability_probe` support deterministic cross-principal reference, eligibility-gate, expiry-clock, and catalog-generation tests for the catalog availability storyboard. Adopters who advertise `compact_product_lifecycle_probe` support deterministic synchronous list/request/finalize/decline/accept/control/readback behavior for a prepared product and strict post-deadline expiry of a committed proposal. Adopters who advertise `compact_direct_buy_lifecycle_probe` support deterministic synchronous list/buy/control/readback behavior for a prepared product. Adopters who advertise `reporting_core_lifecycle_probe` support deterministic obligation-before-report, clock-health, zero-row reporting, provisional-restatement, and post-received restatement-grace tests without wall-clock waits. Adopters who advertise `reporting_subscription_probe` (experimental) support deterministic grant revocation, re-grant, grant reduction, account timezone cutover, and sandbox clock tests for reporting-subscription coverage, and MUST also advertise `reset_state`. Adopters who advertise `reset_state` return the caller's sandbox to a baseline when a runner calls it before each storyboard; for `reporting_subscription_probe` that unpins the sandbox clock and discards the probe's grant and timezone changes. `reliable_reporting_core_integrity_probe`, `reliable_reporting_managed_delivery_probe`, and `reliable_reporting_reconciled_billing_probe` seed the source-calendar/checkpoint, managed-resource, and receipt/adjustment workflows used by the Reliable Reporting tier storyboards. Adopters who advertise `force_creative_purge` opt in to deterministic creative purge coverage for account-level lifecycle webhooks. Adopters who advertise `force_media_buy_purge` opt in to deterministic deletion-independent idempotency replay coverage. Adopters who advertise `seed_measurement_catalog` opt in to deterministic measurement-catalog fixtures used by vendor_metric precondition storyboards. Adopters who advertise `query_upstream_traffic` opt in to the upstream-traffic conformance contract; storyboards that declare `check: upstream_traffic` grade not_applicable against adopters who do not advertise it. Adopters who advertise `query_provenance_audit_observations` opt in to sandbox-only audit-observation assertions for accepted creatives. Adopters who advertise `force_upstream_unavailable` opt in to stale-cache conformance testing via the `stale_response_advisory` storyboard. Adopters who advertise `force_hold_unavailable` opt in to deterministic hold-failure coverage for `refine_proposals` finalize (experimental, `media_buy.hold_policy`)."
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -93,15 +164,11 @@
           "type": "string",
           "description": "State after this transition"
         },
-        "message": {
-          "type": "string",
-          "description": "Human-readable description of the transition"
-        },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -147,7 +214,7 @@
     },
     {
       "title": "SimulationSuccess",
-      "description": "A simulate_delivery, simulate_budget_spend, simulate_later_proposal, catalog_item_availability_probe, compact_product_lifecycle_probe, compact_direct_buy_lifecycle_probe, definition_pin_probe, reporting_core_lifecycle_probe, or Reliable Reporting tier-probe operation succeeded. For delivery: simulated contains the metrics injected by this call (impressions/clicks/plays/reported_spend/conversions plus optional DOOH, reach, frequency, reach-window, and viewability values) and cumulative contains running totals or latest non-additive metric state. For budget: simulated contains spend_percentage/computed_spend/budget. For a later proposal: simulated contains proposal_id, opportunity_id, and later_reason of the created snapshot. For catalog availability: simulated reports seeded foreign identity, actual eligibility gates, processed expiry time, or delete/recreate generation rotation according to params.operation. For compact product lifecycle: simulated reports deterministic preparation through MediaBuy control/readback or strict post-deadline proposal expiry. For compact direct-buy lifecycle: simulated reports deterministic preparation. For reporting Core: simulated reports the fixed virtual time plus stable account, configuration, obligation, and revision identifiers created or advanced by the operation; prepare also reports the complete resolved configuration, period, expected_at, and recovery_deadline, restate_snapshot reports the new revision plus supersedes_reporting_revision_id, and restate_after_received additionally reports received_reporting_revision_id, restated_at, and stale_received_grace_deadline; advance_past_status_deadline reports expected_at, automated_recovery_window_seconds, and the crossed consumer_status_deadline; and advance_past_escalation reports issue_id, issue_opened_at, consumer_mismatch_escalation_seconds, consumer_mismatch_escalation_deadline, expected_recommended_action, and any still-future stale_received_grace_deadline. Reliable Reporting tier probes return the exact seeded ledger IDs, checkpoints, notification order, resource lifecycle evidence, and receipt bodies required by their storyboards. For definition pins: prepare reports prepared and the product_id, and mutate_definition reports ref_kind, the pinned reference, previous_content_digest, and current_content_digest, which are equal for a cosmetic mutation and different for a material one.",
+      "description": "A simulate_delivery, simulate_budget_spend, simulate_later_proposal, catalog_item_availability_probe, compact_product_lifecycle_probe, compact_direct_buy_lifecycle_probe, reporting_core_lifecycle_probe, reporting_subscription_probe, or Reliable Reporting tier-probe operation succeeded. For delivery: simulated contains the metrics injected by this call (impressions/clicks/plays/reported_spend/conversions plus optional DOOH, reach, frequency, reach-window, and viewability values) and cumulative contains running totals or latest non-additive metric state. For budget: simulated contains spend_percentage/computed_spend/budget. For a later proposal: simulated contains proposal_id, opportunity_id, and later_reason of the created snapshot. For catalog availability: simulated reports seeded foreign identity, actual eligibility gates, processed expiry time, or delete/recreate generation rotation according to params.operation. For compact product lifecycle: simulated reports deterministic preparation through MediaBuy control/readback or strict post-deadline proposal expiry. For compact direct-buy lifecycle: simulated reports deterministic preparation. For reporting Core: simulated reports the fixed virtual time plus stable account, configuration, obligation, and revision identifiers created or advanced by the operation; prepare also reports the complete resolved configuration, period, expected_at, and recovery_deadline, restate_snapshot reports the new revision plus supersedes_reporting_revision_id, and restate_after_received additionally reports received_reporting_revision_id, restated_at, and stale_received_grace_deadline; advance_past_status_deadline reports expected_at, automated_recovery_window_seconds, and the crossed consumer_status_deadline; and advance_past_escalation reports issue_id, issue_opened_at, consumer_mismatch_escalation_seconds, consumer_mismatch_escalation_deadline, expected_recommended_action, and any still-future stale_received_grace_deadline. For reporting subscriptions: simulated reports simulated_now and account_id; revoke_grant adds unauthorized_at; regrant adds authorized_at, regranted_at when the re-grant continued the chain, and chain (continued or new); reduce_grant adds the applied allowed_tasks; set_account_timezone returns SetAccountTimezoneResult (previous_timezone, timezone, changed_at, and the per-offering timezone_cutovers); advance_time adds the applied simulated_now. Reliable Reporting tier probes return the exact seeded ledger IDs, checkpoints, notification order, resource lifecycle evidence, and receipt bodies required by their storyboards.",
       "type": "object",
       "properties": {
         "success": {
@@ -164,19 +231,39 @@
           "description": "Running totals across all simulation calls (simulate_delivery only)",
           "additionalProperties": true
         },
-        "message": {
-          "type": "string"
-        },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
         "success",
         "simulated"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "simulated": {
+                "required": [
+                  "previous_timezone"
+                ]
+              }
+            },
+            "required": [
+              "simulated"
+            ]
+          },
+          "then": {
+            "properties": {
+              "simulated": {
+                "$ref": "#/definitions/SetAccountTimezoneResult"
+              }
+            }
+          }
+        }
       ],
       "additionalProperties": true,
       "not": {
@@ -239,10 +326,13 @@
               "description": "Arm the seller will emit on the next forced operation response. 'unable' (experimental, media_buy.hold_policy; added in 3.3) is the per-entry refine_proposals finalize outcome registered by force_hold_unavailable: the named draft returns unable with reason_code hold_unavailable, its otherwise-eligible batch siblings return unable with reason_code batch_aborted, no committed proposal is created and no hold is placed."
             },
             "task_id": {
-              "type": "string",
-              "maxLength": 128,
               "description": "Echo of the registered task_id. Present only when arm is 'submitted' (the arm that emits a task envelope).",
-              "x-entity": "task"
+              "allOf": [
+                {
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-id.json"
+                }
+              ],
+              "maxLength": 128
             },
             "evaluation_id": {
               "type": "string",
@@ -280,7 +370,7 @@
           "required": [
             "arm"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "if": {
@@ -373,15 +463,11 @@
             }
           ]
         },
-        "message": {
-          "type": "string",
-          "description": "Human-readable acknowledgement."
-        },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -426,22 +512,18 @@
     },
     {
       "title": "SeedSuccess",
-      "description": "A seed_* scenario successfully pre-populated a fixture in the seller's test state",
+      "description": "A seed_* scenario successfully pre-populated a fixture in the seller's test state, or reset_state returned the caller's sandbox to its baseline.",
       "type": "object",
       "properties": {
         "success": {
           "type": "boolean",
           "const": true
         },
-        "message": {
-          "type": "string",
-          "description": "Human-readable acknowledgement."
-        },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -506,14 +588,14 @@
           "type": "array",
           "description": "Audit observations recorded for the creative in the sandbox session.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/audit-observation.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/creative/audit-observation.json"
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -559,7 +641,7 @@
     },
     {
       "title": "UpstreamTrafficSuccess",
-      "description": "A query_upstream_traffic scenario returned the outbound HTTP calls the agent has made since the requested time window. Used by storyboard runners to apply `check: upstream_traffic` assertions. The mechanism raises the bar against unintentional façades — adapters (often LLM-generated) that satisfy AdCP schema requirements with synthetic placeholders without forwarding data upstream. Adopters self-report their own traffic; this contract is NOT an adversarial integrity check, and consumers MUST NOT treat upstream_traffic passing as cryptographic proof of adapter behavior. Synthetic vectors only: adopters MUST NOT enable query_upstream_traffic against a sandbox that processes production identifier values, regardless of attestation mode. Storyboards SHOULD use synthetic hashed inputs (e.g., the `acme-user-NNNN` form in the example below). The synthetic-vectors-only requirement applies to digest mode as well as raw — the digest carrying production hashed PII would still let a runner with the right precomputed digest set learn membership of arbitrary identifiers in the adopter's production user base (existence-oracle), which is exactly the threat synthetic vectors close. Privacy-conscious adopters use digest mode to support upstream_traffic conformance without raw-payload disclosure of synthetic test data — not to enable testing against production data. Caller scoping: adopters MUST scope recorded_calls to traffic caused by the requesting principal's session/auth context — cross-caller traffic MUST NOT be returned regardless of `since_timestamp`. Multi-tenant sandboxes MUST key the recording buffer on the comply_test_controller invocation's auth principal, not just process-global. Secret redaction: adopters MUST recursively redact values at keys matching the case-insensitive pattern `^(authorization|credentials?|token|api[_-]?key|password|secret|client[_-]secret|refresh[_-]token|access[_-]token|bearer|session[_-]token|offering[_-]token|cookie|set[_-]cookie)$` from the recorded payload before emission (raw mode) or before digest computation (digest mode). The redaction obligation is normative on the controller — runner-side redaction is a backstop, not a substitute.",
+      "description": "A query_upstream_traffic scenario returned the outbound HTTP calls the agent has made since the requested time window. Used by storyboard runners to apply `check: upstream_traffic` assertions. The mechanism raises the bar against unintentional fa\u00e7ades \u2014 adapters (often LLM-generated) that satisfy AdCP schema requirements with synthetic placeholders without forwarding data upstream. Adopters self-report their own traffic; this contract is NOT an adversarial integrity check, and consumers MUST NOT treat upstream_traffic passing as cryptographic proof of adapter behavior. Synthetic vectors only: adopters MUST NOT enable query_upstream_traffic against a sandbox that processes production identifier values, regardless of attestation mode. Storyboards SHOULD use synthetic hashed inputs (e.g., the `acme-user-NNNN` form in the example below). The synthetic-vectors-only requirement applies to digest mode as well as raw \u2014 the digest carrying production hashed PII would still let a runner with the right precomputed digest set learn membership of arbitrary identifiers in the adopter's production user base (existence-oracle), which is exactly the threat synthetic vectors close. Privacy-conscious adopters use digest mode to support upstream_traffic conformance without raw-payload disclosure of synthetic test data \u2014 not to enable testing against production data. Caller scoping: adopters MUST scope recorded_calls to traffic caused by the requesting principal's session/auth context \u2014 cross-caller traffic MUST NOT be returned regardless of `since_timestamp`. Multi-tenant sandboxes MUST key the recording buffer on the comply_test_controller invocation's auth principal, not just process-global. Secret redaction: adopters MUST recursively redact values at keys matching the case-insensitive pattern `^(authorization|credentials?|token|api[_-]?key|password|secret|client[_-]secret|refresh[_-]token|access[_-]token|bearer|session[_-]token|offering[_-]token|cookie|set[_-]cookie)$` from the recorded payload before emission (raw mode) or before digest computation (digest mode). The redaction obligation is normative on the controller \u2014 runner-side redaction is a backstop, not a substitute.",
       "type": "object",
       "properties": {
         "success": {
@@ -587,12 +669,12 @@
               },
               "endpoint": {
                 "type": "string",
-                "description": "Composed `<METHOD> <URL>` string used for `endpoint_pattern` matching, e.g. 'POST https://api.tiktok.com/v2/audience/upload'. Convenience field — the runner can also reconstruct from `method` + URL components."
+                "description": "Composed `<METHOD> <URL>` string used for `endpoint_pattern` matching, e.g. 'POST https://api.tiktok.com/v2/audience/upload'. Convenience field \u2014 the runner can also reconstruct from `method` + URL components."
               },
               "url": {
                 "type": "string",
                 "format": "uri",
-                "description": "Full URL of the outbound call (scheme + host + path + query). Treated as untrusted agent-controlled input by report renderers — see runner-output-contract.yaml > security.rendered_output_fencing."
+                "description": "Full URL of the outbound call (scheme + host + path + query). Treated as untrusted agent-controlled input by report renderers \u2014 see runner-output-contract.yaml > security.rendered_output_fencing."
               },
               "host": {
                 "type": "string",
@@ -604,7 +686,7 @@
               },
               "content_type": {
                 "type": "string",
-                "description": "Media type of the outbound request body, mirroring the agent's outbound `Content-Type` header (e.g., `application/json`, `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`). In raw mode this describes the returned `payload`; in digest mode it describes the body the digest was computed over. Storyboard `payload_must_contain` JSONPath-lite assertions are valid only when content_type is `application/json` or has a `+json` suffix AND attestation_mode is `raw` — digest mode and non-JSON content types grade `payload_must_contain` as not_applicable. Required so the runner can choose the right matcher deterministically."
+                "description": "Media type of the outbound request body, mirroring the agent's outbound `Content-Type` header (e.g., `application/json`, `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`). In raw mode this describes the returned `payload`; in digest mode it describes the body the digest was computed over. Storyboard `payload_must_contain` JSONPath-lite assertions are valid only when content_type is `application/json` or has a `+json` suffix AND attestation_mode is `raw` \u2014 digest mode and non-JSON content types grade `payload_must_contain` as not_applicable. Required so the runner can choose the right matcher deterministically."
               },
               "attestation_mode": {
                 "type": "string",
@@ -612,7 +694,7 @@
                   "raw",
                   "digest"
                 ],
-                "description": "Per-call attestation mode echoing the request's `params.attestation_mode`. Required on every recorded_call so the `oneOf` discriminator always has an explicit value to dispatch on — no implicit defaults inside oneOf branches. Adopters MAY unilaterally downgrade a `raw` request to `digest` for a specific call when their policy requires it (e.g., the call carried regulated PII the adopter can't return raw). The runner reads this field to know which assertions to apply."
+                "description": "Per-call attestation mode echoing the request's `params.attestation_mode`. Required on every recorded_call so the `oneOf` discriminator always has an explicit value to dispatch on \u2014 no implicit defaults inside oneOf branches. Adopters MAY unilaterally downgrade a `raw` request to `digest` for a specific call when their policy requires it (e.g., the call carried regulated PII the adopter can't return raw). The runner reads this field to know which assertions to apply."
               },
               "purpose": {
                 "type": "string",
@@ -624,27 +706,27 @@
                   "identity",
                   "other"
                 ],
-                "description": "Optional adopter-supplied semantic tag for the call's role. Values: `platform_primary` for the primary upstream platform the adapter is integrating with (e.g., a TikTok audience-upload call from a sales-social adapter); `measurement` for ancillary calls to measurement vendors (DV, IAS, Nielsen, MOAT); `attribution` for server-side conversion APIs (TTD Trans-API, Meta CAPI, AppsFlyer/Branch postbacks) that flow alongside primary platform calls in a buy-step; `creative_serving` for ad-server / CDN / tag-build calls (GAM tag generation, VAST/CDN fetches, creative trafficking); `identity` for ID-graph / hashing-service calls (LiveRamp, ID5, UID2); `other` for everything else (config fetches, internal telemetry, consent signal exchange). Lets storyboards scope `upstream_traffic` assertions via `purpose_filter` so a buyer-agent adapter that legitimately calls measurement vendors during a single buy step doesn't muddy the platform-primary assertion. Calls without a `purpose` field are treated as `purpose: other` for `purpose_filter` matching — adopters who haven't classified are matched only by storyboards filtering on `other` (or by storyboards with no `purpose_filter`). Self-reported, not adversarially trustworthy — same trust model as the rest of recorded_calls; misclassification by a façade is bounded by the runner's reporting of unclassified-call counts in `actual` when filters match zero."
+                "description": "Optional adopter-supplied semantic tag for the call's role. Values: `platform_primary` for the primary upstream platform the adapter is integrating with (e.g., a TikTok audience-upload call from a sales-social adapter); `measurement` for ancillary calls to measurement vendors (DV, IAS, Nielsen, MOAT); `attribution` for server-side conversion APIs (TTD Trans-API, Meta CAPI, AppsFlyer/Branch postbacks) that flow alongside primary platform calls in a buy-step; `creative_serving` for ad-server / CDN / tag-build calls (GAM tag generation, VAST/CDN fetches, creative trafficking); `identity` for ID-graph / hashing-service calls (LiveRamp, ID5, UID2); `other` for everything else (config fetches, internal telemetry, consent signal exchange). Lets storyboards scope `upstream_traffic` assertions via `purpose_filter` so a buyer-agent adapter that legitimately calls measurement vendors during a single buy step doesn't muddy the platform-primary assertion. Calls without a `purpose` field are treated as `purpose: other` for `purpose_filter` matching \u2014 adopters who haven't classified are matched only by storyboards filtering on `other` (or by storyboards with no `purpose_filter`). Self-reported, not adversarially trustworthy \u2014 same trust model as the rest of recorded_calls; misclassification by a fa\u00e7ade is bounded by the runner's reporting of unclassified-call counts in `actual` when filters match zero."
               },
               "payload": {
-                "description": "Request body the agent sent. Required when `attestation_mode` is `raw` (or omitted); MUST be absent when `attestation_mode` is `digest`. Object when content_type is JSON-shaped and the controller decoded it; string otherwise. The `x-adcp-open-payload: true` annotation applies to the decoded JSON/object arm of this mixed field; non-JSON string payloads remain scalar values governed by the surrounding schema. Adopters MUST apply the recursive secret-key redaction described in this branch's top-level description before emission — secrets at any depth (Authorization values inlined into JSON bodies, embedded JWTs, presigned-URL tokens, OAuth refresh tokens) MUST be replaced with the literal string `[redacted]`. Storyboards that assert `payload_must_contain` or `identifier_paths` are matching against THIS field — secrets MUST be redacted but storyboard-supplied identifiers (hashed PII, request correlation values) MUST NOT be redacted. Adopters SHOULD cap individual payload size at 64 KiB; payloads exceeding that SHOULD be truncated with a trailing `[…truncated]` marker — large payloads bloat compliance reports and the LLM-rendered context windows that consume them.",
+                "description": "Request body the agent sent. Required when `attestation_mode` is `raw` (or omitted); MUST be absent when `attestation_mode` is `digest`. Object when content_type is JSON-shaped and the controller decoded it; string otherwise. The `x-adcp-open-payload: true` annotation applies to the decoded JSON/object arm of this mixed field; non-JSON string payloads remain scalar values governed by the surrounding schema. Adopters MUST apply the recursive secret-key redaction described in this branch's top-level description before emission \u2014 secrets at any depth (Authorization values inlined into JSON bodies, embedded JWTs, presigned-URL tokens, OAuth refresh tokens) MUST be replaced with the literal string `[redacted]`. Storyboards that assert `payload_must_contain` or `identifier_paths` are matching against THIS field \u2014 secrets MUST be redacted but storyboard-supplied identifiers (hashed PII, request correlation values) MUST NOT be redacted. Adopters SHOULD cap individual payload size at 64 KiB; payloads exceeding that SHOULD be truncated with a trailing `[\u2026truncated]` marker \u2014 large payloads bloat compliance reports and the LLM-rendered context windows that consume them.",
                 "x-adcp-open-payload": true,
                 "maxLength": 65536
               },
               "payload_digest_sha256": {
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$",
-                "description": "SHA-256 digest of the canonicalized outbound request body, lowercase hex (64 chars). Required when `attestation_mode` is `digest`; MUST be absent when `attestation_mode` is `raw`. Canonicalization order is normative: (1) controllers MUST apply the recursive secret-key redaction (same pattern as the raw-mode payload field) BEFORE computing the digest; (2) for `application/json` and `*+json` content types, controllers MUST then serialize the redacted body to RFC 8785 (JCS) canonical form — sorted keys, no extraneous whitespace — and digest the resulting bytes. Storyboard-supplied identifiers (hashed PII, request correlation values) MUST NOT be redacted before digest computation; they are the load-bearing match target for `identifier_match_proofs` and digesting them away makes echo verification impossible. Both `payload_digest_sha256` AND `identifier_match_proofs` MUST be computed against the same post-redaction canonical bytes — diverging the two surfaces breaks coherence between digest replay and identifier echo. JCS edge cases: when a digest-mode `query_upstream_traffic` response cannot be produced because the parsed JSON-like value tree contains a non-finite numeric value (`NaN`, `+Infinity`, or `-Infinity`), controllers MUST NOT coerce that value to `null`, a string, or any other placeholder for digest computation; they MUST return the typed ControllerError code `JCS_NON_FINITE_NUMBER`. Runners MUST grade the affected upstream_traffic digest validation `not_applicable` because RFC 8785 forbids non-finite numbers. Payloads carrying numeric identifiers MUST serialize them as JSON strings before digest computation (adtech bid payloads regularly carry IDs outside ±2^53 where I-JSON / RFC 7493 number round-tripping diverges across implementations). For non-JSON content types the digest is computed over the post-redaction raw body bytes."
+                "description": "SHA-256 digest of the canonicalized outbound request body, lowercase hex (64 chars). Required when `attestation_mode` is `digest`; MUST be absent when `attestation_mode` is `raw`. Canonicalization order is normative: (1) controllers MUST apply the recursive secret-key redaction (same pattern as the raw-mode payload field) BEFORE computing the digest; (2) for `application/json` and `*+json` content types, controllers MUST then serialize the redacted body to RFC 8785 (JCS) canonical form \u2014 sorted keys, no extraneous whitespace \u2014 and digest the resulting bytes. Storyboard-supplied identifiers (hashed PII, request correlation values) MUST NOT be redacted before digest computation; they are the load-bearing match target for `identifier_match_proofs` and digesting them away makes echo verification impossible. Both `payload_digest_sha256` AND `identifier_match_proofs` MUST be computed against the same post-redaction canonical bytes \u2014 diverging the two surfaces breaks coherence between digest replay and identifier echo. JCS edge cases: when a digest-mode `query_upstream_traffic` response cannot be produced because the parsed JSON-like value tree contains a non-finite numeric value (`NaN`, `+Infinity`, or `-Infinity`), controllers MUST NOT coerce that value to `null`, a string, or any other placeholder for digest computation; they MUST return the typed ControllerError code `JCS_NON_FINITE_NUMBER`. Runners MUST grade the affected upstream_traffic digest validation `not_applicable` because RFC 8785 forbids non-finite numbers. Payloads carrying numeric identifiers MUST serialize them as JSON strings before digest computation (adtech bid payloads regularly carry IDs outside \u00b12^53 where I-JSON / RFC 7493 number round-tripping diverges across implementations). For non-JSON content types the digest is computed over the post-redaction raw body bytes."
               },
               "payload_length": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Byte length of the post-redaction body bytes represented by this recorded_call. Required in both `raw` and `digest` modes — symmetric across modes so runners can detect adopter-side truncation regardless of attestation choice. In `raw` mode this MUST equal the UTF-8 byte length of the emitted `payload` value after the same recursive secret-key redaction the controller applied before returning it. In `digest` mode this MUST equal the exact number of bytes fed into SHA-256 for `payload_digest_sha256`: RFC 8785 (JCS) canonical bytes for JSON-shaped content after redaction, or the post-redaction raw body bytes for non-JSON content. Digest-mode `payload_length` is therefore NOT the original outbound body length before JSON parsing, redaction, or canonicalization. Mismatch between observed payload length and reported `payload_length` is a controller-side bug worth surfacing in the report."
+                "description": "Byte length of the post-redaction body bytes represented by this recorded_call. Required in both `raw` and `digest` modes \u2014 symmetric across modes so runners can detect adopter-side truncation regardless of attestation choice. In `raw` mode this MUST equal the UTF-8 byte length of the emitted `payload` value after the same recursive secret-key redaction the controller applied before returning it. In `digest` mode this MUST equal the exact number of bytes fed into SHA-256 for `payload_digest_sha256`: RFC 8785 (JCS) canonical bytes for JSON-shaped content after redaction, or the post-redaction raw body bytes for non-JSON content. Digest-mode `payload_length` is therefore NOT the original outbound body length before JSON parsing, redaction, or canonicalization. Mismatch between observed payload length and reported `payload_length` is a controller-side bug worth surfacing in the report."
               },
               "identifier_match_proofs": {
                 "type": "array",
                 "maxItems": 64,
-                "description": "Per-identifier echo proofs for digest-mode calls. Required when `attestation_mode` is `digest` AND the request supplied `params.identifier_value_digests`; MUST be absent or empty otherwise. Each entry corresponds to one digest from the request. Capped at 64 to match the request-side `params.identifier_value_digests` cap. Lets storyboards verify `identifier_paths` echo in digest mode without ever transmitting plaintext identifiers to the controller. SHA-256 is a privacy mechanism here, not a trust mechanism — controllers self-report `found` and a determined façade can return any boolean; consumers MUST NOT treat digest-mode passing as cryptographically more trustworthy than raw mode. Tokenization is normative: for `application/json` and `*+json` content types, controllers MUST scan exactly the JSON string-typed leaf values of the post-redaction canonicalized body — no substring matching, no word splitting, no case folding, no Unicode normalization. A token matches when its SHA-256 hash equals one of the requested digests byte-for-byte. For non-JSON content types (form-urlencoded, multipart, plain text), `identifier_match_proofs` MUST be empty and runner-side `identifier_paths` assertions targeting those calls grade `not_applicable` — token boundaries are not portably defined across non-JSON shapes.",
+                "description": "Per-identifier echo proofs for digest-mode calls. Required when `attestation_mode` is `digest` AND the request supplied `params.identifier_value_digests`; MUST be absent or empty otherwise. Each entry corresponds to one digest from the request. Capped at 64 to match the request-side `params.identifier_value_digests` cap. Lets storyboards verify `identifier_paths` echo in digest mode without ever transmitting plaintext identifiers to the controller. SHA-256 is a privacy mechanism here, not a trust mechanism \u2014 controllers self-report `found` and a determined fa\u00e7ade can return any boolean; consumers MUST NOT treat digest-mode passing as cryptographically more trustworthy than raw mode. Tokenization is normative: for `application/json` and `*+json` content types, controllers MUST scan exactly the JSON string-typed leaf values of the post-redaction canonicalized body \u2014 no substring matching, no word splitting, no case folding, no Unicode normalization. A token matches when its SHA-256 hash equals one of the requested digests byte-for-byte. For non-JSON content types (form-urlencoded, multipart, plain text), `identifier_match_proofs` MUST be empty and runner-side `identifier_paths` assertions targeting those calls grade `not_applicable` \u2014 token boundaries are not portably defined across non-JSON shapes.",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -662,19 +744,19 @@
                     "identifier_value_sha256",
                     "found"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               },
               "timestamp": {
                 "type": "string",
                 "format": "date-time",
-                "description": "ISO 8601 timestamp the adopter recorded the outbound call. MUST reflect the adopter's wall clock at the moment the outbound request was sent (not log-flush time), and MUST be monotonically non-decreasing across recorded_calls of a single response. Used by runners to scope assertions to a specific storyboard step's window — see runner-output-contract.yaml > validation_result for the timestamp boundary semantics."
+                "description": "ISO 8601 timestamp the adopter recorded the outbound call. MUST reflect the adopter's wall clock at the moment the outbound request was sent (not log-flush time), and MUST be monotonically non-decreasing across recorded_calls of a single response. Used by runners to scope assertions to a specific storyboard step's window \u2014 see runner-output-contract.yaml > validation_result for the timestamp boundary semantics."
               },
               "status_code": {
                 "type": "integer",
                 "minimum": 100,
                 "maximum": 599,
-                "description": "HTTP status code returned by the upstream. Optional — adopters MAY omit when the call was instrumented before the response arrived."
+                "description": "HTTP status code returned by the upstream. Optional \u2014 adopters MAY omit when the call was instrumented before the response arrived."
               }
             },
             "required": [
@@ -686,14 +768,14 @@
               "payload_length",
               "timestamp"
             ],
-            "additionalProperties": false,
+            "additionalProperties": true,
             "discriminator": {
               "propertyName": "attestation_mode"
             },
             "oneOf": [
               {
                 "title": "RawAttestation",
-                "description": "attestation_mode raw — payload is required; payload_digest_sha256 and identifier_match_proofs are absent. attestation_mode is required at the item level so the discriminator always has a value to dispatch on (no implicit defaults inside oneOf branches).",
+                "description": "attestation_mode raw \u2014 payload is required; payload_digest_sha256 and identifier_match_proofs are absent. attestation_mode is required at the item level so the discriminator always has a value to dispatch on (no implicit defaults inside oneOf branches).",
                 "properties": {
                   "attestation_mode": {
                     "const": "raw"
@@ -720,7 +802,7 @@
               },
               {
                 "title": "DigestAttestation",
-                "description": "attestation_mode digest — payload_digest_sha256 required, payload absent. identifier_match_proofs present when the request supplied identifier_value_digests.",
+                "description": "attestation_mode digest \u2014 payload_digest_sha256 required, payload absent. identifier_match_proofs present when the request supplied identifier_value_digests.",
                 "properties": {
                   "attestation_mode": {
                     "const": "digest"
@@ -742,22 +824,22 @@
         "total_count": {
           "type": "integer",
           "minimum": 0,
-          "description": "Total calls in the requested window before any pagination — `recorded_calls.length` may be smaller when `params.limit` truncated the response."
+          "description": "Total calls in the requested window before any pagination \u2014 `recorded_calls.length` may be smaller when `params.limit` truncated the response."
         },
         "truncated": {
           "type": "boolean",
-          "description": "True when `total_count > recorded_calls.length`. Runners MAY raise the `limit` and re-query, but storyboards SHOULD declare assertions that fit within the default 100-call window — a truncated response is a signal that the storyboard step is causing more upstream activity than expected."
+          "description": "True when `total_count > recorded_calls.length`. Runners MAY raise the `limit` and re-query, but storyboards SHOULD declare assertions that fit within the default 100-call window \u2014 a truncated response is a signal that the storyboard step is causing more upstream activity than expected."
         },
         "since_timestamp": {
           "type": "string",
           "format": "date-time",
-          "description": "Echo of the `since_timestamp` the runner requested (or the session-start timestamp the adopter substituted when the runner omitted it). Informational — the runner SHOULD use its own clock-bracket of when it issued the AdCP step request, not this echo, when attributing recorded_calls to a specific step. The controller is part of the adopter's claimed conformance; the echo is not adversarially trustworthy."
+          "description": "Echo of the `since_timestamp` the runner requested (or the session-start timestamp the adopter substituted when the runner omitted it). Informational \u2014 the runner SHOULD use its own clock-bracket of when it issued the AdCP step request, not this echo, when attributing recorded_calls to a specific step. The controller is part of the adopter's claimed conformance; the echo is not adversarially trustworthy."
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -804,7 +886,7 @@
     },
     {
       "title": "ControllerError",
-      "description": "The scenario failed or could not produce a conformant response — invalid transition, unknown entity, unsupported scenario, invalid params, forbidden sandbox access, non-finite JCS canonicalization, or internal failure",
+      "description": "The scenario failed or could not produce a conformant response \u2014 invalid transition, unknown entity, unsupported scenario, invalid params, forbidden sandbox access, non-finite JCS canonicalization, or internal failure",
       "type": "object",
       "properties": {
         "success": {
@@ -837,10 +919,10 @@
           "description": "Current state of the entity, or null if not found"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -970,7 +1052,7 @@
         "status": "completed",
         "success": false,
         "error": "INVALID_TRANSITION",
-        "error_detail": "Cannot transition from archived to processing — archived is terminal",
+        "error_detail": "Cannot transition from archived to processing \u2014 archived is terminal",
         "current_state": "archived"
       }
     },
@@ -985,7 +1067,7 @@
       }
     },
     {
-      "description": "Upstream traffic in raw attestation mode (default) — adapter forwarded synthetic hashed members to a hypothetical audience-upload endpoint, payload returned in full so the runner can apply payload_must_contain assertions.",
+      "description": "Upstream traffic in raw attestation mode (default) \u2014 adapter forwarded synthetic hashed members to a hypothetical audience-upload endpoint, payload returned in full so the runner can apply payload_must_contain assertions.",
       "data": {
         "status": "completed",
         "success": true,
@@ -1024,7 +1106,7 @@
       }
     },
     {
-      "description": "Upstream traffic in digest attestation mode — privacy-conscious adopter returns payload_digest_sha256 + payload_length + identifier_match_proofs[] (per-digest echo verification matching the request's identifier_value_digests) instead of raw payload. Synthetic vectors only: digest mode reduces what the runner sees, but the controller must still operate on synthetic test data.",
+      "description": "Upstream traffic in digest attestation mode \u2014 privacy-conscious adopter returns payload_digest_sha256 + payload_length + identifier_match_proofs[] (per-digest echo verification matching the request's identifier_value_digests) instead of raw payload. Synthetic vectors only: digest mode reduces what the runner sees, but the controller must still operate on synthetic test data.",
       "data": {
         "status": "completed",
         "success": true,

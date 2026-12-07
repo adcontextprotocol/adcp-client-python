@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/daypart-target.json",
   "title": "Daypart Target",
   "description": "A time window for daypart targeting. Specifies days of week, a time-of-day range, and the civil-time clock used to evaluate it. The range is either whole hours (start_hour inclusive, end_hour exclusive; e.g., 6-10 = 6:00am to 10:00am) or, experimentally, minute-resolution clock times (start_time inclusive, end_time exclusive; e.g., 19:30-23:00); an entry carries exactly one form. Follows the Google Ads AdScheduleInfo / DV360 DayPartTargeting pattern.",
   "type": "object",
@@ -9,7 +8,7 @@
       "type": "array",
       "description": "Days of week this window applies to. Use multiple days for compact targeting (e.g., monday-friday in one object). For an overnight start_time/end_time window, each day names the day the window starts on.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/day-of-week.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/day-of-week.json"
       },
       "minItems": 1
     },
@@ -49,7 +48,7 @@
           "const": "inventory_local"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/iana-timezone.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/iana-timezone.json"
         }
       ]
     },
@@ -103,5 +102,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

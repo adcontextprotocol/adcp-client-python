@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/acceptance-policy-profile.json",
   "title": "Acceptance Policy Profile",
   "description": "Versioned acceptance-policy profile published by a registry or seller. Omitted rules are unknown unless coverage is complete and scope is explicit; discovery never guarantees acceptance of an exact request.",
   "type": "object",
@@ -44,7 +43,7 @@
           "version",
           "content_digest"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1,
       "description": "Exact registry policy versions from which this profile was derived. Consumers MUST NOT silently substitute a different version."
@@ -134,7 +133,7 @@
           ]
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "region_aliases": {
       "type": "object",
@@ -159,12 +158,12 @@
     "rules": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/acceptance-policy-rule.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/acceptance-policy-rule.json"
       },
       "minItems": 1
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -221,5 +220,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

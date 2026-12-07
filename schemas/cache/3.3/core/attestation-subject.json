@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-subject.json",
   "title": "Attestation Subject",
   "description": "Typed identity of the entity or object an attestation credential is about. Brand and agent subjects reuse canonical AdCP identities. Other resources use an open, URI-namespaced resource_type plus an identifier whose namespace is explicit. Evaluators MUST compare the resolved credential subject to this complete typed identity, not to id alone.",
   "discriminator": {
@@ -16,17 +15,17 @@
           "const": "brand"
         },
         "brand": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
         "type",
         "brand"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "AttestationAgentSubject",
@@ -39,18 +38,18 @@
         "agent_url": {
           "type": "string",
           "format": "uri",
-          "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+          "pattern": "^https://",
           "description": "Canonical HTTPS endpoint of the agent the claim concerns."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
         "type",
         "agent_url"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "AttestationResourceSubject",
@@ -82,7 +81,7 @@
           "description": "Optional SHA-256 pin for the exact content or immutable snapshot identified by this resource subject. This is part of the complete typed subject identity and is distinct from AttestationReference.content_digest, which pins credential bytes."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -91,7 +90,7 @@
         "namespace",
         "id"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ],
   "examples": [

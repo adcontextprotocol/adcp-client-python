@@ -28,8 +28,9 @@ the account-qualified configuration primary key for beta.15 installations.
 The raw DDL ships in :file:`reporting_ledger.sql` followed by
 :file:`reporting_ledger_account_generations.sql`,
 :file:`reporting_ledger_obligation_currency.sql`,
+:file:`reporting_ledger_data_through_precision.sql`,
 :file:`reporting_ledger_reconciliation.sql`, and
-:file:`reporting_notification_outbox.sql`; run all five in one transaction
+:file:`reporting_notification_outbox.sql`; run all six in one transaction
 when using Alembic, Flyway, or psql. See :file:`docs/reporting-ledger-migration.md`
 for deployment and compatibility notes.
 
@@ -92,8 +93,11 @@ _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import require_frozen_currency
+from adcp.reporting.ledger import provisional as provisional_models
+from adcp.reporting.ledger import store as ledger_store
 from adcp.reporting.ledger._record_rows import (
     _ADJUSTMENT_COLUMNS,
+    _CONFIGURATION_COLUMNS,
     _ISSUE_COLUMNS,
     _OBLIGATION_COLUMNS,
     _REVISION_COLUMNS,
@@ -153,13 +157,14 @@ from adcp.reporting.ledger.store import (
     validate_managed_revision_rows,
     validate_revision_currency,
 )
+from adcp_reporting_storage.contract import STORAGE_CONTRACT, require_adcp_contract
 from adcp_reporting_storage.ledger.row_storage import (
     REPORTING_ROW_STORAGE_DDL_PATH,
     ReportingRowStorageOptionsV1,
     ReportingRowStorageV1,
     ReportingRowStoreError,
 )
-from adcp_reporting_storage.migration import schema_ahead_error
+from adcp_reporting_storage.migrations import upgrade_not_contracted_error
 
 if TYPE_CHECKING:
     from psycopg_pool import AsyncConnectionPool
@@ -171,6 +176,7 @@ if TYPE_CHECKING:
         ReportingChangeKindV1,
         ReportingChangesPageV1,
     )
+    from adcp_reporting_storage.ledger.issue_events import ReportingIssueEventLease
     from adcp_reporting_storage.ledger.orphan_collector import (
         ReportingOrphanCollectionOptionsV1,
         ReportingOrphanCollectionResultV1,
@@ -195,15 +201,17 @@ _INSTALL_HINT = (
     "Install the 'pg' extra: `pip install 'adcp-reporting-storage[pg]'`."
 )
 
-_DDL_PATH = Path(__file__).parent / "reporting_ledger.sql"
-_ACCOUNT_GENERATIONS_DDL_PATH = Path(__file__).parent / "reporting_ledger_account_generations.sql"
-_CURRENCY_DDL_PATH = Path(__file__).parent / "reporting_ledger_obligation_currency.sql"
-_RECONCILIATION_DDL_PATH = Path(__file__).parent / "reporting_ledger_reconciliation.sql"
-_NOTIFICATIONS_DDL_PATH = Path(__file__).parent / "reporting_notification_outbox.sql"
-_ACTIVITY_DDL_PATH = Path(__file__).parent / "reporting_webhook_activity.sql"
 _ROW_MIGRATION_DDL_PATH = Path(__file__).parent / "reporting_row_migration.sql"
 _CHANGES_DDL_PATH = Path(__file__).parent / "reporting_changes.sql"
 _RETIREMENT_DDL_PATH = Path(__file__).parent / "reporting_period_retirement.sql"
+_PROVISIONAL_HISTORY_TABLES = (
+    "reporting_provisional_acquisitions",
+    "reporting_provisional_observations",
+    "adcp_reporting_reused_observations",
+)
+_STABILIZATION_TABLE = "adcp_reporting_stabilization_checkpoints"
+_PROVISIONAL_HISTORY_VIEW = "adcp_reporting_provisional_history"
+_BIGINT_MAX = 2**63 - 1
 
 __all__ = ["PG_AVAILABLE", "PgReportingLedgerStore"]
 
@@ -248,6 +256,13 @@ class PgReportingLedgerStore:
     """Durable reporting ledger over a caller-supplied connection pool."""
 
     is_durable: ClassVar[bool] = True
+    #: The reporting storage contract this store's DDL implements; adcp refuses a
+    #: store whose contract differs from its own (``adcp_reporting_storage.contract``).
+    storage_contract: ClassVar[int] = STORAGE_CONTRACT
+    #: This store records issue-lifecycle events and serves them to the issue
+    #: observer (adcp-client-python#1258); ``issue_events_ready()`` says whether
+    #: migration 0008 installed their table.
+    issue_events_supported: ClassVar[bool] = True
 
     def __init__(
         self,
@@ -261,6 +276,8 @@ class PgReportingLedgerStore:
     ) -> None:
         if not PG_AVAILABLE:
             raise ImportError(_INSTALL_HINT)
+        # Fail at construction, naming the pair, rather than on the first read.
+        require_adcp_contract()
         self._pool = pool
         # Opt-in chunked row storage. Without it new revisions keep their rows in
         # reporting_revision_rows; reads handle both forms either way.
@@ -500,14 +517,69 @@ class PgReportingLedgerStore:
     async def create_schema(self) -> None:
         """Create or upgrade the ledger atomically, serializing concurrent boots.
 
+        Applies the versioned migrations made of this store's DDL
+        (``adcp_reporting_storage.migrations`` ``0001``–``0003``) that are not
+        yet recorded in ``adcp_schema_migrations``, then this store's optional
+        DDL (change feed, row storage), all in one transaction under the
+        reporting schema lock. A ledger created by adcp-reporting-storage
+        0.1.0b4 or 0.2.0b0 is expanded: ``offering_id`` is added with ``''``
+        for every existing account-level generation, beside the keys that
+        release uses, so its processes keep running through a rolling deploy.
+        The applied versions are recorded, so ``python -m adcp migrate
+        --status`` reads them. Re-running is a no-op. A boot never applies the
+        contract step (``python -m adcp migrate --contract``). The later
+        migrations (``0004`` onward: subscription state, inline storage, status
+        checkpoint offerings, the contract step) are applied and recorded by
+        ``python -m adcp migrate``, or by the stores that own them.
+
         The bootstrap takes a transaction-scoped schema lock before any DDL.
         Keep the migration in that transaction, including with an autocommit
         pool, so a second process cannot observe a partially upgraded schema.
+
+        When the catalog already holds exactly what this DDL installs, no DDL
+        runs and no lock is taken, so a boot never waits on (or deadlocks
+        with) running workers. Otherwise every table lock is taken first, in
+        the reporting lock order and bounded, and contention is retried. See
+        :mod:`adcp_reporting_storage._schema_install`.
         """
-        async with self._connection() as connection:
-            async with connection.transaction():
-                await self._create_schema_on(connection)
+        await self._install_schema(())
         await self.ready_row_storage()
+
+    def _schema_plan(self, extensions: tuple[str, ...] = ()) -> tuple[str, ...]:
+        """Every DDL file this store's ``create_schema`` runs, in order."""
+        from adcp_reporting_storage._schema_install import ledger_plan
+
+        return (
+            ledger_plan(change_feed=self._change_feed, row_storage=self._row_storage is not None)
+            + extensions
+        )
+
+    async def _install_schema(
+        self,
+        extensions: tuple[str, ...],
+        *,
+        verify: Callable[[Any], Awaitable[None]] | None = None,
+    ) -> None:
+        """Install the ledger DDL, then ``extensions`` (package-relative DDL files).
+
+        Skips all of it, lock-free, when the catalog shows it installed; the
+        ledger checks and ``verify`` run either way.
+        """
+        from adcp_reporting_storage._schema_install import install_schema
+
+        async def install(connection: Any) -> None:
+            await self._create_schema_on(connection)
+            root = Path(__file__).resolve().parents[1]
+            for path in extensions:
+                await connection.execute((root / path).read_text())
+
+        async def checks(connection: Any) -> None:
+            await self._verify_schema_on(connection)
+            if verify is not None:
+                await verify(connection)
+
+        async with self._connection() as connection:
+            await install_schema(connection, self._schema_plan(extensions), install, checks)
 
     async def ready_row_storage(self) -> None:
         """Probe and register the configured row bindings. Safe to call repeatedly.
@@ -760,19 +832,27 @@ class PgReportingLedgerStore:
         return await retire_legacy_inline_rows(self)
 
     async def _create_schema_on(self, connection: Any) -> None:
+        from adcp_reporting_storage._schema_install import LEDGER_OWNED_DDL
         from adcp_reporting_storage.migration import require_owned_schema_or_empty
+        from adcp_reporting_storage.migrations import apply_pending
 
         await require_owned_schema_or_empty(connection)
-        for path in (
-            _DDL_PATH,
-            _ACCOUNT_GENERATIONS_DDL_PATH,
-            _CURRENCY_DDL_PATH,
-            _RECONCILIATION_DDL_PATH,
-            _NOTIFICATIONS_DDL_PATH,
-            _ACTIVITY_DDL_PATH,
-            Path(__file__).with_name("reporting_provisional_observations.sql"),
-            Path(__file__).with_name("reporting_caller_ownership.sql"),
-        ):
+        package = Path(__file__).resolve().parents[1]
+        # The same files, in the same order, that the install fingerprint covers.
+        owned = tuple(package / path for path in LEDGER_OWNED_DDL)
+        # The versioned migrations made of this store's own DDL first (0001-0003),
+        # recorded as applied, so a 0.1.0b4/0.2.0b0 ledger is upgraded in place
+        # and carries its version; the idempotent files below then only
+        # re-verify what they installed. Migrations of other stores' tables
+        # (0004 subscription state, 0005 inline storage, 0006 status checkpoint
+        # offerings) stay pending for python -m adcp migrate: the catalog
+        # contract of this store's older binaries is exactly its own
+        # reporting_* objects.
+        await apply_pending(
+            connection,
+            within=frozenset(path.resolve().relative_to(package).as_posix() for path in owned),
+        )
+        for path in owned:
             await connection.execute(path.read_text())
         if self._change_feed:
             await connection.execute(_CHANGES_DDL_PATH.read_text())
@@ -781,6 +861,10 @@ class PgReportingLedgerStore:
         if self._row_storage is not None:
             await connection.execute(REPORTING_ROW_STORAGE_DDL_PATH.read_text())
             await connection.execute(_ROW_MIGRATION_DDL_PATH.read_text())
+        await self._verify_schema_on(connection)
+
+    async def _verify_schema_on(self, connection: Any) -> None:
+        """The catalog checks ``create_schema`` ends with; reads only the catalog."""
         await self._require_provisional_schema(connection)
         if self._notifications_enabled:
             from adcp_reporting_storage.outbox._schema import validate_schema
@@ -791,6 +875,56 @@ class PgReportingLedgerStore:
         from adcp_reporting_storage.outbox._schema import validate_provisional_schema
 
         await validate_provisional_schema(connection)
+        tables = await self._provisional_tables(connection)
+        for name in ("adcp_reporting_reused_observations", _PROVISIONAL_HISTORY_VIEW):
+            if name not in tables:
+                raise LedgerConflictError(
+                    "PROVISIONAL_SCHEMA_UNREADY",
+                    f"provisional_schema_unready:missing:object:{name}",
+                )
+
+    @staticmethod
+    async def _provisional_tables(connection: Any) -> set[str]:
+        """Resolve the same tables as the ledger statements and reject split schemas."""
+        names = [
+            "reporting_restatement_checkpoints",
+            _STABILIZATION_TABLE,
+            _PROVISIONAL_HISTORY_VIEW,
+            *_PROVISIONAL_HISTORY_TABLES,
+        ]
+        rows = await (
+            await connection.execute(
+                "SELECT c.relname, c.relnamespace = ("
+                " SELECT ledger.relnamespace FROM pg_catalog.pg_class ledger"
+                " WHERE ledger.relname='reporting_obligations'"
+                " AND pg_catalog.pg_table_is_visible(ledger.oid))"
+                " FROM unnest(%s::text[]) AS requested(name)"
+                " JOIN pg_catalog.pg_class c ON c.relname=requested.name"
+                " AND pg_catalog.pg_table_is_visible(c.oid)",
+                (names,),
+            )
+        ).fetchall()
+        for name, in_ledger in rows:
+            if not in_ledger:
+                raise LedgerConflictError(
+                    "PROVISIONAL_SCHEMA_UNREADY",
+                    f"provisional_schema_unready:outside_ledger:{name}",
+                )
+        return {name for name, _ in rows}
+
+    @staticmethod
+    def _stabilization_checkpoint_join(tables: set[str]) -> str:
+        """Join private policy metadata when reading a checkpoint on either schema version."""
+        if _STABILIZATION_TABLE in tables:
+            return (
+                " LEFT JOIN adcp_reporting_stabilization_checkpoints s"
+                " ON s.reporting_obligation_id=c.reporting_obligation_id"
+                " AND s.next_observation=c.next_observation AND s.checked_at=c.checked_at"
+            )
+        return (
+            " CROSS JOIN (SELECT NULL::jsonb AS stabilization_policy,"
+            " NULL::timestamptz AS next_stabilization_due_at) s"
+        )
 
     async def _notification_now(self, connection: Any) -> datetime:
         from adcp_reporting_storage.outbox.pg import database_now
@@ -834,7 +968,7 @@ class PgReportingLedgerStore:
         *,
         enqueue: bool = True,
     ) -> None:
-        from dataclasses import asdict
+        from adcp.reporting.ledger.models import ledger_asdict
 
         has_scope_storage = await self._issue_scope_storage_on(connection)
         row = (
@@ -867,12 +1001,13 @@ class PgReportingLedgerStore:
                 await connection.execute(
                     "SELECT feed_purpose FROM reporting_configurations WHERE account_id = %s"
                     " AND consumer_id = %s AND delivery_config_id = %s AND delivery_co"
-                    "nfig_version = %s",
+                    "nfig_version = %s AND offering_id = %s",
                     (
                         scope.account_id,
                         key.consumer_id,
                         key.delivery_config_id,
                         key.delivery_config_version,
+                        key.offering_id or "",
                     ),
                 )
             ).fetchone()
@@ -883,8 +1018,8 @@ class PgReportingLedgerStore:
         if scope.reporting_obligation_id is not None:
             obligation = await (
                 await connection.execute(
-                    "SELECT delivery_config_id, delivery_config_version, feed_purpose"
-                    " FROM reporting_obligations WHERE account_id = %s"
+                    "SELECT delivery_config_id, delivery_config_version, feed_purpose,"
+                    " offering_id FROM reporting_obligations WHERE account_id = %s"
                     " AND consumer_id = %s AND reporting_obligation_id = %s",
                     (scope.account_id, scope.consumer_id, scope.reporting_obligation_id),
                 )
@@ -893,10 +1028,11 @@ class PgReportingLedgerStore:
                 obligation is None
                 or (
                     scope.generation_key is not None
-                    and obligation[:2]
+                    and (obligation[0], obligation[1], obligation[3] or None)
                     != (
                         scope.generation_key.delivery_config_id,
                         scope.generation_key.delivery_config_version,
+                        scope.generation_key.offering_id,
                     )
                 )
                 or (scope.feed_purpose is not None and obligation[2] != scope.feed_purpose)
@@ -910,7 +1046,7 @@ class PgReportingLedgerStore:
             "INSERT INTO reporting_issue_status_scopes (account_id, issue_id, scope)"
             " VALUES (%s,%s,%s::jsonb) ON CONFLICT (account_id, issue_id)"
             " DO UPDATE SET scope = EXCLUDED.scope",
-            (issue.account_id, issue.issue_id, _json(asdict(scope))),
+            (issue.account_id, issue.issue_id, _json(ledger_asdict(scope))),
         )
         if enqueue and (before != issue or existing != scope):
             await self._dirty_status(
@@ -991,8 +1127,43 @@ class PgReportingLedgerStore:
         return (DeadlockDetected, LockNotAvailable)
 
     @staticmethod
+    @asynccontextmanager
+    async def _snapshot_read(connection: Any) -> AsyncIterator[Any]:
+        """A read-only transaction over one MVCC snapshot, without the account lock.
+
+        Every writer of an account holds its advisory lock until commit, and a
+        PostgreSQL transaction's commit is visible before its locks release. A
+        REPEATABLE READ snapshot therefore contains each writer transaction
+        whole or not at all, and the account's writers as a prefix of their
+        lock order: the same state the lock-holding read saw, as of the last
+        committed writer, without waiting on an in-flight one. READ ONLY makes
+        any write attempt on this path an error instead of a race.
+
+        Inside a caller's transaction (a bound adopter connection) a savepoint
+        cannot change isolation, so the caller's transaction owns the boundary.
+        """
+        from psycopg.pq import TransactionStatus
+
+        if connection.info.transaction_status != TransactionStatus.IDLE:
+            async with connection.transaction():
+                yield connection
+            return
+        async with connection.transaction():
+            await connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            # No advisory lock is taken; this still bounds relation waits (DDL).
+            await PgReportingLedgerStore._bound_lock_waits(connection)
+            yield connection
+
+    @staticmethod
     async def _lock_account(connection: Any, account_id: str) -> None:
-        """Serialize this account's feed appends so seq order == commit order."""
+        """Serialize this account's feed appends so seq order == commit order.
+
+        Steps 2 and 3 of the reporting lock order (see
+        :mod:`adcp_reporting_storage._schema_install`): the account lock, then
+        the account's status rows, before any ledger table. Schema installs,
+        migrations and empty-ledger replacements lock the status tables first
+        for the same reason; keep the two in step.
+        """
         await PgReportingLedgerStore._bound_lock_waits(connection)
         await connection.execute(
             "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
@@ -1015,60 +1186,73 @@ class PgReportingLedgerStore:
                 await connection.execute(
                     "SELECT 1 FROM reporting_status_scope_checkpoints WHERE account_id=%s"
                     " ORDER BY account_id, consumer_namespace, delivery_config_id, version,"
-                    " scope_kind, obligation_namespace FOR UPDATE",
+                    " scope_kind, obligation_namespace, offering_id FOR UPDATE",
                     (account_id,),
                 )
             ).fetchall()
 
     # -- configurations ---------------------------------------------------
 
+    @staticmethod
+    async def _insert_configuration(connection: Any, query: str, params: tuple[Any, ...]) -> Any:
+        try:
+            return await connection.execute(query, params)
+        except Exception as error:
+            # An expanded ledger refuses a subscription generation until contract.
+            not_contracted = upgrade_not_contracted_error(error)
+            if not_contracted is not None:
+                raise not_contracted from error
+            raise
+
     async def put_configuration(self, configuration: ReportingConfiguration) -> None:
         reject_reserved_authoritative_party(configuration)
+        if configuration.media_buy_scope == "all_media_buys" and configuration.media_buy_ids:
+            raise LedgerConflictError(
+                "INVALID_REQUEST", "an all_media_buys generation has no fixed media_buy_ids"
+            )
         key = configuration.generation_key
         payload = _configuration_payload(configuration)
         digest = _fingerprint(payload)
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, key.account_id)
-            try:
-                inserted_cursor = await connection.execute(
-                    "INSERT INTO reporting_configurations"
-                    " (delivery_config_id, delivery_config_version, account_id,"
-                    "  report_definition_id, reporting_profile, feed_purpose, required_finality,"
-                    "  account_timezone, schedule, media_buy_ids, activated_at, deactivated_at,"
-                    "  automated_recovery_seconds, status_retention_days, definition,"
-                    "  authoritative_party, content_sha256, consumer_id, quarantined)"
-                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s, %s,"
-                    "         %s::jsonb, %s, %s, %s, %s)"
-                    " ON CONFLICT (account_id, consumer_id, delivery_config_id, delive"
-                    "ry_config_version) DO NOTHING"
-                    " RETURNING delivery_config_id",
-                    (
-                        key.delivery_config_id,
-                        key.delivery_config_version,
-                        key.account_id,
-                        configuration.report_definition_id,
-                        configuration.reporting_profile,
-                        configuration.feed_purpose,
-                        configuration.required_finality,
-                        configuration.account_timezone,
-                        _json(payload["schedule"]),
-                        _json(sorted(configuration.media_buy_ids)),
-                        configuration.activated_at,
-                        configuration.deactivated_at,
-                        configuration.automated_recovery_window.total_seconds(),
-                        configuration.status_retention_days,
-                        _json(payload["definition"]) if payload["definition"] else None,
-                        configuration.authoritative_party,
-                        digest,
-                        configuration.consumer_id,
-                        configuration.quarantined,
-                    ),
-                )
-            except Exception as error:
-                ahead = schema_ahead_error(error)
-                if ahead is not None:
-                    raise ahead from error
-                raise
+            inserted_cursor = await self._insert_configuration(
+                connection,
+                "INSERT INTO reporting_configurations"
+                " (delivery_config_id, delivery_config_version, account_id,"
+                "  report_definition_id, reporting_profile, feed_purpose, required_finality,"
+                "  account_timezone, schedule, media_buy_ids, activated_at, deactivated_at,"
+                "  automated_recovery_seconds, status_retention_days, definition,"
+                "  authoritative_party, content_sha256, consumer_id, quarantined, offering_id,"
+                "  media_buy_scope)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s, %s,"
+                "         %s::jsonb, %s, %s, %s, %s, %s, %s)"
+                " ON CONFLICT (account_id, consumer_id, delivery_config_id, delive"
+                "ry_config_version, offering_id) DO NOTHING"
+                " RETURNING delivery_config_id",
+                (
+                    key.delivery_config_id,
+                    key.delivery_config_version,
+                    key.account_id,
+                    configuration.report_definition_id,
+                    configuration.reporting_profile,
+                    configuration.feed_purpose,
+                    configuration.required_finality,
+                    configuration.account_timezone,
+                    _json(payload["schedule"]),
+                    _json(sorted(configuration.media_buy_ids)),
+                    configuration.activated_at,
+                    configuration.deactivated_at,
+                    configuration.automated_recovery_window.total_seconds(),
+                    configuration.status_retention_days,
+                    _json(payload["definition"]) if payload["definition"] else None,
+                    configuration.authoritative_party,
+                    digest,
+                    configuration.consumer_id,
+                    configuration.quarantined,
+                    key.offering_id or "",
+                    configuration.media_buy_scope,
+                ),
+            )
             inserted = await inserted_cursor.fetchone()
             # Check *after* the insert. ON CONFLICT waits for a concurrent
             # winner; a fresh READ COMMITTED statement sees its retained
@@ -1080,12 +1264,13 @@ class PgReportingLedgerStore:
                     " automated_recovery_seconds, status_retention_days, quarantined"
                     " FROM reporting_configurations"
                     " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
-                    " AND delivery_config_version = %s FOR UPDATE",
+                    " AND delivery_config_version = %s AND offering_id = %s FOR UPDATE",
                     (
                         key.account_id,
                         key.consumer_id,
                         key.delivery_config_id,
                         key.delivery_config_version,
+                        key.offering_id or "",
                     ),
                 )
             ).fetchone()
@@ -1130,7 +1315,7 @@ class PgReportingLedgerStore:
                 "UPDATE reporting_configurations SET activated_at = %s, deactivated_at = %s,"
                 " automated_recovery_seconds = %s, status_retention_days = %s"
                 " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
-                " AND delivery_config_version = %s",
+                " AND delivery_config_version = %s AND offering_id = %s",
                 (
                     configuration.activated_at,
                     configuration.deactivated_at,
@@ -1140,6 +1325,7 @@ class PgReportingLedgerStore:
                     key.consumer_id,
                     key.delivery_config_id,
                     key.delivery_config_version,
+                    key.offering_id or "",
                 ),
             )
             if self._notifications_enabled:
@@ -1167,13 +1353,10 @@ class PgReportingLedgerStore:
         async with self._connection() as connection:
             rows = await (
                 await connection.execute(
-                    "SELECT delivery_config_id, delivery_config_version, account_id,"
-                    " report_definition_id, reporting_profile, feed_purpose, required_finality,"
-                    " account_timezone, schedule, media_buy_ids, activated_at, deactivated_at,"
-                    " automated_recovery_seconds, status_retention_days, definition,"
-                    " authoritative_party, consumer_id, quarantined"
+                    f"SELECT {_CONFIGURATION_COLUMNS}"  # noqa: S608  # nosec B608
                     " FROM reporting_configurations WHERE NOT quarantined"
-                    " ORDER BY account_id, consumer_id, delivery_config_id, delivery_config_version"
+                    " ORDER BY account_id, consumer_id, delivery_config_id,"
+                    " delivery_config_version, offering_id"
                 )
             ).fetchall()
         return tuple(_configuration_from_row(row) for row in rows)
@@ -1192,14 +1375,10 @@ class PgReportingLedgerStore:
             params.append(list(delivery_config_ids))
         rows = await (
             await connection.execute(
-                "SELECT delivery_config_id, delivery_config_version, account_id,"  # noqa: S608  # nosec B608
-                " report_definition_id, reporting_profile, feed_purpose, required_finality,"
-                " account_timezone, schedule, media_buy_ids, activated_at, deactivated_at,"
-                " automated_recovery_seconds, status_retention_days, definition,"
-                " authoritative_party, consumer_id, quarantined"
+                f"SELECT {_CONFIGURATION_COLUMNS}"  # noqa: S608  # nosec B608
                 " FROM reporting_configurations"
                 f" WHERE account_id = %s AND consumer_id = %s{clause}"  # noqa: S608 — clause is a literal
-                " ORDER BY delivery_config_id, delivery_config_version",
+                " ORDER BY delivery_config_id, delivery_config_version, offering_id",
                 tuple(params),
             )
         ).fetchall()
@@ -1212,12 +1391,14 @@ class PgReportingLedgerStore:
         row = await (
             await connection.execute(
                 "SELECT quarantined FROM reporting_configurations WHERE account_id=%s"
-                " AND consumer_id=%s AND delivery_config_id=%s AND delivery_config_version=%s",
+                " AND consumer_id=%s AND delivery_config_id=%s AND delivery_config_version=%s"
+                " AND offering_id=%s",
                 (
                     key.account_id,
                     key.consumer_id,
                     key.delivery_config_id,
                     key.delivery_config_version,
+                    key.offering_id or "",
                 ),
             )
         ).fetchone()
@@ -1232,6 +1413,30 @@ class PgReportingLedgerStore:
             )
 
     # -- obligations ------------------------------------------------------
+
+    async def commit_agent_obligation(
+        self, configuration: ReportingConfiguration, obligation: ReportingObligationRecord
+    ) -> ReportingObligationRecord:
+        """Commit only while the generation's lifecycle remains the observed one."""
+        key = configuration.generation_key
+        async with self.transaction(), self._connection() as connection:
+            await self._lock_account(connection, key.account_id)
+            retained = await self._list_configurations_on(
+                connection,
+                account_id=key.account_id,
+                consumer_id=key.consumer_id,
+                delivery_config_ids=[key.delivery_config_id],
+            )
+            current = next((item for item in retained if item.generation_key == key), None)
+            if (
+                current is None
+                or obligation.generation_key != key
+                or configuration_lifecycle(current) != configuration_lifecycle(configuration)
+            ):
+                raise LedgerConflictError(
+                    "CONFIGURATION_LIFECYCLE_CHANGED", "configuration changed"
+                )
+            return await self.commit_obligation(obligation)
 
     async def _period_is_tombstoned(
         self, connection: Any, obligation: ReportingObligationRecord
@@ -1296,12 +1501,14 @@ class PgReportingLedgerStore:
                 await connection.execute(
                     f"SELECT {_OBLIGATION_COLUMNS} FROM reporting_obligations"  # noqa: S608  # nosec B608
                     " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
-                    " AND delivery_config_version = %s AND period_start = %s AND period_end = %s",
+                    " AND delivery_config_version = %s AND offering_id = %s"
+                    " AND period_start = %s AND period_end = %s",
                     (
                         key.account_id,
                         key.consumer_id,
                         key.delivery_config_id,
                         key.delivery_config_version,
+                        key.offering_id or "",
                         obligation.period.start,
                         obligation.period.end,
                     ),
@@ -1324,11 +1531,13 @@ class PgReportingLedgerStore:
                         "  feed_purpose, period_key, period_start, period_end, source_timezone,"
                         "  expected_at, scope_resolved_at, automated_recovery_deadline_at,"
                         "  required_finality, coverage_status, media_buy_ids, package_ids,"
-                        "  schedule, definition, created_at, currency, consumer_id)"
+                        "  schedule, definition, created_at, currency, consumer_id, offering_id,"
+                        "  coverage)"
                         " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
-                        "         %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s)"
+                        "         %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s,"
+                        "         %s::jsonb)"
                         " ON CONFLICT (account_id, consumer_id, delivery_config_id, delive"
-                        "ry_config_version,"
+                        "ry_config_version, offering_id,"
                         "              period_start, period_end) DO NOTHING"
                         " RETURNING reporting_obligation_id",
                         (
@@ -1359,6 +1568,12 @@ class PgReportingLedgerStore:
                             obligation.created_at,
                             obligation.currency,
                             obligation.consumer_id,
+                            obligation.offering_id or "",
+                            (
+                                _json(obligation.coverage.to_wire())
+                                if obligation.coverage is not None
+                                else None
+                            ),
                         ),
                     )
                 ).fetchone()
@@ -1391,6 +1606,7 @@ class PgReportingLedgerStore:
             delivery_config_version=obligation.delivery_config_version,
             period_start=obligation.period.start,
             period_end=obligation.period.end,
+            offering_id=obligation.offering_id,
         )
         if existing is None:  # pragma: no cover - only under concurrent deletion
             raise LedgerConflictError(
@@ -1420,30 +1636,138 @@ class PgReportingLedgerStore:
         delivery_config_version: int,
         period_start: datetime,
         period_end: datetime,
+        offering_id: str | None = None,
     ) -> ReportingObligationRecord | None:
-        key = ReportingConfigurationGenerationKey(
-            account_id=account_id,
-            consumer_id=consumer_id,
-            delivery_config_id=delivery_config_id,
-            delivery_config_version=delivery_config_version,
-        )
         async with self._connection() as connection:
             row = await (
                 await connection.execute(
                     f"SELECT {_OBLIGATION_COLUMNS} FROM reporting_obligations"  # noqa: S608  # nosec B608
                     " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
-                    " AND delivery_config_version = %s AND period_start = %s AND period_end = %s",
+                    " AND delivery_config_version = %s AND offering_id = %s"
+                    " AND period_start = %s AND period_end = %s",
                     (
-                        key.account_id,
-                        key.consumer_id,
-                        key.delivery_config_id,
-                        key.delivery_config_version,
+                        account_id,
+                        consumer_id,
+                        delivery_config_id,
+                        delivery_config_version,
+                        offering_id or "",
                         period_start,
                         period_end,
                     ),
                 )
             ).fetchone()
         return _obligation_from_row(row) if row else None
+
+    # -- reporting-subscription owed sets ----------------------------------
+
+    async def list_generation_obligations(
+        self, generation_key: ReportingConfigurationGenerationKey
+    ) -> tuple[ReportingObligationRecord, ...]:
+        """One generation's obligations in period order (an owed set is exactly these)."""
+        async with self._connection() as connection:
+            rows = await (
+                await connection.execute(
+                    f"SELECT {_OBLIGATION_COLUMNS} FROM reporting_obligations"  # noqa: S608  # nosec B608
+                    " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
+                    " AND delivery_config_version = %s AND offering_id = %s"
+                    " ORDER BY period_start, period_end, reporting_obligation_id",
+                    (
+                        generation_key.account_id,
+                        generation_key.consumer_id,
+                        generation_key.delivery_config_id,
+                        generation_key.delivery_config_version,
+                        generation_key.offering_id or "",
+                    ),
+                )
+            ).fetchall()
+        return tuple(_obligation_from_row(row) for row in rows)
+
+    async def record_owed_set_progress(
+        self, generation_key: ReportingConfigurationGenerationKey, through: datetime
+    ) -> datetime:
+        """Advance an owed set's completeness horizon; it never moves backwards."""
+        async with self._connection() as connection, connection.transaction():
+            await self._lock_account(connection, generation_key.account_id)
+            row = await (
+                await connection.execute(
+                    "SELECT offering_id FROM reporting_configurations WHERE account_id=%s"
+                    " AND consumer_id=%s AND delivery_config_id=%s AND delivery_config_version=%s"
+                    " AND offering_id=%s",
+                    (
+                        generation_key.account_id,
+                        generation_key.consumer_id,
+                        generation_key.delivery_config_id,
+                        generation_key.delivery_config_version,
+                        generation_key.offering_id or "",
+                    ),
+                )
+            ).fetchone()
+            if row is None or not row[0]:
+                raise LedgerConflictError(
+                    "UNKNOWN_CONFIGURATION_GENERATION",
+                    "owed-set progress applies only to a reporting subscription generation",
+                )
+            stored = await (
+                await connection.execute(
+                    "INSERT INTO adcp_reporting_owed_set_progress (account_id, consumer_id,"
+                    " delivery_config_id, delivery_config_version, offering_id, owed_through)"
+                    " VALUES (%s, %s, %s, %s, %s, %s)"
+                    " ON CONFLICT (account_id, consumer_id, delivery_config_id,"
+                    " delivery_config_version, offering_id) DO UPDATE SET owed_through ="
+                    " GREATEST(adcp_reporting_owed_set_progress.owed_through,"
+                    " EXCLUDED.owed_through)"
+                    " RETURNING owed_through",
+                    (
+                        generation_key.account_id,
+                        generation_key.consumer_id,
+                        generation_key.delivery_config_id,
+                        generation_key.delivery_config_version,
+                        generation_key.offering_id,
+                        _utc(through),
+                    ),
+                )
+            ).fetchone()
+        return _utc(stored[0])
+
+    async def owed_set_through(
+        self, generation_key: ReportingConfigurationGenerationKey
+    ) -> datetime | None:
+        async with self._connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT owed_through FROM adcp_reporting_owed_set_progress"
+                    " WHERE account_id=%s AND consumer_id=%s AND delivery_config_id=%s"
+                    " AND delivery_config_version=%s AND offering_id=%s",
+                    (
+                        generation_key.account_id,
+                        generation_key.consumer_id,
+                        generation_key.delivery_config_id,
+                        generation_key.delivery_config_version,
+                        generation_key.offering_id or "",
+                    ),
+                )
+            ).fetchone()
+        return _utc(row[0]) if row else None
+
+    async def producer_closed_through(
+        self, configuration: ReportingConfiguration
+    ) -> datetime | None:
+        key = configuration.generation_key
+        async with self._connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT max(period_end) FROM reporting_obligations"
+                    " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
+                    " AND delivery_config_version = %s",
+                    (
+                        key.account_id,
+                        key.consumer_id,
+                        key.delivery_config_id,
+                        key.delivery_config_version,
+                    ),
+                )
+            ).fetchone()
+        return row[0] if row else None
 
     # -- revisions --------------------------------------------------------
 
@@ -1458,6 +1782,11 @@ class PgReportingLedgerStore:
             )
         validate_managed_revision_rows(revision, rows)
         digest = _fingerprint(_revision_payload(revision))
+        from adcp.reporting.ledger.store import (
+            revision_data_through_evidence_matches,
+            validate_revision_data_through,
+        )
+
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, revision.account_id)
             existing = await (
@@ -1474,7 +1803,14 @@ class PgReportingLedgerStore:
                         f"revision {revision.reporting_revision_id} already exists with "
                         "different content; a restatement is a new revision",
                     )
-                return _revision_from_row(existing[:-1])
+                retained = _revision_from_row(existing[:-1])
+                if not revision_data_through_evidence_matches(retained, revision):
+                    raise LedgerConflictError(
+                        "REVISION_IMMUTABLE",
+                        f"revision {revision.reporting_revision_id} already exists with "
+                        "different data-through evidence",
+                    )
+                return retained
             obligation = await (
                 await connection.execute(
                     f"SELECT {_OBLIGATION_COLUMNS} FROM reporting_obligations"  # noqa: S608  # nosec B608
@@ -1496,20 +1832,64 @@ class PgReportingLedgerStore:
                     "this period is being retired; no revision may be added to it",
                 )
             validate_revision_currency(_obligation_from_row(obligation), revision, rows)
+            validate_revision_data_through(_obligation_from_row(obligation), revision)
+            revision_history = await (
+                await connection.execute(
+                    "SELECT EXISTS(SELECT 1 FROM reporting_revisions"
+                    " WHERE account_id=%s AND reporting_obligation_id=%s),"
+                    " EXISTS(SELECT 1 FROM reporting_revisions"
+                    " WHERE account_id=%s AND reporting_obligation_id=%s"
+                    " AND finality='official')",
+                    (
+                        revision.account_id,
+                        revision.reporting_obligation_id,
+                        revision.account_id,
+                        revision.reporting_obligation_id,
+                    ),
+                )
+            ).fetchone()
+            assert revision_history is not None
+            has_revisions, has_official = revision_history
+            tables = await self._provisional_tables(connection)
+            if not tables.isdisjoint(_PROVISIONAL_HISTORY_TABLES):
+                pending = await (
+                    await connection.execute(
+                        "SELECT 1 FROM reporting_provisional_acquisitions a"
+                        " LEFT JOIN reporting_restatement_checkpoints c"
+                        " USING (account_id, reporting_obligation_id)"
+                        " WHERE a.account_id=%s AND a.reporting_obligation_id=%s"
+                        " AND a.ordinal >= COALESCE(c.next_observation, 0) LIMIT 1",
+                        (revision.account_id, revision.reporting_obligation_id),
+                    )
+                ).fetchone()
+                if pending is not None:
+                    raise LedgerConflictError(
+                        "OBSERVATION_CONFLICT", "a source acquisition is reserved"
+                    )
+            if revision.finality == "snapshot" and has_official:
+                raise LedgerConflictError(
+                    "OFFICIAL_REVISION_TERMINAL",
+                    "a new snapshot cannot follow the official revision",
+                )
             if revision.supersedes_reporting_revision_id:
                 await self._require_current_leaf(connection, revision)
+            elif revision.finality == "snapshot" and has_revisions:
+                raise LedgerConflictError(
+                    "SUPERSEDES_STALE", "the obligation already has a snapshot root"
+                )
             write_error = None
             try:
                 await connection.execute(
                     "INSERT INTO reporting_revisions"
                     " (reporting_revision_id, account_id, reporting_obligation_id, finality,"
                     "  revision_content_sha256, row_count, control_totals, observed_at,"
-                    "  data_through, created_at, supersedes_reporting_revision_id,"
+                    "  data_through, data_through_precision, created_at,"
+                    "  supersedes_reporting_revision_id,"
                     "  finality_basis, finality_policy_id, finalized_at, readable,"
                     "  readable_at_commit, source_publication_id, source_manifest_sha256,"
                     "  content_sha256, canonical_content_digest, managed_control_totals)"
                     " VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s,"
-                    "         %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb)",
+                    "         %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb)",
                     (
                         revision.reporting_revision_id,
                         revision.account_id,
@@ -1520,6 +1900,7 @@ class PgReportingLedgerStore:
                         _json([[name, value] for name, value in revision.control_totals]),
                         revision.observed_at,
                         revision.data_through,
+                        revision.data_through_precision,
                         revision.created_at,
                         revision.supersedes_reporting_revision_id,
                         revision.finality_basis,
@@ -1578,14 +1959,14 @@ class PgReportingLedgerStore:
             if self._notifications_enabled:
                 from adcp.reporting.ledger.notification_events import revision_event
 
-                await self._record_notification(
-                    connection,
-                    revision_event(
-                        revision,
-                        await self._notification_now(connection),
-                        consumer_id=_obligation_from_row(obligation).consumer_id,
-                    ),
+                event = revision_event(
+                    revision,
+                    await self._notification_now(connection),
+                    consumer_id=_obligation_from_row(obligation).consumer_id,
+                    first_revision=not has_revisions,
                 )
+                if event is not None:
+                    await self._record_notification(connection, event)
                 await self._dirty_status(
                     connection,
                     ReportingStatusScope.for_obligation(_obligation_from_row(obligation)),
@@ -1712,6 +2093,7 @@ class PgReportingLedgerStore:
         self, *, account_id: str, reporting_obligation_id: str, ordinal: int
     ) -> ProvisionalAcquisition | None:
         async with self._connection() as connection:
+            await self._provisional_tables(connection)
             row = await (
                 await connection.execute(
                     "SELECT payload FROM reporting_provisional_acquisitions"
@@ -1790,32 +2172,123 @@ class PgReportingLedgerStore:
     async def get_provisional_observation(
         self, *, account_id: str, reporting_obligation_id: str
     ) -> ProvisionalObservation | None:
+        history = await self.list_provisional_observations(
+            account_id=account_id, reporting_obligation_id=reporting_obligation_id, limit=1
+        )
+        return history[0] if history else None
+
+    async def verify_snapshot_origin(self, revision: ReportingRevisionRecord) -> None:
         async with self._connection() as connection:
-            await self._require_provisional_schema(connection)
-            row = await (
+            await self._provisional_tables(connection)
+            witness = await (
                 await connection.execute(
-                    "SELECT payload FROM reporting_provisional_observations"
-                    " WHERE account_id=%s AND reporting_obligation_id=%s"
-                    " ORDER BY ordinal DESC LIMIT 1",
-                    (account_id, reporting_obligation_id),
+                    "SELECT origin FROM (SELECT COALESCE("
+                    " CASE WHEN payload #>> '{acquisition,predecessor_revision_id}'"
+                    " IS DISTINCT FROM reporting_revision_id"
+                    " THEN payload #>> '{manifest,publication_id}' END,"
+                    " payload->>'revision_publication_id') AS origin, ordinal"
+                    " FROM adcp_reporting_provisional_history WHERE account_id=%s"
+                    " AND reporting_obligation_id=%s AND reporting_revision_id=%s) refs"
+                    " WHERE origin IS NOT NULL ORDER BY ordinal LIMIT 1",
+                    (
+                        revision.account_id,
+                        revision.reporting_obligation_id,
+                        revision.reporting_revision_id,
+                    ),
                 )
             ).fetchone()
-        return ProvisionalObservation.from_wire(row[0]) if row else None
+        if witness is not None:
+            ledger_store.validate_snapshot_origin(revision, witness[0])
+
+    async def get_stabilization_schedule(
+        self, generation: ReportingConfigurationGenerationKey
+    ) -> provisional_models.ProvisionalPolicy | None:
+        async with self._connection() as connection:
+            # configure() can precede schema creation on a brand-new installation.
+            tables = await self._provisional_tables(connection)
+            if tables.isdisjoint(_PROVISIONAL_HISTORY_TABLES):
+                return None
+            await self._require_provisional_schema(connection)
+            policy_join = self._stabilization_checkpoint_join(tables)
+            row = await (
+                await connection.execute(
+                    "SELECT a.payload->'policy' FROM reporting_obligations o"  # noqa: S608  # nosec B608
+                    " JOIN reporting_provisional_acquisitions a"
+                    " USING(account_id, reporting_obligation_id)"
+                    " LEFT JOIN adcp_reporting_provisional_history h"
+                    " USING(account_id, reporting_obligation_id, ordinal)"
+                    " LEFT JOIN reporting_restatement_checkpoints c"
+                    " USING(account_id, reporting_obligation_id)"
+                    f"{policy_join}"
+                    " WHERE o.account_id=%s AND o.consumer_id=%s AND o.delivery_config_id=%s"
+                    " AND o.delivery_config_version=%s"
+                    " AND a.payload #>> '{request,trigger}' = 'scheduled_poll'"
+                    " AND a.payload #>> '{request,publication_class}'"
+                    " = 'PROVISIONAL_SNAPSHOT'"
+                    " AND (a.payload->>'output_finality' IS NULL OR (h.ordinal IS NULL"
+                    " AND a.payload->>'output_finality'='official'"
+                    " AND a.payload #>> '{policy,until_stabilized}' IS DISTINCT FROM 'true'))"
+                    " AND (h.ordinal IS NOT NULL OR c.next_observation IS NULL"
+                    " OR c.next_observation=a.ordinal OR (c.next_observation>a.ordinal"
+                    " AND s.stabilization_policy=a.payload->'policy'))"
+                    " AND (o.required_finality='official'"
+                    " OR a.payload #>> '{policy,until_stabilized}' = 'true'"
+                    " OR a.payload #>> '{policy,official_close_lag_us}' IS NOT NULL)"
+                    " ORDER BY (h.ordinal IS NOT NULL) DESC,"
+                    " COALESCE(h.payload->>'checked_at',"
+                    " a.payload #>> '{request,period,source_read_cutoff_at}')::timestamptz DESC,"
+                    " a.ordinal DESC LIMIT 1",
+                    (
+                        generation.account_id,
+                        generation.consumer_id,
+                        generation.delivery_config_id,
+                        generation.delivery_config_version,
+                    ),
+                )
+            ).fetchone()
+        return provisional_models.ProvisionalPolicy.from_wire(row[0]) if row is not None else None
+
+    async def list_provisional_observations(
+        self,
+        *,
+        account_id: str,
+        reporting_obligation_id: str,
+        limit: int,
+        scheduled_snapshots_only: bool = False,
+    ) -> tuple[ProvisionalObservation, ...]:
+        if type(limit) is not int or limit <= 0:
+            raise ValueError("observation history limit must be a positive integer")
+        async with self._connection() as connection:
+            await self._require_provisional_schema(connection)
+            rows = await (
+                await connection.execute(
+                    "SELECT payload FROM adcp_reporting_provisional_history"
+                    " WHERE account_id=%s AND reporting_obligation_id=%s"
+                    " AND (NOT %s OR ("
+                    " payload #>> '{acquisition,request,trigger}' = 'scheduled_poll'"
+                    " AND payload #>> '{acquisition,request,publication_class}'"
+                    " = 'PROVISIONAL_SNAPSHOT'"
+                    " AND payload #>> '{acquisition,output_finality}' IS NULL))"
+                    " ORDER BY ordinal DESC LIMIT %s",
+                    (
+                        account_id,
+                        reporting_obligation_id,
+                        scheduled_snapshots_only,
+                        min(limit, _BIGINT_MAX),
+                    ),
+                )
+            ).fetchall()
+        return tuple(ProvisionalObservation.from_wire(row[0]) for row in reversed(rows))
 
     async def commit_provisional_observation(
         self,
         observation: ProvisionalObservation,
-        revision: ReportingRevisionRecord,
+        revision: ReportingRevisionRecord | None,
         rows: Sequence[dict[str, Any]],
     ) -> ReportingRevisionRecord:
         acquisition = observation.acquisition
         key = (acquisition.account_id, acquisition.obligation_id, acquisition.ordinal)
-        if (
-            revision.account_id != acquisition.account_id
-            or revision.reporting_obligation_id != acquisition.obligation_id
-            or revision.reporting_revision_id != observation.revision_id
-        ):
-            raise LedgerConflictError("OBSERVATION_CONFLICT", "observation identity differs")
+        reuse_candidate = ledger_store.validate_provisional_revision(observation, revision)
         async with self.transaction(), self._connection() as connection:
             await self._lock_account(connection, acquisition.account_id)
             await self._require_provisional_schema(connection)
@@ -1828,9 +2301,10 @@ class PgReportingLedgerStore:
                     "OBSERVATION_CONFLICT",
                     "observation replay differs: acquisition does not bind this obligation",
                 )
+            require_origin = acquisition.requires_snapshot_origin(obligation)
             existing = await (
                 await connection.execute(
-                    "SELECT reporting_revision_id,payload FROM reporting_provisional_observations"
+                    "SELECT reporting_revision_id,payload FROM adcp_reporting_provisional_history"
                     " WHERE account_id=%s AND reporting_obligation_id=%s AND ordinal=%s",
                     key,
                 )
@@ -1849,8 +2323,23 @@ class PgReportingLedgerStore:
                     raise LedgerConflictError(
                         "HISTORY_UNAVAILABLE", "observation revision is missing"
                     )
+                ledger_store.validate_snapshot_origin(
+                    retained_revision, retained_observation.revision_publication_id
+                )
+                if require_origin and retained_revision.finality == "snapshot":
+                    await self.verify_snapshot_origin(retained_revision)
+                    ledger_store.validate_snapshot_origin(
+                        retained_revision, observation.revision_publication_id
+                    )
                 # Reuse the immutable publication replay checks while holding
                 # the observation's account lock and transaction.
+                reused = reuse_candidate and existing[0] == observation.revision_id
+                if retained_revision.finality == "snapshot" or revision is None or reused:
+                    ledger_store.validate_retained_provisional_observation(
+                        retained_revision, retained_observation, rows
+                    )
+                if revision is None or reused:
+                    return retained_revision
                 return await self.commit_revision(revision, rows)
             reserved = await (
                 await connection.execute(
@@ -1867,21 +2356,75 @@ class PgReportingLedgerStore:
             )
             if checkpoint is not None and checkpoint.next_observation != acquisition.ordinal:
                 raise LedgerConflictError("OBSERVATION_CONFLICT", "observation ordinal changed")
-            committed = await self.commit_revision(revision, rows)
+            # Consume the reservation under the account lock. Failure of the
+            # ordinary revision write also rolls this checkpoint back.
             await self.record_restatement_checkpoint(
-                RestatementCheckpoint(
-                    acquisition.account_id,
-                    acquisition.obligation_id,
-                    observation.checked_at,
-                    acquisition.ordinal + 1,
-                    observation.provisional_until,
+                RestatementCheckpoint.after_acquisition(
+                    acquisition, observation.checked_at, observation.provisional_until, checkpoint
                 )
             )
+            if revision is None or reuse_candidate:
+                if acquisition.predecessor_revision_id != observation.revision_id:
+                    raise LedgerConflictError(
+                        "OBSERVATION_CONFLICT", "snapshot predecessor differs"
+                    )
+                committed = await self.get_revision(
+                    account_id=acquisition.account_id,
+                    reporting_revision_id=observation.revision_id,
+                )
+                if (
+                    committed is None
+                    or committed.finality != "snapshot"
+                    or committed.reporting_obligation_id != acquisition.obligation_id
+                ):
+                    raise LedgerConflictError(
+                        "HISTORY_UNAVAILABLE", "snapshot predecessor is missing"
+                    )
+                current = await (
+                    await connection.execute(
+                        "SELECT 1 FROM reporting_revisions"
+                        " WHERE account_id=%s AND reporting_obligation_id=%s"
+                        " AND finality='snapshot' AND supersedes_reporting_revision_id=%s"
+                        " LIMIT 1",
+                        (*key[:2], observation.revision_id),
+                    )
+                ).fetchone()
+                if current is not None:
+                    raise LedgerConflictError(
+                        "OBSERVATION_CONFLICT", "snapshot predecessor is no longer current"
+                    )
+                if require_origin:
+                    await self.verify_snapshot_origin(committed)
+                ledger_store.validate_retained_provisional_observation(
+                    committed,
+                    observation.bind_revision(committed, require_origin=require_origin),
+                    rows,
+                    require_readable=False,
+                    require_origin=require_origin,
+                )
+                if not committed.readable:
+                    if revision is None:
+                        raise LedgerConflictError(
+                            "HISTORY_UNAVAILABLE", "snapshot predecessor is not readable"
+                        )
+                    committed = await self.commit_revision(revision, rows)
+                    observation = replace(observation, revision_id=committed.reporting_revision_id)
+            else:
+                committed = await self.commit_revision(revision, rows)
+            observation = observation.bind_revision(committed, require_origin=require_origin)
+            from psycopg import sql
+
+            observation_table = (
+                "adcp_reporting_reused_observations"
+                if revision is None or reuse_candidate
+                else "reporting_provisional_observations"
+            )
             await connection.execute(
-                "INSERT INTO reporting_provisional_observations"
-                " (account_id,reporting_obligation_id,ordinal,reporting_revision_id,payload)"
-                " VALUES (%s,%s,%s,%s,%s::jsonb)",
-                (*key, revision.reporting_revision_id, _json(observation.to_wire())),
+                sql.SQL(
+                    "INSERT INTO {} (account_id,reporting_obligation_id,ordinal,"
+                    "reporting_revision_id,payload) VALUES (%s,%s,%s,%s,%s::jsonb)"
+                ).format(sql.Identifier(observation_table)),
+                (*key, committed.reporting_revision_id, _json(observation.to_wire())),
             )
             return committed
 
@@ -1943,12 +2486,15 @@ class PgReportingLedgerStore:
         self, *, account_id: str, reporting_obligation_id: str
     ) -> RestatementCheckpoint | None:
         async with self._connection() as connection:
+            tables = await self._provisional_tables(connection)
+            policy_join = self._stabilization_checkpoint_join(tables)
             row = await (
                 await connection.execute(
-                    "SELECT account_id, reporting_obligation_id, checked_at,"
-                    " next_observation, provisional_until"
-                    " FROM reporting_restatement_checkpoints"
-                    " WHERE account_id = %s AND reporting_obligation_id = %s",
+                    "SELECT c.account_id, c.reporting_obligation_id, c.checked_at,"  # noqa: S608  # nosec B608
+                    " c.next_observation, c.provisional_until, s.stabilization_policy,"
+                    " s.next_stabilization_due_at"
+                    f" FROM reporting_restatement_checkpoints c{policy_join}"
+                    " WHERE c.account_id = %s AND c.reporting_obligation_id = %s",
                     (account_id, reporting_obligation_id),
                 )
             ).fetchone()
@@ -1960,12 +2506,17 @@ class PgReportingLedgerStore:
             checked_at=_utc(row[2]),
             next_observation=int(row[3]),
             provisional_until=_utc(row[4]) if row[4] else None,
+            stabilization_policy=(
+                provisional_models.ProvisionalPolicy.from_wire(row[5]) if row[5] else None
+            ),
+            next_stabilization_due_at=_utc(row[6]) if row[6] else None,
         )
 
     async def record_restatement_checkpoint(
         self, checkpoint: RestatementCheckpoint
     ) -> RestatementCheckpoint:
-        async with self._connection() as connection:
+        async with self._connection() as connection, connection.transaction():
+            await self._provisional_tables(connection)
             obligation = await (
                 await connection.execute(
                     "SELECT 1 FROM reporting_obligations"
@@ -2006,6 +2557,31 @@ class PgReportingLedgerStore:
                     ),
                 )
             ).fetchone()
+            if row and (
+                checkpoint.stabilization_policy is not None
+                or checkpoint.next_stabilization_due_at is not None
+            ):
+                await connection.execute(
+                    "INSERT INTO adcp_reporting_stabilization_checkpoints"
+                    " (reporting_obligation_id, next_observation, checked_at,"
+                    " stabilization_policy, next_stabilization_due_at)"
+                    " VALUES (%s, %s, %s, %s::jsonb, %s)"
+                    " ON CONFLICT (reporting_obligation_id) DO UPDATE SET"
+                    " next_observation=EXCLUDED.next_observation, checked_at=EXCLUDED.checked_at,"
+                    " stabilization_policy=EXCLUDED.stabilization_policy,"
+                    " next_stabilization_due_at=EXCLUDED.next_stabilization_due_at",
+                    (
+                        checkpoint.reporting_obligation_id,
+                        checkpoint.next_observation,
+                        checkpoint.checked_at,
+                        (
+                            json.dumps(checkpoint.stabilization_policy.to_wire())
+                            if checkpoint.stabilization_policy is not None
+                            else None
+                        ),
+                        checkpoint.next_stabilization_due_at,
+                    ),
+                )
         if row is None:
             stored = await self.get_restatement_checkpoint(
                 account_id=checkpoint.account_id,
@@ -2023,6 +2599,12 @@ class PgReportingLedgerStore:
             checked_at=_utc(row[2]),
             next_observation=int(row[3]),
             provisional_until=_utc(row[4]) if row[4] else None,
+            stabilization_policy=checkpoint.stabilization_policy,
+            next_stabilization_due_at=(
+                _utc(checkpoint.next_stabilization_due_at)
+                if checkpoint.next_stabilization_due_at is not None
+                else None
+            ),
         )
 
     async def get_revision(
@@ -2692,9 +3274,9 @@ class PgReportingLedgerStore:
                     "  supersedes_reporting_status_id, reporting_obligation_id,"
                     "  reporting_revision_id, observed_revision_content_sha256, failure_code,"
                     "  mismatch_code, consumer_commit_ref, seller_ledger_snapshot_id,"
-                    "  seller_ledger_as_of, superseded, content_sha256)"
+                    "  seller_ledger_as_of, superseded, content_sha256, offering_id)"
                     " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
-                    "         %s, %s, %s, %s, %s, FALSE, %s)",
+                    "         %s, %s, %s, %s, %s, FALSE, %s, %s)",
                     (
                         status.reporting_status_id,
                         status.account_id,
@@ -2718,6 +3300,7 @@ class PgReportingLedgerStore:
                         status.seller_ledger_snapshot_id,
                         status.seller_ledger_as_of,
                         digest,
+                        status.offering_id or "",
                     ),
                 )
             except Exception as error:
@@ -2758,16 +3341,47 @@ class PgReportingLedgerStore:
         return await self.record_consumer_status(status)
 
     async def read_status_snapshot(self, *, caller: ReportingCaller) -> ReportingStatusSnapshot:
+        from psycopg.errors import LockNotAvailable, QueryCanceled
+
         from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
         from adcp.reporting.materializer.capture import private_snapshot
+        from adcp_reporting_storage.ledger.status_snapshot import read_settled_snapshot_on
+
+        principal = ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id)
+        bound = _BOUND_CONNECTION.get()
+        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+            # The adopter's transaction owns the boundary, rollback and retry.
+            return private_snapshot(
+                await self._settled_status_snapshot(caller.account_id), principal
+            )
+        try:
+            # A status read needs one consistent boundary, not exclusivity: read
+            # the last committed writer boundary without queueing behind the
+            # account's in-flight writers.
+            async with self._pool.connection() as connection, self._snapshot_read(connection):
+                settled = await read_settled_snapshot_on(
+                    self, connection, account_id=caller.account_id
+                )
+            if settled is None:
+                # Lifecycle is owed: persisting it allocates issue identities,
+                # which only the account lock holder may do.
+                settled = await self._settled_status_snapshot(caller.account_id)
+        except (LockNotAvailable, QueryCanceled) as error:
+            # The bounded lock wait or the adopter's statement timeout expired.
+            # The request is valid and an identical retry succeeds once the
+            # database is less busy, as for a capability readiness read.
+            raise LedgerConflictError(
+                "REPORTING_STATUS_UNAVAILABLE",
+                "reporting status is temporarily unavailable; retry the request",
+            ) from error
+        return private_snapshot(settled, principal)
+
+    async def _settled_status_snapshot(self, account_id: str) -> ReportingStatusSnapshot:
         from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
 
         async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, caller.account_id)
-            return private_snapshot(
-                await settle_snapshot_on(self, connection, account_id=caller.account_id),
-                ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id),
-            )
+            await self._lock_account(connection, account_id)
+            return await settle_snapshot_on(self, connection, account_id=account_id)
 
     @staticmethod
     async def _get_consumer_status(
@@ -2834,6 +3448,7 @@ class PgReportingLedgerStore:
                 "     AND (o.reporting_obligation_id = s.reporting_obligation_id OR ("
                 "         o.delivery_config_id = s.delivery_config_id"
                 "     AND o.delivery_config_version = s.delivery_config_version"
+                "     AND o.offering_id = s.offering_id"
                 "     AND o.report_definition_id = s.report_definition_id"
                 "     AND o.period_start = s.period_start"
                 "     AND o.period_end = s.period_end)))"
@@ -2932,6 +3547,7 @@ class PgReportingLedgerStore:
             generation=generation,
         )
         await self._dirty_issue(connection, record, status_scope, enqueue=enqueue)
+        await self._record_issue_transition(connection, before_state=None, after=record)
         return record
 
     async def set_issue_state(
@@ -3003,6 +3619,12 @@ class PgReportingLedgerStore:
             # nothing, while anything that does move retained evidence stays
             # reconstructable for the projector.
             await self._dirty_issue(connection, refreshed, status_scope, live)
+            await self._record_issue_transition(
+                connection,
+                before_state=live.issue_state,
+                after=refreshed,
+                occurred_at=_utc(at) if state == "acknowledged" else None,
+            )
             return refreshed
 
     async def retire_issue(
@@ -3046,11 +3668,94 @@ class PgReportingLedgerStore:
         retired = await self._issue_row(connection, issue_key, account_id, live.generation)
         assert retired is not None
         await self._dirty_issue(connection, retired, status_scope, live, enqueue=enqueue)
+        await self._record_issue_transition(
+            connection, before_state=live.issue_state, after=retired
+        )
         return retired
 
     async def get_issue(self, *, issue_key: str, account_id: str) -> ReportingIssueLifecycle | None:
         async with self._connection() as connection:
             return await self._live_issue(connection, issue_key, account_id)
+
+    async def _record_issue_transition(
+        self,
+        connection: Any,
+        *,
+        before_state: str | None,
+        after: ReportingIssueLifecycle,
+        occurred_at: datetime | None = None,
+    ) -> None:
+        from adcp_reporting_storage.ledger.issue_events import record_issue_transition_on
+
+        await record_issue_transition_on(
+            connection,
+            before_state=before_state,
+            after=after,
+            clock=self._clock,
+            occurred_at=occurred_at,
+        )
+
+    # -- issue events (adcp-client-python#1258) ----------------------------
+    #
+    # A transactional outbox of issue-lifecycle transitions for the adopter's
+    # issue observer: see :mod:`adcp_reporting_storage.ledger.issue_events`.
+
+    async def issue_events_ready(self) -> bool:
+        """Whether migration ``0008`` installed the issue-event outbox.
+
+        Until it has, lifecycle writes record no events. Install it with
+        ``python -m adcp migrate``.
+        """
+        from adcp_reporting_storage.ledger.issue_events import issue_event_storage_on
+
+        async with self._connection() as connection, connection.transaction():
+            return await issue_event_storage_on(connection)
+
+    async def sweep_issue_escalations(self, *, after: timedelta, limit: int = 100) -> int:
+        """Record ``escalated`` for occurrences still open or acknowledged past
+        ``opened_at + after`` (the seller's ``consumer_mismatch_escalation``).
+
+        Settles each candidate account first, so a cleared condition resolves
+        instead of escalating. Exactly once per occurrence across replicas.
+        Sweeps at most ``limit`` accounts; returns the events recorded.
+        """
+        from adcp_reporting_storage.ledger.issue_events import sweep_escalations
+
+        return await sweep_escalations(self, after=after, limit=limit)
+
+    async def claim_issue_events(
+        self, *, lease_seconds: float = 60.0, limit: int = 20
+    ) -> tuple[ReportingIssueEventLease, ...]:
+        """Lease up to ``limit`` due events, at most one per occurrence.
+
+        An occurrence's events are claimable in recording order, each once
+        the one before it is delivered. Settle each lease with
+        :meth:`complete_issue_event` or :meth:`release_issue_event`; an
+        unsettled lease expires after ``lease_seconds`` and is claimed again.
+        """
+        from adcp_reporting_storage.ledger.issue_events import claim
+
+        return await claim(self, lease_seconds=lease_seconds, limit=limit)
+
+    async def complete_issue_event(self, lease: ReportingIssueEventLease) -> bool:
+        """Stamp a delivered event; ``False`` when its lease was lost."""
+        from adcp_reporting_storage.ledger.issue_events import complete
+
+        return await complete(self, lease)
+
+    async def release_issue_event(
+        self, lease: ReportingIssueEventLease, *, retry_after: timedelta
+    ) -> bool:
+        """Give back a failed delivery, due again ``retry_after`` from now."""
+        from adcp_reporting_storage.ledger.issue_events import release
+
+        return await release(self, lease, retry_after=retry_after)
+
+    async def prune_issue_events(self, *, older_than: timedelta, limit: int = 1000) -> int:
+        """Delete up to ``limit`` events delivered more than ``older_than`` ago."""
+        from adcp_reporting_storage.ledger.issue_events import prune
+
+        return await prune(self, older_than=older_than, limit=limit)
 
     @staticmethod
     async def _live_issue(
@@ -3275,7 +3980,8 @@ class PgReportingLedgerStore:
         # every catalog object on the lease path. Call only after the account lock.
         present = await (
             await connection.execute(
-                "SELECT to_regclass('reporting_materializer_candidates') IS NOT NULL"
+                "SELECT to_regclass(quote_ident(current_schema())"
+                " || '.reporting_materializer_candidates') IS NOT NULL"
             )
         ).fetchone()
         if not present[0]:
@@ -3363,7 +4069,9 @@ class PgReportingLedgerStore:
                         "onfig_version)"
                         " = (c.account_id,c.consumer_id,c.delivery_config_id,c.delivery_co"
                         "nfig_version)"
-                        " WHERE NOT c.quarantined AND (c.lease_expires_at IS NULL OR c.lea"
+                        # An owed set is never leased: its service runs it explicitly.
+                        " WHERE NOT c.quarantined AND c.offering_id = ''"
+                        " AND (c.lease_expires_at IS NULL OR c.lea"
                         "se_expires_at<=%s)"
                         + continuation
                         + " ORDER BY COALESCE(t.lease_turn,0),c.lease_expires_at NULLS FIRST,"
@@ -3426,14 +4134,16 @@ class PgReportingLedgerStore:
                         await connection.execute(
                             "UPDATE reporting_configurations SET lease_worker_id = %s,"
                             " lease_expires_at = %s"
-                            " WHERE (account_id,consumer_id,delivery_config_id,delivery_config"
+                            " WHERE offering_id = ''"
+                            " AND (account_id,consumer_id,delivery_config_id,delivery_config"
                             "_version) = ("
                             " SELECT c.account_id,c.consumer_id,c.delivery_config_id,c.deliver"
                             "y_config_version"
                             " FROM reporting_configurations c WHERE c.account_id=%s"
                             " AND c.consumer_id=%s AND c.delivery_config_id=%s AND c.delivery_"
                             "config_version=%s"
-                            " AND NOT c.quarantined AND (c.lease_expires_at IS NULL OR c.lease"
+                            " AND NOT c.quarantined AND c.offering_id = ''"
+                            " AND (c.lease_expires_at IS NULL OR c.lease"
                             "_expires_at<=%s)"
                             " FOR UPDATE OF c SKIP LOCKED) RETURNING account_id",
                             (worker_id, expires, *row, moment),
@@ -3480,7 +4190,8 @@ class PgReportingLedgerStore:
                     "UPDATE reporting_configurations SET lease_worker_id = NULL,"
                     " lease_expires_at = NULL"
                     " WHERE account_id = %s AND consumer_id = %s AND delivery_config_id = %s"
-                    " AND delivery_config_version = %s AND lease_worker_id = %s"
+                    " AND delivery_config_version = %s AND offering_id = ''"
+                    " AND lease_worker_id = %s"
                     " AND lease_expires_at = %s RETURNING account_id",
                     (*identity, worker_id, lease.lease_expires_at),
                 )
@@ -3500,9 +4211,9 @@ def _translate_integrity_error(error: Exception) -> LedgerConflictError:
     Matching the index name rather than the driver's prose: the message text
     varies by Postgres version and locale, the index name does not.
     """
-    ahead = schema_ahead_error(error)
-    if ahead is not None:
-        return LedgerConflictError("REPORTING_SCHEMA_AHEAD", str(ahead))
+    not_contracted = upgrade_not_contracted_error(error)
+    if not_contracted is not None:
+        return not_contracted
     text = str(error)
     if "reporting_revisions_one_official" in text:
         return LedgerConflictError(

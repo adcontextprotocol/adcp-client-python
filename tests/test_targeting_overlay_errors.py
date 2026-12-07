@@ -8,6 +8,7 @@ from typing import Any, ClassVar
 from unittest.mock import AsyncMock
 
 import pytest
+from adcp.types.domains.core.targeting_input import TargetingOverlayInput
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from starlette.testclient import TestClient
 
@@ -24,7 +25,6 @@ from adcp.types import (
     CreateMediaBuyRequest,
     UpdateMediaBuyRequest,
 )
-from adcp.types.domains.core.targeting_input import TargetingOverlayInput
 from adcp.types.error_narrowing import narrow_union_errors
 
 _SECRET = "never-echo-this-buyer-value"
@@ -249,6 +249,40 @@ async def test_custom_targeting_error_becomes_invalid_request(
     assert "the document requires at least one" in error["message"]
     assert "max_impressions" in error["message"]
     assert "TargetingOverlay" not in json.dumps(error)
+
+
+# TWO CLAUSES STOOD HERE AND BOTH ARE GONE, for reasons that are not the same one.
+#
+# ``test_native_json_requests_preserve_repeated_key_diagnostics`` was dropped at
+# ccc286d2b because its payload repeats a key in one JSON object: which of the two
+# values wins is implementation-defined, so there is nothing in the agreement to
+# preserve, and the coverage it reached for -- that every raw-JSON diagnostic
+# SURVIVES the nesting -- is graded on well-formed payloads by
+# ``test_errors_match_input_schema_including_nested_unions_and_context`` over nine
+# overlays, both modes and all five paths. Upstream's rewrite moves the repeated key
+# from ``unexpected`` to ``match_type``, which does not reach that objection.
+#
+# ``test_error_order_controls_primary_field_and_message`` was dropped at 763f92057
+# with 3 of its 10 params red, and the defect it reported is open: the first error
+# sets ``Error.field`` on the wire, and the union path assembles ``extras`` after
+# ``missings``, so a union-rooted request on the JSON route puts
+# ``...keyword_targets.0.keyword`` (``missing``) where pydantic-core's own order puts
+# ``...unexpected`` (``extra_forbidden``) first.
+#
+# AdCP 3.3.0-beta.6 CLOSES THAT DEFECT BY REMOVING ITS CAUSE -- DR-0036 opens the
+# keyword target, so an unknown key is kept, no ``extra_forbidden`` is raised, and
+# both routes report the first missing field first. Upstream's version of the clause
+# asserts exactly that: ``error.field == f"{prefix}.keyword"`` and ``"Field required"``
+# in both modes, with ``len(details) == 2``.
+#
+# IT IS NOT RESTORED HERE BECAUSE THIS TREE DOES NOT CARRY THE PIN IT NEEDS. Measured
+# on the merged tree, ``core/keyword-target.json`` still states
+# ``additionalProperties: false`` and ``TargetingOverlayInput.model_validate(
+# {"keyword_targets": [{"unexpected": "x"}]})`` raises three errors -- two ``missing``
+# and one ``extra_forbidden`` -- so upstream's assertions describe a bundle the
+# generated tree has not been regenerated against. Restore this clause, in upstream's
+# form, in the change that moves the pin to 3.3.0-beta.6 or later; it needs no other
+# repair once the keyword target is open.
 
 
 @pytest.mark.asyncio

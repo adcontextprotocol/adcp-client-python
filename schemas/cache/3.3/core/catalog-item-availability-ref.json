@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/catalog-item-availability-ref.json",
   "title": "Catalog Item Availability Reference",
   "description": "Unambiguous reference to an item availability overlay in one immutable incarnation of a buyer-managed catalog.",
   "type": "object",

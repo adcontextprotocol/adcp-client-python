@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-evaluation.json",
   "title": "Attestation Evaluation",
   "description": "Evaluator-of-record result for one portable attestation presentation. The result binds to the exact presentation through reference_digest and may also pin the credential bytes. It records evaluation, not issuer evidence: domain consumers attach this object to the governance context, evidence snapshot, rights decision, or other action that relied on it.",
   "type": "object",
@@ -45,13 +44,13 @@
     "evaluated_by": {
       "type": "string",
       "format": "uri",
-      "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+      "pattern": "^https://",
       "description": "Canonical agent URL of the evaluator-of-record that produced this result, even when it delegated proof checking to an accepted verifier."
     },
     "verifier_agent_url": {
       "type": "string",
       "format": "uri",
-      "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+      "pattern": "^https://",
       "description": "Accepted verifier agent actually used, when verification was delegated. Omit for local verification or when no verifier was called."
     },
     "reason_codes": {
@@ -68,7 +67,7 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "Optional evaluator-produced confidence in the normalized outcome on the AdCP 0–1 scale. This is evaluation output, never copied from an authoritative presenter field. Omit when the proof or evaluator does not support a meaningful confidence score."
+      "description": "Optional evaluator-produced confidence in the normalized outcome on the AdCP 0\u20131 scale. This is evaluation output, never copied from an authoritative presenter field. Omit when the proof or evaluator does not support a meaningful confidence score."
     },
     "revocation_checked_at": {
       "type": "string",
@@ -117,10 +116,10 @@
           ]
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -168,7 +167,7 @@
       }
     }
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "reference_digest": "sha256:6a09e667bb67ae853c6ef372a54ff53a510e527fade682d1b05688c2b3e6c1f0",

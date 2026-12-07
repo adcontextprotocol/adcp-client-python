@@ -1,13 +1,14 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/request-proposals-response.json",
   "title": "Request Proposals Response",
   "description": "One or more immutable draft media-plan proposals and compact canonical products referenced by their purchases. Products always carry product_id and name and never carry legacy named-format identifiers. During the AdCP 3.x compatibility window, an SDK projecting a valid products-only get_products brief result may instead return the deprecated products_available outcome with an explicit purchase continuation. Native 3.2 sellers MUST NOT use that compatibility outcome, and adapters MUST NOT fabricate a proposal, terms digest, or feed version.",
   "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+    }
+  ],
   "properties": {
-    "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_version"
-    },
     "outcome": {
       "type": "string",
       "enum": [
@@ -34,7 +35,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-proposal.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-proposal.json"
           },
           {
             "properties": {
@@ -62,7 +63,7 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-product.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-product.json"
       }
     },
     "collections": {
@@ -70,7 +71,7 @@
       "description": "Experimental (media_buy.collection_cards). Full collection objects for collections referenced by the collections selectors of the returned products. Sellers MUST NOT return this array unless the request set include_collections to true; when it is set, sellers SHOULD include every referenced collection and MUST NOT include one that no returned product references. At most one entry per (publisher_domain, collection_id). If a key appears more than once, that collection is unresolvable from this response; buyers fall back to the publisher's adagents.json, as they do for an omitted collection, and ignore entries that no returned product references. These are convenience copies, never authorization evidence: a copy wins over adagents.json only on images, sample_content, url, description, season, cadence and distribution[].followers (see core/response-collection.json). Present only alongside products, so never on a rejected outcome.",
       "minItems": 1,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/response-collection.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/response-collection.json"
       },
       "x-status": "experimental",
       "x-added-in": "3.3.0"
@@ -97,14 +98,14 @@
             "minLength": 1
           },
           "estimated_wait": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/duration.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
           }
         },
         "required": [
           "scope",
           "description"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "purchase_continuation": {
@@ -159,7 +160,7 @@
             "cache_scope",
             "feed_version"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "properties": {
@@ -260,50 +261,30 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
     "targeting_resolution": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/get-products-targeting-resolution.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-targeting-resolution.json",
       "description": "Response-level confirmation of structured targeting interpreted from explicit hard requirements in the brief. Sellers MUST emit this when that interpretation materially affects eligibility, pricing, or forecasting; otherwise it remains a best practice. Product-specific changes to explicit criteria.targeting_overlay values remain on Product.targeting_resolution."
     },
     "later_proposals": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/later-proposals-state.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/later-proposals-state.json",
       "description": "Experimental (media_buy.open_opportunities). Effective later-proposal consent for the request's opportunity, as the seller recorded it. Sellers that advertise media_buy.open_opportunities.later_proposals.supported MUST return it whenever the request carried opportunity.later_proposals. accepted false here means the seller will not send later proposals, whatever the request asked for.",
       "x-added-in": "3.3.0"
-    },
-    "status": {
-      "type": "string",
-      "enum": [
-        "completed",
-        "submitted"
-      ]
-    },
-    "task_id": {
-      "type": "string",
-      "minLength": 1,
-      "x-entity": "task"
-    },
-    "message": {
-      "type": "string",
-      "maxLength": 2000
     },
     "errors": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
-    },
-    "replayed": {
-      "type": "boolean",
-      "const": true
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "dependencies": {
@@ -500,7 +481,7 @@
       }
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/compact-task-submitted.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/compact-task-submitted.json"
     }
   ],
   "not": {
@@ -524,8 +505,18 @@
         "required": [
           "wholesale_feed_version"
         ]
+      },
+      {
+        "required": [
+          "feed_version"
+        ]
+      },
+      {
+        "required": [
+          "pricing_version"
+        ]
       }
     ]
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

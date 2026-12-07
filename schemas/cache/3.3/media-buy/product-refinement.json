@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/product-refinement.json",
   "title": "Product Refinement Requests",
   "description": "Change requests for iterating on product discovery results and proposals.",
   "type": "array",
@@ -28,7 +27,7 @@
           "scope",
           "ask"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       {
         "properties": {
@@ -62,7 +61,7 @@
           "scope",
           "product_id"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       {
         "properties": {
@@ -96,7 +95,7 @@
           "scope",
           "proposal_id"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     ]
   }

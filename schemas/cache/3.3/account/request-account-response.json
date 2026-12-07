@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/account/request-account-response.json",
   "title": "Request Account Response",
   "x-added-in": "3.3.0",
   "x-status": "experimental",
@@ -8,10 +7,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "discriminator": {
@@ -56,19 +52,20 @@
   ],
   "properties": {
     "request": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/account-request-record.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-request-record.json"
     },
     "errors": {
       "type": "array",
+      "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "additionalProperties": true,
@@ -117,6 +114,13 @@
           },
           "account_id": "acc_nova_pinnacle",
           "resolution": "created",
+          "account": {
+            "account_id": "acc_nova_pinnacle",
+            "name": "Nova Athletics via Pinnacle Media",
+            "status": "active",
+            "billing": "agent",
+            "payment_terms": "net_30"
+          },
           "created_at": "2026-10-18T09:05:00Z",
           "updated_at": "2026-10-18T09:05:00Z"
         }

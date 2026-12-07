@@ -75,6 +75,14 @@ def notification_payload(kind: str) -> dict[str, Any]:
             "changed_indicator_types": ["pacing_risk"],
             "observed_at": AT,
         },
+        "proposal_created": {
+            "notification_id": "prop_1",
+            "account_id": "acct_1",
+            "proposal_id": "prop_1",
+            "opportunity_id": "opp_1",
+            "later_reason": "event_package",
+            "expires_at": AT,
+        },
     }
     return {**common, **fields[kind]}
 
@@ -88,6 +96,7 @@ TYPED_KINDS = [
     "creative_assignment_changed",
     "creative_purged",
     "indicators_changed",
+    "proposal_created",
 ]
 
 
@@ -208,6 +217,48 @@ def test_pydantic_payload_is_supported() -> None:
 
     prepared = WebhookSender.prepare_principal_changed(url=URL, payload=Payload())
     assert json.loads(prepared.body)["notification_type"] == "principal.changed"
+
+
+@pytest.mark.parametrize("reason", ["relationship_changed", "relationship_expiring"])
+async def test_experimental_principal_webhook_preparation_delivery_and_replay(reason: str) -> None:
+    from adcp.types.experimental_identity import PrincipalChangedWebhook
+
+    payload = PrincipalChangedWebhook.model_validate(
+        {**notification_payload("principal_changed"), "reason": reason, "idempotency_key": KEY}
+    )
+    # AdCP 3.3 declares the relationship reasons, so the stable path accepts
+    # them and the experimental flag changes nothing.
+    stable = WebhookSender.prepare_principal_changed(url=URL, payload=payload)
+    prepared = WebhookSender.prepare_principal_changed(
+        url=URL, payload=payload, experimental_agent_identity=True
+    )
+    assert stable.body == prepared.body
+    requests: list[httpx.Request] = []
+
+    def receive(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(202)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(receive)) as client:
+        sender = WebhookSender.from_bearer_token("test", client=client)
+        result = await sender.send_prepared(prepared)
+        retry = await sender.resend(result, experimental_agent_identity=True)
+        direct = await sender.send_principal_changed(
+            url=URL, payload=payload, experimental_agent_identity=True
+        )
+    assert result.ok and retry.ok and direct.ok
+    assert len(requests) == 3
+    assert requests[0].content == requests[1].content == prepared.body
+    assert json.loads(prepared.body)["reason"] == reason
+
+
+def test_experimental_principal_webhook_still_validates_stable_fields() -> None:
+    payload = {**notification_payload("principal_changed"), "reason": "relationship_changed"}
+    payload["changed_at"] = "not-a-timestamp"
+    with pytest.raises(ValueError, match="schema validation"):
+        WebhookSender.prepare_principal_changed(
+            url=URL, payload=payload, experimental_agent_identity=True
+        )
 
 
 @pytest.mark.parametrize(

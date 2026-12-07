@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-operation-format-declaration.json",
   "title": "Creative Operation Format Declaration",
   "description": "Authority-free canonical format declaration used by creative.supported_formats[]. It describes what a creative agent can build, validate, or preview. It preserves canonical parameter validation and creative-route macro processing capabilities, but MUST NOT carry seller production authority such as tracker_execution_contract or tracker_execution_contract_digest.",
   "type": "object",
@@ -24,7 +23,7 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-resolution-capability.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-resolution-capability.json"
       },
       "description": "Creative-route processing capabilities for exact macro dialect identities, semantics, operations, actors, contexts, and encodings. These capabilities describe build, validation, or preview processing and do not grant seller production authority.",
       "x-adcp-validation": {
@@ -49,7 +48,7 @@
     "applies_to_channels": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/channels.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/channels.json"
       },
       "uniqueItems": true
     },
@@ -62,7 +61,7 @@
       ]
     },
     "locale_policy": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-locale-policy.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-locale-policy.json"
     },
     "canonical_formats_only": {
       "type": "boolean",
@@ -80,15 +79,15 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-id.json"
       },
       "x-max-items-4.0": 8
     },
     "format_schema": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/platform-extension-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/platform-extension-ref.json"
     },
     "format_kind": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-format-kind.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-kind.json"
     },
     "params": {
       "type": "object",

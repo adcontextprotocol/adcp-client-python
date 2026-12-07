@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/warning-resource.json",
   "title": "Warning affected resource",
   "description": "Typed AdCP identity for the resource or relationship affected by a successful-operation warning. Buyers use this locator to join the receipt to durable readback without parsing message or details.",
   "type": "object",
@@ -103,5 +102,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

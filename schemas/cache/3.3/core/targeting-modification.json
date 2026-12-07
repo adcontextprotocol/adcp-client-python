@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/targeting-modification.json",
   "title": "Targeting Modification",
   "description": "Sparse, buyer-reviewable change from targeting requested in get_products to targeting bound to a returned configured product. Entries are applied in array order to the original targeting_overlay; after every entry, the complete result MUST validate against targeting.json. A seller MUST NOT emit two replace operations for the same path or combine replace and remove_values on the same path. Selecting the configured product_id accepts the ordered result.",
   "type": "object",
@@ -29,7 +28,7 @@
           "minLength": 1
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -38,7 +37,7 @@
         "applied",
         "reason"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "Remove targeting set values",
@@ -86,7 +85,7 @@
             "country",
             "system"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "values": {
           "type": "array",
@@ -102,7 +101,7 @@
           "minLength": 1
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -140,7 +139,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

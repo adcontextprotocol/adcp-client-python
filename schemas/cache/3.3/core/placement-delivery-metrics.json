@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/placement-delivery-metrics.json",
   "title": "Placement Delivery Metrics",
   "description": "Delivery metrics for one placement. The flat placement_id remains required for 3.1 consumer compatibility. New 3.2 sellers MUST also emit placement_identity so the authority is self-contained; legacy rows without it remain scoped to the enclosing package.",
   "x-adcp-validation": {
@@ -11,13 +10,13 @@
   },
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-metrics.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
     },
     {
       "type": "object",
       "properties": {
         "placement_identity": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/placement-identity.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-identity.json",
           "description": "Self-contained identity. publisher_ref resolves in adagents.json; seller_inline is scoped by seller_agent."
         },
         "placement_name": {

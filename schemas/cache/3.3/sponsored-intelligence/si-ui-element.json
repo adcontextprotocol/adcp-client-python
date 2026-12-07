@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/sponsored-intelligence/si-ui-element.json",
   "title": "SI UI Element",
   "description": "Standard visual component that brand returns and host renders",
   "x-status": "experimental",
@@ -46,6 +45,7 @@
             "properties": {
               "message": {
                 "type": "string",
+                "maxLength": 2000,
                 "description": "Text message content"
               }
             },
@@ -76,6 +76,7 @@
               },
               "label": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Link text"
               },
               "preview": {
@@ -111,10 +112,12 @@
               },
               "alt": {
                 "type": "string",
+                "maxLength": 2000,
                 "description": "Alt text"
               },
               "caption": {
                 "type": "string",
+                "maxLength": 2000,
                 "description": "Image caption"
               }
             },
@@ -141,14 +144,17 @@
             "properties": {
               "title": {
                 "type": "string",
+                "maxLength": 2000,
                 "description": "Product title"
               },
               "subtitle": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Product subtitle"
               },
               "price": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "Price display string"
               },
               "image_url": {
@@ -158,20 +164,24 @@
               },
               "description": {
                 "type": "string",
+                "maxLength": 2000,
                 "description": "Product description"
               },
               "badge": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Badge text (e.g., 'Free Upgrade')"
               },
               "cta": {
                 "type": "object",
                 "properties": {
                   "label": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 255
                   },
                   "action": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 255
                   }
                 }
               }
@@ -199,10 +209,12 @@
             "properties": {
               "title": {
                 "type": "string",
+                "maxLength": 2000,
                 "description": "Carousel title"
               },
               "items": {
                 "type": "array",
+                "maxItems": 100,
                 "description": "Carousel items (product cards or images)",
                 "items": {
                   "type": "object"
@@ -231,10 +243,12 @@
             "properties": {
               "label": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Button label"
               },
               "action": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Action identifier (e.g., 'acp_checkout')"
               },
               "payload": {
@@ -267,10 +281,12 @@
               "type": "object",
               "properties": {
                 "app_id": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255
                 },
                 "deep_link": {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 2048
                 },
                 "url": {
                   "type": "string",
@@ -297,6 +313,7 @@
             "properties": {
               "actions": {
                 "type": "array",
+                "maxItems": 100,
                 "description": "Available integration actions",
                 "items": {
                   "type": "object",
@@ -311,6 +328,7 @@
                     },
                     "label": {
                       "type": "string",
+                      "maxLength": 255,
                       "description": "User-facing button label"
                     },
                     "highlighted": {

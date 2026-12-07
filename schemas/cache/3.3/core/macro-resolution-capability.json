@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-resolution-capability.json",
   "title": "Macro Processing Capability",
-  "description": "One exact processing capability for one governed dialect semantic, operation, actor, occurrence context, and encoding set. Entries are intentionally semantic-specific; they do not create a semantics × maximum-depth cross-product. Seller-wide capabilities are only a ceiling and the selected product format option is binding.",
+  "description": "One exact processing capability for one governed dialect semantic, operation, actor, occurrence context, and encoding set. Entries are intentionally semantic-specific; they do not create a semantics \u00d7 maximum-depth cross-product. Seller-wide capabilities are only a ceiling and the selected product format option is binding.",
   "x-adcp-validation": {
     "verifier_constraints": {
       "adcp_semantic_identity": "when dialect is adcp, dialect_semantic must equal universal_semantic",
@@ -13,7 +12,7 @@
   "type": "object",
   "properties": {
     "dialect": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/macro-dialect.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-dialect.json"
     },
     "dialect_namespace": {
       "type": "string",
@@ -37,7 +36,7 @@
       ]
     },
     "universal_semantic": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/universal-macro.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/universal-macro.json"
     },
     "operation": {
       "type": "string",
@@ -47,7 +46,7 @@
       ]
     },
     "performed_by": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/macro-resolver.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-resolver.json"
     },
     "supported_contexts": {
       "type": "array",
@@ -56,7 +55,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/macro-value-context.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/macro-value-context.json"
           },
           {
             "not": {
@@ -72,13 +71,13 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-encoding.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-encoding.json"
       },
       "description": "Exact supported encoding profiles, not a maximum depth. Required for value resolution.",
       "x-max-items-4.0": 32
     },
     "translation_target": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-translation-target.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-translation-target.json"
     }
   },
   "required": [
@@ -89,7 +88,7 @@
     "performed_by",
     "supported_contexts"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "if": {
@@ -198,7 +197,7 @@
         ],
         "properties": {
           "dialect_semantic": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/universal-macro.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/universal-macro.json"
           },
           "mapping_status": {
             "const": "verified_universal"

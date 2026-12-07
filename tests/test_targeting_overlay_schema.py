@@ -132,13 +132,16 @@ def test_advertised_targeting_fields_carry_the_description_the_schema_declares()
     definition and left the field node bare, so the advertised input schema
     documented 5 of the 37 targeting fields, and ten stayed bare after the fix.
 
-    All 37 are documented now, and the list of exceptions is gone rather than
-    shortened. The ten were the fields whose schema is a whole-file ``$ref``:
-    pydantic put the description on the referenced definition and inlining the
-    reference replaced the node that carried it. This emission states each
-    optional field as an ``anyOf`` over the shape and ``null``, so the shape's
-    description travels on its own branch and ``_inline_refs`` has nothing left
-    to overwrite.
+    Every one is documented now, and the list of exceptions is gone rather than
+    shortened. The ten were the fields whose schema is a whole-file ``$ref``
+    (``age_restriction`` is a pointer to an object the generator shares), joined at
+    AdCP 3.3.0-beta.6 by ``geo_value_labels``, an inline object the generator emits
+    as its own class: pydantic put the description on the referenced definition and
+    inlining the reference replaced the node that carried it. This emission states
+    each optional field as an ``anyOf`` over the shape and ``null``, so the shape's
+    description travels on its own branch and ``_inline_refs`` has nothing left to
+    overwrite -- which is why ``geo_value_labels`` needed no new entry on a list
+    this clause no longer keeps.
     """
     _ensure_pydantic_schemas_applied(_TARGETING_PATHS)
     advertised = next(

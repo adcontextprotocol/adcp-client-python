@@ -1,5 +1,9 @@
 # Migrating to signed AdCP requests
 
+For the experimental AdCP 3.3 origin identity profile, see
+[Web Bot Auth and trust.json migration](agent-identity-3-3-migration.md).
+The guide below continues to cover the RFC 9421 profile supported through 3.x.
+
 Rolling out RFC 9421 request signing against an existing AdCP integration is a two-track exercise: **bootstrap** once, then **enforce** in stages per operation. Key **rotation** follows the same pattern and is meant to be routine.
 
 This guide covers the operator-facing mechanics. Spec reference: [Signed Requests (Transport Layer)](https://adcontextprotocol.org/docs/building/implementation/security#signed-requests-transport-layer).
@@ -154,6 +158,121 @@ What the framework does:
 - **Transports.** Framework verification runs on streamable-HTTP MCP and A2A (including `transport="both"`). It is ignored, with a warning, on stdio and the legacy SSE transport.
 
 The staged rollout below applies unchanged — each step is a change to the `request_signing` block you advertise, and the framework enforces it. The hand-wired snippets are for servers that don't use `serve()`.
+
+### Verify against a counterparty's several agents
+
+> **Deprecated profile.** The recipe in this section uses the RFC 9421
+> profile, which AdCP 3.3 deprecates. It works through 3.x and is removed in
+> 4.0, together with brand.json `agents[]` and `jwks_uri`
+> ([adcontextprotocol/adcp#8664](https://github.com/adcontextprotocol/adcp/issues/8664)).
+> For new integrations, use the 3.3 path at the end of this section.
+
+One counterparty often runs several agents: staging and production, two
+regional stacks, an old and a new endpoint during a migration. One
+verification can accept any of them, with one key resolution and one nonce
+claim. You don't need to call the verifier once per candidate URL.
+
+`VerifyOptions.agent_url` is attribution only. The verifier copies it onto
+`VerifiedSigner.agent_url` and never compares it with anything, so leaving it
+`None` skips no check. Which agent signed follows from the key: the resolver
+returns keys only for the agents it maps, and each resolved key names its
+agent.
+
+**With framework verification**, map every agent you onboarded in one
+`SignerKeyResolver`, such as `StaticSignerKeys` or `JwksUriSignerKeys`. Then map
+each agent URL to the same principal in your `BuyerAgentRegistry`. The
+framework takes `caller_identity` from the key that verified, so a signature
+from any of the counterparty's agents resolves to that one principal.
+
+**When you call `verify_request_signature` yourself**, for example to check a
+signature against a principal you already identified from a bearer token,
+adapt the resolver the way the framework does, and narrow it to that
+principal's agents:
+
+```python
+import time
+from dataclasses import replace
+
+import anyio.from_thread
+import anyio.to_thread
+
+from adcp.signing import (
+    ResolvedSignerKey,
+    SignerKeyResolver,
+    VerifiedSigner,
+    VerifierCapability,
+    VerifyOptions,
+    canonicalize_target_uri,
+    verify_request_signature,
+)
+
+
+async def verify_counterparty_request(
+    request,  # a Starlette request
+    *,
+    signer_keys: SignerKeyResolver,  # every onboarded agent, built once
+    counterparty_agents: frozenset[str],  # this principal's agents, canonicalized
+    capability: VerifierCapability,
+    operation: str,
+    replay_store,  # shared, built once
+) -> VerifiedSigner:
+    body = await request.body()
+    resolved: dict[str, ResolvedSignerKey] = {}  # this call's state only
+
+    def jwks_resolver(keyid: str) -> dict | None:
+        # The verifier calls this at checklist step 7, on the worker thread.
+        key = anyio.from_thread.run(signer_keys, keyid)
+        if key is None or canonicalize_target_uri(key.agent_url) not in counterparty_agents:
+            return None  # request_signature_key_unknown; no nonce is claimed
+        resolved[keyid] = key
+        return dict(key.jwk)
+
+    options = VerifyOptions(
+        now=time.time(),
+        capability=capability,
+        operation=operation,
+        jwks_resolver=jwks_resolver,
+        replay_store=replay_store,
+    )
+    signer = await anyio.to_thread.run_sync(
+        lambda: verify_request_signature(
+            method=request.method,
+            url=str(request.url),
+            headers=dict(request.headers),
+            body=body,
+            options=options,
+            raw_headers=request.headers.raw,
+        )
+    )
+    return replace(signer, agent_url=resolved[signer.key_id].agent_url)
+```
+
+Build `counterparty_agents` with `canonicalize_target_uri` too, so spelling
+differences such as a default port or letter case can't cause a mismatch. A key
+from an agent outside the set is unknown at step 7: it reaches neither
+signature verification nor the replay store.
+
+Keep the agent per call, as `resolved` does here. Never keep a "last matched
+agent" on a resolver that requests share: under concurrency one request would
+be attributed to another request's agent. `SignerKeyResolver` returns the agent
+with the key for this reason.
+
+A `kid` must name one agent. `StaticSignerKeys` refuses a `kid` that two agents
+publish when you construct it. `JwksUriSignerKeys` treats such a `kid` as
+unknown and logs it.
+
+Once you know the agent, check what it may do with that agent URL. For example,
+call `BrandJsonAuthorizationResolver.check(agent_url=signer.agent_url, ...)`. It
+takes one URL because the signature named exactly one agent, and it reports
+that agent as `matched_agent_url`.
+
+**On the 3.3 path**, identity is an origin, with one agent per origin
+(DR-0023). `DiscoveredSignerKeys` resolves any signer from the origin its
+covered `Signature-Agent` names, and `OriginBindings` lets one principal own
+several origins, while each origin maps to only one principal. To accept a
+counterparty's staging and production agents, bind each verified origin to the
+same `principal_id`. See [Identity-established callers and
+binding](agent-identity-3-3-migration.md#identity-established-callers-and-binding).
 
 ## 2. Staged enforcement (per operation)
 
@@ -340,6 +459,21 @@ Two ways across:
 ### Off the signing path
 
 The same function is the identifier comparer for `adagents.json` `authorized_agents[].url`, `brand.json` `agents[].url`, TMP `seller_agent.agent_url`, `format-id.agent_url` and the governance issuer. There the change is strictly more permissive: `https://agent.example.com` and `https://agent.example.com/` now compare equal, where before a publisher who registered the first did not match a caller who arrived as the second, and the refusal named authorization rather than canonicalization. No registration needs editing, and no pair that matched before stops matching.
+
+## 7. Upgrading to strict JWK and base64url decoding
+
+These `adcp.signing` functions decode keys more strictly than they did in 9.x:
+
+| Function | Change |
+| --- | --- |
+| `b64url_decode` | Accepts only RFC 7515 base64url: the URL-safe alphabet, no padding, and the one spelling `b64url_encode` produces. Padding, `+` or `/`, other characters, and non-zero trailing bits raise `ValueError`. |
+| `public_key_from_jwk` | Decodes the members with `joserfc` and reads the public members only. Apart from the strict decoding above, it refuses the same keys, but the `ValueError` text changes, for example from `Ed25519 JWK x has length 3, expected 32` to `unusable OKP/Ed25519 JWK: ...`. |
+| `private_key_from_jwk` | Reads `d` alone, so a `d`-only JWK still loads. When `x` (or `y`) is present and isn't the public key of `d`, it raises `ValueError` instead of returning the key that `d` names. |
+| `publisher_pins.jwk_thumbprint` | Returns the RFC 7638 thumbprint as its base64url `str`, not the digest `bytes`. |
+
+A key published with padded or standard-alphabet base64 no longer verifies, so check that your JWKS and `adagents.json` entries use unpadded base64url. Code that matched error text, or compared `jwk_thumbprint` with digest bytes, needs updating.
+
+Signing and verification use `http-message-signatures` 2.1, which parses the URL per RFC 3986, so a URL with a raw `{`, `}`, or `|` in its query can't be signed: percent-encode it. `httpx` encodes those characters when they come through `params=`, but not when they are written into the URL.
 
 ## Related
 

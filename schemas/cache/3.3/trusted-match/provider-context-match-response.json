@@ -1,15 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/trusted-match/provider-context-match-response.json",
-  "title": "Context Match Response (Provider → Router)",
+  "title": "Context Match Response (Provider \u2192 Router)",
   "description": "Provider-to-router shape of the Context Match response. A context provider returns offers, optional cache guidance, and response-level signals using its own targeting vocabulary in signals.targeting_kvs. The router attributes those targeting pairs using the publisher-assigned provider_id from registration; a provider MUST NOT author signals_by_provider or choose its attribution bucket. Publisher-local targeting destination names never travel on this hop. Envelope extension fields (ext, context) are intentionally omitted and forbidden because extension data in the context path could inadvertently carry or correlate user identity signals.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -22,10 +18,12 @@
         "properties": {
           "key": {
             "type": "string",
+            "maxLength": 255,
             "description": "Provider-local targeting key. It is not a globally unique or publisher-owned ad-server destination."
           },
           "value": {
             "type": "string",
+            "maxLength": 255,
             "description": "Targeting value that the router preserves unchanged."
           }
         },
@@ -33,7 +31,7 @@
           "key",
           "value"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     }
   },
@@ -41,17 +39,19 @@
     "type": {
       "type": "string",
       "const": "context_match_response",
-      "description": "Message type discriminator for deserialization. Same const as the router→publisher variant so decoders can key off type before dispatching on hop shape."
+      "description": "Message type discriminator for deserialization. Same const as the router\u2192publisher variant so decoders can key off type before dispatching on hop shape."
     },
     "request_id": {
       "type": "string",
+      "maxLength": 255,
       "description": "Echoed request identifier from the context match request."
     },
     "offers": {
       "type": "array",
+      "maxItems": 100,
       "description": "Offers from this provider, one per activated package. An empty array means no packages matched. For simple activation, each offer has just package_id. For richer responses, offers include brand, price, summary, and creative manifest.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/trusted-match/offer.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/trusted-match/offer.json"
       }
     },
     "cache_ttl": {
@@ -66,9 +66,11 @@
       "properties": {
         "segments": {
           "type": "array",
+          "maxItems": 100,
           "description": "Contextual segment identifiers.",
           "items": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 255
           }
         },
         "targeting_kvs": {

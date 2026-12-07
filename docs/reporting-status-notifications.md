@@ -22,10 +22,11 @@ status store, pure projector, due sweeper, C outbox/HTTP worker, signing and
 subscription resolvers, and a mounted `ReportingStatusNotificationHandler`.
 `scheduled=True` is the adopter's commitment to supervise all worker phases;
 the SDK does not start them implicitly. Capability checks validate schema,
-baseline, policy agreement, the actual `get_reporting_status` tool, and signing
-material for validated `readiness_subscriptions`. An empty subscription lookup
-does not prove signing readiness. Memory implementations are conformance tools
-and never advertise durability.
+baseline, policy agreement, the actual `get_reporting_status` tool, and delivery
+configuration for every active subscription. Optional
+`readiness_subscriptions` remain supported as additional signing probes, but an
+external subscriber is not a prerequisite for capability discovery. Memory
+implementations are conformance tools and never advertise durability.
 
 Activity storage is optional for status delivery. If the C HTTP worker has an
 activity recorder attached, readiness also validates that recorder's C tables
@@ -33,22 +34,51 @@ and guards because it runs before HTTP. With `activity=None`, status delivery
 requires no activity storage. C logging never depends on B activity storage;
 the combined activity capability independently validates both histories.
 
-The capability request has **no account selector**. Declare `account_ids` as the
-complete deployment or authenticated-principal account surface and explicitly
-set `account_surface_complete=True`. Every listed account must be migrated and
-baselined. One unbaselined visible account suppresses the global claim. Request
-body, `context`, `ext` and a convenient single-account sample cannot select
-readiness. Update that complete surface before exposing a new account.
+The capability request has **no account selector**. Static `account_ids` and
+`readiness_subscriptions` tuples remain supported when
+`account_surface_complete=True` declares the complete deployment account surface.
+For accounts that change at runtime, pass an async, zero-argument
+`ReportingStatusAccountSurfaceResolver` as `account_surface_resolver`. Each call
+returns a `ReportingStatusAccountSurface` containing `account_ids`,
+`account_surface_complete` and `readiness_subscriptions`. This dynamic snapshot
+is authoritative: the SDK never merges it with the support object's static
+fields and never falls back to static fields if resolution fails.
+
+For static lifecycle-only integrations, the default
+`account_surface_complete=False` still permits baseline, drain and explicit
+worker turns over the configured `account_ids`. The static completeness flag
+gates capability proof. Dynamic resolvers must always return a complete surface
+for lifecycle work as well as capability proof; incomplete results refuse work
+before any side effects.
+
+Resolve all three fields from one complete deployment-wide transaction or
+configuration revision. Request body, `ext` and arbitrary request context are
+never resolver inputs. A request-scoped account or convenient single-account
+sample cannot prove deployment-wide readiness. An incomplete or unavailable
+surface cannot advertise status notifications. A complete empty account surface
+is valid and lets a deployment advertise before its first account or subscriber
+is enrolled. Every listed account must be migrated, baselined and structurally
+ready; one unready account suppresses the global claim. Every active subscription
+and every supplied readiness probe must retain valid authorization,
+proof-of-control, signing and delivery configuration. Empty
+`readiness_subscriptions=()` is valid and does not weaken those checks.
 
 Readiness is structural. A valid waiver, an outage, incomplete coverage and
 other current business health never disable a ready feature. Explicit claims
 with missing components raise secret-free configuration errors; omission stays
-omission. Calling `support.advertised_notifications()` explicitly opts into
-automatic advertisement when ready. Generated reporting capability models emit
+omission. The decisioning handler calls `support.advertised_notifications()`
+for each capability request and projects the result only when that request's
+`webhook_signing.supported` is true. Generated reporting capability models emit
 only explicitly set optional task, notification and tier fields. Required
-`configuration_task` and `status_task` declarations must also be supplied by the
-adopter; do not rely on generated defaults to mount handlers. Other claimed
-tasks must have real overrides and appear in `tools/list` and MCP/A2A dispatch.
+`configuration_task` declarations must be supplied by the adopter. Ready status
+support projects its mounted `status_task` with the notification claim. Other
+claimed tasks must have real overrides and appear in `tools/list` and MCP/A2A
+dispatch.
+
+This bootstrap rule does not enroll a receiver. Consumers still require the
+signed-webhook capability and their full notification set before registering
+doorbells. Authorization, proof-of-control, signing-scope and delivery checks
+run for every active subscription during readiness and again at delivery time.
 
 `DecisioningPlatform` does not gain reporting task implementations from a
 capability declaration. Compose real handlers, as in
@@ -58,11 +88,63 @@ account configuration and immutable revision-content reads to actual adopter
 handlers and implements consumer-status ingest on the shared transaction
 participant. It checks types under `mypy --strict`.
 
+### ESA decisioning setup
+
+ESA upgrades to `adcp>=10.0.0b19`; no `adcp-reporting-storage` upgrade or wire-schema
+change is required for dynamic account resolution. Import the public surface
+and support types from `adcp.reporting.outbox` and pass the support to ordinary
+decisioning `serve()`. It binds its generated handler to the support
+automatically; the adopter does not construct or mutate that handler.
+
+The following composition assumes the real platform reporting handlers,
+PostgreSQL store, worker, projector and sweeper are configured. The adopter's
+`read_reporting_accounts()` reads the complete deployment account IDs in one
+transaction/revision; it takes no request inputs and must fail if that complete
+read is unavailable. Deployments with internal signing probes may return them in
+the same snapshot.
+
+```python
+from adcp.decisioning import serve
+from adcp.reporting.outbox import ReportingStatusAccountSurface, ReportingStatusSupport
+
+
+async def account_surface() -> ReportingStatusAccountSurface:
+    account_ids = await read_reporting_accounts()
+    return ReportingStatusAccountSurface(
+        account_ids=tuple(account_ids),
+        account_surface_complete=True,
+        readiness_subscriptions=(),
+    )
+
+
+support = ReportingStatusSupport(
+    store=store,
+    worker=worker,
+    projector=projector,
+    sweeper=sweeper,
+    scheduled=True,
+    account_surface_resolver=account_surface,
+)
+serve(platform, reporting_status=support)
+```
+
+This ordinary `serve()` call mounts the handler; `scheduled=True` still requires
+ESA to supervise lifecycle work. Capability checks resolve a fresh surface, so
+adding an account requires no server restart. The global claim stays suppressed
+until that account has been baselined and all readiness checks pass. The
+complete empty surface advertises during bootstrap when webhook signing and the
+durable lifecycle are ready. A newly enrolled active subscription is validated
+on the next proof and on delivery. The
+[custom-handler lifecycle example](../examples/reporting_status_notifications.py)
+also accepts this resolver; omitting it adapts the supplied static account and
+probe sequences to a constant async snapshot.
+
 ## Registration, authorization and activity
 
 Account notification configs register `event_types: ["reporting.status_changed"]`.
-A reporting-only `NotificationConfig` omits the generated
-`product_payload_view=legacy` default. Global agent configs require explicit
+A `NotificationConfig` never emits an unset `product_payload_view`: from AdCP
+3.3.0-beta.2 the schema states the default in prose (absent means `legacy`),
+and a reporting-only config must not carry the field. Global agent configs require explicit
 `all_authorized_accounts:true`; the trusted registry adapter expands only
 authorized accounts into normalized `ReportingNotificationSubscription` rows.
 Both expansion and every HTTP attempt re-resolve current authorization, endpoint
@@ -187,6 +269,13 @@ deadlines remain durable. HTTP is always outside checkpoint/source transactions.
 The example supervises worker and HTTP lifetimes together, stops serving on
 worker failure and waits for in-flight work before closing the pool.
 
+With a dynamic resolver, `service.baseline()` resolves a fresh complete account
+surface on every call, and `service.drain()` resolves it again for each drain
+turn. Both discover accounts added after startup. Baseline newly exposed accounts
+with another `service.baseline()` call before expecting the global capability claim to pass.
+The example's supervised work loop also resolves a fresh snapshot each pass
+rather than retaining the startup account enumeration.
+
 Baseline acquires the same account advisory lock as source mutations, records
 all seller and extant private configuration/obligation snapshots and deadlines,
 and advances the account dirty high-water in one transaction. It emits nothing.
@@ -240,6 +329,19 @@ pool-of-one test instruments backend IDs and query order. Generic custom-store
 handler loading can continue using public store methods without claiming this
 durable lifecycle.
 
+Read-only status paths do not take the account lock. Capability readiness
+(`baseline_ready`) and `read_status_snapshot` (`get_reporting_status` and exact
+revision reads) run in one `REPEATABLE READ, READ ONLY` transaction. Every writer
+holds the account lock until it commits, so that snapshot holds each writer's
+transaction whole or not at all: the account's last committed boundary. An
+in-flight writer never delays these reads. When a snapshot still owes lifecycle
+intents, the read falls back to settling them under the account lock, because
+only the lock holder may allocate issue identities. If that bounded wait or a
+statement timeout expires, `get_reporting_status` fails with the transient
+`REPORTING_STATUS_UNAVAILABLE`, not `INTERNAL_ERROR`. A readiness read cancelled
+by a relation lock or a statement timeout raises `status_storage_busy`. `ReportingStatusSupport` treats that as not
+ready, so the capability response omits the status claim instead of failing.
+
 Scope refinement only fills missing generation, obligation and feed coordinates
 after checking ownership. It never changes a known coordinate or consumer.
 `obligation_missing` starts as a private configuration issue using ingest
@@ -267,11 +369,20 @@ suppress a newly projected disagreement. No consumer evidence is rewritten.
 
 Every delayed/action-required projection includes an authoritative published
 issue of matching severity. `REPORTING_COVERAGE_INCOMPLETE` represents partial,
-none or unknown coverage; `HISTORY_UNAVAILABLE` represents requested history
+none or unknown coverage. The one exception is an `allow_partial` generation's
+partial period: it publishes over its covered buys and is not raised.
+`HISTORY_UNAVAILABLE` represents requested history
 older than retention. Both are returned by `get_reporting_status`. Healthy,
-waiting and complete scopes have no published issues. Readability considers the
-selected current required leaf, so an older readable snapshot cannot hide an
-unreadable current restatement.
+waiting and complete scopes have no published issues. Readability considers
+every revision whose content exact reads still owe: the current leaf, the
+revision it immediately supersedes, and any revision superseded less than
+`automated_recovery_window_seconds` (at least one hour) ago. Each unreadable one
+raises `REVISION_UNREADABLE` naming the revision and its obligation, at
+`action_required`/`contact_seller` because the SDK runs no automatic repair, so
+an older readable snapshot cannot hide an unreadable current restatement. An
+exact read that finds a revision's rows missing or no longer reproducing its
+binding answers `SERVICE_UNAVAILABLE` and marks the revision unreadable; set it
+readable again once the content is restored to retire the issue.
 
 The fingerprint is JCS over version, typed scope, health, exact period/feed/media
 selection and every field of every public issue, sorted by ID/canonical bytes.

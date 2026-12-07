@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-ledger-changed-webhook.json",
   "title": "Reporting Ledger Changed Webhook",
   "x-status": "experimental",
   "description": "Optional account-anchored invalidation fired for every newly committed reporting revision or post-official adjustment, whether or not health changes. Valid in every reporting tier. Receivers repair from their own durable changes_after checkpoint through get_reporting_status; this event is never the source of truth.",
@@ -36,6 +35,7 @@
     },
     "account_id": {
       "type": "string",
+      "maxLength": 255,
       "minLength": 1,
       "x-entity": "account"
     },
@@ -61,7 +61,7 @@
       "x-entity": "reporting_revision"
     },
     "finality": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/reporting-finality.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-finality.json"
     },
     "reporting_adjustment_id": {
       "type": "string",
@@ -78,7 +78,7 @@
       "x-entity": "reporting_revision"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -152,5 +152,5 @@
   "x-adcp-validation": {
     "logical_record": "One destination-independent revision or adjustment produces one logical account event even when it fans out through multiple obligations or delivery configurations. Receivers use changes_after to resolve the affected obligations and deduplicate by the immutable record identity."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

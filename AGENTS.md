@@ -15,6 +15,8 @@ Override these in your `ADCPHandler` subclass. Unimplemented methods return `not
 | `sync_principal` | protocol | SyncPrincipalRequest | Synchronize authenticated principal configuration |
 | `get_products` | media_buy | GetProductsRequest | Return ad products matching a brief |
 | `list_products` | media_buy | ListProductsRequest | List products with the compact lifecycle |
+| `list_collections` | media_buy | ListCollectionsRequest | List collection cards (AdCP 3.3, experimental `media_buy.collection_catalog`) |
+| `list_proposals` | media_buy | ListProposalsRequest | List proposal snapshots and their dispositions (AdCP 3.3, experimental `media_buy.open_opportunities`) |
 | `request_proposals` | media_buy | RequestProposalsRequest | Request seller proposals |
 | `refine_proposals` | media_buy | RefineProposalsRequest | Refine seller proposals |
 | `decline_proposals` | media_buy | DeclineProposalsRequest | Decline seller proposals |
@@ -26,6 +28,8 @@ Override these in your `ADCPHandler` subclass. Unimplemented methods return `not
 | `update_media_buy` | media_buy | UpdateMediaBuyRequest | Update an existing media buy |
 | `get_media_buys` | media_buy | GetMediaBuysRequest | List media buys |
 | `get_media_buy_delivery` | media_buy | GetMediaBuyDeliveryRequest | Get delivery metrics |
+| `report_media_buy_issue` | media_buy | ReportMediaBuyIssueRequest | Report an urgent issue on a media buy (AdCP 3.3) |
+| `get_media_buy_issue` | media_buy | GetMediaBuyIssueRequest | Read an issue's acknowledgement and resolution (AdCP 3.3) |
 | `get_reporting_status` | media_buy | GetReportingStatusRequest | Read reporting delivery and reconciliation status |
 | `sync_reporting_receipts` | media_buy | SyncReportingReceiptsRequest | Submit reporting reconciliation receipts |
 | `provide_performance_feedback` | media_buy | ProvidePerformanceFeedbackRequest | Send conversion data |
@@ -39,6 +43,7 @@ Override these in your `ADCPHandler` subclass. Unimplemented methods return `not
 | `activate_signal` | signals | ActivateSignalRequest | Activate a signal |
 | `list_account_changes` | media_buy | ListAccountChangesRequest | Read the durable account change feed |
 | `list_accounts` | media_buy | ListAccountsRequest | List advertiser accounts |
+| `request_account` | media_buy | RequestAccountRequest | Request, match or change an advertiser account (AdCP 3.3, experimental) |
 | `sync_accounts` | media_buy | SyncAccountsRequest | Sync account data |
 | `get_account_financials` | media_buy | GetAccountFinancialsRequest | Get financial details |
 | `report_usage` | media_buy | ReportUsageRequest | Report usage metrics |
@@ -270,14 +275,18 @@ from adcp.testing import build_asgi_app, build_test_client, make_request_context
 For publisher manifest sync, resolve the agent's selectors with
 `get_properties_by_agent` or `resolve_properties_for_agent`, then call
 `properties_for_publisher_domain(properties, publisher_domain)` to attribute
-inventory. It keeps publisher subdomains and supports wildcard domain inventory.
-Pass `include_unattributed=False` to exclude inventory without a publisher or
-domain anchor. When using bare-entry permissive resolution, pass
-`publisher_domain=` from the trusted fetch origin to require a matching domain
-identifier. Use `await verify_cross_domain_properties(properties, source_domain,
-agent_url)` before trusting external publisher claims; it follows secure
-publisher discovery and checks strict inventory authorization and revocations.
-All three helpers are exported from `adcp`. See `docs/adagents-discovery.md`.
+inventory. It keeps publisher subdomains and wildcard domain inventory, and
+excludes domainless inventory (bundle-only apps, venues) unless
+`include_domainless=True`. Permissive resolution requires `publisher_domain=`
+from the trusted fetch origin (`allow_any_domain=True` skips the gate; diff
+the two results to see what it excludes). Use
+`await verify_cross_domain_properties(properties, source_domain=...,
+agent_url=...)` before trusting claims about another publisher's domain; its
+`CrossDomainVerification` result separates `verified`, `unverified` (a
+publisher refused the claim), `undetermined` (a fetch failed or the
+`max_domains` budget ran out; not checked yet) and `domainless`
+properties. All three helpers are exported from `adcp`. See
+`docs/adagents-discovery.md`.
 
 Import `MCPPropertyListFetcher`, `ProductPropertyPolicy`, and
 `check_property_list_reference` from `adcp`. The default seller fetcher resolves

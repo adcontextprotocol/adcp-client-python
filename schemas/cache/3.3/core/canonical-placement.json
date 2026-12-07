@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-placement.json",
   "title": "Canonical Product Placement",
-  "description": "Compact product placement with canonical format narrowing. Publisher references carry their publisher authority. New seller-inline placements SHOULD carry seller_agent as their defining authority; legacy seller-inline placements without it remain valid in product context.",
+  "description": "Compact product placement with canonical format narrowing. Publisher references carry their publisher authority. New seller-inline placements SHOULD carry seller_agent as their defining authority; legacy seller-inline placements without it remain valid in product context. Rejects `format_ids`, the legacy placement format list; canonical placements reference format options.",
   "type": "object",
   "definitions": {
     "CanonicalDoohScreenResolution": {
@@ -23,7 +22,7 @@
         "width",
         "height"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "CanonicalDoohAddress": {
       "title": "Canonical DOOH Address",
@@ -32,18 +31,22 @@
       "properties": {
         "line1": {
           "type": "string",
+          "maxLength": 200,
           "description": "Street address line (e.g., '89 E 42nd St')."
         },
         "city": {
           "type": "string",
+          "maxLength": 100,
           "description": "City name."
         },
         "region": {
           "type": "string",
+          "maxLength": 64,
           "description": "State, province, or region. ISO 3166-2 subdivision code preferred (e.g., 'US-NY')."
         },
         "postal_code": {
           "type": "string",
+          "maxLength": 64,
           "description": "Postal or ZIP code."
         },
         "country": {
@@ -52,7 +55,7 @@
           "description": "ISO 3166-1 alpha-2 country code."
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "CanonicalDoohLocation": {
       "title": "Canonical DOOH Location",
@@ -75,7 +78,7 @@
           "$ref": "#/definitions/CanonicalDoohAddress"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "CanonicalDoohPlacementAttributes": {
       "title": "Canonical DOOH Placement Attributes",
@@ -96,12 +99,25 @@
           "$ref": "#/definitions/CanonicalDoohScreenResolution"
         },
         "motion": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/dooh-motion-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/dooh-motion-type.json",
           "description": "Physical motion capability of a visual DOOH screen, not an accepted-format declaration. Omit for audio-only placements."
         },
         "location": {
           "$ref": "#/definitions/CanonicalDoohLocation",
           "x-added-in": "3.3.0"
+        },
+        "impression_basis": {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/impression-estimation-basis.json",
+          "x-status": "experimental",
+          "x-added-in": "3.3.0",
+          "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier the seller plans to estimate this placement's audience on, so a buyer can compare and filter products before buying. A product mixing screens on different tiers declares it per placement. Delivery reports the realised tiers, which can include the seller's model on a sensor-equipped screen while its sensor is not reporting. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`."
+        },
+        "audience_multiplier": {
+          "type": "number",
+          "minimum": 0,
+          "x-status": "experimental",
+          "x-added-in": "3.3.0",
+          "description": "Experimental (media_buy.dooh_impression_basis). Planning audience per play for this placement: the `impressions / plays` the seller's forecasts use. Optional on `currency_measured` placements."
         }
       },
       "x-adcp-validation": {
@@ -149,7 +165,7 @@
       "description": "For publisher_ref, the adagents.json publisher namespace. For seller_inline, optional inventory-publisher attribution only."
     },
     "seller_agent": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/seller-agent-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/seller-agent-ref.json",
       "description": "Defining sales agent for seller_inline identity. Recommended for new declarations; optional only to preserve legacy product-context placements."
     },
     "name": {
@@ -176,14 +192,14 @@
     "format_options": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-format-option.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-option.json"
       },
       "minItems": 1
     },
     "video_placement_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/video-placement-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/video-placement-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -191,7 +207,7 @@
     "audio_distribution_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audio-distribution-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audio-distribution-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -199,7 +215,7 @@
     "sponsored_placement_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/sponsored-placement-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/sponsored-placement-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -207,7 +223,7 @@
     "social_placement_surfaces": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/social-placement-surface.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/social-placement-surface.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -219,7 +235,7 @@
         "type": "object",
         "properties": {
           "type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/identifier-types.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/identifier-types.json"
           },
           "value": {
             "type": "string"
@@ -272,5 +288,10 @@
       ]
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true,
+  "not": {
+    "required": [
+      "format_ids"
+    ]
+  }
 }

@@ -46,7 +46,7 @@ test-vectors/request-signing/
 │   ├── 024-unquoted-string-param.json     → request_signature_header_malformed (step 1; RFC 8941 §3.3 string values must be quoted)
 │   ├── 025-jwk-alg-crv-mismatch.json      → request_signature_key_purpose_invalid (step 8; alg=EdDSA with crv=P-256 is impossible per RFC 8037)
 │   ├── 026-non-ascii-host.json            → request_target_uri_malformed (step 10; raw IDN U-label on wire; MUST be A-label; real signature over the A-label base)
-│   ├── 027-webhook-registration-authentication-unsigned.json → request_signature_required (webhook-reg with push_notification_config.authentication over bearer on a seller supporting signing; operation NOT in required_for)
+│   ├── 027-webhook-registration-authentication-unsigned.json → request_signature_required (webhook-reg with push_notification_config.authentication over bearer on a seller supporting signing; operation NOT in required_for; transitional deprecated condition (b), graded only when `webhook_signing.legacy_hmac_fallback` is `true`, skipped otherwise)
 │   ├── 028-unsigned-protocol-method-required.json → request_signature_required (unsigned `tasks/cancel` JSON-RPC POST; method is in `protocol_methods_required_for`)
 │   ├── 029-duplicate-signature-label.json → request_signature_header_malformed (step 1; RFC 9421 §4.2 / RFC 8941 §3.2 duplicate key on the `Signature` header)
 │   ├── 030-content-digest-key-case.json   → request_signature_header_malformed (step 1; RFC 8941 §3.1.2 keys are lowercase only — `SHA-256` is not a synonym of `sha-256`)
@@ -230,21 +230,24 @@ Differences from the root vector format:
 - **`expected_outcome.resolved_operation`** is the operation the verifier MUST resolve. Where the vector says `dispatched_operation` or `dispatch`, the agent MUST also dispatch exactly that operation (or reject an unknown skill as unsupported) and MUST NOT re-derive it from TextParts, metadata, or a case-insensitive alias.
 - **`request_body_malformed` at `failed_step: 0`** means the body does not resolve to exactly one operation. It applies whether or not the request is signed, and a valid signature does not change the outcome. Resolution runs before the signature-header checks, so `negative/018` expects `request_body_malformed` even though a header pair is also malformed.
 - **`tier`** is `contradiction-resolution` or `hardening`; see above.
+- **`verifier_capability.operation_sources`** is present on every vector, because each one grades a verifier that claims `a2a_invocation_skill`, which commits it to both tiers. A harness MAY strip it before handing the capability to a verifier that predates the field.
 - **`failed_step: 0`** is the pre-check, not a numbered checklist step. (The general `failed_step` field above otherwise names steps 1 to 13.)
 - **Bindings.** `negative/022` uses the A2A HTTP+JSON binding (`POST …/message:send`), which has no JSON-RPC `method`; the other vectors use the JSON-RPC binding.
 - **Deriving the operation.** For these vectors the harness resolves the operation from the body per the resolution rule, not from the URL (step 5 of "Running vectors against an implementation" describes the root vectors).
 
-`warn_for` and `supported_for` use the same resolved operation and lookup as `required_for` and have no separate vectors. Not covered by static vectors, and therefore by the checklist text alone: the `message.taskId` continuation binding and the gate-to-dispatcher hand-off, which need a stateful agent harness, and JSON-RPC batch bodies, which wait on [#7565](https://github.com/adcontextprotocol/adcp/issues/7565).
+`warn_for` and `supported_for` use the same resolved operation and lookup as `required_for` and have no separate vectors. Not covered by static vectors, and therefore by the checklist text alone: the `message.taskId` continuation binding and the gate-to-dispatcher hand-off, which need a stateful agent harness. Vector `023` covers JSON-RPC batch bodies, which are rejected with `request_body_malformed` ([#7565](https://github.com/adcontextprotocol/adcp/issues/7565)).
 
 ## Test keypairs
 
-`keys.json` ships three keypairs used across the vectors:
+`keys.json` ships the keypairs used across the vectors and the signed-requests-runner test-kit contract:
 
 | kid | alg | adcp_use | purpose |
 |---|---|---|---|
 | `test-ed25519-2026` | EdDSA (Ed25519) | `request-signing` | primary signing key for Ed25519 positive vectors |
 | `test-es256-2026` | ES256 | `request-signing` | edge-runtime variant; covers ES256 |
 | `test-gov-2026` | EdDSA (Ed25519) | `governance-signing` | included to test the cross-purpose rejection rule at checklist step 8 (vector `009-key-ops-missing-verify` presents this key when verifying a request signature) |
+| `test-revoked-2026` | EdDSA (Ed25519) | `request-signing` | pre-revoked key for vector `017-key-revoked` under the signed-requests-runner contract |
+| `test-functional-2026` | EdDSA (Ed25519) | `request-signing` | signs ordinary functional storyboard requests under the signed-requests-runner contract; no vector uses it, so functional traffic stays out of vector `020-rate-abuse`'s per-keyid cap |
 
 The private-key halves are present in `keys.json` as `_private_d_for_test_only` so implementations can regenerate positive-vector signatures deterministically. **These keypairs are for conformance testing only. They are public knowledge and MUST NOT be used in any production capacity.**
 

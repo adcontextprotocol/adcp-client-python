@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/principal-relationship.json",
   "title": "Principal Relationship",
   "x-status": "experimental",
   "x-added-in": "3.3.0",
@@ -8,7 +7,7 @@
   "type": "object",
   "properties": {
     "status": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/principal-relationship-status.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/principal-relationship-status.json",
       "description": "Current state of the relationship."
     },
     "expires_at": {
@@ -27,6 +26,7 @@
         },
         "message": {
           "type": "string",
+          "maxLength": 2000,
           "description": "Human-readable description of what is needed."
         },
         "expires_at": {
@@ -35,13 +35,13 @@
           "description": "When this step expires."
         },
         "waiting_on": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pending-action-party.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pending-action-party.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "Experimental (account.requests). Whose turn it is: seller (application under review) or buyer (a human must complete url). Same meaning as pending-action.json."
         },
         "kind": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pending-action-kind.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pending-action-kind.json",
           "x-status": "experimental",
           "x-added-in": "3.3.0",
           "description": "What is needed. Same meaning as pending-action.json."
@@ -53,7 +53,7 @@
       "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

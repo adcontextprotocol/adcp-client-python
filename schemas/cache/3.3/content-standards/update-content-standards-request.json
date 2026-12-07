@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/update-content-standards-request.json",
   "title": "Update Content Standards Request",
   "description": "Request parameters for updating an existing content standards configuration. Creates a new version.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     }
   ],
   "x-mutates-state": true,
@@ -30,7 +29,7 @@
         "channels_any": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/channels.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/channels.json"
           },
           "minItems": 1,
           "description": "Advertising channels. Standards apply to ANY of the listed channels (OR logic)."
@@ -61,7 +60,7 @@
       "type": "array",
       "description": "Updated bespoke policies for this content-standards configuration, using the same shape as registry entries. Replaces the existing policies array; use stable policy_ids to track policies across versions. Combines with registry_policy_ids. Bespoke policy_ids MUST be flat (no colons/slashes).",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/policy-entry.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/governance/policy-entry.json"
       },
       "minItems": 1
     },
@@ -75,7 +74,10 @@
             "oneOf": [
               {
                 "type": "object",
-                "description": "URL reference - specific page to fetch and evaluate",
+                "description": "URL reference - specific page to fetch and evaluate. An entry that is also a valid artifact is the artifact.",
+                "not": {
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json"
+                },
                 "properties": {
                   "type": {
                     "type": "string",
@@ -98,7 +100,7 @@
                 ]
               },
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/artifact.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json",
                 "description": "Full artifact with pre-extracted content (text, images, video, audio)"
               }
             ]
@@ -111,7 +113,10 @@
             "oneOf": [
               {
                 "type": "object",
-                "description": "URL reference - specific page to fetch and evaluate",
+                "description": "URL reference - specific page to fetch and evaluate. An entry that is also a valid artifact is the artifact.",
+                "not": {
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json"
+                },
                 "properties": {
                   "type": {
                     "type": "string",
@@ -134,7 +139,7 @@
                 ]
               },
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/artifact.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json",
                 "description": "Full artifact with pre-extracted content (text, images, video, audio)"
               }
             ]
@@ -144,10 +149,10 @@
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     },
     "idempotency_key": {
       "type": "string",

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/proposal-decline.json",
   "title": "Proposal Decline",
   "description": "Terminal buyer feedback for one immutable proposal snapshot.",
   "type": "object",
@@ -13,7 +12,7 @@
       "description": "Immutable proposal ID returned by request_proposals or refine_proposals."
     },
     "reason": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/proposal-decline-reason.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/proposal-decline-reason.json"
     },
     "detail": {
       "type": "string",
@@ -45,5 +44,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

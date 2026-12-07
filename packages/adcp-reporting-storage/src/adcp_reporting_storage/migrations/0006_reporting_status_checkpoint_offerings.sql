@@ -1,0 +1,13 @@
+-- adcp-migration: 0006 reporting_status_checkpoint_offerings
+-- Keys status checkpoints, and the status events that reference them, by the
+-- generation's resolved offering: (account_id, consumer_namespace,
+-- delivery_config_id, version, scope_kind, obligation_namespace, offering_id).
+-- Two offerings of one subscription version, for one account and owner, keep
+-- their own checkpoints. Existing rows keep offering_id '' and their key, and
+-- the ids and digests derived from an account-level checkpoint are unchanged.
+--
+-- Rolling-deploy safe. While the ledger is expanded (0002), the six-column keys
+-- that workers of adcp-reporting-storage 0.1.x/0.2.0b0 write keep their names
+-- and the widened ones are added beside them until the contract step (0007).
+-- It changes nothing on a schema without status notifications.
+-- include: ledger/reporting_status_checkpoint_offerings.sql

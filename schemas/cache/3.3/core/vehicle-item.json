@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vehicle-item.json",
   "title": "Vehicle Item",
   "description": "A vehicle listing within a vehicle-type catalog. Carries the make/model, pricing, and specification data that platforms use for automotive inventory ads. Maps to Meta Automotive Inventory Ads, Microsoft Auto Inventory feeds, Google vehicle ads, and similar formats.",
   "type": "object",
@@ -27,7 +26,7 @@
       "description": "Model year."
     },
     "price": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/price.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/price.json",
       "description": "Vehicle price."
     },
     "condition": {
@@ -69,7 +68,7 @@
         "value",
         "unit"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "body_style": {
       "type": "string",
@@ -134,7 +133,7 @@
         "lat",
         "lng"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "image_url": {
       "type": "string",
@@ -158,12 +157,12 @@
       "type": "array",
       "description": "Typed creative asset pools for this vehicle. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (exterior hero), 'images_vertical' (9:16 for Stories), 'images_square' (1:1). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/offering-asset-group.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/offering-asset-group.json"
       },
       "minItems": 1
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

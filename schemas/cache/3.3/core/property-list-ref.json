@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property-list-ref.json",
   "title": "Property List Reference",
   "description": "Reference to an externally managed property list. The receiver MUST call get_property_list at agent_url over MCP, or another AdCP task transport advertised by that agent, and follow pagination to completion before applying the list. A custom HTTP GET path alone does not satisfy reference resolution. See the property list task reference for authentication and caching requirements.",
   "type": "object",
@@ -25,5 +24,5 @@
     "agent_url",
     "list_id"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

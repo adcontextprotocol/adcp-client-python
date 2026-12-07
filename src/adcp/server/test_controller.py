@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 if TYPE_CHECKING:
     from adcp.decisioning.context import AuthInfo
     from adcp.server.base import ToolContext
+    from adcp.server.mcp_tools import SchemaMode
     from adcp.server.serve import ContextFactory
 
 
@@ -115,6 +116,10 @@ SCENARIOS = [
     "force_session_status",
     "simulate_delivery",
     "simulate_budget_spend",
+    # AdCP 3.3 scenarios: provisional buys, later proposals and holds.
+    "force_media_buy_confirmation",
+    "simulate_later_proposal",
+    "force_hold_unavailable",
     # seed_* scenarios pre-populate storyboard fixtures (AdCP 3.0.1)
     "seed_product",
     "seed_pricing_option",
@@ -132,7 +137,20 @@ SCENARIOS = [
     "compact_product_lifecycle_probe",
     "compact_direct_buy_lifecycle_probe",
     "reporting_core_lifecycle_probe",
+    # AdCP 3.3.0-beta.3: reporting-subscription grants, timezone and clock.
+    "reporting_subscription_probe",
+    # AdCP 3.3.0-beta.4: return the caller's sandbox to a baseline. Runners
+    # call it once before each storyboard; a seller listing
+    # reporting_subscription_probe MUST list it.
+    "reset_state",
 ]
+
+#: Scenarios that oblige a seller to also serve ``reset_state`` (AdCP 3.3.0-beta.4).
+_REQUIRES_RESET_STATE = frozenset({"reporting_subscription_probe"})
+
+_REPORTING_SUBSCRIPTION_PROBE_OPERATIONS = frozenset(
+    {"revoke_grant", "regrant", "reduce_grant", "set_account_timezone", "advance_time"}
+)
 
 _MAX_TASK_ID = 128
 _MAX_MESSAGE = 2000
@@ -161,6 +179,16 @@ _LEGACY_OPTIONAL_SCENARIO_PARAMS: dict[str, tuple[str, ...]] = {
     "seed_media_buy": ("fixture", "media_buy_id"),
     "seed_creative_format": ("fixture", "format_id"),
 }
+
+
+#: ``simulate_delivery`` params whose rows the seller must report verbatim
+#: (AdCP 3.3): ``by_property``, ``by_installment`` and ``by_installment_property``
+#: are built only from them.
+_INJECTED_DELIVERY_ROWS = (
+    "property_delivery",
+    "installment_delivery",
+    "installment_property_delivery",
+)
 
 
 class TestControllerError(Exception):
@@ -473,14 +501,74 @@ class TestControllerStore:
         vendor_metric_values_by_package: dict[str, list[dict[str, Any]]] | None = None,
         not_yet_measurable_vendor_metrics: list[dict[str, Any]] | None = None,
         not_yet_measurable_vendor_metrics_by_package: dict[str, list[dict[str, Any]]] | None = None,
+        property_delivery: list[dict[str, Any]] | None = None,
+        installment_delivery: list[dict[str, Any]] | None = None,
+        installment_property_delivery: list[dict[str, Any]] | None = None,
         *,
         context: ToolContext | None = None,
     ) -> dict[str, Any]:
         """Simulate delivery metrics for a media buy.
 
+        ``property_delivery``, ``installment_delivery`` and
+        ``installment_property_delivery`` (AdCP 3.3) carry the property-grain,
+        installment and installment-by-property rows the seller reports under
+        ``supports_property_breakdown`` /
+        ``supports_installment_property_breakdown``. Build ``by_property``,
+        ``by_installment`` and ``by_installment_property`` from exactly these
+        rows (applying ``limit``, ``sort_by`` and ``sort_direction``), never
+        from catalog eligibility. Each array replaces the previous one, is not
+        dated and is not added to totals. Reject a multi-package buy with
+        ``TestControllerError("INVALID_PARAMS", ...)``. The dispatcher already
+        rejects these arrays alongside ``delivery_date``, and rejects them when
+        an override does not declare the parameter, rather than dropping rows
+        the seller would then fail to report.
+
+        ``impressions`` is optional. When a batch carries none, record no
+        impression count rather than zero: AdCP 3.3 delivery rows omit
+        ``impressions`` when it was not measured, and a response served below
+        3.3 omits such a row instead of reporting ``impressions: 0``.
+
         Returns:
             {"simulated": {...}, "cumulative": {...} | None}
         """
+        raise NotImplementedError
+
+    async def force_media_buy_confirmation(
+        self,
+        action: str,
+        media_buy_id: str | None = None,
+        *,
+        context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Hold the next ``create_media_buy`` provisional, or confirm a held buy (AdCP 3.3).
+
+        ``action`` is ``hold`` (the next created buy keeps ``confirmed_at: null``
+        and stays ``pending_start``) or ``confirm`` (``media_buy_id`` becomes
+        committed).
+        """
+        raise NotImplementedError
+
+    async def simulate_later_proposal(
+        self,
+        account_id: str,
+        opportunity_id: str,
+        *,
+        context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Create one later proposal now for an open opportunity (AdCP 3.3).
+
+        The seller creates the proposal as it would after the creating task
+        completed, including the ``proposal.created`` notification.
+        """
+        raise NotImplementedError
+
+    async def force_hold_unavailable(
+        self,
+        proposal_id: str,
+        *,
+        context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Make a proposal's hold unavailable, so the next hold request is refused (AdCP 3.3)."""
         raise NotImplementedError
 
     async def simulate_budget_spend(
@@ -694,6 +782,57 @@ class TestControllerStore:
         """Prepare or advance deterministic Core reporting lifecycle state."""
         raise NotImplementedError
 
+    async def reporting_subscription_probe(
+        self,
+        operation: str,
+        account_id: str | None = None,
+        allowed_tasks: list[str] | None = None,
+        timezone: str | None = None,
+        target_time: str | None = None,
+        *,
+        context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Change the caller's own grant, an account timezone, or the sandbox clock.
+
+        AdCP 3.3 (``media_buy.reporting_subscriptions``). ``operation`` is
+        ``revoke_grant``, ``regrant``, ``reduce_grant`` (to exactly
+        ``allowed_tasks``), ``set_account_timezone`` (to ``timezone``) or
+        ``advance_time`` (to ``target_time`` on the one virtual clock,
+        ``simulated_now``). Act only on the caller's own grant on sandbox
+        accounts.
+
+        Return the ``SimulationSuccess.simulated`` object: ``simulated_now``,
+        ``account_id`` and the operation's fields. ``set_account_timezone``
+        returns ``SetAccountTimezoneResult`` (3.3.0-beta.4): ``previous_timezone``,
+        ``timezone``, ``changed_at`` when the zone changed (the call's
+        ``simulated_now``), and ``timezone_cutovers[]``, one per
+        ``account_timezone`` offering, each with ``offering_id``,
+        ``previous_timezone``, ``timezone`` and ``effective_at``. The
+        dispatcher nests a result without ``simulated`` under it.
+
+        A store implementing this MUST also implement :meth:`reset_state`
+        (3.3.0-beta.4); registration refuses one that does not.
+        """
+        raise NotImplementedError
+
+    async def reset_state(self, *, context: ToolContext | None = None) -> dict[str, Any]:
+        """Return the caller's own sandbox to its baseline (AdCP 3.3.0-beta.4).
+
+        Takes no params; the result is ``SeedSuccess`` (``{"success": true}``).
+        A runner that finds it in ``list_scenarios`` calls it once before each
+        storyboard. Act only on the caller's own sandbox state, never another
+        caller's. What it discards is implementation-defined except where a
+        scenario names its reset effects. For ``reporting_subscription_probe``
+        it MUST unpin the caller's sandbox clock (``simulated_now`` reads the
+        seller's wall clock until the next ``advance_time``) and discard every
+        grant revocation, re-grant, reduction and timezone change the probe
+        made, with what they recorded in coverage (``accounts_unauthorized[]``,
+        ``gaps[]``, ``timezone_cutovers[]``): either discard the accounts the
+        probe acted on, or keep them with the caller's full default grant and
+        each account's timezone from before the probe first changed it.
+        """
+        raise NotImplementedError
+
 
 def _list_scenarios(store: TestControllerStore) -> list[str]:
     """Detect which scenarios a store actually implements.
@@ -712,6 +851,32 @@ def _list_scenarios(store: TestControllerStore) -> list[str]:
                 implemented.append(scenario)
                 break
     return implemented
+
+
+def check_test_controller_store(store: TestControllerStore) -> None:
+    """Refuse a store whose scenarios break a ``list_scenarios`` obligation.
+
+    AdCP 3.3.0-beta.4: a seller that lists ``reporting_subscription_probe``
+    MUST also list ``reset_state``, so a runner can unpin the probe's clock
+    and discard its grant and timezone changes before each storyboard.
+
+    :raises ConfigurationError: naming the scenario to implement.
+    """
+    implemented = set(_list_scenarios(store))
+    missing = sorted(
+        scenario
+        for scenario in _REQUIRES_RESET_STATE & implemented
+        if "reset_state" not in implemented
+    )
+    if missing:
+        from adcp.exceptions import ConfigurationError
+
+        raise ConfigurationError(
+            f"{type(store).__name__} implements {', '.join(missing)} but not reset_state, "
+            "which AdCP 3.3 requires alongside it. Implement "
+            "TestControllerStore.reset_state to unpin the sandbox clock and undo the "
+            "probe's grant and timezone changes for the caller."
+        )
 
 
 def _controller_error(error: str, detail: str, current_state: str | None = None) -> dict[str, Any]:
@@ -1310,6 +1475,33 @@ async def _handle_test_controller(
                 method_kwargs["result"] = result_value
         elif scenario == "simulate_delivery":
             _require_scenario_params(scenario_params, "media_buy_id")
+            injected = [name for name in _INJECTED_DELIVERY_ROWS if name in scenario_params]
+            if injected and "delivery_date" in scenario_params:
+                # The injected arrays replace the previous rows and are never
+                # dated (AdCP 3.3), so a dated batch cannot carry them.
+                return _controller_error(
+                    "INVALID_PARAMS",
+                    f"{injected[0]} rows are undated; delivery_date is not allowed with them",
+                )
+            unsupported = [name for name in injected if name not in method_kwargs]
+            if unsupported:
+                # The seller must build the breakdown from exactly these rows.
+                # Dropping them would report success for rows it never received.
+                return _controller_error(
+                    "INVALID_PARAMS",
+                    f"{unsupported[0]} is not supported by this agent's simulate_delivery",
+                )
+        elif scenario == "force_media_buy_confirmation":
+            _require_scenario_params(scenario_params, "action")
+            action = scenario_params["action"]
+            if action not in {"hold", "confirm"}:
+                return _controller_error("INVALID_PARAMS", "action must be 'hold' or 'confirm'")
+            if action == "confirm":
+                _require_scenario_params(scenario_params, "media_buy_id")
+        elif scenario == "simulate_later_proposal":
+            _require_scenario_params(scenario_params, "account_id", "opportunity_id")
+        elif scenario == "force_hold_unavailable":
+            _require_scenario_params(scenario_params, "proposal_id")
         elif scenario == "simulate_budget_spend":
             _require_scenario_params(scenario_params, "spend_percentage")
         elif scenario == "seed_account":
@@ -1397,6 +1589,31 @@ async def _handle_test_controller(
                     "INVALID_PARAMS",
                     "target_health is only allowed for advance_time",
                 )
+        elif scenario == "reporting_subscription_probe":
+            _require_scenario_params(scenario_params, "operation")
+            operation = scenario_params["operation"]
+            if operation not in _REPORTING_SUBSCRIPTION_PROBE_OPERATIONS:
+                return _controller_error(
+                    "INVALID_PARAMS",
+                    "Unsupported reporting_subscription_probe operation",
+                )
+            if operation != "advance_time":
+                _require_scenario_params(scenario_params, "account_id")
+            for name, owner in (
+                ("allowed_tasks", "reduce_grant"),
+                ("timezone", "set_account_timezone"),
+            ):
+                if operation == owner:
+                    _require_scenario_params(scenario_params, name)
+                elif name in scenario_params:
+                    return _controller_error(
+                        "INVALID_PARAMS", f"{name} is only allowed for {owner}"
+                    )
+            if operation == "advance_time":
+                _require_scenario_params(scenario_params, "target_time")
+        elif scenario == "reset_state":
+            # Takes no params (AdCP 3.3.0-beta.4); anything sent is ignored.
+            method_kwargs = {}
         elif scenario not in {
             "seed_product",
             "seed_pricing_option",
@@ -1421,6 +1638,18 @@ async def _handle_test_controller(
     except Exception as e:
         return _controller_error("INTERNAL_ERROR", str(e))
 
+    if (
+        scenario == "reporting_subscription_probe"
+        and isinstance(result, dict)
+        and "simulated" not in result
+    ):
+        # SimulationSuccess carries the probe's result under ``simulated``
+        # (SetAccountTimezoneResult for set_account_timezone, 3.3.0-beta.4).
+        result = {
+            "success": result.get("success", True),
+            "simulated": {key: value for key, value in result.items() if key != "success"},
+        }
+
     # Wrap in success=True if the store didn't include it
     if isinstance(result, dict) and "success" not in result:
         result["success"] = True
@@ -1438,12 +1667,36 @@ async def _handle_test_controller(
     return dict(result)
 
 
+def _advertised_controller_schema(schema: dict[str, Any], schema_mode: str) -> dict[str, Any]:
+    """The controller's request schema as ``tools/list`` shows it under ``schema_mode``."""
+    from adcp.server.mcp_tools import (
+        _SCHEMA_MODES,
+        _compact_wire_schema,
+        _lean_input_schema,
+    )
+    from adcp.validation.schema_loader import get_schema_url
+
+    if schema_mode not in _SCHEMA_MODES:
+        raise ValueError(
+            f"schema_mode must be one of {sorted(_SCHEMA_MODES)!r}, got {schema_mode!r}"
+        )
+    if schema_mode == "compact":
+        return _compact_wire_schema(schema)
+    if schema_mode == "lean":
+        return _lean_input_schema(
+            _compact_wire_schema(schema), get_schema_url("comply_test_controller", "request")
+        )
+    return schema
+
+
 def register_test_controller(
     mcp: Any,
     store: TestControllerStore,
     *,
     context_factory: ContextFactory | None = None,
     account_resolver: _AccountResolver | None = None,
+    schema_mode: SchemaMode | None = None,
+    advertise_output_schemas: bool | None = None,
 ) -> None:
     """Register the comply_test_controller tool on an MCP server.
 
@@ -1482,6 +1735,14 @@ def register_test_controller(
             servers can set ``ADCP_SANDBOX=1`` instead.
 
             See ``docs/proposals/lifecycle-state-and-sandbox-authority.md``.
+        schema_mode: How ``tools/list`` shows the controller's request
+            schema, as for every other tool (see
+            :func:`~adcp.server.create_mcp_server`). Defaults to the server's
+            own setting when it was built by ``create_mcp_server``, else
+            ``"lean"``. Calls are validated against the exact bundled schema
+            in every mode.
+        advertise_output_schemas: List the controller's ``outputSchema``.
+            Defaults to the server's own setting, else ``False``.
 
     Example:
         from adcp.server.test_controller import TestControllerStore, register_test_controller
@@ -1501,17 +1762,25 @@ def register_test_controller(
     from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase, FuncMetadata
     from pydantic import ConfigDict
 
+    check_test_controller_store(store)
+
     from adcp.server.base import ToolContext as _ToolContext
     from adcp.server.serve import RequestMetadata as _RequestMetadata
+    from adcp.server.serve import _get_starlette_request_for_dispatch
     from adcp.server.version_policy import enforce_selected_version, resolve_supported_versions
     from adcp.validation.envelope import DEFAULT_UNNEGOTIATED_ADCP_VERSION
     from adcp.validation.schema_loader import get_mcp_schema
 
     selected_versions = resolve_supported_versions(getattr(mcp, "_adcp_supported_versions", None))
     default_version = getattr(mcp, "_adcp_default_version", DEFAULT_UNNEGOTIATED_ADCP_VERSION)
+    application_version = getattr(mcp, "_adcp_application_version", None)
     controller_schema = get_mcp_schema("comply_test_controller", "request")
     if controller_schema is None:
         raise RuntimeError("bundled comply_test_controller request schema is unavailable")
+    mode = schema_mode if schema_mode is not None else getattr(mcp, "_adcp_schema_mode", "lean")
+    if advertise_output_schemas is None:
+        advertise_output_schemas = bool(getattr(mcp, "_adcp_advertise_output_schemas", False))
+    advertised_schema = _advertised_controller_schema(controller_schema, str(mode))
 
     async def comply_test_controller(**kwargs: Any) -> dict[str, Any]:
         version = enforce_selected_version(
@@ -1519,15 +1788,22 @@ def register_test_controller(
         )
         context: _ToolContext | None = None
         if context_factory is not None:
-            meta = _RequestMetadata(tool_name="comply_test_controller", transport="mcp")
+            meta = _RequestMetadata(
+                tool_name="comply_test_controller",
+                transport="mcp",
+                request_context=_get_starlette_request_for_dispatch(),
+            )
             context = context_factory(meta)
             if not isinstance(context, _ToolContext):
                 raise TypeError(
                     "context_factory for comply_test_controller returned "
                     f"{type(context).__name__}, not a ToolContext instance"
                 )
-        if context is not None and version is not None:
-            context.resolved_adcp_version = version
+        if context is not None:
+            if application_version is not None:
+                context.application_adcp_version = application_version
+            if version is not None:
+                context.resolved_adcp_version = version
         return await _handle_test_controller(
             store,
             kwargs,
@@ -1536,16 +1812,19 @@ def register_test_controller(
             validate_schema=True,
         )
 
-    tool = Tool.from_function(
+    from adcp.server.serve import _unlisted_output_schema_tool_class
+
+    tool_class = Tool if advertise_output_schemas else _unlisted_output_schema_tool_class()
+    tool = tool_class.from_function(
         comply_test_controller,
         name="comply_test_controller",
         description="Compliance test controller. Sandbox only, not for production use.",
     )
 
-    # Advertise the same canonical, self-contained schema enforced above.
-    # Scenario-specific conditionals therefore evolve with the bundled AdCP
-    # schema instead of a second hand-maintained dispatcher contract.
-    tool.parameters = controller_schema
+    # Advertise the canonical bundled schema enforced above, reduced like every
+    # other tool's. Scenario-specific conditionals therefore evolve with the
+    # bundled AdCP schema instead of a second hand-maintained contract.
+    tool.parameters = advertised_schema
 
     # Override fn_metadata with a permissive model
     class _ControllerArgs(ArgModelBase):

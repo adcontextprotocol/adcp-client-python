@@ -13,7 +13,12 @@ SDK 9 is on the stable channel. The 9.0.0 GA commit removed the
 `versioning: prerelease`, `prerelease-type: beta`, and `prerelease: true`
 keys from the root package in `release-please-config.json` and ended with
 `Release-As: 9.0.0`. Subsequent releases on `main` are stable 9.x versions.
-SDK 10 prereleases are cut from `next`.
+SDK 10 releases are cut from `next`, including the stable `10.0.0`, until
+`next` merges into `main`; see
+[SDK 10.0.0 shipped from `next`](../RELEASING.md#sdk-1000-shipped-from-next).
+While both lines release stable versions, a 9.x release from `main` takes
+GitHub's Latest badge from SDK 10 unless it is set back by hand or
+`release-please-config.json` sets `"make-latest": false`.
 
 To choose an exact version, the squash commit that lands on `main` must
 end its body with a `Release-As: X.Y.Z` footer. The repository squashes with
@@ -77,12 +82,28 @@ On a merge, `release-please.yml` queues `release-publish.yml` with
 wheel from `packages/adcp-reporting-storage` and publishes them through the same
 `release-publish` environment approval. The storage wheel's `adcp` floor is
 the first `adcp` release of the storage contract it implements
-(`adcp_reporting_storage.contract`); publish that `adcp` release first.
+(`adcp_reporting_storage.contract`).
 Both publishes run the companion gate (`scripts/check_companion_releases.py`):
 the wheel just built is installed beside the published companion in a private
 environment and `scripts/companion_smoke.py` must pass there, so a pair whose
 storage contracts differ, or whose ledger does not round-trip on PostgreSQL,
 never reaches PyPI (#1763).
+
+A storage contract bump releases both packages from one change, and neither
+side's companion is on PyPI yet. While the storage floor is newer than every
+`adcp` on PyPI, the storage gate smokes the storage wheel with the `adcp` wheel
+built from the same release commit, and refuses unless that wheel is the floor
+(#1947). Release a contract bump in this order:
+
+1. Merge the `adcp` release PR. Its publish fails at the companion gate,
+   because no published storage implements the new contract.
+2. Merge the storage release PR, whose floor is that `adcp` version, before any
+   later `adcp` release PR. Its gate smokes it with the same-commit `adcp`
+   wheel, and it publishes.
+3. Re-run the failed `adcp` publish. The gate now finds the published storage
+   of its contract.
+
+[RELEASING.md](../RELEASING.md) has the full sequence for `next`.
 
 One-time setup, before the first storage release:
 

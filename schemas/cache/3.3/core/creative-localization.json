@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-localization.json",
   "title": "Creative Localization",
   "description": "Materialized locale topology for one creative. The creative's top-level `assets` are the source variant and every target carries buyer-supplied asset overrides; a source-only topology declares the locale of a monolingual creative without inventing a target. This contract never asks the receiving seller to generate or translate creative. Optional locale_fallbacks declare buyer-approved language-family substitutions, while default_locale_variant_id selects the final fallback after matching misses. Locale and locale_variant_id values MUST be unique within the creative, and no target locale may equal the source locale. A replacement is atomic: failure leaves the prior source assets and complete localization topology unchanged.",
   "x-adcp-validation": {
@@ -67,7 +66,7 @@
           "x-entity": "creative_locale_variant"
         },
         "locale": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/locale-tag.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json"
         }
       },
       "required": [
@@ -90,7 +89,7 @@
             "x-entity": "creative_locale_variant"
           },
           "locale": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/locale-tag.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json"
           },
           "assets": {
             "type": "object",
@@ -100,12 +99,16 @@
               "^[a-z0-9_]+$": {
                 "anyOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/localized-creative-asset.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/localized-creative-asset.json",
+                    "deprecated": true,
+                    "x-deprecated-in": "3.3.0",
+                    "x-removed-in": "4.0.0",
+                    "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead."
                   },
                   {
                     "type": "array",
                     "items": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/localized-creative-asset.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/localized-creative-asset.json"
                     },
                     "minItems": 1
                   }
@@ -138,7 +141,7 @@
         "type": "object",
         "properties": {
           "language_range": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/locale-tag.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json",
             "description": "Canonical concrete BCP 47 range matched against progressively truncated requested ranges. Wildcards are not supported."
           },
           "locale_variant_id": {

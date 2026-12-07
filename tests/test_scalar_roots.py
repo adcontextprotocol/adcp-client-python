@@ -28,7 +28,13 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from adcp.types._scalar import ScalarFloat, ScalarInt, ScalarStr
+from adcp.types._scalar import (
+    CONSTRAINT_KEYWORDS,
+    DOCUMENTATION_KEYWORDS,
+    ScalarFloat,
+    ScalarInt,
+    ScalarStr,
+)
 from adcp.validation.version import resolve_bundle_key
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -37,6 +43,37 @@ _BUNDLE_KEY = resolve_bundle_key((_REPO_ROOT / "src" / "adcp" / "ADCP_VERSION").
 _SCHEMA_DIR = _REPO_ROOT / "schemas" / "cache" / _BUNDLE_KEY
 
 _SCALAR_BASES = (ScalarStr, ScalarInt, ScalarFloat)
+
+
+def test_the_rewriters_keyword_allowlists_are_the_runtimes() -> None:
+    """The two allowlists live in ``adcp.types._scalar``, and nothing else states them.
+
+    They used to be re-typed here as ``_ALLOWED_CONSTRAINTS`` /
+    ``_ALLOWED_DOCUMENTATION`` for a population sweep over generated scalar
+    SUBCLASSES. §4 compiles a scalar root to an annotated alias instead, so that
+    population is the three bases themselves and the sweep was vacuous -- it went
+    with the other class-identity clauses. The claim it was really making survives
+    and is the one below: a schema keyword the rewriter carries must be WIRED, and
+    the wiring is a single named set rather than a copy in a test.
+
+    ``regex_engine`` is in it, which is upstream 10.2.1's own addition to the
+    allowlist: a ``pattern`` with lookaround is refused by pydantic-core's Rust
+    engine, so the alias needs ``python-re`` selected for it.
+    ``tests_emit/test_emit.py::test_the_regex_engine_is_the_documents_and_the_two_engines_do_not_agree``
+    is the clause that grades the engine itself.
+    """
+    assert CONSTRAINT_KEYWORDS == {
+        "pattern",
+        "min_length",
+        "max_length",
+        "ge",
+        "gt",
+        "le",
+        "lt",
+        "multiple_of",
+        "regex_engine",
+    }
+    assert DOCUMENTATION_KEYWORDS == {"title", "description", "examples"}
 
 
 def _generated_scalar_roots() -> dict[str, type]:

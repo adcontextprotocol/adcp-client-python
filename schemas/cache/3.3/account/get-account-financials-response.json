@@ -1,15 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/account/get-account-financials-response.json",
   "title": "Get Account Financials Response",
-  "description": "Financial status for an operator-billed account. Returns spend summary, credit/balance status, payment status, and invoice history. The level of detail varies by seller — only account, currency, and period are guaranteed on success.",
+  "description": "Financial status for an operator-billed account. Returns spend summary, credit/balance status, payment status, and invoice history. The level of detail varies by seller \u2014 only account, currency, and period are guaranteed on success.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "oneOf": [
@@ -19,7 +15,7 @@
       "type": "object",
       "properties": {
         "account": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/account-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account-ref.json",
           "description": "Account reference, echoed from the request"
         },
         "currency": {
@@ -28,12 +24,12 @@
           "description": "ISO 4217 currency code for all monetary amounts in this response"
         },
         "period": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/date-range.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/date-range.json",
           "description": "The actual period covered by spend data. May differ from the requested period if the seller adjusts to billing cycle boundaries."
         },
         "timezone": {
           "type": "string",
-          "description": "IANA timezone of the seller's billing day boundaries (e.g., 'America/New_York'). All dates in this response — period, invoice periods, due dates — are calendar dates in this timezone. This may differ from Account.timezone or a feature-specific cap/reporting timezone when the upstream platform uses distinct clocks; buyers MUST use this value for financial periods rather than infer equality."
+          "description": "IANA timezone of the seller's billing day boundaries (e.g., 'America/New_York'). All dates in this response \u2014 period, invoice periods, due dates \u2014 are calendar dates in this timezone. This may differ from Account.timezone or a feature-specific cap/reporting timezone when the upstream platform uses distinct clocks; buyers MUST use this value for financial periods rather than infer equality."
         },
         "spend": {
           "type": "object",
@@ -123,7 +119,7 @@
           "description": "Overall payment status. current: all obligations met. past_due: one or more invoices overdue. suspended: account suspended due to payment issues."
         },
         "payment_terms": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/payment-terms.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/payment-terms.json",
           "description": "Payment terms in effect for this account"
         },
         "invoices": {
@@ -137,7 +133,7 @@
                 "description": "Seller-assigned invoice identifier"
               },
               "period": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/date-range.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/date-range.json",
                 "description": "Billing period covered by this invoice"
               },
               "amount": {
@@ -167,13 +163,14 @@
                 "description": "Date payment was received. Present when status is 'paid'."
               },
               "invoice_kind": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/invoice-kind.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/invoice-kind.json",
                 "x-status": "experimental",
                 "x-added-in": "3.3.0",
                 "description": "Whether this record is an invoice or a credit note. Absent means invoice. Amounts are never negative, so a credit_note carries a non-negative amount that reduces what the buyer owes. Sellers MUST NOT send credit_note records to callers pinned below AdCP 3.3. Experimental in AdCP 3.3 (account.invoice_lines)."
               },
               "adjusts_invoice_id": {
                 "type": "string",
+                "maxLength": 255,
                 "minLength": 1,
                 "x-status": "experimental",
                 "x-added-in": "3.3.0",
@@ -181,11 +178,12 @@
               },
               "lines": {
                 "type": "array",
+                "maxItems": 100,
                 "x-status": "experimental",
                 "x-added-in": "3.3.0",
                 "description": "Itemised lines tying this invoice's amount to the media buys, packages, official reporting revisions, and reporting adjustments it bills. Reference only, never settles: lines let a buyer reconcile an invoice against delivery and do not create, approve, or settle invoices. Optional; sellers that do not itemise return invoices without lines. Buyers MUST NOT assume lines are exhaustive: the sum of line amounts SHOULD NOT exceed amount, and the remainder is unitemised. Experimental in AdCP 3.3 (account.invoice_lines): a seller that returns lines MUST list account.invoice_lines in experimental_features on get_adcp_capabilities.",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/invoice-line.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/invoice-line.json"
                 }
               }
             },
@@ -197,10 +195,10 @@
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -218,22 +216,22 @@
     },
     {
       "title": "GetAccountFinancialsError",
-      "description": "Operation failed — financials not available",
+      "description": "Operation failed \u2014 financials not available",
       "type": "object",
       "properties": {
         "errors": {
           "type": "array",
           "description": "Operation-level errors",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -268,7 +266,7 @@
   ],
   "examples": [
     {
-      "description": "Credit account — current, with invoice history",
+      "description": "Credit account \u2014 current, with invoice history",
       "data": {
         "status": "completed",
         "account": {
@@ -408,7 +406,7 @@
       }
     },
     {
-      "description": "Agent-billed account — not supported",
+      "description": "Agent-billed account \u2014 not supported",
       "data": {
         "status": "completed",
         "errors": [

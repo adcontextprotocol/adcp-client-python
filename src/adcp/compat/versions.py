@@ -23,7 +23,11 @@ from adcp._version import (
     resolve_adcp_version_alias,
 )
 from adcp.exceptions import ADCPFeatureUnsupportedError
-from adcp.validation.schema_loader import Direction, get_portable_schema
+from adcp.validation.schema_loader import (
+    Direction,
+    _build_format_checker,
+    get_portable_schema,
+)
 
 logger = logging.getLogger(__name__)
 CONVERSION_METADATA_KEY = "adcp_version_conversion"
@@ -33,6 +37,52 @@ _SUMMARY_POINTER_LIMIT = 10
 #: Compiled node validators keyed by schema identity; see :func:`_refusal`.
 _NODE_VALIDATORS: dict[tuple[int, int, bool], tuple[Any, Any, Any]] = {}
 _NODE_VALIDATOR_LIMIT = 4096
+#: Response rows the older release cannot carry without a field it requires
+#: there and the newer release made optional. The row is omitted, never
+#: completed: an absent ``impressions`` means "not measured", never zero, and
+#: a spot without ``aired_at`` (``scheduled`` / ``preempted``) has not aired.
+_ROW_OMISSIONS = {
+    "aired_at": "row_omitted_not_aired",
+    "impressions": "row_omitted_impressions_not_measured",
+}
+#: Newer fields whose removal would change what the rest of the object says,
+#: in a request or a response: refused, never dropped or rounded.
+_REFUSED_FIELDS = {
+    ("Daypart Target", field): (
+        "a minute-level daypart window has no form in the older release; "
+        "it is refused, never rounded to whole hours"
+    )
+    for field in ("start_time", "end_time")
+}
+#: Newer fields sent to older peers under the interim ``ext.adcp`` binding.
+#: On upgrade a top-level value wins; the interim one fills only its absence.
+_INTERIM_EXT_FIELDS = frozenset({"age_determination_bases"})
+#: Objects meaningful only whole: a member the older release refuses makes
+#: the object unrepresentable rather than shorter. A price breakdown without
+#: its ``operator_fee`` rows would no longer walk list_price to fixed_price.
+_WHOLE_OBJECTS = frozenset({"Price Breakdown"})
+#: AdCP 3.3 ``pixel_tracker`` playback events. ``event`` is required, so an
+#: older release whose enum lacks one cannot drop it; the 3.2 interim form is
+#: ``event: custom`` with ``custom_event_name`` set to the 3.3 value (the 3.3
+#: migration guide lets an SDK rewrite it). Never ``impression``: a quartile URL
+#: fired at impression time counts every impression as a quartile view. Mirrors
+#: ``adcp.canonical_formats.pixel_tracker._PLAYBACK_EVENTS`` (the 3.0 drop).
+_PLAYBACK_PIXEL_EVENTS = frozenset(
+    {"start", "first_quartile", "midpoint", "third_quartile", "complete"}
+)
+#: Newer response fields the spec lets a seller send to older peers whose
+#: object is open: ``expected_confirmation_at`` on ``create_media_buy``'s
+#: submitted envelope and on ``get_media_buys`` buys is an estimate any
+#: release can ignore. Where the older object is closed it is dropped as usual.
+_OLDER_PEER_SAFE_FIELDS = frozenset({"expected_confirmation_at"})
+#: Top-level response fields a task sends only to peers on the 3.3 line
+#: (AdCP 3.3: ``expected_confirmation_at`` on ``buy_products``,
+#: ``accept_proposal`` and ``refine_proposals``). Each async schema may not
+#: declare the field, so the drop is explicit rather than left to projection.
+_LATEST_LINE_ONLY_FIELDS: dict[str, tuple[str, ...]] = {
+    tool: ("expected_confirmation_at",)
+    for tool in ("buy_products", "accept_proposal", "refine_proposals")
+}
 
 
 @dataclass(frozen=True)
@@ -88,6 +138,62 @@ def _release(version: str) -> str:
     return resolve_adcp_version_alias(normalize_to_release_precision(version))
 
 
+_LINE = re.compile(r"^(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$")
+
+
+def _line(version: str) -> tuple[int, int] | None:
+    """``(major, minor)`` of a release-precision version, prerelease or not."""
+    match = _LINE.match(version)
+    return (int(match[1]), int(match[2])) if match else None
+
+
+def _wire_for_line(major: int, minor: int) -> str:
+    """The release-precision value this SDK serves for a minor line.
+
+    A line whose packaged spec is a prerelease (``3.3-rc.3`` while SDK 10
+    pinned that release candidate) is spoken, converted and validated as
+    that exact prerelease: its schemas are the only contract for the line
+    the wheel ships. Every other line, the stable 3.3 pin included, is its
+    stable release.
+    """
+    stable = f"{major}.{minor}"
+    for supported in get_supported_adcp_versions():
+        release = _release(supported)
+        if "-" in release and release.split("-", 1)[0] == stable:
+            return release
+    return stable
+
+
+def _convertible(version: str) -> tuple[int, int] | None:
+    """The line of ``version`` when a converter exists for it.
+
+    Stable releases of the SDK's major convert. A prerelease converts only
+    when it is the one this SDK serves for its line; any other prerelease
+    keeps its own schema contract and is never inferred.
+    """
+    line = _line(version)
+    if line is None:
+        return None
+    if "-" in version and version != _wire_for_line(*line):
+        return None
+    return line
+
+
+def is_convertible_version(version: str) -> bool:
+    """Whether minor-release translation applies to ``version``.
+
+    Stable releases of the SDK's major convert, as does the exact prerelease
+    the SDK serves for a line (none while the pin is the stable ``3.3.0``).
+    Any other prerelease keeps its own schema contract and gates: the
+    translators must not guess prerelease semantics.
+    """
+    try:
+        release = _release(version)
+    except ValueError:
+        return False
+    return _convertible(release) is not None
+
+
 def negotiate_version(supported: list[str], *, maximum: str) -> str:
     """Select the highest common release, bounded by this call's pin.
 
@@ -106,7 +212,9 @@ def negotiate_version(supported: list[str], *, maximum: str) -> str:
         and is_adcp_version_at_least(maximum, _release(version))
     ]
     if not common:
-        raise ADCPFeatureUnsupportedError(["No common AdCP version with this seller"])
+        raise ADCPFeatureUnsupportedError(
+            ["No common AdCP version with this seller"], dispatched=False
+        )
     selected = common[0]
     for candidate in common[1:]:
         candidate_release, selected_release = _release(candidate), _release(selected)
@@ -117,6 +225,41 @@ def negotiate_version(supported: list[str], *, maximum: str) -> str:
             selected = candidate
     # Retain a seller's advertised alias for old sellers with exact matching.
     return selected
+
+
+def supported_versions_from_served(served: str | None, *, maximum: str) -> list[str] | None:
+    """The releases a seller supports when its only evidence is what it served.
+
+    ``adcp.supported_versions`` is optional in ``get_adcp_capabilities``. A
+    seller that omits it still names the release it answered discovery with
+    (``adcp_version``), and that release is the evidence: a seller serving
+    this call's line, or a newer line of the same major, speaks the call's
+    ceiling; a seller serving an older line speaks that line when this SDK
+    ships it. Mirrors ``negotiateAdcpRelease`` in the TypeScript SDK.
+
+    Returns ``None`` when the served value is no evidence at all: absent
+    (a 3.0 seller predates ``adcp_version``), malformed, another major, or a
+    prerelease of an older line this SDK does not ship. Callers then apply
+    the major-only rule. A prerelease ceiling never matches a served echo on
+    its own line: only an exact advertised release establishes a preview.
+    """
+    if not isinstance(served, str) or not served:
+        return None
+    try:
+        served = normalize_to_release_precision(served)
+        served_release = resolve_adcp_version_alias(served)
+        ceiling = _release(maximum)
+    except ValueError:
+        return None
+    served_line, ceiling_line = _line(served_release), _line(ceiling)
+    if served_line is None or ceiling_line is None or served_line[0] != ceiling_line[0]:
+        return None
+    if served_line >= ceiling_line:
+        # The seller answered with this call's line or a newer one. Its own
+        # prerelease of the line, such as an rc it still serves, is the line.
+        return None if "-" in ceiling else [maximum]
+    available = {_release(version) for version in get_supported_adcp_versions()}
+    return [served] if served_release in available else None
 
 
 @lru_cache(maxsize=512)
@@ -211,12 +354,45 @@ def _view(schema: Any, value: Any, root: dict[str, Any]) -> dict[str, Any]:
         child = _view(branch, value, root)
         properties.update(child.get("properties", {}))
         required.update(child.get("required", []))
-        for key in ("type", "items", "additionalProperties", "patternProperties", "enum", "const"):
+        for key in (
+            "type",
+            "items",
+            "additionalProperties",
+            "patternProperties",
+            "enum",
+            "enumMetadata",
+            "const",
+        ):
             if key in child:
                 result[key] = child[key]
     result["properties"] = properties
     result["required"] = required
     return result
+
+
+def _superseded_original(value: Any, source: dict[str, Any], target: dict[str, Any]) -> Any:
+    """The deprecated original a newer replacement supersedes, for an older peer.
+
+    AdCP 3.3 adds reserved-word-safe replacements (``passed`` for ``pass``,
+    ``all`` for ``global``, ``full_name`` for ``name``; adcontextprotocol/adcp#8791)
+    and sends a replacement only to a peer on 3.3 or later. When the target's
+    enum lacks ``value`` and the source marks one of the target's values
+    ``x-superseded-by`` it, that original is the older release's spelling.
+    Returns ``None`` otherwise.
+    """
+    if not isinstance(value, str) or "enum" not in target or value in target["enum"]:
+        return None
+    metadata = source.get("enumMetadata")
+    if not isinstance(metadata, dict):
+        return None
+    for original, entry in metadata.items():
+        if (
+            isinstance(entry, dict)
+            and entry.get("x-superseded-by") == value
+            and original in target["enum"]
+        ):
+            return original
+    return None
 
 
 def _property(schema: dict[str, Any], key: str) -> Any:
@@ -302,7 +478,10 @@ def _refusal(
                 "__adcp_conversion_node": _shape_schema(schema, root) if shape else schema,
             },
         }
-        cached = (schema, root, validator_for(root)(document))
+        # Formats as the SDK validators check them: unchecked, a ``date-time``
+        # string also matches its ``const: asap`` sibling and fails a oneOf.
+        validator = validator_for(root)(document, format_checker=_build_format_checker())
+        cached = (schema, root, validator)
         _NODE_VALIDATORS[key] = cached
     try:
         error = best_match(cached[2].iter_errors(value))
@@ -316,6 +495,9 @@ def _refusal(
     return pointer, _describe(error)
 
 
+_NO_SPELLING = "value has no spelling in the older release"
+
+
 def _describe(error: Any) -> str:
     """A value-free reason: diagnostics never echo payload contents."""
     keyword = error.validator
@@ -326,7 +508,7 @@ def _describe(error: Any) -> str:
         unit = "item" if keyword == "minItems" else "field"
         return f"needs at least {error.validator_value} {unit}(s)"
     if keyword in {"enum", "const"}:
-        return "value has no spelling in the older release"
+        return _NO_SPELLING
     if keyword is None:
         return "the older schema allows no value here"
     return f"fails the older schema's {keyword} constraint"
@@ -366,6 +548,31 @@ def _parent_pointer(pointer: str) -> str:
     return pointer.rsplit("/", 1)[0]
 
 
+def _playback_tracker_as_custom(
+    value: dict[str, Any], target: dict[str, Any], target_root: dict[str, Any]
+) -> dict[str, Any] | None:
+    """The 3.2 interim spelling of a 3.3 playback ``pixel_tracker``, or ``None``.
+
+    Applies only where the target's ``event`` enum lacks the value and has
+    ``custom``. A tracker that already carries ``custom_event_name`` arrived
+    invalid (3.3 forbids it outside ``custom``) and is left as it is.
+    """
+    event = value.get("event")
+    if (
+        value.get("asset_type") != "pixel_tracker"
+        or event not in _PLAYBACK_PIXEL_EVENTS
+        or "custom_event_name" in value
+    ):
+        return None
+    target_event = _property(target, "event")
+    if target_event is None:
+        return None
+    allowed = _view(target_event, event, target_root).get("enum", ())
+    if event in allowed or "custom" not in allowed:
+        return None
+    return {**value, "event": "custom", "custom_event_name": event}
+
+
 def _project(
     value: Any,
     source: Any,
@@ -386,6 +593,16 @@ def _project(
     if isinstance(value, dict) and _coarsens_to_boolean(raw_source, target, source_root):
         losses.append(ConversionLoss(path, source_version, target_version, "coarsened_to_boolean"))
         return _declares_support(value)
+    if isinstance(value, dict) and source.get("title") in _WHOLE_OBJECTS:
+        refusal = _refusal(raw_target, target_root, value, shape=False)
+        if refusal is not None and _refusal(raw_source, source_root, value, shape=False) is None:
+            if refusal[1] == _NO_SPELLING:
+                losses.append(
+                    ConversionLoss(
+                        path + refusal[0], source_version, target_version, "enum_unavailable"
+                    )
+                )
+            raise _UnrepresentableError(path + refusal[0], refusal[1])
     if isinstance(value, dict):
         if target_version == "3.0" and source.get("title") in {
             "Postal Area",
@@ -418,7 +635,19 @@ def _project(
                 value = {key: child for key, child in value.items() if key != "country"}
                 value["system"] = next(iter(aliases))
                 source = _view(source, value, source_root)
+        rewritten = _playback_tracker_as_custom(value, target, target_root)
+        if rewritten is not None:
+            losses.append(
+                ConversionLoss(
+                    _pointer(path, "event"),
+                    source_version,
+                    target_version,
+                    "playback_event_as_custom",
+                )
+            )
+            value = rewritten
         projected = {}
+        interim: dict[str, Any] = {}
         for key, child in value.items():
             child_path = _pointer(path, key)
             if key in _OPAQUE_FIELDS:
@@ -427,12 +656,27 @@ def _project(
             source_child = _property(source, key)
             target_child = _property(target, key)
             if source_child is not None and target_child is None:
+                refused = _REFUSED_FIELDS.get((source.get("title"), key))
+                if refused is not None:
+                    raise ADCPVersionConversionError(
+                        pointer=child_path,
+                        source_version=source_version,
+                        target_version=target_version,
+                        reason=refused,
+                    )
                 if (
-                    response
-                    and not path
-                    and key == "message"
-                    and target.get("additionalProperties", True) is not False
+                    key in _INTERIM_EXT_FIELDS
+                    and isinstance(value.get("ext", {}), dict)
+                    and ("ext" in target["properties"] or _is_open(target))
                 ):
+                    interim[key] = child
+                    losses.append(
+                        ConversionLoss(
+                            child_path, source_version, target_version, "moved_to_ext_adcp"
+                        )
+                    )
+                    continue
+                if response and not path and key == "message" and _is_open(target):
                     # Human-readable MCP summaries predate the protocol
                     # envelope; older open response objects can retain them.
                     projected[key] = child
@@ -448,6 +692,9 @@ def _project(
                         target_version=target_version,
                         reason="the older contract cannot express an explicit null clear",
                     )
+                if key in _OLDER_PEER_SAFE_FIELDS and response and _is_open(target):
+                    projected[key] = child
+                    continue
                 # Schema maps (e.g. asset IDs) are application-owned keys.
                 additional = target.get("additionalProperties")
                 if isinstance(additional, dict) or target.get("patternProperties"):
@@ -455,6 +702,17 @@ def _project(
                 else:
                     losses.append(ConversionLoss(child_path, source_version, target_version))
                     continue
+            if (
+                key in source["properties"]
+                and key not in target["properties"]
+                and target_child is target.get("additionalProperties")
+                and _refusal(target_child, target_root, child, shape=False) is not None
+            ):
+                # A field the newer release declares is not an application
+                # key of the older open map, which refuses its value: 3.3's
+                # ``catalog_ingestion`` object in 3.2's boolean-only features.
+                losses.append(ConversionLoss(child_path, source_version, target_version))
+                continue
             if source_child is None or target_child is None:
                 projected[key] = child
                 continue
@@ -486,6 +744,10 @@ def _project(
                 losses.append(
                     ConversionLoss(child_path, source_version, target_version, "null_unavailable")
                 )
+                continue
+            original = _superseded_original(child, source_view, target_view)
+            if original is not None:
+                projected[key] = original
                 continue
             # An optional enum member introduced by the newer release cannot
             # be sent to the old peer. A required value is never replaced by
@@ -525,6 +787,11 @@ def _project(
                         child_path, source_version, target_version, "unrepresentable_in_target"
                     )
                 )
+        if interim:
+            # The top-level value wins over an interim one already present.
+            ext = projected.get("ext", {})
+            adcp = ext.get("adcp") if isinstance(ext.get("adcp"), dict) else {}
+            projected["ext"] = {**ext, "adcp": {**adcp, **interim}}
         _check_representable(
             projected,
             value,
@@ -542,6 +809,16 @@ def _project(
         for index, child in enumerate(value):
             source_item = _view(source.get("items", {}), child, source_root)
             target_item = _view(target.get("items", {}), child, target_root)
+            omitted = _omitted_row(child, source_item, target_item) if response else None
+            if omitted is not None:
+                losses.append(
+                    ConversionLoss(_pointer(path, index), source_version, target_version, omitted)
+                )
+                continue
+            original = _superseded_original(child, source_item, target_item)
+            if original is not None:
+                projected_items.append(original)
+                continue
             if (
                 not isinstance(child, (dict, list))
                 and "enum" in source_item
@@ -596,6 +873,24 @@ def _project(
         )
         return projected_items
     return value
+
+
+def _is_open(schema: dict[str, Any]) -> bool:
+    return schema.get("additionalProperties", True) is not False
+
+
+def _omitted_row(row: Any, source_item: dict[str, Any], target_item: dict[str, Any]) -> str | None:
+    """The loss reason when a response row lacks a field only the older release requires."""
+    if not isinstance(row, dict):
+        return None
+    for field, reason in _ROW_OMISSIONS.items():
+        if (
+            field not in row
+            and field in target_item["required"]
+            and field not in source_item["required"]
+        ):
+            return reason
+    return None
 
 
 def _check_representable(
@@ -667,6 +962,45 @@ def _rejects_null(schema: dict[str, Any]) -> bool:
         and types != "null"
         and (not isinstance(types, list) or "null" not in types)
     )
+
+
+def _carries_interim_ext(value: Any) -> bool:
+    """Whether any object carries an ``ext.adcp`` interim field (cheap pre-check)."""
+    if isinstance(value, list):
+        return any(_carries_interim_ext(child) for child in value)
+    if not isinstance(value, dict):
+        return False
+    ext = value.get("ext")
+    adcp = ext.get("adcp") if isinstance(ext, dict) else None
+    if isinstance(adcp, dict) and not _INTERIM_EXT_FIELDS.isdisjoint(adcp):
+        return True
+    return any(
+        _carries_interim_ext(child) for key, child in value.items() if key not in _OPAQUE_FIELDS
+    )
+
+
+def _hoist_interim_ext(value: Any, schema: Any, root: dict[str, Any]) -> None:
+    """Spell an interim ``ext.adcp`` field top-level where the newer schema declares it.
+
+    A top-level value already present wins. The extension bag stays opaque
+    and unchanged.
+    """
+    if not isinstance(value, (dict, list)):
+        return
+    view = _view(schema, value, root)
+    if isinstance(value, list):
+        for child in value:
+            _hoist_interim_ext(child, view.get("items", {}), root)
+        return
+    for key, child in value.items():
+        child_schema = _property(view, key)
+        if key not in _OPAQUE_FIELDS and child_schema is not None:
+            _hoist_interim_ext(child, child_schema, root)
+    ext = value.get("ext")
+    adcp = ext.get("adcp") if isinstance(ext, dict) else None
+    if isinstance(adcp, dict):
+        for key in _INTERIM_EXT_FIELDS & adcp.keys() & view["properties"].keys():
+            value.setdefault(key, deepcopy(adcp[key]))
 
 
 def _upgrade_media_buy_metadata(tool: str, payload: dict[str, Any]) -> None:
@@ -752,6 +1086,49 @@ def _upgrade_product_reporting_metrics(payload: dict[str, Any]) -> None:
                     target_version="3.1",
                     reason="the historical reporting metric has no verified newer equivalent",
                 )
+
+
+def _downgrade_installment_collection_refs(payload: dict[str, Any]) -> None:
+    """Keep a parent ID when the product proves its publisher namespace."""
+    products = payload.get("products", [])
+    if not isinstance(products, list):
+        return
+    for product in products:
+        if not isinstance(product, dict):
+            continue
+        collections = product.get("collections")
+        if not isinstance(collections, list) or not collections:
+            continue
+        if any(
+            not isinstance(selector, dict) or not isinstance(selector.get("publisher_domain"), str)
+            for selector in collections
+        ):
+            continue
+        publishers = {selector["publisher_domain"] for selector in collections}
+        if len(publishers) != 1:
+            continue
+        installments = product.get("installments", [])
+        if not isinstance(installments, list):
+            continue
+        for installment in installments:
+            if not isinstance(installment, dict):
+                continue
+            reference = installment.get("collection_ref")
+            if (
+                not isinstance(reference, dict)
+                or not isinstance(reference.get("publisher_domain"), str)
+                or reference.get("publisher_domain") not in publishers
+                or not isinstance(reference.get("collection_id"), str)
+            ):
+                continue
+            collection_id = reference["collection_id"]
+            if "collection_id" not in installment:
+                installment["collection_id"] = collection_id
+            if installment["collection_id"] == collection_id and set(reference) == {
+                "publisher_domain",
+                "collection_id",
+            }:
+                installment.pop("collection_ref")
 
 
 def _convert_embedded_results(
@@ -897,6 +1274,42 @@ def log_conversion_summary(
     )
 
 
+def _convert_compact_status(
+    tool: str,
+    result: dict[str, Any],
+    source: str,
+    target: str,
+    step: int,
+    losses: list[ConversionLoss],
+) -> None:
+    """Move the task ``status`` of a compact response across the 3.2 / 3.3 line.
+
+    ``list_products`` and a synchronous ``decline_proposals`` have no ``status``
+    under 3.2.x (the closed roots predate the protocol envelope) and require it
+    under 3.3, which composes the envelope. Which side has it is read from each
+    release's own schema (:func:`uses_task_status_envelope`), so only these
+    tools move and a 3.2.x release that composes the envelope needs no change.
+    Going up supplies the completed status a synchronous result implies; going
+    down drops it, as a loss, rather than send a value the 3.2 root refuses. A
+    ``submitted`` response keeps its status, which the older contract permits.
+    """
+    from adcp.validation._response_envelope import (
+        _NATIVE_COMPACT_ENVELOPE_TOOLS,
+        uses_task_status_envelope,
+    )
+
+    if tool not in _NATIVE_COMPACT_ENVELOPE_TOOLS:
+        return
+    has_status = uses_task_status_envelope(tool, source)
+    wants_status = uses_task_status_envelope(tool, target)
+    if step > 0 and wants_status and not has_status:
+        if "status" not in result and "task_id" not in result:
+            result["status"] = "completed"
+    elif step < 0 and has_status and not wants_status and result.get("status") == "completed":
+        del result["status"]
+        losses.append(ConversionLoss("/status", source, target))
+
+
 def _convert_payload(
     tool: str,
     payload: dict[str, Any],
@@ -915,17 +1328,17 @@ def _convert_payload(
         if direction != "request" and "adcp_version" in result:
             result["adcp_version"] = target_version
         return ConversionResult(result)
-    source_parts = source_version.split(".")
-    target_parts = target_version.split(".")
-    if source_parts[0] != target_parts[0] or "-" in source_version or "-" in target_version:
+    source_line, target_line = _convertible(source_version), _convertible(target_version)
+    if source_line is None or target_line is None or source_line[0] != target_line[0]:
         raise ADCPFeatureUnsupportedError(
             [f"No AdCP converter from {source_version} to {target_version}"]
         )
-    minor, end = int(source_parts[1]), int(target_parts[1])
+    major, minor = source_line
+    end = target_line[1]
     step = 1 if end > minor else -1
     while minor != end:
-        source = f"{source_parts[0]}.{minor}"
-        target = f"{source_parts[0]}.{minor + step}"
+        source = _wire_for_line(major, minor)
+        target = _wire_for_line(major, minor + step)
         source_schema = _schema(tool, direction, source)
         target_schema = _schema(tool, direction, target)
         from adcp.compat.governance import convert_governance_fields
@@ -939,6 +1352,8 @@ def _convert_payload(
             _upgrade_governance_registration(result)
         if tool == "get_products" and direction != "request" and (source, target) == ("3.0", "3.1"):
             _upgrade_product_reporting_metrics(result)
+        if tool == "get_products" and direction != "request" and (source, target) == ("3.2", "3.1"):
+            _downgrade_installment_collection_refs(result)
         if direction != "request" and {source, target} == {"3.0", "3.1"}:
             from adcp.validation._response_envelope import uses_task_status_envelope
 
@@ -960,7 +1375,7 @@ def _convert_payload(
                     elif result.get("status") == "completed":
                         result.pop("status")
                         losses.append(ConversionLoss("/status", source, target))
-            elif step > 0 and uses_task_status_envelope(tool):
+            elif step > 0 and uses_task_status_envelope(tool, target):
                 result.setdefault("status", "completed")
             if step > 0 and tool in {"get_products", "get_signals"}:
                 # Old responses have no cache declaration. An account-scoped
@@ -969,6 +1384,15 @@ def _convert_payload(
                     "account" if request is None or request.get("account") is not None else "public"
                 )
                 result.setdefault("cache_scope", scope)
+        if direction != "request":
+            _convert_compact_status(tool, result, source, target, step, losses)
+            if step < 0 and minor == 3:
+                for name in _LATEST_LINE_ONLY_FIELDS.get(tool, ()):
+                    if name in result:
+                        del result[name]
+                        losses.append(ConversionLoss(_pointer("", name), source, target))
+        if step > 0 and _carries_interim_ext(result):
+            _hoist_interim_ext(result, target_schema, target_schema)
         if step < 0:
             try:
                 result = _project(
@@ -1000,7 +1424,14 @@ def _convert_payload(
         if direction == "request":
             result["adcp_major_version"] = 3
     elif direction != "request" or "adcp_version" in payload:
-        result["adcp_version"] = target_version
+        if direction == "request" or _admits_version_envelope(
+            tool, direction, target_version, result
+        ):
+            result["adcp_version"] = target_version
+        else:
+            # A 3.2 response that composes no version envelope (list_products)
+            # refuses the member outright; 3.3 added it there.
+            result.pop("adcp_version", None)
     if direction != "request":
         _convert_embedded_results(
             tool, result, source_version, target_version, losses, require_valid_target
@@ -1008,6 +1439,17 @@ def _convert_payload(
     if step < 0 and require_valid_target:
         _require_target_valid(tool, direction, payload, result, source_version, target_version)
     return ConversionResult(result, tuple(losses))
+
+
+def _admits_version_envelope(
+    tool: str, direction: Direction, version: str, payload: dict[str, Any]
+) -> bool:
+    """Whether ``version``'s contract for this message admits ``adcp_version``."""
+    schema = _schema(tool, direction, version)
+    view = _view(schema, payload, schema)
+    if "adcp_version" in view["properties"]:
+        return True
+    return view.get("additionalProperties", True) is not False
 
 
 def _require_target_valid(
@@ -1029,10 +1471,12 @@ def _require_target_valid(
     """
     from adcp.validation._response_envelope import uses_task_status_envelope
 
-    if direction != "request" and uses_task_status_envelope(tool):
+    if direction != "request":
         # Match the SDK validators, which default the status envelope.
-        payload = {"status": "completed", **payload}
-        result = {"status": "completed", **result}
+        if uses_task_status_envelope(tool, source_version):
+            payload = {"status": "completed", **payload}
+        if uses_task_status_envelope(tool, target_version):
+            result = {"status": "completed", **result}
     target_schema = _schema(tool, direction, target_version)
     refusal = _refusal(target_schema, target_schema, result, shape=False)
     if refusal is None:

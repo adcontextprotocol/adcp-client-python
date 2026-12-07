@@ -739,13 +739,20 @@ def _assert_freshness_does_not_regress(
             predecessor.period.source_read_cutoff_at,
             successor.period.source_read_cutoff_at,
         ),
-        ("data_through", predecessor.data_through, successor.data_through),
     ):
         if _utc(after) < _utc(before):
             raise _fail(
                 "REVISION_SEQUENCE_INVALID",
                 f"{label} must not regress {field} from its predecessor",
             )
+    if predecessor.data_through is not None and (
+        successor.data_through is None
+        or _utc(successor.data_through) < _utc(predecessor.data_through)
+    ):
+        raise _fail(
+            "REVISION_SEQUENCE_INVALID",
+            f"{label} must not regress data_through from its predecessor",
+        )
 
 
 def _assert_cells_do_not_regress(
@@ -777,8 +784,7 @@ def _assert_cells_do_not_regress(
         if item.status in _AVAILABLE and (later is None or later.status not in _AVAILABLE):
             raise _fail(
                 "REVISION_SEQUENCE_INVALID",
-                f"{label} must not remove or degrade constituent availability from its "
-                "predecessor",
+                f"{label} must not remove or degrade constituent availability from its predecessor",
             )
         if item.data_through is not None and (
             later is None

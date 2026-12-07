@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/agent-notification-config.json",
   "title": "Agent Notification Config",
   "description": "Caller-scoped agent-level webhook subscription. Caller-anchored event types (capabilities.changed, principal.changed, and the experimental account_request.changed) always fire principal-wide; account-anchored event types may also be listed here with the explicit all_authorized_accounts acknowledgment and fire with per-delivery-attempt authorization scoping over the caller's currently authorized accounts. Registration goes through the task declared by get_adcp_capabilities.adcp.capability_changes.notifications.registration_task: sync_principal when the broader principal surface is supported, or the specialized sync_agent_notification_configs compatibility task. Both tasks operate on one underlying caller-scoped subscriber set. This surface is intentionally separate from account-level notification_configs[]: a registry or buyer can subscribe before it has an account, and one fire invalidates the agent-wide get_adcp_capabilities cache. The persisted set is scoped to the authenticated caller or registry identity, so one caller's declarative replacement cannot clear another caller's subscribers. As with other AdCP webhooks, the default signing scheme is the RFC 9421 webhook profile against the seller's brand.json agents[] JWKS; the optional authentication block opts into the deprecated Bearer / HMAC-SHA256 fallback for compatibility. Credentials and shared secrets in authentication.credentials are write-only and MUST NOT be echoed on reads. Sellers MUST verify endpoint control before activating a new or changed active agent-level notification config; delivery-time SSRF validation still applies to every fire.",
   "type": "object",
@@ -19,11 +18,11 @@
     },
     "event_types": {
       "type": "array",
-      "description": "Notification types this subscriber wishes to receive on the registered `url`. Caller-anchored types (`capabilities.changed`, `principal.changed`, and the experimental `account_request.changed`) always fire principal-wide. Account-anchored types additionally require the explicit all_authorized_accounts acknowledgment. Account-anchored types (such as `creative.status_changed` or `account.change_recorded`) are also accepted here: each fire then covers only accounts the authenticated caller is authorized for at each delivery attempt — the subscription is standing, authorization is evaluated per attempt including retries, and losing account authority both stops new fires and suppresses queued retries carrying that account's data. Media-buy-anchored types are rejected on this surface; their per-buy cadence configuration stays on `push_notification_config`. Caller-level and account-level subscriptions to the same event are independent — both fire, and receivers dedupe by the event's logical `notification_id`.",
+      "description": "Notification types this subscriber wishes to receive on the registered `url`. Caller-anchored types (`capabilities.changed`, `principal.changed`, and the experimental `account_request.changed`) always fire principal-wide. Account-anchored types additionally require the explicit all_authorized_accounts acknowledgment. Account-anchored types (such as `creative.status_changed` or `account.change_recorded`) are also accepted here: each fire then covers only accounts the authenticated caller is authorized for at each delivery attempt \u2014 the subscription is standing, authorization is evaluated per attempt including retries, and losing account authority both stops new fires and suppresses queued retries carrying that account's data. Media-buy-anchored types are rejected on this surface; their per-buy cadence configuration stays on `push_notification_config`. Caller-level and account-level subscriptions to the same event are independent \u2014 both fire, and receivers dedupe by the event's logical `notification_id`.",
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/notification-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/notification-type.json"
           },
           {
             "not": {
@@ -49,18 +48,18 @@
     "include_future_event_types": {
       "type": "boolean",
       "default": false,
-      "description": "When true, the seller also fires caller-eligible notification types added to the enum by later AdCP versions — but only types classified invalidation-only, whose payloads carry identifiers and a repair pointer rather than domain data. Payload-bearing types always require explicit enumeration in event_types; this flag never silently opts a caller into more-sensitive payloads. There is deliberately no wildcard event type. Receivers setting this MUST tolerate unknown notification_type values."
+      "description": "When true, the seller also fires caller-eligible notification types added to the enum by later AdCP versions \u2014 but only types classified invalidation-only, whose payloads carry identifiers and a repair pointer rather than domain data. Payload-bearing types always require explicit enumeration in event_types; this flag never silently opts a caller into more-sensitive payloads. There is deliberately no wildcard event type. Receivers setting this MUST tolerate unknown notification_type values."
     },
     "authentication": {
       "type": "object",
       "deprecated": true,
       "x-removed-in": "4.0.0",
-      "description": "Legacy authentication selector. Same precedence and semantics as `push-notification-config.authentication` and account-level `notification-config.authentication`: `legacy_hmac_fallback` and the onboarding record select the mode; this block only delivers the credential. Deprecated; removed in AdCP 4.0. Credentials are write-only and MUST NOT be echoed on reads.",
+      "description": "Legacy authentication selector. Same semantics as `push-notification-config.authentication` and account-level `notification-config.authentication`: presence asks the seller for Bearer or HMAC-SHA256, and absence selects the profile `signing_profile` names. A seller whose `webhook_signing.legacy_hmac_fallback` is `false` rejects the entry with `UNSUPPORTED_FEATURE` and `error.field` pointing at it. Deprecated; removed in AdCP 4.0. Credentials are write-only and MUST NOT be echoed on reads.",
       "properties": {
         "schemes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/auth-scheme.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/auth-scheme.json"
           },
           "minItems": 1,
           "maxItems": 1
@@ -74,11 +73,11 @@
       "required": [
         "schemes"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "signing_profile": {
       "x-status": "experimental",
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/webhook-signing-profile.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/webhook-signing-profile.json",
       "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the entry with `INVALID_REQUEST` or `VALIDATION_ERROR`. MUST NOT be combined with `authentication`.",
       "x-added-in": "3.3.0"
     },
@@ -88,7 +87,7 @@
       "description": "When false, the seller persists the configuration but suppresses fires. Use to pause a subscriber without losing the registration. Paused configs may skip only the outbound proof challenge while inactive; sellers MUST still enforce URL parsing, HTTPS, hostname normalization, and reserved-range rejection at write time. Reactivation requires full SSRF validation with connect pinning plus proof-of-control for any tuple without current valid proof."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -105,6 +104,7 @@
             "creative.assignment_changed",
             "indicators.changed",
             "creative.purged",
+            "creative.staged_update_changed",
             "account.status_changed",
             "account.change_recorded",
             "product.created",
@@ -116,6 +116,7 @@
             "signal.priced",
             "signal.removed",
             "wholesale_feed.bulk_change",
+            "proposal.offered",
             "collection_card.updated",
             "collection_card.removed",
             "collection_catalog.bulk_change",
@@ -144,7 +145,7 @@
       "signing_profile"
     ]
   },
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "Registry subscriber receiving capability-change invalidations",

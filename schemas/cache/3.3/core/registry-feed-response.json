@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/registry-feed-response.json",
   "title": "Registry Feed Response",
   "description": "Response from GET /api/registry/feed and the `feed` event body from GET /api/registry/feed/stream. The events array contains cursor-ordered registry events; cursor is the value to pass on the next poll or stream reconnect. See specs/registry-change-feed.md.",
   "type": "object",
@@ -8,7 +7,7 @@
     "events": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/registry-event.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/registry-event.json"
       }
     },
     "cursor": {
@@ -60,7 +59,7 @@
         "lag_seconds",
         "retention_days"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "required": [

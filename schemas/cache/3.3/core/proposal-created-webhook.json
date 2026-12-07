@@ -1,10 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/proposal-created-webhook.json",
   "title": "Proposal Created Webhook",
   "x-status": "experimental",
   "x-added-in": "3.3.0",
-  "description": "Compact account-anchored invalidation fired after the seller creates a later proposal and the snapshot is readable through list_proposals. Identifiers only: the payload carries no commercial terms or seller prose, so it cannot inject terms or instructions into a buyer agent. Receivers verify the webhook signature, dedupe by notification_id, and call list_proposals on the seller bound to the notification config, never on an endpoint taken from the body. Experimental (media_buy.open_opportunities): sellers emitting it MUST list the feature id in experimental_features.",
+  "description": "Compact account-anchored invalidation fired after the seller creates a later proposal and the snapshot is readable through list_proposals. Identifiers only: the payload carries no commercial terms or seller prose, so it cannot inject terms or instructions into a buyer agent. Receivers verify the webhook signature, dedupe by notification_id, and call list_proposals on the seller bound to the notification config, never on an endpoint taken from the body. Experimental (media_buy.open_opportunities): sellers emitting it MUST list the feature id in experimental_features. Rejects an embedded `proposal`: the notification names the proposal and never carries its body.",
   "type": "object",
   "properties": {
     "idempotency_key": {
@@ -61,7 +60,7 @@
       "description": "Present when the later proposal revises an earlier proposal for the same opportunity."
     },
     "later_reason": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/later-proposal-reason.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/later-proposal-reason.json"
     },
     "expires_at": {
       "type": "string",
@@ -71,7 +70,7 @@
     "ext": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       ],
       "maxProperties": 20,
@@ -90,7 +89,12 @@
     "later_reason",
     "expires_at"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
+  "not": {
+    "required": [
+      "proposal"
+    ]
+  },
   "examples": [
     {
       "description": "New event inventory for an open opportunity",

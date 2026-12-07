@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/signal-coverage-forecast.json",
   "title": "Signal Coverage Forecast",
   "description": "Forecast-shaped availability guidance for a signal. Use this when a seller or signal source can expose how much of a declared inventory denominator has a signal present, absent, or present with specific values. This object intentionally omits DeliveryForecast.currency because signal coverage can be unitless.",
   "x-adcp-validation": {
@@ -20,7 +19,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/forecast-point.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/forecast-point.json"
           },
           {
             "required": [
@@ -57,7 +56,7 @@
       "description": "How to interpret the points array. Signal coverage forecasts always use 'availability' because the points describe available inventory or population coverage, not spend curves or temporal pacing."
     },
     "method": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/forecast-method.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/forecast-method.json",
       "description": "Method used to produce this coverage forecast."
     },
     "scope": {
@@ -103,7 +102,7 @@
           "minItems": 1
         },
         "date_range": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/date-range.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/date-range.json",
           "description": "Historical or planned date window used to compute the denominator."
         }
       },
@@ -140,7 +139,7 @@
       "description": "When this coverage forecast expires."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -182,5 +181,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

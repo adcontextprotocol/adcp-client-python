@@ -33,7 +33,14 @@ Start with the seller's capabilities and discover public inventory before
 choosing billing and payment terms:
 
 ```python
-from adcp import ADCPClient
+from adcp import (
+    AccountAmbiguous,
+    AccountPending,
+    AccountReady,
+    AccountRejected,
+    ADCPClient,
+    format_pending_action,
+)
 from adcp.types import GetProductsRequest
 
 client = ADCPClient(agent_config, account_policy="auto", raise_account_errors=True)
@@ -50,20 +57,59 @@ key = {
 public = await client.get_products(GetProductsRequest(buying_mode="wholesale", account=key))
 
 # Provision only when you have selected the commercial terms.
-account = await client.accounts.ensure(
+outcome = await client.accounts.ensure(
     key, billing="agent", payment_terms="net_30", billing_entity=billing_entity,
 )
-print(account.status, account.account_id)
+match outcome:
+    case AccountReady(account_id=account_id, status=status):
+        print(status, account_id)
+    case AccountPending(action=action):
+        print(format_pending_action(action))  # show a person; never fetch action.url
+    case AccountAmbiguous(candidates=candidates):
+        outcome = await outcome.choose(candidates[0]["account_id"])
+    case AccountRejected(errors=errors):
+        print(errors)
 
-# The provisioned natural key is retained on subsequent requests.
+# Once provisioned, the key goes out as {"account_id": ...} to an AdCP 3.3 seller.
 priced = await client.get_products(
     GetProductsRequest(buying_mode="wholesale", account=key), account_policy="strict",
 )
 ```
 
-`ensure` calls `sync_accounts` once for each complete key at each seller and
-returns an `AccountRecord`. Successful pending-approval or payment-required
-accounts are provisioned; they still need buyer action before committing spend.
+`ensure` returns an `AccountOutcome` (AdCP 3.3, a breaking change from the
+`AccountRecord` it returned before), one of:
+
+- `AccountReady(account_id, status, via, ...)`: the account exists. Its status may
+  still need buyer action before spend (`payment_required`, for example).
+- `AccountPending(action, via, request_id, ...)`: waiting on the seller or a
+  buyer-side human. `action` is a `PendingAction(waiting_on, kind, message, url,
+  expires_at)`. `url` is for a person to open; it is not a bearer link and an
+  agent must never fetch it. Render it with `format_pending_action(action)`,
+  which treats `message` as untrusted text.
+- `AccountAmbiguous(candidates, request_id)`: several of your existing accounts
+  match; `await outcome.choose(account_id)` settles it.
+- `AccountRejected(errors, via, request_id)`: the seller declined, or a buyer
+  action expired.
+
+Pending, ambiguous and rejected are values, not errors; only a failure to
+process the call raises `AccountRequestError`. Agents should switch on
+`next_step(outcome)` (`none`, `wait_for_seller`, `send_human_to_url`,
+`pick_candidate` or `contact_seller`), not on `action.kind`, which is extensible.
+
+`ensure` routes by capability. When the seller advertises `account.requests`, it
+calls `request_account`. Otherwise it calls `sync_accounts` once for each
+complete key at each seller, which needs `billing=`; a `pending_approval` row
+with `setup` is `AccountPending`. Either way `ensure` is idempotent: a repeat
+call returns the account, or the open request's current state read back through
+`list_accounts`, and never opens a duplicate. `currency=` and `timezone=` join
+the key when it does not carry them.
+
+`await client.accounts.refresh()` re-reads open requests and pending accounts
+(call it from a cron job or an `account_request.changed` webhook) and returns
+the outcomes whose state moved; `await client.accounts.pending()` lists what is
+still waiting without a network call. Both find records across restarts when
+the storage implements `items(seller)` (`ListableAccountStorage`), as
+`InMemoryAccountStorage` does.
 Only active and payment-required accounts can browse account-priced products;
 other statuses use public discovery in `auto` mode when allowed, or raise in
 `strict` mode.
@@ -99,9 +145,39 @@ For sellers declaring `require_operator_auth: true`, discover an explicit
 Natural-key provisioning and strict natural references are rejected. Optional
 discovery in `auto` mode still omits the account and carries its brand, allowing
 public browsing. Explicit IDs pass through, including IDs
-supplied out of band. Buyer-declared sellers may return an ID from provisioning;
-the SDK continues sending the natural key because accepting that handle is
-optional for those sellers.
+supplied out of band.
+
+### Account IDs after provisioning
+
+In AdCP 3.3 an account is its `account_id`. Every seller MUST return it from
+`sync_accounts` once the account is resolved, accept `{"account_id": ...}` on
+every account-scoped task, and never change it. The natural key as a reference
+after provisioning is deprecated and planned for removal in 4.0. So once the
+registry holds an `account_id` for a natural key (from `ensure`, or from a
+`sync_accounts` or `list_accounts` result the client observed), the client sends
+`{"account_id": ...}` in place of that key on every account-scoped task
+negotiated at AdCP 3.3 or later. It does not check `account.stable_account_id`:
+3.3 deprecates that flag because the guarantee always holds.
+
+- Write requests with the natural key as before; the swap happens on the wire
+  copy, after the account policy's preflight, so the spend gate and
+  `ACCOUNT_NOT_FOUND` invalidation still work from your key.
+- A seller negotiated at 3.2 or earlier keeps getting the natural key it
+  provisioned, since accepting an `account_id` was optional before 3.3.
+- Per-item references swap too: `report_usage` `usage[].account` and
+  `sync_governance` `accounts[].account`.
+- `request_proposals`, `buy_products` and `list_products` use a natural-key
+  account as the request's brand source. When it becomes an id, its `brand`
+  moves to top-level `brand`, unless you set one.
+- `sync_accounts` entries and `list_accounts` filters keep your reference. The
+  natural key stays the way to open an account and to look up its ID.
+- A request carrying `governance_context` keeps your reference. The governance
+  authorization binds the hash of the payload as approved, so the SDK never
+  rewrites it.
+- `ADCPClient(account_reference_mode="natural_key")` sends every reference as
+  written, for a seller that does not yet accept `account_id` as 3.3 requires.
+
+This applies under every `account_policy`, including `"off"`.
 
 Buyer-side `ensure` requires `sync_accounts`. Sellers that only provision
 lazily through resource or spend commitments need explicit `sync_accounts`
@@ -141,6 +217,7 @@ from adcp.decisioning import NaturalKeyAccounts
 
 store = NaturalKeyAccounts(
     loader=load_provisioned_account,
+    loader_by_id=load_account_by_id,
     upsert_request=sync_account_request,
 )
 ```
@@ -151,6 +228,23 @@ accounts that provisioning has persisted. The optional `upsert_request` callback
 receives the full `SyncAccountsRequest` and `ctx=ResolveContext`; it handles
 billing, dry runs, persistence, and returns `SyncAccountsResultRow` entries.
 Discovery never calls the provisioning callback.
+
+AdCP 3.3 makes an account's `account_id` its identity. Every seller MUST return
+it on every non-failed `sync_accounts` result once the account is resolved,
+accept `{"account_id": ...}` wherever it accepts an account reference, and never
+change it. So `loader_by_id` is required (in SDK 9 the store resolved only
+natural keys). It receives `(account_id, auth_info)`. Like `loader`, it must
+search only accounts the caller may operate, so an id never resolves across
+principals, and it returns `None` on a miss. Both references must reach the
+same account: return the `Account` whose `id` is the `account_id` your
+`upsert_request` returned, and never change it. The store treats an account
+with any other `id` as a miss.
+
+The framework declares `account.stable_account_id: true` in
+`get_adcp_capabilities` for callers at AdCP 3.3 or later whenever the
+capabilities carry an `account` block. 3.3 deprecates the flag, since the
+guarantee is universal, but sellers SHOULD declare it while it exists. Set
+`Account(stable_account_id=...)` yourself only to override that default.
 
 Custom stores may implement `AccountStoreResolveForTask.resolve_for_task(ref,
 ctx)`. The framework prefers that hook and provides `ctx.tool_name`,

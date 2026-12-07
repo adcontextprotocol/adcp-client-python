@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/property/property-feature-result.json",
   "title": "Property Feature Result",
   "description": "Feature values for a single property from a governance agent.",
   "type": "object",
@@ -9,10 +8,13 @@
       "oneOf": [
         {
           "type": "string",
-          "description": "Domain string (e.g., 'example.com')"
+          "description": "Domain string (e.g., 'example.com'). A value that is also a valid property ID is the property ID.",
+          "not": {
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-id.json"
+          }
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-id.json"
         }
       ],
       "description": "The property these features apply to"
@@ -21,7 +23,7 @@
       "type": "object",
       "description": "Map of feature_id to feature value",
       "additionalProperties": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/property/property-feature-value.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/property/property-feature-value.json"
       }
     },
     "coverage_status": {
@@ -39,12 +41,12 @@
       "description": "When features were last evaluated for this property"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
     "property",
     "coverage_status"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

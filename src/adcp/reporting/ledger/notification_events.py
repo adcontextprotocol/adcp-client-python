@@ -30,8 +30,14 @@ from adcp.reporting.ledger.notification_models import (
 
 
 def revision_event(
-    revision: ReportingRevisionRecord, at: datetime, *, consumer_id: str
-) -> ReportingDomainEvent:
+    revision: ReportingRevisionRecord,
+    at: datetime,
+    *,
+    consumer_id: str,
+    first_revision: bool,
+) -> ReportingDomainEvent | None:
+    if revision.finality == "snapshot" and first_revision and revision.row_count == 0:
+        return None
     return new_event(
         revision.account_id,
         RevisionPublished(

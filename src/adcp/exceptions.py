@@ -46,6 +46,32 @@ def _normalize_recovery(raw: Any) -> RecoveryLiteral | None:
     return None
 
 
+# Wire values of AdCP 3.3 `error.mutation_outcome`.
+MutationOutcomeLiteral = Literal["not_applied", "unknown", "applied"]
+_MUTATION_OUTCOME_VALUES: frozenset[str] = frozenset(("not_applied", "unknown", "applied"))
+
+
+def normalize_mutation_outcome(error: Any) -> MutationOutcomeLiteral | None:
+    """Read an error's AdCP 3.3 `mutation_outcome` the way the spec tells a buyer to.
+
+    `None` when the error makes no claim (the field is absent): apply the
+    absent-field idempotency guidance. An unrecognized, empty or non-string
+    value reads as `"unknown"`, never as a reason to discard the error.
+    Accepts a pydantic `Error`, a raw dict or a duck-typed object.
+    """
+    if isinstance(error, dict):
+        if "mutation_outcome" not in error:
+            return None
+        raw = error["mutation_outcome"]
+    else:
+        raw = getattr(error, "mutation_outcome", None)
+        if raw is None:
+            return None
+    if isinstance(raw, str) and raw in _MUTATION_OUTCOME_VALUES:
+        return raw  # type: ignore[return-value]
+    return "unknown"
+
+
 @dataclass(frozen=True, slots=True)
 class BuyerReasonInfo:
     """Typed extraction of an AdCP `error.buyer_reason` object.
@@ -79,6 +105,9 @@ class AdcpErrorInfo:
     suggestion: str | None = None
     retry_after: float | None = None
     details: dict[str, Any] | None = None
+    #: AdCP 3.3: whether the failed request changed seller state, normalized
+    #: by :func:`normalize_mutation_outcome` (`None` = no claim).
+    mutation_outcome: MutationOutcomeLiteral | None = None
 
 
 def extract_adcp_error_info(err: Any) -> AdcpErrorInfo:
@@ -126,11 +155,49 @@ def extract_adcp_error_info(err: Any) -> AdcpErrorInfo:
         suggestion=_access(err, "suggestion"),
         retry_after=retry_after,
         details=details,
+        mutation_outcome=normalize_mutation_outcome(err),
     )
 
 
+def is_pre_dispatch_error(error: object) -> bool:
+    """Whether the SDK refused this request locally, before sending any of it.
+
+    Such errors carry ``dispatched = False``: no bytes of the task's request
+    left this process, so the agent cannot have acted on it, and the failure
+    says nothing about the agent's health. The SDK sets the marker only on
+    refusals it decides by itself: request schema validation, the version and
+    feature gates, and refusals that follow already-known capabilities.
+
+    Failures that involve contacting the agent are never marked, even when the
+    task itself was not sent: endpoint discovery, OAuth token fetches and the
+    ``get_adcp_capabilities`` fetch. A refused connection, a 5xx or a 429 there
+    is an agent failure.
+
+    This checks the attribute, not the class, so it also accepts a
+    :class:`~adcp.types.core.TaskResult` carrying ``dispatched=False`` and an
+    error from another copy of the SDK.
+    """
+    return getattr(error, "dispatched", None) is False
+
+
 class ADCPError(Exception):
-    """Base exception for all AdCP client errors."""
+    """Base exception for all AdCP client errors.
+
+    Attributes:
+        dispatched: ``False`` when the SDK refused the request locally and no
+            bytes of the task's request left this process (see
+            :func:`is_pre_dispatch_error`). ``None`` otherwise: the request
+            may have been sent.
+        recovery: How to recover, in the AdCP ``error.recovery`` vocabulary:
+            ``"transient"`` (retry later), ``"correctable"`` (fix the request
+            or configuration, then retry) or ``"terminal"`` (needs human
+            action). ``None`` when the SDK cannot classify the failure.
+            :class:`ADCPTimeoutError` keeps its own ``recovery``: the
+            :class:`~adcp.task_options.TaskRecoveryMetadata` for a safe retry.
+    """
+
+    dispatched: Literal[False] | None = None
+    recovery: RecoveryLiteral | None = None
 
     def __init__(
         self,
@@ -164,6 +231,8 @@ class ADCPError(Exception):
 class ADCPConnectionError(ADCPError):
     """Connection to agent failed."""
 
+    recovery: RecoveryLiteral | None = "transient"
+
     def __init__(self, message: str, agent_id: str | None = None, agent_uri: str | None = None):
         """Initialize connection error."""
         suggestion = (
@@ -193,6 +262,8 @@ class ADCPAuthenticationError(ADCPError):
     ``www_authenticate`` when available, preserving the server's challenge
     for credential recovery.
     """
+
+    recovery: RecoveryLiteral | None = "correctable"
 
     def __init__(
         self,
@@ -233,7 +304,10 @@ class ADCPTimeoutError(ADCPError):
         self.timeout = timeout
         self.task_name = task_name
         self.operation_id = operation_id
-        self.recovery = recovery
+        # The safe-retry identity, not the base class's classification: a
+        # timeout is always retryable (see ``is_retryable``), and
+        # ``recovery.outcome_unknown`` says the mutation may have applied.
+        self.recovery = recovery  # type: ignore[assignment]
         suggestion = (
             f"The request took longer than {timeout}s." if timeout else "The request timed out."
         )
@@ -479,7 +553,15 @@ class RegistryError(ADCPError):
 
 
 class ADCPFeatureUnsupportedError(ADCPError):
-    """Seller does not support one or more required features."""
+    """Seller does not support one or more required features.
+
+    ``dispatched`` is ``False`` where the SDK refused the task from
+    already-known capabilities or its own version and feature gates, before
+    sending any of it. It is ``None`` where the refusal follows a response,
+    for example a response that cannot be converted to the caller's version.
+    """
+
+    recovery: RecoveryLiteral | None = "correctable"
 
     def __init__(
         self,
@@ -487,6 +569,10 @@ class ADCPFeatureUnsupportedError(ADCPError):
         declared_features: list[str] | None = None,
         agent_id: str | None = None,
         agent_uri: str | None = None,
+        *,
+        dispatched: Literal[False] | None = None,
+        field: str | None = None,
+        details: dict[str, Any] | None = None,
     ):
         """Initialize feature unsupported error.
 
@@ -495,9 +581,18 @@ class ADCPFeatureUnsupportedError(ADCPError):
             declared_features: Features the seller does declare.
             agent_id: Optional agent ID for context.
             agent_uri: Optional agent URI for context.
+            dispatched: Pass ``False`` only where no bytes of the task's
+                request left the process. See :func:`is_pre_dispatch_error`.
+            field: The request path the refusal names, in the AdCP
+                ``error.field`` form (``packages[0].start_requires_all_creatives_approved``).
+            details: Extra AdCP ``error.details`` for the failed task result.
         """
+        if dispatched is False:
+            self.dispatched = False
         self.unsupported_features = unsupported_features
         self.declared_features = declared_features or []
+        self.field = field
+        self.details = details
 
         missing = ", ".join(unsupported_features)
         message = f"Seller does not support: {missing}"
@@ -639,6 +734,11 @@ class ADCPTaskError(ADCPError):
         self.error_codes = [
             code for err in errors if isinstance((code := _access(err, "code")), str) and code
         ]
+        recoveries = self._effective_recoveries()
+        # The most demanding entry decides: terminal over correctable over transient.
+        self.recovery = next(
+            (r for r in ("terminal", "correctable", "transient") if r in recoveries), None
+        )
 
         message = f"{operation} failed"
         if errors:
@@ -681,6 +781,15 @@ class ADCPTaskError(ADCPError):
         return reasons[0] if reasons else None
 
     @property
+    def mutation_outcome(self) -> MutationOutcomeLiteral | None:
+        """AdCP 3.3: whether the failed request changed seller state.
+
+        Read off the first error, the one that terminates the request (and
+        fills ``adcp_error``). ``None`` means the seller made no claim.
+        """
+        return normalize_mutation_outcome(self.errors[0]) if self.errors else None
+
+    @property
     def wire_recoveries(self) -> tuple[RecoveryLiteral, ...]:
         """The `recovery` classification on each error, in wire order.
 
@@ -703,6 +812,11 @@ class ADCPTaskError(ADCPError):
         `correctable` entry blocks (caller must fix the request first — a
         retry as-is would re-trigger the same error).
         """
+        effective = self._effective_recoveries()
+        return bool(effective) and all(r == "transient" for r in effective)
+
+    def _effective_recoveries(self) -> list[RecoveryLiteral]:
+        """Each entry's recovery: the wire value, else the code table, else transient."""
         from adcp.server.helpers import CORRECTABLE_CODES, TERMINAL_CODES, TRANSIENT_CODES
 
         effective: list[RecoveryLiteral] = []
@@ -725,10 +839,7 @@ class ADCPTaskError(ADCPError):
                 # against a producer that ships a new code before the SDK
                 # learns about it.
                 effective.append("transient")
-
-        if not effective:
-            return False
-        return not any(r in ("terminal", "correctable") for r in effective)
+        return effective
 
 
 class IdempotencyConflictError(ADCPTaskError):
@@ -828,8 +939,12 @@ class IdempotencyUnsupportedError(ADCPError):
     declares ``supported=False``, or declares ``supported=True`` without a
     ``replay_ttl_seconds`` window. Per AdCP spec, clients MUST NOT assume a
     default — a seller that does not positively declare support cannot be
-    safely retried.
+    safely retried. The mutating task is never sent (``dispatched`` is
+    ``False``).
     """
+
+    dispatched: Literal[False] | None = False
+    recovery: RecoveryLiteral | None = "correctable"
 
     def __init__(
         self,
@@ -883,6 +998,15 @@ class AccountSetupRequiredError(_BuyerAccountError):
 
 class AccountPaymentRequiredError(_BuyerAccountError):
     """Account exists but needs payment before use."""
+
+
+class AccountRequestError(ADCPTaskError):
+    """``client.accounts.ensure`` could not be processed (AdCP 3.3).
+
+    Raised only when the seller could not process the call; ``errors`` carry
+    the wire codes. A pending, ambiguous or rejected account is a value
+    (``AccountPending``, ``AccountAmbiguous``, ``AccountRejected``), never this.
+    """
 
 
 ACCOUNT_ERROR_CODE_MAP: dict[str, type[ADCPTaskError]] = {

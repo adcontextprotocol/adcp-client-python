@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/get-reporting-status-request.json",
   "title": "Get Reporting Status Request",
   "x-status": "experimental",
   "x-tool-summary": "Check reporting health, enumerate expected periods and all retained revisions, or resolve one exact reporting revision.",
@@ -21,7 +20,7 @@
   },
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     },
     {
       "if": {
@@ -140,7 +139,7 @@
   "x-mutates-state": false,
   "properties": {
     "account": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-account-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-account-ref.json",
       "description": "Account whose caller-owned reporting status is queried."
     },
     "view": {
@@ -149,7 +148,7 @@
     "media_buy_ids": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-coverage.json#/definitions/ReportingMediaBuyId"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-coverage.json#/definitions/ReportingMediaBuyId"
       },
       "minItems": 1,
       "maxItems": 100,
@@ -172,8 +171,9 @@
     },
     "feed_purposes": {
       "type": "array",
+      "maxItems": 32,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -196,12 +196,13 @@
         "start",
         "end"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "health": {
       "type": "array",
+      "maxItems": 32,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/reporting-health.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-health.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -209,8 +210,9 @@
     },
     "finality": {
       "type": "array",
+      "maxItems": 32,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/reporting-finality.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reporting-finality.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -230,14 +232,14 @@
       "description": "Periods-view incremental-repair checkpoint previously returned as changes_checkpoint after fully consuming a response. Returns newly committed obligations, revisions, adjustments, materializations, consumer status statements, revision receipts, and adjustment receipts plus the current projection of each affected obligation. Omit for a full ledger read."
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/pagination-request.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-request.json",
       "description": "Periods or revision-view pagination. Cursors are bound to the authenticated caller, account, filters, and ledger snapshot."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

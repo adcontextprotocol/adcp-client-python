@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/manifest.schema.json",
   "title": "AdCP Manifest",
-  "description": "Machine-readable registry of every AdCP tool, error code, and specialism for a given AdCP version. SDKs consume this artifact at codegen time to derive their tool/error tables instead of hand-transcribing the spec. Replaces three categories of drift documented in adcp#3725: hand-rolled tool-by-protocol arrays, hand-classified error recovery, and hand-listed specialism→tool mappings.",
+  "description": "Machine-readable registry of every AdCP tool, error code, and specialism for a given AdCP version. SDKs consume this artifact at codegen time to derive their tool/error tables instead of hand-transcribing the spec. Replaces three categories of drift documented in adcp#3725: hand-rolled tool-by-protocol arrays, hand-classified error recovery, and hand-listed specialism\u2192tool mappings.",
   "type": "object",
   "required": [
     "adcp_version",
@@ -13,7 +12,7 @@
     "error_code_policy",
     "specialisms"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "properties": {
     "$schema": {
       "type": "string",
@@ -45,7 +44,7 @@
           "response_schema",
           "async_response_schemas"
         ],
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "protocol": {
             "type": "string",
@@ -98,7 +97,7 @@
           },
           "async_response_schemas": {
             "type": "array",
-            "description": "Paths to the tool's async response variants (typically -submitted, -working, -input-required). Empty array if the tool has no async surface. Buyer agents MUST handle every entry — a tool with async_response_schemas non-empty can return any of these from a non-final task state.",
+            "description": "Paths to the tool's async response variants (typically -submitted, -working, -input-required). Empty array if the tool has no async surface. Buyer agents MUST handle every entry \u2014 a tool with async_response_schemas non-empty can return any of these from a non-final task state.",
             "items": {
               "$ref": "#/definitions/schema_path"
             }
@@ -106,7 +105,7 @@
           "legacy_fallback": {
             "type": "object",
             "description": "How an SDK exposing this tool's current API may satisfy it against a peer that only exposes a legacy tool. This is caller-side adaptation metadata, not authorization or idempotency equivalence.",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "tool": {
                 "$ref": "#/definitions/tool_name",
@@ -203,7 +202,7 @@
         "terminal_schema_pointer_template",
         "terminal_schema_overrides"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "discriminator_field": {
           "type": "string",
@@ -227,12 +226,12 @@
     },
     "error_code_policy": {
       "type": "object",
-      "description": "How SDKs should handle codes outside the standard set. The error vocabulary is open: sellers MAY return platform-specific codes that aren't in `error_codes`. Agents MUST fall back to `default_unknown_recovery` for unknown codes — they SHOULD NOT throw or treat unknown codes as malformed responses.",
+      "description": "How SDKs should handle codes outside the standard set. The error vocabulary is open: sellers MAY return platform-specific codes that aren't in `error_codes`. Agents MUST fall back to `default_unknown_recovery` for unknown codes \u2014 they SHOULD NOT throw or treat unknown codes as malformed responses.",
       "required": [
         "default_unknown_recovery",
         "note"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "default_unknown_recovery": {
           "type": "string",
@@ -241,7 +240,7 @@
             "transient",
             "terminal"
           ],
-          "description": "The recovery classification an agent MUST apply to a code that is not present in this manifest's `error_codes` block. `transient` is the safe default — unknown codes from a non-conforming seller should be retried with backoff, not classified as fatal."
+          "description": "The recovery classification an agent MUST apply to a code that is not present in this manifest's `error_codes` block. `transient` is the safe default \u2014 unknown codes from a non-conforming seller should be retried with backoff, not classified as fatal."
         },
         "note": {
           "type": "string",
@@ -260,7 +259,7 @@
           "description",
           "suggestion"
         ],
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "recovery": {
             "type": "string",
@@ -269,7 +268,7 @@
               "transient",
               "terminal"
             ],
-            "description": "How the caller should respond. correctable: fix the request and retry. transient: retry with backoff. terminal: no autonomous recovery — operator intervention required."
+            "description": "How the caller should respond. correctable: fix the request and retry. transient: retry with backoff. terminal: no autonomous recovery \u2014 operator intervention required."
           },
           "description": {
             "type": "string",
@@ -296,7 +295,7 @@
           "entry_point_tools",
           "exercised_tools"
         ],
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "protocol": {
             "type": "string",

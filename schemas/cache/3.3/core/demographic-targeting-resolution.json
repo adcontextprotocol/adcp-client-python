@@ -1,16 +1,15 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/demographic-targeting-resolution.json",
   "title": "Demographic Targeting Resolution",
   "description": "Lossless exact age and gender package readback. requested preserves accepted buyer intent; applied preserves every actually booked dimension; execution identifies its mechanism. Sellers MUST reject unless requested, applied, and effective targeting denote exactly the same set, including independent unknown membership. Gender value order is immaterial. JSON Schema cannot prove semantic equality or actual execution; buyers SHOULD recompute equality. Joint signals use complete predicate unions, never independent projections of correlated dimensions.",
   "type": "object",
   "properties": {
     "requested": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/demographic-targeting-intent.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-targeting-intent.json",
       "description": "Canonical demographic predicate and determination constraints requested by the buyer."
     },
     "applied": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/demographic-predicate.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/demographic-predicate.json",
       "description": "Canonical demographic predicate actually applied by the seller."
     },
     "equivalent": {
@@ -28,7 +27,7 @@
               "const": "continuous_bounds"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
@@ -55,7 +54,7 @@
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
@@ -75,13 +74,13 @@
               "type": "array",
               "description": "Authoritative signal references whose demographic predicates were unioned to produce applied. Signal names alone never establish equivalence.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/signal-ref.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-ref.json"
               },
               "minItems": 1,
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
@@ -100,7 +99,7 @@
               "x-added-in": "3.3.0"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json",
               "x-status": "experimental",
               "x-added-in": "3.3.0"
             }
@@ -133,7 +132,7 @@
                       "x-added-in": "3.3.0"
                     },
                     "ext": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json",
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json",
                       "x-status": "experimental",
                       "x-added-in": "3.3.0"
                     }
@@ -154,9 +153,11 @@
                     },
                     "interval_ids": {
                       "type": "array",
+                      "maxItems": 1000,
                       "description": "Seller-scoped interval identifiers whose union produced applied.",
                       "items": {
                         "type": "string",
+                        "maxLength": 255,
                         "minLength": 1,
                         "x-entity": "demographic_interval_id"
                       },
@@ -166,7 +167,7 @@
                       "x-added-in": "3.3.0"
                     },
                     "ext": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json",
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json",
                       "x-status": "experimental",
                       "x-added-in": "3.3.0"
                     }
@@ -188,9 +189,10 @@
                     },
                     "signal_refs": {
                       "type": "array",
+                      "maxItems": 1000,
                       "description": "Authoritative signal references whose demographic predicates were unioned to produce applied. Signal names alone never establish equivalence.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/signal-ref.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-ref.json"
                       },
                       "minItems": 1,
                       "uniqueItems": true,
@@ -198,7 +200,7 @@
                       "x-added-in": "3.3.0"
                     },
                     "ext": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json",
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json",
                       "x-status": "experimental",
                       "x-added-in": "3.3.0"
                     }
@@ -226,7 +228,7 @@
                       "x-added-in": "3.3.0"
                     },
                     "ext": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json",
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json",
                       "x-status": "experimental",
                       "x-added-in": "3.3.0"
                     }
@@ -247,9 +249,10 @@
                     },
                     "signal_refs": {
                       "type": "array",
+                      "maxItems": 1000,
                       "description": "Authoritative signal references whose demographic predicates were unioned to produce applied. Signal names alone never establish equivalence.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/signal-ref.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/signal-ref.json"
                       },
                       "minItems": 1,
                       "uniqueItems": true,
@@ -257,7 +260,7 @@
                       "x-added-in": "3.3.0"
                     },
                     "ext": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json",
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json",
                       "x-status": "experimental",
                       "x-added-in": "3.3.0"
                     }
@@ -274,7 +277,7 @@
               "x-added-in": "3.3.0"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json",
               "x-status": "experimental",
               "x-added-in": "3.3.0"
             }
@@ -295,7 +298,7 @@
       "type": "array",
       "description": "Effective user-level age determination bases configured for this package after intersecting buyer accepted_bases, product supported_bases, and age_restriction. This is an auditable configuration readback, not proof that every impression used every listed basis.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/age-determination-basis.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/age-determination-basis.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -304,13 +307,13 @@
       "type": "array",
       "description": "Effective verification methods when applied_bases contains verified. A method name does not establish that a particular proof or claim was valid; runtime verification and claim entailment remain required.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/age-verification-method.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/age-verification-method.json"
       },
       "minItems": 1,
       "uniqueItems": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

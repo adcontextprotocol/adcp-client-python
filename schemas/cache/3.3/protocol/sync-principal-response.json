@@ -1,16 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/protocol/sync-principal-response.json",
   "title": "Sync Principal Response",
   "x-status": "experimental",
   "description": "Result of synchronizing selected sections of the principal's standing configuration. Applied responses return the complete current credential-free configuration. Validated dry-run responses report the would-be action without issuing durable identifiers. Failed responses deliberately cannot carry principal identifiers, versions, or configuration state.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "properties": {
@@ -44,8 +40,10 @@
               "description": "Seller-issued opaque identifier for this authenticated principal record. It is response-only, not a credential, not caller identity, and not advertiser-account authority."
             },
             "principal_kind": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/principal-kind.json",
-              "description": "Seller-resolved party kind of the authenticated principal: a buyer-agent workload, or an operator-side identity such as a person at the operator. Resolved solely from the seller's authorization system, never from request content, so per-party policy such as billing gates can rely on it."
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/principal-kind.json",
+              "deprecated": true,
+              "x-deprecated-in": "3.3.0",
+              "description": "Deprecated in 3.3. Seller-resolved party kind of the authenticated principal: a buyer-agent workload, or an operator-side identity such as a person at the operator. Resolved solely from the seller's authorization system, never from request content, so per-party policy such as billing gates can rely on it."
             },
             "configuration_version": {
               "type": "string",
@@ -54,12 +52,12 @@
               "description": "Opaque version of the persisted configuration. Compare only for equality and return it as expected_configuration_version on a later guarded replacement."
             },
             "configuration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/principal-state.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/principal-state.json"
             },
             "warnings": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
               },
               "maxItems": 16
             }
@@ -73,9 +71,10 @@
             "configuration_version",
             "configuration"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
+          "description": "Rejects `destination_ref` and `configuration_version`: a dry run issues no durable identifier.",
           "title": "Validated principal dry run",
           "type": "object",
           "properties": {
@@ -98,7 +97,7 @@
             "warnings": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
               },
               "maxItems": 16
             }
@@ -108,7 +107,21 @@
             "action",
             "dry_run"
           ],
-          "additionalProperties": false
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "destination_ref"
+                ]
+              },
+              {
+                "required": [
+                  "configuration_version"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
         },
         {
           "title": "Failed principal sync",
@@ -121,7 +134,7 @@
             "errors": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
               },
               "minItems": 1,
               "maxItems": 16
@@ -136,10 +149,10 @@
       ]
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

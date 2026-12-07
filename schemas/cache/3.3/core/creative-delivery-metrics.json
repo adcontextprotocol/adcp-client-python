@@ -1,11 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-delivery-metrics.json",
   "title": "Creative Delivery Metrics",
   "description": "Delivery metrics row for one creative within a package.",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-metrics.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
     },
     {
       "type": "object",

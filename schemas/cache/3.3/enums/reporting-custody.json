@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/reporting-custody.json",
   "title": "Reporting Custody",
   "description": "Whether the producer of a reporting feed is the system of record for the delivery numbers or derived them from an upstream system it does not control. Declared once in the pinned report definition source, so it holds for every revision of that definition. Read together with finality_basis. Experimental in AdCP 3.3.",
   "type": "string",

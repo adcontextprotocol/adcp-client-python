@@ -32,9 +32,9 @@ The core names you'll reach for (everything else is for advanced use):
       from adcp.signing import generate_signing_keypair
 
       # CLI equivalence:
-      #   adcp-keygen --alg ed25519 --purpose webhook-signing
+      #   adcp-keygen --alg ed25519 --purpose request-signing
       pem, public_jwk = generate_signing_keypair(
-          alg="ed25519", purpose="webhook-signing"
+          alg="ed25519", purpose="request-signing"
       )
 
       # Mode 0600, O_EXCL so an existing file is never overwritten.
@@ -132,6 +132,7 @@ from adcp.signing.autosign import (
     operation_needs_signing,
     signing_profile_for_adcp_version,
 )
+from adcp.signing.bindings import OriginBindingResolver, OriginBindings
 from adcp.signing.brand_authz import (
     BrandAuthorizationReason,
     BrandAuthorizationResolver,
@@ -148,6 +149,7 @@ from adcp.signing.brand_jwks import (
 from adcp.signing.canonical import (
     SignatureInputLabel,
     build_signature_base,
+    canonical_origin,
     canonicalize_authority,
     canonicalize_target_uri,
     malformed_authority_reason,
@@ -232,7 +234,9 @@ from adcp.signing.errors import (
     signature_challenge,
 )
 from adcp.signing.etld import (
+    PSL_SNAPSHOT,
     BrandDomainValidationError,
+    PublicSuffixListSnapshot,
     host_from,
     is_development_brand_domain,
     registrable_domain,
@@ -298,7 +302,7 @@ from adcp.signing.replay import (
     ReplayStore,
     supports_atomic_claim,
 )
-from adcp.signing.revocation import RevocationChecker, RevocationList
+from adcp.signing.revocation import RevocationChecker, RevocationDetails, RevocationList
 from adcp.signing.revocation_fetcher import (
     DEFAULT_GRACE_MULTIPLIER,
     REVOCATION_LIST_TYP,
@@ -323,6 +327,7 @@ from adcp.signing.signer_keys import (
     ResolvedSignerKey,
     SignerKeyResolver,
     StaticSignerKeys,
+    WbaSignerKeyResolver,
 )
 from adcp.signing.standard_webhooks import (
     StandardWebhookError,
@@ -332,6 +337,22 @@ from adcp.signing.standard_webhooks import (
 from adcp.signing.standard_webhooks import (
     decode_secret as decode_standard_webhook_secret,
 )
+from adcp.signing.trust import (
+    EvaluatedTrustRecord,
+    GrantAuthorization,
+    GrantRequest,
+    TrustGrantEvaluator,
+    TrustListing,
+    TrustRecordAbsentError,
+    TrustRecordError,
+    TrustRecordEvaluator,
+    TrustRecordMatchError,
+    TrustRecordNotFoundError,
+    TrustRecordUnavailableError,
+    TrustResponse,
+    trust_record_url,
+    validate_trust_record,
+)
 from adcp.signing.verifier import (
     RequestBodyMalformedError,
     SigningProfileVersion,
@@ -340,6 +361,23 @@ from adcp.signing.verifier import (
     VerifyOptions,
     strict_header_precheck,
     verify_request_signature,
+)
+from adcp.signing.wba import (
+    DirectoryResponse,
+    DiscoveredSignerKeys,
+    OriginRevocationChecker,
+    WbaAuthorizationError,
+    WbaDiscoveryError,
+    WbaRevokedKeyError,
+    WbaUnavailableError,
+    WbaVerificationError,
+    check_wba_revocation,
+    public_directory_key,
+    sign_key_directory,
+    sign_wba_request,
+    thumbprint_key_id,
+    verify_directory_response,
+    verify_wba_request,
 )
 
 # Conditional import: PgReplayStore needs the [pg] extra. Always expose
@@ -366,11 +404,49 @@ except ImportError:  # pragma: no cover — exercised by the [pg] extra tests
                 "`poetry add 'adcp[pg]'`)."
             )
 
+    # Resolve like the real class, so the public-API snapshot does not depend
+    # on whether the optional extra is installed.
+    PgReplayStore.__module__ = "adcp.signing.pg.replay_store"
+
 
 __all__ = [
+    "GrantRequest",
+    "WbaAuthorizationError",
+    "WbaDiscoveryError",
+    "WbaRevokedKeyError",
+    "WbaUnavailableError",
+    "check_wba_revocation",
+    "TrustListing",
+    "RevocationDetails",
+    "OriginRevocationChecker",
+    "EvaluatedTrustRecord",
+    "GrantAuthorization",
+    "TrustGrantEvaluator",
+    "TrustRecordAbsentError",
+    "TrustRecordError",
+    "TrustRecordEvaluator",
+    "TrustRecordMatchError",
+    "TrustRecordNotFoundError",
+    "TrustRecordUnavailableError",
+    "TrustResponse",
+    "trust_record_url",
+    "validate_trust_record",
+    "canonical_origin",
+    "OriginBindingResolver",
+    "OriginBindings",
+    "DirectoryResponse",
+    "DiscoveredSignerKeys",
+    "WbaVerificationError",
+    "public_directory_key",
+    "sign_key_directory",
+    "sign_wba_request",
+    "thumbprint_key_id",
+    "verify_directory_response",
+    "verify_wba_request",
     "JwksUriSignerKeys",
     "ResolvedSignerKey",
     "SignerKeyResolver",
+    "WbaSignerKeyResolver",
     "StaticSignerKeys",
     "ADCP_USE_GOVERNANCE",
     "ADCP_USE_REQUEST",
@@ -499,6 +575,8 @@ __all__ = [
     "build_ip_pinned_transport2",
     "build_signature_base",
     "BrandDomainValidationError",
+    "PSL_SNAPSHOT",
+    "PublicSuffixListSnapshot",
     "canonicalize_authority",
     "canonicalize_target_uri",
     "check_key_origin_consistency",

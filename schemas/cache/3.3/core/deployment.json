@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/deployment.json",
   "title": "Deployment",
   "description": "A signal deployment to a specific deployment target with activation status and key",
   "discriminator": {
@@ -28,7 +27,7 @@
           "description": "Whether signal is currently active on this deployment"
         },
         "activation_key": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/activation-key.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/activation-key.json",
           "description": "The key to use for targeting. Only present if is_live=true AND requester has access to this deployment."
         },
         "estimated_activation_duration_minutes": {
@@ -71,7 +70,7 @@
           "description": "Whether signal is currently active on this deployment"
         },
         "activation_key": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/activation-key.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/activation-key.json",
           "description": "The key to use for targeting. Only present if is_live=true AND requester has access to this deployment."
         },
         "estimated_activation_duration_minutes": {
@@ -85,7 +84,7 @@
           "description": "Timestamp when activation completed (if is_live=true)"
         },
         "delivery_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/signal-delivery-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/signal-delivery-status.json",
           "description": "Arrival of provider-initiated membership delivery; separate from is_live (addressability) and match_status.",
           "x-status": "experimental",
           "x-added-in": "3.3.0"
@@ -93,7 +92,7 @@
         "delivery": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/audience-source.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/audience-source.json"
             },
             {
               "not": {
@@ -108,13 +107,13 @@
           "x-added-in": "3.3.0"
         },
         "delivery_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json",
           "description": "Why delivery failed; present when delivery_status is failed. UNSUPPORTED_FEATURE when no declared rail intersects or the pin does not match.",
           "x-status": "experimental",
           "x-added-in": "3.3.0"
         },
         "match_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-status.json",
           "description": "Match outcome in the audience-status vocabulary sync_audiences reports; optional and rail-independent. too_small implies is_live false.",
           "x-status": "experimental",
           "x-added-in": "3.3.0"
@@ -135,13 +134,13 @@
           "x-added-in": "3.3.0"
         },
         "match_rate_basis": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-match-rate-basis.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-match-rate-basis.json",
           "description": "Where effective_match_rate came from, as on sync_audiences.",
           "x-status": "experimental",
           "x-added-in": "3.3.0"
         },
         "audience_size": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/audience-size.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/audience-size.json",
           "description": "People matched, as a range with stated precision (the #8024 shape), for platforms that report an interval. May replace matched_count. Omit when match_status is too_small.",
           "x-status": "experimental",
           "x-added-in": "3.3.0"

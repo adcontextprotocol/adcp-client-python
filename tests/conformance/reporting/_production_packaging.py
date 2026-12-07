@@ -41,6 +41,7 @@ ASSETS = (
     "ledger/reporting_status_selector_version.sql",
     "outbox/required_status_selector_schema.json",
     "ledger/reporting_projection.sql",
+    "ledger/reporting_status_checkpoint_offerings.sql",
     "ledger/reporting_projection_notifications.sql",
     "ledger/reporting_projection_feed.sql",
     "projection/required_schema.json",
@@ -55,7 +56,11 @@ SCHEMAS = (
     "protocol/get-adcp-capabilities-response.json",
     "bundled/protocol/get-adcp-capabilities-response.json",
 )
-RETAINED_SCHEMA_VERSIONS = ("3.2",)
+# The pinned bundle key: a stable release collapses to MAJOR.MINOR (3.3); a
+# prerelease kept its full identifier (3.3.0-rc.3).
+RETAINED_SCHEMA_VERSIONS = ("3.3",)
+# The packaged compliance tree keeps the exact release (src/adcp/_compliance/3.3.0).
+RETAINED_COMPLIANCE_RELEASES = ("3.3.0",)
 
 
 def production_schema_hashes():
@@ -170,8 +175,10 @@ def inspect_distribution(wheel, source):
                 ).read()
                 == raw
             )
-        for version in RETAINED_SCHEMA_VERSIONS:
-            for path in sorted((ROOT / "src/adcp/_compliance" / version).rglob("*")):
+        for version in RETAINED_COMPLIANCE_RELEASES:
+            compliance = ROOT / "src/adcp/_compliance" / version
+            assert compliance.is_dir(), compliance
+            for path in sorted(compliance.rglob("*")):
                 if path.is_file():
                     name = path.relative_to(ROOT / "src").as_posix()
                     assert archive.read(name) == path.read_bytes()

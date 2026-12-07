@@ -377,29 +377,33 @@ class TestGovernanceHandler:
                 return SyncPlansResponse(status="completed", plans=[])
 
             async def handle_check_governance(self, request, context=None):
-                # `verdict` is required by governance/check-governance-response.json. Upstream's
-                #   generator dropped declared and allOf-composed `required`, so their fixtures omit
-                #   it.
-                # verdict="approved" -- the document says this field was renamed from `status`,
-                #   which this call still passes as 'approved'.
+                # `verdict` is required by governance/check-governance-response.json, which
+                #   renamed the field from `status`; upstream's generator dropped declared and
+                #   allOf-composed `required`, so their fixtures omit it.
+                # AdCP 3.3: the rename is complete and `status` is no longer this document's
+                #   field at all -- it is the task status the protocol envelope wraps the
+                #   payload in. Measured on the merged tree, `CheckGovernanceResponse` declares
+                #   no `status` and requires check_id/verdict/explanation, so the `status=
+                #   "approved"` this call used to pass alongside `verdict` would land as an
+                #   EXTRA and put a value on the wire that the envelope's own enum refuses.
                 return CheckGovernanceResponse(
-                    verdict="approved",
                     check_id="chk_123",
-                    status="approved",
+                    verdict="approved",
                     plan_id="plan_123",
                     explanation="Approved",
                 )
 
             async def handle_report_plan_outcome(self, request, context=None):
-                # `outcome_state` is required by governance/report-plan-outcome-response.json.
-                #   Upstream's generator dropped declared and allOf-composed `required`, so their
-                #   fixtures omit it.
-                # outcome_state="accepted" -- the document says this field was renamed from
-                #   `status`, which this call still passes as 'accepted'.
+                # `outcome_state` is required by governance/report-plan-outcome-response.json,
+                #   which renamed the field from `status`; upstream's generator dropped declared
+                #   and allOf-composed `required`, so their fixtures omit it.
+                # AdCP 3.3 completes the rename: measured on the merged tree,
+                #   `ReportPlanOutcomeResponse` declares no `status` and requires
+                #   outcome_id/outcome_state, so the `status="accepted"` this call used to pass
+                #   alongside it is a field no document states.
                 return ReportPlanOutcomeResponse(
-                    outcome_state="accepted",
                     outcome_id="out_123",
-                    status="accepted",
+                    outcome_state="accepted",
                 )
 
             async def handle_get_plan_audit_logs(self, request, context=None):

@@ -1255,6 +1255,49 @@ def test_import_path_rename_is_idempotent(tmp_path: Path) -> None:
     assert [f for f in report.applied if f.kind == "rename_import"] == []
 
 
+def test_renamed_deep_imports_resolve_and_the_old_path_is_gone(tmp_path: Path) -> None:
+    """v10 removed the 9.x runtime alias: the old path no longer imports, and
+    every module the codemod rewrites to binds the names it rewrote.
+
+    **THE DESTINATIONS ARE ``DEEP_IMPORTS_RENAMED``'S OWN, AND THERE IS NO
+    ``brand_discovery`` AMONG THEM.**  Upstream asks this of
+    ``adcp.types.domains.brand_discovery`` -- the join's writer serving their own
+    cross-domain second spelling at a domain-shaped path -- which u1vy's confinement
+    retired, and which is the same retirement
+    ``test_apply_renames_deep_generated_poc_imports`` reads when it asserts the bare stem
+    RENAMES rather than splitting.  So the question upstream asks is asked here of the one
+    destination the codemod now has for ``generated_poc.brand``, which also binds the
+    ``Asset`` their ``_discovery`` half won.
+
+    ``__module__`` is not asserted, because a ``domains`` path IS the private module rather
+    than a re-export of it (``adcp.types.domains.__init__``'s mirror finder binds the built
+    ``adcp.types._schemas.*`` object under the second name), so every class reports its
+    ``_schemas`` spelling at both addresses.  Identity is the stronger claim and the one
+    the mirror makes, so identity is what this asks.
+    """
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("adcp.types.generated_poc.core.context")
+    new_brand = importlib.import_module("adcp.types.domains.brand")
+    new_rights = importlib.import_module("adcp.types.domains.brand.acquire_rights_request")
+    new_context = importlib.import_module("adcp.types.domains.core.context")
+    new_package = importlib.import_module("adcp.types.domains.media_buy.package_request")
+
+    # The four FROM-import destinations of ``DEEP_IMPORTS_RENAMED``, with the symbols each
+    # line asks of them.
+    for module, names in (
+        (new_brand, ("Brand", "LocalizedName", "Asset", "Fonts")),
+        (new_rights, ("AcquireRightsRequest",)),
+        (new_context, ("ContextObject",)),
+        (new_package, ("PackageRequest",)),
+    ):
+        for name in names:
+            assert hasattr(module, name), (module.__name__, name)
+
+    # One object per class however it is reached, which is what makes the rewrite safe.
+    private = importlib.import_module("adcp.types._schemas.brand")
+    assert new_brand.Brand is private.Brand
+
+
 def test_dry_run_reports_import_path_renames_without_writing(tmp_path: Path) -> None:
     path = _write(tmp_path, "app.py", DEEP_IMPORTS)
 
@@ -1335,3 +1378,41 @@ def test_json_report_carries_import_path_renames_under_applied(
 def test_cli_exits_zero_when_only_import_paths_need_renaming(tmp_path: Path) -> None:
     _write(tmp_path, "code.py", "from adcp.types.generated_poc.core.error import Error\n")
     assert v3_to_v4.main([str(tmp_path)]) == 0
+
+
+def test_docs_name_the_codemod_invocation_that_rewrites(tmp_path: Path) -> None:
+    """The docs and the codemod agree (#1417): the advice an adopter reads
+    names ``adcp migrate v3-to-v4 --apply``, and that invocation performs the
+    rewrite the advice promises."""
+    docs = Path(__file__).resolve().parents[1] / "docs" / "types-9-migration.md"
+    assert "`adcp migrate v3-to-v4 --apply` rewrites those lines" in docs.read_text("utf-8")
+
+    _write(tmp_path, "code.py", "from adcp.types.generated_poc.core.error import Error\n")
+    assert v3_to_v4.main([str(tmp_path), "--apply", "--allow-dirty"]) == 0
+    assert (tmp_path / "code.py").read_text() == "from adcp.types.domains.core.error import Error\n"
+
+
+def test_split_detection_uses_the_generated_discovery_suffix() -> None:
+    """The codemod restates the one suffix the generator gives a root discovery
+    schema, and the roots it rewrites between.
+
+    **NO STEM SPLITS IN THIS TREE, AND THAT IS THE ANSWER AND NOT A GAP.**  Upstream asks
+    for ``_split_halves("brand") == ("adcp.types.domains.brand_discovery",
+    "adcp.types.domains.brand")``, which held while the join's writer served their
+    ``brand_discovery`` path -- a cross-domain second spelling at a domain-shaped path,
+    retired by u1vy's confinement on 2026-12-01.  ``_split_halves`` answers from what the
+    installed SDK ships rather than from a table (``importlib.util.find_spec`` on the
+    suffixed name), so with no ``_discovery`` module emitted it returns ``None`` for every
+    stem -- which is what ``test_apply_renames_deep_generated_poc_imports`` reads when it
+    asserts the bare stem RENAMES instead of being flagged, and what this file's
+    ``DEEP_IMPORTS_RENAMED`` spells.  The constants below are the part of upstream's claim
+    that is about the codemod rather than about the tree, and the derivation they feed is
+    unchanged: should a ``_discovery`` module ship again, the halves are
+    ``f"{CANONICAL_TYPES_ROOT}.{stem}{ROOT_DISCOVERY_SUFFIX}"`` and
+    ``f"{CANONICAL_TYPES_ROOT}.{stem}"``.
+    """
+    assert v3_to_v4.ROOT_DISCOVERY_SUFFIX == "_discovery"
+    assert v3_to_v4.CANONICAL_TYPES_ROOT == "adcp.types.domains"
+    assert v3_to_v4.DEPRECATED_TYPES_ROOT == "adcp.types.generated_poc"
+    assert v3_to_v4._split_halves("brand") is None
+    assert v3_to_v4._split_halves("core") is None

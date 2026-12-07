@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/brand/verify-brand-claims-request.json",
   "title": "Verify Brand Claims Request (Bulk)",
-  "description": "Bulk variant of `verify_brand_claim` — ask a brand-agent to verify many claims in a single round-trip. Use when a caller (e.g., a crawler refreshing a brand portfolio, a creative-clearance pipeline batch, an inventory-onboarding scan) needs to verify 10s-100s of claims against one brand-agent and the per-call MCP overhead dominates. Each entry in `claims[]` carries the same `{ claim_type, claim }` shape as the single-target tool; the agent returns one result per claim in the same order (zip-by-index). Sibling to `verify_brand_claim`; the single-target tool remains the right choice for one-off verifications. Read-only; naturally idempotent — same per-claim dedup as the single-target tool (the brand's internal bookkeeping deduplicates per {caller_identity, claim_type, claim-target}).",
+  "description": "Bulk variant of `verify_brand_claim` \u2014 ask a brand-agent to verify many claims in a single round-trip. Use when a caller (e.g., a crawler refreshing a brand portfolio, a creative-clearance pipeline batch, an inventory-onboarding scan) needs to verify 10s-100s of claims against one brand-agent and the per-call MCP overhead dominates. Each entry in `claims[]` carries the same `{ claim_type, claim }` shape as the single-target tool; the agent returns one result per claim in the same order (zip-by-index). Sibling to `verify_brand_claim`; the single-target tool remains the right choice for one-off verifications. Read-only; naturally idempotent \u2014 same per-claim dedup as the single-target tool (the brand's internal bookkeeping deduplicates per {caller_identity, claim_type, claim-target}).",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     }
   ],
   "properties": {
@@ -89,7 +88,7 @@
                 },
                 "claimant_says": {
                   "type": "string",
-                  "description": "Optional context — what the claimant published or said."
+                  "description": "Optional context \u2014 what the claimant published or said."
                 },
                 "observed_at": {
                   "type": "string",
@@ -124,7 +123,7 @@
                   "description": "Shape matches brand.json properties[] entry.",
                   "properties": {
                     "type": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/property-type.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/property-type.json"
                     },
                     "identifier": {
                       "type": "string"

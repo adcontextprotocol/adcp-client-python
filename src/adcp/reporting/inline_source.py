@@ -92,6 +92,7 @@ from adcp.reporting.source import (
     ProductConstituentV1,
     ReportingAvailabilityStatus,
     ReportingConstituentCoverageV1,
+    ReportingDataThroughPrecision,
     ReportingFinalityEvidenceV1,
     ReportingMetricAvailabilityV1,
     ReportingSourceCapabilitiesV1,
@@ -104,10 +105,12 @@ from adcp.reporting.source import (
     SourceBatchManifestV1,
     SourceBatchObjectV1,
     SourceControlTotalV1,
+    SourceFormatV1,
     _validate_metric_applicability,
     deterministic_source_publication_id_v1,
     encode_source_batch_manifest_v1,
     publication_content_fingerprint_v1,
+    resolve_data_through_precision,
     source_batch_manifest_reference_v1,
     source_batch_object_set_sha256_v1,
 )
@@ -242,6 +245,14 @@ class InlineFetchResult:
     known-unsupported rather than known-empty.
     """
 
+    data_through_precision: ReportingDataThroughPrecision | None = field(default=None, kw_only=True)
+    """How the source qualifies :attr:`data_through`.
+
+    Omit this to retain the compatibility behavior, which derives an exact
+    bounded watermark for the requested slice. ``unknown`` requires an
+    explicit null watermark.
+    """
+
     rows: Sequence[Mapping[str, Any]]
     """Normalized rows.  Empty means an observed zero for every covered scope."""
 
@@ -289,6 +300,9 @@ class InlineFetchResult:
     scheduling correctly after a restart.
     """
 
+    finality_evidence: ReportingFinalityEvidenceV1 | None = field(default=None, kw_only=True)
+    """Explicit provider evidence for this publication, including its observed time and signal."""
+
     cell_availability: Mapping[str, Mapping[str, MetricEvidence]] | None = field(
         default=None, kw_only=True
     )
@@ -310,6 +324,10 @@ class InlineFetchResult:
     report that metric raise ``ValueError`` before staging. A zero-row batch must
     be wholly explicit-zero or wholly unavailable under the existing contract.
     """
+
+    def __post_init__(self) -> None:
+        if self.data_through_precision is not None:
+            resolve_data_through_precision(self.data_through, self.data_through_precision)
 
     @classmethod
     def all_present(
@@ -719,6 +737,9 @@ class InlineReportingSource:
                 f"{sorted(unsupported)} declare evidenced manifests, which would require "
                 "per-call provider evidence this adapter cannot truthfully produce"
             )
+        for offering in capabilities.offerings:
+            if not self.supports_output_format(offering.formats):
+                raise ValueError("inline source formats must include uncompressed NDJSON")
         self._capabilities = capabilities
         self._fetch = fetch
         self._staging = staging or InMemoryStagingStore()
@@ -737,6 +758,14 @@ class InlineReportingSource:
     @property
     def capabilities(self) -> ReportingSourceCapabilitiesV1:
         return self._capabilities
+
+    @staticmethod
+    def supports_output_format(formats: Sequence[SourceFormatV1]) -> bool:
+        """The inline writer stages one uncompressed NDJSON object."""
+        return any(
+            fmt.media_type == "application/x-ndjson" and fmt.compression == "none"
+            for fmt in formats
+        )
 
     @property
     def staging(self) -> ReportingStagingStore:
@@ -908,7 +937,28 @@ class InlineReportingSource:
         cancel: asyncio.Event,
     ) -> ReportingSourceExecutorResult:
         observed_at = self._clock()
-        data_through = _clamp_watermark(request, result.data_through, observed_at)
+        availability_data_through: datetime | None = _clamp_watermark(
+            request, result.data_through, observed_at
+        )
+        data_through: datetime | None = availability_data_through
+        if result.data_through_precision is not None:
+            precision = resolve_data_through_precision(
+                result.data_through, result.data_through_precision
+            )
+            if precision == "unknown":
+                availability_data_through = None
+                data_through = None
+            else:
+                assert result.data_through is not None
+                declared = _utc(result.data_through)
+                if not _utc(request.period.start) <= declared <= _utc(request.period.end):
+                    raise ValueError("data_through must be inside the reporting period")
+                if declared > min(_utc(request.period.source_read_cutoff_at), _utc(observed_at)):
+                    raise ValueError(
+                        "data_through must not follow observed_at or the source read cutoff"
+                    )
+                availability_data_through = declared
+                data_through = declared
         overrides = _validate_cell_availability(request, result.cell_availability)
         covered = (
             {item.constituent_id for item in request.coverage.constituents}
@@ -938,7 +988,7 @@ class InlineReportingSource:
             )
 
         statuses = self._derive_statuses(
-            request, result, covered, rows_by_constituent, data_through
+            request, result, covered, rows_by_constituent, availability_data_through
         )
         constituents, cells = self._resolve_availability(
             request,
@@ -946,13 +996,39 @@ class InlineReportingSource:
             overrides=overrides,
             statuses=statuses,
             rows_by_constituent=rows_by_constituent,
-            data_through=data_through,
+            data_through=availability_data_through,
             observed_at=observed_at,
         )
         # Granular watermarks are bounded by the batch watermark on the wire.
         # Advancing it for an explicit cell must not advance fallback cells.
-        data_through = max(data_through, *(cell.data_through or data_through for cell in cells))
+        if result.data_through_precision is None and data_through is not None:
+            data_through = max(data_through, *(cell.data_through or data_through for cell in cells))
+        event_time_through = (
+            data_through
+            if data_through is not None
+            else min(
+                _utc(request.period.end),
+                _utc(request.period.source_read_cutoff_at),
+                _utc(observed_at),
+            )
+        )
         coverage_status = _roll_up([item.status for item in constituents])
+
+        if (
+            request.publication_class == "AUTHORITATIVE"
+            and data_through is None
+            and coverage_status == "full"
+        ):
+            return ReportingSourceExecutorResult.failed(
+                ReportingSourceErrorV1(
+                    code="PARTIAL_RESULT",
+                    retry="retryable",
+                    safe_message=(
+                        "an authoritative reporting source cannot prove full coverage "
+                        "while its batch watermark is unknown"
+                    ),
+                )
+            )
 
         if request.coverage.expected == "full" and coverage_status != "full":
             # Never publish a partial answer to a full-coverage slice; the
@@ -1024,6 +1100,8 @@ class InlineReportingSource:
                 request,
                 observed_at=observed_at,
                 data_through=data_through,
+                data_through_precision=result.data_through_precision,
+                event_time_through=event_time_through,
                 staged=staged,
                 constituents=constituents,
                 cells=cells,
@@ -1033,6 +1111,7 @@ class InlineReportingSource:
                 control_totals=control_totals,
                 warnings=warnings,
                 provisional_until=result.provisional_until,
+                finality_evidence=result.finality_evidence,
             )
 
             manifest_bytes = encode_source_batch_manifest_v1(manifest)
@@ -1056,7 +1135,7 @@ class InlineReportingSource:
         result: InlineFetchResult,
         covered: set[str],
         rows_by_constituent: Mapping[str, Sequence[Mapping[str, Any]]],
-        data_through: datetime,
+        data_through: datetime | None,
     ) -> dict[str, ReportingAvailabilityStatus]:
         """Turn "what came back" into per-constituent publication evidence.
 
@@ -1065,9 +1144,10 @@ class InlineReportingSource:
         numbers are real but the window is not finished, which is ``delayed``,
         not complete.
         """
-        short_of_the_window = request.publication_class == "AUTHORITATIVE" and _utc(
-            data_through
-        ) < _utc(request.period.end)
+        short_of_the_window = data_through is None or (
+            request.publication_class == "AUTHORITATIVE"
+            and _utc(data_through) < _utc(request.period.end)
+        )
         statuses: dict[str, ReportingAvailabilityStatus] = {}
         for item in request.coverage.constituents:
             constituent_id = item.constituent_id
@@ -1091,7 +1171,7 @@ class InlineReportingSource:
         overrides: Mapping[str, Mapping[str, MetricEvidence]],
         statuses: Mapping[str, ReportingAvailabilityStatus],
         rows_by_constituent: Mapping[str, Sequence[Mapping[str, Any]]],
-        data_through: datetime,
+        data_through: datetime | None,
         observed_at: datetime,
     ) -> tuple[list[ReportingConstituentCoverageV1], list[ReportingMetricAvailabilityV1]]:
         """Resolve cells first, then derive coverage without widening their claims."""
@@ -1131,8 +1211,23 @@ class InlineReportingSource:
                                 "data_through must not precede the reporting period"
                             )
                         watermark = _clamp_watermark(request, watermark, observed_at)
+                        if (
+                            result.data_through_precision is not None
+                            and result.data_through_precision != "unknown"
+                            and data_through is not None
+                            and watermark > data_through
+                        ):
+                            raise _CellEvidenceError(
+                                f"cell_availability ({constituent_id!r}, {metric!r}) "
+                                "data_through must not follow the declared batch watermark"
+                            )
                     elif status == "explicit_zero":
                         watermark = data_through
+                    if status in _AVAILABLE and watermark is None:
+                        raise _CellEvidenceError(
+                            f"cell_availability ({constituent_id!r}, {metric!r}) "
+                            "needs a watermark when batch precision is unknown"
+                        )
                     if (
                         status in _AVAILABLE
                         and request.publication_class == "AUTHORITATIVE"
@@ -1198,7 +1293,9 @@ class InlineReportingSource:
         request: ReportingSourceSliceRequestV1,
         *,
         observed_at: datetime,
-        data_through: datetime,
+        data_through: datetime | None,
+        data_through_precision: ReportingDataThroughPrecision | None,
+        event_time_through: datetime,
         staged: SourceBatchObjectV1,
         constituents: list[ReportingConstituentCoverageV1],
         cells: list[ReportingMetricAvailabilityV1],
@@ -1208,6 +1305,7 @@ class InlineReportingSource:
         control_totals: list[SourceControlTotalV1],
         warnings: list[str],
         provisional_until: datetime | None,
+        finality_evidence: ReportingFinalityEvidenceV1 | None,
     ) -> SourceBatchManifestV1:
         coverage = SourceBatchCoverageV1(
             denominator_fingerprint=request.coverage.denominator_fingerprint,
@@ -1238,7 +1336,8 @@ class InlineReportingSource:
             "period": request.period,
             "revision_kind": request.revision_kind,
             "supersedes_publication_id": request.supersedes_publication_id,
-            "finality_evidence": ReportingFinalityEvidenceV1(
+            "finality_evidence": finality_evidence
+            or ReportingFinalityEvidenceV1(
                 basis=(
                     "provisional_observation"
                     if request.publication_class == "PROVISIONAL_SNAPSHOT"
@@ -1253,6 +1352,7 @@ class InlineReportingSource:
             ),
             "observed_at": observed_at,
             "data_through": data_through,
+            "data_through_precision": data_through_precision,
             "acquired_at": max(_utc(observed_at), finality_at),
             "currency": request.currency,
             "requested_dimensions": list(request.requested_dimensions),
@@ -1264,7 +1364,9 @@ class InlineReportingSource:
             "metric_availability": cells,
             "coverage": coverage,
             "explicit_zero": explicit_zero,
-            "event_time_range": None if row_count == 0 else (request.period.start, data_through),
+            "event_time_range": (
+                None if row_count == 0 else (request.period.start, event_time_through)
+            ),
             "prior_checkpoint": request.prior_checkpoint,
             "warnings": warnings,
         }

@@ -1,16 +1,15 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-file-entry.json",
   "title": "Reporting File Entry",
   "x-status": "experimental",
   "description": "One immutable data object committed by a reporting file manifest.",
   "type": "object",
   "properties": {
     "object_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-file-object-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-file-object-ref.json"
     },
     "native_version_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-native-version-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-native-version-ref.json"
     },
     "size_bytes": {
       "type": "integer",
@@ -39,5 +38,5 @@
     "sha256",
     "row_count"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

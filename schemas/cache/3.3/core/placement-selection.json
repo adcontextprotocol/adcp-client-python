@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/placement-selection.json",
   "title": "Placement Selection",
   "description": "Complete purchased placement set within a product. This is inventory targeting, not creative routing: creative_assignments[].placement_refs route a creative only within this purchased set. Requests use mode selected to name the complete required set or mode default to accept the product/seller default. Across discovery, create, and update, a selected set is satisfied inherently when it exactly equals a fixed product's complete included placement set; this exact restatement does not require overlay_support.placement_selection, while partial selection does. Included placements are never independently selectable. Products with any fixed mode:included placement cannot advertise selectable placement overlay support because the fixed placement would make a partial buyer-selected set incomplete; sellers expose separately selectable inventory when needed. Successful package readback MUST echo the committed selected set. Sellers reject unknown, duplicate, cross-publisher, incompatible, or partially applicable refs rather than silently changing the selection.",
   "type": "object",
@@ -24,7 +23,7 @@
               {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/placement-ref.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-ref.json"
                   },
                   {
                     "required": [
@@ -34,7 +33,7 @@
                 ]
               },
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/placement-identity.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-identity.json"
               }
             ]
           },
@@ -42,16 +41,17 @@
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
         "mode",
         "placement_refs"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
+      "description": "Rejects `placement_refs`: the default mode names no placements.",
       "title": "Product default placements",
       "type": "object",
       "properties": {
@@ -60,13 +60,18 @@
           "const": "default"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
         "mode"
       ],
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "required": [
+          "placement_refs"
+        ]
+      }
     }
   ]
 }

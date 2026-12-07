@@ -1,9 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/control-media-buy-response.json",
   "title": "Control Media Buy Response",
   "description": "Result of applying operational controls without embedding the package or creative object graphs.",
   "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+    }
+  ],
   "discriminator": {
     "propertyName": "status"
   },
@@ -26,7 +30,7 @@
           "minimum": 1
         },
         "media_buy_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/media-buy-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-status.json"
         },
         "implementation_date": {
           "type": [
@@ -47,7 +51,7 @@
         "available_actions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-action.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action.json"
           },
           "uniqueItems": true
         },
@@ -57,7 +61,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/warning.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/warning.json"
               },
               {
                 "properties": {
@@ -71,14 +75,10 @@
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
-        },
-        "replayed": {
-          "type": "boolean",
-          "const": true
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -86,7 +86,7 @@
         "media_buy_id",
         "revision"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
         "required": [
           "errors"
@@ -104,33 +104,43 @@
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
-        },
-        "replayed": {
-          "type": "boolean",
-          "const": true
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
         "status",
         "errors"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
-        "required": [
-          "media_buy_id"
+        "anyOf": [
+          {
+            "required": [
+              "media_buy_id"
+            ]
+          },
+          {
+            "required": [
+              "warnings"
+            ]
+          }
         ]
       }
     },
     {
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-submitted.json"
+        }
+      ],
       "title": "Control Submitted",
       "type": "object",
       "properties": {
@@ -138,42 +148,23 @@
           "type": "string",
           "const": "submitted"
         },
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "x-entity": "task"
-        },
-        "message": {
-          "type": "string",
-          "maxLength": 2000
-        },
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
-        },
-        "replayed": {
-          "type": "boolean",
-          "const": true
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
-        "status",
-        "task_id"
+        "status"
       ],
-      "additionalProperties": false,
-      "not": {
-        "required": [
-          "media_buy_id"
-        ]
-      }
+      "additionalProperties": true
     }
   ]
 }

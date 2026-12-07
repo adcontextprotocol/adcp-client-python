@@ -1,20 +1,16 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/collection/get-collection-list-response.json",
   "title": "Get Collection List Response",
   "description": "Response payload for get_collection_list task. Returns resolved collection entries with identification and key metadata for matching. Consumers should cache the resolved collections and refresh based on cache_valid_until.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "properties": {
     "list": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/collection/collection-list.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/collection/collection-list.json",
       "description": "The collection list metadata (always returned)"
     },
     "collections": {
@@ -29,7 +25,7 @@
           },
           "publisher_domain": {
             "type": "string",
-            "description": "Domain of the adagents.json that declares this collection — the canonical namespace for collection_id. SHOULD be returned whenever known: together with collection_id it is the domain-qualified identity that makes a resolved row matchable when no platform-independent distribution identifier exists (e.g. a channel known only by a platform_channel_id)."
+            "description": "Domain of the adagents.json that declares this collection \u2014 the canonical namespace for collection_id. SHOULD be returned whenever known: together with collection_id it is the domain-qualified identity that makes a resolved row matchable when no platform-independent distribution identifier exists (e.g. a channel known only by a platform_channel_id)."
           },
           "collection_id": {
             "type": "string",
@@ -47,7 +43,7 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/distribution-identifier-type.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/distribution-identifier-type.json",
                   "description": "Type of distribution identifier"
                 },
                 "value": {
@@ -59,7 +55,7 @@
                 "type",
                 "value"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "not": {
                 "required": [
                   "type"
@@ -73,7 +69,7 @@
             }
           },
           "content_rating": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/content-rating.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/content-rating.json",
             "description": "Baseline content rating for this collection"
           },
           "genre": {
@@ -84,21 +80,21 @@
             }
           },
           "genre_taxonomy": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/genre-taxonomy.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/genre-taxonomy.json",
             "description": "Taxonomy system for genre values"
           },
           "kind": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/collection-kind.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-kind.json"
           }
         },
         "required": [
           "name"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/pagination-response.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json"
     },
     "resolved_at": {
       "type": "string",
@@ -119,7 +115,7 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/distribution-identifier-type.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/distribution-identifier-type.json",
               "description": "Type of distribution identifier"
             },
             "value": {
@@ -131,7 +127,7 @@
             "type",
             "value"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "not": {
             "required": [
               "type"
@@ -146,10 +142,10 @@
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

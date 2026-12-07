@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/accepted-governance-agents.json",
   "title": "Accepted Governance Agents",
   "description": "Seller-wide advisory acceptance matchers for buyer-bound governance agents. The union is permissive: a candidate satisfying any matcher is accepted by this declaration. The sync_governance response remains authoritative per account.",
   "type": "object",
@@ -32,7 +31,7 @@
               "kind",
               "agent_url"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "properties": {
@@ -85,7 +84,7 @@
               "verification_modes",
               "max_age_seconds"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         ]
       },
@@ -95,5 +94,5 @@
   "required": [
     "any_of"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

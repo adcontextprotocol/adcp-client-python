@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/collection-ref.json",
   "title": "Collection Reference",
   "description": "Canonical reference to a collection. Collection IDs are scoped to the adagents.json at publisher_domain, so both fields participate in identity.",
   "type": "object",

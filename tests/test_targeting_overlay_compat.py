@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from importlib import import_module
 from typing import Any
 
 import pytest
@@ -51,19 +50,6 @@ _CONTAINERS = [
     pytest.param(PackageRequest, _NEW_PACKAGE, id="public-PackageRequest"),
     pytest.param(PackageUpdate, _EXISTING_PACKAGE, id="public-PackageUpdate"),
 ]
-try:
-    _forecast_module = import_module("adcp.types.domains.media_buy.package_forecast_input")
-except ModuleNotFoundError as exc:
-    if exc.name != "adcp.types.domains.media_buy.package_forecast_input":
-        raise
-else:
-    _CONTAINERS.append(
-        pytest.param(
-            _forecast_module.PackageForecastInput,
-            {"pricing_option_id": "price-1", "budget": 1000},
-            id="PackageForecastInput",
-        )
-    )
 _REQUEST_PATHS = [
     pytest.param("create_media_buy", "packages", id="create"),
     pytest.param("update_media_buy", "packages", id="update"),
@@ -223,6 +209,19 @@ def test_subclass_null_intent_survives_request_serialization(
     request = _request(task, collection, overlay)
     assert getattr(request, collection)[0].targeting_overlay is overlay
     params = request.model_dump(mode="json", exclude_none=True)
+    # Upstream reads this as ``{k: v for ... if v is not None or k in
+    # null_admitting_fields(overlay_class)}``: on SDK 10 a received ``null`` on a
+    # null-admitting field is already on the DEFAULT dump (#1615) and
+    # ``preserve_explicit_nulls`` only restores the rest. This tree keys the omission on
+    # ``required`` and states it once per model (``base._the_absence_rule``), not on
+    # null-admission, so the default dump leaves every optional ``None`` off and the
+    # client path puts the supplied ones back -- which is the assertion below and the
+    # ``preserve_explicit_nulls`` round trip that follows it. Measured: all 37 of
+    # ``TargetingOverlayInput``'s properties admit a ``null`` (``_base.omits_none``, which
+    # is this tree's name for the question upstream's helper asks), and
+    # ``model_dump(mode="json", exclude_none=True)`` of ``{"geo_regions": ["US-NY"],
+    # "geo_countries": None}`` is ``{"geo_regions": ["US-NY"]}`` -- so upstream's
+    # generalisation would assert a key this tree does not put there.
     assert params[collection][0]["targeting_overlay"] == {"geo_regions": ["US-NY"]}
 
     wire = preserve_explicit_nulls(request, params, task_name=task, version="3.2.0-rc.3")
@@ -383,3 +382,21 @@ def test_field_serialization_schema_keeps_only_mutation_input(
     node = container.model_json_schema(mode="serialization")["properties"]["targeting_overlay"]
     assert "anyOf" not in node, node
     assert node["$ref"] == "#/$defs/TargetingOverlayInput", node
+
+
+# FOUR CLAUSES OF UPSTREAM'S STOOD BELOW THIS AND NONE OF THEM HAS A SUBJECT HERE.
+# ``test_targeting_patch_fails_closed_on_generated_shape_drift`` and
+# ``test_targeting_patch_preserves_generated_field_metadata`` call
+# ``adcp.types._forward_compat._patch_targeting_overlay``,
+# ``test_forward_compat_patches_survive_a_second_pass`` calls
+# ``_apply_forward_compat``, and
+# ``test_a_failed_eager_import_surfaces_instead_of_reading_as_a_missing_name`` breaks
+# ``importlib.import_module`` for ``adcp.types._eager``. All three modules -- ``_eager``,
+# ``_ergonomic``, ``_forward_compat`` -- were upstream's import-time patch layer and went
+# with their generator (300fd4a4a: "the field takes the document's type, and six tests
+# graded a deleted layer"). What the patch layer widened the field INTO is what this tree
+# emits for it directly, which is the obligation the two clauses above grade: the field's
+# published node is ``TargetingOverlayInput`` with no null arm and no
+# ``SkipJsonSchema[TargetingOverlay]`` second arm, in validation mode and in serialization
+# mode, for all six containers. There is no patch left to fail closed, so there is nothing
+# for a drift guard to guard.

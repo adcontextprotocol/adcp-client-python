@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/cpc-option.json",
   "title": "CPC Pricing Option",
   "description": "Cost Per Click pricing. If fixed_price is present, it's fixed pricing. If absent, it's auction-based.",
   "type": "object",
@@ -43,7 +42,7 @@
     },
     "price_guidance": {
       "description": "Optional pricing guidance for auction-based bidding",
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/price-guidance.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/pricing-options/price-guidance.json"
     },
     "min_spend_per_package": {
       "type": "number",
@@ -52,18 +51,13 @@
     },
     "price_breakdown": {
       "description": "Breakdown of how fixed_price was derived from the list (rate card) price. Only meaningful when fixed_price is present.",
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/price-breakdown.json"
-    },
-    "price_adjustments": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/price-adjustments.json",
-      "x-added-in": "3.3.0",
-      "x-status": "experimental"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/pricing-options/price-breakdown.json"
     },
     "eligible_adjustments": {
       "type": "array",
-      "description": "Adjustment kinds applicable to this pricing option. Tells buyer agents which adjustments are available before negotiation. When absent, no adjustments are pre-declared — the buyer should check price_breakdown if present.",
+      "description": "Adjustment kinds applicable to this pricing option. Tells buyer agents which adjustments are available before negotiation. When absent, no adjustments are pre-declared \u2014 the buyer should check price_breakdown if present.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/adjustment-kind.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/adjustment-kind.json"
       },
       "uniqueItems": true
     }
@@ -73,10 +67,5 @@
     "pricing_model",
     "currency"
   ],
-  "dependencies": {
-    "price_adjustments": [
-      "fixed_price"
-    ]
-  },
   "additionalProperties": true
 }

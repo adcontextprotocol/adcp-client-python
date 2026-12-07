@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/compliance/get-creative-features-completion.json",
   "title": "Get Creative Features Compliance Completion",
   "description": "Bounded get_creative_features terminal success fixture accepted by force_task_completion. It carries the result identity and optional economics exercised by conformance; production terminal artifacts validate against the full task response schema.",
   "type": "object",
@@ -17,7 +16,7 @@
     "results": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/creative-feature-result.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/creative/creative-feature-result.json"
       }
     },
     "pricing_option_id": {
@@ -33,7 +32,7 @@
       "pattern": "^[A-Z]{3}$"
     },
     "consumption": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-consumption.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-consumption.json"
     }
   },
   "required": [

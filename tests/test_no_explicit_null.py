@@ -363,24 +363,34 @@ def test_every_optional_field_either_carries_the_marker_or_admits_null(
             )
 
 
-#: Where the generator WRITES. ``adcp.types.domains`` is a ``sys.meta_path``
-#: mirror in this emission -- it binds ``adcp.types.domains.<rest>`` to the
-#: module ``adcp.types._schemas.<rest>`` already is, and has no directory of its
-#: own -- so an ``rglob`` over it finds nothing and every file-level sweep below
-#: it passes vacuously. The emitted tree is ``adcp/types/_schemas``.
+#: Where the generator WRITES. ``adcp.types.domains`` is an IMPORT path and a
+#: supported one -- a ``sys.meta_path`` mirror binds ``adcp.types.domains.<rest>``
+#: to the module ``adcp.types._schemas.<rest>`` already is -- but the files live
+#: under ``_schemas``, so that is what a file-level sweep has to range over.
 _EMITTED = Path(public_types.__file__).parent / "_schemas"
 
+#: The mirrored path, swept as well. Upstream's own sweep named it, and it is not
+#: vacuous after a merge: anything left under ``domains`` that is not a ``.pyi``
+#: stub is a module no generator of ours wrote, and a mark in one is the same
+#: defect at a different address.
+_MIRRORED = Path(public_types.__file__).parent / "domains"
 
-def test_no_generated_module_still_carries_the_transient_mark() -> None:
-    """The ``x-adcp-no-explicit-null`` key is a generator-internal carrier and never ships."""
-    offenders = [
-        path.relative_to(_EMITTED)
-        for path in _EMITTED.rglob("*.py")
-        if "x-adcp-no-explicit-null" in path.read_text()
-    ]
+
+#: Every generator-internal mark that must not reach a shipped artifact.
+#: ``x-adcp-no-explicit-null`` carried the null-refusal rule; 3.3 added
+#: ``x-adcp-omit-unset-default`` for the unset-schema-default rule. Both are
+#: consumed during generation and neither is part of the published surface.
+_TRANSIENT_MARKS = ("x-adcp-no-explicit-null", "x-adcp-omit-unset-default")
+
+
+@pytest.mark.parametrize("key", _TRANSIENT_MARKS)
+@pytest.mark.parametrize("root", [_EMITTED, _MIRRORED], ids=["_schemas", "domains"])
+def test_no_generated_module_still_carries_the_transient_mark(root: Path, key: str) -> None:
+    """A generator mark is a generator-internal carrier and never ships."""
+    offenders = [path.relative_to(root) for path in root.rglob("*.py") if key in path.read_text()]
     assert offenders == []
-    for path in _EMITTED.rglob("*.json"):
-        assert "x-adcp-no-explicit-null" not in path.read_text(), path
+    for path in root.rglob("*.json"):
+        assert key not in path.read_text(), path
 
 
 def test_the_marker_is_gone_from_the_generated_tree() -> None:

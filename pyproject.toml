@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "adcp"
-version = "9.6.1"
+version = "10.2.1"
 description = "Official Python client for the Ad Context Protocol (AdCP)"
 authors = [
     {name = "AdCP Community", email = "maintainers@adcontextprotocol.org"}
@@ -90,7 +90,15 @@ dependencies = [
     # streamable-HTTP session manager's explicit configuration arguments.
     "mcp>=2.0.0,<3.0",
     "email-validator>=2.0.0",
-    "cryptography>=41.0.0",
+    # Floor at 45.0.1 because joserfc (below) requires it.
+    "cryptography>=45.0.1",
+    # JOSE (RFC 7515 JWS, RFC 7517 JWK, RFC 7638 thumbprints) for
+    # ``adcp.signing.jws`` and ``adcp.signing.keygen``: the SDK keeps only the
+    # AdCP profile rules (typ, alg allow-list, strict JSON) on top. BSD-3.
+    "joserfc>=1.7.5,<2",
+    # Standard Webhooks v1, the specification's own reference package, for
+    # ``adcp.signing.standard_webhooks``. MIT, no dependencies.
+    "standardwebhooks>=1.1.0,<2",
     # RFC 8785 JSON Canonicalization Scheme — used by the server-side
     # idempotency middleware to compute the spec-mandated payload hash for
     # replay detection. Tiny pure-Python dep, no transitive weight.
@@ -143,6 +151,22 @@ dependencies = [
     # httpx2 2.5.0 requires idna>=3.18. Upper bound at <4 because IDNA
     # semantics across a major are not contracted.
     "idna>=3.18,<4",
+    # RFC 9421 HTTP Message Signatures for every signing profile
+    # (``adcp.signing._rfc9421``): signature bases, ``Signature-Input``
+    # assembly, the ;key and ;req component parameters, prepare/apply for an
+    # awaited signature, and the ed25519 / ecdsa-p256-sha256 algorithms. 2.1
+    # is the floor: it resolves ;key and ;req (pyauth#30) and adds
+    # prepare/apply (pyauth#31). The diagnostic base builder reaches two
+    # protected hooks (``_build_signature_base``,
+    # ``_parse_covered_component_ids``); the upper bound and
+    # tests/conformance/signing/test_rfc9421_library_contract.py guard them.
+    # Apache-2.0, depends only on cryptography.
+    "http-message-signatures>=2.1.0,<3",
+    # RFC 8941 / RFC 9651 Structured Fields (successor to the archived
+    # http-sfv). 1.4.0 is the tested floor; ``on_duplicate_key`` lets the SDK
+    # refuse a duplicate dictionary key or parameter instead of keeping the
+    # last. MIT.
+    "http-sf>=1.4.0,<2",
 ]
 
 [project.scripts]
@@ -166,6 +190,9 @@ dev = [
     # ad-hoc and absent from this list, so a ``uv sync`` removed it and every pytest
     # invocation then failed with ``unrecognized arguments: --timeout``.
     "pytest-timeout>=2.3",
+    # The spec's reporting-subscription coverage vectors are derived with IANA
+    # tzdata 2026f. It also supplies legacy aliases when the OS omits them.
+    "tzdata==2026.6",
     "freezegun==1.5.5",  # isolated deferred-schema compatibility regressions
     "mypy==1.20.2",
     "pyright==1.1.414",  # real imported-base adopter regressions
@@ -251,6 +278,7 @@ namespaces = true
 
 [tool.setuptools.package-data]
 adcp = [
+    "signing/_psl/public_suffix_list.dat",
     "py.typed",
     "types/*.pyi",
     "types/versioned_bases/*.pyi",
@@ -281,6 +309,7 @@ adcp = [
     "_schemas/3.1/**/*.json",
     "_schemas/3.1.15/**/*.json",
     "_schemas/3.2/**/*.json",
+    "_schemas/3.3/**/*.json",
     # Exact signed compliance inputs plus their immutable release provenance.
     "_compliance/3.2.1/**/*.json",
     "_compliance/3.2.1/**/*.jsonl",
@@ -290,6 +319,10 @@ adcp = [
     "_compliance/3.2.4/**/*.jsonl",
     "_compliance/3.2.4/**/*.yaml",
     "_compliance/3.2.4/**/*.md",
+    "_compliance/3.3.0/**/*.json",
+    "_compliance/3.3.0/**/*.jsonl",
+    "_compliance/3.3.0/**/*.yaml",
+    "_compliance/3.3.0/**/*.md",
     "_compliance/3.2.7/**/*.json",
     "_compliance/3.2.7/**/*.jsonl",
     "_compliance/3.2.7/**/*.yaml",
@@ -461,6 +494,17 @@ ignore_errors = true
 module = ["psycopg", "psycopg.*", "psycopg_pool", "psycopg_pool.*"]
 ignore_missing_imports = true
 
+# http-message-signatures ships py.typed but re-exports its public classes
+# implicitly and leaves some helpers unannotated. adcp.signing._rfc9421 is the
+# one module that calls it.
+[[tool.mypy.overrides]]
+module = ["http_message_signatures", "http_message_signatures.*"]
+implicit_reexport = true
+
+[[tool.mypy.overrides]]
+module = "adcp.signing._rfc9421"
+disallow_untyped_calls = false
+
 # jsonschema doesn't ship PEP 561 stubs in the default package; the
 # ``types-jsonschema`` stub package is optional and we use
 # :class:`Any`-typed returns across the validator boundary anyway.
@@ -547,7 +591,9 @@ fail_under = 80
 directory = "htmlcov"
 
 [tool.bandit]
-exclude_dirs = ["tests", "scripts"]
+# The generated domain tree is emitted from the signed schemas; enum members such
+# as ``validated_pass`` trip name heuristics (B105) and cannot carry ``# nosec``.
+exclude_dirs = ["tests", "scripts", "src/adcp/types/domains"]
 skips = ["B101"]  # Allow assert in code (we're not using -O optimization)
 
 [tool.uv.workspace]
@@ -572,6 +618,7 @@ dev = [
     # source — and a dead-weight hook that everyone bypasses with
     # ``SKIP=mypy``.
     "mypy==1.20.2",
+    "tzdata==2026.6",
 ]
 
 [[tool.mypy.overrides]]

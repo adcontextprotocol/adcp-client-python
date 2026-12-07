@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/mcp-webhook-payload.json",
   "title": "MCP Webhook Payload",
   "description": "Standard envelope for AdCP application-layer HTTP push notifications. This defines the wire format sent to the URL configured in task input `push_notification_config`, including when that task was invoked through the AdCP A2A profile. It is distinct from A2A transport notifications registered through `configuration.taskPushNotificationConfig`, which use native StreamResponse branches.",
   "type": "object",
@@ -30,7 +29,7 @@
       "then": {
         "properties": {
           "result": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/get-products-rejected.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-rejected.json"
           }
         }
       }
@@ -53,23 +52,22 @@
     },
     "operation_id": {
       "type": "string",
-      "description": "Client-generated correlation identifier for the operation that produced this webhook. Buyers supply this value at webhook registration time via `push_notification_config.operation_id`; sellers MUST echo it verbatim in every webhook payload. Sellers MUST NOT derive `operation_id` by parsing `push_notification_config.url` — the URL is opaque to the seller. Receivers MAY dispatch endpoints by URL path or query string, but MUST correlate the operation using this payload field, not URL-derived values. See [Webhooks — Operation IDs and URL templates](/docs/building/by-layer/L3/webhooks#operation-ids-and-url-templates) for the full normative wire contract."
+      "description": "Client-generated correlation identifier for the operation that produced this webhook. Buyers supply this value at webhook registration time via `push_notification_config.operation_id`; sellers MUST echo it verbatim in every webhook payload. Sellers MUST NOT derive `operation_id` by parsing `push_notification_config.url` \u2014 the URL is opaque to the seller. Receivers MAY dispatch endpoints by URL path or query string, but MUST correlate the operation using this payload field, not URL-derived values. See [Webhooks \u2014 Operation IDs and URL templates](/docs/building/by-layer/L3/webhooks#operation-ids-and-url-templates) for the full normative wire contract."
     },
     "task_id": {
-      "type": "string",
-      "description": "Unique identifier for this task. Use this to correlate webhook notifications with the original task submission.",
-      "x-entity": "task"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-id.json",
+      "description": "Unique identifier for this task. Use this to correlate webhook notifications with the original task submission."
     },
     "task_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/task-type.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/task-type.json",
       "description": "Type of AdCP operation that triggered this webhook. Enables webhook handlers to route to appropriate processing logic."
     },
     "protocol": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/adcp-protocol.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/adcp-protocol.json",
       "description": "AdCP protocol this task belongs to. Helps classify the operation type at a high level."
     },
     "status": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/task-status.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/task-status.json",
       "description": "Current task status. Webhooks are triggered for status changes after initial submission."
     },
     "timestamp": {
@@ -78,8 +76,8 @@
       "description": "ISO 8601 timestamp when this logical webhook delivery was first generated. Every retry under the same idempotency_key MUST repeat this exact body value, along with every other payload member; only transport/signature metadata such as a fresh RFC 9421 nonce or created parameter may change between attempts."
     },
     "message": {
-      "type": "string",
-      "description": "Human-readable summary of the current task state. Provides context about what happened and what action may be needed."
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-message.json",
+      "description": "Human-readable summary of the current task state. Provides context about what happened and what action may be needed. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json."
     },
     "context_id": {
       "type": "string",
@@ -87,12 +85,12 @@
     },
     "token": {
       "type": "string",
-      "description": "Authentication token echoed verbatim from [`PushNotificationConfig.token`](/schemas/core/push-notification-config.json). Receivers that configured a token MUST compare it to this value to validate request authenticity, and SHOULD use a constant-time equality check to mitigate timing attacks. Absent when no token was configured at registration. Length bounds mirror the config-side field — receivers MAY reject payloads whose token length falls outside the configured range as a defensive check, provided the length check is performed only after the configured token is known to exist for this subscription, and the length comparison is not used as a fast-path to short-circuit the constant-time compare on equal-length inputs. Receivers MUST NOT treat absence as an authenticity failure when no token was configured.",
+      "description": "Authentication token echoed verbatim from [`PushNotificationConfig.token`](/schemas/core/push-notification-config.json). Receivers that configured a token MUST compare it to this value to validate request authenticity, and SHOULD use a constant-time equality check to mitigate timing attacks. Absent when no token was configured at registration. Length bounds mirror the config-side field \u2014 receivers MAY reject payloads whose token length falls outside the configured range as a defensive check, provided the length check is performed only after the configured token is known to exist for this subscription, and the length comparison is not used as a fast-path to short-circuit the constant-time compare on equal-length inputs. Receivers MUST NOT treat absence as an authenticity failure when no token was configured.",
       "minLength": 16,
       "maxLength": 4096
     },
     "result": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/async-response-data.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/async-response-data.json",
       "description": "Task-specific payload matching the status. For completed/failed, contains the full task response. For working/input-required/submitted, contains status-specific data. This is the data layer that AdCP specs - same structure used in A2A status.message.parts[].data."
     }
   },
@@ -119,6 +117,7 @@
         "context_id": "ctx_abc123",
         "message": "Campaign budget $150K requires VP approval to proceed",
         "result": {
+          "status": "input-required",
           "reason": "BUDGET_EXCEEDS_LIMIT",
           "errors": [
             {
@@ -143,7 +142,11 @@
         "timestamp": "2025-01-22T10:30:00Z",
         "message": "Media buy created successfully with 2 packages ready for creative assignment",
         "result": {
+          "status": "completed",
           "media_buy_id": "mb_12345",
+          "media_buy_status": "pending_creatives",
+          "confirmed_at": "2025-01-22T10:30:00Z",
+          "revision": 1,
           "creative_deadline": "2024-01-30T23:59:59Z",
           "packages": [
             {
@@ -186,6 +189,7 @@
         "timestamp": "2025-01-22T10:20:00Z",
         "message": "Validating inventory availability...",
         "result": {
+          "status": "working",
           "percentage": 50,
           "current_step": "inventory_validation",
           "step_number": 2,
@@ -206,6 +210,7 @@
         "timestamp": "2025-01-22T10:46:00Z",
         "message": "Creative sync failed due to invalid asset URLs",
         "result": {
+          "status": "failed",
           "errors": [
             {
               "code": "INVALID_ASSET_URL",

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/cpa-option.json",
   "title": "CPA Pricing Option",
   "description": "Cost Per Acquisition pricing. Advertiser pays a fixed price when a specified conversion event occurs. The event_type field declares which event triggers billing (e.g., purchase, lead, app_install).",
   "type": "object",
@@ -17,7 +16,7 @@
     "event_type": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/event-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/event-type.json"
         }
       ],
       "description": "The conversion event type that triggers billing (e.g., purchase, lead, app_install)"
@@ -53,13 +52,13 @@
     },
     "price_breakdown": {
       "description": "Breakdown of how fixed_price was derived from the list (rate card) price. Only meaningful when fixed_price is present.",
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/pricing-options/price-breakdown.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/pricing-options/price-breakdown.json"
     },
     "eligible_adjustments": {
       "type": "array",
-      "description": "Adjustment kinds applicable to this pricing option. Tells buyer agents which adjustments are available before negotiation. When absent, no adjustments are pre-declared — the buyer should check price_breakdown if present.",
+      "description": "Adjustment kinds applicable to this pricing option. Tells buyer agents which adjustments are available before negotiation. When absent, no adjustments are pre-declared \u2014 the buyer should check price_breakdown if present.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/adjustment-kind.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/adjustment-kind.json"
       },
       "uniqueItems": true
     }

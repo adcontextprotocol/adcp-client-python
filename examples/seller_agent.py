@@ -702,21 +702,24 @@ def _package_budget_total(packages: list[dict[str, Any]]) -> Decimal:
 
 def _delivery_totals(events: list[dict[str, Any]]) -> dict[str, Any]:
     totals: dict[str, Any] = {
-        "impressions": sum(event.get("impressions", 0) for event in events),
         "spend": float(sum((Decimal(str(event.get("spend", 0))) for event in events), Decimal(0))),
     }
-    for metric in ("clicks", "conversions"):
+    # AdCP 3.3: an impression count nobody measured is absent, never zero.
+    for metric in ("impressions", "clicks", "conversions"):
         if any(metric in event for event in events):
             totals[metric] = sum(event.get(metric, 0) for event in events)
     views = [event["viewability"] for event in events if event.get("viewability")]
-    if views:
+    # AdCP 3.3: viewability reported under more than one standard has no flat
+    # total; one row is one (metric, qualifier) key.
+    if views and len({view.get("standard") for view in views}) == 1:
         measurable = sum(view.get("measurable_impressions", 0) for view in views)
         viewable = sum(view.get("viewable_impressions", 0) for view in views)
         totals["viewability"] = {
             "measurable_impressions": measurable,
             "viewable_impressions": viewable,
-            "viewable_rate": viewable / measurable if measurable else 0,
         }
+        if measurable:
+            totals["viewability"]["viewable_rate"] = viewable / measurable
         timed = [view for view in views if "viewed_seconds" in view]
         weight = sum(view.get("measurable_impressions", 0) for view in timed)
         if weight:
@@ -754,6 +757,47 @@ def _split_delivery(totals: dict[str, Any], weights: list[Decimal]) -> list[dict
             results[index][metric] = float(value) if metric == "spend" else int(value)
             allocated += value
     return results
+
+
+def _serves_impressionless_rows(context: Any) -> bool:
+    """Whether the caller's release (AdCP 3.3+) allows rows without ``impressions``.
+
+    Below 3.3 a dimensional row with no impression count is omitted, never
+    sent as ``impressions: 0``.
+    """
+    version = getattr(context, "resolved_adcp_version", None)
+    if not version:
+        return True
+    major, _, rest = str(version).partition(".")
+    minor = rest.split(".", 1)[0].split("-", 1)[0]
+    return not (major.isdigit() and minor.isdigit()) or (int(major), int(minor)) >= (3, 3)
+
+
+#: (reporting_dimensions key, product reporting flag, by_package field) for the
+#: AdCP 3.3 breakdowns the sandbox serves from controller-injected rows only.
+_INJECTED_BREAKDOWNS = (
+    ("property", "supports_property_breakdown", "by_property"),
+    ("installment_property", "supports_installment_property_breakdown", "by_installment_property"),
+)
+
+
+def _injected_breakdown(
+    rows: list[dict[str, Any]], request: dict[str, Any], field: str
+) -> dict[str, Any]:
+    """Sort, then limit, exactly the injected rows; never infer delivery."""
+    sort_by = request.get("sort_by", "spend")
+    direction = request.get("sort_direction", "desc")
+    if not any(sort_by in row for row in rows):
+        sort_by, direction = "spend", "desc"
+    ordered = sorted(rows, key=lambda row: row.get(sort_by, 0), reverse=direction == "desc")
+    limit = request.get("limit", len(ordered))
+    return {
+        field: deepcopy(ordered[:limit]),
+        f"{field}_truncated": len(ordered) > limit,
+        f"{field}_suppressed": False,
+        f"{field}_sorted_by": sort_by,
+        f"{field}_sort_direction": direction,
+    }
 
 
 def _narrow_metrics(metrics: dict[str, Any], requested: list[str] | None) -> dict[str, Any]:
@@ -1042,7 +1086,13 @@ class DemoSeller(ADCPHandler):
             "lifecycle_tools": ["list_products"],
             # Native responses use canonical formats; the explicit converters
             # above retain the negotiated AdCP 3.0 compatibility wire.
-            "features": {"canonical_creatives": True},
+            "features": {
+                "canonical_creatives": True,
+                # AdCP 3.3: products that set the matching reporting flag
+                # return these breakdowns from controller-injected rows.
+                "supports_property_breakdown": True,
+                "supports_installment_property_breakdown": True,
+            },
             "creative_sync": True,
             "reporting": True,
             "cancellation": True,
@@ -1826,6 +1876,8 @@ class DemoSeller(ADCPHandler):
                     "currency": mb.get("currency", "USD"),
                     **_narrow_metrics(metrics, requested),
                 }
+                if not _serves_impressionless_rows(context):
+                    rows = [row for row in rows if "impressions" in row]
                 if format_request is not None and reporting.get("supports_format_breakdown"):
                     sort_by = format_request.get("sort_by", "spend")
                     direction = format_request.get("sort_direction", "desc")
@@ -1850,6 +1902,16 @@ class DemoSeller(ADCPHandler):
                             "by_format_sort_direction": direction,
                         }
                     )
+                dimensions = params.get("reporting_dimensions") or {}
+                for dimension, flag, field in _INJECTED_BREAKDOWNS:
+                    if dimension in dimensions and reporting.get(flag):
+                        entry.update(
+                            _injected_breakdown(
+                                mb.get("injected_delivery", {}).get(field, []),
+                                dimensions[dimension],
+                                field,
+                            )
+                        )
                 by_package.append(entry)
             if any("time_based_views" in metrics for metrics in package_metrics):
                 totals["time_based_views"] = [
@@ -1939,10 +2001,26 @@ class DemoStore(TestControllerStore):
         reported_spend: dict[str, Any] | None = None,
         delivery_date: str | None = None,
         viewability: dict[str, Any] | None = None,
+        property_delivery: list[dict[str, Any]] | None = None,
+        installment_property_delivery: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         mb = media_buys.get(media_buy_id)
         if mb is None:
             raise TestControllerError("NOT_FOUND", f"Media buy {media_buy_id} not found")
+        injected = {
+            "by_property": property_delivery,
+            "by_installment_property": installment_property_delivery,
+        }
+        if any(rows is not None for rows in injected.values()):
+            if len(mb.get("packages", [])) != 1:
+                raise TestControllerError(
+                    "INVALID_PARAMS", "injected breakdown rows need a single-package buy"
+                )
+            # Each array replaces the previous one; it is undated and never
+            # added to totals.
+            for field, rows in injected.items():
+                if rows is not None:
+                    mb.setdefault("injected_delivery", {})[field] = deepcopy(rows)
         event: dict[str, Any] = {
             "delivery_date": delivery_date or datetime.now(timezone.utc).date().isoformat(),
         }

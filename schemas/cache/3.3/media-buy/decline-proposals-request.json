@@ -1,13 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/decline-proposals-request.json",
   "title": "Decline Proposals Request",
   "description": "Terminally decline one or more immutable proposals. Repeating an already-applied decline with a new idempotency key succeeds with outcome declined and preserves the first recorded reason and detail; the proposal cannot later be executed.",
   "x-tool-summary": "Terminally decline one or more proposals and record the buyer's reason.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     }
   ],
   "x-mutates-state": true,
@@ -18,10 +17,10 @@
   },
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
     },
     "context_id": {
       "type": "string",
@@ -31,7 +30,7 @@
     "context": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         }
       ],
       "x-adcp-schema-uri": "/schemas/core/context.json"
@@ -44,7 +43,7 @@
     "push_notification_config": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json"
         }
       ],
       "x-adcp-schema-uri": "/schemas/core/push-notification-config.json"
@@ -60,14 +59,14 @@
       "type": "array",
       "description": "Proposal declines to apply. Empty only with opportunity, for media_buy.open_opportunities sellers. proposal_id is the semantic uniqueness key and values MUST be unique even when two entries otherwise differ; implementations enforce this rule because JSON Schema uniqueItems only compares whole objects. Results preserve request order.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/proposal-decline.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/proposal-decline.json"
       },
       "minItems": 0,
       "maxItems": 25,
       "uniqueItems": true
     },
     "opportunity": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/opportunity-context.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/opportunity-context.json",
       "description": "Optional planning-cycle update. Every named proposal MUST belong to this opportunity_id. Sellers apply the update only when every result is declined; if any result is unable, the opportunity remains unchanged. Use status closed when these declines end the broader opportunity. media_buy.open_opportunities sellers reject reopening a closed opportunity."
     }
   },
@@ -90,5 +89,5 @@
       "opportunity"
     ]
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

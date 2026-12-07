@@ -133,10 +133,8 @@ def test_token_is_deterministic_and_opaque_hex() -> None:
 
 
 def test_model_and_wire_dict_items_give_the_same_token() -> None:
-    # SDK 9 writes a model's unset schema defaults (max_bid: false, ...), so a
-    # model hashes as its own wire form, which is what the buyer receives.
     models = [Product.model_validate(item) for item in FEED]
-    assert version(models) == version(products_response(models)["products"])
+    assert version(models) == version(FEED)
 
 
 def test_top_level_order_does_not_matter() -> None:

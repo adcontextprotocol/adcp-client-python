@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/media-buy-lineage-reason.json",
   "title": "Media Buy Lineage Reason",
   "description": "Why a media buy succeeds an earlier buy of the same seller. Set once, at creation, alongside predecessor_media_buy_id. The enum is closed so buyers can branch on it; reasons outside it travel in `ext`. Experimental in AdCP 3.3 (`media_buy.lineage`).",
   "x-status": "experimental",

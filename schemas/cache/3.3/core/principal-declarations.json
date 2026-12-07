@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/principal-declarations.json",
   "title": "Agent Declarations",
   "x-status": "experimental",
   "description": "Bounded, non-secret facts the authenticated caller declares about what it can consume from this seller. This is the buyer-declared half of capability negotiation: get_adcp_capabilities stays objective seller facts, declarations stay caller facts, and the seller-computed accepted intersection is the negotiated contract for asynchronous interactions. Declarations exist chiefly because webhook fires have no request context to negotiate against: the durable declaration is the version and algorithm channel for pushes. Declarations are facts about consumption ability, never preferences, policies, or an open-ended feature language. Submitting an empty object clears the declared set.",
@@ -10,6 +9,7 @@
       "type": "array",
       "items": {
         "type": "string",
+        "maxLength": 64,
         "pattern": "^\\d+\\.\\d+$"
       },
       "minItems": 1,
@@ -19,6 +19,7 @@
     },
     "webhook_signing_algorithms": {
       "type": "array",
+      "maxItems": 32,
       "items": {
         "type": "string",
         "enum": [
@@ -33,7 +34,7 @@
     "experimental_features": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/experimental-feature-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/experimental-feature-id.json"
       },
       "minItems": 1,
       "maxItems": 32,
@@ -41,5 +42,5 @@
       "description": "Experimental feature identifiers, matching the seller's experimental_features vocabulary, that the caller opts into receiving in asynchronous payloads. Unknown identifiers are accepted and excluded from the intersection rather than rejected, so a caller can declare once across sellers with different surfaces."
     }
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

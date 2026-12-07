@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-action-fields.json",
   "title": "Canonical Media Buy Action Fields",
-  "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+  "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
   "type": "object",
   "properties": {
     "task": {
@@ -18,27 +17,27 @@
       "type": "string"
     },
     "mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/canonical-media-buy-action-mode.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/canonical-media-buy-action-mode.json"
     },
     "sla": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/sla-window.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/sla-window.json"
     },
     "review_sla": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-review-sla.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-review-sla.json",
       "x-added-in": "3.3.0",
       "description": "Product review commitment resolved for applicable packages, independent of negotiated change rights."
     },
     "change_term_id": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/media-buy-change-term-id.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/media-buy-change-term-id.json"
     },
     "terms_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/media-buy-legacy-terms-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/media-buy-legacy-terms-ref.json"
     },
     "applicable_package_ids": {
       "type": "array",
       "description": "Exact eligible packages for a package-scoped action; omission means all relevant packages.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/applicable-package-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/applicable-package-id.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -71,5 +70,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

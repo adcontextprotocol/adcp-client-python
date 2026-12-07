@@ -2,10 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, python-adcp-sdk-setup]
+    # next is the draft-spec line (AdCP 3.3 today); it merges into main when
+    # the spec is ratified. See RELEASING.md.
+    branches: [main, python-adcp-sdk-setup, next]
   pull_request:
     branches:
       - main
+      - next
       - conductor/reporting-webhook-activity-1168b
       - conductor/reporting-status-notifications-1168c
       - conductor/1167b1-materializer-contracts
@@ -199,11 +202,16 @@ jobs:
       matrix:
         include:
           # Core also builds and installs the reporting wheel/sdist fixtures.
-          # It runs 25-29 minutes on main, so 30 cancelled it on slow runners.
+          # Without the published-upgrade module it runs about 16-25 minutes
+          # on next; with it, 27-45 minutes, and slow runners hit 45 (#1977).
           - lane: core
-            timeout_minutes: 45
+            timeout_minutes: 60
           - lane: process
             timeout_minutes: 15
+          # Installs the published adcp / adcp-reporting-storage wheels from
+          # PyPI and upgrades their ledgers: 11-18 minutes on its own.
+          - lane: published-upgrade
+            timeout_minutes: 30
     services:
       postgres:
         # CI-local ephemeral database. POSTGRES_HOST_AUTH_METHOD=trust
@@ -286,10 +294,14 @@ jobs:
                      --ignore=tests/conformance/reporting/test_reporting_tier_projection.py \
                      --ignore=tests/conformance/reporting/test_reporting_schedule_schema.py \
                      --ignore=tests/conformance/reporting/test_reporting_rc6_rolling.py \
+                     --ignore=tests/conformance/reporting/test_reporting_storage_published_upgrade_pg.py \
                      -v -ra
               ;;
             process)
               python scripts/reporting_test_harness.py pytest tests/conformance/reporting/test_reporting_notification_process_matrix.py -v -ra
+              ;;
+            published-upgrade)
+              python scripts/reporting_test_harness.py pytest tests/conformance/reporting/test_reporting_storage_published_upgrade_pg.py -v -ra
               ;;
             *)
               echo "Unknown Postgres conformance lane"
@@ -371,6 +383,73 @@ jobs:
         run: |
           python -m pytest -n0 -p no:cacheprovider -v -ra \
             tests/conformance/reporting/test_reporting_row_storage_interop_pg.py
+
+  wba-interop:
+    needs: changes
+    if: needs.changes.outputs.run_tests == 'true'
+    name: Web Bot Auth interop with the Cloudflare reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # PURPOSE: the SDK's Web Bot Auth signer and verifier must interoperate with standard WBA.
+    # The AdCP harness (adcp/tests/wba-interop) grades tests/wba_interop/adapter.py against
+    # Cloudflare's web-bot-auth, pinned exactly in the harness lockfile, in both directions:
+    # the reference signs and the SDK verifies, and the SDK signs and the reference verifies.
+    env:
+      # adcontextprotocol/adcp commit that carries tests/wba-interop and the wba-profile
+      # vectors: the head of adcontextprotocol/adcp#8298. Pin its merge commit once it
+      # merges, and a release tag once one carries the harness.
+      ADCP_REF: "f44785a5b65db93988f30ad3d23ba5849f1a1d5e"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check out the AdCP harness at ADCP_REF
+        uses: actions/checkout@v6
+        with:
+          repository: adcontextprotocol/adcp
+          ref: ${{ env.ADCP_REF }}
+          path: adcp
+          filter: blob:none
+          sparse-checkout: |
+            tests/wba-interop
+            static/compliance/source/test-vectors/wba-profile
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: "0.12.8"
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          cache-suffix: "3.12"
+          prune-cache: true
+      - name: Set up Node 24
+        uses: actions/setup-node@v6
+        with:
+          # The harness's package.json requires Node 24.
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: adcp/tests/wba-interop/package-lock.json
+      - name: Install the harness
+        run: npm ci --prefix adcp/tests/wba-interop --ignore-scripts
+      - name: Run the harness against the SDK adapter
+        run: |
+          node adcp/tests/wba-interop/run.mjs \
+            --adapter "uv run python tests/wba_interop/adapter.py" \
+            --vectors adcp/static/compliance/source/test-vectors/wba-profile \
+            --junit wba-interop.xml
+      - name: Preserve the harness report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wba-interop-${{ github.run_attempt }}
+          retention-days: 7
+          path: wba-interop.xml
+          if-no-files-found: error
 
   pg-conformance-required-gate:
     name: Postgres conformance tests (Postgres 16)
@@ -1185,8 +1264,10 @@ jobs:
               if child.is_dir()
           }
           # Ship released lines and the frozen 3.1.15 source snapshot offline.
+          # The bundles setup.py's build_py ships: the historical 3.0 / 3.1 /
+          # 3.1.15 inputs, the 3.2 contract and the current pin.
           assert packaged_versions == {
-              "3.0", "3.1", "3.1.15", current_bundle
+              "3.0", "3.1", "3.1.15", "3.2", current_bundle
           }
           error_schema = json.loads(
               (schema_root / current_bundle / "enums/error-code.json").read_text(encoding="utf-8")

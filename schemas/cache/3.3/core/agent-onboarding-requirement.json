@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/agent-onboarding-requirement.json",
   "title": "Agent Onboarding Requirement",
   "x-status": "experimental",
   "x-added-in": "3.3.0",
@@ -8,7 +7,7 @@
   "type": "object",
   "properties": {
     "kind": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/agent-onboarding-requirement-kind.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/agent-onboarding-requirement-kind.json"
     },
     "role": {
       "type": "string",
@@ -46,7 +45,7 @@
       "maxLength": 128
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

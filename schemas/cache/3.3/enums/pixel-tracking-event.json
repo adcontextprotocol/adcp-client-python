@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pixel-tracking-event.json",
   "title": "Pixel Tracking Event",
   "description": "Closed AdCP event vocabulary for renderer-fired pixel trackers. Impression and viewability values through `viewable_video_50` map to IAB OpenRTB Native event tracker types 1-4. `audible_video_complete` is an AdCP-defined first-class event, not an assigned IAB Native event type; Native reserves 500+ for exchange-specific use. `start`, `first_quartile`, `midpoint`, `third_quartile` and `complete` (added in 3.3.0) are AdCP-defined playback events with the same meaning as the VAST events of the same name, spelled in snake_case to match this enum; they apply to formats with a playback timeline (`video_hosted`, `audio_hosted`) and are ignored on formats without one, like `viewable_video_50`. `click` represents Native click trackers and `custom` is the explicit adopter-defined extension point.",
   "type": "string",

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/opportunity-context.json",
   "title": "Opportunity Context",
   "description": "Buyer-supplied context for one planning cycle across proposal request, decline, and media-buy creation. The opaque opportunity_id is stable within the seller and account scope; sellers associate it with proposals without treating it as proposal identity.",
   "type": "object",
@@ -33,7 +32,7 @@
       "description": "How seriously the buyer is evaluating supply in this cycle."
     },
     "planning_horizon": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/date-range.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/date-range.json",
       "description": "Inclusive calendar range in which the buyer expects the campaign to run."
     },
     "response_deadline": {
@@ -93,7 +92,7 @@
         "min_interval": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/duration.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
             },
             {
               "not": {
@@ -114,7 +113,7 @@
       "required": [
         "accepted"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "required": [
@@ -172,5 +171,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

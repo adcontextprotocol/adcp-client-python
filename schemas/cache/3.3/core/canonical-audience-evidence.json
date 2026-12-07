@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-audience-evidence.json",
   "title": "Canonical Audience Evidence",
   "description": "Compact immutable audience-evidence snapshot for product discovery. Provider identity is a BrandKey; credential and brand-asset graphs are resolved separately.",
   "type": "object",
@@ -24,7 +23,7 @@
       "pattern": "^sha256:[a-f0-9]{64}$"
     },
     "audience": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/audience-characteristic.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/audience-characteristic.json"
     },
     "relationship": {
       "type": "string",
@@ -71,7 +70,7 @@
         "population_id",
         "version"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "evidence_type": {
       "type": "string",
@@ -82,19 +81,19 @@
       ]
     },
     "methodology": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-evidence-methodology.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-evidence-methodology.json"
     },
     "subject_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-subject-type.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-subject-type.json"
     },
     "resolution_method": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-resolution-method.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-resolution-method.json"
     },
     "provider": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-key.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
     },
     "measurement_window": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/date-range.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/date-range.json"
     },
     "sample_size": {
       "type": "integer",
@@ -125,7 +124,7 @@
       "description": "Portable-attestation reference digests available through the evidence provider; credential bodies are not inlined into product discovery."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -210,5 +209,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

@@ -1,15 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/list-creatives-response.json",
   "title": "List Creatives Response",
   "description": "Response from creative library query with filtered results, metadata, and optional enriched data",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "properties": {
@@ -42,7 +38,7 @@
               "type": "string"
             },
             "direction": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/sort-direction.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/sort-direction.json"
             }
           }
         }
@@ -54,7 +50,7 @@
       "additionalProperties": true
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/pagination-response.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json"
     },
     "creatives": {
       "type": "array",
@@ -69,12 +65,13 @@
           },
           "platform_id": {
             "type": "string",
+            "maxLength": 255,
             "description": "The seller's identifier for this creative in its source of truth. Same meaning as platform_id in the sync_creatives response, readable after that response is gone. May equal creative_id for seller-assigned creatives.",
             "$comment": "x-entity deliberately omitted: seller-opaque identifier in the seller's own namespace; buyers echo creative_id, never platform_id, on AdCP requests.",
             "x-added-in": "3.3.0"
           },
           "revision_id": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-revision-id.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-revision-id.json",
             "description": "Current buyer-authored input revision for this creative. Present when the current effective content has revision identity and the seller advertises creative.supports_revisions; omitted after an accepted content-bearing legacy update without revision_id. Sellers MUST NOT mint one for a creative that entered the library outside sync_creatives; it appears only after a buyer supplies one through sync_creatives.",
             "x-adcp-validation": {
               "verifier_constraints": {
@@ -88,6 +85,12 @@
               "spec": "docs/creative/task-reference/list_creatives.mdx#per-creative-fields"
             }
           },
+          "staged_update": {
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-staged-update.json",
+            "description": "A change accepted in staged mode and not yet promoted. While present, assets, revision_id, and status describe the version that serves; the staged content is the buyer's last synced content. Removed on promotion (the staged content and revision become current) and on withdrawal. Stays with status rejected under on_rejection keeps_prior until the buyer supersedes or withdraws it.",
+            "x-status": "experimental",
+            "x-added-in": "3.3.0"
+          },
           "seller_revision": {
             "type": [
               "integer",
@@ -98,7 +101,7 @@
             "x-added-in": "3.3.0"
           },
           "representation_selection": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/representation-selection.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/representation-selection.json",
             "description": "Exact source-set and selected-output lineage retained when the current stored creative was resolved from a CreativeRepresentationSet.",
             "x-adcp-validation": {
               "verifier_constraints": {
@@ -112,7 +115,7 @@
             }
           },
           "account": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/account.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/account.json",
             "description": "Account that owns this creative"
           },
           "name": {
@@ -120,20 +123,20 @@
             "description": "Human-readable creative name"
           },
           "format_id": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-id.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-id.json",
             "deprecated": true,
             "description": "**DEPRECATED in 3.2.** Legacy named-format path. New listed creatives use `format_kind` and optional `format_option_ref`."
           },
           "format_kind": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-format-kind.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-kind.json",
             "description": "Canonical 3.2 path. The canonical format kind this creative targets. Mutually exclusive with deprecated `format_id`."
           },
           "format_option_ref": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-option-ref.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-option-ref.json",
             "description": "Optional reference to the concrete canonical format option this creative targets. Required when `format_kind` alone is ambiguous in the enclosing product context."
           },
           "status": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/creative-status.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-status.json",
             "description": "Current approval status of the creative"
           },
           "status_as_of": {
@@ -159,12 +162,16 @@
               "^": {
                 "oneOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/asset-union.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/asset-union.json",
+                    "deprecated": true,
+                    "x-deprecated-in": "3.3.0",
+                    "x-removed-in": "4.0.0",
+                    "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead when the release in use with the counterparty is 3.1 or later. 3.0 accepts only the single value."
                   },
                   {
                     "type": "array",
                     "items": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/asset-union.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/asset-union.json"
                     },
                     "minItems": 1
                   }
@@ -178,13 +185,13 @@
             "description": "Preserved component-addressed asset maps for `coordinated_placements`, keyed by coordinated component ID.",
             "patternProperties": {
               "^[a-z][a-z0-9_]*$": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-assets.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-assets.json"
               }
             },
             "additionalProperties": false
           },
           "localization": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-localization-readback.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-localization-readback.json",
             "description": "Authoritative exact materialized locale-variant state. Present for localized creatives when complete. The enclosing creative status is the single review lifecycle for all variants.",
             "x-adcp-validation": {
               "verifier_constraints": {
@@ -217,7 +224,7 @@
               "errors": {
                 "type": "array",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
                 },
                 "minItems": 1
               },
@@ -233,7 +240,7 @@
             "additionalProperties": true
           },
           "provenance": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/provenance.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
             "description": "Read-only echo of the creative-level provenance accepted on sync_creatives for the returned revision. Default for assets in this creative; an asset's own provenance replaces it entirely. Omitted when none was declared.",
             "x-added-in": "3.3.0"
           },
@@ -248,7 +255,7 @@
             "type": "array",
             "description": "Exact rights constraints retained from the buyer's creative submission. Presence is presentation readback, not proof that the seller accepted or verified the rights.",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/rights-constraint.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/rights-constraint.json"
             },
             "minItems": 1
           },
@@ -256,7 +263,7 @@
             "type": "array",
             "description": "Complete seller-produced verifier-of-record results for retained rights references. Buyers MUST ignore any evaluation they originally supplied and rely only on this seller readback for this seller's eligibility decision. This array has no independent item ceiling because rights is not capped; under a required policy every applicable retained constraint needs a corresponding current verified result.",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/rights-attestation-evaluation.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/rights-attestation-evaluation.json"
             },
             "minItems": 1
           },
@@ -272,7 +279,7 @@
             "type": "array",
             "description": "Dynamic content variables (DCO slots) for this creative. Included when include_variables=true.",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-variable.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-variable.json"
             }
           },
           "assignments": {
@@ -322,19 +329,32 @@
                     },
                     "trackers": {
                       "type": "array",
+                      "maxItems": 100,
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assignment-tracker.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assignment-tracker.json"
                       },
                       "description": "The complete assignment-scoped tracker list for this creative on this package, retaining the accepted URL templates, events, multiplicity, and order. Sellers supporting creative.supports_assignment_trackers MUST return this array, using [] when no assignment trackers exist. Excludes the creative's own trackers, which remain in its assets and also fire for this placement; this is not a combined effective tracker list.",
                       "x-added-in": "3.3.0"
                     },
                     "landing_page_url": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-bearing-url.json",
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-bearing-url.json",
                       "description": "The landing page actually served for this creative on this package: the assignment override when present, otherwise the creative's own click-through destination when unique. Sellers supporting creative.supports_assignment_landing_page MUST return that effective destination when it is unique. Omit when no destination exists or an unoverridden creative has multiple destinations; those remain available in the creative's assets. MUST NOT select one destination arbitrarily. Macro-bearing readback retains the effective URL template under the same rules as the creative's own click-through.",
                       "x-added-in": "3.3.0"
                     },
+                    "installment_refs": {
+                      "x-status": "experimental",
+                      "x-added-in": "3.3.0",
+                      "type": "array",
+                      "items": {
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-installment-ref.json"
+                      },
+                      "minItems": 1,
+                      "maxItems": 500,
+                      "uniqueItems": true,
+                      "description": "Experimental (media_buy.installment_creative_assignment). The installments this assignment is limited to, mirroring get_media_buys for the same relationship. Sellers that list the feature MUST return it on every assignment with an installment scope and omit it when the assignment applies to every installment of the package, so absent means every installment."
+                    },
                     "approval_status": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/creative-approval-status.json",
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-approval-status.json",
                       "description": "Aggregate approval state for this creative in this package assignment. This mirrors the same relationship in get_media_buys. Sellers advertising list_creatives as an indicator projection task MUST include it; partially_approved requires approval_scopes."
                     },
                     "rejection_reason": {
@@ -345,7 +365,7 @@
                       "type": "array",
                       "description": "Complete, disjoint publisher/placement approval partition when approval_status is partially_approved. A normalized scope appears once. For one publisher, use either one publisher-wide row or placement-specific rows, never both. Omit when one approval_status applies uniformly to the whole assignment. The same scoped outcomes are mirrored on get_media_buys.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-approval-scope.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-approval-scope.json"
                       },
                       "minItems": 2,
                       "uniqueItems": true,
@@ -367,7 +387,7 @@
                       "type": "array",
                       "description": "Current seller indicators that are true for this creative in this package assignment. The package assignment supplies the default delivery scope; an indicator may narrow further with scope. Omitted means unknown or not evaluated. A present empty array means the seller completed the evaluation identified by indicators_evaluated_scope at indicators_as_of and asserts no current indicator in that evaluated scope.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/indicator.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/indicator.json"
                       },
                       "uniqueItems": true
                     },
@@ -375,7 +395,7 @@
                       "type": "array",
                       "description": "Indicator types covered by this assignment snapshot. Required whenever indicators is present; omitted types remain unknown.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/indicator-type.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/indicator-type.json"
                       },
                       "minItems": 1,
                       "uniqueItems": true
@@ -387,9 +407,9 @@
                     },
                     "indicators_evaluated_scope": {
                       "type": "array",
-                      "description": "Optional publisher or placement scopes covered by this evaluation. Omit when indicators covers the whole package–creative assignment. When present, scopes not listed remain unknown; every returned indicator.scope entry MUST be contained by this set.",
+                      "description": "Optional publisher or placement scopes covered by this evaluation. Omit when indicators covers the whole package\u2013creative assignment. When present, scopes not listed remain unknown; every returned indicator.scope entry MUST be contained by this set.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/indicator-scope.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/indicator-scope.json"
                       },
                       "minItems": 1,
                       "uniqueItems": true
@@ -421,7 +441,7 @@
                   },
                   "allOf": [
                     {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/indicator-bearing.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/indicator-bearing.json"
                     },
                     {
                       "properties": {
@@ -577,34 +597,34 @@
             "additionalProperties": true
           },
           "snapshot_unavailable_reason": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/snapshot-unavailable-reason.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/snapshot-unavailable-reason.json",
             "description": "Machine-readable reason the snapshot is omitted. Present only when include_snapshot was true and snapshot data is unavailable for this creative."
           },
           "items": {
             "type": "array",
             "description": "Items for multi-asset formats like carousels and native ads (included when include_items=true)",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-item.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-item.json"
             }
           },
           "pricing_options": {
             "type": "array",
             "description": "Pricing options for using this creative (serving, delivery). Used by ad servers and library agents. Transformation agents expose build pricing on canonical transformer.pricing_options entries from list_transformers instead. Present when include_pricing=true and account provided. The buyer passes the applied pricing_option_id in report_usage.",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-pricing-option.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-pricing-option.json"
             },
             "minItems": 1
           },
           "purge": {
             "type": "object",
-            "description": "Tombstone block — present only when this record is a soft-purged creative surfaced via `include_purged: true`. The record's `status` field reflects the last status before purge (frozen — buyers MUST treat the creative as gone; assignments, snapshot, and serving operations no longer apply). Tombstones surface for the seller's webhook activity retention window (30 days from `purge.at`). Hard purges (`purge_kind: hard` on the webhook) do not surface on this read — the [`creative.purged`](https://adcontextprotocol.org/schemas/v3/creative/creative-purged-webhook.json) webhook is the only signal.",
+            "description": "Tombstone block \u2014 present only when this record is a soft-purged creative surfaced via `include_purged: true`. The record's `status` field reflects the last status before purge (frozen \u2014 buyers MUST treat the creative as gone; assignments, snapshot, and serving operations no longer apply). Tombstones surface for the seller's webhook activity retention window (30 days from `purge.at`). Hard purges (`purge_kind: hard` on the webhook) do not surface on this read \u2014 the [`creative.purged`](https://adcontextprotocol.org/schemas/v3/creative/creative-purged-webhook.json) webhook is the only signal.",
             "properties": {
               "kind": {
                 "type": "string",
                 "enum": [
                   "soft"
                 ],
-                "description": "Always `soft` on tombstones — hard purges do not surface on this read."
+                "description": "Always `soft` on tombstones \u2014 hard purges do not surface on this read."
               },
               "at": {
                 "type": "string",
@@ -612,7 +632,7 @@
                 "description": "ISO 8601 timestamp when the creative was destroyed. Matches the `purged_at` field on the corresponding `creative.purged` webhook fire."
               },
               "reason_code": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/creative-event-reason-code.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-event-reason-code.json",
                 "description": "Categorical reason for the purge. Matches the value the seller emitted on the corresponding `creative.purged` webhook fire."
               }
             },
@@ -621,13 +641,13 @@
               "at",
               "reason_code"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "webhook_activity": {
             "type": "array",
-            "description": "Recent webhook fires scoped to this creative — creative.status_changed, creative.purged, creative.assignment_changed, and assignment-level indicators.changed deliveries. Present only when include_webhook_activity is true. Account-anchored records include subscriber_id; the parent creative_id disambiguates the record. Retention: 30 days from completed_at. See snapshot-and-log.mdx § Webhook activity log pattern.",
+            "description": "Recent webhook fires scoped to this creative \u2014 creative.status_changed, creative.staged_update_changed, creative.purged, creative.assignment_changed, and assignment-level indicators.changed deliveries. Present only when include_webhook_activity is true. Account-anchored records include subscriber_id; the parent creative_id disambiguates the record. Retention: 30 days from completed_at. See snapshot-and-log.mdx \u00a7 Webhook activity log pattern.",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/webhook-activity-record.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/webhook-activity-record.json"
             },
             "maxItems": 200
           }
@@ -775,7 +795,7 @@
       "type": "array",
       "description": "Task-specific errors (e.g., invalid filters, account not found)",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
       }
     },
     "sandbox": {
@@ -783,10 +803,10 @@
       "description": "When true, this response contains simulated data from sandbox mode."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

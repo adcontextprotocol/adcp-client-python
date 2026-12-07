@@ -1,13 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/accept-proposal-request.json",
   "title": "Accept Proposal Request",
   "description": "Accept one committed immutable proposal. Depending on proposal_kind, acceptance creates a MediaBuy, applies an amendment, or applies a negotiated cancellation. The proposal already contains the commercial terms, so callers do not repeat packages, dates, targeting, or creatives.",
   "x-tool-summary": "Accept a committed proposal to create or amend a media buy, or apply a negotiated cancellation.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     }
   ],
   "x-mutates-state": true,
@@ -34,10 +33,10 @@
   },
   "properties": {
     "adcp_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_version"
     },
     "adcp_major_version": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json#/properties/adcp_major_version"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json#/properties/adcp_major_version"
     },
     "idempotency_key": {
       "type": "string",
@@ -53,7 +52,7 @@
       "description": "Human-readable MediaBuy name supplied by the buyer for trafficking UI display and operational communication. When supplied, this value wins over proposal.name; the seller MUST persist it and echo it unchanged on the commitment success response and subsequent get_media_buys reads. It is operational metadata outside accepted_proposal and is not covered by proposal_terms_digest or terms_digest. When an acceptance creates a MediaBuy and name is absent, the seller MAY seed the MediaBuy name from proposal.name only when proposal.name already satisfies the MediaBuy name constraints (non-whitespace and no longer than 255 characters); the seller MUST NOT silently truncate or otherwise rewrite it. A seeded value counts as a name created through AdCP and MUST be reported on commitment and read surfaces. This display label is not an identifier or financial reference."
     },
     "account": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-account-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-account-ref.json"
     },
     "proposal_id": {
       "type": "string",
@@ -63,7 +62,7 @@
     "proposal_terms_digest": {
       "type": "string",
       "pattern": "^sha256:[A-Za-z0-9_-]{43}$",
-      "description": "terms_digest from the committed proposal. The seller MUST atomically verify both ID and digest before acceptance."
+      "description": "terms_digest from the committed proposal. The seller MUST atomically verify both ID and digest before acceptance. When the digest does not match the proposal's current terms_digest, including a proposal already accepted under a different digest, the seller MUST refuse the request without creating, amending, or cancelling anything, and SHOULD return PROPOSAL_TERMS_CHANGED with error.field set to 'proposal_terms_digest'. Idempotency checks (IDEMPOTENCY_CONFLICT) and the proposal-state codes (PROPOSAL_NOT_FOUND, PROPOSAL_EXPIRED, PROPOSAL_NOT_COMMITTED, and INVALID_STATE for a declined or withdrawn proposal) take precedence. The buyer re-reads the proposal: if it is accepted, the buyer does not accept again and finds the existing MediaBuy through get_media_buys; otherwise, if its current terms are acceptable, it accepts them with the current terms_digest and a fresh idempotency_key. Sellers on releases before 3.3 may use another code, so buyers act on error.recovery and error.field rather than the code alone."
     },
     "total_budget": {
       "type": "object",
@@ -82,7 +81,7 @@
         "amount",
         "currency"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "daily_budget_cap": {
       "type": "number",
@@ -120,7 +119,7 @@
         "accepted_at",
         "signatory"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "purchase_order_ref": {
       "type": "string",
@@ -139,7 +138,7 @@
     "lineage_reason": {
       "x-status": "experimental",
       "x-added-in": "3.3.0",
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/media-buy-lineage-reason.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-lineage-reason.json",
       "description": "Why this buy succeeds its predecessor. Supplied with, and only with, `predecessor_media_buy_id` (`INVALID_REQUEST` otherwise). Reasons outside the closed enum go in `ext`."
     },
     "governance_context": {
@@ -148,16 +147,16 @@
       "maxLength": 4096
     },
     "push_notification_config": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/push-notification-config.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/push-notification-config.json"
     },
     "reporting_webhook": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-webhook.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-webhook.json",
       "description": "Optional reporting delivery configuration established atomically when the proposal is accepted. This is execution metadata and does not alter the accepted commercial terms digest."
     },
     "opportunity": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/opportunity-context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/opportunity-context.json"
         },
         {
           "if": {
@@ -203,10 +202,10 @@
       "description": "Optional planning-cycle closure. Success infers closed with accepted_with_seller when status is omitted; an explicit closed status MUST carry that same closure. If the proposal carries opportunity_id, a supplied ID MUST match; the accepted proposal preserves that association. Experimental (media_buy.open_opportunities): explicit status open keeps the opportunity open, only when the seller advertises keep_open_after_purchase, and resets later_proposals consent unless restated."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "dependencies": {
@@ -223,7 +222,7 @@
     "proposal_id",
     "proposal_terms_digest"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "not": {
     "anyOf": [
       {

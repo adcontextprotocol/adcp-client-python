@@ -23,6 +23,7 @@ from adcp.decisioning.types import SalesResult
 from adcp.types import (
     CreateMediaBuyRequest,
     CreateMediaBuySuccessResponse,
+    GeneratedTaskStatus,
     GetProductsRequest,
     GetProductsResponse,
     MediaBuyStatus,
@@ -56,7 +57,7 @@ class SyncSeller(DecisioningPlatform, SalesPlatform[dict[str, Any]]):
     ) -> SalesResult[CreateMediaBuySuccessResponse]:
         return CreateMediaBuySuccessResponse(
             media_buy_id="mb_sync_1",
-            status="completed",
+            status=GeneratedTaskStatus.completed,
             confirmed_at=CONFIRMED_AT,
             revision=1,
             media_buy_status=MediaBuyStatus.active,
@@ -92,7 +93,7 @@ class TaskHandoffSeller(DecisioningPlatform, SalesPlatform[dict[str, Any]]):
     async def _approve(self, task_ctx: Any) -> CreateMediaBuySuccessResponse:
         return CreateMediaBuySuccessResponse(
             media_buy_id="mb_handoff_1",
-            status="completed",
+            status=GeneratedTaskStatus.completed,
             confirmed_at=CONFIRMED_AT,
             revision=1,
             media_buy_status=MediaBuyStatus.pending_start,
@@ -125,7 +126,7 @@ class AsyncSeller(DecisioningPlatform, SalesPlatform[dict[str, Any]]):
     ) -> CreateMediaBuySuccessResponse:
         return CreateMediaBuySuccessResponse(
             media_buy_id="mb_async_1",
-            status="completed",
+            status=GeneratedTaskStatus.completed,
             confirmed_at=CONFIRMED_AT,
             revision=1,
             media_buy_status=MediaBuyStatus.active,

@@ -1,31 +1,32 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/decline-proposals-response.json",
   "title": "Decline Proposals Response",
   "description": "One ordered terminal result for each requested proposal decline.",
   "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+    }
+  ],
   "anyOf": [
     {
+      "properties": {
+        "status": {
+          "type": "string",
+          "const": "completed"
+        }
+      },
       "required": [
         "results"
       ],
       "not": {
-        "anyOf": [
-          {
-            "required": [
-              "status"
-            ]
-          },
-          {
-            "required": [
-              "task_id"
-            ]
-          }
+        "required": [
+          "task_id"
         ]
       }
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/compact-task-submitted.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/compact-task-submitted.json"
     }
   ],
   "properties": {
@@ -89,38 +90,21 @@
             ]
           }
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
-    },
-    "status": {
-      "type": "string",
-      "const": "submitted"
-    },
-    "task_id": {
-      "type": "string",
-      "minLength": 1,
-      "x-entity": "task"
-    },
-    "message": {
-      "type": "string",
-      "maxLength": 2000
     },
     "errors": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
-    },
-    "replayed": {
-      "type": "boolean",
-      "const": true
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

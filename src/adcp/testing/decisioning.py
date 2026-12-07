@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     )
     from adcp.server.auth import BearerTokenAuth
     from adcp.server.helpers import ResponseEnhancer
+    from adcp.server.http_policy import HostValidator
     from adcp.server.serve import (
         ASGIMiddlewareEntry,
         ContextFactory,
@@ -160,6 +161,7 @@ def build_asgi_app(
     session_idle_timeout: float | None = 1800.0,
     max_active_sessions: int | None = None,
     enable_dns_rebinding_protection: bool | None = None,
+    host_validator: HostValidator | None = None,
     max_request_size: int | None = None,
     validation: ValidationHookConfig | None = DEFAULT_VALIDATION,
     discovery_base_url: str | None = None,
@@ -169,6 +171,7 @@ def build_asgi_app(
     mcp_result_text: MCPResultText | None = None,
     on_startup: Sequence[LifespanHook] | None = None,
     on_shutdown: Sequence[LifespanHook] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
     **factory_kwargs: Any,
 ) -> Any:
     """Build a Starlette ASGI app for in-process integration tests.
@@ -218,7 +221,8 @@ def build_asgi_app(
         (``localhost``, ``127.0.0.1``, ``[::1]``). Pass the hostname
         embedded in your ``base_url`` when using a non-loopback test
         address (e.g. ``["test"]`` for ``base_url="http://test"``).
-        :func:`build_test_client` sets this automatically.
+        :func:`build_test_client` sets this automatically. Entries may
+        be leftmost-label wildcards (``"*.agents.example"``).
     :param allowed_origins: CORS origin allowlist forwarded to
         :func:`create_mcp_server`. ``None`` → FastMCP default (no CORS).
     :param auth: Optional :class:`~adcp.server.auth.BearerTokenAuth`
@@ -247,6 +251,8 @@ def build_asgi_app(
         ``"a2a"``.
     :param enable_dns_rebinding_protection: Forwarded to
         :func:`create_mcp_server`. ``None`` → FastMCP default.
+    :param host_validator: Optional ``(hostname) -> bool`` callable
+        consulted when the Host matches no ``allowed_hosts`` entry.
     :param max_request_size: Request body size cap in bytes. ``None`` →
         the framework default (10 MB). ``0`` → disabled.
     :param validation: Schema validation config forwarded to
@@ -270,6 +276,9 @@ def build_asgi_app(
         :func:`create_mcp_server`, so in-process tests exercise the same
         enhancer wiring your production :func:`serve` call uses. ``None``
         → no enhancer (default).
+    :param version_aliases: Extra wire versions served as one of the
+        server's releases, as :func:`adcp.server.serve`'s
+        ``version_aliases``. ``None`` → built-in aliases only (default).
     :param on_startup: Async zero-argument hooks run after the MCP and A2A
         framework lifespans start. Requires ``transport="both"``.
     :param on_shutdown: Async zero-argument hooks run before the MCP and A2A
@@ -289,8 +298,7 @@ def build_asgi_app(
         raise ValueError(f"Unsupported transport {transport!r}; expected 'mcp', 'a2a', or 'both'.")
     if (on_startup or on_shutdown) and transport != "both":
         raise ValueError(
-            "on_startup / on_shutdown hooks require transport='both', "
-            f"got transport={transport!r}."
+            f"on_startup / on_shutdown hooks require transport='both', got transport={transport!r}."
         )
     if transport == "a2a":
         ignored_session_settings = []
@@ -310,6 +318,7 @@ def build_asgi_app(
             )
 
     from adcp.decisioning.serve import create_adcp_server_from_platform
+    from adcp.server.http_policy import check_host_policy_once, transport_security_settings
     from adcp.server.serve import (
         _apply_asgi_middleware,
         _build_a2a_app,
@@ -320,12 +329,31 @@ def build_asgi_app(
         create_mcp_server,
     )
 
+    # The caller serves the returned app, so the listener is unknown. Judge the
+    # Host policy before the transports below, whose bind defaults are placeholders.
+    check_host_policy_once(
+        transport_security_settings(
+            allowed_hosts, allowed_origins, enable_dns_rebinding_protection, host_validator
+        ),
+        bind_host=None,
+    )
     handler, _executor, _registry = create_adcp_server_from_platform(
         platform,
         advertise_all=advertise_all,
         auto_emit_completion_webhooks=auto_emit_completion_webhooks,
         supported_versions=supported_versions,
         **factory_kwargs,
+    )
+    from adcp.server.mcp_tools import _resolve_handler_adcp_version
+    from adcp.server.version_policy import resolve_supported_versions
+
+    # Fold in the server-level aliases once for every transport below, and
+    # check the handler's pin against the result exactly as serve() does.
+    supported_versions = resolve_supported_versions(
+        supported_versions,
+        handler=handler,
+        adcp_version=_resolve_handler_adcp_version(handler, None),
+        version_aliases=version_aliases,
     )
     server_name = name or type(platform).__name__
     if transport == "both":
@@ -355,6 +383,7 @@ def build_asgi_app(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             unauthenticated_routes=unauthenticated_routes,
             auth=auth,
             on_startup=on_startup,
@@ -383,6 +412,7 @@ def build_asgi_app(
             allowed_hosts=allowed_hosts,
             allowed_origins=allowed_origins,
             enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+            host_validator=host_validator,
             unauthenticated_routes=unauthenticated_routes,
             auth=auth,
             include_discovery=discovery_base_url is not None,
@@ -400,6 +430,7 @@ def build_asgi_app(
         session_idle_timeout=session_idle_timeout,
         max_active_sessions=max_active_sessions,
         enable_dns_rebinding_protection=enable_dns_rebinding_protection,
+        host_validator=host_validator,
         validation=validation,
         pre_validation_hooks=pre_validation_hooks,
         response_enhancer=response_enhancer,
@@ -462,6 +493,7 @@ async def build_test_client(
     mcp_result_text: MCPResultText | None = None,
     on_startup: Sequence[LifespanHook] | None = None,
     on_shutdown: Sequence[LifespanHook] | None = None,
+    version_aliases: Mapping[str, str] | None = None,
     **factory_kwargs: Any,
 ) -> AsyncIterator[httpx.AsyncClient]:
     """Async context manager yielding an ``httpx.AsyncClient`` wired against
@@ -523,6 +555,7 @@ async def build_test_client(
         Pass ``base_url`` here if your tests exercise
         ``/.well-known/adcp-agents.json``.
     :param pre_validation_hooks: Forwarded to :func:`build_asgi_app`.
+    :param version_aliases: Forwarded to :func:`build_asgi_app`.
         Install the same hooks your production :func:`serve` call uses
         so in-process tests see the same validation surface.
     :param response_enhancer: Forwarded to :func:`build_asgi_app`. Wire
@@ -596,6 +629,7 @@ async def build_test_client(
         mcp_result_text=mcp_result_text,
         on_startup=on_startup,
         on_shutdown=on_shutdown,
+        version_aliases=version_aliases,
         **factory_kwargs,
     )
     async with LifespanManager(app):

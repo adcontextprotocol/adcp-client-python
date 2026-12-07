@@ -67,9 +67,11 @@ produces a different one.
   seller with a large feed computes the token when the feed changes and
   stores it alongside the feed.
 - **Response-level content.** Pass `extra` for content outside the item list
-  that the buyer sees and that must move the version. AdCP 3.2 responses
-  carry none; it exists for AdCP 3.3's `collections` (SDK 10). An empty value
-  still produces a different token from no `extra`.
+  that the buyer sees and that must move the version. Examples are
+  `{"collections": [...]}` when the request set `include_collections`, and
+  get_signals' `signal_pricing_group_rules`. An empty `collections` list still
+  produces a different token from no `extra`, as the spec requires for the
+  two `include_collections` settings.
 
 ## Separate pricing version
 

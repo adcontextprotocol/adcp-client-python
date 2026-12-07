@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/get-geo-place-resolution-request.json",
   "title": "Get Geographic Place Resolution Request",
   "description": "Read-only query parameters for a geo-place resolver. Supply exactly one of q (unresolved human intent) or value (an existing identifier to refresh). Country is mandatory. Optional subdivision, place_type, system_version, and locale further constrain matching.",
   "type": "object",
@@ -26,7 +25,7 @@
       "description": "Optional ISO 3166-2 subdivision constraint."
     },
     "place_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-type.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-type.json"
     },
     "system_version": {
       "type": "string",
@@ -34,7 +33,7 @@
       "description": "Optional exact supported catalog version to search."
     },
     "locale": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/locale-tag.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json",
       "description": "Optional BCP 47 language tag for returned labels."
     },
     "cursor": {
@@ -69,5 +68,5 @@
       "value"
     ]
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/postal-country-system.json",
   "title": "Postal Country System",
   "description": "Valid country-local postal system pairing. Registered countries only accept their registered local systems; countries without a registered local system use postal_code or custom.",
   "type": "object",
@@ -11,7 +10,7 @@
       "description": "ISO 3166-1 alpha-2 country code."
     },
     "system": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/postal-system.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/postal-system.json",
       "description": "Country-local postal code system."
     }
   },

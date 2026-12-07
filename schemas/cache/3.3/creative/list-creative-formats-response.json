@@ -1,16 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/creative/list-creative-formats-response.json",
   "title": "List Creative Formats Response (Creative Agent)",
   "deprecated": true,
   "description": "**DEPRECATED in 3.2.** Compatibility response for legacy named formats. Use get_adcp_capabilities `creative.supported_formats[]` for canonical creative-agent discovery.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "properties": {
@@ -19,7 +15,7 @@
       "deprecated": true,
       "description": "Deprecated named-format definitions projected for older 3.x callers. Canonical creative capabilities are declared by get_adcp_capabilities creative.supported_formats[].",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format.json"
       }
     },
     "creative_agents": {
@@ -42,7 +38,7 @@
             "type": "array",
             "description": "Capabilities this creative agent provides",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/creative-agent-capability.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-agent-capability.json"
             }
           }
         },
@@ -55,17 +51,17 @@
       "type": "array",
       "description": "Task-specific errors and warnings",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
       }
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/pagination-response.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

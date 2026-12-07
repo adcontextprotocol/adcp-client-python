@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/daast-tracker-constraints.json",
   "title": "DAAST Tracker Constraints",
   "description": "Shared DAAST tracker vocabulary and execution-selector constraints. The legacy asset vocabulary retains AdCP's historical close extension, while the closed standards selector matrix excludes it. Progress alone carries offset in selectors.",
   "type": "object",
@@ -39,7 +38,7 @@
     "daast_versions": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/daast-version.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/daast-version.json"
       },
       "minItems": 1,
       "uniqueItems": true

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/postal-area-support.json",
   "title": "Postal Area Support",
   "description": "Declares supported postal area systems. Native support is keyed by ISO 3166-1 alpha-2 country with arrays of country-local postal systems. Deprecated country-fused boolean aliases may be included during migration.",
   "type": "object",
@@ -153,7 +152,7 @@
         "pattern": "^[A-Z]{2}$"
       },
       {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/legacy-postal-system.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/legacy-postal-system.json"
       }
     ]
   },

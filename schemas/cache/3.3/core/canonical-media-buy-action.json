@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-action.json",
   "title": "Canonical Media Buy Action",
   "description": "A currently available MediaBuy action with the compact-lifecycle task an SDK calls to exercise it. Deprecated coarse action values are absent. In AdCP 3.3, update_creative_start_policy is an operational package control with an explicit eligible package scope, independent of commercial change terms.",
   "x-adcp-validation": {
@@ -17,7 +16,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-action-fields.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action-fields.json"
         }
       ],
       "required": [
@@ -39,7 +38,7 @@
           "const": "seller_managed"
         },
         "sla": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/escalation-sla.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/escalation-sla.json"
         },
         "change_term_id": false,
         "terms_ref": false
@@ -48,7 +47,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-action-fields.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action-fields.json"
         },
         {
           "if": {
@@ -110,7 +109,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-action-fields.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action-fields.json"
         }
       ],
       "required": [
@@ -144,7 +143,7 @@
     {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-action-fields.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action-fields.json"
         }
       ],
       "required": [

@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/limited-series.json",
   "title": "Limited Series",
-  "description": "A bounded content run with a defined arc. Indicates the collection has a planned beginning, end, and installment count — distinguishing it from ongoing series.",
+  "description": "A bounded content run with a defined arc. Indicates the collection has a planned beginning, end, and installment count \u2014 distinguishing it from ongoing series.",
   "type": "object",
   "properties": {
     "total_installments": {

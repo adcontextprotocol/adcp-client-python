@@ -109,15 +109,16 @@ def _signed_call(route, checker, resolver, replay, private, kid):
 
 
 def _observe_crypto_and_replay(monkeypatch, replay, events):
-    from adcp.signing import verifier
+    from adcp.signing import _rfc9421
 
-    original = verifier.verify_signature
+    original = _rfc9421.verify
 
-    def verify(**kwargs):
+    def verify(*args, **kwargs):
         events.append("callback_crypto")
-        return original(**kwargs)
+        return original(*args, **kwargs)
 
-    monkeypatch.setattr(verifier, "verify_signature", verify)
+    # The verifier's step 10 is http-message-signatures, reached through here.
+    monkeypatch.setattr(_rfc9421, "verify", verify)
     for name in ("seen", "remember", "claim", "at_capacity"):
         method = getattr(replay, name)
 
@@ -267,13 +268,13 @@ def test_live_signed_issuer_grace_stale_rejection_and_recovery(monkeypatch):
     operational = []
     replay = InMemoryReplayStore()
     _observe_crypto_and_replay(monkeypatch, replay, events)
-    original_jws_verify = jws.verify_signature
+    original_jws_verify = jws._verify_signature_and_decode_payload
 
     def verify_list(**kwargs):
         events.append("list_jws_crypto")
         return original_jws_verify(**kwargs)
 
-    monkeypatch.setattr(jws, "verify_signature", verify_list)
+    monkeypatch.setattr(jws, "_verify_signature_and_decode_payload", verify_list)
 
     class Issuer(BaseHTTPRequestHandler):
         def log_message(self, *args):

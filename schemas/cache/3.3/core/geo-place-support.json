@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-support.json",
   "title": "Geographic Place System Support",
   "description": "Declares exact country-to-place-type support plus catalog resolution and version metadata for one place identifier system. The country map avoids falsely implying a Cartesian product of countries and types.",
   "type": "object",
@@ -14,7 +13,7 @@
       "additionalProperties": {
         "type": "array",
         "items": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-type.json"
         },
         "minItems": 1,
         "uniqueItems": true,
@@ -24,12 +23,12 @@
       "x-max-properties-4.0": 8
     },
     "catalog": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-catalog-capability.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-catalog-capability.json"
     }
   },
   "required": [
     "countries",
     "catalog"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

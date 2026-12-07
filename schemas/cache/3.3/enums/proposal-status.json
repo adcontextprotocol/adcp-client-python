@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/proposal-status.json",
   "title": "Proposal Status",
   "description": "Lifecycle status of an immutable commercial snapshot. 'draft' is indicative, 'committed' carries firm pricing with inventory reserved until expires_at, and 'accepted' is the historical terms snapshot attached to a MediaBuy. Refining an accepted snapshot creates a new proposal ID; it never mutates or reopens the accepted snapshot.",
   "type": "string",

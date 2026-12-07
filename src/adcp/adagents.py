@@ -14,12 +14,12 @@ import json
 import logging
 import re
 import socket
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal, TypeAlias
-from urllib.parse import quote, urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse, urlsplit
 
 import httpx
 import idna
@@ -34,11 +34,7 @@ from adcp.exceptions import (
     AdagentsValidationError,
 )
 from adcp.signing._strict_json import parse_strict_json
-from adcp.signing.etld import (
-    registrable_domain,
-    same_development_brand_domain,
-    same_registrable_domain,
-)
+from adcp.signing.etld import registrable_domain, same_registrable_domain
 from adcp.types.base import AdCPBaseModel
 from adcp.validation import ValidationError, validate_adagents
 
@@ -52,33 +48,82 @@ async def fetch_publisher_signing_pins(
     """Fetch current pins for inventory selected from a verifier's own records.
 
     Calls the uncached fetch path so a second call force-refreshes adagents.json.
-    An absent signing_keys field imposes no pin; an empty or malformed pin
-    matches nothing. Missing or ambiguous authorization fails closed.
+    Every ``authorized_agents[]`` entry that matches the agent counts: one with
+    the agent's URL, and an origin-only entry for its origin (AdCP 3.3,
+    adcontextprotocol/adcp#8943, #9016). The agent is pinned only if every
+    matching entry carries ``signing_keys``. One without them (absent or empty)
+    leaves it unpinned (``None``). Otherwise the pin is the union of their keys,
+    and copies of one key keep the earliest ``revoked_at``. A malformed
+    ``signing_keys`` value contributes no key. A publisher that authorizes no
+    matching entry fails closed. Pins are per publisher domain: a message's
+    narrower scope (property, window, country, collection, placement) is not
+    evaluated here, so every matching entry of the domain counts.
     """
     from adcp.signing.canonical import canonicalize_target_uri
 
     canonical = canonicalize_target_uri(agent_url)
+    agent = urlsplit(canonical)
     pins: dict[str, list[dict[str, Any]] | None] = {}
     for domain in publisher_domains:
         record = await fetch_adagents(domain)
-        matches = [
-            entry
-            for entry in record.get("authorized_agents", [])
-            if isinstance(entry, dict)
-            and isinstance(entry.get("url"), str)
-            and canonicalize_target_uri(entry["url"]) == canonical
-        ]
-        if len(matches) != 1:
-            raise ValueError("publisher must authorize exactly one matching agent")
-        entry = matches[0]
-        if "signing_keys" not in entry:
+        matches = []
+        for entry in record.get("authorized_agents", []):
+            if not isinstance(entry, dict) or not isinstance(entry.get("url"), str):
+                continue
+            url = canonicalize_target_uri(entry["url"])
+            parts = urlsplit(url)
+            # An origin-only entry authorizes the agent at that origin,
+            # whatever its path (AdCP 3.3.0-beta.6, adcontextprotocol/adcp#8862).
+            if url == canonical or (
+                parts.path == "/"
+                and not parts.query
+                and (parts.scheme, parts.netloc) == (agent.scheme, agent.netloc)
+            ):
+                matches.append(entry)
+        if not matches:
+            raise ValueError("publisher must authorize a matching agent")
+        if any(entry.get("signing_keys") in (None, []) for entry in matches):
             pins[domain] = None
-        else:
-            keys = entry["signing_keys"]
-            pins[domain] = (
-                [key for key in keys if isinstance(key, dict)] if isinstance(keys, list) else []
-            )
+            continue
+        pins[domain] = _merge_signing_pins(
+            key
+            for entry in matches
+            if isinstance(entry["signing_keys"], list)
+            for key in entry["signing_keys"]
+            if isinstance(key, dict)
+        )
     return pins
+
+
+def _merge_signing_pins(keys: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Union pinned keys, one per RFC 7638 thumbprint with the earliest ``revoked_at``.
+
+    A copy whose ``revoked_at`` cannot be read counts as the earliest, so the
+    key stays refused rather than accepted through another copy.
+    """
+    from adcp.signing.publisher_pins import jwk_thumbprint
+
+    def revoked(key: dict[str, Any]) -> float:
+        value = key.get("revoked_at")
+        if value is None:
+            return float("inf")
+        if not isinstance(value, str):
+            return float("-inf")
+        try:
+            moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return float("-inf")
+        return moment.timestamp() if moment.tzinfo is not None else float("-inf")
+
+    merged: dict[str, dict[str, Any]] = {}
+    for key in keys:
+        thumbprint = jwk_thumbprint(key)
+        if thumbprint is None:
+            continue
+        kept = merged.get(thumbprint)
+        if kept is None or revoked(key) < revoked(kept):
+            merged[thumbprint] = key
+    return list(merged.values())
 
 
 DiscoveryMethod = Literal["direct", "authoritative_location", "ads_txt_managerdomain"]
@@ -504,7 +549,9 @@ def find_authorized_agent_entries(
     A non-empty result distinguishes a listed agent whose selectors resolve to
     no properties from an unlisted agent. Entries are returned in document order
     without copying or modifying them. Malformed sibling entries and URL values
-    are skipped. Matching preserves HTTP/HTTPS equivalence and path semantics.
+    are skipped. Matching preserves HTTP/HTTPS equivalence and path semantics,
+    except that an origin-only entry (root path, no query) lists every agent at
+    that origin, whatever its path (AdCP 3.3.0-beta.6, adcontextprotocol/adcp#8862).
 
     Raises AdagentsValidationError if the document is not an object with an
     ``authorized_agents`` array.
@@ -526,9 +573,18 @@ def find_authorized_agent_entries(
             normalized_entry_url = normalize_url(entry_url)
         except ValueError:
             continue
-        if normalized_entry_url == normalized_agent_url:
+        if normalized_entry_url == normalized_agent_url or (
+            _is_origin_only(entry_url)
+            and normalized_agent_url.startswith(normalized_entry_url + "/")
+        ):
             matches.append(agent)
     return matches
+
+
+def _is_origin_only(url: str) -> bool:
+    """Whether an ``authorized_agents[].url`` names an origin: root path, no query."""
+    parsed = urlparse(url.strip())
+    return parsed.path in ("", "/") and not parsed.query
 
 
 def domain_matches(property_domain: str, agent_domain_pattern: str) -> bool:
@@ -618,120 +674,6 @@ def identifiers_match(
                     return True
 
     return False
-
-
-def _publisher_attribution_domain(domain: object) -> str:
-    """Canonical hostname for publisher attribution, including the www alias."""
-    from adcp.identifiers import IdentifierValidationError, validate_publisher_domain
-
-    if not isinstance(domain, str):
-        raise AdagentsValidationError("Invalid publisher domain for property attribution")
-    try:
-        canonical = validate_publisher_domain(domain)
-    except IdentifierValidationError as exc:
-        raise AdagentsValidationError("Invalid publisher domain for property attribution") from exc
-    if canonical.startswith("www."):
-        alias = canonical.removeprefix("www.")
-        if same_registrable_domain(canonical, alias) or same_development_brand_domain(
-            canonical, alias
-        ):
-            return alias
-    return canonical
-
-
-def _domain_is_under_publisher(domain: object, publisher_domain: str) -> bool:
-    from adcp.identifiers import IdentifierValidationError, validate_publisher_domain
-
-    if not isinstance(domain, str):
-        return False
-    try:
-        domain = validate_publisher_domain(domain)
-    except IdentifierValidationError:
-        return False
-    return domain_matches(domain, publisher_domain) or domain_matches(
-        domain, f"*.{publisher_domain}"
-    )
-
-
-def _property_domain_identifiers(
-    prop: dict[str, Any], *, include_subdomains: bool = False
-) -> list[dict[str, Any]]:
-    identifiers = prop.get("identifiers")
-    if not isinstance(identifiers, list):
-        return []
-    domain_types = {"domain", "subdomain"} if include_subdomains else {"domain"}
-    return [
-        i
-        for i in identifiers
-        if isinstance(i, dict) and isinstance(i.get("type"), str) and i["type"] in domain_types
-    ]
-
-
-def _property_identity_identifier(identifier: Any) -> dict[str, str] | None:
-    """Canonicalize domain identities while preserving opaque identifier values."""
-    from adcp.identifiers import IdentifierValidationError, normalize_domain
-
-    if (
-        not isinstance(identifier, dict)
-        or not isinstance(identifier.get("type"), str)
-        or not isinstance(identifier.get("value"), str)
-        or not identifier["value"]
-    ):
-        return None
-    kind, value = identifier["type"], identifier["value"]
-    if kind in {"domain", "subdomain"}:
-        try:
-            value = normalize_domain(value, allow_wildcard=kind == "domain").value
-        except IdentifierValidationError:
-            return None
-    return {"type": kind, "value": value}
-
-
-def _domain_identifier_is_under_publisher(identifier: dict[str, Any], domain: str) -> bool:
-    normalized = _property_identity_identifier(identifier)
-    return normalized is not None and _domain_is_under_publisher(
-        normalized["value"].removeprefix("*."), domain
-    )
-
-
-def properties_for_publisher_domain(
-    properties: list[dict[str, Any]],
-    publisher_domain: str,
-    *,
-    include_unattributed: bool = True,
-) -> list[dict[str, Any]]:
-    """Attribute already-resolved properties to a publisher without network I/O.
-
-    An explicit ``publisher_domain`` takes precedence and must name the same
-    publisher (case, trailing dots and a leading ``www.`` are normalized).
-    Otherwise, a domain or subdomain identifier must name the publisher or any subdomain,
-    using :func:`domain_matches`. Properties without either kind of domain,
-    such as bundle-only apps, are kept unless ``include_unattributed=False``.
-    Invalid domain claims are excluded rather than treated as unattributed.
-
-    Returns the original property objects in input order without mutation.
-    This is attribution of trusted claims, not proof of authorization; use
-    :func:`verify_cross_domain_properties` to verify cross-domain claims.
-
-    Raises AdagentsValidationError if ``publisher_domain`` is not a hostname.
-    """
-    domain = _publisher_attribution_domain(publisher_domain)
-    selected: list[dict[str, Any]] = []
-    for prop in properties:
-        if "publisher_domain" in prop:
-            try:
-                if _publisher_attribution_domain(prop["publisher_domain"]) == domain:
-                    selected.append(prop)
-            except AdagentsValidationError:
-                # An invalid explicit publisher claim cannot fall back to identifiers.
-                logger.debug("Skipping property with invalid publisher_domain")
-            continue
-        domain_ids = _property_domain_identifiers(prop, include_subdomains=True)
-        if any(_domain_identifier_is_under_publisher(i, domain) for i in domain_ids) or (
-            not domain_ids and include_unattributed
-        ):
-            selected.append(prop)
-    return selected
 
 
 def verify_agent_authorization(
@@ -2218,6 +2160,7 @@ def resolve_properties_for_agent(
     *,
     mode: PropertyResolutionMode = "strict",
     publisher_domain: str | None = None,
+    allow_any_domain: bool = False,
 ) -> list[dict[str, Any]]:
     """Resolve properties for an agent with an explicit strict/permissive mode.
 
@@ -2234,37 +2177,70 @@ def resolve_properties_for_agent(
     explicit or unknown selector field, or has multiple same-URL entries, the
     resolver still returns the strict result.
 
-    ``publisher_domain`` gates only bare-entry fallback: a property must have
-    a domain identifier naming that publisher or a subdomain. Self-declared
-    ``publisher_domain`` values cannot satisfy the gate; apps and venues with
-    no matching domain identifier are excluded. Typed selectors are unchanged.
+    A bare entry carries no typed binding, so nothing in the file stops a
+    document served at ``attacker.example`` from bare-listing an agent and
+    claiming another publisher's site, app or venue. Permissive mode
+    therefore requires ``publisher_domain``, the domain the document was
+    fetched for: the bare-entry fallback keeps only properties whose
+    identifiers are all ``type: "domain"`` and name that domain or one of
+    its subdomains (``www.D`` is treated as ``D``). A property whose own
+    ``publisher_domain`` names another domain is dropped; the claim is not
+    trusted, since the file is not attested. Properties identified by a
+    bundle ID, store ID or venue are dropped, because a domain cannot vouch
+    for them. ``allow_any_domain=True`` instead keeps the SDK 9 behavior of
+    returning every top-level property, none of them checked against the
+    fetched domain. To see what the gate excludes (for example, to mark
+    unconfirmed inventory instead of dropping it), resolve both ways and
+    take the difference. The excluded properties are not authorized: a
+    property identified only by domains can be passed to
+    :func:`verify_cross_domain_properties` to learn whether the publishers
+    it names vouch for it, but a bundle, store or venue identifier stays
+    unconfirmed whatever that check returns, because it vouches for domain
+    claims only.
 
     Args:
         adagents_data: Parsed adagents.json data
         agent_url: URL of the agent to filter by
         mode: ``"strict"`` for spec-conformant resolution, ``"permissive"``
             to opt into bare-entry top-level property fallback.
-        publisher_domain: Optional hostname attested by the caller's fetch
-            origin, used to restrict permissive bare-entry fallback.
+        publisher_domain: Permissive mode only: the publisher domain the
+            document was fetched for, gating the bare-entry fallback.
+        allow_any_domain: Permissive mode only: skip the domain gate.
 
     Returns:
         List of properties for the specified agent.
 
     Raises:
-        AdagentsValidationError: If adagents_data is malformed
-        ValueError: If mode is not ``"strict"`` or ``"permissive"``
+        AdagentsValidationError: If adagents_data is malformed, or
+            ``publisher_domain`` is not a registrable hostname
+        ValueError: If mode is not ``"strict"`` or ``"permissive"``, or the
+            domain gate options do not fit the mode
     """
-    if mode not in {"strict", "permissive"}:
-        raise ValueError("mode must be 'strict' or 'permissive'")
-    domain = (
-        _publisher_attribution_domain(publisher_domain) if publisher_domain is not None else None
-    )
-    return _resolve_properties_for_agent(
-        adagents_data,
-        agent_url,
-        permissive_bare_top_level=mode == "permissive",
-        publisher_domain=domain,
-    )
+    if mode == "strict":
+        if publisher_domain is not None or allow_any_domain:
+            raise ValueError("publisher_domain and allow_any_domain apply to mode='permissive'")
+        return _resolve_properties_for_agent(
+            adagents_data,
+            agent_url,
+            permissive_bare_top_level=False,
+        )
+    if mode == "permissive":
+        if publisher_domain is None and not allow_any_domain:
+            raise ValueError(
+                "mode='permissive' requires publisher_domain= (the domain the document "
+                "was fetched for), or allow_any_domain=True to skip the domain gate"
+            )
+        if publisher_domain is not None and allow_any_domain:
+            raise ValueError("pass publisher_domain or allow_any_domain=True, not both")
+        return _resolve_properties_for_agent(
+            adagents_data,
+            agent_url,
+            permissive_bare_top_level=True,
+            bare_entry_domain=(
+                None if publisher_domain is None else _publisher_domain_host(publisher_domain)
+            ),
+        )
+    raise ValueError("mode must be 'strict' or 'permissive'")
 
 
 def _resolve_properties_for_agent(
@@ -2272,7 +2248,7 @@ def _resolve_properties_for_agent(
     agent_url: str,
     *,
     permissive_bare_top_level: bool,
-    publisher_domain: str | None = None,
+    bare_entry_domain: str | None = None,
 ) -> list[dict[str, Any]]:
     """Implementation shared by strict and opt-in permissive property resolution."""
     matches = find_authorized_agent_entries(adagents_data, agent_url)
@@ -2314,148 +2290,416 @@ def _resolve_properties_for_agent(
             p
             for p in revoked_top_level
             if isinstance(p, dict)
-            and (
-                publisher_domain is None
-                or any(
-                    _domain_identifier_is_under_publisher(i, publisher_domain)
-                    for i in _property_domain_identifiers(p)
-                )
-            )
+            and (bare_entry_domain is None or _only_names_domain(p, bare_entry_domain))
         ]
 
     return []
 
 
-def _same_authorized_property(claim: dict[str, Any], authorized: dict[str, Any]) -> bool:
-    """Compare inventory identity without trusting file-local IDs over identifiers."""
-    if claim.get("property_type") != authorized.get("property_type"):
-        return False
-    identifiers = claim.get("identifiers")
-    if identifiers is not None and not isinstance(identifiers, list):
-        return False
-    if isinstance(identifiers, list) and identifiers:
-        authorized_ids = authorized.get("identifiers")
-        if not isinstance(authorized_ids, list):
-            return False
-        valid_ids = [
-            normalized
-            for i in authorized_ids
-            if (normalized := _property_identity_identifier(i)) is not None
-        ]
-        return all(
-            (normalized := _property_identity_identifier(i)) is not None
-            and identifiers_match([normalized], valid_ids)
-            for i in identifiers
+# ---------------------------------------------------------------------------
+# Publisher-domain attribution and cross-domain verification (#1697)
+# ---------------------------------------------------------------------------
+
+_HOSTNAME_RE = re.compile(
+    r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+"
+)
+
+
+def _domain_host(value: object, *, wildcard: bool = False) -> str | None:
+    """Canonical lowercase A-label hostname of ``value``, or None if it is not one.
+
+    ``wildcard=True`` accepts a leading ``*.`` (a property identifier
+    pattern) and returns the host it ranges over. IP literals, single-label
+    names, URLs and anything else that is not a hostname return None.
+    """
+    if not isinstance(value, str):
+        return None
+    candidate = value.strip()
+    if wildcard and candidate.startswith("*."):
+        candidate = candidate[2:]
+    if candidate.endswith("."):
+        candidate = candidate[:-1]
+    try:
+        host = idna.encode(candidate, uts46=True).decode("ascii").lower()
+    except (idna.IDNAError, UnicodeError):
+        return None
+    if len(host) > 253 or _HOSTNAME_RE.fullmatch(host) is None:
+        return None
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    return None
+
+
+def _publisher_host(value: object, *, wildcard: bool = False) -> str | None:
+    """:func:`_domain_host` with a leading ``www.`` removed (``www.D`` names ``D``).
+
+    ``www.com`` is a domain in its own right, so the label is removed only
+    when a dotted name remains.
+    """
+    host = _domain_host(value, wildcard=wildcard)
+    if host is not None and host.startswith("www.") and "." in host[4:]:
+        return host[4:]
+    return host
+
+
+def _publisher_domain_host(publisher_domain: str) -> str:
+    """Validate a caller-supplied publisher domain for attribution and gating.
+
+    A public suffix (``co.uk``, ``github.io``) is refused: every tenant
+    under it would count as one of its subdomains.
+    """
+    host = _publisher_host(publisher_domain)
+    if host is None or registrable_domain(host) is None:
+        raise AdagentsValidationError(
+            f"publisher_domain must be a registrable hostname, got {publisher_domain!r}"
         )
-    property_id = claim.get("property_id")
-    return (
-        isinstance(property_id, str)
-        and bool(property_id)
-        and property_id == authorized.get("property_id")
-    )
+    return host
+
+
+def _names_domain(host: str, domain: str) -> bool:
+    """``host`` is ``domain`` or one of its subdomains."""
+    return host == domain or host.endswith(f".{domain}")
+
+
+def _domain_identifiers(prop: dict[str, Any]) -> list[Any]:
+    identifiers = prop.get("identifiers")
+    if not isinstance(identifiers, list):
+        return []
+    return [
+        i.get("value") for i in identifiers if isinstance(i, dict) and i.get("type") == "domain"
+    ]
+
+
+def _only_names_domain(prop: dict[str, Any], domain: str) -> bool:
+    """Permissive-mode gate: every identifier is a domain under ``domain``."""
+    if "publisher_domain" in prop and _publisher_host(prop["publisher_domain"]) != domain:
+        return False
+    identifiers = prop.get("identifiers")
+    if not isinstance(identifiers, list) or not identifiers:
+        return False
+    for identifier in identifiers:
+        if not isinstance(identifier, dict) or identifier.get("type") != "domain":
+            return False
+        host = _domain_host(identifier.get("value"), wildcard=True)
+        if host is None or not _names_domain(host, domain):
+            return False
+    return True
+
+
+def properties_for_publisher_domain(
+    properties: list[dict[str, Any]],
+    publisher_domain: str,
+    *,
+    include_domainless: bool = False,
+) -> list[dict[str, Any]]:
+    """Return the properties that belong to ``publisher_domain``.
+
+    One adagents.json is often served at several publisher domains (a
+    media group's shared file) or names a network's publishers. When
+    syncing it for publisher domain ``D``, this answers "which of these
+    properties are ``D``'s", using the AdCP domain rules:
+
+    - A property that declares ``publisher_domain`` belongs to ``D`` when
+      that value names ``D``. Its identifiers are not consulted.
+    - Otherwise it belongs to ``D`` when a ``type: "domain"`` identifier
+      names ``D`` or any subdomain of it (``www.D``, ``m.D``, ``shop.D``,
+      or the pattern ``*.D``).
+    - A property with neither (an app known only by bundle ID, a DOOH
+      venue) cannot be attributed. It is excluded unless
+      ``include_domainless=True``; call twice to report those separately.
+
+    A ``publisher_domain`` given as ``www.D`` is treated as ``D``. Hosts
+    are compared case-insensitively in A-label form. This attributes
+    properties; it does not authorize them. Pass the output of
+    :func:`get_properties_by_agent` or :func:`resolve_properties_for_agent`,
+    and see :func:`verify_cross_domain_properties` for claims about
+    another publisher's domain.
+
+    Raises:
+        AdagentsValidationError: ``publisher_domain`` is not a registrable
+            hostname (an IP literal, a single label, a public suffix).
+    """
+    domain = _publisher_domain_host(publisher_domain)
+    attributed: list[dict[str, Any]] = []
+    for prop in (p for p in properties if isinstance(p, dict)):
+        if "publisher_domain" in prop:
+            if _publisher_host(prop["publisher_domain"]) == domain:
+                attributed.append(prop)
+            continue
+        values = _domain_identifiers(prop)
+        if not values:
+            if include_domainless:
+                attributed.append(prop)
+            continue
+        if any(
+            (host := _domain_host(value, wildcard=True)) is not None and _names_domain(host, domain)
+            for value in values
+        ):
+            attributed.append(prop)
+    return attributed
+
+
+CrossDomainFailureReason = Literal["not_vouched", "fetch_failed", "invalid_domain", "domain_limit"]
+AdagentsFetcher: TypeAlias = Callable[[str], Awaitable[dict[str, Any]]]
+"""Fetch the adagents.json document governing a publisher domain."""
+
+
+@dataclass(frozen=True)
+class UnverifiedProperty:
+    """A cross-domain claim that was not verified, and why.
+
+    ``domain`` is the publisher domain the verdict is about, or the raw
+    value that is not a usable hostname (``invalid_domain``). ``reason`` is
+    ``not_vouched`` or ``invalid_domain`` in
+    :attr:`CrossDomainVerification.unverified` (the named publisher's file
+    loaded and did not authorize the claim, or the claim names no usable
+    hostname), and ``fetch_failed`` or ``domain_limit`` in
+    :attr:`CrossDomainVerification.undetermined` (the file could not be
+    checked).
+    """
+
+    prop: dict[str, Any]
+    domain: str
+    reason: CrossDomainFailureReason
+
+
+@dataclass(frozen=True)
+class CrossDomainVerification:
+    """Result of :func:`verify_cross_domain_properties`.
+
+    Every input property lands in exactly one list, each in input order.
+    What to do with each list is the caller's decision.
+
+    ``verified``: properties on the source domain (or its subdomains) and
+    cross-domain claims every named publisher vouched for.
+    ``unverified``: cross-domain claims a named publisher did not vouch for
+    (its file loaded and does not authorize the claim: ``not_vouched``), or
+    that name a value that is not a usable hostname (``invalid_domain``).
+    Checking again does not change the answer until a file changes.
+    ``undetermined``: cross-domain claims that could not be checked: a
+    named publisher's file did not load (``fetch_failed``), or the call's
+    ``max_domains`` budget ran out first (``domain_limit``). No publisher
+    refused them; pass them to a later call to check them.
+    ``domainless``: properties naming no domain at all, which no publisher
+    domain can vouch for.
+    """
+
+    verified: list[dict[str, Any]] = field(default_factory=list)
+    unverified: list[UnverifiedProperty] = field(default_factory=list)
+    domainless: list[dict[str, Any]] = field(default_factory=list)
+    undetermined: list[UnverifiedProperty] = field(default_factory=list)
+
+
+def _vouching_domains(prop: dict[str, Any], source: str) -> list[str] | str | None:
+    """Publisher domains that must vouch for ``prop``, read from its claims.
+
+    Returns the list of other publishers' domains (empty when every claim is
+    on ``source``), None when the property names no domain at all, or the
+    offending raw value (as ``str``) when a claim is not a usable hostname.
+    A declared ``publisher_domain`` is where the spec says to check, so it
+    vouches as written. A domain identifier is vouched for by its
+    registrable domain (eTLD+1), which controls every host beneath it.
+    """
+    domains: list[str] = []
+    named = False
+    if "publisher_domain" in prop:
+        named = True
+        declared = _publisher_host(prop["publisher_domain"])
+        if declared is None:
+            return str(prop["publisher_domain"])
+        if not _names_domain(declared, source):
+            domains.append(declared)
+    for value in _domain_identifiers(prop):
+        named = True
+        host = _domain_host(value, wildcard=True)
+        if host is None:
+            return str(value)
+        if _names_domain(host, source):
+            continue
+        registrable = registrable_domain(host)
+        if registrable is None:
+            return str(value)
+        if registrable not in domains:
+            domains.append(registrable)
+    return domains if named else None
+
+
+def _identifier_covered(claimed: dict[str, Any], authorized: list[dict[str, Any]]) -> bool:
+    """One claimed identifier is authorized by some identifier the voucher lists."""
+    claimed_type = claimed.get("type")
+    claimed_value = claimed.get("value")
+    if not isinstance(claimed_type, str) or not isinstance(claimed_value, str):
+        return False
+    for prop in authorized:
+        identifiers = prop.get("identifiers")
+        if not isinstance(identifiers, list):
+            continue
+        for identifier in identifiers:
+            if not isinstance(identifier, dict) or identifier.get("type") != claimed_type:
+                continue
+            value = identifier.get("value")
+            if not isinstance(value, str):
+                continue
+            if claimed_type == "domain":
+                if domain_matches(claimed_value, value):
+                    return True
+            elif value == claimed_value:
+                return True
+    return False
 
 
 async def verify_cross_domain_properties(
     properties: list[dict[str, Any]],
-    publisher_domain: str,
-    agent_url: str,
     *,
-    fetcher: Callable[[str], Awaitable[dict[str, Any]]] | None = None,
-) -> list[dict[str, Any]]:
-    """Return the subset of resolved properties vouched for by their domains.
+    source_domain: str,
+    agent_url: str,
+    fetcher: AdagentsFetcher | None = None,
+    timeout: float = 10.0,
+    client: httpx.AsyncClient | None = None,
+    max_domains: int = 50,
+    max_concurrency: int = 10,
+) -> CrossDomainVerification:
+    """Sort cross-domain claims by whether the named publishers vouch for them.
 
-    ``publisher_domain`` is the trusted origin of the source manifest, not a
-    value read from that manifest. First resolve its agent selectors with
-    :func:`get_properties_by_agent` or :func:`resolve_properties_for_agent`.
+    ``properties`` were resolved for ``agent_url`` from the adagents.json
+    fetched for ``source_domain`` (``A``). A property on ``A`` or one of
+    its subdomains is ``A``'s own claim and is verified. A property that
+    names another publisher's domain ``B`` (a declared ``publisher_domain``,
+    or a ``type: "domain"`` identifier outside ``A``) is verified only when
+    ``B`` vouches for it: the document governing ``B``, fetched with
+    :func:`fetch_adagents`, authorizes ``agent_url`` (strict resolution,
+    honoring ``B``'s revocations) for every identifier of the property.
+    That covers ``B`` authorizing the agent itself and ``B`` delegating to
+    ``A``, since :func:`fetch_adagents` follows ``B``'s
+    ``authoritative_location`` and, when ``B`` publishes no file, its
+    ads.txt ``MANAGERDOMAIN``. A domain identifier is vouched for by its
+    registrable domain (``shop.b.example`` by ``b.example``).
 
-    Every external ``publisher_domain``, domain or subdomain identifier must
-    authorize the same inventory for ``agent_url`` in strict resolution. Domain
-    identifiers take precedence over file-local property IDs when comparing
-    inventory. Inventory with no identifiers uses its publisher anchor and
-    property ID. Remote authorizations must be attributable to the checked
-    domain; unanchored apps in a shared manager file cannot vouch for it.
-    Local properties (including subdomains) and unanchored non-domain inventory
-    pass through; the latter cannot be verified by this helper.
+    Only ``verified`` is vouched for. A property naming several other
+    publishers needs each of them to vouch for the whole property; a bare
+    entry in ``B``'s file vouches for nothing. A publisher whose file loaded
+    and does not authorize the claim, or a value that is not a hostname,
+    puts the property in ``unverified``. A fetch that fails for any reason,
+    or a domain beyond the ``max_domains`` budget, puts it in
+    ``undetermined`` instead: nobody refused it, so it can be checked
+    again. A property with both kinds of failure is ``unverified``.
+    Properties that name no domain are returned in ``domainless``.
 
-    The default fetcher is :func:`fetch_adagents`, including its SSRF gates,
-    ``authoritative_location`` following and ads.txt MANAGERDOMAIN discovery.
-    Delegated manifests must still authorize the particular property; merely
-    listing an agent or delegating to a manager is insufficient. A custom async
-    ``fetcher(domain)`` must provide the same secure discovery semantics.
+    Only domain claims are checked. A bundle, store or venue identifier on
+    a ``verified`` property is as trustworthy as the resolution that
+    produced the property, no more.
 
-    Each external domain is fetched once per call, sequentially. Missing,
-    invalid, revoked or unavailable authorizations are excluded, with failures
-    logged at debug level. No recursive property verification is performed.
-    Returns original objects in input order without mutation.
+    At most ``max_domains`` distinct publisher domains are fetched per call
+    (a hostile file cannot fan the check out to arbitrary hosts): the first
+    ones named, in input order, counted whether or not ``fetcher`` serves
+    them from a cache. Calling again with the same claims fetches the same
+    domains again. A network's file can name thousands of publishers, so for
+    large files: run the check outside the request or sync path, pass a
+    ``fetcher`` that caches documents by domain, and treat ``domain_limit``
+    as "not checked yet". To get through such a file, call with slices whose
+    claims name at most ``max_domains`` distinct publishers between them; a
+    single property naming more than ``max_domains`` publishers needs a
+    larger budget. Retry ``fetch_failed`` claims on their own schedule, so a
+    publisher whose file keeps failing does not use up every call's budget.
+
+    Args:
+        properties: Properties resolved for ``agent_url`` from ``A``'s document.
+        source_domain: The publisher domain the document was fetched for.
+        agent_url: The agent the properties were resolved for.
+        fetcher: Async callable returning the document governing a domain.
+            Defaults to :func:`fetch_adagents` with ``timeout`` and ``client``.
+        timeout: Per-fetch timeout for the default fetcher.
+        client: Optional shared client for the default fetcher.
+        max_domains: Upper bound on distinct publisher domains fetched.
+        max_concurrency: Concurrent fetches.
+
+    Raises:
+        AdagentsValidationError: ``source_domain`` is not a registrable hostname.
+        ValueError: ``max_domains`` or ``max_concurrency`` is not positive.
     """
-    source = _publisher_attribution_domain(publisher_domain)
-    fetch = fetcher if fetcher is not None else fetch_adagents
-    authorizations: dict[str, list[dict[str, Any]]] = {}
-    verified: list[dict[str, Any]] = []
+    if max_domains < 1 or max_concurrency < 1:
+        raise ValueError("max_domains and max_concurrency must be positive")
+    source = _publisher_domain_host(source_domain)
+    fetch = fetcher or (lambda domain: fetch_adagents(domain, timeout=timeout, client=client))
 
-    for prop in properties:
-        try:
-            anchor = (
-                _publisher_attribution_domain(prop["publisher_domain"])
-                if "publisher_domain" in prop
-                else None
-            )
-            domains = [anchor] if anchor is not None else []
-            for identifier in _property_domain_identifiers(prop, include_subdomains=True):
-                normalized = _property_identity_identifier(identifier)
-                if normalized is None:
-                    raise AdagentsValidationError("Invalid property domain identifier")
-                domain = _publisher_attribution_domain(normalized["value"].removeprefix("*."))
-                if domain not in domains:
-                    domains.append(domain)
-        except AdagentsValidationError:
-            continue
-
-        for domain in domains:
-            if _domain_is_under_publisher(domain, source):
-                continue
-            # The anchor is checked first. Its verified authorization covers
-            # its own subdomains, matching the source-domain trust boundary.
-            if (
-                anchor is not None
-                and domain != anchor
-                and _domain_is_under_publisher(domain, anchor)
-            ):
-                continue
-            if domain not in authorizations:
-                try:
-                    data = await fetch(domain)
-                    revoked = {
-                        _publisher_attribution_domain(d)
-                        for d in _get_revoked_publisher_domains(data)
-                    }
-                    try:
-                        candidates = get_properties_by_agent(data, agent_url)
-                    except (TypeError, ValueError) as exc:
-                        raise AdagentsValidationError(
-                            "Malformed remote property authorization"
-                        ) from exc
-                    authorizations[domain] = (
-                        []
-                        if domain in revoked
-                        else properties_for_publisher_domain(
-                            candidates, domain, include_unattributed=False
-                        )
-                    )
-                except (
-                    AdagentsNotFoundError,
-                    AdagentsValidationError,
-                    AdagentsTimeoutError,
-                    httpx.HTTPError,
-                    OSError,
-                ) as exc:
-                    logger.debug("Cross-domain authorization failed for %s: %s", domain, exc)
-                    authorizations[domain] = []
-            if not any(_same_authorized_property(prop, p) for p in authorizations[domain]):
-                break
+    # One verdict per input position: a property object, the reason it
+    # failed, or the publisher domains still to vouch for it.
+    verdicts: list[tuple[dict[str, Any], UnverifiedProperty | list[str] | None]] = []
+    for prop in (p for p in properties if isinstance(p, dict)):
+        domains = _vouching_domains(prop, source)
+        if isinstance(domains, str):
+            verdicts.append((prop, UnverifiedProperty(prop, domains, "invalid_domain")))
         else:
-            verified.append(prop)
-    return verified
+            verdicts.append((prop, domains))
+
+    wanted = (d for _, v in verdicts if isinstance(v, list) for d in v)
+    to_fetch = list(dict.fromkeys(wanted))[:max_domains]
+    semaphore = asyncio.Semaphore(max_concurrency)
+
+    async def _authorized(domain: str) -> list[dict[str, Any]] | None:
+        async with semaphore:
+            try:
+                document = await fetch(domain)
+                return get_properties_by_agent(document, agent_url)
+            except Exception as exc:  # every failure vouches for nothing
+                logger.info("adagents.json for %s did not load for vouching: %s", domain, exc)
+                return None
+
+    fetched = dict(zip(to_fetch, await asyncio.gather(*(_authorized(d) for d in to_fetch))))
+
+    result = CrossDomainVerification()
+    for prop, verdict in verdicts:
+        if verdict is None:
+            result.domainless.append(prop)
+            continue
+        if isinstance(verdict, list):
+            verdict = _failure(prop, verdict, fetched)
+        if verdict is None:
+            result.verified.append(prop)
+        elif verdict.reason in _UNDETERMINED_REASONS:
+            result.undetermined.append(verdict)
+        else:
+            result.unverified.append(verdict)
+    return result
+
+
+#: Reasons that mean the claim was not checked, rather than refused.
+_UNDETERMINED_REASONS: frozenset[str] = frozenset({"fetch_failed", "domain_limit"})
+
+
+def _failure(
+    prop: dict[str, Any],
+    domains: list[str],
+    fetched: dict[str, list[dict[str, Any]] | None],
+) -> UnverifiedProperty | None:
+    """Why ``prop`` is not vouched for, or None when every domain vouches.
+
+    A publisher that refuses the claim decides it, whatever the others
+    say; otherwise the first domain that could not be checked is reported.
+    """
+    undetermined: UnverifiedProperty | None = None
+    for domain in domains:
+        if domain not in fetched:
+            undetermined = undetermined or UnverifiedProperty(prop, domain, "domain_limit")
+            continue
+        authorized = fetched[domain]
+        if authorized is None:
+            undetermined = undetermined or UnverifiedProperty(prop, domain, "fetch_failed")
+        elif not _claim_covered(prop, authorized):
+            return UnverifiedProperty(prop, domain, "not_vouched")
+    return undetermined
+
+
+def _claim_covered(prop: dict[str, Any], authorized: list[dict[str, Any]]) -> bool:
+    identifiers = prop.get("identifiers")
+    if not isinstance(identifiers, list) or not identifiers:
+        return False
+    return all(
+        isinstance(identifier, dict) and _identifier_covered(identifier, authorized)
+        for identifier in identifiers
+    )
 
 
 def _reference_renderer_catalog_errors(

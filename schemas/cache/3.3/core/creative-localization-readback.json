@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-localization-readback.json",
   "title": "Creative Localization Readback",
   "description": "Exact materialized locale state for one creative, including source-only monolingual topology. Review and serving eligibility remain creative-wide on the enclosing creative; locale variants do not have independent lifecycle states. Presence means every source/target variant was read back completely. Sellers MUST return localization_unavailable on list_creatives rather than a partial or lossy localization object.",
   "x-adcp-validation": {
@@ -62,7 +61,7 @@
         "type": "object",
         "properties": {
           "language_range": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/locale-tag.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json"
           },
           "locale_variant_id": {
             "type": "string",
@@ -101,7 +100,7 @@
                 "x-entity": "creative_locale_variant"
               },
               "locale": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/locale-tag.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json"
               },
               "role": {
                 "type": "string",
@@ -150,7 +149,7 @@
                 "x-entity": "creative_locale_variant"
               },
               "locale": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/locale-tag.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json"
               },
               "role": {
                 "type": "string",
@@ -210,12 +209,16 @@
         "^[a-z0-9_]+$": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/localized-creative-asset.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/localized-creative-asset.json",
+              "deprecated": true,
+              "x-deprecated-in": "3.3.0",
+              "x-removed-in": "4.0.0",
+              "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead."
             },
             {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/localized-creative-asset.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/localized-creative-asset.json"
               },
               "minItems": 1
             }

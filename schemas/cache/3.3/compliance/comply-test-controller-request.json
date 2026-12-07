@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/compliance/comply-test-controller-request.json",
   "title": "Comply Test Controller Request",
-  "description": "Request payload for the comply_test_controller tool. Triggers seller-side state transitions for compliance testing. Sandbox only — sellers MUST NOT expose this tool in production. Naturally idempotent: each known `scenario` is either a lookup (`list_scenarios`) or a state-forcing operation whose target state is carried in the payload (`force_*_status`, `simulate_*`), so replays converge to the same observable state without needing an idempotency_key. The one exception is definition_pin_probe mutate_definition with mutation material, which advances the published definition so every call yields a digest distinct from all earlier digests of that definition. The compliance harness drives this tool deterministically and does not rely on the seller's at-most-once replay cache.",
+  "description": "Request payload for the comply_test_controller tool. Triggers seller-side state transitions for compliance testing. Sandbox only \u2014 sellers MUST NOT expose this tool in production. Naturally idempotent: each known `scenario` is either a lookup (`list_scenarios`) or a state-forcing operation whose target state is carried in the payload (`force_*_status`, `simulate_*`), so replays converge to the same observable state without needing an idempotency_key. The compliance harness drives this tool deterministically and does not rely on the seller's at-most-once replay cache.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     },
     {
       "if": {
@@ -46,7 +45,7 @@
             ],
             "properties": {
               "status": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/creative-status.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-status.json"
               }
             }
           }
@@ -94,7 +93,7 @@
             ],
             "properties": {
               "status": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/account-status.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/account-status.json"
               }
             }
           }
@@ -121,7 +120,7 @@
             ],
             "properties": {
               "status": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/media-buy-status.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-status.json"
               }
             }
           }
@@ -750,7 +749,7 @@
               },
               "endpoint_pattern": {
                 "type": "string",
-                "description": "Optional server-side filter; reduces response size. Wildcard pattern matched against `<METHOD> <URL>`, e.g. 'POST */audience/upload' or 'POST *'. When omitted, all recorded calls in the window are returned. **Grammar (normative):** `*` matches zero or more characters of any kind including `/`. No other characters have wildcard semantics — `?` is a literal question mark, `[` and `]` are literal brackets, etc. There is no escape mechanism — `*` is always a wildcard; if literal-asterisk matching is required, callers omit `endpoint_pattern` and filter response-side. Implementations MUST anchor the pattern (full-string match, not substring search). This narrow grammar is intentional — `endpoint_pattern` exists to discriminate platform endpoints (e.g., `POST */audience/upload` vs `POST */events/log`), not to express full path-segment grammars. Cross-runner determinism depends on this pinning: a runner that ships POSIX-glob semantics (`*` per-segment, `?` single-char-any) would grade the same storyboard differently than a runner picking the more permissive single-wildcard reading."
+                "description": "Optional server-side filter; reduces response size. Wildcard pattern matched against `<METHOD> <URL>`, e.g. 'POST */audience/upload' or 'POST *'. When omitted, all recorded calls in the window are returned. **Grammar (normative):** `*` matches zero or more characters of any kind including `/`. No other characters have wildcard semantics \u2014 `?` is a literal question mark, `[` and `]` are literal brackets, etc. There is no escape mechanism \u2014 `*` is always a wildcard; if literal-asterisk matching is required, callers omit `endpoint_pattern` and filter response-side. Implementations MUST anchor the pattern (full-string match, not substring search). This narrow grammar is intentional \u2014 `endpoint_pattern` exists to discriminate platform endpoints (e.g., `POST */audience/upload` vs `POST */events/log`), not to express full path-segment grammars. Cross-runner determinism depends on this pinning: a runner that ships POSIX-glob semantics (`*` per-segment, `?` single-char-any) would grade the same storyboard differently than a runner picking the more permissive single-wildcard reading."
               },
               "limit": {
                 "type": "integer",
@@ -766,7 +765,7 @@
                   "digest"
                 ],
                 "default": "raw",
-                "description": "Requested response shape per recorded call. `raw` (default) returns full payload — the load-bearing assertion target for arbitrary `payload_must_contain` paths, and the existing v2.0.0 contract. `digest` returns only `payload_digest_sha256` + `payload_length` + `content_type` + optional `identifier_match_proofs[]`, so privacy-conscious adopters can support `upstream_traffic` conformance without raw-payload disclosure. Whether digest mode satisfies a given adopter's data-handling obligations (GDPR processor responsibilities, internal data-classification policy, contractual restrictions) is for that adopter's counsel to determine — the spec doesn't promise digest mode clears any specific legal bar. Synthetic-vectors-only still applies (see UpstreamTrafficSuccess top-level description in comply-test-controller-response.json): digest mode reduces what the runner sees, but the controller must still operate on synthetic test data, not production traffic — running queries against production payloads would let a runner with a precomputed digest set learn membership of arbitrary identifiers in the adopter's user base. Adopters MAY unilaterally downgrade a `raw` request to `digest` when their policy requires it; the response's per-call `attestation_mode` field echoes what was actually returned. Storyboards that strictly require raw introspection set `attestation_mode_required: \"raw\"` on their `upstream_traffic` check — calls returned in digest mode then grade not_applicable rather than failing."
+                "description": "Requested response shape per recorded call. `raw` (default) returns full payload \u2014 the load-bearing assertion target for arbitrary `payload_must_contain` paths, and the existing v2.0.0 contract. `digest` returns only `payload_digest_sha256` + `payload_length` + `content_type` + optional `identifier_match_proofs[]`, so privacy-conscious adopters can support `upstream_traffic` conformance without raw-payload disclosure. Whether digest mode satisfies a given adopter's data-handling obligations (GDPR processor responsibilities, internal data-classification policy, contractual restrictions) is for that adopter's counsel to determine \u2014 the spec doesn't promise digest mode clears any specific legal bar. Synthetic-vectors-only still applies (see UpstreamTrafficSuccess top-level description in comply-test-controller-response.json): digest mode reduces what the runner sees, but the controller must still operate on synthetic test data, not production traffic \u2014 running queries against production payloads would let a runner with a precomputed digest set learn membership of arbitrary identifiers in the adopter's user base. Adopters MAY unilaterally downgrade a `raw` request to `digest` when their policy requires it; the response's per-call `attestation_mode` field echoes what was actually returned. Storyboards that strictly require raw introspection set `attestation_mode_required: \"raw\"` on their `upstream_traffic` check \u2014 calls returned in digest mode then grade not_applicable rather than failing."
               },
               "identifier_value_digests": {
                 "type": "array",
@@ -775,7 +774,7 @@
                   "pattern": "^[a-f0-9]{64}$"
                 },
                 "maxItems": 64,
-                "description": "When `attestation_mode` is `digest`, the runner MAY supply SHA-256 digests (lowercase hex, 64 chars) of identifier values it wants the controller to verify echo for. The controller scans each recorded call's payload for string tokens whose SHA-256 hash matches any digest in this list and returns booleans in `recorded_calls[].identifier_match_proofs[]`. Lets the runner verify `identifier_paths` echo without ever transmitting plaintext identifiers to the controller — the digest is the comparison key. Cap of 64 digests per query to bound the controller's work; storyboards with more identifiers SHOULD batch across multiple queries. Has no effect when `attestation_mode` is `raw` (the runner does the matching in-process against the full payload)."
+                "description": "When `attestation_mode` is `digest`, the runner MAY supply SHA-256 digests (lowercase hex, 64 chars) of identifier values it wants the controller to verify echo for. The controller scans each recorded call's payload for string tokens whose SHA-256 hash matches any digest in this list and returns booleans in `recorded_calls[].identifier_match_proofs[]`. Lets the runner verify `identifier_paths` echo without ever transmitting plaintext identifiers to the controller \u2014 the digest is the comparison key. Cap of 64 digests per query to bound the controller's work; storyboards with more identifiers SHOULD batch across multiple queries. Has no effect when `attestation_mode` is `raw` (the runner does the matching in-process against the full payload)."
               }
             },
             "additionalProperties": true
@@ -1181,7 +1180,7 @@
       "if": {
         "properties": {
           "scenario": {
-            "const": "definition_pin_probe"
+            "const": "reporting_subscription_probe"
           }
         },
         "required": [
@@ -1200,8 +1199,11 @@
             "properties": {
               "operation": {
                 "enum": [
-                  "prepare",
-                  "mutate_definition"
+                  "revoke_grant",
+                  "regrant",
+                  "reduce_grant",
+                  "set_account_timezone",
+                  "advance_time"
                 ]
               }
             },
@@ -1210,7 +1212,12 @@
                 "if": {
                   "properties": {
                     "operation": {
-                      "const": "prepare"
+                      "enum": [
+                        "revoke_grant",
+                        "regrant",
+                        "reduce_grant",
+                        "set_account_timezone"
+                      ]
                     }
                   },
                   "required": [
@@ -1219,25 +1226,30 @@
                 },
                 "then": {
                   "required": [
-                    "product_id"
-                  ],
+                    "account_id"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "operation": {
+                      "const": "reduce_grant"
+                    }
+                  },
+                  "required": [
+                    "operation"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "allowed_tasks"
+                  ]
+                },
+                "else": {
                   "not": {
-                    "anyOf": [
-                      {
-                        "required": [
-                          "proposal_id"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "ref_kind"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "mutation"
-                        ]
-                      }
+                    "required": [
+                      "allowed_tasks"
                     ]
                   }
                 }
@@ -1246,7 +1258,7 @@
                 "if": {
                   "properties": {
                     "operation": {
-                      "const": "mutate_definition"
+                      "const": "set_account_timezone"
                     }
                   },
                   "required": [
@@ -1255,15 +1267,32 @@
                 },
                 "then": {
                   "required": [
-                    "proposal_id",
-                    "ref_kind",
-                    "mutation"
-                  ],
+                    "timezone"
+                  ]
+                },
+                "else": {
                   "not": {
                     "required": [
-                      "product_id"
+                      "timezone"
                     ]
                   }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "operation": {
+                      "const": "advance_time"
+                    }
+                  },
+                  "required": [
+                    "operation"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "target_time"
+                  ]
                 }
               }
             ]
@@ -1276,7 +1305,7 @@
   "properties": {
     "scenario": {
       "type": "string",
-      "description": "Test scenario to execute. 'list_scenarios' discovers supported scenarios. 'force_*' and 'simulate_*' trigger state transitions. 'reporting_core_lifecycle_probe' installs a caller/account-scoped Core fixture whose first elapsed obligation is visible before any report, advances its virtual clock into delayed or action_required, and can publish deterministic zero-row or non-empty revisions, restate a provisional revision, restate one the caller already received, or cross the consumer-status deadline and consumer-mismatch escalation boundaries, without waiting for wall-clock boundaries. 'force_hold_unavailable' (experimental, media_buy.hold_policy) makes the next refine_proposals finalize of one draft proposal fail with hold_unavailable, its batch siblings with batch_aborted, and is then consumed. Other scenarios provide deterministic sandbox probes for their documented lifecycle checks. Runners and sellers MUST accept unknown scenario strings - new scenarios may be added in additive releases."
+      "description": "Test scenario to execute. 'list_scenarios' discovers supported scenarios. 'reporting_subscription_probe' (experimental, media_buy.reporting_subscriptions) revokes, re-grants, or reduces the caller's own grant on a sandbox account, changes a sandbox account's timezone, or advances the sandbox clock, so storyboards can test reporting-subscription coverage across grants and cutovers against a remote seller. 'reset_state' takes no params and returns the authenticated caller's sandbox to a baseline; a runner that finds it in list_scenarios calls it once before each storyboard. It acts only on the caller's own sandbox state, and what it discards is implementation-defined except where a scenario names its reset effects: a seller that lists reporting_subscription_probe MUST also list reset_state, which MUST unpin the caller's sandbox clock (simulated_now reads the seller's wall clock again until the next advance_time) and discard every grant and timezone change the probe made for the caller. 'force_*' and 'simulate_*' trigger state transitions. 'reporting_core_lifecycle_probe' installs a caller/account-scoped Core fixture whose first elapsed obligation is visible before any report, advances its virtual clock into delayed or action_required, and can publish deterministic zero-row or non-empty revisions, restate a provisional revision, restate one the caller already received, or cross the consumer-status deadline and consumer-mismatch escalation boundaries, without waiting for wall-clock boundaries. 'force_hold_unavailable' (experimental, media_buy.hold_policy) makes the next refine_proposals finalize of one draft proposal fail with hold_unavailable, its batch siblings with batch_aborted, and is then consumed. Other scenarios provide deterministic sandbox probes for their documented lifecycle checks. Runners and sellers MUST accept unknown scenario strings - new scenarios may be added in additive releases."
     },
     "params": {
       "type": "object",
@@ -1311,7 +1340,7 @@
         },
         "product_id": {
           "type": "string",
-          "description": "Product to seed or prepare for deterministic compact lifecycle testing. Used by seed_product, seed_pricing_option, compact_product_lifecycle_probe prepare, compact_direct_buy_lifecycle_probe prepare, and definition_pin_probe prepare.",
+          "description": "Product to seed or prepare for deterministic compact lifecycle testing. Used by seed_product, seed_pricing_option, compact_product_lifecycle_probe prepare, and compact_direct_buy_lifecycle_probe prepare.",
           "x-entity": "product"
         },
         "opportunity_id": {
@@ -1325,7 +1354,7 @@
         "proposal_id": {
           "type": "string",
           "minLength": 1,
-          "description": "Committed proposal whose hold the compact_product_lifecycle_probe expires, the draft or committed proposal whose pinned definition definition_pin_probe mutate_definition changes, or the holdable draft proposal whose next finalize force_hold_unavailable fails with hold_unavailable.",
+          "description": "Committed proposal whose hold the compact_product_lifecycle_probe expires, the holdable draft proposal whose next finalize force_hold_unavailable fails with hold_unavailable.",
           "x-entity": "proposal"
         },
         "pricing_option_id": {
@@ -1370,21 +1399,12 @@
             "advance_within_retention",
             "revoke_access",
             "publish_adjustment",
-            "mutate_definition"
+            "revoke_grant",
+            "regrant",
+            "reduce_grant",
+            "set_account_timezone"
           ],
-          "description": "Scenario-specific probe operation. definition_pin_probe uses prepare to make one seeded product reference a controller-published publisher-catalog definition so its proposals carry definition pins, and mutate_definition to change that published definition behind an existing proposal's pin without touching the proposal: mutation material changes a digest-covered field and mutation cosmetic changes only a projection-excluded field such as name. catalog_item_availability_probe uses seed_inaccessible_item, query_eligibility, advance_time, and recreate_catalog. compact_product_lifecycle_probe uses prepare to make one seeded product's compact proposal, acceptance, operational-control, and MediaBuy readback path deterministic and expire_proposal to advance strictly beyond a committed proposal's stored expires_at and process the hold lapse. compact_direct_buy_lifecycle_probe uses prepare to make one seeded product's list, direct-purchase, operational-control, and readback path deterministic. reporting_core_lifecycle_probe uses prepare, advance_time, publish_zero_row, publish_nonempty, restate_snapshot, restate_after_received, omit_obligation, advance_past_status_deadline, and advance_past_escalation to exercise obligation availability, health deadlines, explicit reporting, provisional restatement, stale-received grace, buyer-side missing-obligation detection, counted consumer-status silence, and consumer-mismatch escalation. advance_past_status_deadline moves the clock strictly past expected_at plus the advertised automated_recovery_window_seconds without recording any consumer status, so obligation_counts.consumer_status_pending is gradable; advance_past_escalation moves it strictly past the open CONSUMER_STATUS_MISMATCH issue opened_at plus the advertised consumer_mismatch_escalation_seconds and returns both that boundary and any still-future stale_received_grace_deadline, so the escalation precedence rule is gradable. restate_snapshot publishes a new snapshot revision that immediately supersedes the current snapshot for the same logical slice and is invalid when the current revision is official. restate_after_received does the same restatement but only against the revision named in received_reporting_revision_id, so the stale-received grace projection can be graded live; it returns the grace deadline and advance_to positions the virtual clock inside or past it. Reliable Reporting tier probes use prepare plus publish_official_adjustment, probe_scheduler_dst, suppress_readiness, advance_within_retention, revoke_access, or publish_adjustment to seed deterministic Core-integrity, Managed Delivery, and Reconciled Billing lifecycle evidence."
-        },
-        "ref_kind": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/definition-pin-ref-kind.json",
-          "description": "Kind of pinned definition that definition_pin_probe mutate_definition changes. The controller mutates the definition behind the first pin of this kind in the named proposal's commercial_terms.definition_pins."
-        },
-        "mutation": {
-          "type": "string",
-          "enum": [
-            "material",
-            "cosmetic"
-          ],
-          "description": "Required by definition_pin_probe mutate_definition. material changes a field inside the kind's pin projection (for example a member of a format option's params) so the definition's content_digest changes. cosmetic changes only a field the projection excludes (for example display_name) so the content_digest is unchanged and the pin still verifies."
+          "description": "Scenario-specific probe operation. catalog_item_availability_probe uses seed_inaccessible_item, query_eligibility, advance_time, and recreate_catalog. compact_product_lifecycle_probe uses prepare to make one seeded product's compact proposal, acceptance, operational-control, and MediaBuy readback path deterministic and expire_proposal to advance strictly beyond a committed proposal's stored expires_at and process the hold lapse. compact_direct_buy_lifecycle_probe uses prepare to make one seeded product's list, direct-purchase, operational-control, and readback path deterministic. reporting_core_lifecycle_probe uses prepare, advance_time, publish_zero_row, publish_nonempty, restate_snapshot, restate_after_received, omit_obligation, advance_past_status_deadline, and advance_past_escalation to exercise obligation availability, health deadlines, explicit reporting, provisional restatement, stale-received grace, buyer-side missing-obligation detection, counted consumer-status silence, and consumer-mismatch escalation. advance_past_status_deadline moves the clock strictly past expected_at plus the advertised automated_recovery_window_seconds without recording any consumer status, so obligation_counts.consumer_status_pending is gradable; advance_past_escalation moves it strictly past the open CONSUMER_STATUS_MISMATCH issue opened_at plus the advertised consumer_mismatch_escalation_seconds and returns both that boundary and any still-future stale_received_grace_deadline, so the escalation precedence rule is gradable. restate_snapshot publishes a new snapshot revision that immediately supersedes the current snapshot for the same logical slice and is invalid when the current revision is official. restate_after_received does the same restatement but only against the revision named in received_reporting_revision_id, so the stale-received grace projection can be graded live; it returns the grace deadline and advance_to positions the virtual clock inside or past it. Reliable Reporting tier probes use prepare plus publish_official_adjustment, probe_scheduler_dst, suppress_readiness, advance_within_retention, revoke_access, or publish_adjustment to seed deterministic Core-integrity, Managed Delivery, and Reconciled Billing lifecycle evidence. reporting_subscription_probe (experimental, media_buy.reporting_subscriptions) uses revoke_grant, regrant, reduce_grant, set_account_timezone, and advance_time to drive grants, account timezone cutovers, and the sandbox clock for reporting-subscription coverage."
         },
         "target_health": {
           "type": "string",
@@ -1432,10 +1452,32 @@
           "description": "Catalog item operated on by catalog_item_availability_probe.",
           "x-entity": "catalog_item"
         },
+        "allowed_tasks": {
+          "type": "array",
+          "x-status": "experimental",
+          "x-added-in": "3.3.0",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "maxLength": 64
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "description": "reporting_subscription_probe reduce_grant: the complete allowed_tasks the caller's grant on account_id keeps, for example only get_reporting_status, sync_reporting_receipts, and sync_reporting_status to model a wind-down."
+        },
+        "timezone": {
+          "type": "string",
+          "x-status": "experimental",
+          "x-added-in": "3.3.0",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "reporting_subscription_probe set_account_timezone: the account's new IANA timezone."
+        },
         "target_time": {
           "type": "string",
           "format": "date-time",
-          "description": "Deterministic sandbox clock target used by catalog_item_availability_probe advance_time."
+          "description": "Deterministic sandbox clock target used by catalog_item_availability_probe advance_time and reporting_subscription_probe advance_time."
         },
         "status": {
           "type": "string",
@@ -1454,7 +1496,7 @@
           "description": "Purge mode for force_creative_purge. soft retains a list_creatives tombstone; hard removes the creative entirely."
         },
         "reason_code": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/creative-event-reason-code.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/creative-event-reason-code.json",
           "description": "Creative lifecycle reason code for force_creative_status and force_creative_purge."
         },
         "reason_detail": {
@@ -1483,7 +1525,7 @@
         "dooh_metrics": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-metrics.json#/properties/dooh_metrics"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json#/properties/dooh_metrics"
             }
           ],
           "description": "DOOH delivery detail to inject. Used by simulate_delivery for single-package buys; the latest injected block replaces the previous simulated DOOH detail and MUST surface at totals.dooh_metrics and by_package[0].dooh_metrics. Multi-package simulations require a future package-scoped form and MUST reject this media-buy-scoped field."
@@ -1568,6 +1610,7 @@
         },
         "installment_delivery": {
           "type": "array",
+          "maxItems": 100,
           "minItems": 1,
           "x-status": "experimental",
           "x-added-in": "3.3.0",
@@ -1647,12 +1690,12 @@
           "description": "Average frequency per reach unit to inject. Used by simulate_delivery. When supplied, sellers MUST surface this value at `totals.frequency`, including frequency-only delivery. The measurement window for this frequency value is declared in `reach_window` when also present."
         },
         "reach_unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/reach-unit.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/reach-unit.json",
           "description": "Unit for an injected reach or frequency value. Used by simulate_delivery. When supplied with reach or frequency, sellers MUST surface it on the corresponding delivery row."
         },
         "reach_window": {
           "type": "object",
-          "description": "Measurement window semantics to attach to the simulated reach and frequency values. Used by simulate_delivery. When present, sellers MUST populate `reach_window` on the delivery row so buyers can determine the window semantics (cumulative vs. period vs. rolling). Omitting this param produces a row with no `reach_window` — valid per schema but sum-unsafe. Mirrors the `reach_window` shape in delivery-metrics.json.",
+          "description": "Measurement window semantics to attach to the simulated reach and frequency values. Used by simulate_delivery. When present, sellers MUST populate `reach_window` on the delivery row so buyers can determine the window semantics (cumulative vs. period vs. rolling). Omitting this param produces a row with no `reach_window` \u2014 valid per schema but sum-unsafe. Mirrors the `reach_window` shape in delivery-metrics.json.",
           "properties": {
             "kind": {
               "type": "string",
@@ -1661,12 +1704,12 @@
                 "period",
                 "rolling"
               ],
-              "description": "Window kind. `cumulative` — no period field required. `period` and `rolling` — period field REQUIRED."
+              "description": "Window kind. `cumulative` \u2014 no period field required. `period` and `rolling` \u2014 period field REQUIRED."
             },
             "period": {
               "allOf": [
                 {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/duration.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
                 }
               ],
               "description": "Duration of the measurement window. REQUIRED when kind is `period` or `rolling`. Matches the `period` field in delivery-metrics.json's reach_window block."
@@ -1703,7 +1746,7 @@
           "description": "Viewability metrics to inject into simulated delivery. Uses the canonical delivery viewability shape, including viewed-seconds distributions. This media-buy-scoped form is valid only for a single-package buy, where the reference seller surfaces the same values at package and media-buy totals grain.",
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-metrics.json#/properties/viewability"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json#/properties/viewability"
             }
           ]
         },
@@ -1711,7 +1754,7 @@
           "type": "array",
           "description": "Vendor-defined metric values to inject into the next delivery report. Used by simulate_delivery. The reference seller reconciles these rows against each package's seller-stamped committed_metrics contract.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-metric-value.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json"
           }
         },
         "vendor_metric_values_by_package": {
@@ -1720,7 +1763,7 @@
           "additionalProperties": {
             "type": "array",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-metric-value.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-value.json"
             }
           }
         },
@@ -1731,13 +1774,13 @@
             "type": "object",
             "properties": {
               "vendor": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json"
               },
               "metric_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-metric-id.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json"
               },
               "qualifier": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/committed-metric.json#/oneOf/1/properties/qualifier",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/committed-metric.json#/oneOf/1/properties/qualifier",
                 "description": "Qualifier for the exact committed vendor-metric row whose measurement is deferred."
               }
             },
@@ -1745,7 +1788,7 @@
               "vendor",
               "metric_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         },
         "not_yet_measurable_vendor_metrics_by_package": {
@@ -1757,13 +1800,13 @@
               "type": "object",
               "properties": {
                 "vendor": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json"
                 },
                 "metric_id": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-metric-id.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json"
                 },
                 "qualifier": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/committed-metric.json#/oneOf/1/properties/qualifier",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/committed-metric.json#/oneOf/1/properties/qualifier",
                   "description": "Qualifier for the exact committed vendor-metric row whose measurement is deferred."
                 }
               },
@@ -1771,7 +1814,7 @@
                 "vendor",
                 "metric_id"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           }
         },
@@ -1779,7 +1822,7 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100,
-          "description": "Spend to this percentage of budget (0–100). Used by simulate_budget_spend."
+          "description": "Spend to this percentage of budget (0\u2013100). Used by simulate_budget_spend."
         },
         "arm": {
           "type": "string",
@@ -1792,10 +1835,13 @@
           "description": "Response arm for the next forced operation call. Used by force_create_media_buy_arm, force_get_products_arm, force_get_signals_arm, and force_get_creative_features_arm. 'submitted' is supported for all four operations; get_creative_features also supports 'completed' with a deterministic result; create_media_buy also supports 'input-required'; get_products also supports 'rejected'. Async completion after a submitted task is covered by force_task_completion; 'working' is an out-of-band progress signal, not an initial response arm."
         },
         "task_id": {
-          "type": "string",
-          "maxLength": 128,
           "description": "Deterministic task handle the seller MUST emit verbatim on the next forced operation response when arm is 'submitted'. The seller MUST accept this exact value on subsequent tasks/get or get_task_status calls within the same authenticated sandbox account + principal pair and MUST return REFERENCE_NOT_FOUND for the same task_id under any other account or principal. Sandbox task_ids are caller-opaque strings - the seller's production task-id format rules do not apply.",
-          "x-entity": "task"
+          "allOf": [
+            {
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-id.json"
+            }
+          ],
+          "maxLength": 128
         },
         "evaluation_id": {
           "type": "string",
@@ -1833,7 +1879,7 @@
           "x-entity": "creative_format"
         },
         "vendor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
           "description": "Measurement vendor whose catalog is being seeded. Used by seed_measurement_catalog. The seller MUST treat `metrics[]` as this vendor's `get_adcp_capabilities.measurement.metrics[]` snapshot for the duration of the compliance session."
         },
         "metrics": {
@@ -1848,7 +1894,7 @@
             ],
             "properties": {
               "metric_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-metric-id.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json"
               }
             },
             "additionalProperties": true
@@ -1868,21 +1914,21 @@
           "description": "Deterministic age of the stale cache entry used by force_upstream_unavailable. When supplied, the seller MUST emit this exact value in the matching STALE_RESPONSE error.details.cache_age_seconds on the next affected response. This lets the conformance runner bind the advisory code and its required detail fields to the same errors[] entry without assuming array order."
         },
         "result": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/compliance/task-completion-data.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/compliance/task-completion-data.json",
           "description": "Deterministic result payload. force_get_creative_features_arm uses it when arm is completed and returns it on the next matching operation call. force_task_completion records it against an existing task and supports the bounded get_products, get_signals, create_media_buy, and get_creative_features completion union; polling and production SDKs resolve all task results through the originating task's manifest response mapping instead of embedding a global result union. The seller MUST preserve caller-supplied fields. Sellers MUST emit INVALID_PARAMS when the payload does not match the required response branch and MAY reject payloads exceeding 256 KB."
         }
       },
       "additionalProperties": true
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     },
     "account": {
       "type": "object",
-      "description": "Sandbox account assertion. The runner MUST set sandbox: true on every comply_test_controller request. The seller MUST refuse the request (returning a structured error) if the targeted account is not a sandbox account in the seller's persisted records. This field is a caller-side declaration of intent — it does not grant sandbox status; sellers verify against their own account state. The (Sandbox) verification tier is defined by this gate: real production endpoints accept sandbox-flagged traffic and process it without real-world side effects, no separate test-mode endpoint required. See spec issue #3755 and the (Sandbox) framing in #4379.",
+      "description": "Sandbox account assertion. The runner MUST set sandbox: true on every comply_test_controller request. The seller MUST refuse the request (returning a structured error) if the targeted account is not a sandbox account in the seller's persisted records. This field is a caller-side declaration of intent \u2014 it does not grant sandbox status; sellers verify against their own account state. The (Sandbox) verification tier is defined by this gate: real production endpoints accept sandbox-flagged traffic and process it without real-world side effects, no separate test-mode endpoint required. See spec issue #3755 and the (Sandbox) framing in #4379.",
       "required": [
         "sandbox"
       ],
@@ -1890,7 +1936,7 @@
         "sandbox": {
           "type": "boolean",
           "const": true,
-          "description": "MUST be true. The seller MUST verify the targeted account is sandbox by looking up the persisted account record, not by trusting this field. A request asserting sandbox: false schema-rejects before reaching the seller — defense-in-depth on top of the per-request gate."
+          "description": "MUST be true. The seller MUST verify the targeted account is sandbox by looking up the persisted account record, not by trusting this field. A request asserting sandbox: false schema-rejects before reaching the seller \u2014 defense-in-depth on top of the per-request gate."
         }
       },
       "additionalProperties": true
@@ -1945,7 +1991,7 @@
         "params": {
           "arm": "submitted",
           "task_id": "task_async_signed_io_q2",
-          "message": "Awaiting IO signature from sales team; typical turnaround 2–4 hours"
+          "message": "Awaiting IO signature from sales team; typical turnaround 2\u20134 hours"
         },
         "account": {
           "sandbox": true

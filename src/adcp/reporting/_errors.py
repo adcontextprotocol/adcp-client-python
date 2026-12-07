@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Literal, TypeVar
 
 from adcp.exceptions import ADCPTaskError
@@ -59,30 +59,76 @@ _REPORTING_TRANSIENT = frozenset(
 )
 
 
+#: Seller configuration codes from the spec's ``error-codes.json`` (adcp#8616).
+#: Each is correctable by the seller, and its message names the key or command.
+SELLER_CONFIGURATION_CODES = frozenset(
+    {
+        "REPORTING_STORAGE_NOT_DURABLE",
+        "REPORTING_SCHEMA_BEHIND",
+        "SUBSCRIPTIONS_REQUIRE_STANDARD_DIMENSIONS",
+        "SUBSCRIPTIONS_REQUIRE_ACCOUNT_ID_KEY",
+        "SUBSCRIPTION_ROSTER_UNAVAILABLE",
+    }
+)
+
+
 class ReliableReportingConfigurationError(ValueError):
     """A composition failure, missing caller, or invalid buyer configuration.
 
     Composition failures default to terminal INTERNAL_ERROR. Only explicit
     request-time failures may ask the buyer to correct authentication/input.
+
+    ``code`` is set for the seller configuration codes of the cross-SDK
+    vocabulary (``REPORTING_STORAGE_NOT_DURABLE``, ``REPORTING_SCHEMA_BEHIND``,
+    ``SUBSCRIPTIONS_REQUIRE_STANDARD_DIMENSIONS``,
+    ``SUBSCRIPTIONS_REQUIRE_ACCOUNT_ID_KEY``, ``SUBSCRIPTION_ROSTER_UNAVAILABLE``);
+    those carry ``recovery="correctable"`` and a message whose last sentence is
+    the fix; ``config_field`` names the configuration key to change, and
+    ``context`` carries the code's ``error-codes.json`` context (for
+    ``SUBSCRIPTIONS_REQUIRE_ACCOUNT_ID_KEY``, ``offering_id`` and ``missing``).
+    ``dispatched`` is always ``None``: a configuration check sends nothing.
     """
+
+    dispatched = None
 
     def __init__(
         self,
         message: str,
         *,
         kind: Literal["misconfiguration", "auth_required", "invalid_request"] = "misconfiguration",
+        code: str | None = None,
+        config_field: str | None = None,
+        context: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(message)
+        if code is not None and code not in SELLER_CONFIGURATION_CODES:
+            raise ValueError(f"unknown seller configuration code {code!r}")
         self.kind = kind
+        self.code = code
+        #: The configuration key to change (the TypeScript SDK's ``configField``).
+        self.config_field = config_field
+        #: The code's ``error-codes.json`` context, when it defines one.
+        self.context: dict[str, str] = dict(context or {})
+        self.recovery: Literal["correctable", "terminal"] | None = (
+            "correctable" if code is not None else None
+        )
 
 
-def reporting_error(code: str, message: str) -> Error:
+def reporting_error(
+    code: str,
+    message: str,
+    *,
+    field: str | None = None,
+    details: Mapping[str, str | int | float | bool | None] | None = None,
+) -> Error:
     """Preserve the domain code and use the SDK's normative recovery defaults."""
     if code == "REVISION_NOT_FOUND":
         # A store-internal code for an unknown or retired revision. The protocol's
-        # nondisclosing answer is the standard reference error.
+        # nondisclosing answer is the standard reference error, naming the
+        # reporting_revision_id it could not resolve (AdCP 3.3).
         code = "REFERENCE_NOT_FOUND"
         message = "Reporting revision not found"
+        field = "reporting_revision_id"
     elif code == "LOOKUP_UNAVAILABLE":
         # A buyer-supplied reporting reference that does not resolve for this
         # caller. Typed parameters without a dedicated code use the standard,
@@ -95,7 +141,15 @@ def reporting_error(code: str, message: str) -> Error:
             recovery = "correctable"
         elif code in _REPORTING_TRANSIENT:
             recovery = "transient"
-    return Error.model_validate(adcp_error(code, message, recovery=recovery)["errors"][0])
+    return Error.model_validate(
+        adcp_error(
+            code,
+            message,
+            recovery=recovery,
+            field=field,
+            details=dict(details) if details is not None else None,
+        )["errors"][0]
+    )
 
 
 async def installed_reporting_call(
@@ -117,7 +171,12 @@ async def installed_reporting_call(
         )
         cause = error
     except LedgerConflictError as error:
-        wire = reporting_error(error.code, str(error))
+        wire = reporting_error(
+            error.code,
+            str(error),
+            field=getattr(error, "field", None),
+            details=getattr(error, "details", None),
+        )
         cause = error
     except ReliableReportingConfigurationError as error:
         code, message = {
@@ -151,5 +210,11 @@ async def installed_reporting_call(
         from adcp.decisioning import AdcpError
 
         assert wire.recovery is not None
-        raise AdcpError(wire.code, message=wire.message, recovery=wire.recovery.value) from cause
+        raise AdcpError(
+            wire.code,
+            message=wire.message,
+            recovery=wire.recovery.value,
+            field=wire.field,
+            details=dict(wire.details) if wire.details else None,
+        ) from cause
     raise ADCPTaskError(operation=task, errors=[wire]) from cause

@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/create-content-standards-request.json",
   "title": "Create Content Standards Request",
   "description": "Request parameters for creating a new content standards configuration",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     }
   ],
   "x-mutates-state": true,
@@ -26,7 +25,7 @@
         "channels_any": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/channels.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/channels.json"
           },
           "minItems": 1,
           "description": "Advertising channels. Standards apply to ANY of the listed channels (OR logic)."
@@ -58,9 +57,9 @@
     },
     "policies": {
       "type": "array",
-      "description": "Bespoke policies for this content-standards configuration, using the same shape as registry entries. Each policy is addressable by policy_id and carries its own enforcement (must|should); governance findings reference the policy_id that triggered them. Inline bespoke policies can omit version/name/category (defaulted by the server). Combines with registry_policy_ids — registry policies and bespoke policies are both evaluated. Bespoke policy_ids MUST be flat (no colons/slashes) to avoid collision with namespaced registry ids.",
+      "description": "Bespoke policies for this content-standards configuration, using the same shape as registry entries. Each policy is addressable by policy_id and carries its own enforcement (must|should); governance findings reference the policy_id that triggered them. Inline bespoke policies can omit version/name/category (defaulted by the server). Combines with registry_policy_ids \u2014 registry policies and bespoke policies are both evaluated. Bespoke policy_ids MUST be flat (no colons/slashes) to avoid collision with namespaced registry ids.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/policy-entry.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/governance/policy-entry.json"
       },
       "minItems": 1
     },
@@ -74,7 +73,10 @@
             "oneOf": [
               {
                 "type": "object",
-                "description": "URL reference - specific page to fetch and evaluate",
+                "description": "URL reference - specific page to fetch and evaluate. An entry that is also a valid artifact is the artifact.",
+                "not": {
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json"
+                },
                 "properties": {
                   "type": {
                     "type": "string",
@@ -97,7 +99,7 @@
                 ]
               },
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/artifact.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json",
                 "description": "Full artifact with pre-extracted content (text, images, video, audio)"
               }
             ]
@@ -110,7 +112,10 @@
             "oneOf": [
               {
                 "type": "object",
-                "description": "URL reference - specific page to fetch and evaluate",
+                "description": "URL reference - specific page to fetch and evaluate. An entry that is also a valid artifact is the artifact.",
+                "not": {
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json"
+                },
                 "properties": {
                   "type": {
                     "type": "string",
@@ -133,7 +138,7 @@
                 ]
               },
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/content-standards/artifact.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json",
                 "description": "Full artifact with pre-extracted content (text, images, video, audio)"
               }
             ]
@@ -150,10 +155,10 @@
       "pattern": "^[A-Za-z0-9_.:-]{16,255}$"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

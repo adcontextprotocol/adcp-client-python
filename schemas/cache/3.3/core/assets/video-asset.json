@@ -1,9 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/video-asset.json",
   "title": "Video Asset",
   "description": "A hosted video file delivered directly (e.g., an MP4 you host), with URL and technical specifications including audio track properties. `width` and `height` are required because a hosted video file has intrinsic, native pixel dimensions that are known when the file is created. Tag-delivered video uses the separate `vast` asset, which carries no `width`/`height`: a VAST response resolves geometry per-`MediaFile` at serve time, so there is no single width/height for the ad. Aspect-ratio and size *constraints* (what a placement accepts) belong on the format/requirements layer, not on the asset.",
-  "$comment": "Dimension policy is deliberate and differs by asset type: a hosted `video` asset requires width/height (intrinsic pixels of a concrete file), while the `vast` asset omits them entirely (renditions are selected per-MediaFile by the player at serve time). Do not infer that AdCP forces a single width/height onto all video — only onto hosted files.",
+  "$comment": "Dimension policy is deliberate and differs by asset type: a hosted `video` asset requires width/height (intrinsic pixels of a concrete file), while the `vast` asset omits them entirely (renditions are selected per-MediaFile by the player at serve time). Do not infer that AdCP forces a single width/height onto all video \u2014 only onto hosted files.",
   "type": "object",
   "properties": {
     "asset_type": {
@@ -19,12 +18,12 @@
     "width": {
       "type": "integer",
       "minimum": 1,
-      "description": "Width in pixels — the video file's intrinsic native width. Required: a hosted file always has concrete dimensions. (Tag-delivered video carries no width; see the `vast` asset.)"
+      "description": "Width in pixels \u2014 the video file's intrinsic native width. Required: a hosted file always has concrete dimensions. (Tag-delivered video carries no width; see the `vast` asset.)"
     },
     "height": {
       "type": "integer",
       "minimum": 1,
-      "description": "Height in pixels — the video file's intrinsic native height. Required: a hosted file always has concrete dimensions. (Tag-delivered video carries no height; see the `vast` asset.)"
+      "description": "Height in pixels \u2014 the video file's intrinsic native height. Required: a hosted file always has concrete dimensions. (Tag-delivered video carries no height; see the `vast` asset.)"
     },
     "duration_ms": {
       "type": "integer",
@@ -54,10 +53,10 @@
       "description": "Frame rate as string to preserve precision (e.g., '23.976', '29.97', '30')"
     },
     "frame_rate_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/frame-rate-type.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/frame-rate-type.json"
     },
     "scan_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/scan-type.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/scan-type.json"
     },
     "color_space": {
       "type": "string",
@@ -104,10 +103,10 @@
       "description": "GOP/keyframe interval in seconds"
     },
     "gop_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/gop-type.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/gop-type.json"
     },
     "moov_atom_position": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/moov-atom-position.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/moov-atom-position.json"
     },
     "has_audio": {
       "type": "boolean",
@@ -122,7 +121,7 @@
       "description": "Audio sampling rate in Hz (e.g., 44100, 48000)"
     },
     "audio_channels": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audio-channel-layout.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audio-channel-layout.json",
       "description": "Audio channel configuration"
     },
     "audio_bit_depth": {
@@ -166,7 +165,7 @@
       "x-accessibility": true
     },
     "provenance": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/provenance.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
       "description": "Provenance metadata for this asset, overrides manifest-level provenance"
     }
   },

@@ -51,7 +51,12 @@ CREATE TABLE IF NOT EXISTS reporting_configurations (
     -- expiry instead of wedging the period forever.
     lease_worker_id         TEXT COLLATE "C",
     lease_expires_at        TIMESTAMPTZ,
-    PRIMARY KEY (account_id, consumer_id, delivery_config_id, delivery_config_version)
+    -- '' for an account-level generation; a reporting subscription keeps one
+    -- generation per resolved offering of a version. A new ledger is created
+    -- on the widened key; reporting_ledger_account_generations.sql upgrades
+    -- one created by an earlier release.
+    offering_id             TEXT COLLATE "C" NOT NULL DEFAULT '',
+    PRIMARY KEY (account_id, consumer_id, delivery_config_id, delivery_config_version, offering_id)
 );
 
 CREATE INDEX IF NOT EXISTS reporting_configurations_account_idx
@@ -129,15 +134,28 @@ CREATE TABLE IF NOT EXISTS reporting_obligations (
     created_at              TIMESTAMPTZ      NOT NULL,
     -- NULL is unknown legacy currency, never an implicit USD default. The
     -- currency migration installs validation and immutability on all schemas.
-    currency                TEXT COLLATE "C"
+    currency                TEXT COLLATE "C",
+    offering_id             TEXT COLLATE "C" NOT NULL DEFAULT ''
 );
 
 -- One obligation per logical period. Without this, two workers racing a period
 -- close could commit two obligations and a seller could quietly publish twice
 -- and pick a winner.
-CREATE UNIQUE INDEX IF NOT EXISTS reporting_obligations_period_key
-    ON reporting_obligations
-       (account_id, consumer_id, delivery_config_id, delivery_config_version, period_start, period_end);
+--
+-- A new ledger keys it by offering_id too. An earlier release's ledger keeps
+-- its six-column key here (PostgreSQL resolves the columns of CREATE INDEX IF
+-- NOT EXISTS before the name): reporting_ledger_account_generations.sql
+-- upgrades it.
+DO $obligation_period_key$
+BEGIN
+    IF to_regclass(quote_ident(current_schema()) || '.reporting_obligations_period_key') IS NULL THEN
+        CREATE UNIQUE INDEX reporting_obligations_period_key
+            ON reporting_obligations
+               (account_id, consumer_id, delivery_config_id, delivery_config_version, offering_id,
+                period_start, period_end);
+    END IF;
+END
+$obligation_period_key$;
 
 CREATE INDEX IF NOT EXISTS reporting_obligations_account_idx
     ON reporting_obligations (account_id, period_end DESC);
@@ -153,6 +171,7 @@ CREATE TABLE IF NOT EXISTS reporting_revisions (
     control_totals          JSONB            NOT NULL DEFAULT '[]'::jsonb,
     observed_at             TIMESTAMPTZ      NOT NULL,
     data_through            TIMESTAMPTZ,
+    data_through_precision  TEXT COLLATE "C" NOT NULL,
     created_at              TIMESTAMPTZ      NOT NULL,
     supersedes_reporting_revision_id TEXT COLLATE "C",
     finality_basis          TEXT,
@@ -167,8 +186,39 @@ CREATE TABLE IF NOT EXISTS reporting_revisions (
     source_publication_id   TEXT COLLATE "C",
     source_manifest_sha256  TEXT COLLATE "C",
     -- Binds what was published, excluding mutable readability.
-    content_sha256          TEXT COLLATE "C" NOT NULL
+    content_sha256          TEXT COLLATE "C" NOT NULL,
+    CONSTRAINT reporting_revisions_data_through_precision_value CHECK (
+        data_through_precision IN ('exact', 'lower_bound', 'unknown')
+    ),
+    CONSTRAINT reporting_revisions_data_through_precision_pairing CHECK (
+        (data_through_precision = 'unknown' AND data_through IS NULL)
+        OR (data_through_precision IN ('exact', 'lower_bound') AND data_through IS NOT NULL)
+    )
 );
+
+-- Binaries from the preceding storage contract omit the precision column.
+-- Keep their inserts valid during the expand phase while retaining the same
+-- exact/unknown compatibility rule as the SDK default.
+CREATE OR REPLACE FUNCTION reporting_revision_fill_data_through_precision()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $function$
+BEGIN
+    IF NEW.data_through_precision IS NULL THEN
+        NEW.data_through_precision := CASE
+            WHEN NEW.data_through IS NULL THEN 'unknown'
+            ELSE 'exact'
+        END;
+    END IF;
+    RETURN NEW;
+END
+$function$;
+
+DROP TRIGGER IF EXISTS reporting_revision_fill_data_through_precision
+    ON reporting_revisions;
+CREATE TRIGGER reporting_revision_fill_data_through_precision
+BEFORE INSERT ON reporting_revisions
+FOR EACH ROW EXECUTE FUNCTION reporting_revision_fill_data_through_precision();
 
 -- An official revision is terminal: at most one per obligation. A later source
 -- correction is an adjustment, never a second official close.
@@ -274,6 +324,7 @@ CREATE TABLE IF NOT EXISTS reporting_consumer_statuses (
     seller_ledger_as_of     TIMESTAMPTZ,
     superseded              BOOLEAN          NOT NULL DEFAULT FALSE,
     content_sha256          TEXT COLLATE "C" NOT NULL,
+    offering_id             TEXT COLLATE "C" NOT NULL DEFAULT '',
     PRIMARY KEY (account_id, consumer_id, reporting_status_id)
 );
 
@@ -303,6 +354,51 @@ ALTER TABLE reporting_consumer_statuses
 
 ALTER TABLE reporting_configurations
     ADD COLUMN IF NOT EXISTS authoritative_party TEXT NOT NULL DEFAULT 'seller';
+
+-- Reporting scope all_media_buys (AdCP 3.2) and per-buy coverage evidence.
+--
+-- reporting_configurations.media_buy_scope: 'media_buy_ids' reports exactly
+-- the generation's media_buy_ids, where [] is a proven zero-buy scope; an
+-- 'all_media_buys' generation stores [] and freezes each period's buy set when
+-- the producer closes it. Existing generations are exact-scope, so the default
+-- keeps them unchanged.
+--
+-- reporting_obligations.coverage: the core/reporting-coverage.json partition
+-- frozen with the obligation at its scope-resolution boundary. NULL on
+-- obligations that retained only coverage_status.
+--
+-- Adding the columns and checks takes a brief ACCESS EXCLUSIVE lock on both
+-- tables and the checks scan existing rows. Earlier-release processes keep
+-- running beside them for exact-scope generations only: admit no
+-- all_media_buys generation until every process is on storage contract 3.
+DO $all_media_buys$
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtext('adcp.reporting.schema'), hashtext(current_schema()));
+    ALTER TABLE reporting_configurations
+        ADD COLUMN IF NOT EXISTS media_buy_scope TEXT NOT NULL DEFAULT 'media_buy_ids';
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'reporting_configurations'::regclass
+          AND conname = 'reporting_configurations_media_buy_scope_check'
+    ) THEN
+        ALTER TABLE reporting_configurations
+            ADD CONSTRAINT reporting_configurations_media_buy_scope_check
+            CHECK (media_buy_scope IN ('media_buy_ids', 'all_media_buys')
+                   AND (media_buy_scope = 'media_buy_ids' OR media_buy_ids = '[]'::jsonb));
+    END IF;
+    ALTER TABLE reporting_obligations ADD COLUMN IF NOT EXISTS coverage JSONB;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'reporting_obligations'::regclass
+          AND conname = 'reporting_obligations_coverage_check'
+    ) THEN
+        ALTER TABLE reporting_obligations
+            ADD CONSTRAINT reporting_obligations_coverage_check
+            CHECK (coverage IS NULL OR (jsonb_typeof(coverage) = 'object'
+                   AND coverage->>'status' = coverage_status));
+    END IF;
+END
+$all_media_buys$;
 
 -- Durable issue lifecycle. Every other issue in this ledger has a *derived*
 -- identity, because the conditions they name are monotone for one immutable

@@ -58,6 +58,8 @@ def _sender() -> MagicMock:
     sender._transport_hooks = ()
     sender._timeout = 10.0
     sender._auth.alg = "ed25519"
+    sender.signing_algorithms = frozenset({"ed25519"})
+    sender.signing_profiles = frozenset({"adcp/webhook-signing/v1"})
     body = json.dumps(
         {
             "idempotency_key": "whk_1234567890123456",
@@ -277,7 +279,7 @@ def test_scoped_registration_is_encrypted_and_mode_bound() -> None:
         task_type="create_media_buy",
         encrypted_registration=encrypted,
         nonce=nonce,
-    ) == ("https://buyer.example/webhook", "op_1", None, None, "tenant-key-scope-a")
+    ) == ("https://buyer.example/webhook", "op_1", None, None, "tenant-key-scope-a", None)
     assert outbox.open_registration(
         account_id="acct_1",
         task_id="task_1",
@@ -394,6 +396,7 @@ def test_registration_round_trips_every_authentication_mode(authentication) -> N
         "buyer-token",
         authentication,
         None,
+        None,
     )
 
 
@@ -435,6 +438,7 @@ def test_pre_authentication_registration_remains_readable() -> None:
         "https://buyer.example/webhook",
         "op_legacy",
         "buyer-token",
+        None,
         None,
         None,
     )
@@ -567,8 +571,9 @@ async def test_enqueue_encrypts_legacy_credentials_for_success_and_failure(
             idempotency_key="whk_1234567890123456",
         ),
     )
-    body, opened_authentication = outbox._open_delivery_body(protected)
+    body, opened_authentication, opened_profile = outbox._open_delivery_body(protected)
     assert opened_authentication == authentication
+    assert opened_profile is None
     assert body == outbox._sender.prepare_mcp.return_value.body
 
 
@@ -1093,6 +1098,7 @@ async def test_registry_completion_enqueues_on_same_transaction_connection() -> 
             "buyer-token",
             None,
             None,
+            None,
         )
     )
     pool = _pool(conn)
@@ -1117,6 +1123,7 @@ async def test_registry_completion_enqueues_on_same_transaction_connection() -> 
         token="buyer-token",
         authentication=None,
         signing_scope_id=None,
+        signing_profile=None,
     )
     outbox._open_registration_with_scope.assert_called_once_with(
         account_id="acct_1",
@@ -1152,6 +1159,7 @@ async def test_registry_failure_enqueues_on_same_explicit_transaction() -> None:
             None,
             None,
             None,
+            None,
         )
     )
     pool = _pool(conn)
@@ -1174,6 +1182,7 @@ async def test_registry_failure_enqueues_on_same_explicit_transaction() -> None:
         token=None,
         authentication=None,
         signing_scope_id=None,
+        signing_profile=None,
     )
     conn.transaction.assert_called_once_with()
     assert "webhook_registration = NULL" in conn.execute.await_args_list[-1].args[0]
@@ -1248,6 +1257,97 @@ async def test_registry_strips_credentials_before_terminal_update() -> None:
     persisted = json.loads(conn.execute.await_args_list[1].args[1][0])
     assert "secret-that-must-not-enter-wal" not in str(persisted)
     conn.transaction.assert_called_once_with()
+
+
+def _pg_registry(conn: AsyncMock) -> Any:
+    from adcp.decisioning.pg.task_registry import PgTaskRegistry
+
+    with patch("adcp.decisioning.pg.task_registry.PG_AVAILABLE", True):
+        return PgTaskRegistry(pool=_pool(conn))
+
+
+def _audiences(*rows: dict[str, Any]) -> dict[str, Any]:
+    return {"audiences": [{"audience_id": "a1", "action": "created", **row} for row in rows]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("returned", [{"seller_id": "p1"}, {"platform_id": "p1"}])
+async def test_registry_emits_both_platform_id_names_before_terminal_update(
+    returned: dict[str, Any],
+) -> None:
+    conn = _connection(
+        ("sync_audiences",),
+        ("task_1", "acct_1", "sync_audiences", None, None),
+    )
+    registry = _pg_registry(conn)
+
+    await registry.complete("task_1", _audiences(returned))
+
+    persisted = json.loads(conn.execute.await_args_list[1].args[1][0])
+    row = persisted["audiences"][0]
+    assert row["platform_id"] == row["seller_id"] == "p1"
+
+
+@pytest.mark.asyncio
+async def test_registry_platform_id_mismatch_raises_before_terminal_update() -> None:
+    conn = _connection(("sync_audiences",))
+    registry = _pg_registry(conn)
+
+    with pytest.raises(ValueError, match="/audiences/0"):
+        await registry.complete("task_1", _audiences({"platform_id": "a", "seller_id": "b"}))
+
+    assert conn.execute.await_count == 1  # task-type lookup only; nothing was stored
+
+
+@pytest.mark.asyncio
+async def test_registry_recompletion_compares_the_dual_emitted_result() -> None:
+    stored = _audiences({"platform_id": "p1", "seller_id": "p1"})
+    conn = _connection(("sync_audiences",), None, ("completed", stored, "sync_audiences"))
+    registry = _pg_registry(conn)
+
+    # A legacy-only retry of an already dual-emitted completion is idempotent.
+    await registry.complete("task_1", _audiences({"seller_id": "p1"}))
+
+    conn = _connection(("sync_audiences",), None, ("completed", stored, "sync_audiences"))
+    registry = _pg_registry(conn)
+    with pytest.raises(ValueError, match="different result"):
+        await registry.complete("task_1", _audiences({"seller_id": "other"}))
+
+
+@pytest.mark.asyncio
+async def test_registry_recompletion_of_legacy_stored_result_is_idempotent() -> None:
+    # An older SDK stored only seller_id; an identical retry must not conflict.
+    legacy = _audiences({"seller_id": "p1"})
+    conn = _connection(("sync_audiences",), None, ("completed", legacy, "sync_audiences"))
+    registry = _pg_registry(conn)
+
+    await registry.complete("task_1", _audiences({"seller_id": "p1"}))
+
+    # Lookups only (task type, terminal UPDATE that matched nothing, stored row):
+    # no rewrite of the stored row and no outbox insert.
+    assert conn.execute.await_count == 3
+    assert "seller_id" in legacy["audiences"][0]
+    assert "platform_id" not in legacy["audiences"][0]
+
+
+@pytest.mark.asyncio
+async def test_registry_recompletion_of_legacy_stored_result_still_detects_difference() -> None:
+    legacy = _audiences({"seller_id": "A"})
+    conn = _connection(("sync_audiences",), None, ("completed", legacy, "sync_audiences"))
+    registry = _pg_registry(conn)
+
+    with pytest.raises(ValueError, match="already completed with a different result"):
+        await registry.complete("task_1", _audiences({"seller_id": "B"}))
+
+
+@pytest.mark.asyncio
+async def test_registry_recompletion_with_conflicting_stored_names_is_a_different_result() -> None:
+    corrupt = _audiences({"platform_id": "a", "seller_id": "b"})
+    conn = _connection(("sync_audiences",), None, ("completed", corrupt, "sync_audiences"))
+    registry = _pg_registry(conn)
+
+    with pytest.raises(ValueError, match="already completed with a different result"):
+        await registry.complete("task_1", _audiences({"seller_id": "a"}))
 
 
 def test_registry_rejects_outbox_on_different_pool() -> None:

@@ -18,12 +18,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from itertools import islice
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
 from adcp._version import ADCP_MAJOR_VERSION, normalize_to_release_precision
+from adcp.exceptions import ADCPError, RecoveryLiteral
 from adcp.validation._response_envelope import uses_task_status_envelope
 from adcp.validation.oneof_hints import compute_oneof_hint
 from adcp.validation.schema_loader import Direction, ResponseVariant, get_validator
@@ -34,10 +36,17 @@ from adcp.validation.schema_loader import Direction, ResponseVariant, get_valida
 # human caller would ever debug against.
 _MAX_ISSUES = 50
 
-# Cap input size before validation. Protects against a peer posting a
-# multi-megabyte object designed to chew CPU in ``iter_errors``. Transport
-# layers typically enforce their own limits; this is defense-in-depth.
-_MAX_PAYLOAD_NODES = 10_000
+#: Default cap on payload size before validation, in JSON nodes (every
+#: object, array and scalar counts as one; see :func:`count_payload_nodes`).
+#: Protects against a peer posting a multi-megabyte object designed to chew
+#: CPU in ``iter_errors``. Transport layers typically enforce their own
+#: limits; this is defense-in-depth. It applies to every request, and to every
+#: response a client parses: both arrive from a peer that may be hostile.
+#: A server checking its *own* outbound responses applies
+#: ``ValidationHookConfig.server_response_max_nodes`` instead.
+DEFAULT_MAX_PAYLOAD_NODES = 10_000
+# Pre-10.0 private spelling; kept so existing imports keep working.
+_MAX_PAYLOAD_NODES = DEFAULT_MAX_PAYLOAD_NODES
 
 _REQUIRED_MSG = re.compile(r"^'(?P<name>.+)' is a required property$")
 
@@ -124,12 +133,39 @@ class SchemaValidationError(Exception):
             first = issues[0] if issues else None
             if first is not None:
                 message = (
-                    f"{tool} {side} failed schema validation at "
-                    f"{first.pointer}: {first.message}"
+                    f"{tool} {side} failed schema validation at {first.pointer}: {first.message}"
                 )
             else:
                 message = f"{tool} {side} failed schema validation"
         super().__init__(message)
+
+
+class RequestValidationError(SchemaValidationError, ADCPError):
+    """The client refused a request against the request schema before sending it.
+
+    ``dispatched`` is always ``False``: no bytes of the task's request left
+    this process (see :func:`adcp.exceptions.is_pre_dispatch_error`). Carries
+    the task name and the invalid field paths as JSON Pointers (``/`` for the
+    root), never the submitted values. The message is the validator's
+    existing text, so callers that match on it keep working.
+
+    It is a :class:`SchemaValidationError`, so existing ``except`` clauses
+    still match, and an :class:`~adcp.exceptions.ADCPError` with ``recovery``
+    ``"correctable"``. ``code`` is ``VALIDATION_ERROR``, or
+    ``VERSION_UNSUPPORTED`` when no schema exists for the requested version.
+    """
+
+    dispatched: Literal[False] | None = False
+    recovery: RecoveryLiteral | None = "correctable"
+
+    def __init__(self, tool: str, issues: list[ValidationIssue]) -> None:
+        super().__init__(tool, "request", issues)
+        #: The task whose request was refused, e.g. ``sync_creatives``.
+        self.task = tool
+        #: JSON Pointers to the invalid fields, without their values, deduplicated.
+        self.fields: tuple[str, ...] = tuple(dict.fromkeys(i.pointer or "/" for i in issues))
+        #: The first invalid field.
+        self.field = self.fields[0] if self.fields else "/"
 
 
 _OK_SKIPPED = ValidationOutcome(valid=True, issues=[], variant="skipped")
@@ -319,25 +355,50 @@ def _format_error(
     )
 
 
-def _count_nodes(payload: Any, limit: int) -> int:
-    """Count payload nodes up to ``limit``; stops early once the cap is hit.
+def count_payload_nodes(payload: Any, limit: int | None = None) -> int:
+    """Count the JSON nodes in ``payload`` the way the validator's size cap does.
 
-    Works as a cheap proxy for "how much work will jsonschema do on this
-    tree" — good enough to reject obviously-hostile payloads before
-    ``iter_errors`` walks them.
+    Every dict, list and scalar is one node; dict keys are not counted.
+    With ``limit``, counting stops as soon as it reaches ``limit`` and
+    returns ``limit``, so checking a payload against a cap costs at most
+    ``limit`` steps whatever its size.
+
+    A cheap proxy for "how much work will jsonschema do on this tree".
+    Sellers can use it to keep a page under :data:`DEFAULT_MAX_PAYLOAD_NODES`,
+    the cap a buyer's SDK applies when it parses a response.
     """
     stack: list[Any] = [payload]
     n = 0
     while stack:
         node = stack.pop()
         n += 1
-        if n >= limit:
+        if limit is not None and n >= limit:
             return n
         if isinstance(node, dict):
             stack.extend(node.values())
-        elif isinstance(node, list):
+        elif isinstance(node, (list, tuple)):
             stack.extend(node)
     return n
+
+
+def _count_nodes(payload: Any, limit: int) -> int:
+    """Pre-10.0 private spelling of :func:`count_payload_nodes`."""
+    return count_payload_nodes(payload, limit)
+
+
+def _oversized_outcome(max_nodes: int, variant: str) -> ValidationOutcome:
+    return ValidationOutcome(
+        valid=False,
+        issues=[
+            ValidationIssue(
+                pointer="/",
+                message=f"payload exceeds validator size limit ({max_nodes} nodes)",
+                keyword="payload_size",
+                schema_path="",
+            )
+        ],
+        variant=variant,
+    )
 
 
 def _iter_errors_bounded(validator: Any, payload: Any) -> list[Any]:
@@ -376,19 +437,8 @@ def validate_request(
         if missing is not None:
             return missing
         return _OK_SKIPPED
-    if _count_nodes(payload, _MAX_PAYLOAD_NODES) >= _MAX_PAYLOAD_NODES:
-        return ValidationOutcome(
-            valid=False,
-            issues=[
-                ValidationIssue(
-                    pointer="/",
-                    message=f"payload exceeds validator size limit ({_MAX_PAYLOAD_NODES} nodes)",
-                    keyword="payload_size",
-                    schema_path="",
-                )
-            ],
-            variant="request",
-        )
+    if count_payload_nodes(payload, DEFAULT_MAX_PAYLOAD_NODES) >= DEFAULT_MAX_PAYLOAD_NODES:
+        return _oversized_outcome(DEFAULT_MAX_PAYLOAD_NODES, "request")
     errors = _iter_errors_bounded(validator, payload)
     if not errors:
         return ValidationOutcome(valid=True, issues=[], variant="request")
@@ -421,20 +471,29 @@ def _select_response_variant(payload: Any) -> ResponseVariant:
     return "sync"
 
 
-def _normalize_response_for_validation(tool_name: str, payload: Any) -> Any:
+def _normalize_response_for_validation(
+    tool_name: str, payload: Any, version: str | None = None
+) -> Any:
     """Apply SDK compatibility defaults before strict beta 3 validation.
 
-    Most beta 3 responses require the protocol ``status`` envelope. Compact
-    ``list_products`` and synchronous ``decline_proposals`` retain their native
-    envelopes instead. ``cache_scope`` is deliberately not inferred here:
+    Most beta 3 responses require the protocol ``status`` envelope. Through
+    AdCP 3.2, compact ``list_products`` and synchronous ``decline_proposals``
+    retain their native envelopes instead; from 3.3.0-beta.3 they compose the
+    protocol envelope too. ``cache_scope`` is deliberately not inferred here:
     response-only validation lacks the request account context needed to
     distinguish public wholesale feeds from account overlays.
+
+    An absent ``status`` reads as ``completed``, in every validation mode,
+    as the generated models default it: SDK 10.x does not require ``status``
+    to parse a response (#1678). A submitted, working or input-required body
+    that omits it is checked against the synchronous shape, not its task
+    shape. Requiring ``status`` under strict validation is an 11.0 candidate.
     """
     if not isinstance(payload, dict):
         return payload
 
     normalized = dict(payload)
-    if uses_task_status_envelope(tool_name):
+    if uses_task_status_envelope(tool_name, version):
         normalized.setdefault("status", "completed")
     return normalized
 
@@ -444,13 +503,20 @@ def validate_response(
     payload: Any,
     *,
     version: str | None = None,
+    max_nodes: int | None = DEFAULT_MAX_PAYLOAD_NODES,
 ) -> ValidationOutcome:
     """Validate an incoming response, selecting the variant by payload shape.
 
     ``version`` semantics match :func:`validate_request` — defaults to the
     SDK pin; pass a wire version to validate against a legacy schema.
+
+    ``max_nodes`` refuses a payload of that many nodes or more with a
+    ``payload_size`` issue, before any schema work. The default suits a
+    response received from a peer. ``None`` validates a payload of any size
+    in full: only for a payload this process produced itself, such as a
+    server checking its own response under its own budget.
     """
-    payload = _normalize_response_for_validation(tool_name, _as_wire_payload(payload))
+    payload = _normalize_response_for_validation(tool_name, _as_wire_payload(payload), version)
     variant: ResponseVariant = _select_response_variant(payload)
     validator = get_validator(tool_name, variant, version=version)
     used_variant: Direction = variant
@@ -462,19 +528,8 @@ def validate_response(
         if missing is not None:
             return missing
         return _OK_SKIPPED
-    if _count_nodes(payload, _MAX_PAYLOAD_NODES) >= _MAX_PAYLOAD_NODES:
-        return ValidationOutcome(
-            valid=False,
-            issues=[
-                ValidationIssue(
-                    pointer="/",
-                    message=f"payload exceeds validator size limit ({_MAX_PAYLOAD_NODES} nodes)",
-                    keyword="payload_size",
-                    schema_path="",
-                )
-            ],
-            variant=used_variant,
-        )
+    if max_nodes is not None and count_payload_nodes(payload, max_nodes) >= max_nodes:
+        return _oversized_outcome(max_nodes, used_variant)
     errors = _iter_errors_bounded(validator, payload)
     if not errors:
         return ValidationOutcome(valid=True, issues=[], variant=used_variant)
@@ -484,6 +539,102 @@ def validate_response(
         issues=[_format_error(e, root_schema, payload) for e in errors],
         variant=used_variant,
     )
+
+
+def response_admits_property(
+    tool_name: str,
+    payload: Any,
+    name: str,
+    *,
+    version: str | None = None,
+) -> bool:
+    """Whether ``version``'s response schema lets ``payload`` carry ``name``.
+
+    The response variant is selected from ``payload`` as
+    :func:`validate_response` selects it. The answer is structural and
+    conservative: ``False`` when any object schema the root composes
+    (``$ref``, ``allOf``, ``anyOf``, ``oneOf``, ``then``, ``else``) is closed
+    (``additionalProperties: false`` or ``unevaluatedProperties: false``)
+    without declaring ``name``, declares ``name`` as ``false``, or forbids it
+    through ``not: {required: [name]}``. A tool with no shipped schema admits
+    any property. The server uses this before echoing ``adcp_version`` into a
+    response, so it never stamps a field the served release forbids.
+    """
+    variant: Direction = _select_response_variant(_as_wire_payload(payload))
+    return _schema_admits_top_level_property(tool_name, variant, version, name)
+
+
+@lru_cache(maxsize=1024)
+def _schema_admits_top_level_property(
+    tool_name: str, variant: Direction, version: str | None, name: str
+) -> bool:
+    from adcp.validation.schema_loader import get_portable_schema
+
+    schema = get_portable_schema(tool_name, variant, version=version)
+    if schema is None and variant != "sync":
+        schema = get_portable_schema(tool_name, "sync", version=version)
+    if schema is None:
+        return True
+    return _object_schema_admits(schema, schema, name, frozenset(), 0)
+
+
+def _object_schema_admits(
+    node: Any, root: dict[str, Any], name: str, seen: frozenset[str], depth: int
+) -> bool:
+    if not isinstance(node, dict):
+        # A boolean subschema accepts or refuses the whole payload; it says
+        # nothing about one property.
+        return True
+    if depth > 32:
+        return False
+    ref = node.get("$ref")
+    if isinstance(ref, str):
+        if ref in seen:
+            return True
+        target = _resolve_local_ref(root, ref)
+        if target is None or not _object_schema_admits(target, root, name, seen | {ref}, depth + 1):
+            # A reference the portable schema cannot resolve is treated as
+            # forbidding: the caller only adds an optional field.
+            return False
+    properties = node.get("properties")
+    declared = isinstance(properties, dict) and name in properties
+    if isinstance(properties, dict) and properties.get(name) is False:
+        return False
+    if not declared and not node.get("patternProperties"):
+        if node.get("additionalProperties") is False or node.get("unevaluatedProperties") is False:
+            return False
+    negated = node.get("not")
+    if isinstance(negated, dict):
+        required = negated.get("required")
+        if isinstance(required, list) and required == [name]:
+            return False
+    for keyword in ("allOf", "anyOf", "oneOf"):
+        branches = node.get(keyword)
+        if isinstance(branches, list):
+            for branch in branches:
+                if not _object_schema_admits(branch, root, name, seen, depth + 1):
+                    return False
+    for keyword in ("then", "else"):
+        if keyword in node and not _object_schema_admits(
+            node[keyword], root, name, seen, depth + 1
+        ):
+            return False
+    return True
+
+
+def _resolve_local_ref(root: dict[str, Any], ref: str) -> Any:
+    if not ref.startswith("#"):
+        return None
+    node: Any = root
+    for token in ref[1:].split("/")[1:] if ref != "#" else []:
+        token = token.replace("~1", "/").replace("~0", "~")
+        if isinstance(node, dict) and token in node:
+            node = node[token]
+        elif isinstance(node, list) and token.isdigit() and int(token) < len(node):
+            node = node[int(token)]
+        else:
+            return None
+    return node
 
 
 def format_issues(issues: list[ValidationIssue], limit: int = 3) -> str:

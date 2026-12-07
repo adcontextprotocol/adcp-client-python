@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/check-governance-response.json",
   "title": "Check Governance Response",
   "description": "Governance agent's response to a check request. Only an approved verdict authorizes execution. Conditions are an intent-phase counterproposal and never carry authorization context; the caller must adjust and re-check.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     },
     {
       "if": {
@@ -131,6 +130,7 @@
         ]
       },
       "else": {
+        "description": "Legacy compatibility shape for responses that omit `check_type`, as emitted by 3.1 governance agents before the cross-role authorization contract added it. This arm remains accepted during 3.x migration so those responses still validate. It carries no `check_type`, so it does not restrict `conditions` by check shape. Governance agents implementing the cross-role `governance_enforcement` contract emit `check_type` and follow the verdict-specific rules in the branch above.",
         "allOf": [
           {
             "required": [
@@ -221,11 +221,12 @@
   "properties": {
     "check_id": {
       "type": "string",
+      "maxLength": 255,
       "description": "Unique identifier for this governance check record. Use in report_plan_outcome to link outcomes to the check that authorized them.",
       "x-entity": "governance_check"
     },
     "verdict": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/governance-decision.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/governance-decision.json",
       "description": "Governance verdict: approved | denied | conditions. Renamed from `status` in 3.1 to free the top-level `status` key for the envelope task-status (TaskStatus) under MCP flat-on-the-wire serialization. The enum values are unchanged; only the property name moved."
     },
     "check_type": {
@@ -238,6 +239,7 @@
     },
     "plan_id": {
       "type": "string",
+      "maxLength": 255,
       "description": "Plan identifier echoed on an initial plan-addressed check. Optional on continuation checks addressed by governance_context; services do not need this value and MUST treat the token binding as authoritative.",
       "x-entity": "governance_plan"
     },
@@ -252,33 +254,39 @@
     },
     "explanation": {
       "type": "string",
+      "maxLength": 2000,
       "description": "Human-readable explanation of the governance decision."
     },
     "findings": {
       "type": "array",
+      "maxItems": 100,
       "description": "Specific issues found during the governance check. Present when verdict is 'denied' or 'conditions'. MAY also be present on 'approved' for informational findings (e.g., budget approaching limit).",
       "items": {
         "type": "object",
         "properties": {
           "category_id": {
             "type": "string",
-            "description": "Validation category that flagged the issue (e.g., 'budget_compliance', 'regulatory_compliance', 'brand_safety'). This is an **agent-internal** taxonomy: the string is defined by the governance agent's own policy model and is not constrained to any protocol-level enum. Sellers and buyers MUST NOT pattern-match `category_id` values against a fixed list — treat them as opaque labels with human-readable significance for audit but no machine-level contract. See the Campaign Governance specification for how an agent composes internal specialist review behind one endpoint."
+            "maxLength": 255,
+            "description": "Validation category that flagged the issue (e.g., 'budget_compliance', 'regulatory_compliance', 'brand_safety'). This is an **agent-internal** taxonomy: the string is defined by the governance agent's own policy model and is not constrained to any protocol-level enum. Sellers and buyers MUST NOT pattern-match `category_id` values against a fixed list \u2014 treat them as opaque labels with human-readable significance for audit but no machine-level contract. See the Campaign Governance specification for how an agent composes internal specialist review behind one endpoint."
           },
           "policy_id": {
             "type": "string",
+            "maxLength": 255,
             "description": "ID of the policy that triggered this finding. May reference a registry policy (with source: registry) or a bespoke inline policy (with source: inline). Bespoke policy_ids are unique within their authoring container; use source_plan_id when findings aggregate across multiple plans (e.g., portfolio evaluations). When the violation traces to a producer-tagged surface (feature-requirement, creative-feature-result, or validation-result feature) carrying policy_id, governance agents SHOULD echo that policy_id here for end-to-end traceability, and MUST NOT invent a policy_id that wasn't present on the originating surface. See /docs/governance/policy-attribution.",
-            "$comment": "x-entity deliberately omitted — a finding's policy_id can reference EITHER a governance_registry_policy or a governance_inline_policy depending on which policy matched. Resolution requires a sibling source discriminator the lint can't see from this leaf. Storyboards that capture from findings must re-annotate at the consume site (see #2685 for the registry/inline split)."
+            "$comment": "x-entity deliberately omitted \u2014 a finding's policy_id can reference EITHER a governance_registry_policy or a governance_inline_policy depending on which policy matched. Resolution requires a sibling source discriminator the lint can't see from this leaf. Storyboards that capture from findings must re-annotate at the consume site (see #2685 for the registry/inline split)."
           },
           "source_plan_id": {
             "type": "string",
+            "maxLength": 255,
             "description": "For portfolio or aggregated evaluations where findings draw on bespoke policies from multiple member plans: identifies the plan whose policy triggered this finding. Omit when the finding's policy_id is unambiguous within the response context (e.g., single-plan check_governance).",
             "x-entity": "governance_plan"
           },
           "severity": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/escalation-severity.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/escalation-severity.json"
           },
           "explanation": {
             "type": "string",
+            "maxLength": 2000,
             "description": "Human-readable description of the issue."
           },
           "details": {
@@ -294,6 +302,7 @@
           },
           "uncertainty_reason": {
             "type": "string",
+            "maxLength": 2000,
             "description": "Explanation of why confidence is below 1.0 (e.g., 'Targeting includes regions that partially overlap jurisdiction boundaries'). Present when confidence is below a governance-agent-defined threshold."
           },
           "attestation_reference_digest": {
@@ -307,17 +316,19 @@
           "severity",
           "explanation"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "conditions": {
       "type": "array",
+      "maxItems": 100,
       "description": "Intent-phase counterproposal. Present only when verdict is 'conditions'. It does not authorize execution and MUST NOT be returned for execution or lifecycle checks. Each field path is rooted at the complete check_governance request arguments, so both payload.* and proposed_commitment.* can be addressed. After applying conditions, the caller MUST re-call check_governance with the adjusted parameters and receive approved before proceeding.",
       "items": {
         "type": "object",
         "properties": {
           "field": {
             "type": "string",
+            "maxLength": 500,
             "description": "Dot-path rooted at the complete check_governance request arguments (for example payload.total_budget.amount or proposed_commitment.amount). Conditions are not valid for committed execution checks."
           },
           "required_value": {
@@ -325,6 +336,7 @@
           },
           "reason": {
             "type": "string",
+            "maxLength": 2000,
             "description": "Why this condition is required."
           }
         },
@@ -332,7 +344,7 @@
           "field",
           "reason"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "consultation_context": {
@@ -358,6 +370,7 @@
       "properties": {
         "statement_id": {
           "type": "string",
+          "maxLength": 255,
           "x-entity": "governance_delivery_statement"
         },
         "statement_digest": {
@@ -373,7 +386,8 @@
           "format": "date-time"
         },
         "seller_reference": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 255
         },
         "reporting_period": {
           "type": "object",
@@ -391,7 +405,7 @@
             "start",
             "end"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "cumulative_spend": {
           "type": "number",
@@ -406,7 +420,8 @@
           "description": "Exact retained digest-bearing payload. To verify statement_digest, apply RFC 8785 JCS after removing delivery_metrics.statement_digest.",
           "properties": {
             "seller_reference": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 255
             },
             "delivery_metrics": {
               "type": "object",
@@ -417,7 +432,7 @@
             "seller_reference",
             "delivery_metrics"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -431,24 +446,28 @@
         "currency",
         "canonical_payload"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "categories_evaluated": {
       "type": "array",
+      "maxItems": 100,
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 500
       },
-      "description": "Governance categories evaluated during this check. Each value is an **agent-internal** label (e.g., `budget_authority`, `regulatory_compliance`, or any internal-reviewer key the agent's policy model defines) — not a protocol-level enum. Since one governance agent per account composes all specialist review behind its single endpoint, `categories_evaluated` is how that internal decomposition surfaces to auditors. Consumers MUST treat values as opaque labels for display and audit, not as a machine-level contract."
+      "description": "Governance categories evaluated during this check. Each value is an **agent-internal** label (e.g., `budget_authority`, `regulatory_compliance`, or any internal-reviewer key the agent's policy model defines) \u2014 not a protocol-level enum. Since one governance agent per account composes all specialist review behind its single endpoint, `categories_evaluated` is how that internal decomposition surfaces to auditors. Consumers MUST treat values as opaque labels for display and audit, not as a machine-level contract."
     },
     "policies_evaluated": {
       "type": "array",
+      "maxItems": 100,
       "items": {
-        "type": "string"
+        "type": "string",
+        "maxLength": 2000
       },
       "description": "Policy IDs evaluated during this check. Includes registry policy IDs (resolved via the policy registry) and any inline `policy_id`s declared in the plan's `custom_policies`."
     },
     "mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/governance-mode.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/governance-mode.json",
       "description": "Governance enforcement mode active when this check was evaluated. Allows counterparties, regulators, and auditors to distinguish whether a finding blocked execution (enforce) or was logged silently (audit)."
     },
     "runtime_attestation_evaluations": {
@@ -457,7 +476,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-evaluation.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/attestation-evaluation.json"
           },
           {
             "type": "object",
@@ -490,18 +509,11 @@
       "pattern": "^sha256:[a-f0-9]{64}$",
       "description": "SHA-256 of RFC 8785 JCS({ evaluations: runtime_attestation_evaluations, findings: attestation_bound_findings }), where attestation_bound_findings is the response findings[] subset carrying attestation_reference_digest, preserved in response order. Required whenever runtime_attestation_evaluations is present. The governance_context JWS carries this exact value as runtime_attestation_binding_digest; get_plan_audit_logs retains ordered {reference, evaluation} pairs so auditors can first recompute every reference_digest and then prove which evaluations and findings the signed decision relied on."
     },
-    "governance_context": {
-      "type": "string",
-      "description": "Opaque authorization context for this governed action. Present only when verdict is approved; denied and conditions responses MUST NOT carry it. The buyer attaches it to the protocol envelope when sending the governed request. The service persists and forwards it on subsequent execution and lifecycle checks without requiring plan_id.\n\nGovernance agents MUST emit a compact JWS per the AdCP JWS profile. Verifiers validate the standard authorization claims but MUST NOT interpret embedded governance state for business logic. The issuing governance agent uses the token to recover its internal plan and decision state.",
-      "minLength": 1,
-      "maxLength": 4096,
-      "pattern": "^[\\x20-\\x7E]+$"
-    },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

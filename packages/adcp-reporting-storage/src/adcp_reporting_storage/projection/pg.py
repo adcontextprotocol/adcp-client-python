@@ -7,7 +7,6 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from importlib.resources import files
 from typing import Any
 
 from adcp.reporting.feed.snapshot import StoredFeedSnapshot
@@ -40,7 +39,11 @@ from adcp_reporting_storage.feed.pg import PgReportingFeedStore, _CapturedFeed, 
 from adcp_reporting_storage.ledger.status_snapshot import persist_replay_lifecycles_on
 from adcp_reporting_storage.outbox.pg import database_now
 from adcp_reporting_storage.outbox.status_pg import _CHECKPOINT as _LEGACY_CHECKPOINT
-from adcp_reporting_storage.outbox.status_pg import PgStatusNotificationStore, _enqueue_on
+from adcp_reporting_storage.outbox.status_pg import (
+    PgStatusNotificationStore,
+    _enqueue_on,
+    _readiness_read,
+)
 from adcp_reporting_storage.outbox.status_pg import _checkpoint as _legacy_checkpoint
 from adcp_reporting_storage.projection.notifications import (
     PgReportingProjectionOutbox,
@@ -70,20 +73,22 @@ class PgReportingProjectionStore(PgReportingFeedStore):
     projection_read_escalation: ReportingDeliveryEscalation | None = None
 
     async def create_schema(self) -> None:
-        async with self._connection() as connection, connection.transaction():
-            await self._create_schema_on(connection)
-            root = files("adcp_reporting_storage.ledger")
-            for name in (
-                "reporting_materializer.sql",
-                "reporting_receipt_ingestion.sql",
-                "reporting_feed.sql",
-                "reporting_status_notifications.sql",
-                "reporting_status_selector_version.sql",
-                "reporting_projection.sql",
-                "reporting_projection_notifications.sql",
-                "reporting_projection_feed.sql",
-            ):
-                await connection.execute(root.joinpath(name).read_text())
+        await self._install_schema(
+            tuple(
+                f"ledger/{name}"
+                for name in (
+                    "reporting_materializer.sql",
+                    "reporting_receipt_ingestion.sql",
+                    "reporting_feed.sql",
+                    "reporting_status_notifications.sql",
+                    "reporting_status_selector_version.sql",
+                    "reporting_projection.sql",
+                    "reporting_status_checkpoint_offerings.sql",
+                    "reporting_projection_notifications.sql",
+                    "reporting_projection_feed.sql",
+                )
+            )
+        )
 
     async def _feed_snapshot_on(
         self, connection: Any, snapshot_id: str, caller: ReportingDeliveryPrincipal
@@ -256,7 +261,12 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         return await super()._account_on(connection, account_id)
 
     async def baseline_ready(self, *, account_id: str) -> bool:
-        async with self._transaction(account_id) as connection:
+        # Committed activation state only; see PgStatusNotificationStore.baseline_ready.
+        async with (
+            _readiness_read(),
+            self.ledger._connection() as connection,
+            self.ledger._snapshot_read(connection),
+        ):
             await validate_projection_schema(
                 connection, notifications=self.ledger._notifications_enabled
             )
@@ -330,7 +340,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
                     " reporting_status_scope_checkpoints"
                     " WHERE account_id=%s ORDER BY"
                     " consumer_namespace,delivery_config_id,version,scope_kind,"
-                    " obligation_namespace FOR UPDATE",
+                    " obligation_namespace,offering_id FOR UPDATE",
                     (account_id,),
                 )
             ).fetchall()

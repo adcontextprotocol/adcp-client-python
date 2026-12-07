@@ -2,26 +2,45 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
+from joserfc.errors import JoseError
+from joserfc.jwk import ECKey, OKPKey, RSAKey
+
 PublisherPins = Mapping[str, Sequence[Mapping[str, Any]] | None]
 
+_KEY_TYPES: dict[str, type[OKPKey] | type[ECKey] | type[RSAKey]] = {
+    "OKP": OKPKey,
+    "EC": ECKey,
+    "RSA": RSAKey,
+}
 
-def jwk_thumbprint(key: Mapping[str, Any]) -> bytes | None:
-    """Return the RFC 7638 digest; incomplete public keys match nothing."""
-    members = {
-        "OKP": ("crv", "kty", "x"),
-        "EC": ("crv", "kty", "x", "y"),
-        "RSA": ("e", "kty", "n"),
-    }.get(str(key.get("kty")))
-    if members is None or any(not isinstance(key.get(m), str) or not key[m] for m in members):
+
+def jwk_thumbprint(key: Mapping[str, Any]) -> str | None:
+    """Return the RFC 7638 thumbprint (``joserfc``); incomplete public keys match nothing.
+
+    Only the members RFC 7638 hashes (the key type's required members in
+    ``joserfc``) go to ``joserfc``: a pin or directory entry is a public key,
+    and the thumbprint never depends on anything else. ``joserfc`` refuses a
+    key missing one of them or carrying a malformed one.
+    """
+    key_type = _KEY_TYPES.get(str(key.get("kty")))
+    if key_type is None:
         return None
-    canonical = json.dumps({m: key[m] for m in members}, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).digest()
+    public = {
+        name: key[name]
+        for name, member in key_type.value_registry.items()
+        if member.required and name in key
+    }
+    try:
+        # Keep the boundary explicit when joserfc's Self annotation is
+        # unavailable to the SDK's Python 3.10 type-check target.
+        thumbprint: str = key_type.import_key({"kty": key["kty"], **public}).thumbprint()
+        return thumbprint
+    except (JoseError, ValueError, TypeError):
+        return None
 
 
 def matches_publisher_pins(key: Mapping[str, Any], pins: PublisherPins, *, now: float) -> bool:

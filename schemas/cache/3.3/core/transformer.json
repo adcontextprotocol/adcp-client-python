@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/transformer.json",
   "title": "Transformer",
-  "description": "An agent-offered, account-scoped, selectable unit of creative build capability — the creative analog of a media-buy product. A transformer maps input formats to output formats and exposes typed configuration `params[]`. Discovered via list_transformers and selected by `transformer_id` in build_creative. The agent chooses granularity: a distinct voice or model may be its own transformer, or a single transformer may expose `voice`/`model` as an enumerable param. Whether something is a distinct transformer vs. a param is the agent's call — surface separately-priced or capability-distinct alternatives as transformers; keep scalar dials as params.",
+  "description": "An agent-offered, account-scoped, selectable unit of creative build capability \u2014 the creative analog of a media-buy product. A transformer maps input formats to output formats and exposes typed configuration `params[]`. Discovered via list_transformers and selected by `transformer_id` in build_creative. The agent chooses granularity: a distinct voice or model may be its own transformer, or a single transformer may expose `voice`/`model` as an enumerable param. Whether something is a distinct transformer vs. a param is the agent's call \u2014 surface separately-priced or capability-distinct alternatives as transformers; keep scalar dials as params.",
   "type": "object",
   "properties": {
     "transformer_id": {
@@ -12,7 +11,7 @@
     },
     "name": {
       "type": "string",
-      "description": "Human-readable transformer name (e.g. 'Voiceover — Isaac', 'Veo 3 text-to-video')."
+      "description": "Human-readable transformer name (e.g. 'Voiceover \u2014 Isaac', 'Veo 3 text-to-video')."
     },
     "description": {
       "type": "string",
@@ -72,7 +71,7 @@
       "deprecated": true,
       "description": "**DEPRECATED in 3.2.** Legacy named formats this transformer accepts as input. Use input_formats with canonical declarations.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-id.json"
       }
     },
     "output_format_ids": {
@@ -80,7 +79,7 @@
       "deprecated": true,
       "description": "**DEPRECATED in 3.2.** Legacy named formats this transformer can produce. Use output_capability_ids.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-id.json"
       },
       "minItems": 1
     },
@@ -90,7 +89,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/product-format-declaration.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-format-declaration.json"
           },
           {
             "not": {
@@ -126,14 +125,14 @@
       "type": "array",
       "description": "Configuration knobs this transformer exposes. The buyer supplies values in build_creative `config`, keyed by each param's `field`. Enumerable param values (e.g. account-specific voices) are returned only when requested via list_transformers `expand_params`.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/transformer-param.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/transformer-param.json"
       }
     },
     "pricing_options": {
       "type": "array",
       "description": "Per-account rate-card options for using this transformer. Present when the list_transformers request set include_pricing=true with an account. The applied option is echoed back per-leaf on the build_creative response and reconciled via report_usage.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-pricing-option.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-pricing-option.json"
       },
       "minItems": 1
     },
@@ -149,7 +148,7 @@
         "max_creatives_limit": {
           "type": "integer",
           "minimum": 1,
-          "description": "Per-transformer ceiling on max_creatives (≤ the agent ceiling)."
+          "description": "Per-transformer ceiling on max_creatives (\u2264 the agent ceiling)."
         },
         "supports_variants": {
           "type": "boolean",
@@ -159,11 +158,11 @@
         "max_variants_limit": {
           "type": "integer",
           "minimum": 1,
-          "description": "Per-transformer ceiling on max_variants (≤ the agent ceiling)."
+          "description": "Per-transformer ceiling on max_variants (\u2264 the agent ceiling)."
         },
         "variant_dimensions": {
           "type": "array",
-          "description": "Variant axis dimensions this transformer supports (⊆ the agent's).",
+          "description": "Variant axis dimensions this transformer supports (\u2286 the agent's).",
           "items": {
             "type": "string",
             "enum": [

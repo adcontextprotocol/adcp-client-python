@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/report-plan-outcome-request.json",
   "title": "Report Plan Outcome Request",
   "description": "Report the outcome of an action to the governance agent. Called by the orchestrator (buyer-side agent) after a seller responds. The authenticated reporter must match the caller on the original approved intent, purchase_type must match that intent, and only one terminal settlement is allowed across all lifecycle checks sharing the opaque action binding. This is the 'after' half of the governance loop. Sellers do not call this task -- they report delivery data via check_governance with phase 'delivery'.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/version-envelope.json"
     },
     {
       "if": {
@@ -71,11 +70,13 @@
   "properties": {
     "plan_id": {
       "type": "string",
+      "maxLength": 255,
       "description": "The plan this outcome is for. The plan is owned by the authenticated buyer that synchronized it; plan_id is an identifier, not an account credential. Completed and failed settlements inherit their commercial binding from the exact approved check tuple.",
       "x-entity": "governance_plan"
     },
     "check_id": {
       "type": "string",
+      "maxLength": 255,
       "description": "The check_id from check_governance. Required for completed and failed outcomes and for buyer delivery observations. A delivery observation names the exact seller delivery check whose canonical statement is being compared.",
       "x-entity": "governance_check"
     },
@@ -87,12 +88,12 @@
       "pattern": "^[A-Za-z0-9_.:-]{16,255}$"
     },
     "purchase_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/purchase-type.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/purchase-type.json",
       "description": "The type of financial commitment this outcome is for. Must equal the original approved intent's purchase_type. Determines which budget allocation (if any) to charge against. Defaults to 'media_buy' when omitted.",
       "default": "media_buy"
     },
     "outcome": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/outcome-type.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/outcome-type.json",
       "description": "Outcome type."
     },
     "seller_response": {
@@ -101,7 +102,7 @@
       "properties": {
         "seller_reference": {
           "type": "string",
-          "description": "The seller's identifier for the created resource (e.g., media_buy_id, rights_grant_id, deployment_id). Not interpreted by the governance agent — included in audit logs for human-readable traceability alongside the opaque governance_context.",
+          "description": "The seller's identifier for the created resource (e.g., media_buy_id, rights_grant_id, deployment_id). Not interpreted by the governance agent \u2014 included in audit logs for human-readable traceability alongside the opaque governance_context.",
           "maxLength": 255
         },
         "committed_budget": {
@@ -111,6 +112,7 @@
         },
         "packages": {
           "type": "array",
+          "maxItems": 100,
           "description": "Confirmed packages with actual budget and targeting.",
           "items": {
             "type": "object",
@@ -124,7 +126,7 @@
           }
         },
         "planned_delivery": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/planned-delivery.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/planned-delivery.json",
           "description": "What the seller said it will deliver. When seller-side governance is not configured, this is the governance agent's only view of the seller's delivery parameters."
         },
         "creative_deadline": {
@@ -160,6 +162,7 @@
         },
         "seller_statement_id": {
           "type": "string",
+          "maxLength": 255,
           "description": "Seller statement identifier as received by the buyer. Required for seller_statement_copy.",
           "x-entity": "governance_delivery_statement"
         },
@@ -185,7 +188,7 @@
             "start",
             "end"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "cumulative_spend": {
           "type": "number",
@@ -234,10 +237,10 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "error": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/reported-outcome-error.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/governance/reported-outcome-error.json",
       "description": "Buyer-attributed error associated with a failed seller interaction. Required when outcome is failed; classification_source=seller_response_copy preserves what the buyer received without claiming seller-attested provenance."
     },
     "governance_context": {
@@ -248,10 +251,10 @@
       "pattern": "^[\\x20-\\x7E]+$"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

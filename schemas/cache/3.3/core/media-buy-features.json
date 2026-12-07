@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/media-buy-features.json",
   "title": "Media Buy Features",
   "description": "Optional media-buy protocol features. Used in capability declarations (seller declares support) and product filters (buyer requires support). If a seller declares a feature as true, they MUST honor requests using that feature.",
   "type": "object",
@@ -9,7 +8,7 @@
       "type": "boolean",
       "default": false,
       "x-added-in": "3.3.0",
-      "description": "Supports the package start_requires_all_creatives_approved initial-serving gate through control_media_buy package controls and any advertised create_media_buy/update_media_buy compatibility facades. When true, the seller MUST honor and echo the policy, retain pending-review and rejected assignments, and expose the package-scoped update_creative_start_policy action before first enablement so the buyer can set or clear it outside commercial proposal negotiation. Buyers MUST NOT send true without this capability. Sellers that do not declare true MUST reject an opted-in request atomically with UNSUPPORTED_FEATURE; explicit false is the ordinary default. This capability can be checked before booking; it does not alter inventory guarantees or create a reservation on non-guaranteed inventory."
+      "description": "Supports the package start_requires_all_creatives_approved initial-serving gate through control_media_buy package controls. When true, the seller MUST honor and echo the policy, retain pending-review and rejected assignments, and expose the package-scoped update_creative_start_policy action before first enablement so the buyer can set or clear it outside commercial proposal negotiation. Buyers MUST NOT send true without this capability. Sellers that do not declare true MUST reject an opted-in request atomically with UNSUPPORTED_FEATURE; explicit false is the ordinary default. This capability can be checked before booking; it does not alter inventory guarantees or create a reservation on non-guaranteed inventory."
     },
     "inline_creative_management": {
       "type": "boolean",
@@ -29,7 +28,7 @@
       "x-added-in": "3.3.0",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/catalog-ingestion-capability.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/catalog-ingestion-capability.json"
         }
       ],
       "description": "Optional catalog ingestion details: accepted types, sources, feed formats, item identifiers, batch limit, and status reporting. Seller declarations require catalog_management: true. Absence means these details are unknown. This object is seller metadata; buyer required_features filters use catalog_management: true and buyers inspect ingestion details separately."
@@ -50,7 +49,7 @@
     "supports_installment_property_breakdown": {
       "x-added-in": "3.3.0",
       "type": "boolean",
-      "description": "Seller-wide rollup for installment × property delivery reporting. When true, the seller supports installment × property reporting and MUST return `by_installment_property` (with `by_installment_property_truncated`, `by_installment_property_suppressed`, `by_installment_property_sorted_by`, and `by_installment_property_sort_direction`) from `get_media_buy_delivery` on every product whose `reporting_capabilities.supports_installment_property_breakdown` is `true` (on sandbox accounts this includes products seeded by a test controller) when `reporting_dimensions.installment_property` is requested. The per-product flag remains authoritative and binds on its own, even when this rollup is false or absent. When false or absent the seller makes no seller-wide claim and gated conformance scenarios grade `not_applicable`."
+      "description": "Seller-wide rollup for installment \u00d7 property delivery reporting. When true, the seller supports installment \u00d7 property reporting and MUST return `by_installment_property` (with `by_installment_property_truncated`, `by_installment_property_suppressed`, `by_installment_property_sorted_by`, and `by_installment_property_sort_direction`) from `get_media_buy_delivery` on every product whose `reporting_capabilities.supports_installment_property_breakdown` is `true` (on sandbox accounts this includes products seeded by a test controller) when `reporting_dimensions.installment_property` is requested. The per-product flag remains authoritative and binds on its own, even when this rollup is false or absent. When false or absent the seller makes no seller-wide claim and gated conformance scenarios grade `not_applicable`."
     },
     "seller_optimized_budget": {
       "type": "boolean",
@@ -71,7 +70,7 @@
     "bidding_policy": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/bidding-policy-capability.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/bidding-policy-capability.json"
         }
       ],
       "description": "Structured support for canonical bidding by authored scope, allocation context, mode, strength, and strength-qualified multi-field combination. Presence does not imply support for both scopes, both allocation modes, or every policy shape. Sellers MUST preserve every advertised semantic exactly and reject unadvertised policies rather than translating them."

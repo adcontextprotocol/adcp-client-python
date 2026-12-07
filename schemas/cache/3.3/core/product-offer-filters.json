@@ -1,15 +1,14 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/product-offer-filters.json",
   "title": "Product Offer Filters",
   "description": "Offer, commercial-fit, availability, and reporting filters for product discovery. This compact schema is independent of the legacy delivery-targeting filter graph. Brand and issuer selectors are stable keys; callers do not send brand assets or content provenance.",
   "type": "object",
   "properties": {
     "delivery_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/delivery-type.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/delivery-type.json"
     },
     "exclusivity": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/exclusivity.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/exclusivity.json"
     },
     "is_fixed_price": {
       "type": "boolean",
@@ -18,7 +17,7 @@
     "pricing_structures": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pricing-structure.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pricing-structure.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -37,7 +36,7 @@
     "format_kinds": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-format-kind.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-kind.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -46,7 +45,7 @@
     "format_option_refs": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-option-ref.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-option-ref.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -71,7 +70,7 @@
     },
     "availability_horizon": {
       "type": "object",
-      "description": "Flexible-window availability discovery: the buyer is open to any bookable window inside [start_time, end_time) and asks the seller to describe when the returned inventory can run, instead of filtering to one exact flight. Sellers that support this field partition the horizon into time-dimensioned forecast rows (forecast-dimension-time) carrying availability_status; sellers that cannot cover the full horizon signal the gap via the response's incomplete[] mechanism. Unlike start_date/end_date this is not an eligibility filter — products remain returnable when only part of the horizon is open. The resulting availability is a snapshot bounded by the forecast's valid_until, never a hold. Mutually exclusive with start_date and end_date, which declare a fixed flight; buyers that already know their dates use those instead.",
+      "description": "Flexible-window availability discovery: the buyer is open to any bookable window inside [start_time, end_time) and asks the seller to describe when the returned inventory can run, instead of filtering to one exact flight. Sellers that support this field partition the horizon into time-dimensioned forecast rows (forecast-dimension-time) carrying availability_status; sellers that cannot cover the full horizon signal the gap via the response's incomplete[] mechanism. Unlike start_date/end_date this is not an eligibility filter \u2014 products remain returnable when only part of the horizon is open. The resulting availability is a snapshot bounded by the forecast's valid_until, never a hold. Mutually exclusive with start_date and end_date, which declare a fixed flight; buyers that already know their dates use those instead. Rejects `timezone`: the bounds are instants.",
       "properties": {
         "start_time": {
           "type": "string",
@@ -88,10 +87,15 @@
         "start_time",
         "end_time"
       ],
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "required": [
+          "timezone"
+        ]
+      }
     },
     "budget_range": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/budget-range.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/budget-range.json"
     },
     "countries": {
       "type": "array",
@@ -118,7 +122,7 @@
         "type": "object",
         "properties": {
           "system": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/metro-system.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json",
             "description": "Metro classification system"
           },
           "code": {
@@ -130,7 +134,7 @@
           "system",
           "code"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1
     },
@@ -138,29 +142,29 @@
       "type": "array",
       "description": "Inventory coverage in the specified postal areas: OR within this field, AND across offer filters. Does not add delivery targeting, require targeting support, or rescope pricing or forecasts.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/postal-area.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/postal-area.json"
       },
       "minItems": 1
     },
     "geo_proximity": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/targeting.json#/properties/geo_proximity",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/targeting.json#/properties/geo_proximity",
       "description": "Inventory coverage in the specified proximity boundaries: OR within this field, AND across offer filters. Does not add delivery targeting, require targeting support, or rescope pricing or forecasts."
     },
     "property_list": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property-list-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-list-ref.json",
       "description": "Reference to an externally managed property list. When provided, the seller filters products to only those available on properties in the list. This narrows which publisher inventory is returned; it is a product attribute filter, not a delivery-targeting instruction."
     },
     "channels": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/channels.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/channels.json"
       },
       "minItems": 1
     },
     "video_placement_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/video-placement-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/video-placement-type.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -169,7 +173,7 @@
     "audio_distribution_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audio-distribution-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audio-distribution-type.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -178,7 +182,7 @@
     "sponsored_placement_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/sponsored-placement-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/sponsored-placement-type.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -187,7 +191,7 @@
     "social_placement_surfaces": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/social-placement-surface.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/social-placement-surface.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -222,17 +226,17 @@
         "response_types": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/response-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/response-type.json"
           },
           "minItems": 1
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "required_features": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-features.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-features.json"
         }
       ],
       "description": "Canonical protocol features the seller must support.",
@@ -244,7 +248,7 @@
         "type": "object",
         "properties": {
           "metric": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/performance-standard-metric.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/performance-standard-metric.json"
           },
           "threshold": {
             "type": "number",
@@ -252,14 +256,10 @@
             "maximum": 1
           },
           "standard": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/viewability-standard.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json"
           },
           "vendor": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-key.json"
-          },
-          "metric_id": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-metric-id.json",
-            "x-added-in": "3.3.0"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
           }
         },
         "required": [
@@ -274,7 +274,7 @@
     "required_metrics": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/available-metric.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/available-metric.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -285,10 +285,10 @@
         "type": "object",
         "properties": {
           "vendor": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-key.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
           },
           "metric_id": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-metric-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vendor-metric-id.json"
           }
         },
         "anyOf": [
@@ -303,15 +303,15 @@
             ]
           }
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1
     },
     "audience_evidence_requirements": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/product-audience-evidence-requirements.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-audience-evidence-requirements.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "allOf": [
@@ -334,5 +334,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

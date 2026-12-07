@@ -6,20 +6,35 @@ import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from adcp._redaction import refused_at
 from adcp.reporting._source_authorization import require_account_work
 from adcp.reporting._timestamp import aware_timestamp
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
+from adcp.reporting.inline_source import InlineReportingSource
 from adcp.reporting.ledger.delivery_models import ReportingDestinationBinding
+from adcp.reporting.ledger.finality import (
+    ReportingStabilizedPolicy,
+    finality_policy_source_class,
+    stabilization_history_limit,
+)
 from adcp.reporting.ledger.models import (
     ReportingConfiguration,
+    _elapsed_schedule_origin,
+    _is_elapsed_subday_schedule,
     _schedule_clock,
     iso_duration_to_timedelta,
 )
-from adcp.reporting.ledger.producer import ReportingProducer
+from adcp.reporting.ledger.producer import (
+    ReportingProducer,
+    _supports_official_source_formats,
+    snapshot_restatement_cadence,
+)
+from adcp.reporting.ledger.store import LedgerConflictError
 from adcp.reporting.materializer.contracts import ReportingVerificationKey, failure
 from adcp.reporting.materializer.verification import _same_definition
 from adcp.reporting.production.contracts import (
@@ -38,6 +53,50 @@ from adcp.types import ReportingDeliveryOffering
 
 #: Where a swallowed cause is reported; see ``adcp._redaction.refused_at``.
 logger = logging.getLogger(__name__)
+
+_DAY_MILLISECONDS = 86_400_000
+_OFFSET_HORIZON_DAYS = 400
+
+
+@lru_cache(maxsize=128)
+def _source_timezone_is_always_utc(timezone_name: str, today_ordinal: int) -> bool:
+    zone = ZoneInfo(timezone_name)
+    today = date.fromordinal(today_ordinal)
+    start = datetime.combine(
+        today - timedelta(days=_OFFSET_HORIZON_DAYS),
+        datetime.min.time(),
+        tzinfo=timezone.utc,
+    )
+    end = start + timedelta(days=_OFFSET_HORIZON_DAYS * 2)
+    instant = start
+    while instant <= end:
+        offset = instant.astimezone(zone).utcoffset()
+        assert offset is not None
+        if offset != timedelta(0):
+            return False
+        instant += timedelta(days=1)
+    return True
+
+
+def _source_timezone_supports_subday_period(schedule: dict[str, Any], duration: int) -> bool:
+    return not (
+        schedule["period_duration"].startswith("PT")
+        and duration < _DAY_MILLISECONDS
+        and _DAY_MILLISECONDS % duration
+    )
+
+
+def _utc_schedule_supports_source_timezone(
+    schedule: dict[str, Any], duration: int, timezone_name: str
+) -> bool:
+    return not (
+        schedule["period_duration"].startswith("PT")
+        and duration < _DAY_MILLISECONDS
+        and not _source_timezone_is_always_utc(
+            timezone_name,
+            datetime.now(timezone.utc).date().toordinal(),
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -66,8 +125,14 @@ class ReportingProductionOffering:
         from adcp.validation.schema_loader import get_named_validator
 
         validator = get_named_validator("core/reporting-delivery-offering.json")
-        if validator is None or next(validator.iter_errors(raw), None) is not None:
+        if validator is None:
             raise ValueError("offering must satisfy the complete public contract")
+        error = next(validator.iter_errors(raw), None)
+        if error is not None:
+            where = "/".join(str(part) for part in error.absolute_path) or "/"
+            raise ValueError(
+                f"offering must satisfy the complete public contract: {error.message} at {where}"
+            )
         profile, definition, key = (
             raw["reporting_profile"],
             self.verification_key.definition,
@@ -149,6 +214,73 @@ class ReportingProductionOffering:
     def wire(self) -> dict[str, Any]:
         return dict(json.loads(self._wire))
 
+    def _source_offerings(
+        self, capabilities: ReportingSourceCapabilitiesV1
+    ) -> tuple[ProvisionalSnapshotOfferingV1 | AuthoritativeOfferingV1, ...]:
+        def configured_source(
+            source_class: str,
+        ) -> ProvisionalSnapshotOfferingV1 | AuthoritativeOfferingV1:
+            source_id = self.producer._offerings.offering_for(source_class)
+            if source_id is None:
+                raise failure("UNSUPPORTED_VERIFICATION")
+            try:
+                return capabilities.offering(source_id)
+            except KeyError:
+                raise failure("UNSUPPORTED_VERIFICATION") from None
+
+        finalities = self.wire()["supported_finality"]
+        snapshot = None
+        if "snapshot" in finalities:
+            candidate = configured_source("snapshot")
+            if not isinstance(candidate, ProvisionalSnapshotOfferingV1):
+                raise failure("UNSUPPORTED_VERIFICATION")
+            snapshot = candidate
+        if "official" not in finalities:
+            if snapshot is None or self.source_offering_id != snapshot.offering_id:
+                raise failure("UNSUPPORTED_VERIFICATION")
+            if snapshot.official_close_lag is None:
+                return (snapshot,)
+
+        policy = self.verification_key.definition.finality_policy
+        if policy is None:
+            raise failure("UNSUPPORTED_VERIFICATION")
+        try:
+            self.producer._official_publication_lock()
+        except LedgerConflictError:
+            raise failure("UNSUPPORTED_VERIFICATION") from None
+        source_class = finality_policy_source_class(policy)
+        proof_source = configured_source(source_class)
+        if not _supports_official_source_formats(proof_source) or (
+            snapshot is not None and not _supports_official_source_formats(snapshot)
+        ):
+            raise failure("UNSUPPORTED_VERIFICATION")
+        if self.source_offering_id != proof_source.offering_id and (
+            snapshot is None or self.source_offering_id != snapshot.offering_id
+        ):
+            raise failure("UNSUPPORTED_VERIFICATION")
+        if source_class == "official":
+            if not isinstance(proof_source, AuthoritativeOfferingV1) or (
+                self.reconciled and proof_source.correction_policy != "immutable_correction"
+            ):
+                raise failure("UNSUPPORTED_VERIFICATION")
+        elif not isinstance(proof_source, ProvisionalSnapshotOfferingV1):
+            raise failure("UNSUPPORTED_VERIFICATION")
+        if isinstance(policy, ReportingStabilizedPolicy):
+            try:
+                self.producer._stabilization_store()
+                assert isinstance(proof_source, ProvisionalSnapshotOfferingV1)
+                stabilization_history_limit(
+                    policy,
+                    snapshot_restatement_cadence(
+                        proof_source, self.wire()["schedule"]["period_duration"]
+                    ),
+                )
+            except LedgerConflictError:
+                raise failure("UNSUPPORTED_VERIFICATION") from None
+        if snapshot is None or snapshot.offering_id == proof_source.offering_id:
+            return (proof_source,)
+        return (snapshot, proof_source)
+
     def check_source(self, *, effective: bool = False) -> ReportingSourceCapabilitiesV1:
         source = self.producer._source
         if (
@@ -163,74 +295,57 @@ class ReportingProductionOffering:
         )
         if effective and capabilities.scope != "effective_account":
             raise failure("BINDING_MISMATCH")
-        raw = self.wire()
-        source_offering = capabilities.offering(self.source_offering_id)
-        contract, key = source_offering.contract, self.verification_key
-        source_values = contract.model_dump(mode="json")
-        expected = {
+        configured = self.producer._offerings
+        if dict(configured.source_scope) != capabilities.source_scope:
+            raise failure("UNSUPPORTED_VERIFICATION")
+        key = self.verification_key
+        expected_contract = {
             "report_definition_id": key.report_definition_id,
             "reporting_profile": key.reporting_profile,
+            **key.definition.to_wire(),
         }
-        expected.update(
-            {
-                name: getattr(key.definition, name)
-                for name in (
-                    "report_definition_uri",
-                    "report_definition_sha256",
-                    "schema_version",
-                    "schema_uri",
-                    "schema_sha256",
-                    "schema_dialect",
-                    "schema_ref_policy",
+        schedule = self.wire()["schedule"]
+        duration = iso_duration_milliseconds_v1(schedule["period_duration"])
+        sla = iso_duration_milliseconds_v1(schedule["delivery_sla"])
+        for offering in self._source_offerings(capabilities):
+            if isinstance(source, InlineReportingSource) and not source.supports_output_format(
+                offering.formats
+            ):
+                raise failure("UNSUPPORTED_VERIFICATION")
+            if (
+                any(
+                    getattr(offering.contract, name) != value
+                    for name, value in expected_contract.items()
                 )
-            }
-        )
-        finality = raw["supported_finality"]
-        configured = self.producer._offerings
-        if (
-            any(source_values.get(name) != value for name, value in expected.items())
-            or source_offering.publication_namespace != configured.publication_namespace
-            or dict(configured.source_scope) != capabilities.source_scope
-            or not source_offering.provider_execution.supports_cancellation
-            or (
-                "official" in finality
-                and (
-                    not isinstance(source_offering, AuthoritativeOfferingV1)
-                    or configured.official_offering_id != self.source_offering_id
-                    or (
-                        self.reconciled
-                        and source_offering.correction_policy != "immutable_correction"
+                or offering.publication_namespace != configured.publication_namespace
+                or not offering.provider_execution.supports_cancellation
+                or not (
+                    iso_duration_milliseconds_v1(offering.windowing.minimum_window)
+                    <= duration
+                    <= iso_duration_milliseconds_v1(offering.windowing.maximum_window)
+                )
+                or sla < iso_duration_milliseconds_v1(offering.worst_case_availability_lag)
+                or (
+                    isinstance(offering, ProvisionalSnapshotOfferingV1)
+                    and duration < iso_duration_milliseconds_v1(offering.fastest_safe_cadence)
+                )
+                or (
+                    schedule["alignment"] == "source_timezone"
+                    and offering.source_timezone is not None
+                    and (
+                        schedule.get("period_timezone") != offering.source_timezone
+                        or not _source_timezone_supports_subday_period(schedule, duration)
                     )
                 )
-            )
-            or (
-                "snapshot" in finality
-                and (
-                    not isinstance(source_offering, ProvisionalSnapshotOfferingV1)
-                    or configured.snapshot_offering_id != self.source_offering_id
+                or (
+                    schedule["alignment"] == "utc"
+                    and offering.source_timezone is not None
+                    and not _utc_schedule_supports_source_timezone(
+                        schedule, duration, offering.source_timezone
+                    )
                 )
-            )
-        ):
-            raise failure("UNSUPPORTED_VERIFICATION")
-        schedule = raw["schedule"]
-        duration = iso_duration_milliseconds_v1(schedule["period_duration"])
-        if not (
-            iso_duration_milliseconds_v1(source_offering.windowing.minimum_window)
-            <= duration
-            <= iso_duration_milliseconds_v1(source_offering.windowing.maximum_window)
-        ) or iso_duration_milliseconds_v1(schedule["delivery_sla"]) < iso_duration_milliseconds_v1(
-            source_offering.worst_case_availability_lag
-        ):
-            raise failure("UNSUPPORTED_VERIFICATION")
-        if isinstance(
-            source_offering, ProvisionalSnapshotOfferingV1
-        ) and duration < iso_duration_milliseconds_v1(source_offering.fastest_safe_cadence):
-            raise failure("UNSUPPORTED_VERIFICATION")
-        if (
-            schedule["alignment"] == "source_timezone"
-            and schedule.get("period_timezone") != source_offering.source_timezone
-        ):
-            raise failure("UNSUPPORTED_VERIFICATION")
+            ):
+                raise failure("UNSUPPORTED_VERIFICATION")
         return capabilities
 
     def source_binding(
@@ -250,7 +365,8 @@ class ReportingProductionOffering:
                 raise _SourceAuthorizationRevokedError()
             if type(binding) is not ReportingProductionSourceBinding:
                 raise failure("BINDING_MISMATCH")
-            binding.check(configuration, capabilities, self.source_offering_id)
+            for offering in self._source_offerings(capabilities):
+                binding.check(configuration, capabilities, offering.offering_id)
             return binding
         except _SourceAuthorizationRevokedError:
             raise
@@ -269,15 +385,28 @@ class ReportingProductionOffering:
         offered = self.wire()["schedule"]
         schedule = configuration.schedule
         alignment = offered["alignment"]
-        expected_alignment = (
-            alignment if alignment in {"utc", "account_timezone"} else "custom_timezone"
-        )
+        expected_alignment = alignment if alignment != "billing_cycle" else "custom_timezone"
         zone, duration, anchor = _schedule_clock(schedule, configuration.account_timezone)
+        elapsed_anchor_off_phase = (
+            alignment != "billing_cycle"
+            and _is_elapsed_subday_schedule(schedule)
+            and schedule.period_anchor is not None
+            and (
+                schedule.period_anchor
+                - _elapsed_schedule_origin(schedule, configuration.account_timezone)
+            )
+            % duration
+        )
         if (
             schedule.alignment != expected_alignment
             or schedule.period_duration != offered["period_duration"]
             or schedule.delivery_sla != offered["delivery_sla"]
-            or (alignment != "billing_cycle" and (anchor - datetime(1970, 1, 1)) % duration)
+            or (
+                alignment not in {"billing_cycle", "source_timezone"}
+                and not _is_elapsed_subday_schedule(schedule)
+                and (anchor - datetime(1970, 1, 1)) % duration
+            )
+            or elapsed_anchor_off_phase
             or (alignment == "billing_cycle" and schedule.period_anchor is None)
         ):
             raise failure("BINDING_MISMATCH")
@@ -302,8 +431,18 @@ class ReportingProductionOffering:
             raise failure("BINDING_MISMATCH")
         if (
             alignment == "source_timezone"
-            and zone.key
-            != self.check_source(effective=True).offering(self.source_offering_id).source_timezone
+            and (
+                source_zone := self.check_source(effective=True)
+                .offering(self.source_offering_id)
+                .source_timezone
+            )
+            is not None
+            and (
+                zone.key != source_zone
+                or not _source_timezone_supports_subday_period(
+                    offered, iso_duration_milliseconds_v1(schedule.period_duration)
+                )
+            )
         ):
             raise failure("BINDING_MISMATCH")
         return result
@@ -326,14 +465,13 @@ class ReportingProductionOffering:
                 configuration.report_definition_id,
                 configuration.reporting_profile,
                 configuration.feed_purpose,
-                configuration.required_finality,
             )
             != (
                 key.report_definition_id,
                 key.reporting_profile,
                 raw["feed_purpose"],
-                raw["supported_finality"][0],
             )
+            or configuration.required_finality not in raw["supported_finality"]
             or not _same_definition(key, configuration.definition)
             or configuration.authoritative_party != "seller"
             or binding.reconciliation_mode != raw["reconciliation_mode"]

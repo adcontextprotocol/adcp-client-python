@@ -72,6 +72,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias
 
 from adcp.decisioning.account_projection import strip_credentials_from_wire_result
 from adcp.decisioning.task_registry import TaskWebhookAuthentication, _TaskLifecycleObservers
+from adcp.platform_ids import _dual_emitted
 
 if TYPE_CHECKING:
     from psycopg_pool import AsyncConnectionPool
@@ -270,9 +271,15 @@ class PgTaskRegistry(_TaskLifecycleObservers):
         webhook_token: str | None = None,
         webhook_authentication: TaskWebhookAuthentication | None = None,
         webhook_signing_scope_id: str | None = None,
+        webhook_signing_profile: str | None = None,
         **_extra: Any,
     ) -> str:
         """Allocate a task_id, persist a ``submitted`` row, return the id.
+
+        ``webhook_signing_profile`` is the registration's ``signing_profile``
+        (AdCP 3.3); the terminal webhook is signed under it, or under
+        ``adcp/webhook-signing/v1`` when it is ``None`` and no legacy
+        ``webhook_authentication`` was registered.
 
         Mirrors :meth:`~adcp.decisioning.InMemoryTaskRegistry.issue` including
         the account_id validation guard — empty or sentinel account_ids would
@@ -300,11 +307,15 @@ class PgTaskRegistry(_TaskLifecycleObservers):
             raise ValueError(
                 "legacy webhook_authentication must not carry an RFC 9421 signing scope"
             )
+        if webhook_url is None and webhook_signing_profile is not None:
+            raise ValueError("webhook_signing_profile requires webhook_url")
         outbox = self.task_webhook_outbox
         if webhook_url is not None:
             if outbox is None:
                 raise ValueError("webhook registration requires the registry's task_webhook_outbox")
-            outbox.validate_registration(webhook_url, webhook_authentication)
+            outbox.validate_registration(
+                webhook_url, webhook_authentication, signing_profile=webhook_signing_profile
+            )
         task_id = f"task_{uuid.uuid4().hex[:16]}"
         encrypted_registration: bytes | None = None
         registration_nonce: bytes | None = None
@@ -320,6 +331,7 @@ class PgTaskRegistry(_TaskLifecycleObservers):
                 token=webhook_token,
                 authentication=webhook_authentication,
                 signing_scope_id=webhook_signing_scope_id,
+                signing_profile=webhook_signing_profile,
             )
         now = time.time()
         async with self._pool.connection() as conn:
@@ -444,8 +456,11 @@ class PgTaskRegistry(_TaskLifecycleObservers):
             async with conn.transaction():
                 type_cursor = await conn.execute(self._sql_get_task_type, (task_id,))
                 type_row = await type_cursor.fetchone()
+                # Both platform ID names, as InMemoryTaskRegistry.complete does.
                 safe_result = (
-                    strip_credentials_from_wire_result(type_row[0], result)
+                    _dual_emitted(
+                        type_row[0], strip_credentials_from_wire_result(type_row[0], result)
+                    )
                     if type_row is not None
                     else result
                 )
@@ -469,9 +484,18 @@ class PgTaskRegistry(_TaskLifecycleObservers):
                 if row is None:
                     raise ValueError(f"Task {task_id!r} not found")
                 state, existing_result, task_type = row
-                safe_result = strip_credentials_from_wire_result(task_type, result)
+                safe_result = _dual_emitted(
+                    task_type, strip_credentials_from_wire_result(task_type, result)
+                )
                 if state == "completed":
-                    if existing_result == safe_result:
+                    # A result an earlier SDK stored may carry one platform ID
+                    # name; compare it as it is now projected, without rewriting
+                    # the stored artifact.
+                    try:
+                        stored = _dual_emitted(task_type, existing_result)
+                    except ValueError:
+                        stored = existing_result
+                    if stored == safe_result:
                         return None  # idempotent
                     raise ValueError(f"Task {task_id!r} already completed with a different result")
                 raise ValueError(f"Task {task_id!r} already in terminal state {state!r}")
@@ -616,7 +640,7 @@ class PgTaskRegistry(_TaskLifecycleObservers):
             )
         if registration_nonce is None:
             raise RuntimeError(f"Task {task_id!r} has incomplete webhook registration")
-        url, operation_id, token, authentication, signing_scope_id = (
+        url, operation_id, token, authentication, signing_scope_id, signing_profile = (
             self.task_webhook_outbox._open_registration_with_scope(
                 account_id=account_id,
                 task_id=task_id,
@@ -637,6 +661,7 @@ class PgTaskRegistry(_TaskLifecycleObservers):
             token=token,
             authentication=authentication,
             signing_scope_id=signing_scope_id,
+            signing_profile=signing_profile,
         )
         # The encrypted outbox envelope now owns the callback registration.
         # Clear the task-row copy in this same transaction.

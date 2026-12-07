@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/requirements/catalog-field-binding.json",
   "title": "Catalog Field Binding",
-  "description": "Maps a format template slot to a catalog item field or typed asset pool. The 'kind' field identifies the binding variant. All bindings are optional — agents can still infer mappings without them.",
+  "description": "Maps a format template slot to a catalog item field or typed asset pool. The 'kind' field identifies the binding variant. All bindings are optional \u2014 agents can still infer mappings without them.",
   "definitions": {
     "ScalarBinding": {
       "type": "object",
@@ -21,7 +20,7 @@
           "description": "Dot-notation path to the field on the catalog item (e.g., 'name', 'price.amount', 'location.city')."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -48,7 +47,7 @@
           "description": "The asset_group_id on the catalog item's assets array to pull from (e.g., 'images_landscape', 'images_vertical', 'logo')."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -105,7 +104,7 @@
           "minItems": 1
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -118,7 +117,7 @@
   ],
   "examples": [
     {
-      "description": "Scalar binding — hotel name to headline slot",
+      "description": "Scalar binding \u2014 hotel name to headline slot",
       "data": {
         "kind": "scalar",
         "asset_id": "headline",
@@ -126,7 +125,7 @@
       }
     },
     {
-      "description": "Scalar binding — nested field (nightly rate)",
+      "description": "Scalar binding \u2014 nested field (nightly rate)",
       "data": {
         "kind": "scalar",
         "asset_id": "price_badge",
@@ -134,7 +133,7 @@
       }
     },
     {
-      "description": "Asset pool binding — hero image from landscape pool",
+      "description": "Asset pool binding \u2014 hero image from landscape pool",
       "data": {
         "kind": "asset_pool",
         "asset_id": "hero_image",
@@ -142,7 +141,7 @@
       }
     },
     {
-      "description": "Asset pool binding — Snap vertical background from vertical pool",
+      "description": "Asset pool binding \u2014 Snap vertical background from vertical pool",
       "data": {
         "kind": "asset_pool",
         "asset_id": "snap_background",
@@ -150,7 +149,7 @@
       }
     },
     {
-      "description": "Catalog group binding — carousel where each slide is one hotel",
+      "description": "Catalog group binding \u2014 carousel where each slide is one hotel",
       "data": {
         "kind": "catalog_group",
         "format_group_id": "slide",

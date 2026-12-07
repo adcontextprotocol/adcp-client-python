@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/reported-outcome-error.json",
   "title": "Reported Outcome Error",
   "description": "Buyer-attributed copy or classification of the error associated with a failed seller interaction. This is bounded, untrusted audit evidence supplied by the reporter, not an authenticated seller statement. The complete UTF-8 JSON representation MUST NOT exceed 16 KiB.",
   "type": "object",

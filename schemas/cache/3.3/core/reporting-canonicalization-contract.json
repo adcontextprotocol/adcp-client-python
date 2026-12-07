@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-canonicalization-contract.json",
   "title": "Reporting Canonicalization Contract",
   "x-status": "experimental",
   "description": "Executable, immutable contract for producing the canonical logical-report bytes hashed by reporting-canonical-content-digest.json. The fetched document uses application/vnd.adcp.reporting-canonicalization+json and is verified by SHA-256 before parsing.",
@@ -34,6 +33,7 @@
     },
     "primary_keys": {
       "type": "array",
+      "maxItems": 32,
       "items": {
         "$ref": "#/definitions/ReportingPrimaryKey"
       },
@@ -79,7 +79,7 @@
             "canonical_utf8_base64",
             "sha256"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "ordering_encoding": {
           "title": "OrderingEncodingGoldenVector",
@@ -97,6 +97,7 @@
             },
             "input_rows": {
               "type": "array",
+              "maxItems": 10000,
               "items": {
                 "type": "object"
               },
@@ -104,6 +105,7 @@
             },
             "canonical_utf8_base64": {
               "type": "string",
+              "maxLength": 1048576,
               "minLength": 1,
               "description": "Base64 of the exact expected canonical UTF-8 bytes."
             },
@@ -119,10 +121,11 @@
             "canonical_utf8_base64",
             "sha256"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "additional": {
           "type": "array",
+          "maxItems": 100,
           "items": {
             "title": "AdditionalGoldenVector",
             "type": "object",
@@ -139,12 +142,14 @@
               },
               "input_rows": {
                 "type": "array",
+                "maxItems": 10000,
                 "items": {
                   "type": "object"
                 }
               },
               "canonical_utf8_base64": {
                 "type": "string",
+                "maxLength": 1048576,
                 "minLength": 1,
                 "description": "Base64 of the exact expected canonical UTF-8 bytes."
               },
@@ -160,7 +165,7 @@
               "canonical_utf8_base64",
               "sha256"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         }
       },
@@ -168,7 +173,7 @@
         "empty_report",
         "ordering_encoding"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Named cross-language conformance cases: exactly one empty_report vector, exactly one ordering_encoding vector, and an optional list of additional vectors."
     }
   },
@@ -184,5 +189,5 @@
     "algorithm": "adcp_jcs_rows_v1 rejects duplicate JSON object keys, non-finite numbers, lone Unicode surrogates, missing/non-scalar primary keys, and duplicate primary-key tuples. Validate every row against the pinned row schema; do not normalize Unicode. RFC 8785-encode each primary-key value array and sort rows by unsigned lexicographic comparison of those UTF-8 bytes. RFC 8785-encode each complete row, then emit the UTF-8 bytes for '[' + the encoded rows joined by ',' + ']'. SHA-256 is computed over exactly those bytes.",
     "binding": "schema_sha256 and primary_keys MUST exactly equal the selected offering. Golden-vector names MUST be unique across empty_report, ordering_encoding, and additional. empty_report is the exact [] case. ordering_encoding is non-trivial: its input row order differs from canonical primary-key order and its object member order differs from JCS order. SDKs MUST strictly base64-decode canonical_utf8_base64, reproduce every golden vector's exact bytes and sha256, and reject any mismatch before using the contract."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

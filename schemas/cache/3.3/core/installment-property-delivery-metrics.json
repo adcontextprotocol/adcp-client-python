@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/installment-property-delivery-metrics.json",
   "title": "Installment Property Delivery Metrics",
   "description": "Delivery metrics at the intersection of one installment and one publisher property. The property operational key is (publisher_domain, identifier.type, identifier.value). This row proves where a specific airing, episode, issue, or programming block delivered; independent by_installment and by_property marginals do not.",
   "x-adcp-validation": {
@@ -10,13 +9,13 @@
   },
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/delivery-metrics.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/delivery-metrics.json"
     },
     {
       "type": "object",
       "properties": {
         "installment_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/installment-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/installment-ref.json"
         },
         "installment_name": {
           "type": "string",
@@ -33,11 +32,11 @@
           "description": "Publisher or platform authority that namespaces the property identifier, including for an unregistered surface."
         },
         "identifier": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/identifier.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identifier.json",
           "description": "Operational identity of the property that delivered the installment."
         },
         "property_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-ref.json",
           "description": "Canonical publisher-scoped catalog identity when available. Its publisher_domain MUST equal the row's publisher_domain."
         },
         "property_name": {

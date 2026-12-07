@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/pending-action.json",
   "title": "Pending Action",
   "x-added-in": "3.3.0",
   "x-status": "experimental",
@@ -8,11 +7,11 @@
   "type": "object",
   "properties": {
     "waiting_on": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pending-action-party.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pending-action-party.json",
       "description": "Whose turn it is. seller: the seller is reviewing; poll or wait for the webhook. buyer: a buyer-side human must complete the action."
     },
     "kind": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pending-action-kind.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pending-action-kind.json"
     },
     "url": {
       "type": "string",

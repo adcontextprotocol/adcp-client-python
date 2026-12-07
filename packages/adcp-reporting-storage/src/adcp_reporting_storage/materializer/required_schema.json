@@ -75,6 +75,10 @@
     "enabled": true,
     "fingerprint": "54a5f9962598caa8723435f8b55bd5e15823053af5dd63d531663997537dc6ba"
   },
+  "column:reporting_materializer_discovery.offering_id": {
+    "enabled": true,
+    "fingerprint": "128b66e02f14946100273f112c144af7605d626124d20fe16c1ba30c6b19ae3a"
+  },
   "column:reporting_materializer_notification_events.account_id": {
     "enabled": true,
     "fingerprint": "fdc4b549138bf90a5af5ed00b87a86ff9a0cbea553e7f017b4d95510708f6f88"
@@ -335,17 +339,17 @@
     "enabled": true,
     "fingerprint": "d2dc21e781a468c735dd8b305b5405e779c85c27657683c19570cb1ba4b94aa7"
   },
-  "constraint:reporting_materializer_discovery.reporting_materializer_discov_account_id_consumer_id_deliv_fkey": {
-    "enabled": true,
-    "fingerprint": "f7048f0b5f2303f298df7ee94bd56f6186581db3b90f20fe6de7e20cc101a296"
-  },
   "constraint:reporting_materializer_discovery.reporting_materializer_discovery_delivery_config_version_check": {
     "enabled": true,
     "fingerprint": "aa64b81d15585376b0e6a0904344e39bc5010257097cee5c8118967efdac4d34"
   },
+  "constraint:reporting_materializer_discovery.reporting_materializer_discovery_generation_fkey": {
+    "enabled": true,
+    "fingerprint": "05e3c53d3b2a3593b3b9a62c1b15a274d72b63858790615edb160faa5cc80c53"
+  },
   "constraint:reporting_materializer_discovery.reporting_materializer_discovery_pkey": {
     "enabled": true,
-    "fingerprint": "cb0658b07aa5249a6934cca6248293967db4ab1a848d706c3d5310fa98f08785"
+    "fingerprint": "32ac40fcb53b3780f37f76b062d5a06465e786ee5007f31748b6c964b7b0d20f"
   },
   "constraint:reporting_materializer_notification_events.reporting_materializer_notifi_account_id_consumer_namespac_fkey": {
     "enabled": true,
@@ -569,7 +573,7 @@
   },
   "function:reporting_materializer_binding_dirty()": {
     "enabled": true,
-    "fingerprint": "eea2454f1ded0e1bc966fac4cb567e43520182595e9961cd6052c6b7f5cf94e3"
+    "fingerprint": "7eb581b8d9e8dbaf55bbcfb3e2ba5fa2e2831b2a2bf5b38cfab9a236f0446eef"
   },
   "function:reporting_materializer_dirty(a text, c text, d text, v bigint, o text)": {
     "enabled": true,
@@ -585,7 +589,7 @@
   },
   "function:reporting_materializer_source_dirty()": {
     "enabled": true,
-    "fingerprint": "b7f635fe5457d6f32114fef36ce994df40dcb4904eff4fa083fcbe34f603d850"
+    "fingerprint": "611195faa8ecbb85d1bc70e66c7430461a30d34095a4696df72894bfdd613bdf"
   },
   "function:reporting_materializer_wake(a text)": {
     "enabled": true,
@@ -625,7 +629,7 @@
   },
   "index:reporting_materializer_discovery.reporting_materializer_discovery_pkey": {
     "enabled": true,
-    "fingerprint": "b6b8787db0e681f9bee61e99514097d8d0c150fcb78102e439a92c0483521f62"
+    "fingerprint": "d4f791f892c75bfc2fa84f19e6a16caa1dfe7ea49e4a5c053ff9f48889a37d2b"
   },
   "index:reporting_materializer_notification_events.reporting_materializer_notifi_account_id_consumer_namespace_key": {
     "enabled": true,

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/change-term-constraints.json",
   "title": "Media Buy Change Term Constraints",
   "description": "Optional machine-readable bounds on a proposal-bound change right. These constraints narrow the action named by the containing change term; they never grant an additional action or expand the accepted commercial envelope. Sellers omit this object when no portable bound is available, and buyers then treat any opaque conditions as unevaluated rather than assuming the change will be accepted.",
   "discriminator": {
@@ -69,7 +68,7 @@
           "const": "flight"
         },
         "max_change": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/duration.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json",
           "description": "Maximum extension, shortening, or shift in the direction named by the action."
         },
         "earliest_result": {
@@ -83,7 +82,7 @@
           "description": "Latest resulting start or end timestamp accepted for this action."
         },
         "minimum_notice": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/duration.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json",
           "description": "Minimum elapsed notice before the requested flight change may take effect."
         }
       },
@@ -169,7 +168,7 @@
           "const": "effective_timing"
         },
         "minimum_notice": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/duration.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json",
           "description": "Minimum elapsed notice before pause, resume, cancellation, or another operational action may take effect."
         },
         "earliest_effective_at": {

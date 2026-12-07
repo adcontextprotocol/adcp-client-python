@@ -22,7 +22,11 @@ the buyer's duty from "have a status before you close the scope" to
 reports at scope close is silent for the whole flight, and the seller's
 ``obligation_counts.consumer_status_pending`` counts it the entire time.  A
 still-retrying buyer posts ``revision_missing`` or ``unreadable`` by the
-deadline and supersedes it later rather than staying quiet.
+deadline and supersedes it later rather than staying quiet.  That deadline is
+the *latest* time a status is owed, not the earliest: by default a revision the
+buyer has already read is acknowledged (``received`` or ``content_mismatch``)
+as soon as the reading is supplied, before the deadline
+(``revision_read_timing``).
 
 **Surface what the seller said back.**
 :class:`ConsumerLoopView` carries the seller's ``consumer_status_pending``
@@ -62,6 +66,9 @@ __all__ = [
     "ReportingFailureCode",
     "InMemoryConsumerStatusCheckpoints",
     "ReportingOperationsContactView",
+    "ReportingRevisionRead",
+    "ReportingRevisionReadObligation",
+    "ReportingRevisionReadTiming",
     "classify_content_mismatch",
     "consumer_status_chain_key",
     "load_consumer_loop_view",
@@ -100,6 +107,20 @@ ReportingFailureCode = Literal[
     "reader_incompatible",
     "transport_failed",
 ]
+
+#: When :func:`plan_consumer_statuses` acknowledges a revision the buyer read.
+#:
+#: * ``"when_advertised"`` (default): a successful reading of a revision the
+#:   seller lists is planned as ``received`` or ``content_mismatch`` as soon as
+#:   it is supplied, even before the period's consumer-status deadline.
+#: * ``"at_deadline"``: nothing is planned for a period until its deadline
+#:   passes, the behaviour before this option existed.
+#:
+#: ``obligation_missing``, ``revision_missing`` and ``unreadable`` wait for the
+#: deadline under either value.
+ReportingRevisionReadTiming = Literal["when_advertised", "at_deadline"]
+
+_REVISION_READ_TIMINGS: tuple[str, ...] = ("when_advertised", "at_deadline")
 
 
 class ConsumerStatusPlanError(ValueError):
@@ -143,6 +164,87 @@ def _ids(values: Iterable[Any] | None) -> tuple[str, ...]:
         root = item.root if isinstance(item, RootModel) else item
         out.append(str(getattr(root, "value", root)))
     return tuple(sorted(out))
+
+
+def _finality(value: Any) -> str:
+    return str(getattr(value, "value", value))
+
+
+def _selection_entries(
+    account_id: str,
+    reporting_obligation_id: str,
+    options: Sequence[ReportingRevision],
+    revision_slice: Sequence[ReportingRevision] | None = None,
+) -> tuple[RevisionHistoryEntry, ...]:
+    """An obligation's own revisions, as entries for whole-history selection.
+
+    ``revision_slice`` is given only when another obligation covers the same
+    logical slice at a different ``required_finality``. Then ``options`` holds
+    only this obligation's revisions, and an official revision may name the
+    snapshot it replaces from the sibling's chain: one canonical revision "may
+    fan out through many caller/account-bound obligations"
+    (``core/reporting-revision.json``). That predecessor is in the slice, so it
+    is not missing, and it is not one of this obligation's revisions, so it is
+    not part of this obligation's chain. The link is left out here. Every other
+    link, including one the slice cannot resolve, still reaches the selector.
+    """
+    option_ids = {item.reporting_revision_id for item in options}
+    sibling_snapshots = {
+        item.reporting_revision_id
+        for item in revision_slice or ()
+        if item.reporting_revision_id not in option_ids and _finality(item.finality) == "snapshot"
+    }
+    entries: list[RevisionHistoryEntry] = []
+    for item in options:
+        predecessor = item.supersedes_reporting_revision_id
+        if _finality(item.finality) == "official" and predecessor in sibling_snapshots:
+            predecessor = None
+        entries.append(
+            RevisionHistoryEntry(
+                account_id,
+                reporting_obligation_id,
+                item.reporting_revision_id,
+                _finality(item.finality),
+                predecessor,
+            )
+        )
+    return tuple(entries)
+
+
+@dataclass(frozen=True)
+class ReportingRevisionReadObligation:
+    """The obligation an exact-revision read is for.
+
+    A revision does not name its obligation, and a seller may list one logical
+    slice under several obligations, such as a provisional feed beside an
+    official one. A buyer that reads for several obligations uses this to route
+    or log each read, and keys the resulting :class:`ReportingContentReading`
+    by ``reporting_obligation_id``.
+
+    Local context only. Never send it to the seller: the exact-revision
+    ``get_media_buy_delivery`` request is selected by ``reporting_revision_id``
+    alone.
+    """
+
+    #: Seller-issued ``reporting_obligation_id`` whose current revision is read.
+    reporting_obligation_id: str
+    #: The obligation's configuration generation.
+    delivery_config_id: str
+    delivery_config_version: int
+
+
+@dataclass(frozen=True)
+class ReportingRevisionRead:
+    """One exact-revision read the buyer owes: a revision and the obligation it is for.
+
+    ``reporting_revision_id`` is the obligation's current revision, chosen among
+    the revisions at its own ``required_finality`` when a sibling obligation
+    shares its slice. Send only ``reporting_revision_id`` (with the account) on
+    the wire; ``reporting_obligation`` stays with the reader.
+    """
+
+    reporting_revision_id: str
+    reporting_obligation: ReportingRevisionReadObligation
 
 
 @dataclass(frozen=True)
@@ -305,6 +407,13 @@ class ConsumerStatusIntent:
 
     @property
     def overdue(self) -> bool:
+        """Whether the statement is dated at or after its deadline.
+
+        ``False`` for a ``received`` or ``content_mismatch`` planned before the
+        deadline under the default ``revision_read_timing``. Such an intent is
+        still meant to be posted; this flag says how late it is, not whether it
+        is owed.
+        """
         return _utc(self.status_as_of) >= _utc(self.due_at)
 
     def to_wire(self) -> dict[str, Any]:
@@ -448,19 +557,43 @@ def plan_consumer_statuses(
     definition: ReportingPinnedDefinition | None = None,
     revisions: Mapping[str, ReportingRevision] | None = None,
     obligation_revisions: Mapping[str, Sequence[ReportingRevision]] | None = None,
+    revision_slices: Mapping[str, Sequence[ReportingRevision]] | None = None,
     current_statuses: Sequence[Any] = (),
     checkpointed_leaves: Mapping[str, ConsumerStatusCheckpoint] | None = None,
     account_id: str | None = None,
     consumer_id: str | None = None,
     status_id_prefix: str = "rpcs",
+    revision_read_timing: ReportingRevisionReadTiming = "when_advertised",
 ) -> list[ConsumerStatusIntent]:
     """Decide what the buyer owes the seller right now.
 
     One intent per *expected* period whose deadline -- ``expected_at`` plus the
     seller's advertised ``automated_recovery_window_seconds`` -- has passed.
-    Periods that are not due yet are skipped: filing early is not wrong, but
-    filing ``revision_missing`` before the seller is late would be a false
-    accusation this loop is supposed to prevent.
+    That deadline is a "no later than" bound (``buyer_duty`` in
+    ``sync-reporting-status-request.json``), not a start time.
+
+    **Before the deadline**, under the default
+    ``revision_read_timing="when_advertised"``, an elapsed period whose
+    obligation has a successful reading in ``readings`` is planned as
+    ``received`` or ``content_mismatch`` straight away. Nothing restricts when
+    either may be posted: ``expected_period`` ties only ``obligation_missing``
+    and ``revision_missing`` to ``expected_at``. Everything else waits:
+
+    * ``obligation_missing`` and ``revision_missing`` assert an absence, and the
+      seller may still publish until the deadline;
+    * a reading with a ``failure_code`` plans nothing before the deadline. The
+      recovery window is the buyer's bounded retry window, and a read made right
+      after a revision is listed is the one most likely to fail transiently, so
+      ``unreadable`` is planned only once the deadline passes -- read again and
+      re-plan meanwhile;
+    * an obligation with no reading is skipped rather than refused, because the
+      buyer may simply not have read it yet.
+
+    Early statements are dated no earlier than the period end. For ``received``
+    the instant is still ``first_consumable_at`` when that is later. A period
+    that has not ended plans nothing early. Pass ``"at_deadline"`` to plan
+    nothing for a period before its deadline; any other value raises
+    :class:`ConsumerStatusPlanError`.
 
     "Expected" deliberately includes periods the seller's ledger omitted.
     ``missing_expected_periods`` (what ``evaluate_reporting_ledger`` computed
@@ -493,15 +626,32 @@ def plan_consumer_statuses(
     damaged raises :class:`ConsumerStatusPlanError` instead of selecting from
     it. An obligation with ``revision_count == 0`` needs no entry.
 
+    ``revision_slices`` is for an obligation that shares its logical slice
+    (account, report, profile, media buys, period) with another obligation at a
+    different ``required_finality``, such as a snapshot pacing feed beside an
+    official billing feed. Its ``obligation_revisions`` entry then holds only
+    the revisions at its own finality, plus any the seller materialized for it,
+    and its ``revision_slices`` entry holds every revision of the slice. With
+    it, ``revision_count`` may equal either set: a seller that keeps one chain
+    per obligation counts the first, one that fans a single chain out to every
+    obligation of the slice counts the second. An official revision that names
+    a snapshot from the slice as its predecessor is not missing one. Omit the
+    entry for any other obligation; nothing changes for it.
+    :func:`~adcp.reporting.reconcile_reporting_core` passes both.
+
     ``current_statuses`` is this caller's own status history from the same
     ledger read. An intent whose content matches the current leaf is skipped
     entirely -- re-filing an unchanged claim under a fresh id churns the chain
     for nothing, and a derived id that collided with the leaf would make the
-    statement supersede *itself*.
+    statement supersede *itself*. That is also what keeps an early ``received``
+    from being acknowledged twice: once it is the leaf, the same reading plans
+    nothing, before or after the deadline.
     """
+    read_early = _reads_early(revision_read_timing)
     readings = readings or {}
     revisions = revisions or {}
     obligation_revisions = obligation_revisions or {}
+    revision_slices = revision_slices or {}
     leaves = _index_current_leaves(current_statuses)
     checkpointed = checkpointed_leaves or {}
     if checkpointed and account_id is None:
@@ -552,13 +702,25 @@ def plan_consumer_statuses(
     for obligation in obligations:
         obligation_id = obligation.reporting_obligation_id
         due_at = _utc(obligation.expected_at) + automated_recovery_window
-        if boundary < due_at:
+        period_end = _utc(obligation.period.end)
+        reading = readings.get(obligation_id)
+        if boundary < due_at and not (
+            # Before the deadline only a completed read of an elapsed period is
+            # planned. A missing status would accuse a seller that may still
+            # publish, and a failed read is still inside the buyer's own retry
+            # window. Each falls through to the deadline unchanged.
+            read_early
+            and boundary >= period_end
+            and reading is not None
+            and reading.failure_code is None
+        ):
             continue
 
-        reading = readings.get(obligation_id)
         history = obligation_revisions.get(obligation_id)
+        revision_slice = revision_slices.get(obligation_id)
         if history is not None:
-            _has_required_revision(obligation, history)  # Reject damage even when a reading exists.
+            # Reject damage even when a reading exists.
+            _has_required_revision(obligation, history, revision_slice)
         status: ConsumerStatusValue
         mismatch: MismatchCode | None = None
         failure: ReportingFailureCode | None = None
@@ -595,7 +757,12 @@ def plan_consumer_statuses(
             if status == "received":
                 # Buyer-attributed arrival evidence, not planning time.
                 status_as_of = _utc(reading.first_consumable_at or boundary)
-        elif _has_required_revision(obligation, obligation_revisions.get(obligation_id)):
+            # Floored at the period end, not at ``expected_at``: a read can now
+            # land before ``expected_at``, and ``expected_period`` ties only the
+            # two missing statuses to it. A revision of a period cannot have
+            # been consumed as that period's report before the period ended.
+            status_as_of = max(status_as_of, period_end)
+        elif _has_required_revision(obligation, history, revision_slice):
             raise ConsumerStatusPlanError(
                 f"obligation {obligation_id!r} has a required revision but no reading was "
                 "supplied; pass a ReportingContentReading (with failure_code when the read "
@@ -612,7 +779,7 @@ def plan_consumer_statuses(
                 delivery_config_version=obligation.delivery_config_version,
                 report_definition_id=obligation.report_definition_id,
                 period_start=_utc(obligation.period.start),
-                period_end=_utc(obligation.period.end),
+                period_end=period_end,
                 source_timezone=_source_timezone(obligation),
                 status_as_of=status_as_of,
                 due_at=due_at,
@@ -629,6 +796,21 @@ def plan_consumer_statuses(
             )
         )
     return plan
+
+
+def _reads_early(revision_read_timing: str) -> bool:
+    """Validate ``revision_read_timing``; ``True`` for ``"when_advertised"``.
+
+    An unknown value raises rather than falling back to either timing: a typo
+    that silently meant "at the deadline" would hide the change, and one that
+    meant "early" would post statements the caller opted out of.
+    """
+    if revision_read_timing not in _REVISION_READ_TIMINGS:
+        raise ConsumerStatusPlanError(
+            "revision_read_timing must be 'when_advertised' or 'at_deadline', "
+            f"not {revision_read_timing!r}"
+        )
+    return revision_read_timing == "when_advertised"
 
 
 def _intend(
@@ -808,28 +990,26 @@ def _expected_at_of(period: Any) -> datetime | None:
 
 
 def _has_required_revision(
-    obligation: ReportingObligation, revisions: Sequence[ReportingRevision] | None
+    obligation: ReportingObligation,
+    revisions: Sequence[ReportingRevision] | None,
+    revision_slice: Sequence[ReportingRevision] | None = None,
 ) -> bool:
     """Validate the caller's complete obligation partition before choosing finality."""
     if revisions is not None:
         result = select_reporting_revision(
-            tuple(
-                RevisionHistoryEntry(
-                    "wire",
-                    obligation.reporting_obligation_id,
-                    item.reporting_revision_id,
-                    str(getattr(item.finality, "value", item.finality)),
-                    item.supersedes_reporting_revision_id,
-                )
-                for item in revisions
+            _selection_entries(
+                "wire", obligation.reporting_obligation_id, revisions, revision_slice
             ),
             account_id="wire",
             reporting_obligation_id=obligation.reporting_obligation_id,
-            required_finality=str(
-                getattr(obligation.required_finality, "value", obligation.required_finality)
-            ),
+            required_finality=_finality(obligation.required_finality),
         )
-        if result.kind == "corrupt" or len(revisions) != obligation.revision_count:
+        # ``revision_count`` is "revision records for this obligation": its own
+        # chain, or the whole slice for a seller that fans one chain out.
+        counted = len(revisions) == obligation.revision_count or (
+            revision_slice is not None and len(revision_slice) == obligation.revision_count
+        )
+        if result.kind == "corrupt" or not counted:
             raise ConsumerStatusPlanError(
                 f"obligation {obligation.reporting_obligation_id!r} was given "
                 f"{len(revisions)} revisions against a declared revision_count of "

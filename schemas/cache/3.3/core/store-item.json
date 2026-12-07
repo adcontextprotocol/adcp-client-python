@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/store-item.json",
   "title": "Store Item",
   "description": "A physical store or location within a store-type catalog. Carries the location data, catchment areas, and metadata that platforms use for proximity targeting, store locator creatives, and inventory-aware ad serving.",
   "type": "object",
@@ -34,7 +33,7 @@
         "lat",
         "lng"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "address": {
       "type": "object",
@@ -62,13 +61,13 @@
           "description": "ISO 3166-1 alpha-2 country code."
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "catchments": {
       "type": "array",
-      "description": "Catchment areas for this store. Each defines a reachable area using travel time (isochrone), simple radius, or pre-computed GeoJSON. Multiple catchments allow different modes — e.g., 15-minute drive AND 10-minute walk.",
+      "description": "Catchment areas for this store. Each defines a reachable area using travel time (isochrone), simple radius, or pre-computed GeoJSON. Multiple catchments allow different modes \u2014 e.g., 15-minute drive AND 10-minute walk.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/catchment.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/catchment.json"
       },
       "minItems": 1
     },
@@ -83,7 +82,7 @@
     },
     "hours": {
       "type": "object",
-      "description": "Operating hours. Keys are ISO day names (monday–sunday), values are time ranges.",
+      "description": "Operating hours. Keys are ISO day names (monday\u2013sunday), values are time ranges.",
       "propertyNames": {
         "enum": [
           "monday",
@@ -109,7 +108,7 @@
       "minItems": 1
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

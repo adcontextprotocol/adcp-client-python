@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/property/property-feature-definition.json",
   "title": "Property Feature Definition",
   "description": "Defines a feature that a governance agent can evaluate for properties. Used in get_adcp_capabilities to advertise agent capabilities.",
   "type": "object",
@@ -43,7 +42,7 @@
         "min",
         "max"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "allowed_values": {
       "type": "array",
@@ -71,7 +70,7 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "methodology_url": {
       "type": "string",
@@ -83,7 +82,7 @@
       "description": "Version identifier for the methodology (for audit trails)"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -92,5 +91,5 @@
     "type",
     "methodology_url"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

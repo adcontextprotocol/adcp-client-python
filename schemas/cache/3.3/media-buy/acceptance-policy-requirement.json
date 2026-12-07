@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/acceptance-policy-requirement.json",
   "title": "Acceptance Policy Requirement",
   "description": "A typed prerequisite or restriction attached to a conditional seller-acceptance rule. The kind is coarse and machine-actionable; exact obligations remain in the referenced registry policies.",
   "type": "object",
@@ -26,7 +25,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -46,7 +45,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -73,7 +72,7 @@
         "kind",
         "criteria"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -100,7 +99,7 @@
         "kind",
         "criteria"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -120,7 +119,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -140,7 +139,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -156,7 +155,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -172,7 +171,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -188,7 +187,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -212,7 +211,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -223,7 +222,7 @@
         "restricted_attributes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/restricted-attribute.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/restricted-attribute.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -236,7 +235,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -253,7 +252,7 @@
         "kind",
         "description"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -270,7 +269,7 @@
         "kind",
         "description"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -299,7 +298,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -323,7 +322,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -339,7 +338,7 @@
       "required": [
         "kind"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -356,7 +355,7 @@
           "minLength": 1
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -364,7 +363,7 @@
         "id",
         "description"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

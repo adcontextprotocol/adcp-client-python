@@ -126,9 +126,10 @@ def wholesale_feed_version(
       ``(cache_scope, wholesale_feed_version)``; a public token can then never
       match an account-scoped read with the same content, or vice versa.
     - ``extra`` carries response-level content the buyer sees beside the
-      items and that must move the version (an empty value still differs
-      from ``None``). AdCP 3.2 responses have none; SDK 10 uses it for 3.3's
-      ``collections``. It is hashed as-is, without ``ignore``.
+      items and that must move the version: ``collections`` when the request
+      set ``include_collections`` (the spec requires distinct tokens for the
+      two settings; an empty list still differs from ``None``), or get_signals'
+      ``signal_pricing_group_rules``. It is hashed as-is, without ``ignore``.
 
     :returns: ``"sha256:"`` followed by 64 hex digits. The schema puts no
         format, length, or pattern constraint on the token; buyers treat it as

@@ -40,6 +40,11 @@ class ReportingConfigurationAdmission:
     def __post_init__(self) -> None:
         from adcp.validation.schema_loader import get_named_validator
 
+        definition = self.configuration.definition
+        if self.configuration.required_finality == "official" and (
+            definition is None or definition.finality_policy is None
+        ):
+            raise ValueError("official reporting requires a selected finality policy")
         wire = canonical_json_utf8_v1(dict(self.configuration_wire))
         validator = get_named_validator("core/reporting-delivery-config.json")
         if validator is None or next(validator.iter_errors(json.loads(wire)), None) is not None:
@@ -56,6 +61,24 @@ class ReportingConfigurationAdmission:
         reject_reserved_authoritative_party(config)
         if raw.get("authoritative_party", "seller") != "seller":
             raise LedgerConflictError("UNSUPPORTED_FEATURE", "consumer authority is reserved")
+        scope = raw["scope"]
+        # An exact generation freezes its explicit full media-buy denominator.
+        # An all_media_buys generation freezes each period's buys at close,
+        # which the production source binding (one buy set per generation)
+        # cannot serve, so it is refused before anything is admitted. Neither
+        # scope may stand in for the other.
+        if config.media_buy_scope == "all_media_buys":
+            if scope != {"all_media_buys": True}:
+                raise failure("BINDING_MISMATCH")
+            raise LedgerConflictError(
+                "UNSUPPORTED_FEATURE",
+                "all_media_buys is not supported in production yet: per-period production "
+                "source binding is not supported",
+            )
+        elif set(scope) != {"media_buy_ids"} or set(scope["media_buy_ids"]) != set(
+            config.media_buy_ids
+        ):
+            raise failure("BINDING_MISMATCH")
         offering = support._configuration_offering(config, binding, offering_id=self.offering_id)
         schedule = offering.configuration_schedule(config)
         supplied_schedule = dict(raw["schedule"])
@@ -64,10 +87,6 @@ class ReportingConfigurationAdmission:
                 supplied_schedule["period_anchor"]
             ).isoformat()
             schedule["period_anchor"] = aware_timestamp(schedule["period_anchor"]).isoformat()
-        scope = raw["scope"]
-        # This producer freezes an explicit full media-buy denominator. An
-        # application's dynamic all-buy or partial-coverage implementation must
-        # not be represented as this installed exact-generation contract.
         if (
             raw["delivery_config_id"] != config.delivery_config_id
             or raw["delivery_config_version"] != config.delivery_config_version
@@ -77,8 +96,6 @@ class ReportingConfigurationAdmission:
             or raw["reporting_profile"] != config.reporting_profile
             or raw["required_finality"] != config.required_finality
             or raw["reconciliation_mode"] != binding.reconciliation_mode
-            or set(scope) != {"media_buy_ids"}
-            or set(scope["media_buy_ids"]) != set(config.media_buy_ids)
             or raw["coverage_requirement"] != "full"
             or supplied_schedule != schedule
             or raw.get("method") != support._destination_binding(binding, offering).wire()
@@ -151,6 +168,8 @@ class ReportingProductionConfigurationTask:
         validator = get_named_validator("account/sync-accounts-request.json")
         if validator is None or next(validator.iter_errors(request), None) is not None:
             raise LedgerConflictError("INVALID_REQUEST", "account request is invalid")
+        adcp_version = context.resolved_adcp_version if context is not None else None
+        offerings = {offering.offering_id: offering.wire() for offering in support.offerings}
         for entry in request["accounts"]:
             configurations = entry.get("reporting_delivery_configs", ())
             keys = [(c["delivery_config_id"], c["delivery_config_version"]) for c in configurations]
@@ -158,6 +177,20 @@ class ReportingProductionConfigurationTask:
                 raise LedgerConflictError(
                     "INVALID_REQUEST", "configuration generations must be unique"
                 )
+            for config in configurations:
+                # A caller below AdCP 3.3 cannot accept a 1.2 report definition.
+                offering = offerings.get(config["offering_id"])
+                if offering is not None and not support.definition_versions.serves(
+                    offering, adcp_version
+                ):
+                    raise LedgerConflictError(
+                        "UNSUPPORTED_FEATURE",
+                        support.definition_versions.refusal_message(offering),
+                        field="reporting_delivery_configs",
+                        # The server's own offering id, never request text:
+                        # details reach the caller's model context.
+                        details={"offering_id": offering["offering_id"]},
+                    )
         admitted: dict[tuple[str, str, str, int], ReportingConfigurationAdmission] = {}
 
         async def admit(value: ReportingConfigurationAdmission) -> None:

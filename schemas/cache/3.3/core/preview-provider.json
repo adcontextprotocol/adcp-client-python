@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/preview-provider.json",
   "title": "Publisher-Designated Preview Provider",
   "description": "A publisher's explicit delegation of placement preview authority to a remote AdCP creative agent. The delegation is authoritative only for the declaring placement and listed format routes. It does not make the provider authoritative for the shared canonical format, another placement, or another publisher. Consumers MUST discover the provider's current get_adcp_capabilities response, verify each capability_id advertises preview for the resolved canonical format, and use provider-specific authorization without forwarding seller or publisher credentials. Discovery and invocation MUST use the format_schema fetch security contract: HTTPS, public IPs only, DNS resolution pinned through connection, no redirects, short timeout, bounded response body, and credentials selected only after exact normalized-origin binding.",
   "type": "object",
@@ -47,7 +46,7 @@
             "description": "True only when the publisher delegates both creative rendering and the complete placement-specific frame to this route. When false or omitted, consumers compose any presentation_ref around the provider's creative render."
           }
         },
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "x-adcp-validation": {
         "unique_item_properties": [
@@ -56,7 +55,7 @@
       }
     }
   },
-  "additionalProperties": false,
+  "additionalProperties": true,
   "x-adcp-validation": {
     "verifier_constraints": {
       "format_option_id": "resolves_within_declaring_adagents_json_and_is_listed_on_placement",

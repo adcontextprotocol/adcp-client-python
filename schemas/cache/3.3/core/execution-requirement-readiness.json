@@ -1,22 +1,22 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/execution-requirement-readiness.json",
   "title": "Execution Requirement Readiness",
-  "description": "Experimental (`media_buy.execution_readiness`). Whether the caller's account can satisfy one entry of a product's `execution_requirements[]`. Account-scoped; appears only in the `get_products` `execution_readiness` map and MUST NOT be disclosed across accounts. Advisory: `create_media_buy` revalidates.",
+  "description": "Experimental (`media_buy.execution_readiness`). Whether the caller's account can satisfy one entry of a product's `execution_requirements[]`. Account-scoped; appears only in the `list_products` `execution_readiness` map and MUST NOT be disclosed across accounts. Advisory: the purchase task revalidates.",
   "type": "object",
   "properties": {
     "requirement": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/product-execution-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product-execution-requirement.json",
       "description": "The product's declared requirement, echoed. MUST deep-equal an entry of its current `execution_requirements[]`; no match means the buyer's product feed is stale."
     },
     "readiness_status": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/execution-readiness-status.json",
-      "description": "Readiness of this requirement. For `downstream_connection`, derived from `connection_state.status`: `connected` and `not_required` are `ready`; `missing`, `pending`, `expired`, `revoked` are `setup_required`; `unknown` is `unknown`. `selection_required` and `input_required` apply only to `event_source` and `catalog`."
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/execution-readiness-status.json",
+      "description": "Readiness of this requirement. For `downstream_connection`, derived from `connection_state.status`: `connected` and `not_required` are `ready`; `missing`, `pending`, `expired`, `revoked` are `setup_required`; `unknown` is `unknown`. `selection_required` and `input-required` apply only to `event_source` and `catalog`."
     },
     "binding_field": {
       "type": "string",
+      "maxLength": 500,
       "minLength": 1,
-      "description": "Where the buyer binds the resource, in the form of `error.field`. Omitted for `downstream_connection`. For `event_source` and `catalog`, SHOULD be present when `ready` or `selection_required`."
+      "description": "Where the buyer binds the resource, in the form of `error.field`, on `buy_products`, the next step from `list_products`: `purchases[].optimization_goals[].event_sources[].event_source_id` for an event source, `purchases[].catalog_ids[]` for a catalog. Not the legacy `create_media_buy` `packages[]` paths. Omitted for `downstream_connection`. For `event_source` and `catalog`, SHOULD be present when `ready` or `selection_required`."
     },
     "resolved": {
       "type": "object",
@@ -24,15 +24,17 @@
       "properties": {
         "resource_id": {
           "type": "string",
+          "maxLength": 255,
           "minLength": 1,
           "description": "Directly usable in `binding_field`: the `event_source_id` from `sync_event_sources` (including a seller-managed source) or a `catalog_id`. Never a raw platform ID unless that is what the field accepts."
         },
         "name": {
           "type": "string",
+          "maxLength": 255,
           "description": "Human-readable name of the resource on the seller's platform."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -42,21 +44,24 @@
     },
     "candidates": {
       "type": "array",
+      "maxItems": 100,
       "description": "Resources the account has, when `selection_required`, for `event_source` and `catalog`. Account-scoped, never disclosed across accounts. Lists resources the seller has no evidence would fail the requirement; MAY include one whose event types or catalog type it cannot verify.",
       "items": {
         "type": "object",
         "properties": {
           "resource_id": {
             "type": "string",
+            "maxLength": 255,
             "minLength": 1,
             "description": "Directly usable in `binding_field`, as for `resolved.resource_id`."
           },
           "name": {
             "type": "string",
+            "maxLength": 255,
             "description": "Human-readable name of the resource on the seller's platform."
           },
           "ext": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
           }
         },
         "required": [
@@ -68,7 +73,7 @@
       "uniqueItems": true
     },
     "connection_state": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/downstream-connection-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/downstream-connection-requirement.json",
       "description": "For `downstream_connection`, REQUIRED: the account's state for the connection the seller would use (its documented default when several are connected). Reuses `downstream-connection-requirement.json` as a state record; only `status`, `provider`, `connection_type`, `scope`, `authorization_url`, `authorization_instructions`, and `connection_id` are meaningful here. `missing`, `expired`, or `revoked` SHOULD carry `authorization_url` or `authorization_instructions`; `connection_id` only when safe to disclose to this account."
     },
     "unknown_reason": {
@@ -82,13 +87,14 @@
     },
     "issues": {
       "type": "array",
+      "maxItems": 100,
       "description": "Actionable detail for a non-`ready` status. SHOULD be limited to the 3-5 most actionable items.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/diagnostic-issue.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/diagnostic-issue.json"
       }
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -355,7 +361,7 @@
         ]
       },
       "readiness_status": "selection_required",
-      "binding_field": "packages[].optimization_goals[].event_sources[].event_source_id",
+      "binding_field": "purchases[].optimization_goals[].event_sources[].event_source_id",
       "candidates": [
         {
           "resource_id": "es_main_site",

@@ -28,19 +28,21 @@ and remember to reuse ``idempotency_key`` on retry. Each step is a footgun.
 
 from __future__ import annotations
 
+import copy
 import json
 import warnings
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 import httpx
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 from pydantic import BaseModel, TypeAdapter
 
 from adcp._deferred_adapters import deferred_adapter
+from adcp.signing.constants import WEBHOOK_ACCEPTED_ADCP_USES
 from adcp.signing.crypto import (
     ALG_ED25519,
     ALG_ES256,
@@ -64,12 +66,15 @@ from adcp.types import (
     WholesaleFeedEvent,
     WholesaleFeedWebhook,
 )
+from adcp.types.base import AdCPBaseModel
 from adcp.types.domains.core.async_response_data import AdcpAsyncResponseData
+from adcp.types.domains.core.proposal_created_webhook import ProposalCreatedWebhook
 from adcp.webhook_auth import (
     AdcpLegacyHmacStrategy,
     BearerTokenStrategy,
     JwkSignerStrategy,
     StandardWebhooksHmacStrategy,
+    WbaSignerStrategy,
     WebhookAuthStrategy,
     merge_extra_headers,
 )
@@ -78,6 +83,14 @@ from adcp.webhook_transport_hooks import (
     TransportHook,
     apply_hooks,
 )
+
+#: The keys a ``proposal.created`` notification may carry.
+_PROPOSAL_CREATED_FIELDS = frozenset(
+    field.alias or name for name, field in ProposalCreatedWebhook.model_fields.items()
+)
+
+if TYPE_CHECKING:
+    from adcp.signing.wba import DirectoryResponse
 
 # WholesaleFeedEvent is a union, so validation goes through an adapter.
 
@@ -145,6 +158,68 @@ def _validate_hooks(hooks: tuple[TransportHook, ...], allow_private_destinations
         validate = getattr(hook, "validate_for_sender", None)
         if callable(validate):
             validate(allow_private_destinations=allow_private_destinations)
+
+
+def _profile_strategies_for(auth: WebhookAuthStrategy) -> dict[str, WebhookAuthStrategy]:
+    """The webhook-signing profiles ``auth`` produces, keyed by profile name.
+
+    Bearer and HMAC strategies produce none: they serve only registrations
+    carrying legacy ``authentication``.
+    """
+    if isinstance(auth, JwkSignerStrategy):
+        return {WEBHOOK_SIGNING_PROFILE_ADCP: auth}
+    if isinstance(auth, WbaSignerStrategy):
+        return {WEBHOOK_SIGNING_PROFILE_WEB_BOT_AUTH: auth}
+    return {}
+
+
+def _sender_signing_algorithms(sender: Any) -> frozenset[str]:
+    """Every ``alg`` a sender's signatures may carry.
+
+    Reads :attr:`WebhookSender.signing_algorithms`, falling back to the
+    single ``_auth.alg`` for a sender-like object without it (a test double,
+    or a supervisor's sender built before the property existed).
+    """
+    algorithms = getattr(sender, "signing_algorithms", None)
+    if isinstance(algorithms, frozenset):
+        return algorithms
+    alg = getattr(getattr(sender, "_auth", None), "alg", None)
+    return frozenset({alg}) if isinstance(alg, str) else frozenset()
+
+
+def _sender_signing_profiles(sender: Any) -> frozenset[str]:
+    """Every webhook-signing profile a sender can sign under.
+
+    Reads :attr:`WebhookSender.signing_profiles`, falling back for a
+    sender-like object without it to ``adcp/webhook-signing/v1`` when it
+    signs with RFC 9421 (the only profile before ``web-bot-auth``), else none.
+    """
+    profiles = getattr(sender, "signing_profiles", None)
+    if isinstance(profiles, frozenset):
+        return profiles
+    if getattr(sender, "signs_with_rfc9421", False) is True:
+        return frozenset({WEBHOOK_SIGNING_PROFILE_ADCP})
+    return frozenset()
+
+
+def _wba_strategy(private_key: Any, agent_origin: str) -> WbaSignerStrategy:
+    """Validate a Web Bot Auth key and origin up front, at construction."""
+    from adcp.signing.wba import _https_origin, public_directory_key
+
+    if not isinstance(private_key, ed25519.Ed25519PrivateKey):
+        raise ValueError(
+            f"Web Bot Auth signs with Ed25519 keys only (got {type(private_key).__name__}); "
+            "an ES256 key stays on adcp/webhook-signing/v1 via WebhookSender.from_jwk"
+        )
+    if not isinstance(agent_origin, str):
+        raise ValueError("agent_origin must be the seller's https origin")
+    return WbaSignerStrategy(
+        private_key=private_key,
+        # sign_wba_request sends the canonical form; store it so the
+        # directory helper publishes for the same origin the signatures name.
+        agent_origin=_https_origin(agent_origin),
+        key_id=public_directory_key(private_key)["kid"],
+    )
 
 
 def _entity_type_for_wholesale_notification(notification_type: str) -> str:
@@ -217,6 +292,10 @@ class WebhookDeliveryResult:
     response_body: bytes
     sent_body: bytes = b""
     sent_extra_headers: Mapping[str, str] = field(default_factory=dict)
+    #: The registration's required signing profile the delivery was signed
+    #: under, or ``None`` when it imposed none (the sender's default mode).
+    #: :meth:`WebhookSender.resend` signs the replay under the same profile.
+    signing_profile: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -238,6 +317,50 @@ class PreparedWebhook:
     idempotency_key: str
     body: bytes
     extra_headers: Mapping[str, str] = field(default_factory=dict)
+    #: The webhook-signing profile the registration requires, when the
+    #: delivery was prepared from one without legacy ``authentication``
+    #: (AdCP 3.3). :meth:`WebhookSender.send_prepared` refuses to send it
+    #: under any other mode. ``None`` imposes nothing.
+    required_signing_profile: str | None = None
+
+
+class WebhookSigningProfileUnavailableError(ValueError):
+    """The sender cannot sign under the profile a webhook registration requires.
+
+    A ``reporting_webhook`` / ``artifact_webhook`` / ``push_notification_config``
+    registration without ``authentication`` (AdCP 3.3) must be signed under its
+    ``signing_profile`` (``adcp/webhook-signing/v1`` when omitted). Raised
+    before any network I/O when the sender would instead send a bearer token or
+    legacy HMAC the buyer never registered, or when it holds no key for the
+    selected profile. Configure a sender for that profile
+    (:meth:`WebhookSender.from_jwk` / :meth:`WebhookSender.from_pem` for
+    ``adcp/webhook-signing/v1``, :meth:`WebhookSender.from_wba` for
+    ``web-bot-auth``, :meth:`WebhookSender.with_web_bot_auth` for both), or
+    reject registrations naming a profile the seller does not list in
+    ``webhook_signing.profiles`` with ``INVALID_REQUEST``.
+    """
+
+    def __init__(
+        self,
+        *,
+        required_profile: str,
+        sender_profile: str | None,
+        sender_profiles: frozenset[str] = frozenset(),
+    ) -> None:
+        self.required_profile = required_profile
+        self.sender_profile = sender_profile
+        self.sender_profiles = sender_profiles
+        if sender_profiles:
+            mode = " and ".join(sorted(sender_profiles))
+        elif sender_profile is not None:
+            mode = sender_profile
+        else:
+            mode = "legacy bearer/HMAC auth"
+        super().__init__(
+            f"webhook registration has no authentication and requires signing under "
+            f"{required_profile!r}, but this WebhookSender signs with {mode}; "
+            "refusing to send"
+        )
 
 
 class ScopePermanentlyUnknown(RuntimeError):  # noqa: N818 - public issue contract
@@ -336,6 +459,7 @@ class WebhookSender:
         self._auth: WebhookAuthStrategy = JwkSignerStrategy(
             private_key=private_key, key_id=key_id, alg=alg
         )
+        self._profile_strategies = _profile_strategies_for(self._auth)
         self._key_id = key_id
         self._timeout = timeout_seconds
         self._client = client
@@ -365,6 +489,7 @@ class WebhookSender:
         """
         sender = cls.__new__(cls)
         sender._auth = auth
+        sender._profile_strategies = _profile_strategies_for(auth)
         sender._key_id = key_id
         sender._timeout = timeout_seconds
         sender._client = client
@@ -389,10 +514,8 @@ class WebhookSender:
     ) -> WebhookSender:
         """Construct from a JWK that includes the private scalar.
 
-        The JWK MUST have ``adcp_use == "webhook-signing"`` — the sender
-        doesn't validate this (you're signing with your own key; validation
-        happens at the receiver), but a key whose adcp_use is wrong will be
-        rejected by every conformant verifier.
+        The JWK must identify a purpose accepted by the AdCP webhook profile:
+        ``request-signing`` or ``webhook-signing``.
 
         ``allow_private_destinations`` and ``allowed_destination_ports``
         forward to :meth:`__init__` — see that signature for semantics.
@@ -400,15 +523,12 @@ class WebhookSender:
         # Snapshot the mapping once — a live Mapping could otherwise return
         # different values across the adcp_use / kid / d / alg reads.
         jwk_snapshot = dict(jwk)
-        if jwk_snapshot.get("adcp_use") != "webhook-signing":
+        adcp_use = jwk_snapshot.get("adcp_use")
+        if adcp_use not in WEBHOOK_ACCEPTED_ADCP_USES:
+            accepted_uses = ", ".join(sorted(WEBHOOK_ACCEPTED_ADCP_USES))
             raise ValueError(
-                f"WebhookSender requires a JWK with adcp_use='webhook-signing' "
-                f"(got {jwk_snapshot.get('adcp_use')!r}). Webhook-signing and "
-                f"request-signing keys MUST be distinct so a signature from one "
-                f"surface cannot be replayed as the other. Generate a separate "
-                f"key with adcp_use='webhook-signing' and publish it in your "
-                f"adagents.json alongside your request-signing key. See "
-                f"https://adcontextprotocol.org/docs/building/implementation/security"
+                "WebhookSender requires a JWK with an AdCP webhook signing purpose "
+                f"({accepted_uses}); got {adcp_use!r}"
             )
         alg = jwk_snapshot.get("alg")
         if alg == "EdDSA":
@@ -445,7 +565,7 @@ class WebhookSender:
     ) -> WebhookSender:
         """Load a private key from a PEM file and bind it as a webhook sender.
 
-        Companion to ``adcp-keygen --purpose webhook-signing``, which writes
+        Companion to ``adcp-keygen --purpose request-signing``, which writes
         the PEM and prints the public JWK. The JWK is published at your
         ``jwks_uri``; the PEM holds the private key material. ``from_pem``
         reads the PEM, constructs the right ``PrivateKey`` type for ``alg``,
@@ -511,6 +631,135 @@ class WebhookSender:
             allow_private_destinations=allow_private_destinations,
             allowed_destination_ports=allowed_destination_ports,
             transport_hooks=transport_hooks,
+        )
+
+    @classmethod
+    def from_wba(
+        cls,
+        private_key: ed25519.Ed25519PrivateKey,
+        *,
+        agent_origin: str,
+        client: httpx.AsyncClient | None = None,
+        timeout_seconds: float = _DEFAULT_TIMEOUT_SECONDS,
+        allow_private_destinations: bool = False,
+        allowed_destination_ports: frozenset[int] | None = None,
+        transport_hooks: tuple[TransportHook, ...] = (),
+    ) -> WebhookSender:
+        """Build a sender that signs under the ``web-bot-auth`` profile (AdCP 3.3).
+
+        Every attempt, retries and outbox redeliveries included, is signed
+        afresh by :func:`adcp.signing.wba.sign_wba_request`: a new 64-byte
+        nonce and ``created``, ``Signature-Agent`` naming ``agent_origin``,
+        the key's RFC 7638 thumbprint as ``keyid``, and ``@method``,
+        ``@target-uri``, ``@authority``, ``content-type``, ``content-digest``
+        and ``signature-agent`` covered. Receivers record nonces, including on
+        an attempt they answered 503, so a stored signature is never resent.
+
+        Receivers verify against the key directory at
+        ``{agent_origin}/.well-known/http-message-signatures-directory``;
+        serve :meth:`sign_web_bot_auth_directory` there before sending.
+
+        A seller with buyers on both profiles during 3.3 chains
+        :meth:`with_web_bot_auth` onto its ``from_jwk`` / ``from_pem`` sender
+        instead.
+
+        :param private_key: The origin's Ed25519 key (the profile's one
+            algorithm). Load a PEM with
+            :func:`adcp.signing.load_private_key_pem`.
+        :param agent_origin: The seller's https origin, e.g.
+            ``https://seller.example``; sent in canonical form.
+        :raises ValueError: the key is not Ed25519, or ``agent_origin`` is not
+            an https origin without userinfo.
+        """
+        strategy = _wba_strategy(private_key, agent_origin)
+        return cls._from_strategy(
+            strategy,
+            key_id=strategy.key_id,
+            client=client,
+            timeout_seconds=timeout_seconds,
+            allow_private_destinations=allow_private_destinations,
+            allowed_destination_ports=allowed_destination_ports,
+            transport_hooks=transport_hooks,
+        )
+
+    def with_web_bot_auth(
+        self,
+        private_key: ed25519.Ed25519PrivateKey,
+        *,
+        agent_origin: str,
+    ) -> WebhookSender:
+        """Return a sender that also signs under ``web-bot-auth``.
+
+        For AdCP 3.3, when a seller has buyers registered on both profiles.
+        The returned sender signs each delivery under the profile its
+        registration selected (``required_signing_profile``); a delivery that
+        selects none (a registration carrying legacy ``authentication`` is
+        handled by a separate sender, so this means a direct ``send_*`` call)
+        keeps this sender's ``adcp/webhook-signing/v1`` key. Transport
+        settings are shared; this sender is left unchanged.
+
+        ::
+
+            sender = WebhookSender.from_jwk(webhook_jwk).with_web_bot_auth(
+                wba_private_key, agent_origin="https://seller.example"
+            )
+
+        :raises ValueError: this sender does not sign under
+            ``adcp/webhook-signing/v1``, or already signs under
+            ``web-bot-auth``, or the key or origin is invalid (see
+            :meth:`from_wba`).
+        """
+        if WEBHOOK_SIGNING_PROFILE_WEB_BOT_AUTH in self._profile_strategies:
+            raise ValueError("this WebhookSender already signs under web-bot-auth")
+        if self.signing_profile != WEBHOOK_SIGNING_PROFILE_ADCP:
+            raise ValueError(
+                "with_web_bot_auth extends an adcp/webhook-signing/v1 sender "
+                "(from_jwk / from_pem); use WebhookSender.from_wba for a "
+                "web-bot-auth-only sender"
+            )
+        strategy = _wba_strategy(private_key, agent_origin)
+        combined = copy.copy(self)
+        combined._profile_strategies = {
+            **self._profile_strategies,
+            WEBHOOK_SIGNING_PROFILE_WEB_BOT_AUTH: strategy,
+        }
+        return combined
+
+    def sign_web_bot_auth_directory(
+        self,
+        *,
+        other_keys: Sequence[ed25519.Ed25519PrivateKey] = (),
+        expires_in_seconds: int = 86400,
+    ) -> DirectoryResponse:
+        """Sign the key directory that makes this sender's signatures verifiable.
+
+        Serve the returned body and headers, unchanged, at
+        ``{agent_origin}/.well-known/http-message-signatures-directory``
+        (:data:`adcp.signing.wba.DIRECTORY_PATH`) with status 200, and
+        republish before ``expires_in_seconds`` elapses. Receivers resolve the
+        ``web-bot-auth`` key there, so publish the directory before the first
+        delivery, and keep the outgoing key in it while redeliveries may still
+        carry it.
+
+        The directory is the origin's, not the sender's: list every Ed25519
+        key the origin signs with under Web Bot Auth, including request
+        signing keys and keys mid-rotation, in ``other_keys``. A key left out
+        stops verifying once receivers refresh their cached copy.
+
+        :raises ValueError: this sender holds no ``web-bot-auth`` key.
+        """
+        from adcp.signing.wba import sign_key_directory
+
+        strategy = self._profile_strategies.get(WEBHOOK_SIGNING_PROFILE_WEB_BOT_AUTH)
+        if not isinstance(strategy, WbaSignerStrategy):
+            raise ValueError(
+                "this WebhookSender holds no web-bot-auth key; build it with "
+                "from_wba or with_web_bot_auth"
+            )
+        return sign_key_directory(
+            agent_origin=strategy.agent_origin,
+            private_keys=[strategy.private_key, *other_keys],
+            expires_in_seconds=expires_in_seconds,
         )
 
     @classmethod
@@ -642,20 +891,96 @@ class WebhookSender:
         # Explicit repr so no future debug helper or error traceback auto-
         # renders self.__dict__ and pulls the private key (or HMAC secret /
         # bearer token) into logs.
-        return f"WebhookSender(auth={type(self._auth).__name__}, key_id={self._key_id!r})"
+        profiles = sorted(self._profile_strategies)
+        return (
+            f"WebhookSender(auth={type(self._auth).__name__}, key_id={self._key_id!r}, "
+            f"profiles={profiles!r})"
+        )
+
+    @property
+    def signing_profile(self) -> str | None:
+        """The webhook-signing profile this sender signs under by default, or ``None``.
+
+        ``adcp/webhook-signing/v1`` for :meth:`from_jwk` / :meth:`from_pem`
+        (with or without :meth:`with_web_bot_auth`); ``web-bot-auth`` for
+        :meth:`from_wba`; ``None`` for the bearer and HMAC senders, which
+        serve only registrations carrying legacy ``authentication``. A
+        delivery whose registration selects a profile is signed under that
+        one instead; see :attr:`signing_profiles`.
+        """
+        for profile, strategy in self._profile_strategies.items():
+            if strategy is self._auth:
+                return profile
+        return None
+
+    @property
+    def signing_profiles(self) -> frozenset[str]:
+        """Every webhook-signing profile this sender can sign a delivery under.
+
+        Compare with ``webhook_signing.profiles`` in the seller's
+        capabilities: a registration naming a profile outside this set is
+        refused with :class:`WebhookSigningProfileUnavailableError`.
+        """
+        return frozenset(self._profile_strategies)
+
+    @property
+    def signing_algorithms(self) -> frozenset[str]:
+        """The RFC 9421 ``alg`` values this sender's signatures may carry.
+
+        Empty for the bearer and HMAC senders. Compare with
+        ``webhook_signing.algorithms`` in the seller's capabilities.
+        """
+        return frozenset(
+            alg
+            for strategy in self._profile_strategies.values()
+            if isinstance(alg := getattr(strategy, "alg", None), str)
+        )
+
+    def check_registration(self, registration: BaseModel | Mapping[str, Any]) -> str | None:
+        """Check this sender can deliver to a webhook registration; no network I/O.
+
+        Returns the profile the registration requires (``None`` when it
+        carries legacy ``authentication``, which this check leaves to the
+        caller). :meth:`send_media_buy_delivery` and
+        :meth:`prepare_artifact_webhook` with ``registration=`` apply it
+        automatically.
+
+        :raises WebhookRegistrationError: the registration is malformed (see
+            :func:`~adcp.webhooks.webhook_signing_profile_for`).
+        :raises WebhookSigningProfileUnavailableError: the registration omits
+            ``authentication`` and this sender cannot sign under its profile.
+        """
+        required = webhook_signing_profile_for(registration)
+        self._require_profile(required)
+        return required
+
+    def _require_profile(self, required: str | None) -> None:
+        if required is not None and required not in self._profile_strategies:
+            raise WebhookSigningProfileUnavailableError(
+                required_profile=required,
+                sender_profile=self.signing_profile,
+                sender_profiles=self.signing_profiles,
+            )
+
+    def _strategy_for(self, required: str | None) -> WebhookAuthStrategy:
+        """The strategy for a delivery's required profile; the default when none."""
+        self._require_profile(required)
+        return self._auth if required is None else self._profile_strategies[required]
 
     @property
     def signs_with_rfc9421(self) -> bool:
-        """``True`` iff this sender uses the RFC 9421 webhook-signing profile.
+        """``True`` iff this sender signs with an RFC 9421 webhook-signing profile.
 
         Boot-time validators read this to enforce the
         ``webhook_signing.supported=true`` capability invariant:
         capabilities advertise RFC 9421 → wired sender must produce
-        ``Signature`` / ``Signature-Input`` headers. ``from_bearer_token``,
-        ``from_adcp_legacy_hmac``, and ``from_standard_webhooks_secret``
-        senders return ``False``.
+        ``Signature`` / ``Signature-Input`` headers. ``from_jwk``,
+        ``from_pem`` and ``from_wba`` senders (``adcp/webhook-signing/v1``
+        and ``web-bot-auth`` are both RFC 9421 profiles) return ``True``;
+        ``from_bearer_token``, ``from_adcp_legacy_hmac``, and
+        ``from_standard_webhooks_secret`` senders return ``False``.
         """
-        return isinstance(self._auth, JwkSignerStrategy)
+        return isinstance(self._auth, (JwkSignerStrategy, WbaSignerStrategy))
 
     async def aclose(self) -> None:
         """Close the internal httpx client if we own it."""
@@ -807,7 +1132,10 @@ class WebhookSender:
         """Prepare and send one scheduled delivery report to a stored registration.
 
         Raises :class:`~adcp.webhooks.ReportingWebhookOperationIdMissingError`
-        without network I/O when the registration has no ``operation_id``.
+        without network I/O when the registration has no ``operation_id``, and
+        :class:`WebhookSigningProfileUnavailableError` when the registration
+        omits ``authentication`` and this sender cannot sign under its
+        ``signing_profile``.
         """
         return await self.send_prepared(
             self.prepare_media_buy_delivery(
@@ -840,14 +1168,22 @@ class WebhookSender:
         registration, so the report echoes exactly what the buyer registered.
         See :func:`~adcp.webhooks.create_media_buy_delivery_webhook_payload`.
 
+        A registration without legacy ``authentication`` (AdCP 3.3) records
+        its ``signing_profile`` on the prepared request as
+        ``required_signing_profile``; :meth:`send_prepared` sends it only from a
+        sender that signs under that profile.
+
         :raises ReportingWebhookOperationIdMissingError: the registration has
             no ``operation_id``. Skip the send and flag it for the buyer.
+        :raises WebhookRegistrationError: the registration combines
+            ``authentication`` with ``signing_profile``.
         """
         webhook = (
             registration
             if isinstance(registration, ReportingWebhook)
             else ReportingWebhook.model_validate(registration)
         )
+        required_profile = webhook_signing_profile_for(webhook)
         payload = create_media_buy_delivery_webhook_payload(
             webhook,
             task_id=task_id,
@@ -857,19 +1193,25 @@ class WebhookSender:
             message=message,
             idempotency_key=idempotency_key,
         )
-        return WebhookSender._prepare_mcp_payload(str(webhook.url), payload, extra_headers)
+        prepared = WebhookSender._prepare_mcp_payload(str(webhook.url), payload, extra_headers)
+        return replace(prepared, required_signing_profile=required_profile)
 
     async def send_prepared(
         self,
         prepared: PreparedWebhook,
         *,
         before_attempt: Callable[[], Awaitable[bool]] | None = None,
+        experimental_agent_identity: bool = False,
     ) -> WebhookDeliveryResult:
         """Sign and post a previously prepared immutable webhook request.
 
         Durable publishers can recheck an expiring fence after DNS/signing and
         immediately before HTTP. A false result aborts without sending bytes.
+
+        :raises WebhookSigningProfileUnavailableError: ``prepared`` carries a
+            ``required_signing_profile`` this sender does not sign under.
         """
+        self._require_profile(prepared.required_signing_profile)
         if not prepared.idempotency_key:
             raise ValueError("prepared webhook idempotency_key must be non-empty")
         if not prepared.body:
@@ -889,12 +1231,20 @@ class WebhookSender:
             raise ValueError(
                 "prepared webhook body idempotency_key does not match its immutable binding"
             )
+        from adcp._notification_envelope import validate_notification_body
+
+        validate_notification_body(
+            prepared.body,
+            idempotency_key=prepared.idempotency_key,
+            experimental_agent_identity=experimental_agent_identity,
+        )
         return await self._send_bytes(
             url=prepared.url,
             body=prepared.body,
             idempotency_key=prepared.idempotency_key,
             extra_headers=prepared.extra_headers or None,
             before_attempt=before_attempt,
+            signing_profile=prepared.required_signing_profile,
         )
 
     @staticmethod
@@ -905,6 +1255,7 @@ class WebhookSender:
         payload: Mapping[str, Any] | BaseModel,
         idempotency_key: str | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        experimental_agent_identity: bool = False,
     ) -> PreparedWebhook:
         value = (
             payload.model_dump(mode="json", exclude_none=True)
@@ -917,7 +1268,11 @@ class WebhookSender:
         value.setdefault("fired_at", datetime.now(timezone.utc).isoformat())
         key = idempotency_key or value.get("idempotency_key") or generate_webhook_idempotency_key()
         return WebhookSender.prepare_raw(
-            url=url, payload=value, idempotency_key=key, extra_headers=extra_headers
+            url=url,
+            payload=value,
+            idempotency_key=key,
+            extra_headers=extra_headers,
+            experimental_agent_identity=experimental_agent_identity,
         )
 
     @staticmethod
@@ -966,12 +1321,58 @@ class WebhookSender:
         payload: Mapping[str, Any] | BaseModel,
         idempotency_key: str | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        subscriber_id: str | None = None,
+        through_cursor: str | None = None,
     ) -> PreparedWebhook:
         """Prepare a schema-validated ``account.change_recorded`` notification.
 
-        Supply the wire fields as a mapping or a Pydantic model. The type,
-        fire timestamp and delivery key are filled when absent.
+        ``payload`` is either the notification's wire fields (a mapping or a
+        Pydantic model) or the :class:`~adcp.types.domains.core.account_change.AccountChange`
+        record it announces. The type, fire timestamp and delivery key are
+        filled when absent.
+
+        From a record, the body is built by
+        :func:`adcp.account_change_feed.account_change_recorded_payload`:
+        ``subscriber_id`` is required and ``through_cursor`` optional, a record
+        that breaks the change-feed rules (an ``adcp`` / ``seller_operator``
+        origin without ``changed_paths``) raises
+        :class:`~adcp.account_change_feed.AccountChangeRecordError`, and the
+        record's ``idempotency_key`` is never carried: the delivery key is
+        ``idempotency_key`` when given, else freshly minted, and may not equal
+        the originating request's key. Notification bodies are passed through;
+        their ``idempotency_key`` is the delivery key, so never copy a record's
+        key into one.
         """
+        from adcp.account_change_feed import (
+            account_change_recorded_payload,
+            is_account_change_record,
+        )
+
+        if is_account_change_record(payload):
+            if not subscriber_id:
+                raise ValueError(
+                    "preparing account.change_recorded from a change record needs subscriber_id"
+                )
+            source_key = (
+                payload.get("idempotency_key")
+                if isinstance(payload, Mapping)
+                else getattr(payload, "idempotency_key", None)
+            )
+            if source_key is not None and idempotency_key == source_key:
+                raise ValueError(
+                    "account.change_recorded delivery idempotency_key must not reuse the "
+                    "originating request's idempotency_key"
+                )
+            payload = account_change_recorded_payload(
+                payload,  # type: ignore[arg-type]
+                subscriber_id=subscriber_id,
+                through_cursor=through_cursor,
+            )
+        elif subscriber_id is not None or through_cursor is not None:
+            raise ValueError(
+                "subscriber_id and through_cursor apply only when payload is a change record; "
+                "set them in the notification payload"
+            )
         return WebhookSender._prepare_notification(
             url=url,
             notification_type="account.change_recorded",
@@ -987,14 +1388,22 @@ class WebhookSender:
         payload: Mapping[str, Any] | BaseModel,
         idempotency_key: str | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        subscriber_id: str | None = None,
+        through_cursor: str | None = None,
     ) -> WebhookDeliveryResult:
-        """Prepare and send a ``account.change_recorded`` notification in one attempt."""
+        """Prepare and send a ``account.change_recorded`` notification in one attempt.
+
+        Accepts a change record or notification fields; see
+        :meth:`prepare_account_change_recorded`.
+        """
         return await self.send_prepared(
             self.prepare_account_change_recorded(
                 url=url,
                 payload=payload,
                 idempotency_key=idempotency_key,
                 extra_headers=extra_headers,
+                subscriber_id=subscriber_id,
+                through_cursor=through_cursor,
             )
         )
 
@@ -1044,6 +1453,7 @@ class WebhookSender:
         payload: Mapping[str, Any] | BaseModel,
         idempotency_key: str | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        experimental_agent_identity: bool = False,
     ) -> PreparedWebhook:
         """Prepare a schema-validated ``principal.changed`` notification.
 
@@ -1056,6 +1466,7 @@ class WebhookSender:
             payload=payload,
             idempotency_key=idempotency_key,
             extra_headers=extra_headers,
+            experimental_agent_identity=experimental_agent_identity,
         )
 
     async def send_principal_changed(
@@ -1065,10 +1476,71 @@ class WebhookSender:
         payload: Mapping[str, Any] | BaseModel,
         idempotency_key: str | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        experimental_agent_identity: bool = False,
     ) -> WebhookDeliveryResult:
         """Prepare and send a ``principal.changed`` notification in one attempt."""
         return await self.send_prepared(
             self.prepare_principal_changed(
+                url=url,
+                payload=payload,
+                idempotency_key=idempotency_key,
+                extra_headers=extra_headers,
+                experimental_agent_identity=experimental_agent_identity,
+            ),
+            experimental_agent_identity=experimental_agent_identity,
+        )
+
+    @staticmethod
+    def prepare_proposal_created(
+        *,
+        url: str,
+        payload: Mapping[str, Any] | BaseModel,
+        idempotency_key: str | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> PreparedWebhook:
+        """Prepare a schema-validated ``proposal.created`` notification.
+
+        AdCP 3.3, experimental ``media_buy.open_opportunities``: fire it after a
+        later proposal is readable through ``list_proposals``. The payload
+        carries identifiers only. The type, fire timestamp and delivery key
+        are filled when absent, and ``notification_id`` defaults to
+        ``proposal_id``, which the spec requires it to equal.
+        """
+        value = (
+            payload.model_dump(mode="json", exclude_none=True)
+            if isinstance(payload, BaseModel)
+            else dict(payload)
+        )
+        # The webhook is open from AdCP 3.3.0-beta.6 (DR-0036), yet it still
+        # carries identifiers only, so it cannot inject terms or instructions
+        # into a buyer agent: refuse every key its schema does not declare.
+        undeclared = sorted(set(value) - _PROPOSAL_CREATED_FIELDS)
+        if undeclared:
+            raise ValueError(
+                "proposal.created carries identifiers only; undeclared field(s): "
+                + ", ".join(undeclared)
+            )
+        if "proposal_id" in value:
+            value.setdefault("notification_id", value["proposal_id"])
+        return WebhookSender._prepare_notification(
+            url=url,
+            notification_type="proposal.created",
+            payload=value,
+            idempotency_key=idempotency_key,
+            extra_headers=extra_headers,
+        )
+
+    async def send_proposal_created(
+        self,
+        *,
+        url: str,
+        payload: Mapping[str, Any] | BaseModel,
+        idempotency_key: str | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> WebhookDeliveryResult:
+        """Prepare and send a ``proposal.created`` notification in one attempt."""
+        return await self.send_prepared(
+            self.prepare_proposal_created(
                 url=url,
                 payload=payload,
                 idempotency_key=idempotency_key,
@@ -1290,8 +1762,14 @@ class WebhookSender:
         artifacts: list[dict[str, Any]],
         idempotency_key: str | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        registration: BaseModel | Mapping[str, Any] | None = None,
     ) -> WebhookDeliveryResult:
-        """Prepare and send a notification in one attempt."""
+        """Prepare and send a notification in one attempt.
+
+        Pass the stored ``artifact_webhook`` as ``registration`` so a
+        registration without ``authentication`` is sent only under its
+        ``signing_profile`` (see :meth:`prepare_artifact_webhook`).
+        """
         return await self.send_prepared(
             self.prepare_artifact_webhook(
                 url=url,
@@ -1301,6 +1779,7 @@ class WebhookSender:
                 artifacts=artifacts,
                 idempotency_key=idempotency_key,
                 extra_headers=extra_headers,
+                registration=registration,
             )
         )
 
@@ -1314,8 +1793,21 @@ class WebhookSender:
         artifacts: list[dict[str, Any]],
         idempotency_key: str | None = None,
         extra_headers: Mapping[str, str] | None = None,
+        registration: BaseModel | Mapping[str, Any] | None = None,
     ) -> PreparedWebhook:
-        """Prepare a validated content-standards artifact webhook."""
+        """Prepare a validated content-standards artifact webhook.
+
+        ``registration`` is the buyer's stored ``artifact_webhook``. When it
+        omits ``authentication`` (AdCP 3.3), its ``signing_profile`` is
+        recorded as ``required_signing_profile`` and :meth:`send_prepared`
+        refuses a sender that does not sign under it.
+
+        :raises WebhookRegistrationError: the registration combines
+            ``authentication`` with ``signing_profile``.
+        """
+        required_profile = (
+            webhook_signing_profile_for(registration) if registration is not None else None
+        )
         key = idempotency_key or generate_webhook_idempotency_key()
         payload: dict[str, Any] = {
             "idempotency_key": key,
@@ -1324,9 +1816,10 @@ class WebhookSender:
             "timestamp": timestamp,
             "artifacts": artifacts,
         }
-        return WebhookSender.prepare_raw(
+        prepared = WebhookSender.prepare_raw(
             url=url, idempotency_key=key, payload=payload, extra_headers=extra_headers
         )
+        return replace(prepared, required_signing_profile=required_profile)
 
     async def send_collection_list_changed(
         self,
@@ -1643,13 +2136,17 @@ class WebhookSender:
         url: str,
         account_id: str,
         subscriber_id: str,
+        seller_agent_url: str,
+        event_types: Sequence[str],
+        authentication: AdCPBaseModel | Mapping[str, Any] | None = None,
         challenge: str | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> WebhookDeliveryResult:
         """POST a signed durable-subscription proof-of-control challenge.
 
         The body matches the durable ``notification_configs[]`` challenge
-        shape and intentionally does not inject ``idempotency_key``:
+        shape, binds the pending delivery authentication and event set, and
+        intentionally does not inject ``idempotency_key``:
 
         ``{"type":"webhook.challenge","challenge":"...", ...}``
 
@@ -1658,9 +2155,15 @@ class WebhookSender:
         want URL validation and response echo checking in one call.
         """
 
+        if not self.signs_with_rfc9421:
+            raise ValueError("webhook challenges require RFC 9421 signing")
+
         payload = create_webhook_challenge_payload(
             account_id=account_id,
             subscriber_id=subscriber_id,
+            seller_agent_url=seller_agent_url,
+            event_types=event_types,
+            authentication=authentication,
             challenge=challenge,
         )
         challenge_value = str(payload["challenge"])
@@ -1679,6 +2182,7 @@ class WebhookSender:
         idempotency_key: str,
         payload: dict[str, Any],
         extra_headers: Mapping[str, str] | None = None,
+        experimental_agent_identity: bool = False,
     ) -> WebhookDeliveryResult:
         """Prepare and send a notification in one attempt."""
         return await self.send_prepared(
@@ -1687,7 +2191,9 @@ class WebhookSender:
                 idempotency_key=idempotency_key,
                 payload=payload,
                 extra_headers=extra_headers,
-            )
+                experimental_agent_identity=experimental_agent_identity,
+            ),
+            experimental_agent_identity=experimental_agent_identity,
         )
 
     @staticmethod
@@ -1697,6 +2203,7 @@ class WebhookSender:
         idempotency_key: str | None = None,
         payload: Mapping[str, Any],
         extra_headers: Mapping[str, str] | None = None,
+        experimental_agent_identity: bool = False,
     ) -> PreparedWebhook:
         """Serialize and validate a raw notification without network I/O.
 
@@ -1721,7 +2228,7 @@ class WebhookSender:
             )
         from adcp._notification_envelope import validate_notification_body
 
-        validate_notification_body(body)
+        validate_notification_body(body, experimental_agent_identity=experimental_agent_identity)
         return PreparedWebhook(
             url=url,
             body=body,
@@ -1729,25 +2236,41 @@ class WebhookSender:
             extra_headers=dict(extra_headers) if extra_headers else {},
         )
 
-    async def resend(self, result: WebhookDeliveryResult) -> WebhookDeliveryResult:
+    async def resend(
+        self, result: WebhookDeliveryResult, *, experimental_agent_identity: bool = False
+    ) -> WebhookDeliveryResult:
         """Replay an earlier delivery under a fresh signature.
 
         The bytes are identical (same ``idempotency_key``, same payload
         fields, same serialization) — only the Signature / Signature-Input /
-        Content-Digest headers are regenerated. The receiver dedupes via
-        ``idempotency_key``, so the replayed event is a spec-correct retry
-        that won't cause double-processing.
+        Content-Digest headers are regenerated, under the same signing
+        profile as the original (``result.signing_profile``). The receiver
+        dedupes via ``idempotency_key``, so the replayed event is a
+        spec-correct retry that won't cause double-processing.
+
+        :raises WebhookSigningProfileUnavailableError: ``result`` was signed
+            under a registration's profile this sender does not hold.
         """
         if not result.sent_body:
             raise ValueError(
                 "cannot resend: result has no captured sent_body (likely constructed "
                 "externally). Call a send_* method on this sender first."
             )
+        from adcp._notification_envelope import validate_notification_body
+
+        payload = json.loads(result.sent_body)
+        if isinstance(payload, dict) and payload.get("notification_type") == "principal.changed":
+            validate_notification_body(
+                result.sent_body,
+                idempotency_key=result.idempotency_key,
+                experimental_agent_identity=experimental_agent_identity,
+            )
         return await self._send_bytes(
             url=result.url,
             body=result.sent_body,
             idempotency_key=result.idempotency_key,
             extra_headers=result.sent_extra_headers or None,
+            signing_profile=result.signing_profile,
         )
 
     async def _send_bytes(
@@ -1758,8 +2281,12 @@ class WebhookSender:
         idempotency_key: str,
         extra_headers: Mapping[str, str] | None,
         before_attempt: Callable[[], Awaitable[bool]] | None = None,
+        signing_profile: str | None = None,
     ) -> WebhookDeliveryResult:
         """Sign + POST a pre-serialized body through an SSRF-validated transport.
+
+        ``signing_profile`` is the delivery's required profile; ``None`` signs
+        with the sender's default mode. It is checked before any network I/O.
 
         When the sender owns its httpx client (the default — ``client=None``
         was passed to ``__init__``), every delivery builds a per-request
@@ -1791,6 +2318,7 @@ class WebhookSender:
         fail. The hook output is bounded (hostname-only rewrite, scheme
         and port preserved), so this can't widen the destination space.
         """
+        auth = self._strategy_for(signing_profile)
         effective_url = apply_hooks(url, self._transport_hooks)
 
         # Build the pinned transport up-front for the owned-client path.
@@ -1808,12 +2336,17 @@ class WebhookSender:
             )
 
         base_headers = {"Content-Type": "application/json", "Accept-Encoding": "identity"}
-        auth_headers = self._auth.build_auth_headers(method="POST", url=effective_url, body=body)
-        headers = merge_extra_headers(
-            base={**base_headers, **auth_headers},
-            extra=extra_headers,
-            reserved=self._auth.reserved_headers(),
-        )
+        try:
+            auth_headers = auth.build_auth_headers(method="POST", url=effective_url, body=body)
+            headers = merge_extra_headers(
+                base={**base_headers, **auth_headers},
+                extra=extra_headers,
+                reserved=auth.reserved_headers(),
+            )
+        except BaseException:
+            if transport is not None:
+                await transport.aclose()
+            raise
 
         if before_attempt is not None:
             try:
@@ -1869,6 +2402,7 @@ class WebhookSender:
             response_body=response_body,
             sent_body=body,
             sent_extra_headers=dict(extra_headers) if extra_headers else {},
+            signing_profile=signing_profile,
         )
 
 
@@ -1876,11 +2410,14 @@ class WebhookSender:
 # bottom (after the classes are defined) to break the webhooks <-> webhook_sender
 # cycle — see the note next to the removed top-level import.
 from adcp.webhooks import (  # noqa: E402
+    WEBHOOK_SIGNING_PROFILE_ADCP,
+    WEBHOOK_SIGNING_PROFILE_WEB_BOT_AUTH,
     create_mcp_webhook_payload,
     create_media_buy_delivery_webhook_payload,
     create_webhook_challenge_payload,
     generate_webhook_idempotency_key,
     to_wire_dict,
+    webhook_signing_profile_for,
 )
 
 __all__ = [
@@ -1893,4 +2430,5 @@ __all__ = [
     "WebhookSender",
     "WebhookSenderResolution",
     "WebhookSenderResolver",
+    "WebhookSigningProfileUnavailableError",
 ]

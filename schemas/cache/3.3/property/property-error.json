@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/property/property-error.json",
   "title": "Property Error",
   "description": "Error information for a property that could not be evaluated",
   "type": "object",
@@ -18,7 +17,7 @@
       ]
     },
     "property": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property.json",
       "description": "The property that caused the error"
     },
     "message": {
@@ -30,5 +29,5 @@
     "code",
     "message"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

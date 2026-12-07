@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/registry-event.json",
   "title": "Registry Event",
   "description": "A single cursor-ordered event from the AgenticAdvertising.org registry change feed. Events are denormalized so RegistrySync clients can update local property, agent, publisher, and authorization indexes without re-reading the full registry. The discriminator is event_type; each branch defines the event-specific payload shape. See specs/registry-change-feed.md.",
   "type": "object",
@@ -826,7 +825,7 @@
       "additionalProperties": true
     },
     "badgeRole": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/adcp-protocol.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/adcp-protocol.json"
     },
     "stringArray": {
       "type": "array",
@@ -877,7 +876,7 @@
         "identifiers": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/identifier.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/identifier.json"
           },
           "minItems": 1
         },
@@ -885,7 +884,7 @@
           "$ref": "#/$defs/domain"
         },
         "property": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property.json",
           "description": "Optional full post-change property object when available."
         },
         "changed_fields": {
@@ -902,7 +901,7 @@
           "description": "Distribution platform domain, such as youtube.com or spotify.com."
         },
         "type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/distribution-identifier-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/distribution-identifier-type.json"
         },
         "value": {
           "type": "string"
@@ -913,7 +912,7 @@
         "type",
         "value"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "collectionPayload": {
       "type": "object",
@@ -941,7 +940,7 @@
         "kind": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/collection-kind.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/collection-kind.json"
             },
             {
               "type": "null"
@@ -967,7 +966,7 @@
           "description": "Distribution identifiers that alias this collection across platforms."
         },
         "collection": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/collection.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection.json",
           "description": "Optional full post-change collection object when available."
         },
         "changed_fields": {
@@ -1026,13 +1025,13 @@
           "x-removed-in": "4.0.0",
           "description": "Deprecated in AdCP 3.2; removed in AdCP 4.0. Named-format profile projection. Use canonical `format_kinds` and `format_option_refs`.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/format-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/format-id.json"
           }
         },
         "format_kinds": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-format-kind.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-format-kind.json"
           },
           "uniqueItems": true
         },
@@ -1113,28 +1112,28 @@
         "property_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-id.json"
           },
           "minItems": 1
         },
         "property_tags": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property-tag.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property-tag.json"
           },
           "minItems": 1
         },
         "properties": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/property.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/property.json"
           },
           "minItems": 1
         },
         "publisher_properties": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/publisher-property-selector.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/publisher-property-selector.json"
           },
           "minItems": 1
         },
@@ -1170,9 +1169,9 @@
         },
         "collections": {
           "type": "array",
-          "description": "Collection constraints from authorized_agents[*].collections. When set, the event does NOT authorize the property unqualified — consumers building a local authorization index MUST scope the grant to these selectors and fail closed when a query carries no collection scope. A selector without collection_ids is a bulk grant for all collections declared at that publisher_domain.",
+          "description": "Collection constraints from authorized_agents[*].collections. When set, the event does NOT authorize the property unqualified \u2014 consumers building a local authorization index MUST scope the grant to these selectors and fail closed when a query carries no collection scope. A selector without collection_ids is a bulk grant for all collections declared at that publisher_domain.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/collection-selector.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/collection-selector.json"
           },
           "minItems": 1
         },
@@ -1193,7 +1192,7 @@
         "signing_keys": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/agent-signing-key.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/agent-signing-key.json"
           },
           "minItems": 1,
           "description": "Publisher-attested signing keys copied from adagents.json when the registry has them. Advisory in feed events; verifiers MUST re-fetch the authoritative publisher artifact before treating keys as a trust anchor."
@@ -1286,9 +1285,13 @@
         },
         "tracks": {
           "type": "object",
-          "description": "Map of compliance track id to track status.",
+          "description": "Map of compliance track id to track status. `passed` replaces `pass`, which is deprecated in 3.3 and removed in 4.0; consumers treat the two as the same status.",
           "additionalProperties": {
             "type": "string",
+            "x-deprecated-enum-values": [
+              "pass"
+            ],
+            "x-deprecated-enum-values-doc": "Deprecated in 3.3 and removed in 4.0 (#8791): `pass` is a Python keyword, so generated SDKs must rename it. Use `passed`. Receivers accept both values through 3.x. Send the replacement only when the release served is 3.3 or later; a 3.2 receiver treats it as an unknown value. A published file, such as `adagents.json`, keeps the original through 3.x.",
             "enum": [
               "pass",
               "fail",
@@ -1297,8 +1300,17 @@
               "silent",
               "warning",
               "unknown",
-              "skipped"
-            ]
+              "skipped",
+              "passed"
+            ],
+            "enumMetadata": {
+              "pass": {
+                "deprecated": true,
+                "x-deprecated-in": "3.3.0",
+                "x-removed-in": "4.0.0",
+                "x-superseded-by": "passed"
+              }
+            }
           }
         },
         "storyboards_passing": {

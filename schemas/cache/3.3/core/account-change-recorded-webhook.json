@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/account-change-recorded-webhook.json",
   "title": "Account Change Recorded Webhook",
   "x-status": "experimental",
   "description": "Compact account-anchored invalidation fired after a material account change and its authoritative snapshot are readable. The payload is not current state and through_cursor is only a drain target; receivers continue from their own persisted list_account_changes cursor. Experimental in 3.2 (RFC #6810): sellers emitting this webhook MUST list account.change_feed in experimental_features.",
@@ -94,7 +93,7 @@
     "ext": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       ],
       "maxProperties": 20,
@@ -113,7 +112,7 @@
     "resource",
     "action"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "Creative update invalidation",

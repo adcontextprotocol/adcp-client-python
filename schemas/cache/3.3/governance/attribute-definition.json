@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/governance/attribute-definition.json",
   "title": "Attribute Definition",
   "description": "Definition of a restricted personal data attribute in the policy registry. Attributes are the shared vocabulary used across campaign plans (restricted_attributes), signal definitions (restricted_attributes), and data marketplace catalogs. Each definition documents the regulatory basis, scope, and common signal patterns for the attribute category.",
   "type": "object",
@@ -16,7 +15,7 @@
     },
     "description": {
       "type": "string",
-      "description": "What this attribute category covers. Defines the boundary — what is and is not included."
+      "description": "What this attribute category covers. Defines the boundary \u2014 what is and is not included."
     },
     "regulatory_basis": {
       "type": "array",
@@ -44,7 +43,7 @@
           "name",
           "summary"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "includes": {
@@ -78,5 +77,5 @@
     "name",
     "description"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

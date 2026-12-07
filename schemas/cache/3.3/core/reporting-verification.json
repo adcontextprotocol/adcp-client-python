@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-verification.json",
   "title": "Reporting Verification",
   "x-status": "experimental",
   "description": "Producer evidence for one materialization, with an explicit assurance profile. Native commit and manifest profiles prove a committed destination plus row counts and control totals without claiming full logical-content equality. canonical_digest adds exact logical equality and is required for billing. A separate authenticated consumer receipt records what the consumer actually reconciled.",
@@ -21,7 +20,7 @@
       "description": "Path on which verification succeeded. dataset_share readiness requires representative_consumer; delivered warehouse state requires destination."
     },
     "verification_profile": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-verification-profile.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-verification-profile.json"
     },
     "row_count": {
       "type": "integer",
@@ -30,17 +29,19 @@
     },
     "control_totals": {
       "type": "array",
+      "maxItems": 100,
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-control-total.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-control-total.json"
       },
       "uniqueItems": true,
       "description": "Profile-defined totals recomputed through verification_path. Names MUST be unique."
     },
     "canonical_content_digest": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-canonical-content-digest.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-canonical-content-digest.json"
     },
     "physical_checksums": {
       "type": "array",
+      "maxItems": 100,
       "description": "Method-specific byte/object checksums. Different encodings of the same logical revision normally have different values.",
       "items": {
         "oneOf": [
@@ -49,7 +50,7 @@
             "type": "object",
             "properties": {
               "object_ref": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-file-object-ref.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-file-object-ref.json"
               },
               "algorithm": {
                 "type": "string",
@@ -65,14 +66,14 @@
               "algorithm",
               "value"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "title": "SHA-512 physical checksum",
             "type": "object",
             "properties": {
               "object_ref": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-file-object-ref.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-file-object-ref.json"
               },
               "algorithm": {
                 "type": "string",
@@ -88,7 +89,7 @@
               "algorithm",
               "value"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         ]
       },
@@ -99,7 +100,7 @@
       "description": "Provider-native immutable version evidence observed through the named consumer or destination path.",
       "properties": {
         "native_version_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-native-version-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-native-version-ref.json"
         },
         "observed_through": {
           "type": "string",
@@ -113,7 +114,7 @@
         "native_version_ref",
         "observed_through"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "required": [
@@ -182,5 +183,5 @@
     "native_version_match": "When native_commit_evidence is present, native_version_ref MUST equal resource.native_version_ref and observed_through MUST match the consumer/destination verification path.",
     "checksum_binding": "Every physical_checksums.object_ref MUST be an object selected by this exact immutable resource/manifest; algorithm and value length MUST agree."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

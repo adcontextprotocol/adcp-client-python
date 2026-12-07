@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-resource.json",
   "title": "Reporting Resource",
   "x-status": "experimental",
   "description": "Secret-free authenticated descriptor for an exact reporting materialization. The descriptor MUST select immutable bytes or a provider-native immutable snapshot/version so an exact older revision never resolves to mutable latest state. Callers resolve access through the previously validated caller/account-bound destination/share binding, never from credentials embedded here. No field, including future extensions, may contain credentials, signed URLs, bearer material, or private keys.",
@@ -39,7 +38,7 @@
       "description": "Non-secret provider-native object, relation, or share identifier. MUST NOT contain an activation URL, signed URL, bearer token, password, private key, or embedded credential."
     },
     "native_version_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/reporting-native-version-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/reporting-native-version-ref.json"
     },
     "manifest_version": {
       "type": "string",
@@ -66,6 +65,7 @@
     },
     "reader_compatibility": {
       "type": "array",
+      "maxItems": 100,
       "description": "Reader features or format constraints required to consume this resource. Readiness verification MUST use a representative supported reader.",
       "items": {
         "$ref": "#/definitions/ReportingReaderCompatibilityItem"
@@ -120,5 +120,5 @@
   "x-adcp-validation": {
     "retention": "expires_at MUST be no earlier than the owning obligation.resource_retained_until and publication plus advertised resource_retention_days. A completed obligation cannot rely on deterministic rematerialization in place of a readable exact resource."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

@@ -127,6 +127,10 @@ def test_capability_uses_public_reporting_delivery_model() -> None:
                         "grain": "media_buy_day",
                         "primary_keys": ["media_buy_id", "date"],
                         "canonicalization_id": "rows-v1",
+                        "canonicalization_contract_version": "1.0",
+                        "canonicalization_media_type": (
+                            "application/vnd.adcp.reporting-canonicalization+json"
+                        ),
                         "canonicalization_uri": "https://schemas.example/canonicalization/rows-v1.json",
                         "canonicalization_sha256": "b" * 64,
                     },
@@ -466,7 +470,7 @@ class _ResourceReader:
         return body
 
 
-def _manifest_inspection_fixture():
+def _manifest_inspection_fixture(definition_changes: dict | None = None):
     rows = [
         {"media_buy_id": "buy-2", "date": "2026-08-01", "impressions": 4, "spend": 5},
         {"media_buy_id": "buy-1", "date": "2026-08-01", "impressions": 3, "spend": 7},
@@ -516,6 +520,7 @@ def _manifest_inspection_fixture():
             }
         ],
     }
+    definition.update(definition_changes or {})
     definition_body = json.dumps(definition, separators=(",", ":")).encode()
     canonical_contract = {
         "contract_version": "1.0",
@@ -646,6 +651,53 @@ async def test_builtin_manifest_inspector_verifies_complete_resource() -> None:
     assert observation.row_count == 2
     assert observation.manifest_sha256 == context.materialization.resource.manifest_sha256
     assert observation.canonical_content_digest == context.revision.canonical_content_digest
+
+
+_ADJUSTMENTS_ONLY = {
+    "restatement_policy": {
+        "source_requery_duration": "P30D",
+        "emit_only_on_content_change": True,
+        "official_correction_mode": "adjustments_only",
+    }
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("changes", "valid"),
+    [
+        ({"contract_version": "1.1"}, False),
+        ({"contract_version": "1.1", **_ADJUSTMENTS_ONLY}, True),
+        ({"contract_version": "1.2", **_ADJUSTMENTS_ONLY}, False),
+        (
+            {
+                "contract_version": "1.2",
+                **_ADJUSTMENTS_ONLY,
+                "dimensions": ["media_buy_id", "package_id", "date"],
+            },
+            True,
+        ),
+    ],
+    ids=["1.1-no-correction-mode", "1.1", "1.2-no-package-id", "1.2"],
+)
+async def test_builtin_manifest_inspector_applies_each_definition_version(
+    changes: dict, valid: bool
+) -> None:
+    """The pinned schema's per-version rules, which the generated model lacks.
+
+    From ``contract_version`` 1.1 a definition declares
+    ``official_correction_mode: adjustments_only``; at 1.2 (AdCP 3.3.0-beta.6,
+    adcontextprotocol/adcp#8983) one with ``media_buy_id`` also lists ``package_id``.
+    """
+    context, resources = _manifest_inspection_fixture(changes)
+    inspector = ManifestReportingInspector(_ResourceReader(resources))
+
+    if valid:
+        assert (await inspector(context)).row_count == 2
+        return
+    with pytest.raises(ReportingInspectionError) as error:
+        await inspector(context)
+    assert error.value.code == ReportingInspectionCode.INVALID_CONTRACT
 
 
 @pytest.mark.asyncio
@@ -1476,8 +1528,17 @@ async def test_identical_scope_obligations_each_keep_their_own_materialized_publ
     ]
 
 
-async def test_unowned_publication_never_falls_back_to_an_older_materialized_snapshot() -> None:
-    """A newer unmaterialized official wins; an unresolvable owner fails closed."""
+@pytest.mark.parametrize("sibling_finality", ["snapshot", "official"])
+async def test_unowned_publication_never_falls_back_to_an_older_materialized_snapshot(
+    sibling_finality: str,
+) -> None:
+    """A newer unmaterialized official wins; an unresolvable owner fails closed.
+
+    With a sibling obligation at the same finality every unowned revision of the
+    slice is shared. With one at another finality, the unowned official is the
+    sibling's: each obligation selects among revisions at its own
+    required_finality (core/reporting-obligation.json), so neither guesses.
+    """
     raw = _response()
     first, second = _obligation("obligation-a"), _obligation("obligation-b")
     second.update(delivery_config_id="analytics-feed", feed_purpose="analytics")
@@ -1495,7 +1556,7 @@ async def test_unowned_publication_never_falls_back_to_an_older_materialized_sna
         reconciliation_mode="delivery_only",
         reconciliation_status="not_required",
         health="complete",
-        required_finality="official",
+        required_finality=sibling_finality,
         materialization_count=1,
         successful_materialization_count=1,
     )
@@ -1523,10 +1584,17 @@ async def test_unowned_publication_never_falls_back_to_an_older_materialized_sna
     )
     assert not result.definitive
     selected, unresolved = result.obligations
-    # The older snapshot has a ready resource; the current publication does not.
-    assert selected.reporting_revision_id == "revision-a-official"
-    assert selected.reporting_materialization_id is None
-    assert "MISSING_VERIFIED_MATERIALIZATION" in selected.reasons
+    if sibling_finality == "snapshot":
+        # The older snapshot has a ready resource; the current publication does not.
+        assert selected.reporting_revision_id == "revision-a-official"
+        assert selected.reporting_materialization_id is None
+        assert "MISSING_VERIFIED_MATERIALIZATION" in selected.reasons
+    else:
+        # The snapshot obligation's own revision is its materialized snapshot.
+        # Its count of 2 is neither its own revisions nor the slice's 3, so the
+        # history it selected from is diagnosed rather than trusted.
+        assert selected.reporting_revision_id == "revision-a-snapshot"
+        assert "ASSOCIATED_HISTORY_INCOMPLETE" in selected.reasons
     # obligation-b cannot own the unmaterialized official, so it refuses to guess.
     assert unresolved.reporting_revision_id is None
     assert "AMBIGUOUS_REVISION_CHAIN" in unresolved.reasons

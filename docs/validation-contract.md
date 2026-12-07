@@ -105,37 +105,31 @@ mechanisms carry it, and a conformance suite measures it:
   AdCP schema types (`adcp.types.domains`); `adcp.types.registry`, the
   OpenAPI-generated registry client, keeps pydantic's `AnyUrl` and
   `AwareDatetime` — no registry object is digest-covered.
-- **An explicit "as received" dump.** `AdCPBaseModel.model_dump_as_received()`
-  is `model_dump(mode="json", exclude_unset=True, exclude_none=False,
-  by_alias=True)`: it leaves off every field the document did not set (where
-  a generated default would otherwise appear), keeps an explicit `null` the
-  schema admits, and writes wire names. Recompute a digest over this dump, not
-  the default one. For a model built in Python it emits exactly the fields the
-  caller set.
+- **The default dump is the document.** `model_dump(mode="json")` leaves off
+  a schema-optional default the document did not carry (`OmitUnsetDefault`,
+  #1613), re-emits a `null` the document carried on a property whose schema
+  admits one (#1615), writes wire names (`$schema`, `pass`, `from`; #1615),
+  and keeps an unknown property where the schema object is open (#1614).
+  Recompute a digest over the default dump. For a model built in Python it
+  emits the fields the caller set plus the ones the schema requires.
+  `model_dump_as_received()` is a deprecated alias of the same dump and is
+  removed in SDK 11; `model_dump(exclude_unset=False)` gives the SDK 9 output
+  with every default materialized.
 
 `tests/conformance/test_wire_round_trip.py` runs every bundle schema that has
 a model — the bundle's `examples`, a synthesized document, the differential
 fixtures, a checked-in corpus for the digest-covered schemas, and variants of
 each exercising every form a normalizing parser rewrites — through
 `model_validate_json(doc).model_dump(mode="json")` and compares the result to
-the input under JCS. A rewritten URL, datetime, UUID, email, value or shape
-fails anywhere. The digest- and echo-covered schemas must round-trip with no
-difference of any class under `model_dump_as_received`. Under the default
-dump the suite names the classes that remain, each with the issue that tracks
-it, and the list only shrinks:
+the input under JCS. A rewritten URL, datetime, UUID, email, value or shape,
+an emitted default, a dropped null or a Python-named key fails anywhere. The
+digest- and echo-covered schemas must round-trip with no difference of any
+class. Under the default dump the suite names the classes that remain, each
+with the issue that tracks it, and the list only shrinks:
 
 | class | what happens | where it stands |
 | --- | --- | --- |
-| `default_emitted` | the dump materializes a schema default the document omitted | #1613; `model_dump_as_received` recovers the bytes. Two digest-covered schemas (`canonical-proposal`, `commercial-terms`) are affected under the default dump and are listed in the suite. |
-| `field_dropped` | `extra='ignore'` drops an unknown or sibling-arm property | #1614; not recoverable by any dump. No digest-covered schema is affected at pin 3.2.7. |
-| `alias_emitted` | `model_dump()` writes `pass_` for `pass`, `field_schema` for `$schema` | #1615; `model_dump_as_received` writes the wire name. |
-| `null_dropped` | `exclude_none` drops an admitted explicit `null` | #1615; `model_dump_as_received` keeps it. |
-
-Why the default dump was not changed in 9.x: leaving unset defaults off every
-`model_dump()` is wire-equivalent for a schema-applying reader but visible to
-any code that indexes a dumped dict (`payload["sandbox"]`), including a
-counterparty that does not apply schema defaults. That is a 10.0 decision,
-written up in #1613.
+| `discriminator_emitted` | a document valid under one arm is routed to a sibling arm, whose required single-value `Literal` it does not carry, and the arm's injected default appears | #1414; closed by #1522's construction dispatch. |
 
 ## Wire-boundary behavior
 
@@ -149,8 +143,17 @@ written up in #1613.
 - Validation selects the schema bundle matching the negotiated wire version,
   so strict current-version behavior does not tighten legacy 2.5, 3.0, or 3.1
   traffic against the 3.2 schema.
-- `"3.2-rc.7"` is an explicit wire compatibility alias for `"3.2"`, validated
-  against the stable bundle. Direct schema-loader calls using full historical
+- `"3.2-rc.7"` and `"3.3-rc.3"` are explicit wire compatibility aliases for
+  `"3.2"` and `"3.3"`, validated against the stable bundle (`"3.3-rc.3"` is
+  deprecated and removed in SDK 11.0). Both are on by default: a server
+  without `supported_versions` accepts and advertises `3.3-rc.3`; pass an
+  explicit `supported_versions` (for example `["3.0", "3.1", "3.2", "3.3"]`)
+  to refuse it. A client that negotiates with a seller advertising
+  `3.3-rc.3` speaks 3.3 to it under that alias and validates its responses
+  against the 3.3.0 schemas, including bounds rc.3 lacked (strict by default,
+  warn under `ADCP_ENV=production`). A server adds its own aliases with
+  `serve(version_aliases=...)`; see "Serve extra wire versions" in
+  `docs/handler-authoring.md`. Direct schema-loader calls using full historical
   identifiers such as `"3.2.0-rc.7"` retain exact bundle lookup.
 - Missing validators for an explicit native-tool version produce
   `VERSION_UNSUPPORTED`, with `field="adcp_version"` and `supported_versions`
@@ -159,6 +162,60 @@ written up in #1613.
 - Pre-validation hooks can raise `AdcpError` or `ADCPTaskError` to deliberately
   reject a request. The dispatcher preserves their structured fields; other
   hook exceptions produce `INVALID_REQUEST` with the failing hook's name.
+- The dispatcher's own `VERSION_UNSUPPORTED` lists the server's effective served
+  versions in `details.supported_versions`: its `supported_versions` selection
+  (or every version the SDK serves), followed by its `version_aliases`.
+
+### Response `adcp_version`
+
+The server adds `adcp_version` to a response in two cases, and only where the
+schema of the release it served admits a top-level `adcp_version` for that
+response variant:
+
+1. **Version conversion.** When the caller's release differs from the release
+   the handler runs on, the converted response carries the served release.
+2. **Alias echo.** When the caller claimed an alias (built-in, or from
+   `version_aliases`), the response carries the caller's alias, so clients
+   built against that prerelease can select their response validator. The
+   claim is read from the caller's raw request, before pre-validation hooks;
+   when the caller sent none, a version a hook supplied counts as the claim.
+
+Otherwise the SDK adds nothing (a handler or `response_enhancer` may set the
+field itself). A schema that is closed (`additionalProperties: false`) without
+declaring `adcp_version` never gets it: the compact AdCP 3.2 roots of
+`list_products`, `buy_products`, `control_media_buy`, `accept_proposal` and
+`decline_proposals` are answered without it, even to a `3.2-rc.7` caller. The
+check is conservative: any composed object schema that forbids the field
+suppresses the echo. Whether every response should carry the served version is
+an open spec question (adcontextprotocol/adcp#9370).
+
+### Payload size
+
+Schema validation cost grows with payload size (about 15 µs per JSON node), so
+the validator bounds what it will walk. The bound depends on whose payload it
+is.
+
+- **Input from a peer** — every request a server receives, and every response
+  a client parses — is refused at `DEFAULT_MAX_PAYLOAD_NODES` (10,000) JSON
+  nodes with a `payload_size` issue, before any schema work. This guards
+  against a hostile peer spending the receiver's CPU and is not configurable.
+- **A server's own responses** are validated in full up to
+  `ValidationHookConfig.server_response_max_nodes` (default 100,000), so strict
+  mode still refuses any schema violation in a large response. A response at
+  or over that budget is sent without schema validation and logged at ERROR
+  with `extra={"adcp_validation": "response_over_budget"}`; it is never refused
+  for size alone. `server_response_max_nodes=None` validates every response in
+  full.
+
+Because a buyer's SDK applies the 10,000-node cap to what it receives, a
+seller should still page large lists below it. `count_payload_nodes(payload)`
+counts nodes the way the validator does:
+
+```python
+from adcp.validation import DEFAULT_MAX_PAYLOAD_NODES, count_payload_nodes
+
+assert count_payload_nodes(page) < DEFAULT_MAX_PAYLOAD_NODES
+```
 
 Directly constructed models can be checked ergonomically without converting
 them to dictionaries first:

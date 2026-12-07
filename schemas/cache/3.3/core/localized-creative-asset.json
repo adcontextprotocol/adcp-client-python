@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/localized-creative-asset.json",
   "title": "Localized Creative Asset",
   "description": "An asset inside a materialized creative locale variant. Text and markdown assets may omit language when they make no language claim. When language is present, it MUST use the shared AdCP BCP 47 wire profile; conformance additionally requires exact equality with the enclosing variant locale.",
   "x-adcp-validation": {
@@ -19,7 +18,7 @@
   },
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/asset-union.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/asset-union.json"
     },
     {
       "if": {
@@ -38,7 +37,7 @@
       "then": {
         "properties": {
           "language": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/locale-tag.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/locale-tag.json"
           }
         }
       }

@@ -38,7 +38,11 @@ import warnings
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
-from adcp._version import resolve_adcp_version
+from adcp._version import (
+    is_adcp_version_at_least,
+    normalize_to_release_precision,
+    resolve_adcp_version_alias,
+)
 from adcp.decisioning._get_products_helpers import _project_product_fields
 from adcp.decisioning.account_projection import (
     strip_credentials_from_wire_result,
@@ -60,8 +64,16 @@ from adcp.decisioning.dispatch import (
     _internal_error_details,
     _internal_error_message,
     _invoke_platform_method,
+    _is_framework_submitted_projection,
+)
+from adcp.decisioning.domain_lists import bound_capability_domain_lists
+from adcp.decisioning.experimental_reads import (
+    EXPERIMENTAL_READ_TOOLS,
+    declared_experimental_reads,
+    refuse_caller_below_release,
 )
 from adcp.decisioning.implementation_config import ProductConfigStore
+from adcp.decisioning.measurement_terms import check_advertised_measurement_terms
 from adcp.decisioning.negotiation import (
     preflight_refinement_batch_or_raise,
     snapshot_refinement_sources,
@@ -108,9 +120,11 @@ from adcp.decisioning.types import (
 )
 from adcp.decisioning.webhook_emit import (
     _extract_push_notification_url_and_token,
+    advertised_webhook_signing_profiles,
     maybe_emit_sync_completion,
     task_webhook_owner_ready,
 )
+from adcp.property_lists import validate_property_list_identifiers
 from adcp.server.base import ADCPHandler, NotImplementedResponse, ToolContext
 
 logger = logging.getLogger(__name__)
@@ -179,6 +193,7 @@ from adcp.types import (
     GetMediaBuysResponse,
     GetPlanAuditLogsRequest,
     GetPlanAuditLogsResponse,
+    GetPrincipalRequest,
     GetProductsRequest,
     GetProductsResponse,
     GetPropertyListRequest,
@@ -193,6 +208,8 @@ from adcp.types import (
     ListAccountsResponse,
     ListCollectionListsRequest,
     ListCollectionListsResponse,
+    ListCollectionsRequest,
+    ListCollectionsResponse,
     ListContentStandardsRequest,
     ListContentStandardsResponse,
     ListCreativesRequest,
@@ -201,6 +218,8 @@ from adcp.types import (
     ListProductsResponse,
     ListPropertyListsRequest,
     ListPropertyListsResponse,
+    ListProposalsRequest,
+    ListProposalsResponse,
     ListTasksRequest,
     ProvidePerformanceFeedbackRequest,
     ProvidePerformanceFeedbackResponse,
@@ -208,6 +227,7 @@ from adcp.types import (
     RefineProposalsResponse,
     ReportPlanOutcomeRequest,
     ReportPlanOutcomeResponse,
+    RequestAccountRequest,
     RequestProposalsRequest,
     RequestProposalsResponse,
     SyncAccountsRequest,
@@ -220,6 +240,7 @@ from adcp.types import (
     SyncCreativesSuccessResponse,
     SyncPlansRequest,
     SyncPlansResponse,
+    SyncPrincipalRequest,
     SyncReportingReceiptsRequest,
     SyncReportingStatusRequest,
     UpdateCollectionListRequest,
@@ -271,6 +292,7 @@ if TYPE_CHECKING:
     from adcp.decisioning.resolve import ResourceResolver
     from adcp.decisioning.state import StateReader
     from adcp.decisioning.task_registry import TaskRegistry
+    from adcp.decisioning.trust_grants import TrustGrantGate
     from adcp.decisioning.types import Account
     from adcp.reporting.outbox.activity import ReportingActivityProjector
     from adcp.reporting.outbox.status_support import ReportingStatusSupport
@@ -295,17 +317,115 @@ _BUYER_AGENT_METADATA_KEY = "adcp.buyer_agent"
 _AUTH_INFO_METADATA_KEY = "adcp.auth_info"
 
 
+def _response_products(response: Any) -> Any:
+    """Read ``products`` from a typed or dict discovery response."""
+    if isinstance(response, Mapping):
+        return response.get("products")
+    return getattr(response, "products", None)
+
+
 def _is_adcp_32_or_newer(version: str | None) -> bool:
-    """Treat an unnegotiated response as the SDK's current 3.2 release."""
+    """Whether a response is served at release 3.2 or later (3.3 included).
+
+    An unnegotiated response is the SDK's own release, which is 3.2 or later.
+    Bundle precision (``3.3.0``) and wire precision (``3.3``) compare the
+    same; a prerelease (``3.3.0-rc.3`` / ``3.3-rc.3``) counts as its line.
+    """
     if version is None:
         return True
     try:
-        release = version.split("-", 1)[0]
+        release = normalize_to_release_precision(version).split("-", 1)[0]
         major_raw, minor_raw = release.split(".", 1)
         major, minor = int(major_raw), int(minor_raw)
     except (AttributeError, TypeError, ValueError):
         return False
     return major > 3 or (major == 3 and minor >= 2)
+
+
+#: The first release that defines ``request_account`` and ``account.requests``.
+_ACCOUNT_REQUESTS_MIN_ADCP_VERSION = "3.3.0-beta.0"
+_ACCOUNT_REQUESTS_FEATURE = "account.requests"
+#: The first release that defines ``account.stable_account_id``.
+_STABLE_ACCOUNT_ID_MIN_ADCP_VERSION = "3.3.0-beta.0"
+
+
+def _served_at_least(version: str | None, minimum: str) -> bool:
+    """Whether a response served at ``version`` is at least ``minimum``."""
+    if version is None:
+        return False
+    try:
+        return is_adcp_version_at_least(resolve_adcp_version_alias(version.strip()), minimum)
+    except ValueError:
+        return False
+
+
+def _serves_account_requests(version: str | None) -> bool:
+    """Whether a response served at ``version`` may carry ``account.requests``."""
+    return _served_at_least(version, _ACCOUNT_REQUESTS_MIN_ADCP_VERSION)
+
+
+def _project_stable_account_id(response: dict[str, Any], version: str | None) -> None:
+    """Declare ``account.stable_account_id: true`` unless the seller declared it.
+
+    AdCP 3.3 makes the guarantee universal: every seller returns ``account_id``
+    from ``sync_accounts``, accepts it on every account-scoped task and never
+    changes it. The flag is deprecated, but sellers SHOULD declare it while it
+    exists. A caller before 3.3 has no such field and never sees it.
+    """
+    account = response.get("account")
+    if not isinstance(account, dict):
+        return
+    if _served_at_least(version, _STABLE_ACCOUNT_ID_MIN_ADCP_VERSION):
+        account.setdefault("stable_account_id", True)
+    else:
+        account.pop("stable_account_id", None)
+
+
+def _validate_account_requests_config(platform: Any) -> None:
+    """Refuse an ``account.requests`` configuration the framework would have to invent.
+
+    The advertised block needs ``account.supported_billing``, which only the
+    seller can state, and ``list_requests`` rides on ``list_accounts``.
+    """
+    from adcp.exceptions import ConfigurationError
+
+    accounts = getattr(platform, "accounts", None)
+    capabilities = getattr(platform, "capabilities", None)
+    serves = callable(getattr(accounts, "request_account", None))
+    lists = callable(getattr(accounts, "list_requests", None))
+    account_caps = getattr(capabilities, "account", None)
+    declared = getattr(account_caps, "requests", None)
+    if lists and not callable(getattr(accounts, "list", None)):
+        raise ConfigurationError(
+            "accounts.list_requests serves account_requests[] on list_accounts and needs "
+            "accounts.list. Implement both on the AccountStore."
+        )
+    if declared is not None and not serves:
+        raise ConfigurationError(
+            "capabilities.account.requests describes request_account, but the AccountStore "
+            "has no request_account hook. Implement accounts.request_account, or remove "
+            "account.requests from the capabilities."
+        )
+    if not serves:
+        return
+    billing = getattr(account_caps, "supported_billing", None) or getattr(
+        capabilities, "supported_billing", None
+    )
+    if not billing:
+        raise ConfigurationError(
+            "accounts.request_account advertises account.requests, whose account block "
+            "requires supported_billing, and none is declared. Set "
+            "capabilities.account=Account(supported_billing=[...]) to the billing parties "
+            "this seller invoices."
+        )
+    if not lists:
+        warnings.warn(
+            "accounts.request_account is set without accounts.list_requests: list_accounts "
+            "(the advertised account.requests read_task) returns no account_requests, so "
+            "buyers cannot poll a pending request. Implement accounts.list_requests.",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -341,6 +461,8 @@ _COMPACT_LIFECYCLE_TOOLS: frozenset[str] = frozenset(
         "buy_products",
         "accept_proposal",
         "control_media_buy",
+        # AdCP 3.3 adds list_proposals to the lifecycle_tools enum.
+        "list_proposals",
     }
 )
 #: Account roster surface unioned into every sales-* claim. Per the
@@ -503,6 +625,7 @@ SPECIALISM_TO_ADVERTISED_TOOLS: dict[str, frozenset[str]] = {
     "sales-non-guaranteed": _SALES_ADVERTISED_TOOLS | _ACCOUNT_ADVERTISED_TOOLS,
     "sales-guaranteed": _SALES_ADVERTISED_TOOLS | _ACCOUNT_ADVERTISED_TOOLS,
     "sales-broadcast-tv": _SALES_ADVERTISED_TOOLS | _ACCOUNT_ADVERTISED_TOOLS,
+    "sales-fixed-rate": _SALES_ADVERTISED_TOOLS | _ACCOUNT_ADVERTISED_TOOLS,
     "sales-dooh": _SALES_ADVERTISED_TOOLS | _ACCOUNT_ADVERTISED_TOOLS,
     "sales-social": _SALES_ADVERTISED_TOOLS | _ACCOUNT_ADVERTISED_TOOLS,
     "sales-exchange": _SALES_ADVERTISED_TOOLS | _ACCOUNT_ADVERTISED_TOOLS,
@@ -566,6 +689,7 @@ SPECIALISM_TO_PROTOCOLS: dict[str, frozenset[str]] = {
     "sales-non-guaranteed": frozenset({"media_buy"}),
     "sales-guaranteed": frozenset({"media_buy"}),
     "sales-broadcast-tv": frozenset({"media_buy"}),
+    "sales-fixed-rate": frozenset({"media_buy"}),
     "sales-dooh": frozenset({"media_buy"}),
     "sales-social": frozenset({"media_buy"}),
     "sales-exchange": frozenset({"media_buy"}),
@@ -672,6 +796,16 @@ async def _resolve_buyer_agent(
 
     budget = PermissionDeniedBudget()
     credential = auth_info.credential if auth_info is not None else None
+    if (
+        isinstance(credential, HttpSigCredential)
+        and auth_info is not None
+        and auth_info.extra.get("signing_profile") == "web-bot-auth"
+        and auth_info.extra.get("principal_id") is None
+    ):
+        # An established origin cannot inherit a legacy registry row before
+        # explicit binding, even if both identities use exactly the same URL.
+        # Use the ordinary missing-credential denial and its oracle clamp.
+        credential = None
     agent: BuyerAgent | None = None
     if credential is not None:
         if isinstance(credential, HttpSigCredential):
@@ -1052,6 +1186,58 @@ def _project_list_accounts(result: Any) -> Any:
     return strip_credentials_from_wire_result("list_accounts", envelope)
 
 
+def _wire(value: Any) -> Any:
+    if hasattr(value, "model_dump"):
+        return value.model_dump(mode="json", exclude_none=True)
+    return value
+
+
+def _project_request_account(result: Any) -> dict[str, Any]:
+    """Serve a ``request_account`` hook's return as the wire response.
+
+    An ``AccountRequest`` record becomes ``{"status": "completed",
+    "request": ...}``; a full response (a mapping with ``request`` or
+    ``errors``) passes through.
+    """
+    body = _wire(result)
+    if not isinstance(body, Mapping):
+        raise TypeError(
+            "accounts.request_account returns the wire AccountRequest (a dict or model), "
+            f"not {type(result).__name__}."
+        )
+    if "request" in body or "errors" in body:
+        response = dict(body)
+        response.setdefault("status", "completed" if "request" in body else "failed")
+        if "request" in response:
+            response["request"] = _wire(response["request"])
+        return response
+    return {"status": "completed", "request": dict(body)}
+
+
+def _project_account_requests_page(page: Any) -> dict[str, Any]:
+    """``account_requests[]`` and ``account_requests_pagination`` from a ``list_requests`` page."""
+    from adcp.decisioning.accounts import AccountRequestsPage
+
+    if isinstance(page, AccountRequestsPage):
+        items, cursor, total = page.items, page.next_cursor, page.total_count
+    elif isinstance(page, (list, tuple)):
+        items, cursor, total = list(page), None, None
+    else:
+        raise TypeError(
+            "accounts.list_requests returns an AccountRequestsPage or a list of wire "
+            f"AccountRequest records, not {type(page).__name__}."
+        )
+    pagination: dict[str, Any] = {"has_more": cursor is not None}
+    if cursor is not None:
+        pagination["cursor"] = cursor
+    if total is not None:
+        pagination["total_count"] = total
+    return {
+        "account_requests": [_wire(item) for item in items],
+        "account_requests_pagination": pagination,
+    }
+
+
 def _build_list_accounts_filter(params: Any) -> dict[str, Any]:
     """Build the filter dict :meth:`AccountStoreList.list` expects from
     a parsed :class:`ListAccountsRequest`. Strips ``None`` so adopter
@@ -1299,10 +1485,17 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         | set(_CONTENT_STANDARDS_ADVERTISED_TOOLS)
         | set(_PROPERTY_LISTS_ADVERTISED_TOOLS)
         | set(_COLLECTION_LISTS_ADVERTISED_TOOLS)
+        | set(EXPERIMENTAL_READ_TOOLS)
         | {
+            # AdCP 3.3 account.requests, when the AccountStore implements it.
+            "request_account",
             "get_reporting_status",
             "sync_reporting_status",
             "sync_reporting_receipts",
+            # Served only when an installed ReliableReportingService serves
+            # reporting subscriptions on the managed path.
+            "get_principal",
+            "sync_principal",
             "get_task_status",
             "list_tasks",
         }
@@ -1357,6 +1550,9 @@ class PlatformHandler(ADCPHandler[ToolContext]):
                 self._platform, tool_name
             ):
                 serving.add(tool_name)
+        for _declaration, method_name in declared_experimental_reads(self._platform.capabilities):
+            if _implements_optional_method(self._platform, method_name):
+                serving.add(method_name)
         if not serving:
             # Preserve the existing class-universe fallback for novel specialisms.
             serving.update(self.advertised_tools)
@@ -1387,6 +1583,9 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         ):
             serving.discard("list_accounts")
             self._log_account_tool_dropped("list_accounts", "list")
+        if accounts is not None and callable(getattr(accounts, "request_account", None)):
+            # AdCP 3.3 account.requests: served whenever the store implements it.
+            serving.add("request_account")
         for wire_name, adopter_name in _OPTIONAL_LEGACY_WIRE_TO_ADOPTER.items():
             if wire_name in serving and not _implements_optional_method(
                 self._platform, adopter_name
@@ -1479,6 +1678,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         auto_emit_task_webhooks: bool = True,
         buyer_agent_registry: BuyerAgentRegistry | None = None,
         brand_authorization_gate: BrandAuthorizationGate | None = None,
+        trust_grant_gate: TrustGrantGate | None = None,
         config_store: ProductConfigStore | None = None,
         property_list_fetcher: PropertyListFetcher | None = None,
         property_list_filter_mode: Literal["sdk", "platform"] = "sdk",
@@ -1495,16 +1695,30 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         # ``None`` resolves to the protocol version bundled with this SDK, so
         # every PlatformHandler has a concrete pin for schema discovery and
         # unnegotiated dispatch.
-        self._adcp_version = resolve_adcp_version(adcp_version)
-        from adcp.server.version_policy import resolve_supported_versions
+        from adcp.server.version_policy import (
+            resolve_application_adcp_version,
+            resolve_supported_versions,
+        )
 
+        self._adcp_version = resolve_application_adcp_version(
+            adcp_version=adcp_version, supported_versions=supported_versions
+        )
         self._supported_adcp_versions = resolve_supported_versions(
             supported_versions, adcp_version=self._adcp_version
         )
         self._platform = platform
+        _validate_account_requests_config(platform)
+        installed_reporting = getattr(platform, "_reliable_reporting_service", None)
+        if installed_reporting is not None:
+            # Managed reporting subscriptions read accounts and buys through
+            # this handler, under each principal's identity.
+            installed_reporting._bind_handler(self)
         self._account_activity = account_activity
         self._reporting_activity = reporting_activity
         self._reporting_status = reporting_status
+        reporting = getattr(platform, "_reliable_reporting_service", None)
+        if reporting_status is not None and reporting is not None:
+            self.reporting_status_handler = reporting._reporting_status_handler_for_support()
         self._executor = executor
         self._registry = registry
         self._state_reader = state_reader
@@ -1523,6 +1737,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         self._auto_emit_task_webhooks = auto_emit_task_webhooks
         self._buyer_agent_registry = buyer_agent_registry
         self._brand_authorization_gate = brand_authorization_gate
+        self._trust_grant_gate = trust_grant_gate
         self._config_store = config_store
         from adcp.property_lists import MCPPropertyListFetcher
 
@@ -1604,6 +1819,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         ctx: ToolContext,
         *,
         tool_name: str | None = None,
+        request_params: Any = None,
     ) -> Account[Any]:
         """Resolve a wire :class:`AccountReference` to a typed
         :class:`Account` via the platform's :class:`AccountStore`.
@@ -1689,6 +1905,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
                 "request_proposals",
                 "refine_proposals",
                 "decline_proposals",
+                "list_collections",
             }:
                 return _PublicAccount(id="")
             raise AdcpError(
@@ -1715,7 +1932,24 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         # an internal mapping, etc.). The gate is a no-op when no buyer
         # agent has been resolved (Tier 2 not wired) — see
         # :func:`_enforce_brand_authorization` for the rationale.
-        if self._brand_authorization_gate is not None:
+        if self._trust_grant_gate is not None:
+            # The trust gate owns source selection, including any explicit
+            # legacy callback. A second brand.json gate would violate the
+            # successful-trust-record precedence rule.
+            await self._trust_grant_gate.require_account(
+                resolved,
+                ctx.metadata.get(_BUYER_AGENT_METADATA_KEY),
+                signing_profile=self._grant_signing_profile(ctx),
+                operation=tool_name,
+                operation_params=(
+                    request_params.model_dump(mode="json", exclude_unset=True)
+                    if hasattr(request_params, "model_dump")
+                    else request_params
+                ),
+                spend_committing=self._wba_spend_decision(ctx),
+                wba_revocation=self._wba_revocation(ctx),
+            )
+        elif self._brand_authorization_gate is not None:
             buyer_agent_for_gate = cast(
                 "BuyerAgent | None",
                 ctx.metadata.get(_BUYER_AGENT_METADATA_KEY) if ctx.metadata else None,
@@ -1726,6 +1960,31 @@ class PlatformHandler(ADCPHandler[ToolContext]):
                 buyer_agent_for_gate,
             )
         return resolved
+
+    @classmethod
+    def _wba_spend_decision(cls, ctx: ToolContext) -> bool | None:
+        auth_info = cls._extract_auth_info(ctx)
+        value = auth_info.extra.get("wba_spend_committing") if auth_info is not None else None
+        return value if isinstance(value, bool) else None
+
+    @classmethod
+    def _wba_revocation(cls, ctx: ToolContext) -> str | None:
+        """The verified signer's revocation state, from trusted transport metadata."""
+        auth_info = cls._extract_auth_info(ctx)
+        if auth_info is None or auth_info.extra.get("signing_profile") != "web-bot-auth":
+            return None
+        value = auth_info.extra.get("wba_revocation")
+        return value if isinstance(value, str) else None
+
+    @classmethod
+    def _grant_signing_profile(
+        cls, ctx: ToolContext
+    ) -> Literal["web-bot-auth", "adcp/request-signing/v1"]:
+        """Read trusted transport metadata, never an account declaration field."""
+        auth_info = cls._extract_auth_info(ctx)
+        if auth_info is not None and auth_info.extra.get("signing_profile") == "web-bot-auth":
+            return "web-bot-auth"
+        return "adcp/request-signing/v1"
 
     @staticmethod
     def _extract_auth_info(ctx: ToolContext) -> AuthInfo | None:
@@ -1777,7 +2036,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         "submitted"`` predicate so an adopter who legitimately returns a
         sync ``{"status": "submitted", ...}`` remains an inline result.
         """
-        if (
+        if _is_framework_submitted_projection(result) or (
             isinstance(result, dict)
             and set(result.keys()) == {"task_id", "status"}
             and result.get("status") == "submitted"
@@ -1843,6 +2102,13 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             )
         return caps, has_scoped_caps
 
+    async def _declared_capabilities_for_request(
+        self, params: Any, context: ToolContext | None = None
+    ) -> DecisioningCapabilities:
+        """Admission reads the same scoped capabilities discovery projects."""
+        capabilities, _ = await self._effective_capabilities_for_request(params, context)
+        return capabilities
+
     async def _handoff_webhook_kwargs(
         self,
         params: Any,
@@ -1854,6 +2120,10 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         A registry-backed atomic outbox owns SDK-managed publication. The
         low-level target remains available for manual compatibility paths;
         an externally managed publisher instead leaves it unwired.
+
+        ``webhook_signing_profiles`` comes from this request's effective
+        capabilities (a tenant-scoped override included): dispatch refuses a
+        push registration selecting a profile outside it.
         """
         capabilities = self._platform.capabilities
         if _extract_push_notification_url_and_token(params) is not None:
@@ -1890,6 +2160,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             # remain off or it would create a second notification.
             "webhook_auto_emit": self._auto_emit_task_webhooks and not registry_owns_delivery,
             "webhook_external_owner_ready": owner_ready,
+            "webhook_signing_profiles": advertised_webhook_signing_profiles(capabilities),
         }
 
     def _build_ctx(
@@ -2046,6 +2317,9 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             supported_versions=adcp.get("supported_versions"),
             build_version=adcp.get("build_version"),
             idempotency=adcp.get("idempotency") or {"supported": False},
+            # A declared AdCP 3.3 ``adcp.implementation`` wins over the
+            # self-report ``serve()`` adds (adcp.server.implementation).
+            implementation=adcp.get("implementation"),
         )
 
         from adcp.server.version_policy import project_supported_versions
@@ -2095,7 +2369,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
                 and self._extract_auth_info(capability_ctx) is not None
             )
             if (
-                capability_version.startswith("3.2")
+                is_adcp_version_at_least(resolve_adcp_version_alias(capability_version), "3.2")
                 and hasattr(self._platform, "proposal_manager_for_tenant")
                 and can_resolve_manager
             ):
@@ -2174,6 +2448,11 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         # alongside, which the flat field can't supply.
         if caps.supported_billing and caps.account is None:
             response["account"] = {"supported_billing": list(caps.supported_billing)}
+        served_version = (
+            context.resolved_adcp_version if context is not None else None
+        ) or self._adcp_version
+        self._project_account_requests(response, served_version)
+        _project_stable_account_id(response, served_version)
         if caps.pricing_models and caps.media_buy is None and "media_buy" in supported_protocols:
             # Spec requires uniqueItems on supported_pricing_models;
             # dedupe via dict.fromkeys to preserve declaration order.
@@ -2192,14 +2471,36 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             adcp_version=(context.resolved_adcp_version if context is not None else None),
         )
 
-        from adcp.reporting.outbox.status_support import validate_status_claims
+        # AdCP 3.3: counterparty-asserted domain lists (portfolio
+        # publisher_domains, signals data_provider_domains) are bounded;
+        # truncate and flag *_complete: false rather than serve them whole.
+        bound_capability_domain_lists(response)
+
+        from adcp.reporting.outbox.status_support import _project_ready_status_claims
         from adcp.reporting.outbox.support import validate_activity_claims
 
         reporting = getattr(self._platform, "_reliable_reporting_service", None)
         if reporting is not None:
-            response = reporting.inject_capabilities(response)
+            if getattr(reporting, "_agent_offerings", None) is not None:
+                if reporting._capability_projection != "manual":
+                    response = await reporting.inject_context_capabilities(response, context)
+            else:
+                response = reporting.inject_capabilities(
+                    response,
+                    adcp_version=context.resolved_adcp_version if context is not None else None,
+                )
 
-        await validate_status_claims(response, support=self._reporting_status, handler=self)
+        signing = response.get("webhook_signing", {})
+        signing_supported = isinstance(signing, dict) and signing.get("supported") is True
+        advertised_status: dict[str, str] = {}
+        if signing_supported and self._reporting_status is not None:
+            advertised_status = await self._reporting_status.advertised_notifications()
+        _project_ready_status_claims(
+            response,
+            advertised=advertised_status,
+            support=self._reporting_status,
+            handler=self,
+        )
 
         await validate_activity_claims(
             response,
@@ -2215,6 +2516,47 @@ class PlatformHandler(ADCPHandler[ToolContext]):
 
         return response
 
+    def _project_account_requests(self, response: dict[str, Any], version: str | None) -> None:
+        """Advertise AdCP 3.3 ``account.requests`` when the store serves ``request_account``.
+
+        ``supported``, ``request_task`` and ``read_task`` are always the
+        framework's; the advisory lists come from the declared
+        ``account.requests``. A caller before 3.3 sees neither the block nor
+        the ``account.requests`` feature id, and neither does any caller when
+        the store has no ``request_account`` hook.
+        """
+        serves = callable(getattr(self._platform.accounts, "request_account", None))
+        advertise = serves and _serves_account_requests(version)
+        account = response.get("account")
+        features = [
+            item
+            for item in response.get("experimental_features") or ()
+            if item != _ACCOUNT_REQUESTS_FEATURE
+        ]
+        if advertise:
+            if not isinstance(account, dict) or not account.get("supported_billing"):
+                from adcp.exceptions import ConfigurationError
+
+                raise ConfigurationError(
+                    "accounts.request_account advertises account.requests, whose account "
+                    "block requires supported_billing, and these capabilities declare none. "
+                    "Set account=Account(supported_billing=[...])."
+                )
+            declared = account.get("requests")
+            account["requests"] = {
+                **(declared if isinstance(declared, dict) else {}),
+                "supported": True,
+                "request_task": "request_account",
+                "read_task": "list_accounts",
+            }
+            features.append(_ACCOUNT_REQUESTS_FEATURE)
+        elif isinstance(account, dict):
+            account.pop("requests", None)
+        if features:
+            response["experimental_features"] = features
+        else:
+            response.pop("experimental_features", None)
+
     # ----- Sales tools -----
 
     async def _invoke_compact_lifecycle(
@@ -2229,7 +2571,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         """Resolve account context and dispatch one compact 3.2 lifecycle task."""
         tool_ctx = context or ToolContext()
         account = await self._resolve_account(
-            getattr(params, "account", None), tool_ctx, tool_name=method_name
+            getattr(params, "account", None), tool_ctx, tool_name=method_name, request_params=params
         )
         ctx = self._build_ctx(tool_ctx, account)
         result = await _invoke_platform_method(
@@ -2256,6 +2598,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             filter_mode=self._property_list_filter_mode,
         )
         result = await self._invoke_compact_lifecycle("list_products", platform_params, context)
+        check_advertised_measurement_terms(_response_products(result))
         result = await maybe_apply_property_list_filter(
             params=params,
             response=result,
@@ -2407,6 +2750,34 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         return cast(
             "ControlMediaBuyResponse",
             await self._invoke_compact_lifecycle("control_media_buy", params, context),
+        )
+
+    async def list_proposals(  # type: ignore[override]
+        self, params: ListProposalsRequest, context: ToolContext | None = None
+    ) -> ListProposalsResponse:
+        """AdCP 3.3 experimental proposal read; the spec makes it synchronous."""
+        refuse_caller_below_release(
+            "list_proposals", context.resolved_adcp_version if context is not None else None
+        )
+        return cast(
+            "ListProposalsResponse",
+            await self._invoke_compact_lifecycle(
+                "list_proposals", params, context, allow_workflow_handoff=False
+            ),
+        )
+
+    async def list_collections(  # type: ignore[override]
+        self, params: ListCollectionsRequest, context: ToolContext | None = None
+    ) -> ListCollectionsResponse:
+        """AdCP 3.3 experimental collection-card read; ``account`` is optional."""
+        refuse_caller_below_release(
+            "list_collections", context.resolved_adcp_version if context is not None else None
+        )
+        return cast(
+            "ListCollectionsResponse",
+            await self._invoke_compact_lifecycle(
+                "list_collections", params, context, allow_workflow_handoff=False
+            ),
         )
 
     async def get_task_status(  # type: ignore[override]
@@ -2713,6 +3084,9 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         if isinstance(result, dict) and result.get("status") == "submitted":
             return cast("GetProductsResponse", result)
         response = cast("GetProductsResponse", result)
+        # AdCP 3.3: an advertised measurement_window must name a declared
+        # reporting_capabilities.measurement_windows[].window_id.
+        check_advertised_measurement_terms(_response_products(response))
         # Post-adapter: capability-gated property-list filter.
         response = cast(
             "GetProductsResponse",
@@ -2871,6 +3245,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             **webhook_kwargs,
         )
         self._maybe_auto_emit_sync_completion("create_media_buy", params, result)
+        await self._reporting_subscription_write(account.id, tool_ctx)
         return cast("CreateMediaBuyResponse", result)
 
     async def update_media_buy(  # type: ignore[override]
@@ -2885,7 +3260,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         """
         tool_ctx = context or ToolContext()
         account = await self._resolve_account(
-            params.account, tool_ctx, tool_name="update_media_buy"
+            params.account, tool_ctx, tool_name="update_media_buy", request_params=params
         )
         ctx = self._build_ctx(tool_ctx, account)
         # v1.5: hydrate ctx.recipes from the consumed proposal via the
@@ -2930,6 +3305,7 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             **await self._handoff_webhook_kwargs(params, tool_ctx),
         )
         self._maybe_auto_emit_sync_completion("update_media_buy", params, result)
+        await self._reporting_subscription_write(account.id, tool_ctx)
         return cast("UpdateMediaBuySuccess", result)
 
     # Partial creative admission is finalized at the managed completion seam,
@@ -3032,6 +3408,40 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             executor=self._executor,
             registry=self._registry,
         )
+
+    async def _reporting_subscription_write(
+        self, account_id: str | None, tool_ctx: ToolContext
+    ) -> None:
+        """Reconcile managed reporting subscriptions after a served write."""
+        reporting = getattr(self._platform, "_reliable_reporting_service", None)
+        if reporting is not None:
+            await reporting._subscription_write(account_id, tool_ctx)
+
+    async def _invoke_principal_method(
+        self, name: str, params: Any, context: ToolContext | None
+    ) -> Any:
+        reporting = getattr(self._platform, "_reliable_reporting_service", None)
+        if reporting is None or name not in reporting.reporting_tools:
+            return self._not_supported(name)
+        from adcp.reporting._errors import installed_reporting_call
+
+        tool_ctx = context or ToolContext()
+        await self._prime_auth_context(tool_ctx)
+        return await installed_reporting_call(
+            name, lambda: getattr(reporting, name)(params, tool_ctx), decisioning=True
+        )
+
+    async def get_principal(  # type: ignore[override]
+        self, params: GetPrincipalRequest, context: ToolContext | None = None
+    ) -> Any:
+        """Served by an installed ``ReliableReportingService(subscriptions=...)``."""
+        return await self._invoke_principal_method("get_principal", params, context)
+
+    async def sync_principal(  # type: ignore[override]
+        self, params: SyncPrincipalRequest, context: ToolContext | None = None
+    ) -> Any:
+        """Served by an installed ``ReliableReportingService(subscriptions=...)``."""
+        return await self._invoke_principal_method("sync_principal", params, context)
 
     async def get_reporting_status(  # type: ignore[override]
         self, params: GetReportingStatusRequest, context: ToolContext | None = None
@@ -3209,6 +3619,27 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         # (``ACCOUNT_NOT_FOUND`` until the account exists, but the
         # account exists only after this call succeeds).
         await self._prime_auth_context(tool_ctx)
+        if self._trust_grant_gate is not None:
+            for declaration in getattr(params, "accounts", []) or []:
+                row = (
+                    declaration.model_dump(mode="json", exclude_none=True)
+                    if hasattr(declaration, "model_dump")
+                    else declaration
+                )
+                if isinstance(row, dict) and row.get("account_id"):
+                    # An existing account's authority comes from seller-owned
+                    # state, never from brand/operator fields beside its id.
+                    await self._resolve_account(
+                        {"account_id": row["account_id"]}, tool_ctx, tool_name="sync_accounts"
+                    )
+                    if "brand" not in row and "operator" not in row:
+                        continue
+                await self._trust_grant_gate.require_declaration(
+                    row if isinstance(row, Mapping) else {},
+                    tool_ctx.metadata.get(_BUYER_AGENT_METADATA_KEY),
+                    signing_profile=self._grant_signing_profile(tool_ctx),
+                    wba_revocation=self._wba_revocation(tool_ctx),
+                )
         resolve_ctx = self._make_resolve_context(tool_ctx, "sync_accounts")
         if callable(upsert_request):
             result = _call_with_optional_ctx(upsert_request, params, ctx=resolve_ctx)
@@ -3218,7 +3649,12 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             result = _call_with_optional_ctx(upsert, refs, ctx=resolve_ctx)
         if inspect.isawaitable(result):
             result = await result
-        return cast("SyncAccountsResponse", _project_sync_accounts(result))
+        projected = _project_sync_accounts(result)
+        reporting = getattr(self._platform, "_reliable_reporting_service", None)
+        if reporting is not None:
+            projected = await reporting._project_accounts(projected, tool_ctx)
+        await self._reporting_subscription_write(None, tool_ctx)
+        return cast("SyncAccountsResponse", projected)
 
     async def list_accounts(  # type: ignore[override]
         self,
@@ -3257,8 +3693,64 @@ class PlatformHandler(ADCPHandler[ToolContext]):
             from adcp.reporting.outbox.activity import omit_account_activity
 
             projected = omit_account_activity(projected)
-        return cast(
-            "ListAccountsResponse", strip_credentials_from_wire_result("list_accounts", projected)
+        served = strip_credentials_from_wire_result("list_accounts", projected)
+        version = tool_ctx.resolved_adcp_version or self._adcp_version
+        if isinstance(served, dict) and not _is_adcp_32_or_newer(version):
+            # Account.revision is an AdCP 3.2 field.
+            for row in served.get("accounts") or ():
+                if isinstance(row, dict):
+                    row.pop("revision", None)
+        list_requests = getattr(self._platform.accounts, "list_requests", None)
+        if (
+            isinstance(served, dict)
+            and callable(list_requests)
+            and _serves_account_requests(version)
+            and (
+                getattr(params, "include_requests", None) is True
+                or getattr(params, "request_ids", None) is not None
+                or getattr(params, "requests_pagination", None) is not None
+            )
+        ):
+            page = _call_with_optional_ctx(list_requests, params, ctx=resolve_ctx)
+            if inspect.isawaitable(page):
+                page = await page
+            # The rows above were scrubbed before the requests were attached;
+            # a resolved request carries a full Account, so scrub them too.
+            served.update(
+                strip_credentials_from_wire_result(
+                    "list_accounts", _project_account_requests_page(page)
+                )
+            )
+        reporting = getattr(self._platform, "_reliable_reporting_service", None)
+        if reporting is not None:
+            # Managed reporting subscriptions serve the grant journal's
+            # authorized_at, the value coverage uses.
+            served = await reporting._project_accounts(served, tool_ctx)
+        return cast("ListAccountsResponse", served)
+
+    async def request_account(  # type: ignore[override]
+        self,
+        params: RequestAccountRequest,
+        context: ToolContext | None = None,
+    ) -> Any:
+        """Route ``request_account`` to :meth:`AccountStoreRequestAccount.request_account`.
+
+        AdCP 3.3 ``account.requests``. ``OPERATION_NOT_SUPPORTED`` when the
+        store has no hook. Like ``sync_accounts``, this is a bootstrap
+        task: it primes the caller's identity without resolving an
+        account. The hook scopes a change to the caller.
+        """
+        request_account = getattr(self._platform.accounts, "request_account", None)
+        if not callable(request_account):
+            return self._not_supported("request_account")
+        tool_ctx = context or ToolContext()
+        await self._prime_auth_context(tool_ctx)
+        resolve_ctx = self._make_resolve_context(tool_ctx, "request_account")
+        result = _call_with_optional_ctx(request_account, params, ctx=resolve_ctx)
+        if inspect.isawaitable(result):
+            result = await result
+        return strip_credentials_from_wire_result(
+            "request_account", _project_request_account(result)
         )
 
     # ----- Optional-method gate -----
@@ -4150,6 +4642,8 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         params: CreatePropertyListRequest,
         context: ToolContext | None = None,
     ) -> CreatePropertyListResponse:
+        # AdCP 3.3: malformed domain identifiers reject the whole request.
+        validate_property_list_identifiers(params)
         tool_ctx = context or ToolContext()
         account = await self._resolve_account(
             getattr(params, "account", None), tool_ctx, tool_name="create_property_list"
@@ -4172,6 +4666,8 @@ class PlatformHandler(ADCPHandler[ToolContext]):
         params: UpdatePropertyListRequest,
         context: ToolContext | None = None,
     ) -> UpdatePropertyListResponse:
+        # AdCP 3.3: malformed domain identifiers reject the whole request.
+        validate_property_list_identifiers(params)
         tool_ctx = context or ToolContext()
         account = await self._resolve_account(
             getattr(params, "account", None), tool_ctx, tool_name="update_property_list"

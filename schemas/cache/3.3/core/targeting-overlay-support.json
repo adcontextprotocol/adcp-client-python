@@ -1,8 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/targeting-overlay-support.json",
   "title": "Targeting Overlay Support",
-  "description": "Product-scoped package targeting dimensions that may be supplied or changed after discovery. This is the seller response shape and may disclose seller limits such as max_values_per_package, max_packages, and max_references. Product.overlay_support is the binding selectable-targeting contract: presence means the seller can apply protocol-valid values within the declared systems, countries, values, types, versions, and limits. Inherent product coverage alone does not satisfy a future-support requirement. Support does not guarantee inventory or a value-specific forecast before values are supplied; fixed prices and floors remain binding for supported selections, uniform across values except for adjustments declared by the selected fixed-price pricing option's price_adjustments, which price format option and placement_selection selections and dated windows. geo_regions and geo_regions_exclude are independent: structured support either exhaustively declares every value active in the seller's support snapshot for a country or lists the exact finite selectable subset. Buyer minimums use targeting-overlay-requirements.json. A requirement value of true matches true or any valid support object; an object requirement matches true or a containing support object. The daypart_targets boolean is the backward-compatible exception: true promises inventory_local and whole-hour granularity only, and structured support opts into IANA zones and finer time_granularity. Every valid structured support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Unrequested object fields and numeric seller limits do not participate in matching. A product declares at most one of frequency_cap: true and frequency_cap_support. Legacy frequency_cap: true keeps its broad meaning within seller-wide limits, including update support. A constrained or create-only product instead advertises frequency_cap_support, so older buyers safely treat it as unsupported.",
+  "description": "Product-scoped package targeting dimensions that may be supplied or changed after discovery. This is the seller response shape and may disclose seller limits such as max_values_per_package, max_packages, and max_references. Product.overlay_support is the binding selectable-targeting contract: presence means the seller can apply protocol-valid values within the declared systems, countries, values, types, versions, and limits. Inherent product coverage alone does not satisfy a future-support requirement. Support does not guarantee inventory or a value-specific forecast before values are supplied; fixed prices and floors remain binding for supported selections. geo_regions and geo_regions_exclude are independent: structured support either exhaustively declares every value active in the seller's support snapshot for a country or lists the exact finite selectable subset. Buyer minimums use targeting-overlay-requirements.json. A requirement value of true matches true or any valid support object; an object requirement matches true or a containing support object. The daypart_targets boolean is the backward-compatible exception: true promises inventory_local and whole-hour granularity only, and structured support opts into IANA zones and finer time_granularity. Every valid structured support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Unrequested object fields and numeric seller limits do not participate in matching. A product declares at most one of frequency_cap: true and frequency_cap_support. Legacy frequency_cap: true keeps its broad meaning within seller-wide limits, including update support. A constrained or create-only product instead advertises frequency_cap_support, so older buyers safely treat it as unsupported.",
   "type": "object",
   "definitions": {
     "supported": {
@@ -24,13 +23,13 @@
               "description": "Maximum number of country values accepted in this targeting field on one package."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
             "max_values_per_package"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -45,7 +44,7 @@
             "systems": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/metro-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/metro-system.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -60,13 +59,13 @@
               "description": "Optional maximum number of independently targeted packages the seller will create from this configured product."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
             "systems"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -82,7 +81,7 @@
           "additionalProperties": {
             "type": "array",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-type.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-type.json"
             },
             "minItems": 1,
             "uniqueItems": true
@@ -105,7 +104,7 @@
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -113,7 +112,7 @@
         "current_version",
         "system_versions"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "member_of": {
           "field": "current_version",
@@ -129,7 +128,7 @@
         "systems": {
           "type": "object",
           "propertyNames": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-place-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-place-system.json"
           },
           "additionalProperties": {
             "$ref": "#/definitions/placeCatalogSupport"
@@ -146,13 +145,13 @@
           "description": "Optional maximum number of independently place-targeted packages the seller will create from this configured product."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
         "systems"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "collectionListsSupport": {
       "x-status": "experimental",
@@ -170,13 +169,13 @@
               "description": "Maximum number of list references accepted in this targeting field on one package."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
             "max_references"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -191,19 +190,19 @@
             "supported_match_types": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/match-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/match-type.json"
               },
               "minItems": 1,
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
             "supported_match_types"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -219,19 +218,19 @@
             "families": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/browser-family.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/browser-family.json"
               },
               "minItems": 1,
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
             "families"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -249,7 +248,7 @@
             "timezone_modes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/daypart-timezone-mode.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/daypart-timezone-mode.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -264,7 +263,7 @@
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/iana-timezone.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/iana-timezone.json"
                   },
                   "minItems": 1,
                   "uniqueItems": true
@@ -272,13 +271,13 @@
               ]
             },
             "time_granularity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/daypart-time-granularity.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/daypart-time-granularity.json",
               "x-status": "experimental",
               "x-added-in": "3.3.0",
               "description": "Experimental in AdCP 3.3. Finest time-of-day resolution this product honors. Omission, and the legacy daypart_targets: true form, mean hour: whole-hour windows only. quarter_hour also honors start_time/end_time on HH:00, HH:15, HH:30, and HH:45; minute honors any HH:MM. A declared granularity includes every coarser one. A daypart entry whose start_time or end_time is finer than this value MUST be rejected with UNSUPPORTED_FEATURE at create or update time; a seller MUST NOT round it to a coarser boundary."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "required": [
@@ -312,7 +311,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     }
@@ -330,7 +329,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-region-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-region-support.json"
         }
       ]
     },
@@ -340,7 +339,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/geo-region-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/geo-region-support.json"
         }
       ]
     },
@@ -362,7 +361,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/positive-postal-area-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/positive-postal-area-support.json"
         }
       ]
     },
@@ -372,7 +371,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/positive-postal-area-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/positive-postal-area-support.json"
         }
       ]
     },
@@ -396,7 +395,7 @@
             "transport_modes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/transport-mode.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/transport-mode.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -407,7 +406,7 @@
               "description": "Maximum number of proximity entries accepted on one package."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "anyOf": [
@@ -432,7 +431,7 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -451,7 +450,11 @@
     "demographics": {
       "anyOf": [
         {
-          "$ref": "#/definitions/supported"
+          "$ref": "#/definitions/supported",
+          "deprecated": true,
+          "x-deprecated-in": "3.3.0",
+          "x-removed-in": "4.0.0",
+          "description": "Deprecated in 3.3. The 3.2 shorthand for { age: true }. Senders MUST send the object; receivers MUST accept true."
         },
         {
           "type": "object",
@@ -463,10 +466,10 @@
               "$ref": "#/definitions/supported",
               "x-status": "experimental",
               "x-added-in": "3.3.0",
-              "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only."
+              "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting)."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "anyOf": [
@@ -491,7 +494,7 @@
     "frequency_cap_support": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/frequency-cap-constraints.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/frequency-cap-constraints.json"
         }
       ],
       "description": "Independently positive constrained package-cap support. Mutually exclusive with legacy frequency_cap: a product declares one form or the other."
@@ -533,11 +536,11 @@
               "minimum": 1
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
             }
           },
           "minProperties": 1,
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -575,7 +578,7 @@
       "$ref": "#/definitions/keywordSupport"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "minProperties": 1,

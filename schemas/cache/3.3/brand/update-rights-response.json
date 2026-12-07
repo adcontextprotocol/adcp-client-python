@@ -1,15 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/brand/update-rights-response.json",
   "title": "Update Rights Response",
   "description": "Result of a rights update request. Returns updated terms and re-issued credentials on success, or errors if the update cannot be applied.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -19,24 +15,25 @@
       "properties": {
         "rights_id": {
           "type": "string",
+          "maxLength": 255,
           "description": "Rights grant identifier",
           "x-entity": "rights_grant"
         },
         "terms": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/brand/rights-terms.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/brand/rights-terms.json",
           "description": "Updated contractual terms (same shape as acquire_rights acquired response)"
         },
         "generation_credentials": {
           "type": "array",
           "description": "Re-issued credentials reflecting updated terms (new expiration dates, adjusted caps)",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/generation-credential.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/generation-credential.json"
           }
         },
         "rights_constraint": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/rights-constraint.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/rights-constraint.json"
             },
             {
               "required": [
@@ -62,10 +59,10 @@
           "description": "When changes take effect (null if pending approval from rights holder)"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -86,16 +83,17 @@
       "properties": {
         "errors": {
           "type": "array",
+          "maxItems": 100,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [

@@ -1,15 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/trusted-match/context-match-response.json",
-  "title": "Context Match Response (Router → Publisher)",
+  "title": "Context Match Response (Router \u2192 Publisher)",
   "description": "Router-to-publisher shape of the Context Match response. The router collects offers and non-keyed signals from provider responses, and preserves provider-local targeting pairs under signals_by_provider using the publisher-assigned provider_id from registration. Flattened signals.targeting_kvs is a provider-hop field and MUST NOT appear on this shape. Publisher-local targeting destination names never travel on either protocol hop; the publisher resolves each (provider_id, key) tuple through deployment configuration and drops tuples without a mapping. Envelope extension fields (ext, context) are intentionally omitted and forbidden because extension data in the context path could inadvertently carry or correlate user identity signals.",
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -22,10 +18,12 @@
         "properties": {
           "key": {
             "type": "string",
+            "maxLength": 255,
             "description": "Provider-local targeting key. Publishers resolve this together with provider_id; it is not a globally unique or publisher-owned ad-server key."
           },
           "value": {
             "type": "string",
+            "maxLength": 255,
             "description": "Targeting value preserved unchanged by the router."
           }
         },
@@ -33,7 +31,7 @@
           "key",
           "value"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     }
   },
@@ -45,13 +43,15 @@
     },
     "request_id": {
       "type": "string",
+      "maxLength": 255,
       "description": "Echoed request identifier from the context match request."
     },
     "offers": {
       "type": "array",
+      "maxItems": 100,
       "description": "Offers collected across the provider fan-out, one per activated package. An empty array means no packages matched. For simple activation, each offer has just package_id. For richer responses, offers include brand, price, summary, and creative manifest.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/trusted-match/offer.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/trusted-match/offer.json"
       }
     },
     "signals": {
@@ -60,9 +60,11 @@
       "properties": {
         "segments": {
           "type": "array",
+          "maxItems": 100,
           "description": "Contextual segment identifiers combined across provider responses.",
           "items": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 255
           }
         }
       },
@@ -92,7 +94,7 @@
         "required": [
           "targeting_kvs"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minProperties": 1
     }

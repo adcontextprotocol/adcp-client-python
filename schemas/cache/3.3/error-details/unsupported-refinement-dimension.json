@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/error-details/unsupported-refinement-dimension.json",
   "title": "Unsupported Refinement Dimension Details",
   "description": "Recommended details shape for UNSUPPORTED_FEATURE errors rejecting a refine_proposals request that uses a typed dimension omitted from the seller's explicit proposal_refinement.supported_dimensions. Lets an authorized buyer remove or translate the unsupported fields without another capability round trip.",
   "type": "object",

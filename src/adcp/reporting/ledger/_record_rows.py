@@ -17,6 +17,8 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from adcp.reporting.evidence import ReportingCanonicalDigest, ReportingControlTotalRecord
+from adcp.reporting.ledger.coverage import ReportingCoverageRecord
+from adcp.reporting.ledger.finality import reporting_finality_policy_from_storage
 from adcp.reporting.ledger.models import (
     ConsumerStatusRecord,
     ReportingAdjustmentRecord,
@@ -27,22 +29,40 @@ from adcp.reporting.ledger.models import (
     ReportingPeriodBoundary,
     ReportingRevisionRecord,
     ReportingScheduleSpec,
+    ReportingSubscriptionGeneration,
 )
-from adcp.reporting.ledger.store import _utc, managed_revision_metadata
+from adcp.reporting.ledger.store import (
+    _coverage_requirement_terms,
+    _utc,
+    managed_revision_metadata,
+)
 
 _OBLIGATION_COLUMNS = (
     "reporting_obligation_id, account_id, delivery_config_id, delivery_config_version,"
     " report_definition_id, reporting_profile, feed_purpose, period_key, period_start,"
     " period_end, source_timezone, expected_at, scope_resolved_at,"
     " automated_recovery_deadline_at, required_finality, coverage_status, media_buy_ids,"
-    " package_ids, schedule, definition, created_at, currency, consumer_id"
+    " package_ids, schedule, definition, created_at, currency, consumer_id, offering_id,"
+    " coverage"
+)
+
+#: ``offering_id`` is '' for an account-level generation and the resolved
+#: offering for a reporting subscription's generation (AdCP 3.3).
+#: ``media_buy_scope`` is ``media_buy_ids`` or ``all_media_buys``.
+_CONFIGURATION_COLUMNS = (
+    "delivery_config_id, delivery_config_version, account_id,"
+    " report_definition_id, reporting_profile, feed_purpose, required_finality,"
+    " account_timezone, schedule, media_buy_ids, activated_at, deactivated_at,"
+    " automated_recovery_seconds, status_retention_days, definition,"
+    " authoritative_party, consumer_id, quarantined, offering_id, media_buy_scope"
 )
 
 
 _REVISION_COLUMNS = (
     "reporting_revision_id, account_id, reporting_obligation_id, finality,"
     " revision_content_sha256, row_count, control_totals, observed_at, data_through,"
-    " created_at, supersedes_reporting_revision_id, finality_basis, finality_policy_id,"
+    " data_through_precision, created_at, supersedes_reporting_revision_id, finality_basis,"
+    " finality_policy_id,"
     " finalized_at, readable, readable_at_commit, source_publication_id, source_manifest_sha256,"
     " canonical_content_digest, managed_control_totals"
 )
@@ -61,7 +81,8 @@ _STATUS_COLUMNS = (
     " s.period_source_timezone, s.consumer_status, s.status_as_of, s.recorded_at,"
     " s.supersedes_reporting_status_id, s.reporting_obligation_id, s.reporting_revision_id,"
     " s.observed_revision_content_sha256, s.failure_code, s.mismatch_code,"
-    " s.consumer_commit_ref, s.seller_ledger_snapshot_id, s.seller_ledger_as_of, s.superseded"
+    " s.consumer_commit_ref, s.seller_ledger_snapshot_id, s.seller_ledger_as_of, s.superseded,"
+    " s.offering_id"
 )
 
 
@@ -109,7 +130,23 @@ def _definition_payload(
 
 
 def _definition_from_payload(payload: dict[str, Any] | None) -> ReportingDefinitionBinding | None:
-    return ReportingDefinitionBinding(**payload) if payload else None
+    if not payload:
+        return None
+    fields = dict(payload)
+    policy = None
+    if "finality_policy" in fields:
+        policy = reporting_finality_policy_from_storage(fields.pop("finality_policy"))
+    return ReportingDefinitionBinding(**fields, finality_policy=policy)
+
+
+def _configuration_definition(
+    payload: dict[str, Any] | None,
+) -> tuple[ReportingDefinitionBinding | None, str | None]:
+    if not payload:
+        return None, None
+    fields = dict(payload)
+    binding_sha256 = fields.pop("_account_binding_sha256", None)
+    return _definition_from_payload(fields), binding_sha256
 
 
 def _schedule_from_payload(payload: dict[str, Any]) -> ReportingScheduleSpec:
@@ -124,6 +161,13 @@ def _schedule_from_payload(payload: dict[str, Any]) -> ReportingScheduleSpec:
 
 
 def _configuration_payload(configuration: ReportingConfiguration) -> dict[str, Any]:
+    definition = _definition_payload(configuration.definition)
+    if configuration.account_binding_sha256 is not None:
+        assert definition is not None
+        definition = {
+            **definition,
+            "_account_binding_sha256": configuration.account_binding_sha256,
+        }
     return {
         "account_id": configuration.account_id,
         "report_definition_id": configuration.report_definition_id,
@@ -132,12 +176,35 @@ def _configuration_payload(configuration: ReportingConfiguration) -> dict[str, A
         "required_finality": configuration.required_finality,
         "account_timezone": configuration.account_timezone,
         "media_buy_ids": sorted(configuration.media_buy_ids),
-        "schedule": _schedule_payload(configuration.schedule),
-        "definition": _definition_payload(configuration.definition),
+        # ``coverage_requirement`` rides in the stored schedule document; see
+        # :func:`~adcp.reporting.ledger.store._coverage_requirement_terms`.
+        "schedule": {
+            **_schedule_payload(configuration.schedule),
+            **_coverage_requirement_terms(configuration),
+        },
+        "definition": definition,
+        # Only a subscription generation carries it, so account generations
+        # keep their content digest.
+        **(
+            {"subscription": configuration.subscription.to_storage()}
+            if configuration.subscription is not None
+            else {}
+        ),
+        **(
+            {"media_buy_scope": configuration.media_buy_scope}
+            if configuration.media_buy_scope != "media_buy_ids"
+            else {}
+        ),
     }
 
 
+def _offering(row: Sequence[Any], index: int) -> str | None:
+    """The trailing ``offering_id`` column; '' (or absent) is an account generation."""
+    return (row[index] or None) if len(row) > index else None
+
+
 def _configuration_from_row(row: Sequence[Any]) -> ReportingConfiguration:
+    definition, account_binding_sha256 = _configuration_definition(row[14])
     return ReportingConfiguration(
         delivery_config_id=row[0],
         delivery_config_version=row[1],
@@ -153,10 +220,18 @@ def _configuration_from_row(row: Sequence[Any]) -> ReportingConfiguration:
         deactivated_at=_utc(row[11]) if row[11] else None,
         automated_recovery_window=timedelta(seconds=float(row[12])),
         status_retention_days=row[13],
-        definition=_definition_from_payload(row[14]),
+        definition=definition,
+        account_binding_sha256=account_binding_sha256,
         authoritative_party=row[15],
         consumer_id=row[16],
         quarantined=row[17],
+        subscription=(
+            ReportingSubscriptionGeneration(row[0], offering)
+            if (offering := _offering(row, 18)) is not None
+            else None
+        ),
+        media_buy_scope=(row[19] if len(row) > 19 and row[19] else "media_buy_ids"),
+        coverage_requirement=row[8].get("coverage_requirement", "full"),
     )
 
 
@@ -187,6 +262,10 @@ def _obligation_from_row(row: Sequence[Any]) -> ReportingObligationRecord:
         created_at=_utc(row[20]),
         currency=row[21],
         consumer_id=row[22],
+        offering_id=_offering(row, 23),
+        coverage=(
+            ReportingCoverageRecord.from_wire(row[24]) if len(row) > 24 and row[24] else None
+        ),
     )
 
 
@@ -201,21 +280,22 @@ def _revision_from_row(row: Sequence[Any]) -> ReportingRevisionRecord:
         control_totals=tuple((name, value) for name, value in (row[6] or [])),
         observed_at=_utc(row[7]),
         data_through=_utc(row[8]) if row[8] else None,
-        created_at=_utc(row[9]),
-        supersedes_reporting_revision_id=row[10],
-        finality_basis=row[11],
-        finality_policy_id=row[12],
-        finalized_at=_utc(row[13]) if row[13] else None,
-        readable=row[14],
-        readable_at_commit=row[15],
-        source_publication_id=row[16],
-        source_manifest_sha256=row[17],
+        data_through_precision=row[9],
+        created_at=_utc(row[10]),
+        supersedes_reporting_revision_id=row[11],
+        finality_basis=row[12],
+        finality_policy_id=row[13],
+        finalized_at=_utc(row[14]) if row[14] else None,
+        readable=row[15],
+        readable_at_commit=row[16],
+        source_publication_id=row[17],
+        source_manifest_sha256=row[18],
         canonical_content_digest=(
-            ReportingCanonicalDigest.from_wire(row[18]) if row[18] is not None else None
+            ReportingCanonicalDigest.from_wire(row[19]) if row[19] is not None else None
         ),
         managed_control_totals=(
-            tuple(ReportingControlTotalRecord.from_wire(item) for item in row[19])
-            if row[19] is not None
+            tuple(ReportingControlTotalRecord.from_wire(item) for item in row[20])
+            if row[20] is not None
             else None
         ),
     )
@@ -265,6 +345,7 @@ def _status_from_row(row: Sequence[Any]) -> ConsumerStatusRecord:
         seller_ledger_snapshot_id=row[19],
         seller_ledger_as_of=_utc(row[20]) if row[20] else None,
         superseded=row[21],
+        offering_id=_offering(row, 22),
     )
 
 
@@ -303,6 +384,9 @@ def _revision_payload(revision: ReportingRevisionRecord) -> dict[str, Any]:
         "obligation": revision.reporting_obligation_id,
         "supersedes": revision.supersedes_reporting_revision_id,
     }
+    if revision.data_through_precision == "lower_bound":
+        payload["data_through_precision"] = revision.data_through_precision
+        payload["data_through"] = _utc(revision.data_through).isoformat()  # type: ignore[arg-type]
     if revision.canonical_content_digest is not None:
         payload["canonical_content_digest"] = revision.canonical_content_digest.to_wire()
     if revision.managed_control_totals is not None:

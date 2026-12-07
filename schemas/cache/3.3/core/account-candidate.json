@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/account-candidate.json",
   "title": "Account Candidate",
   "x-added-in": "3.3.0",
   "x-status": "experimental",
@@ -9,16 +8,19 @@
   "properties": {
     "account_id": {
       "type": "string",
+      "maxLength": 255,
       "x-entity": "account"
     },
     "name": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 255
     },
     "brand": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-key.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
     },
     "operator": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 255
     },
     "currency": {
       "type": "string",

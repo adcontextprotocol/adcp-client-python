@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/tracker-execution-selector.json",
   "title": "Tracker Execution Selector",
   "description": "One exact first-class manifest tracker selector in a seller production execution contract. AdCP 3.2 supports pixel_tracker, vast_tracker, and daast_tracker only; URL-slot selectors are not part of this union.",
   "oneOf": [
@@ -18,7 +17,7 @@
           "const": "pixel_tracker"
         },
         "event": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/pixel-tracking-event.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/pixel-tracking-event.json"
         },
         "method": {
           "type": "string",
@@ -31,12 +30,12 @@
           "description": "Required only when event is custom."
         },
         "execution_actor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/tracker-execution-actor.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-execution-actor.json"
         },
         "firing_paths": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/tracker-firing-path.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-firing-path.json"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -77,7 +76,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "type": "object",
@@ -93,24 +92,24 @@
           "const": "vast_tracker"
         },
         "vast_versions": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vast-tracker-constraints.json#/definitions/vast_versions"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/definitions/vast_versions"
         },
         "vast_event": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vast-tracker-constraints.json#/definitions/vast_event"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/definitions/vast_event"
         },
         "target": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vast-tracker-constraints.json#/definitions/vast_target"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/definitions/vast_target"
         },
         "offset": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vast-tracker-constraints.json#/definitions/vast_offset"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json#/definitions/vast_offset"
         },
         "execution_actor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/tracker-execution-actor.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-execution-actor.json"
         },
         "firing_paths": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/tracker-firing-path.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-firing-path.json"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -128,10 +127,10 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vast-tracker-constraints.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/vast-tracker-constraints.json"
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "type": "object",
@@ -147,24 +146,24 @@
           "const": "daast_tracker"
         },
         "daast_versions": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/daast-tracker-constraints.json#/definitions/daast_versions"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/definitions/daast_versions"
         },
         "daast_event": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/daast-tracker-constraints.json#/definitions/daast_event"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/definitions/daast_event"
         },
         "target": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/daast-tracker-constraints.json#/definitions/daast_target"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/definitions/daast_target"
         },
         "offset": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/daast-tracker-constraints.json#/definitions/daast_offset"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json#/definitions/daast_offset"
         },
         "execution_actor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/tracker-execution-actor.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-execution-actor.json"
         },
         "firing_paths": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/tracker-firing-path.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/tracker-firing-path.json"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -182,10 +181,10 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/daast-tracker-constraints.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/daast-tracker-constraints.json"
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ],
   "discriminator": {

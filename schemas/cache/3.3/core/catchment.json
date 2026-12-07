@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/catchment.json",
   "title": "Catchment",
   "description": "A catchment area definition for a store or location. Defines the geographic area from which a store draws customers. Three methods are supported: isochrone inputs (travel time + transport mode, platform resolves the shape), simple radius (distance from location), or pre-computed GeoJSON geometry (buyer provides the exact boundary). Provide exactly one method per catchment.",
   "type": "object",
@@ -23,17 +22,17 @@
           "description": "Travel time limit."
         },
         "unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/travel-time-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/travel-time-unit.json"
         }
       },
       "required": [
         "value",
         "unit"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "transport_mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/transport-mode.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/transport-mode.json",
       "description": "Transportation mode for isochrone calculation. Required when travel_time is provided."
     },
     "radius": {
@@ -46,7 +45,7 @@
           "description": "Radius distance."
         },
         "unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/distance-unit.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/distance-unit.json",
           "description": "Distance unit."
         }
       },
@@ -54,7 +53,7 @@
         "value",
         "unit"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "geometry": {
       "type": "object",
@@ -77,10 +76,10 @@
         "type",
         "coordinates"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [

@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/media-buy-available-action.json",
   "title": "Media Buy Available Action",
   "description": "An action currently available on a media buy, resolved against the buy's current status, account authorization, and applicable governance delegation. Buy changes also resolve accepted commercial_terms.change_terms: this projection MUST NOT replace negotiated rights. Issue reporting is an independent operational capability and requires no negotiated change term. The containing array is uniquely keyed by action.",
   "x-adcp-validation": {
@@ -13,11 +12,11 @@
   "type": "object",
   "properties": {
     "action": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/media-buy-available-action-id.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/media-buy-available-action-id.json",
       "description": "The action identifier."
     },
     "mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/media-buy-action-mode.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-action-mode.json",
       "description": "The single mode that applies right now on this buy for this action. Singular because the buy has a concrete state, exactly one mode applies. Buyer SDKs branch on this to decide whether to expect a synchronous response, conditional handling, or an asynchronous approval callback."
     },
     "task": {
@@ -31,25 +30,25 @@
       "description": "Task for this resolved action: operational control, commercial refinement, creative lifecycle mutation, or seller-side issue reporting."
     },
     "sla": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/sla-window.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/sla-window.json",
       "description": "Optional SLA commitment for this action on this buy. Absence means no commitment, not zero commitment."
     },
     "review_sla": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/creative-review-sla.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/creative-review-sla.json",
       "x-added-in": "3.3.0",
       "description": "Product review commitment resolved for applicable packages. Separate from the SLA for applying the creative mutation; not a negotiated change term."
     },
     "change_term_id": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/media-buy-change-term-id.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/media-buy-change-term-id.json"
     },
     "terms_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/media-buy-legacy-terms-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/media-buy-legacy-terms-ref.json"
     },
     "applicable_package_ids": {
       "type": "array",
       "description": "For a package-scoped action, the exact packages currently eligible. Omission means every relevant package. Root actions omit this field.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/applicable-package-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/applicable-package-id.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -123,7 +122,7 @@
         ],
         "properties": {
           "sla": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/escalation-sla.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/escalation-sla.json"
           },
           "mode": {
             "const": "seller_managed"
@@ -155,5 +154,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

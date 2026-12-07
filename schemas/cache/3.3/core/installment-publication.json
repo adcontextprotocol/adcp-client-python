@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/installment-publication.json",
   "title": "Installment Publication",
   "x-status": "experimental",
   "x-added-in": "3.3.0",
@@ -15,20 +14,21 @@
     },
     "posts": {
       "type": "array",
+      "maxItems": 100,
       "minItems": 1,
       "x-added-in": "3.3.0",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/published-post-asset.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/published-post-asset.json"
       },
       "description": "Each place the installment was published. Cross-posts are separate entries. A buyer can pass an entry to sync_creatives for paid amplification."
     },
     "evidence": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/placement-evidence.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/placement-evidence.json",
       "x-added-in": "3.3.0",
       "description": "Optional capture or archive of the live post."
     },
     "verified_by": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json",
       "x-added-in": "3.3.0",
       "description": "Independent verifier of the publication. Absent means the record is seller-reported."
     }

@@ -1,9 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/media-buy/media-buy-commitment-response.json",
   "title": "Media Buy Commitment Response",
   "description": "Shared result for clean product purchase and proposal acceptance. A successful result returns the MediaBuy identity and the immutable accepted commercial snapshot without embedding creative or package graphs. Optional warnings report non-blocking observations at the commitment boundary; continuing conditions remain readable as indicators through get_media_buys.",
   "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
+    }
+  ],
   "discriminator": {
     "propertyName": "status"
   },
@@ -42,7 +46,7 @@
           "minimum": 1
         },
         "media_buy_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/media-buy-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/media-buy-status.json"
         },
         "confirmed_at": {
           "type": [
@@ -54,7 +58,7 @@
         "accepted_proposal": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-proposal.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-proposal.json"
             },
             {
               "properties": {
@@ -115,7 +119,7 @@
               "product_id",
               "package_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "uniqueItems": true
@@ -123,7 +127,7 @@
         "available_actions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-media-buy-action.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/canonical-media-buy-action.json"
           },
           "uniqueItems": true
         },
@@ -133,7 +137,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/warning.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/warning.json"
               },
               {
                 "properties": {
@@ -150,14 +154,10 @@
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
-        },
-        "replayed": {
-          "type": "boolean",
-          "const": true
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
@@ -168,7 +168,7 @@
         "purchase_bindings",
         "available_actions"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
         "required": [
           "errors"
@@ -186,48 +186,49 @@
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
           },
           "minItems": 1
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
-        },
-        "replayed": {
-          "type": "boolean",
-          "const": true
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
         "status",
         "errors"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
-        "required": [
-          "media_buy_id"
+        "anyOf": [
+          {
+            "required": [
+              "media_buy_id"
+            ]
+          },
+          {
+            "required": [
+              "warnings"
+            ]
+          }
         ]
       }
     },
     {
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/task-submitted.json"
+        }
+      ],
       "title": "Commitment Submitted",
       "type": "object",
       "properties": {
         "status": {
           "type": "string",
           "const": "submitted"
-        },
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "x-entity": "task"
-        },
-        "message": {
-          "type": "string",
-          "maxLength": 2000
         },
         "expected_confirmation_at": {
           "type": "string",
@@ -238,30 +239,20 @@
         "errors": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/error.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
           }
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
-        },
-        "replayed": {
-          "type": "boolean",
-          "const": true
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
         }
       },
       "required": [
-        "status",
-        "task_id"
+        "status"
       ],
-      "additionalProperties": false,
-      "not": {
-        "required": [
-          "media_buy_id"
-        ]
-      }
+      "additionalProperties": true
     }
   ]
 }

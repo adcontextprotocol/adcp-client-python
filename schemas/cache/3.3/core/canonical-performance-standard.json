@@ -1,12 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/canonical-performance-standard.json",
   "title": "Canonical Performance Standard",
-  "description": "Compact committed metric threshold with resolvable vendor identity and no creative or brand-asset graph. metric_id has the semantics of performance-standard.json metric_id.",
+  "description": "Compact committed metric threshold with resolvable vendor identity and no creative or brand-asset graph.",
   "type": "object",
   "properties": {
     "metric": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/performance-standard-metric.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/performance-standard-metric.json"
     },
     "threshold": {
       "type": "number",
@@ -14,44 +13,16 @@
       "maximum": 1
     },
     "standard": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/viewability-standard.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/viewability-standard.json"
     },
     "vendor": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-key.json"
-    },
-    "metric_id": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/vendor-metric-id.json",
-      "x-added-in": "3.3.0"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-key.json"
     }
   },
   "required": [
     "metric",
     "threshold",
     "vendor"
-  ],
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "metric": {
-            "enum": [
-              "viewability",
-              "completion_rate"
-            ]
-          }
-        },
-        "required": [
-          "metric"
-        ]
-      },
-      "then": {
-        "not": {
-          "required": [
-            "metric_id"
-          ]
-        }
-      }
-    }
   ],
   "additionalProperties": false
 }

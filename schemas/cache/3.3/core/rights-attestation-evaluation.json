@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/rights-attestation-evaluation.json",
   "title": "Rights Attestation Evaluation",
   "description": "Seller-produced readback for one rights-grant presentation and its verifier-of-record evaluation. Buyers carry AttestationReference values in rights constraints but MUST NOT author this object or assert outcome verified. A seller trusts verified readback only when it retrieves the byte-identical result from its own local evaluation store; evaluated_by is descriptive and is not proof of provenance.",
   "type": "object",
@@ -19,7 +18,7 @@
     "reference": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-reference.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/attestation-reference.json"
         },
         {
           "type": "object",
@@ -32,7 +31,7 @@
                   "const": "brand"
                 },
                 "brand": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/brand-ref.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/brand-ref.json"
                 }
               },
               "required": [
@@ -71,7 +70,7 @@
     "evaluation": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/attestation-evaluation.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/attestation-evaluation.json"
         },
         {
           "type": "object",
@@ -116,7 +115,7 @@
       ]
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "required": [
@@ -136,5 +135,5 @@
     "scope": "Reusable evaluation of one exact rights grant by evaluation.evaluated_by. It is not a serving authorization and does not cover creative, media buy, use, country, delivery scope, or cap state.",
     "local_provenance": "A consumer MUST require outcome == verified and retrieve the byte-identical evaluation from its own local store keyed by (evaluation.evaluated_by, evaluation.reference_digest). It MUST reject buyer-authored, foreign-evaluator, missing-store, or locally mismatched readback even when evaluated_by names the consumer."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

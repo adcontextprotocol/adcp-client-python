@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/display-tag-asset.json",
   "title": "Display Tag Asset",
   "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
   "type": "object",
@@ -13,7 +12,7 @@
     "macro_declarations": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-declaration.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-declaration.json"
       },
       "minItems": 1,
       "description": "Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them."
@@ -33,8 +32,10 @@
     "sizes": {
       "x-added-in": "3.3.0",
       "type": "array",
+      "maxItems": 32,
       "minItems": 1,
       "items": {
+        "description": "Rejects `unit`: sizes are in pixels, and a unit would change what they mean.",
         "type": "object",
         "required": [
           "width",
@@ -50,12 +51,17 @@
             "minimum": 1
           }
         },
-        "additionalProperties": false
+        "additionalProperties": true,
+        "not": {
+          "required": [
+            "unit"
+          ]
+        }
       },
       "description": "Selectable entry-canvas sizes in logical pixels at which the same representation can render, rather than placement constraints or expanded states. Mutually exclusive with width/height. Omit all size fields for an unsized or responsive asset; absence does not establish compatibility with a size-constrained option."
     },
     "provenance": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/provenance.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/provenance.json",
       "description": "Provenance metadata for this asset, overriding manifest-level provenance."
     }
   },
@@ -92,7 +98,7 @@
           "const": "tag_url"
         },
         "url": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-bearing-url.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-bearing-url.json",
           "description": "Ad-request URL invoked at impression time. It is equivalent to the backward-compatible `url` asset with `url_type: \"ad_request\"`."
         }
       },
@@ -217,11 +223,11 @@
           "const": "paired_redirect"
         },
         "ad_request_url": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-bearing-url.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-bearing-url.json",
           "description": "Image or ad-request URL entered into the destination ad server. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates."
         },
         "clickthrough_url": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/macro-bearing-url.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/macro-bearing-url.json",
           "description": "Click-through URL paired with `ad_request_url`. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates. The pair MUST NOT be split, mixed, or revised independently."
         }
       },

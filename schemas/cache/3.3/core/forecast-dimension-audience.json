@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/forecast-dimension-audience.json",
   "title": "Audience Forecast Dimension",
   "description": "An audience segment dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.",
   "type": "object",
@@ -16,7 +15,7 @@
       "x-entity": "audience"
     },
     "audience_source": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/enums/audience-source.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/enums/audience-source.json",
       "description": "Origin of the audience segment."
     },
     "audience_name": {

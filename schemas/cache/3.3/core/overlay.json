@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/overlay.json",
   "title": "Overlay",
   "description": "A publisher-controlled element that renders on top of buyer creative content within the ad placement. Creative agents should avoid placing critical content (CTAs, logos, key copy) within overlay bounds.",
   "type": "object",
@@ -34,7 +33,7 @@
         }
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "bounds": {
       "type": "object",
@@ -78,12 +77,12 @@
         "height",
         "unit"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "required": [
     "id",
     "bounds"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

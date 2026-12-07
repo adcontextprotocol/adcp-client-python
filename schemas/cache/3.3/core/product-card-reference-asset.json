@@ -1,6 +1,5 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/product-card-reference-asset.json",
   "title": "Product Card Reference Asset",
   "description": "Typed seller collateral for buyer-facing product cards. Each entry carries a semantic role (coverage_map, sample_render, etc.) and a canonical asset payload. Distinct from hero_image/carousel_images (display-oriented) and from core/reference-asset.json (creative-generation oriented).",
   "type": "object",
@@ -25,16 +24,16 @@
     "asset": {
       "oneOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/image-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/image-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/video-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/video-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/markdown-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/markdown-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/core/assets/url-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/url-asset.json"
         }
       ],
       "description": "The asset payload, discriminated on asset_type (image, video, markdown, url)."

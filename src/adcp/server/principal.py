@@ -12,16 +12,18 @@ import asyncio
 import json
 import re
 import unicodedata
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 from pydantic import BaseModel, TypeAdapter
 
 from adcp._deferred_adapters import deferred_adapter
+from adcp._principal_ref import PrincipalRef
+from adcp._version import normalize_to_release_precision
 from adcp.server.idempotency import canonical_json_sha256
 from adcp.types import (
     AgentDeclarations,
@@ -37,6 +39,37 @@ from adcp.types import (
     SyncPrincipalRequest,
     SyncPrincipalResponse,
 )
+from adcp.types.domains.core.reporting_subscription_state import ReportingSubscriptionState
+
+if TYPE_CHECKING:
+    from adcp.server.base import ToolContext
+
+
+# get_principal relationship is added in AdCP 3.3 (DR-0024): result arms served
+# below 3.3 are closed, so the field is emitted only at 3.3 or later.
+_RELATIONSHIP_MIN_RELEASE = (3, 3)
+
+
+def _serves_relationship(context: ToolContext | None) -> bool:
+    """Whether the response is served at release 3.3 or later.
+
+    Compares release precision (major.minor), so a 3.3 prerelease counts as 3.3.
+    An absent, unversioned or unparseable version is treated as pre-3.3.
+    """
+    version = getattr(context, "resolved_adcp_version", None)
+    if not isinstance(version, str):
+        return False
+    try:
+        release = normalize_to_release_precision(version)
+    except ValueError:
+        return False
+    major, minor = release.split("-", 1)[0].split(".")[:2]
+    return (int(major), int(minor)) >= _RELATIONSHIP_MIN_RELEASE
+
+
+#: Inline cap of a readback account list (adcp#8619).
+_ACCOUNTS_INLINE = 1000
+
 
 # AgentReportingDestination is a union, so validation goes through an adapter.
 
@@ -63,6 +96,8 @@ class PrincipalChange:
     changed_at: datetime
     reason: str
     destination_id: str | None = None
+    #: Set for ``reporting_subscription_changed``: the subscription that changed.
+    subscription_id: str | None = None
 
 
 PrincipalChangeEmitter = Callable[[PrincipalChange], Awaitable[None]]
@@ -73,6 +108,40 @@ DestinationProofHook = Callable[
 NotificationProofHook = Callable[
     [PrincipalIdentity, AgentNotificationConfig], Awaitable[AgentNotificationConfigState]
 ]
+DeliveryConfigIdsHook = Callable[[PrincipalIdentity], Awaitable[Collection[str]]]
+#: The full ``accounts_with_exceptions``, ``accounts_unauthorized`` or
+#: ``prior_versions`` list of one subscription, for ``reporting_subscription_page``.
+SubscriptionListHook = Callable[
+    [PrincipalIdentity, str, str], Awaitable["Sequence[Mapping[str, Any]] | None"]
+]
+SubscriptionVersionsHook = Callable[
+    [PrincipalIdentity, Sequence[ReportingSubscriptionState]], Awaitable[None]
+]
+
+
+@dataclass(frozen=True)
+class ReportingSubscriptionOptions:
+    """Opt-in acceptance of the 3.3 ``reporting_subscriptions`` section.
+
+    Without these options ``PrincipalService`` keeps its 3.2 behavior and
+    ignores the section. ``delivery_config_ids`` returns every
+    ``delivery_config_id`` the caller uses through ``sync_accounts`` so a
+    ``subscription_id`` never collides with one. ``record_versions`` receives
+    every committed subscription state, so the reporting runtime keeps each
+    version's configuration for as long as its obligations are retained.
+    ``ReportingSubscriptionEngine.principal_options()`` builds these.
+    """
+
+    delivery_config_ids: DeliveryConfigIdsHook | None = None
+    record_versions: SubscriptionVersionsHook | None = None
+    clock: Callable[[], datetime] | None = None
+    #: Accept ``replace_account_configs: true``. Only a runtime that applies it
+    #: (an engine built with ``end_account_configs``) sets this; otherwise the
+    #: flag is refused with ``UNSUPPORTED_FEATURE``.
+    replace_account_configs: bool = False
+    #: The full list behind an inline readback list (adcp#8619); without it,
+    #: ``reporting_subscription_page`` pages the inline list.
+    subscription_list: SubscriptionListHook | None = None
 
 
 @dataclass
@@ -133,6 +202,58 @@ class InMemoryPrincipalRecordStore:
                 return False
             self._records[subject] = _copy_record(record)
             return True
+
+
+#: Version of the :func:`principal_record_to_document` format.
+PRINCIPAL_RECORD_DOCUMENT_VERSION = 1
+
+
+def principal_record_to_document(record: PrincipalRecord) -> dict[str, Any]:
+    """Serialize a :class:`PrincipalRecord` to plain JSON for a durable store.
+
+    ``store_revision`` is not part of the document: a durable store keeps it
+    alongside, as its compare-and-swap fence.
+    """
+    return {
+        "document_version": PRINCIPAL_RECORD_DOCUMENT_VERSION,
+        "subject": record.subject,
+        "principal_id": record.principal_id,
+        "principal_kind": record.principal_kind,
+        "configuration_version": record.configuration_version,
+        "configuration": (
+            None
+            if record.configuration is None
+            else record.configuration.model_dump(mode="json", exclude_none=True)
+        ),
+        "idempotency": {
+            key: {"digest": digest, "response": response.model_dump(mode="json", exclude_none=True)}
+            for key, (digest, response) in sorted(record.idempotency.items())
+        },
+    }
+
+
+def principal_record_from_document(
+    document: Mapping[str, Any], *, store_revision: int
+) -> PrincipalRecord:
+    """Rebuild a :class:`PrincipalRecord` from :func:`principal_record_to_document` output."""
+    version = document.get("document_version")
+    if version != PRINCIPAL_RECORD_DOCUMENT_VERSION:
+        raise ValueError(f"unsupported principal record document version {version!r}")
+    configuration = document.get("configuration")
+    return PrincipalRecord(
+        subject=document["subject"],
+        principal_id=document["principal_id"],
+        principal_kind=document["principal_kind"],
+        configuration_version=document.get("configuration_version"),
+        configuration=(
+            None if configuration is None else PrincipalState.model_validate(configuration)
+        ),
+        idempotency={
+            key: (entry["digest"], SyncPrincipalResponse.model_validate(entry["response"]))
+            for key, entry in document.get("idempotency", {}).items()
+        },
+        store_revision=store_revision,
+    )
 
 
 def _copy_record(record: PrincipalRecord) -> PrincipalRecord:
@@ -205,6 +326,13 @@ _ACCOUNT_NOTIFICATION_TYPES = frozenset(
         "reporting.ledger_changed",
         "reporting.delivery_ready",
         "reporting.status_changed",
+        # AdCP 3.3 experimental account-anchored types.
+        "creative.staged_update_changed",
+        "collection_card.updated",
+        "collection_card.removed",
+        "collection_catalog.bulk_change",
+        "proposal.created",
+        "proposal.offered",
     }
 )
 _SECRET_COORDINATE_RE = re.compile(
@@ -294,6 +422,12 @@ def _normalize_coordinate(value: str, *, field: str) -> str:
     return urlunsplit((scheme, netloc, path, "", ""))
 
 
+def _destination_id(destination: Any) -> str:
+    if isinstance(destination, Mapping):
+        return str(destination["destination_id"])
+    return str(destination.destination_id)
+
+
 def _normalize_destination(destination: AgentReportingDestination) -> AgentReportingDestination:
     payload = destination.model_dump(mode="json", exclude_none=True)
     if "location" in payload:
@@ -320,19 +454,36 @@ class PrincipalService:
         destination_proof: DestinationProofHook | None = None,
         notification_proof: NotificationProofHook | None = None,
         emit_change: PrincipalChangeEmitter | None = None,
-        accepted_async_adcp_versions: tuple[str, ...] = ("3.2",),
+        # Minor versions (the schema pattern is ``^\d+\.\d+$``) whose async
+        # payload shapes this seller emits. The SDK serves the 3.3 line by
+        # default (it declares as "3.3"); a seller pinned to 3.2
+        # passes ``("3.2",)``.
+        accepted_async_adcp_versions: tuple[str, ...] = ("3.2", "3.3"),
         accepted_webhook_signing_algorithms: tuple[str, ...] = (),
         accepted_experimental_features: tuple[str, ...] = (),
+        relationship_resolver: (
+            Callable[[PrincipalIdentity], Awaitable[Mapping[str, Any] | BaseModel | None]] | None
+        ) = None,
+        reporting_subscriptions: ReportingSubscriptionOptions | None = None,
     ) -> None:
         self._store = store or InMemoryPrincipalRecordStore()
+        self._subscriptions = reporting_subscriptions
         self._destination_proof = destination_proof
         self._notification_proof = notification_proof
         self._emit_change = emit_change
+        self._relationship_resolver = relationship_resolver
         self._accepted_declarations = {
             "async_adcp_versions": accepted_async_adcp_versions,
             "webhook_signing_algorithms": accepted_webhook_signing_algorithms,
             "experimental_features": accepted_experimental_features,
         }
+
+    def set_reporting_subscriptions(self, options: ReportingSubscriptionOptions | None) -> None:
+        """Enable (or, with ``None``, disable) the 3.3 ``reporting_subscriptions`` section.
+
+        Lets a reporting engine built from this service link back to it.
+        """
+        self._subscriptions = options
 
     def set_declaration_support(
         self,
@@ -364,6 +515,41 @@ class PrincipalService:
                 return record.principal_id
 
     async def get_principal(
+        self,
+        identity: PrincipalIdentity,
+        request: GetPrincipalRequest | Mapping[str, Any] | None = None,
+        *,
+        context: ToolContext | None = None,
+    ) -> GetPrincipalResponse:
+        """Read state and optional experimental relationship for this authenticated caller.
+
+        ``relationship`` is a 3.3-only field: the resolver is consulted, and the
+        field emitted, only when ``context.resolved_adcp_version`` is 3.3 or
+        later. Without a context, or for an unversioned or older release, the
+        response keeps the closed pre-3.3 result shape. Pass the handler's
+        ``ToolContext`` so the served release is known.
+        """
+        response = await self._get_principal_state(identity, request)
+        if (
+            self._relationship_resolver is None
+            or response.result.kind == "failed"
+            or not _serves_relationship(context)
+        ):
+            return response
+        relationship = await self._relationship_resolver(identity)
+        if relationship is None:
+            return response
+        from adcp.types.experimental_identity import GetPrincipalResponse as PreviewResponse
+
+        envelope = response.model_dump(mode="json", exclude_none=True)
+        envelope["result"]["relationship"] = (
+            relationship.model_dump(mode="json", exclude_none=True)
+            if isinstance(relationship, BaseModel)
+            else dict(relationship)
+        )
+        return PreviewResponse.model_validate(envelope)
+
+    async def _get_principal_state(
         self,
         identity: PrincipalIdentity,
         request: GetPrincipalRequest | Mapping[str, Any] | None = None,
@@ -406,9 +592,104 @@ class PrincipalService:
                     "context": request.context,
                 }
             )
-        return self._current_response(record, context=request.context)
+        response = self._current_response(record, context=request.context)
+        page = getattr(request, "reporting_subscription_page", None)
+        if page is None:
+            return response
+        return await self._subscription_page(identity, record, response, page, request.context)
+
+    async def _subscription_page(
+        self,
+        identity: PrincipalIdentity,
+        record: PrincipalRecord,
+        response: GetPrincipalResponse,
+        page: Any,
+        context: object | None,
+    ) -> GetPrincipalResponse:
+        """One page of a subscription's readback list (adcp#8619)."""
+        request = page.model_dump(mode="json", exclude_none=True)
+        subscription_id = request["subscription_id"]
+        list_name = request["list"]
+        assert record.configuration is not None
+        state = next(
+            (
+                item
+                for item in record.configuration.reporting_subscriptions or ()
+                if item.subscription_id == subscription_id
+            ),
+            None,
+        )
+        if state is None:
+            return GetPrincipalResponse.model_validate(
+                {
+                    "status": "failed",
+                    "result": {
+                        "kind": "failed",
+                        "errors": [
+                            {
+                                "code": "INVALID_REQUEST",
+                                "message": f"unknown reporting subscription {subscription_id!r}",
+                                "field": "reporting_subscription_page.subscription_id",
+                            }
+                        ],
+                    },
+                    "context": context,
+                }
+            )
+        hook = self._subscriptions.subscription_list if self._subscriptions else None
+        items = None if hook is None else await hook(identity, subscription_id, list_name)
+        if items is None:
+            dumped = state.model_dump(mode="json", exclude_none=True)
+            items = dumped.get(list_name) or []
+        pagination = request.get("pagination") or {}
+        limit = int(pagination.get("max_results") or 50)
+        cursor = pagination.get("cursor")
+        try:
+            offset = int(cursor) if cursor else 0
+        except ValueError:
+            offset = -1
+        if offset < 0 or offset > len(items):
+            return GetPrincipalResponse.model_validate(
+                {
+                    "status": "failed",
+                    "result": {
+                        "kind": "failed",
+                        "errors": [
+                            {
+                                "code": "INVALID_REQUEST",
+                                "message": "reporting_subscription_page.pagination.cursor is "
+                                "not a cursor this seller issued",
+                                "field": "reporting_subscription_page.pagination.cursor",
+                            }
+                        ],
+                    },
+                    "context": context,
+                }
+            )
+        following = offset + limit
+        page_payload: dict[str, Any] = {
+            "subscription_id": subscription_id,
+            "list": list_name,
+            list_name: [dict(item) for item in items[offset:following]],
+            "pagination": {"has_more": following < len(items), "total_count": len(items)},
+        }
+        if following < len(items):
+            page_payload["pagination"]["cursor"] = str(following)
+        envelope = response.model_dump(mode="json", exclude_none=True)
+        envelope["reporting_subscription_page"] = page_payload
+        return GetPrincipalResponse.model_validate(envelope)
 
     async def sync_principal(
+        self,
+        identity: PrincipalIdentity,
+        request: SyncPrincipalRequest | Mapping[str, Any],
+        *,
+        context: ToolContext | None = None,
+    ) -> SyncPrincipalResponse:
+        """Apply the submitted sections atomically."""
+        return await self._sync_principal(identity, request)
+
+    async def _sync_principal(
         self,
         identity: PrincipalIdentity,
         request: SyncPrincipalRequest | Mapping[str, Any],
@@ -510,6 +791,10 @@ class PrincipalService:
             if await self._store.compare_and_swap(
                 identity.subject, expected_store_revision, record
             ):
+                if self._subscriptions is not None and self._subscriptions.record_versions:
+                    await self._subscriptions.record_versions(
+                        identity, list(next_state.reporting_subscriptions or [])
+                    )
                 return response
             # A different process committed between our read and write.  Repeat
             # from the authoritative record so stale fences reject and an exact
@@ -561,6 +846,13 @@ class PrincipalService:
             destinations[index] = AgentReportingDestinationState.model_validate(payload)
             state_payload = record.configuration.model_dump(mode="json", exclude_none=True)
             state_payload["reporting_destinations"] = destinations
+            subscriptions_before = list(record.configuration.reporting_subscriptions or [])
+            subscriptions_after = subscriptions_before
+            if self._subscriptions is not None and subscriptions_before:
+                from adcp.reporting.subscriptions.registry import refresh_destination_states
+
+                subscriptions_after = refresh_destination_states(subscriptions_before, destinations)
+                state_payload["reporting_subscriptions"] = subscriptions_after
             record.configuration = PrincipalState.model_validate(state_payload)
             expected_store_revision = record.store_revision
             record.store_revision += 1
@@ -579,6 +871,21 @@ class PrincipalService:
                     destination_id,
                 )
             )
+            # Moving to action_required fires principal.changed, and so does
+            # the recovery, so a cached readback never stays action_required.
+            before = {item.subscription_id: str(item.state) for item in subscriptions_before}
+            for item in subscriptions_after:
+                if str(item.state) != before.get(item.subscription_id):
+                    await self._emit_change(
+                        PrincipalChange(
+                            record.principal_id,
+                            identity.subject,
+                            datetime.now(timezone.utc),
+                            "reporting_subscription_changed",
+                            destination_id,
+                            subscription_id=item.subscription_id,
+                        )
+                    )
         return destinations[index]
 
     async def refresh_declarations(
@@ -733,6 +1040,15 @@ class PrincipalService:
             payload["declarations"] = self._negotiate_declarations(
                 desired.declarations or AgentDeclarations()
             )
+        if self._subscriptions is not None:
+            await self._replace_subscriptions(identity, previous, desired, payload)
+        elif "reporting_subscriptions" in fields:
+            # Unsupported sections are rejected, not ignored: a buyer told
+            # "applied" would believe it registered and receive nothing.
+            raise _PrincipalValidationError(
+                "UNSUPPORTED_FEATURE",
+                "reporting_subscriptions is not a supported section on this seller",
+            )
         state = PrincipalState.model_validate(payload)
         active_notifications = [
             config for config in state.notification_configs or [] if config.active is not False
@@ -747,6 +1063,176 @@ class PrincipalService:
                 "active notification configs require an accepted webhook signing algorithm",
             )
         return state
+
+    async def _replace_subscriptions(
+        self,
+        identity: PrincipalIdentity,
+        previous: PrincipalState | None,
+        desired: PrincipalConfiguration,
+        payload: dict[str, Any],
+    ) -> None:
+        """Apply ``reporting_subscriptions`` against the destinations after this request."""
+        from adcp.reporting.subscriptions.registry import (
+            ReportingSubscriptionValidationError,
+            apply_reporting_subscriptions,
+            refresh_destination_states,
+        )
+
+        assert self._subscriptions is not None
+        destinations = payload.get("reporting_destinations") or []
+        prior = list((previous.reporting_subscriptions if previous else None) or [])
+        try:
+            if "reporting_subscriptions" in desired.model_fields_set:
+                hook = self._subscriptions.delivery_config_ids
+                payload["reporting_subscriptions"] = apply_reporting_subscriptions(
+                    prior,
+                    desired.reporting_subscriptions or [],
+                    destinations=destinations,
+                    now=self._now(),
+                    delivery_config_ids=await hook(identity) if hook else (),
+                    replace_account_configs=self._subscriptions.replace_account_configs,
+                )
+            elif prior and "reporting_destinations" in desired.model_fields_set:
+                names = {_destination_id(item) for item in destinations}
+                for item in prior:
+                    configuration = item.configuration
+                    if (
+                        str(item.state) != "inactive"
+                        and configuration.destination is not None
+                        and configuration.destination.destination_id not in names
+                    ):
+                        raise ReportingSubscriptionValidationError(
+                            f"subscription {item.subscription_id!r} names destination "
+                            f"{configuration.destination.destination_id!r}, which this "
+                            "request removes"
+                        )
+                payload["reporting_subscriptions"] = refresh_destination_states(prior, destinations)
+        except ReportingSubscriptionValidationError as error:
+            raise _PrincipalValidationError(error.code, str(error)) from None
+
+    def _now(self) -> datetime:
+        clock = self._subscriptions.clock if self._subscriptions else None
+        return clock() if clock else datetime.now(timezone.utc)
+
+    async def update_subscription_status(self, *args: Any, **kwargs: Any) -> bool:
+        """Deprecated: renamed :meth:`record_subscription_readback`; kept for one beta."""
+        import warnings
+
+        warnings.warn(
+            "update_subscription_status is renamed record_subscription_readback",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return await self.record_subscription_readback(*args, **kwargs)
+
+    async def record_subscription_readback(
+        self,
+        identity: PrincipalIdentity | PrincipalRef,
+        subscription_id: str,
+        *,
+        accounts_with_exceptions: Sequence[Mapping[str, Any]] | None = None,
+        accounts_unauthorized: Sequence[Mapping[str, Any]] | None = None,
+        changed_at: datetime | None = None,
+    ) -> bool:
+        """Record a subscription's seller-derived readback lists without version churn.
+
+        Writes ``accounts_with_exceptions[]`` and ``accounts_unauthorized[]``
+        (the TypeScript SDK's ``recordSubscriptionReadback``).
+
+        Like destination proof transitions, this does not advance the
+        caller-owned ``configuration_version``. A change emits
+        ``principal.changed`` with reason ``reporting_subscription_changed``,
+        dated ``changed_at`` (the instant the seller recorded the transition;
+        buyers date continuing re-grants from it). Returns whether anything
+        changed.
+        """
+        while True:
+            record = await self._store.get(identity.subject)
+            if not record or not record.configuration:
+                raise KeyError(subscription_id)
+            states = list(record.configuration.reporting_subscriptions or [])
+            index = next(
+                (i for i, item in enumerate(states) if item.subscription_id == subscription_id),
+                None,
+            )
+            if index is None:
+                raise KeyError(subscription_id)
+            payload = states[index].model_dump(mode="json", exclude_none=True)
+            for name, value in (
+                ("accounts_with_exceptions", accounts_with_exceptions),
+                ("accounts_unauthorized", accounts_unauthorized),
+            ):
+                if value is None:
+                    continue
+                if value:
+                    # adcp#8619: at most 1000 inline, in account_id byte order,
+                    # with the total; the rest page through get_principal.
+                    ordered = sorted(
+                        (dict(item) for item in value),
+                        key=lambda item: str(item.get("account_id")).encode("utf-8"),
+                    )
+                    payload[name] = ordered[:_ACCOUNTS_INLINE]
+                    payload[f"{name}_count"] = len(ordered)
+                else:
+                    payload.pop(name, None)
+                    payload.pop(f"{name}_count", None)
+            updated = ReportingSubscriptionState.model_validate(payload)
+            if _json(updated) == _json(states[index]):
+                return False
+            states[index] = updated
+            state_payload = record.configuration.model_dump(mode="json", exclude_none=True)
+            state_payload["reporting_subscriptions"] = states
+            record.configuration = PrincipalState.model_validate(state_payload)
+            expected_store_revision = record.store_revision
+            record.store_revision += 1
+            if await self._store.compare_and_swap(
+                identity.subject, expected_store_revision, record
+            ):
+                break
+        if self._emit_change:
+            await self._emit_change(
+                PrincipalChange(
+                    record.principal_id,
+                    identity.subject,
+                    changed_at or self._now(),
+                    "reporting_subscription_changed",
+                    subscription_id=subscription_id,
+                )
+            )
+        return True
+
+    async def reporting_subscriptions(
+        self, identity: PrincipalIdentity | PrincipalRef
+    ) -> list[ReportingSubscriptionState]:
+        """The caller's stored subscription states, for the reporting runtime."""
+        record = await self._store.get(identity.subject)
+        if record is None or record.configuration is None:
+            return []
+        return [
+            item.model_copy(deep=True)
+            for item in record.configuration.reporting_subscriptions or []
+        ]
+
+    async def reporting_subscription_ids(
+        self, identity: PrincipalIdentity | PrincipalRef
+    ) -> set[str]:
+        """Every subscription_id the caller holds, inactive ones included.
+
+        ``sync_accounts`` must reject a ``delivery_config_id`` equal to one of
+        them; subscription_id and delivery_config_id share one namespace.
+        """
+        return {item.subscription_id for item in await self.reporting_subscriptions(identity)}
+
+    async def reporting_destinations(
+        self, identity: PrincipalIdentity | PrincipalRef
+    ) -> list[AgentReportingDestinationState]:
+        """The caller's stored destination states, for the reporting runtime."""
+        record = await self._store.get(identity.subject)
+        if record is None or record.configuration is None:
+            return []
+        return [
+            item.model_copy(deep=True) for item in record.configuration.reporting_destinations or []
+        ]
 
     def _negotiate_declarations(self, declared: AgentDeclarations) -> PrincipalDeclarationsState:
         raw = declared.model_dump(mode="json", exclude_none=True)
@@ -778,17 +1264,15 @@ class PrincipalService:
             }
         )
 
-    @staticmethod
-    def _submitted_sections_are_empty(configuration: PrincipalConfiguration) -> bool:
+    def _submitted_sections_are_empty(self, configuration: PrincipalConfiguration) -> bool:
         fields = configuration.model_fields_set
         if not fields:
             return False
+        sections = {"notification_configs", "reporting_destinations"}
+        if self._subscriptions is not None:
+            sections.add("reporting_subscriptions")
         return (
-            all(
-                getattr(configuration, field) == []
-                for field in fields
-                if field in {"notification_configs", "reporting_destinations"}
-            )
+            all(getattr(configuration, field) == [] for field in fields if field in sections)
             and "declarations" not in fields
         )
 
@@ -823,6 +1307,7 @@ class PrincipalService:
 
 
 __all__ = [
+    "DeliveryConfigIdsHook",
     "DestinationProofHook",
     "InMemoryPrincipalRecordStore",
     "NotificationProofHook",
@@ -831,5 +1316,10 @@ __all__ = [
     "PrincipalIdentity",
     "PrincipalRecord",
     "PrincipalRecordStore",
+    "PRINCIPAL_RECORD_DOCUMENT_VERSION",
     "PrincipalService",
+    "ReportingSubscriptionOptions",
+    "SubscriptionVersionsHook",
+    "principal_record_from_document",
+    "principal_record_to_document",
 ]
