@@ -1076,6 +1076,111 @@ async def test_scheduled_lock_retry_runs_before_the_full_pass_finishes() -> None
         await service.close()
 
 
+async def test_reconfigured_worker_releases_idle_generation_guards() -> None:
+    service = ReliableReportingService.memory(account_context=_account_context)
+    service.sources.register(
+        "gam",
+        ScriptedReportingAdapter(redacted_capabilities(), []),
+        capability_offerings=[_capability_offering("gam")],
+    )
+    try:
+        for version in range(1, 6):
+            configuration = replace(_configuration(), delivery_config_version=version)
+            await service.configure(configuration)
+            await service.run_worker()
+            assert service._generation_locks == {}
+    finally:
+        await service.close()
+
+
+async def test_removed_generation_keeps_guard_until_waiting_turns_finish(monkeypatch) -> None:
+    service = ReliableReportingService.memory(account_context=_account_context)
+    service.sources.register(
+        "gam",
+        ScriptedReportingAdapter(redacted_capabilities(), []),
+        capability_offerings=[_capability_offering("gam")],
+    )
+    configuration = _configuration()
+    await service.configure(configuration)
+    await service.initialize()
+    key = configuration.generation_key
+    first_entered, second_entered = asyncio.Event(), asyncio.Event()
+    release_first, release_second = asyncio.Event(), asyncio.Event()
+
+    async def turn(entered: asyncio.Event, release: asyncio.Event) -> None:
+        async with service._generation_turn(key):
+            entered.set()
+            await release.wait()
+
+    first = asyncio.create_task(turn(first_entered, release_first))
+    second: asyncio.Task[None] | None = None
+    try:
+        await first_entered.wait()
+        guard = service._generation_locks[key]
+        second = asyncio.create_task(turn(second_entered, release_second))
+        await asyncio.sleep(0)
+        assert service._generation_lock_users[key] == 2
+
+        async def unavailable(_store: InMemoryReportingLedgerStore) -> tuple[()]:
+            return ()
+
+        monkeypatch.setattr(InMemoryReportingLedgerStore, "list_all_configurations", unavailable)
+        await service._refresh_agent_bindings()
+        assert key not in service._bindings
+        assert service._generation_locks[key] is guard
+
+        release_first.set()
+        await second_entered.wait()
+        assert service._generation_locks[key] is guard
+        release_second.set()
+        await asyncio.gather(first, second)
+        assert key not in service._generation_locks
+    finally:
+        release_first.set()
+        release_second.set()
+        if second is not None:
+            await asyncio.gather(first, second, return_exceptions=True)
+        else:
+            await asyncio.gather(first, return_exceptions=True)
+        await service.close()
+
+
+async def test_removed_generation_releases_guard_after_retry_finishes(monkeypatch) -> None:
+    service = ReliableReportingService.memory(account_context=_account_context)
+    service.sources.register(
+        "gam",
+        ScriptedReportingAdapter(redacted_capabilities(), []),
+        capability_offerings=[_capability_offering("gam")],
+    )
+    configuration = _configuration()
+    await service.configure(configuration)
+    await service.initialize()
+    key = configuration.generation_key
+    monkeypatch.setattr("adcp.reporting.service._LOCK_RETRY_INITIAL_SECONDS", 0.01)
+
+    async def unavailable(_store: InMemoryReportingLedgerStore) -> tuple[()]:
+        return ()
+
+    monkeypatch.setattr(InMemoryReportingLedgerStore, "list_all_configurations", unavailable)
+    service._scheduled_retry_enabled = True
+    async with service._generation_turn(key):
+        service._schedule_lock_retry(key)
+    retry = service._lock_retry_tasks[key]
+    try:
+        await service._refresh_agent_bindings()
+        assert key not in service._bindings
+        assert key in service._generation_locks
+        await asyncio.wait_for(retry, 1)
+        assert key not in service._lock_retry_tasks
+        assert key not in service._generation_locks
+    finally:
+        service._scheduled_retry_enabled = False
+        if not retry.done():
+            retry.cancel()
+            await asyncio.gather(retry, return_exceptions=True)
+        await service.close()
+
+
 def test_retry_classifies_only_lock_contention() -> None:
     from adcp.reporting.inline_storage import InlineStorageError, _InlineStorageLockContentionError
 

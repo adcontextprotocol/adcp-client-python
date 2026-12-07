@@ -13,7 +13,8 @@ import asyncio
 import inspect
 import logging
 import re
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from random import SystemRandom
@@ -1009,6 +1010,7 @@ class ReliableReportingService:
         ] = {}
         self._turn_lock = asyncio.Lock()
         self._generation_locks: dict[ReportingConfigurationGenerationKey, asyncio.Lock] = {}
+        self._generation_lock_users: dict[ReportingConfigurationGenerationKey, int] = {}
         self._lock_retry_tasks: dict[ReportingConfigurationGenerationKey, asyncio.Task[None]] = {}
         self._lock_retry_slots = asyncio.Semaphore(_LOCK_RETRY_CONCURRENCY)
         self._scheduled_retry_enabled = False
@@ -1924,6 +1926,7 @@ class ReliableReportingService:
                         if expected != deactivated:
                             self._bindings.pop(key, None)
                             self._pending_bindings.pop(key, None)
+                            self._prune_generation_lock(key)
                             raise ReliableReportingConfigurationError(
                                 "deactivated configuration differs from its frozen binding"
                             )
@@ -1932,6 +1935,7 @@ class ReliableReportingService:
                             self._bindings[key] = updated
                         if key in self._pending_bindings:
                             self._pending_bindings[key] = updated
+                        self._prune_generation_lock(key)
                         self._pending_recovery.pop(key, None)
                         self._initialization_errors.pop(key, None)
                     else:
@@ -1949,6 +1953,7 @@ class ReliableReportingService:
             current = retained.get(key)
             if current is None:
                 self._bindings.pop(key, None)
+                self._prune_generation_lock(key)
                 self._initialization_errors[key] = ReliableReportingConfigurationError(
                     "stored configuration generation is unavailable"
                 )
@@ -1962,6 +1967,7 @@ class ReliableReportingService:
             )
             if expected != current:
                 self._bindings.pop(key, None)
+                self._prune_generation_lock(key)
                 self._initialization_errors[key] = ReliableReportingConfigurationError(
                     "stored configuration differs from its frozen binding"
                 )
@@ -2393,6 +2399,30 @@ class ReliableReportingService:
     async def __aexit__(self, *_exc: object) -> None:
         await self.close()
 
+    def _prune_generation_lock(self, key: ReportingConfigurationGenerationKey) -> None:
+        if self._generation_lock_users.get(key) or key in self._lock_retry_tasks:
+            return
+        lock = self._generation_locks.get(key)
+        if lock is not None and not lock.locked():
+            self._generation_locks.pop(key, None)
+
+    @asynccontextmanager
+    async def _generation_turn(
+        self, key: ReportingConfigurationGenerationKey
+    ) -> AsyncIterator[None]:
+        lock = self._generation_locks.setdefault(key, asyncio.Lock())
+        self._generation_lock_users[key] = self._generation_lock_users.get(key, 0) + 1
+        try:
+            async with lock:
+                yield
+        finally:
+            users = self._generation_lock_users[key] - 1
+            if users:
+                self._generation_lock_users[key] = users
+            else:
+                self._generation_lock_users.pop(key)
+            self._prune_generation_lock(key)
+
     async def _scheduled_workers(self) -> None:
         """The ``worker_interval`` schedule: configuration passes and notifications.
 
@@ -2455,7 +2485,7 @@ class ReliableReportingService:
                 if self._lifecycle.stopping:
                     return
                 async with self._lock_retry_slots:
-                    async with self._generation_locks.setdefault(key, asyncio.Lock()):
+                    async with self._generation_turn(key):
                         async with self._configuration_lock:
                             binding = self._bindings.get(key)
                         if binding is None or binding.configuration.quarantined:
@@ -2478,6 +2508,7 @@ class ReliableReportingService:
         finally:
             if self._lock_retry_tasks.get(key) is asyncio.current_task():
                 self._lock_retry_tasks.pop(key, None)
+            self._prune_generation_lock(key)
 
     async def _notification_loop(self) -> None:
         worker = self._notification_worker
@@ -2585,7 +2616,7 @@ class ReliableReportingService:
                 ):
                     if self._lifecycle.stopping:
                         break
-                    async with self._generation_locks.setdefault(key, asyncio.Lock()):
+                    async with self._generation_turn(key):
                         try:
                             turn.configurations[key] = await binding.producer.run_configuration(
                                 binding.configuration, now=now
@@ -2601,7 +2632,7 @@ class ReliableReportingService:
                             if self._is_lock_contention(error):
                                 self._schedule_lock_retry(key)
                         else:
-                            retry = self._lock_retry_tasks.pop(key, None)
+                            retry = self._lock_retry_tasks.get(key)
                             if retry is not None:
                                 retry.cancel()
             extensions = (

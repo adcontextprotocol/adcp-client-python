@@ -90,6 +90,8 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
     "reporting_bound_connection", default=None
 )
+_DEFAULT_PRODUCER_LOCK_TIMEOUT_MS = 120_000
+_MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import require_frozen_currency
@@ -274,12 +276,24 @@ class PgReportingLedgerStore:
         row_storage: bool | ReportingRowStorageOptionsV1 | None = None,
         change_feed: bool = False,
         orphan_collection: ReportingOrphanCollectionOptionsV1 | None = None,
+        producer_lock_timeout: timedelta = timedelta(
+            milliseconds=_DEFAULT_PRODUCER_LOCK_TIMEOUT_MS
+        ),
     ) -> None:
         if not PG_AVAILABLE:
             raise ImportError(_INSTALL_HINT)
         # Fail at construction, naming the pair, rather than on the first read.
         require_adcp_contract()
         self._pool = pool
+        if (
+            not timedelta(0)
+            < producer_lock_timeout
+            <= timedelta(milliseconds=_MAX_POSTGRES_TIMEOUT_MS)
+        ):
+            raise ValueError(
+                "producer_lock_timeout must be positive and fit PostgreSQL milliseconds"
+            )
+        self._producer_lock_timeout_ms = max(1, producer_lock_timeout // timedelta(milliseconds=1))
         # Opt-in chunked row storage. Without it new revisions keep their rows in
         # reporting_revision_rows; reads handle both forms either way.
         self._row_storage: ReportingRowStorageV1 | None = (
@@ -505,7 +519,12 @@ class PgReportingLedgerStore:
             try:
 
                 async def acquire_account(connection: Any) -> None:
-                    await self._lock_account(connection, account_id, producer=standalone)
+                    await self._lock_account(
+                        connection,
+                        account_id,
+                        producer=standalone,
+                        producer_lock_timeout_ms=self._producer_lock_timeout_ms,
+                    )
 
                 async with seals._transaction(before_tables=acquire_account) as connection:
                     owner = asyncio.current_task()
@@ -537,7 +556,12 @@ class PgReportingLedgerStore:
         # Keep the live authorization check and ledger commit on the same
         # account transaction, including commits replayed after a restart.
         async with self.transaction(), self._connection() as connection:
-            await self._lock_account(connection, account_id, producer=standalone)
+            await self._lock_account(
+                connection,
+                account_id,
+                producer=standalone,
+                producer_lock_timeout_ms=self._producer_lock_timeout_ms,
+            )
             yield None
 
     async def create_schema(self) -> None:
@@ -1181,7 +1205,13 @@ class PgReportingLedgerStore:
             yield connection
 
     @staticmethod
-    async def _lock_account(connection: Any, account_id: str, *, producer: bool = False) -> None:
+    async def _lock_account(
+        connection: Any,
+        account_id: str,
+        *,
+        producer: bool = False,
+        producer_lock_timeout_ms: int = _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS,
+    ) -> None:
         """Serialize this account's feed appends so seq order == commit order.
 
         Steps 2 and 3 of the reporting lock order (see
@@ -1199,7 +1229,10 @@ class PgReportingLedgerStore:
                 )
             ).fetchone()
             assert previous is not None
-            await connection.execute("SELECT set_config('lock_timeout', '0', true)")
+            await connection.execute(
+                "SELECT set_config('lock_timeout', %s, true)",
+                (f"{producer_lock_timeout_ms}ms",),
+            )
             await connection.execute("SELECT set_config('statement_timeout', '0', true)")
             await connection.execute(
                 "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
@@ -1467,7 +1500,12 @@ class PgReportingLedgerStore:
         key = configuration.generation_key
         standalone = self._standalone_producer_wait()
         async with self.transaction(), self._connection() as connection:
-            await self._lock_account(connection, key.account_id, producer=standalone)
+            await self._lock_account(
+                connection,
+                key.account_id,
+                producer=standalone,
+                producer_lock_timeout_ms=self._producer_lock_timeout_ms,
+            )
             retained = await self._list_configurations_on(
                 connection,
                 account_id=key.account_id,
@@ -1836,7 +1874,12 @@ class PgReportingLedgerStore:
 
         standalone = self._standalone_producer_wait()
         async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, revision.account_id, producer=standalone)
+            await self._lock_account(
+                connection,
+                revision.account_id,
+                producer=standalone,
+                producer_lock_timeout_ms=self._producer_lock_timeout_ms,
+            )
             existing = await (
                 await connection.execute(
                     f"SELECT {_REVISION_COLUMNS}, content_sha256 FROM reporting_revisions"  # noqa: S608  # nosec B608

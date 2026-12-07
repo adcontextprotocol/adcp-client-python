@@ -3,6 +3,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import replace
+from datetime import timedelta
 
 import pytest
 from adcp_reporting_storage import PgReportingLedgerStore, PgReportingMaterializerStore
@@ -204,6 +205,105 @@ async def test_caller_owned_publication_keeps_its_lock_timeout(publication, monk
                         else:
                             async with store.source_publication(config.account_id):
                                 pass
+
+
+async def test_stuck_account_holder_retries_without_blocking_other_configurations():
+    psycopg = pytest.importorskip("psycopg")
+    from adcp.reporting.fixtures import redacted_capabilities
+    from adcp.reporting.ledger import WorkerTurn
+    from adcp.reporting.service import ReliableReportingService
+    from adcp.reporting.testing import ScriptedReportingAdapter
+    from tests.test_reliable_reporting_service import (
+        NOW,
+        _account_context,
+        _capability_offering,
+        _configuration,
+        _rows,
+    )
+
+    first_failed = asyncio.Event()
+    other_finished = asyncio.Event()
+    retry_finished = asyncio.Event()
+    failed = _configuration(account_id="account-a")
+    other = _configuration(account_id="account-b")
+    obligation = obligation_for(failed)
+    other_obligation = obligation_for(other)
+    attempts = 0
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool, producer_lock_timeout=timedelta(milliseconds=100))
+        await store.create_schema()
+
+        async def capture(_component: str, error: BaseException) -> None:
+            if isinstance(error, psycopg.errors.LockNotAvailable):
+                first_failed.set()
+
+        service = ReliableReportingService(
+            store=store,
+            account_context=_account_context,
+            clock=lambda: NOW,
+            worker_interval=timedelta(hours=1),
+            worker_error_handler=capture,
+        )
+        service.sources.register(
+            "gam",
+            ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)]),
+            capability_offerings=[_capability_offering("gam")],
+        )
+        await service.configure(failed)
+        await service.configure(other)
+        await service.initialize()
+
+        async def contested(*args, **kwargs) -> WorkerTurn:
+            nonlocal attempts
+            attempts += 1
+            await store.commit_agent_obligation(failed, obligation)
+            retry_finished.set()
+            return WorkerTurn()
+
+        async def unaffected(*args, **kwargs) -> WorkerTurn:
+            await store.commit_agent_obligation(other, other_obligation)
+            other_finished.set()
+            return WorkerTurn()
+
+        service._bindings[failed.generation_key].producer.run_configuration = contested
+        service._bindings[other.generation_key].producer.run_configuration = unaffected
+        try:
+            async with pool.connection() as blocker, blocker.transaction():
+                await blocker.execute(
+                    "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                    (failed.account_id,),
+                )
+                await service.start()
+                await asyncio.wait_for(first_failed.wait(), 5)
+                await asyncio.wait_for(other_finished.wait(), 5)
+                assert failed.generation_key in service._lock_retry_tasks
+                assert not retry_finished.is_set()
+                assert (
+                    await store.get_obligation(
+                        account_id=other.account_id,
+                        reporting_obligation_id=other_obligation.reporting_obligation_id,
+                    )
+                    == other_obligation
+                )
+                assert (
+                    await store.get_obligation(
+                        account_id=failed.account_id,
+                        reporting_obligation_id=obligation.reporting_obligation_id,
+                    )
+                    is None
+                )
+            await asyncio.wait_for(retry_finished.wait(), 10)
+            assert attempts >= 2
+            assert (
+                await store.get_obligation(
+                    account_id=failed.account_id,
+                    reporting_obligation_id=obligation.reporting_obligation_id,
+                )
+                == obligation
+            )
+        finally:
+            await service.close()
 
 
 async def test_cancelled_producer_wait_rolls_back_and_releases_connection():
