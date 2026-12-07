@@ -3754,6 +3754,9 @@ class PgReportingLedgerStore:
             )
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, account_id)
+            from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
+
+            await settle_snapshot_on(self, connection, account_id=account_id)
             live = await self._live_issue(connection, issue_key, account_id)
             if live is None:
                 raise LedgerConflictError(
