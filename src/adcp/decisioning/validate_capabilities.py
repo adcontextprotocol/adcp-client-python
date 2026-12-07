@@ -27,11 +27,15 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any
 
+from adcp._version import _read_packaged_version
 from adcp.decisioning.dispatch import validate_platform
 from adcp.decisioning.types import AdcpError
 from adcp.validation.envelope import SUPPORTED_WIRE_VERSIONS
 from adcp.validation.schema_loader import list_validator_keys
-from adcp.validation.schema_validator import validate_response
+from adcp.validation.schema_validator import ValidationIssue, validate_response
+
+#: Schema issues named in the error message; ``details["issues"]`` keeps all.
+_MESSAGE_ISSUE_LIMIT = 5
 
 if TYPE_CHECKING:
     from adcp.decisioning.handler import PlatformHandler
@@ -62,14 +66,20 @@ def _invoke_capabilities(handler: PlatformHandler) -> dict[str, Any]:
     synchronous server-boot path. **Cannot be called from inside a
     running event loop** — see #700; the stdlib's ``RuntimeError`` is
     re-raised with an SDK-specific message pointing at the opt-out.
+
+    The loop probe finishes before the handler runs, so an error the handler
+    raises is not chained to the probe's "no running event loop" (#1896).
     """
     try:
         asyncio.get_running_loop()
     except RuntimeError:
-        return asyncio.run(handler.get_adcp_capabilities())
-
-    cause = RuntimeError("asyncio.run() cannot be called from a running event loop")
-    raise _running_loop_error(cause) from cause
+        running = False
+    else:
+        running = True
+    if running:
+        cause = RuntimeError("asyncio.run() cannot be called from a running event loop")
+        raise _running_loop_error(cause) from cause
+    return asyncio.run(handler.get_adcp_capabilities())
 
 
 def _violation(reason: str, *, details: dict[str, Any]) -> AdcpError:
@@ -91,6 +101,19 @@ def _violation(reason: str, *, details: dict[str, Any]) -> AdcpError:
         recovery="terminal",
         details=details,
     )
+
+
+def _summarize_issues(issues: list[ValidationIssue]) -> str:
+    """Name the first schema issues as ``<pointer>: <message>``.
+
+    Logs and tracebacks print only the message, so the failing fields have to
+    be in it, not only in ``details`` (#1896). Issue messages are value-free.
+    """
+    shown = "; ".join(
+        f"{issue.pointer or '<root>'}: {issue.message}" for issue in issues[:_MESSAGE_ISSUE_LIMIT]
+    )
+    hidden = len(issues) - _MESSAGE_ISSUE_LIMIT
+    return f"{shown}; and {hidden} more" if hidden > 0 else shown
 
 
 def _validate_response_dict(response: Any) -> None:
@@ -134,9 +157,15 @@ def _validate_response_dict(response: Any) -> None:
     # 1. Schema-driven validation against the bundled spec schema.
     outcome = validate_response("get_adcp_capabilities", response)
     if not outcome.valid:
+        # The response is validated against the SDK's pinned schema release;
+        # the rules differ between releases, so the message names it.
+        schema_version = _read_packaged_version()
         raise _violation(
-            "response does not conform to " "protocol/get-adcp-capabilities-response.json",
+            "response does not conform to "
+            f"protocol/get-adcp-capabilities-response.json (AdCP {schema_version}): "
+            f"{_summarize_issues(outcome.issues)}",
             details={
+                "schema_version": schema_version,
                 "issues": [
                     {
                         "pointer": issue.pointer,

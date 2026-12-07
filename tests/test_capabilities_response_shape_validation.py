@@ -560,3 +560,100 @@ def test_serve_forwards_validate_at_init() -> None:
     assert (
         sig.parameters["validate_at_init"].default is True
     ), "Default must stay True to preserve sync-boot fail-fast behavior"
+
+
+# ---- The error message names the failing fields (#1896) ----
+
+
+class _MutatedHandler(PlatformHandler):
+    """Serve the real projection after ``mutate`` breaks it."""
+
+    mutate: Any = None
+
+    async def get_adcp_capabilities(
+        self,
+        params: Any = None,
+        context: Any = None,
+    ) -> dict[str, Any]:
+        response = await super().get_adcp_capabilities(params, context)
+        type(self).mutate(response)
+        return response
+
+
+def _mutated_handler(executor: ThreadPoolExecutor, mutate: Any) -> PlatformHandler:
+    handler_cls = type("_Handler", (_MutatedHandler,), {"mutate": staticmethod(mutate)})
+    return handler_cls(
+        _ConformantSalesPlatform(), executor=executor, registry=InMemoryTaskRegistry()
+    )
+
+
+def _bad_signing(response: dict[str, Any]) -> None:
+    response["webhook_signing"] = {"supported": "yes"}
+
+
+def _bad_protocols(response: dict[str, Any]) -> None:
+    response["supported_protocols"] = [1, 2, 3, 4, 5, 6, 7]
+
+
+@pytest.mark.parametrize("async_validation", [False, True])
+def test_schema_violation_message_names_the_failing_field(
+    executor: ThreadPoolExecutor, async_validation: bool
+) -> None:
+    """A pod log prints only the message, so it must carry the pointer (#1896)."""
+    from adcp._version import _read_packaged_version
+    from adcp.decisioning.validate_capabilities import (
+        validate_capabilities_response_shape_async,
+    )
+
+    handler = _mutated_handler(executor, _bad_signing)
+    with pytest.raises(AdcpError) as exc_info:
+        if async_validation:
+            asyncio.run(validate_capabilities_response_shape_async(handler))
+        else:
+            validate_capabilities_response_shape(handler)
+
+    err = exc_info.value
+    version = _read_packaged_version()
+    assert (
+        "protocol/get-adcp-capabilities-response.json "
+        f"(AdCP {version}): /webhook_signing/supported: expected type 'boolean'. "
+    ) in str(err)
+    assert err.details is not None
+    assert err.details["schema_version"] == version
+    assert [issue["pointer"] for issue in err.details["issues"]] == ["/webhook_signing/supported"]
+
+
+def test_schema_violation_message_names_the_first_five_issues(
+    executor: ThreadPoolExecutor,
+) -> None:
+    handler = _mutated_handler(executor, _bad_protocols)
+    with pytest.raises(AdcpError) as exc_info:
+        validate_capabilities_response_shape(handler)
+
+    err = exc_info.value
+    issues = (err.details or {})["issues"]
+    assert len(issues) > 5
+    named = "; ".join(f"{issue['pointer']}: {issue['message']}" for issue in issues[:5])
+    assert f"{named}; and {len(issues) - 5} more. " in str(err)
+    assert f"{issues[5]['pointer']}: {issues[5]['message']}" not in str(err).split(named)[1]
+
+
+class _FailingHandler(PlatformHandler):
+    async def get_adcp_capabilities(
+        self,
+        params: Any = None,
+        context: Any = None,
+    ) -> dict[str, Any]:
+        raise ValueError("capabilities projection failed")
+
+
+def test_handler_error_is_not_chained_to_the_loop_probe(executor: ThreadPoolExecutor) -> None:
+    """The handler's own error must not read as an event-loop bug (#1896)."""
+    handler = _FailingHandler(
+        _ConformantSalesPlatform(), executor=executor, registry=InMemoryTaskRegistry()
+    )
+    with pytest.raises(ValueError, match="capabilities projection failed") as exc_info:
+        validate_capabilities_response_shape(handler)
+
+    assert exc_info.value.__context__ is None
+    assert exc_info.value.__cause__ is None
