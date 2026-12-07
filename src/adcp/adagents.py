@@ -61,8 +61,13 @@ async def fetch_publisher_signing_pins(
     """
     from adcp.signing.canonical import canonicalize_target_uri
 
-    canonical = canonicalize_target_uri(agent_url)
-    agent = urlsplit(canonical)
+    # A malformed agent URL, or a malformed entry URL below, fails the lookup.
+    canonicalize_target_uri(agent_url)
+    # The 3.3 Agent URL matching rule: an origin-only entry authorizes the
+    # agent at that origin, whatever its path (adcontextprotocol/adcp#8862).
+    # An entry with a query, even an empty ``?``, is not origin-only, and a
+    # URL carrying userinfo matches nothing (adcontextprotocol/adcp#9011).
+    matches_agent = _agent_matcher(agent_url, ORIGIN_ONLY_AGENT_MATCHING_SINCE)
     pins: dict[str, list[dict[str, Any]] | None] = {}
     for domain in publisher_domains:
         record = await fetch_adagents(domain)
@@ -70,15 +75,8 @@ async def fetch_publisher_signing_pins(
         for entry in record.get("authorized_agents", []):
             if not isinstance(entry, dict) or not isinstance(entry.get("url"), str):
                 continue
-            url = canonicalize_target_uri(entry["url"])
-            parts = urlsplit(url)
-            # An origin-only entry authorizes the agent at that origin,
-            # whatever its path (AdCP 3.3.0-beta.6, adcontextprotocol/adcp#8862).
-            if url == canonical or (
-                parts.path == "/"
-                and not parts.query
-                and (parts.scheme, parts.netloc) == (agent.scheme, agent.netloc)
-            ):
+            canonicalize_target_uri(entry["url"])
+            if matches_agent(entry["url"]):
                 matches.append(entry)
         if not matches:
             raise ValueError("publisher must authorize a matching agent")
@@ -541,17 +539,169 @@ def normalize_url(url: str) -> str:
     return (authority + parsed.path).rstrip("/")
 
 
+ORIGIN_ONLY_AGENT_MATCHING_SINCE = "3.3.0-beta.0"
+"""First AdCP release whose origin-only ``authorized_agents[].url`` rule applies.
+
+DR-0023 / adcontextprotocol/adcp#8862. Every 3.3 prerelease counts, as for the
+SDK's other 3.3 gates.
+"""
+
+
+def uses_origin_only_agent_matching(adcp_version: str | None = None) -> bool:
+    """Whether ``adcp_version`` matches ``authorized_agents[].url`` under the 3.3 rules.
+
+    ``adcp_version`` is the negotiated or targeted AdCP release, as a release
+    (``"3.2"``, ``"3.3-rc.3"``) or a full bundle version (``"3.3.0"``).
+    ``None`` uses the release this SDK is pinned to. A version that does not
+    parse fails closed to the pre-3.3 exact matching.
+    """
+    from adcp._version import (
+        is_adcp_version_at_least,
+        resolve_adcp_version,
+        resolve_adcp_version_alias,
+    )
+
+    try:
+        version = (
+            resolve_adcp_version(None)
+            if adcp_version is None
+            else resolve_adcp_version_alias(adcp_version.strip())
+        )
+        return is_adcp_version_at_least(version, ORIGIN_ONLY_AGENT_MATCHING_SINCE)
+    except (AttributeError, ValueError):
+        return False
+
+
+@dataclass(frozen=True)
+class _CanonicalAgentUrl:
+    url: str
+    origin: str
+    origin_only: bool
+
+
+def _canonical_agent_url(url: object) -> _CanonicalAgentUrl | None:
+    """Canonicalize an agent URL under the AdCP URL canonicalization rules, or ``None``.
+
+    Scheme and host are lowercased, default ports dropped, dot segments,
+    fragments and unreserved percent-encoding normalized away, and one
+    trailing root dot removed from a DNS host. ``None`` (matches nothing) for
+    a non-HTTP(S) or unparseable URL, a host ending in more than one dot, and
+    a URL carrying userinfo: credentials are rejected, never stripped, as the
+    AdCP server and the TypeScript SDK do (adcontextprotocol/adcp#9011).
+    """
+    from adcp.signing.canonical import canonicalize_target_uri
+
+    if not isinstance(url, str):
+        return None
+    raw = url.strip()
+    try:
+        parts = urlsplit(raw)
+    except ValueError:
+        return None
+    if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        return None
+    if "@" in parts.netloc:
+        return None
+    try:
+        canonical = canonicalize_target_uri(raw)
+    except ValueError:
+        return None
+    canonical_parts = urlsplit(canonical)
+    origin = f"{canonical_parts.scheme}://{canonical_parts.netloc}"
+    # canonicalize_target_uri keeps an empty query as a trailing ``?``, so a
+    # ``?`` anywhere means the entry carries a query and is not origin-only.
+    return _CanonicalAgentUrl(
+        url=canonical,
+        origin=origin,
+        origin_only=canonical_parts.path == "/" and "?" not in canonical,
+    )
+
+
+def _legacy_agent_url_key(url: object) -> str | None:
+    """The pre-3.3 matching key: :func:`normalize_url`, refusing userinfo."""
+    if not isinstance(url, str) or not url.strip():
+        return None
+    try:
+        parsed = urlparse(url.strip())
+        if "@" in parsed.netloc:
+            return None
+        return normalize_url(url)
+    except ValueError:
+        return None
+
+
+def _agent_matcher(agent_url: str, adcp_version: str | None) -> Callable[[object], bool]:
+    """Build the ``authorized_agents[].url`` predicate for one agent URL."""
+    if not uses_origin_only_agent_matching(adcp_version):
+        agent_key = _legacy_agent_url_key(agent_url)
+
+        def legacy(entry_url: object) -> bool:
+            return agent_key is not None and _legacy_agent_url_key(entry_url) == agent_key
+
+        return legacy
+
+    agent = _canonical_agent_url(agent_url)
+
+    def spec(entry_url: object) -> bool:
+        if agent is None:
+            return False
+        entry = _canonical_agent_url(entry_url)
+        if entry is None:
+            return False
+        return entry.url == agent.url or (entry.origin_only and entry.origin == agent.origin)
+
+    return spec
+
+
+def agent_url_matches_authorized_entry(
+    entry_url: str, agent_url: str, *, adcp_version: str | None = None
+) -> bool:
+    """Whether ``agent_url`` matches one ``authorized_agents[].url`` entry.
+
+    At AdCP 3.3 or later (``adcp_version``, default the SDK's pinned release),
+    the adagents.json "Agent URL matching" rules apply (DR-0023,
+    adcontextprotocol/adcp#8862, #9011). Both URLs are canonicalized with the
+    AdCP URL canonicalization rules, so scheme and host case, default ports,
+    dot segments, unreserved percent-encoding, fragments and one trailing root
+    dot on the host never matter, while the scheme, host and port always do.
+
+    - An origin-only entry, whose canonical form has the root path and no
+      query (``https://agent.example.com`` or ``https://agent.example.com/``),
+      matches every agent URL at the same canonical origin, including
+      ``https://agent.example.com/mcp``.
+    - Any other entry, including one with a query (even an empty ``?``),
+      matches only the same canonical URL: path case, a trailing slash
+      (``/mcp`` vs ``/mcp/``) and the query stay significant.
+    - A URL carrying userinfo, a host ending in more than one dot, a
+      non-HTTP(S) URL and an unparseable URL match nothing.
+
+    Below AdCP 3.3 the pre-3.3 rule is kept: :func:`normalize_url` equality,
+    so an origin-only entry matches only an agent served at that origin's
+    root. A URL carrying userinfo matches nothing there either.
+
+    Supply-path verification is not affected; it keeps exact matching until
+    a new supply-path semantics version (AdCP 4.0).
+    """
+    return _agent_matcher(agent_url, adcp_version)(entry_url)
+
+
 def find_authorized_agent_entries(
-    adagents_data: dict[str, Any], agent_url: str
+    adagents_data: dict[str, Any],
+    agent_url: str,
+    *,
+    adcp_version: str | None = None,
 ) -> list[dict[str, Any]]:
     """Return all entries listing an agent, independently of property binding.
 
     A non-empty result distinguishes a listed agent whose selectors resolve to
     no properties from an unlisted agent. Entries are returned in document order
     without copying or modifying them. Malformed sibling entries and URL values
-    are skipped. Matching preserves HTTP/HTTPS equivalence and path semantics,
-    except that an origin-only entry (root path, no query) lists every agent at
-    that origin, whatever its path (AdCP 3.3.0-beta.6, adcontextprotocol/adcp#8862).
+    are skipped. Each entry is matched with
+    :func:`agent_url_matches_authorized_entry` under ``adcp_version`` (default
+    the SDK's pinned release): at AdCP 3.3 or later an origin-only entry lists
+    every agent at its origin, whatever the agent's path, and every matching
+    entry is returned, so callers take the union of their scopes
+    (adcontextprotocol/adcp#9011).
 
     Raises AdagentsValidationError if the document is not an object with an
     ``authorized_agents`` array.
@@ -561,30 +711,12 @@ def find_authorized_agent_entries(
     authorized_agents = adagents_data.get("authorized_agents")
     if not isinstance(authorized_agents, list):
         raise AdagentsValidationError("adagents.json must have 'authorized_agents' array")
-    normalized_agent_url = normalize_url(agent_url)
-    matches: list[dict[str, Any]] = []
-    for agent in authorized_agents:
-        if not isinstance(agent, dict):
-            continue
-        entry_url = agent.get("url")
-        if not isinstance(entry_url, str) or not entry_url.strip():
-            continue
-        try:
-            normalized_entry_url = normalize_url(entry_url)
-        except ValueError:
-            continue
-        if normalized_entry_url == normalized_agent_url or (
-            _is_origin_only(entry_url)
-            and normalized_agent_url.startswith(normalized_entry_url + "/")
-        ):
-            matches.append(agent)
-    return matches
-
-
-def _is_origin_only(url: str) -> bool:
-    """Whether an ``authorized_agents[].url`` names an origin: root path, no query."""
-    parsed = urlparse(url.strip())
-    return parsed.path in ("", "/") and not parsed.query
+    matches_agent = _agent_matcher(agent_url, adcp_version)
+    return [
+        agent
+        for agent in authorized_agents
+        if isinstance(agent, dict) and matches_agent(agent.get("url"))
+    ]
 
 
 def domain_matches(property_domain: str, agent_domain_pattern: str) -> bool:
@@ -681,6 +813,8 @@ def verify_agent_authorization(
     agent_url: str,
     property_type: str | None = None,
     property_identifiers: list[dict[str, str]] | None = None,
+    *,
+    adcp_version: str | None = None,
 ) -> bool:
     """Check if agent is authorized for a property.
 
@@ -689,6 +823,8 @@ def verify_agent_authorization(
         agent_url: URL of the sales agent to verify
         property_type: Type of property (website, app, etc.) - optional
         property_identifiers: List of identifiers to match - optional
+        adcp_version: The negotiated or targeted AdCP release. ``None`` uses
+            the release this SDK is pinned to.
 
     Returns:
         True if agent is authorized, False otherwise
@@ -700,9 +836,15 @@ def verify_agent_authorization(
         - If property_type/identifiers are None, checks if agent is authorized
           for ANY property on this domain
         - Implements AdCP domain matching rules
-        - Agent URLs are matched ignoring protocol and trailing slash
+        - Agent URLs are matched with :func:`agent_url_matches_authorized_entry`.
+          At AdCP 3.3 or later an origin-only entry authorizes every agent at
+          its origin, the URLs are compared in canonical form (the scheme,
+          host, port, path and query are significant), and the agent is
+          authorized when any matching entry authorizes it, so its scope is
+          the union of theirs. Below 3.3 an entry matches only the same URL,
+          ignoring protocol, trailing slash and query.
     """
-    for agent in find_authorized_agent_entries(adagents_data, agent_url):
+    for agent in find_authorized_agent_entries(adagents_data, agent_url, adcp_version=adcp_version):
         # Found matching agent - now check properties
         properties = agent.get("properties")
 
@@ -1727,6 +1869,8 @@ async def verify_agent_for_property(
     property_type: str | None = None,
     timeout: float = 10.0,
     client: httpx.AsyncClient | None = None,
+    *,
+    adcp_version: str | None = None,
 ) -> bool:
     """Convenience wrapper to fetch adagents.json and verify authorization in one call.
 
@@ -1737,6 +1881,8 @@ async def verify_agent_for_property(
         property_type: Type of property (website, app, etc.) - optional
         timeout: Request timeout in seconds
         client: Optional httpx.AsyncClient for connection pooling
+        adcp_version: The negotiated or targeted AdCP release, passed to
+            :func:`verify_agent_authorization`
 
     Returns:
         True if agent is authorized, False otherwise
@@ -1752,6 +1898,7 @@ async def verify_agent_for_property(
         agent_url=agent_url,
         property_type=property_type,
         property_identifiers=property_identifiers,
+        adcp_version=adcp_version,
     )
 
 
@@ -2119,7 +2266,12 @@ def get_all_tags(adagents_data: dict[str, Any]) -> set[str]:
     return tags
 
 
-def get_properties_by_agent(adagents_data: dict[str, Any], agent_url: str) -> list[dict[str, Any]]:
+def get_properties_by_agent(
+    adagents_data: dict[str, Any],
+    agent_url: str,
+    *,
+    adcp_version: str | None = None,
+) -> list[dict[str, Any]]:
     """Get all properties authorized for a specific agent.
 
     Handles all authorization types per the AdCP specification:
@@ -2141,9 +2293,15 @@ def get_properties_by_agent(adagents_data: dict[str, Any], agent_url: str) -> li
     under-authorize against managed-network parent files that only inline
     a subset of their child domains.
 
+    Every ``authorized_agents`` entry that matches the agent counts (see
+    :func:`find_authorized_agent_entries`), so at AdCP 3.3 or later the result
+    is the union of their properties.
+
     Args:
         adagents_data: Parsed adagents.json data
         agent_url: URL of the agent to filter by
+        adcp_version: The negotiated or targeted AdCP release. ``None`` uses
+            the release this SDK is pinned to.
 
     Returns:
         List of properties for the specified agent (empty if agent not found)
@@ -2151,7 +2309,12 @@ def get_properties_by_agent(adagents_data: dict[str, Any], agent_url: str) -> li
     Raises:
         AdagentsValidationError: If adagents_data is malformed
     """
-    return _resolve_properties_for_agent(adagents_data, agent_url, permissive_bare_top_level=False)
+    return _resolve_properties_for_agent(
+        adagents_data,
+        agent_url,
+        permissive_bare_top_level=False,
+        adcp_version=adcp_version,
+    )
 
 
 def resolve_properties_for_agent(
@@ -2161,6 +2324,7 @@ def resolve_properties_for_agent(
     mode: PropertyResolutionMode = "strict",
     publisher_domain: str | None = None,
     allow_any_domain: bool = False,
+    adcp_version: str | None = None,
 ) -> list[dict[str, Any]]:
     """Resolve properties for an agent with an explicit strict/permissive mode.
 
@@ -2206,6 +2370,10 @@ def resolve_properties_for_agent(
         publisher_domain: Permissive mode only: the publisher domain the
             document was fetched for, gating the bare-entry fallback.
         allow_any_domain: Permissive mode only: skip the domain gate.
+        adcp_version: The negotiated or targeted AdCP release, which selects
+            the ``authorized_agents[].url`` matching rule (see
+            :func:`find_authorized_agent_entries`). ``None`` uses the release
+            this SDK is pinned to.
 
     Returns:
         List of properties for the specified agent.
@@ -2223,6 +2391,7 @@ def resolve_properties_for_agent(
             adagents_data,
             agent_url,
             permissive_bare_top_level=False,
+            adcp_version=adcp_version,
         )
     if mode == "permissive":
         if publisher_domain is None and not allow_any_domain:
@@ -2239,6 +2408,7 @@ def resolve_properties_for_agent(
             bare_entry_domain=(
                 None if publisher_domain is None else _publisher_domain_host(publisher_domain)
             ),
+            adcp_version=adcp_version,
         )
     raise ValueError("mode must be 'strict' or 'permissive'")
 
@@ -2249,9 +2419,10 @@ def _resolve_properties_for_agent(
     *,
     permissive_bare_top_level: bool,
     bare_entry_domain: str | None = None,
+    adcp_version: str | None = None,
 ) -> list[dict[str, Any]]:
     """Implementation shared by strict and opt-in permissive property resolution."""
-    matches = find_authorized_agent_entries(adagents_data, agent_url)
+    matches = find_authorized_agent_entries(adagents_data, agent_url, adcp_version=adcp_version)
 
     top_level_properties = adagents_data.get("properties", [])
     if not isinstance(top_level_properties, list):
@@ -3047,6 +3218,8 @@ async def fetch_agent_authorizations(
     publisher_domains: list[str],
     timeout: float = 10.0,
     client: httpx.AsyncClient | None = None,
+    *,
+    adcp_version: str | None = None,
 ) -> dict[str, AuthorizationContext]:
     """Fetch authorization contexts by checking publisher adagents.json files.
 
@@ -3061,6 +3234,10 @@ async def fetch_agent_authorizations(
         publisher_domains: List of publisher domains to check (e.g., ["nytimes.com", "wsj.com"])
         timeout: Request timeout in seconds for each fetch
         client: Optional httpx.AsyncClient for connection pooling
+        adcp_version: The negotiated or targeted AdCP release, which selects
+            the ``authorized_agents[].url`` matching rule (see
+            :func:`verify_agent_authorization`). ``None`` uses the release
+            this SDK is pinned to.
 
     Returns:
         Dictionary mapping publisher domain to AuthorizationContext.
@@ -3094,11 +3271,13 @@ async def fetch_agent_authorizations(
             adagents_data = await fetch_adagents(domain, timeout=timeout, client=client)
 
             # Check if agent is authorized
-            if not verify_agent_authorization(adagents_data, agent_url):
+            if not verify_agent_authorization(adagents_data, agent_url, adcp_version=adcp_version):
                 return (domain, None)
 
             # Get properties for this agent
-            properties = get_properties_by_agent(adagents_data, agent_url)
+            properties = get_properties_by_agent(
+                adagents_data, agent_url, adcp_version=adcp_version
+            )
 
             # Create authorization context
             return (domain, AuthorizationContext(properties))

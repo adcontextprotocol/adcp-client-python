@@ -382,10 +382,17 @@ class TestVerifyAgentAuthorization:
             adagents_data, "https://sales-agent.example.com", None, None
         )
 
-    def test_agent_url_protocol_agnostic(self):
-        """Agent URL matching should ignore protocol."""
+    def test_agent_url_protocol_agnostic_below_33(self):
+        """Before AdCP 3.3, agent URL matching ignores protocol."""
         adagents_data = {"authorized_agents": [{"url": "https://sales-agent.example.com"}]}
         assert verify_agent_authorization(
+            adagents_data, "http://sales-agent.example.com", None, None, adcp_version="3.2"
+        )
+
+    def test_agent_url_scheme_is_significant_at_33(self):
+        """AdCP 3.3 Agent URL matching: the scheme always matters (#1908)."""
+        adagents_data = {"authorized_agents": [{"url": "https://sales-agent.example.com"}]}
+        assert not verify_agent_authorization(
             adagents_data, "http://sales-agent.example.com", None, None
         )
 
@@ -2445,8 +2452,8 @@ class TestGetPropertiesByAgent:
             "https://agent3.example.com",
         }
 
-    def test_get_properties_by_agent_protocol_agnostic(self):
-        """Should match agent URL regardless of protocol."""
+    def test_get_properties_by_agent_protocol_agnostic_below_33(self):
+        """Before AdCP 3.3, the agent URL matches regardless of protocol."""
         adagents_data = {
             "authorized_agents": [
                 {
@@ -2464,9 +2471,13 @@ class TestGetPropertiesByAgent:
             ]
         }
 
-        properties = get_properties_by_agent(adagents_data, "http://agent1.example.com")
+        properties = get_properties_by_agent(
+            adagents_data, "http://agent1.example.com", adcp_version="3.2"
+        )
         assert len(properties) == 1
         assert properties[0]["name"] == "Site 1"
+        # AdCP 3.3 Agent URL matching: the scheme always matters (#1908).
+        assert get_properties_by_agent(adagents_data, "http://agent1.example.com") == []
 
     def test_get_properties_by_agent_not_found(self):
         """Should return empty list for unknown agent."""

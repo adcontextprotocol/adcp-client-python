@@ -1588,7 +1588,10 @@ is_authorized = await verify_agent_for_property(
 - Exact match: `example.com` matches `example.com`
 - Common subdomains: `www.example.com` matches `example.com`
 - Wildcards: `api.example.com` matches `*.example.com`
-- Protocol-agnostic: `http://agent.com` matches `https://agent.com`
+
+**Agent URL Matching** (`authorized_agents[].url`, pass `adcp_version=` for the negotiated release; the default is the SDK's pinned release):
+- AdCP 3.3 or later: both URLs are compared in canonical form, so scheme and host case, default ports and fragments do not matter, while the scheme, host, port, path, trailing slash and query do. An origin-only entry (`https://agent.com` or `https://agent.com/`) authorizes every agent at that origin, such as `https://agent.com/mcp`. When several entries match, the agent's scope is their union. A URL with userinfo matches nothing.
+- AdCP 3.2 and earlier: an entry matches only the same URL, ignoring protocol, trailing slash and query, so `http://agent.com` matches `https://agent.com`.
 
 **Use Cases:**
 - Sales agents verify authorization before accepting media buys
