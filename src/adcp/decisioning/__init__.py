@@ -140,6 +140,7 @@ from adcp.decisioning.negotiation import (
     preflight_refinement_batch_or_raise,
     prepare_refinement_result,
     snapshot_refinement_sources,
+    validate_extend_hold_source_states_or_raise,
     validate_finalize_source_states_or_raise,
     validate_refinement_response_or_raise,
 )
@@ -591,6 +592,7 @@ __all__ = [
     "preflight_refinement_batch_or_raise",
     "prepare_refinement_result",
     "snapshot_refinement_sources",
+    "validate_extend_hold_source_states_or_raise",
     "validate_finalize_source_states_or_raise",
     "validate_refinement_response_or_raise",
     "ref_account_id",
