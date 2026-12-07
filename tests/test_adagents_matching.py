@@ -50,12 +50,44 @@ def document(url: Any = AGENT, tags: list[str] | None = None) -> dict[str, Any]:
         "\thttps://sales.example.com/mcp/\n",
     ],
 )
-def test_normalization_retains_protocol_and_path_contract(url: str) -> None:
+def test_normalization_retains_protocol_and_path_contract_below_33(url: str) -> None:
+    """Before AdCP 3.3, matching ignores protocol, trailing slash and query."""
     assert normalize_url(url) == "sales.example.com/mcp"
+    doc = document(url)
+    assert find_authorized_agent_entries(doc, AGENT, adcp_version="3.2") == doc["authorized_agents"]
+    assert get_properties_by_agent(doc, AGENT, adcp_version="3.2") == doc["properties"]
+    assert verify_agent_authorization(doc, AGENT, adcp_version="3.2")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://SALES.Example.com:443/mcp",
+        "https://sales.example.com/mcp#fragment",
+        " https://sales.example.com/mcp ",
+        "\thttps://sales.example.com/mcp\n",
+    ],
+)
+def test_canonical_spellings_match_at_33(url: str) -> None:
     doc = document(url)
     assert find_authorized_agent_entries(doc, AGENT) == doc["authorized_agents"]
     assert get_properties_by_agent(doc, AGENT) == doc["properties"]
     assert verify_agent_authorization(doc, AGENT)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://sales.example.com/mcp/",
+        "http://sales.example.com:80/mcp",
+        "https://sales.example.com/mcp/?q=x#fragment",
+    ],
+)
+def test_scheme_trailing_slash_and_query_are_significant_at_33(url: str) -> None:
+    """AdCP 3.3 Agent URL matching (#1908): compared in canonical form."""
+    doc = document(url)
+    assert find_authorized_agent_entries(doc, AGENT) == []
+    assert not verify_agent_authorization(doc, AGENT)
 
 
 @pytest.mark.parametrize(
@@ -114,10 +146,15 @@ def test_normalization_strips_surrounding_whitespace_on_either_side() -> None:
 
 @pytest.mark.parametrize(
     "url",
-    ["https://sales.example.com", "https://SALES.example.com/", "http://sales.example.com:80"],
+    [
+        "https://sales.example.com",
+        "https://SALES.example.com/",
+        "https://sales.example.com:443",
+        "https://sales.example.com.",
+    ],
 )
 def test_an_origin_only_entry_lists_every_agent_at_its_origin(url: str) -> None:
-    """AdCP 3.3.0-beta.6 (adcontextprotocol/adcp#8862): matching only widens."""
+    """AdCP 3.3 (adcontextprotocol/adcp#8862): an origin-only entry matches any path."""
     doc = document(url)
     assert find_authorized_agent_entries(doc, AGENT) == doc["authorized_agents"]
     assert get_properties_by_agent(doc, AGENT) == doc["properties"]
@@ -128,9 +165,13 @@ def test_an_origin_only_entry_lists_every_agent_at_its_origin(url: str) -> None:
     "url",
     [
         "https://sales.example.com/?q=x",
+        "https://sales.example.com/?",
         "https://sales.example.com:8443",
         "https://example.com",
         "https://sales.example.com.evil.test",
+        "http://sales.example.com",
+        "https://user:pass@sales.example.com",
+        "https://sales.example.com..",
     ],
 )
 def test_only_a_bare_origin_widens(url: str) -> None:
@@ -175,6 +216,10 @@ async def test_signing_pins_combine_every_matching_entry(monkeypatch: pytest.Mon
             {**origin, "signing_keys": [later]}, {**exact, "signing_keys": [earlier, k1]}
         ),
         "other.example": _pinned({"url": "https://other.example.com", "signing_keys": [k1]}),
+        # #1908: an entry with a query (even an empty one) is not origin-only,
+        # and userinfo matches nothing, so neither unpins the exact entry.
+        "query.example": _pinned({"url": "https://sales.example.com/?"}, exact),
+        "userinfo.example": _pinned({"url": "https://u:p@sales.example.com"}, exact),
     }
 
     async def fetch(domain: str) -> dict[str, Any]:
@@ -182,13 +227,23 @@ async def test_signing_pins_combine_every_matching_entry(monkeypatch: pytest.Mon
 
     monkeypatch.setattr(adagents, "fetch_adagents", fetch)
     pins = await adagents.fetch_publisher_signing_pins(
-        ["union.example", "absent.example", "empty.example", "revoked.example"], AGENT
+        [
+            "union.example",
+            "absent.example",
+            "empty.example",
+            "revoked.example",
+            "query.example",
+            "userinfo.example",
+        ],
+        AGENT,
     )
     assert pins == {
         "union.example": [k1, k2],
         "absent.example": None,
         "empty.example": None,
         "revoked.example": [earlier],
+        "query.example": [k2],
+        "userinfo.example": [k2],
     }
     with pytest.raises(ValueError, match="matching agent"):
         await adagents.fetch_publisher_signing_pins(["other.example"], AGENT)

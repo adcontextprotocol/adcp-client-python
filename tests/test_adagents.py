@@ -382,10 +382,17 @@ class TestVerifyAgentAuthorization:
             adagents_data, "https://sales-agent.example.com", None, None
         )
 
-    def test_agent_url_protocol_agnostic(self):
-        """Agent URL matching should ignore protocol."""
+    def test_agent_url_protocol_agnostic_below_33(self):
+        """Before AdCP 3.3, agent URL matching ignores protocol."""
         adagents_data = {"authorized_agents": [{"url": "https://sales-agent.example.com"}]}
         assert verify_agent_authorization(
+            adagents_data, "http://sales-agent.example.com", None, None, adcp_version="3.2"
+        )
+
+    def test_agent_url_scheme_is_significant_at_33(self):
+        """AdCP 3.3 Agent URL matching: the scheme always matters (#1908)."""
+        adagents_data = {"authorized_agents": [{"url": "https://sales-agent.example.com"}]}
+        assert not verify_agent_authorization(
             adagents_data, "http://sales-agent.example.com", None, None
         )
 
@@ -1423,7 +1430,16 @@ class TestVerifyAgentForProperty:
                     "authorization_type": "property_ids",
                     "property_ids": ["site1", "site2"],
                 }
-            ]
+            ],
+            "properties": [
+                {
+                    "property_id": f"site{n}",
+                    "property_type": "website",
+                    "name": f"Site {n}",
+                    "identifiers": [{"type": "domain", "value": f"site{n}.example.com"}],
+                }
+                for n in (1, 2, 3)
+            ],
         }
 
         mock_response = MagicMock()
@@ -1433,16 +1449,25 @@ class TestVerifyAgentForProperty:
 
         mock_client = create_mock_httpx_client(mock_response)
 
-        # Verify authorized agent
+        # Verify authorized agent: the property_ids selector resolves site1.
         result = await verify_agent_for_property(
             publisher_domain="example.com",
             agent_url="https://agent.example.com",
-            property_identifiers=[{"type": "property_id", "value": "site1"}],
+            property_identifiers=[{"type": "domain", "value": "site1.example.com"}],
             client=mock_client,
         )
 
         assert result is True
         mock_client.stream.assert_called_once()
+
+        # site3 is not selected, so the entry does not authorize it (#1908 review).
+        mock_client = create_mock_httpx_client(mock_response)
+        assert not await verify_agent_for_property(
+            publisher_domain="example.com",
+            agent_url="https://agent.example.com",
+            property_identifiers=[{"type": "domain", "value": "site3.example.com"}],
+            client=mock_client,
+        )
 
 
 class TestGetAllProperties:
@@ -2445,8 +2470,8 @@ class TestGetPropertiesByAgent:
             "https://agent3.example.com",
         }
 
-    def test_get_properties_by_agent_protocol_agnostic(self):
-        """Should match agent URL regardless of protocol."""
+    def test_get_properties_by_agent_protocol_agnostic_below_33(self):
+        """Before AdCP 3.3, the agent URL matches regardless of protocol."""
         adagents_data = {
             "authorized_agents": [
                 {
@@ -2464,9 +2489,13 @@ class TestGetPropertiesByAgent:
             ]
         }
 
-        properties = get_properties_by_agent(adagents_data, "http://agent1.example.com")
+        properties = get_properties_by_agent(
+            adagents_data, "http://agent1.example.com", adcp_version="3.2"
+        )
         assert len(properties) == 1
         assert properties[0]["name"] == "Site 1"
+        # AdCP 3.3 Agent URL matching: the scheme always matters (#1908).
+        assert get_properties_by_agent(adagents_data, "http://agent1.example.com") == []
 
     def test_get_properties_by_agent_not_found(self):
         """Should return empty list for unknown agent."""
