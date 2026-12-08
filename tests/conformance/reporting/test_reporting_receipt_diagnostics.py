@@ -102,8 +102,12 @@ def assert_safe_wire(status, payload, request):
     # The existing transport echoes caller context. It must remain unchanged;
     # only the safe error, not the already supplied context, is diagnostic text.
     assert payload.get("context") == request.get("context")
-    assert payload["adcp_version"] == request["adcp_version"]
-    assert set(payload) <= {"context", "adcp_error", "errors", "adcp_version"}
+    if _storage_split():
+        assert "adcp_version" not in payload
+        assert set(payload) <= {"context", "adcp_error", "errors"}
+    else:
+        assert payload["adcp_version"] == request["adcp_version"]
+        assert set(payload) <= {"context", "adcp_error", "errors", "adcp_version"}
     serialized = json.dumps(error, sort_keys=True)
     for secret in SECRETS:
         assert secret not in serialized
