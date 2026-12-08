@@ -2642,6 +2642,8 @@ class ReliableReportingService:
             for name, extension in extensions:
                 if self._lifecycle.stopping:
                     break
+                if name == "notification" and self._scheduled_retry_enabled:
+                    continue
                 if extension is not None:
                     try:
                         result = await (
