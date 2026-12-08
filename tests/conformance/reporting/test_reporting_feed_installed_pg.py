@@ -203,7 +203,9 @@ async def test_installed_python310_cold_continuation_freezes_mutable_history_and
                 done = await child.event("done")
                 feed_operation_2 = await asyncio.wait_for(child.process.wait(), 5)
                 assert feed_operation_2 == 0
-            assert done["result"]["pages"] == expected[0][1:]
+            assert done["result"]["pages"] == [
+                {**page, "adcp_version": continuation["adcp_version"]} for page in expected[0][1:]
+            ]
             assert done["result"]["binding"] == original.binding
             assert done["result"]["version"] == 1 and done["result"]["ownership_mode"] == "absent"
             assert done["origins"] == ready["origins"]

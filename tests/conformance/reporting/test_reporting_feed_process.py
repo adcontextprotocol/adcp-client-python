@@ -84,6 +84,8 @@ async def test_process_crash_preserves_receipts_and_cold_mcp_a2a_pages(point, no
                 result = (await child.event("done"))["result"]
                 feed_operation_3 = await asyncio.wait_for(child.process.wait(), 5)
                 assert feed_operation_3 == 0
-            assert result["pages"] == expected[0][1:]
+            assert result["pages"] == [
+                {**page, "adcp_version": continuation["adcp_version"]} for page in expected[0][1:]
+            ]
             assert result["version"] == 1 and result["ownership_mode"] == "absent"
         assert without_feed(await h.image()) == before

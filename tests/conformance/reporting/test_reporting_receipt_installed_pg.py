@@ -126,7 +126,10 @@ async def test_installed_receipt_sql_crash_and_mounted_replay(installed_receipts
         receipt_operation_1 = await h.store.ingest_receipt_batch(
             request, caller=s.binding.principal
         )
-        assert receipt_operation_1 == done["result"]
+        assert done["result"] == {
+            **receipt_operation_1,
+            "adcp_version": request["adcp_version"],
+        }
         assert len(await h.store.read_receipt_boundaries(caller=s.binding.principal)) == 2
         assert await h.queue() == ((), ())
         print(
