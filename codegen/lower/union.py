@@ -1029,22 +1029,30 @@ def _alias(node: nodes.Union, mod: compiler.Module) -> str | Refusal:
     carry a ``null`` branch and 57 sites state ``null`` in a ``type`` LIST, every one of
     them below a root.
 
-    **KNOWN CEILING, and it is D3's naming gap arriving at a new position.**  The name
-    hint handed to :func:`nested` is the ROOT's own symbol, and at a root that symbol is
-    TAKEN -- ``declare_alias`` below declares it.  A branch that lowers to an annotation
-    needs no name and never reaches for the hint, but a branch that DECLARES something
-    does: an untitled ``enum`` branch has no D3 identity (:func:`branch_identity` --
-    title, else the discriminator ``const``, else the required set), takes the hint, and
-    then ``compiler.Module.declare`` refuses the document by name, reporting "two nodes
-    in this document derive the class name ..." at ``/``.  That refusal is a VERDICT and
-    it is the right ANSWER -- D3 gives such a branch no name, and naming it from its
-    neighbourhood is what D3 refuses -- but it reports the collision rather than the
-    gap.  Measured: 2 documents, ``core/geo-place-system.json`` and
-    ``core/geo-place-type.json``, each an untitled string ``enum`` branch beside a
-    ``format: uri`` branch.  Clearing them needs a D3 rule for naming an untitled enum
-    branch, which is a decision for the plan and not for this row; a predictive check
-    here would be a second reading of what the walk declares, which is what makes the
-    two disagree.
+    **THE KNOWN CEILING THAT STOOD HERE IS CLOSED, AND IT WAS NOT CLOSED BY THIS ROW**
+    (re-measured 2026-12-08).  It read: the name handed to :func:`_arms` is the ROOT's own
+    symbol, and at a root that symbol is TAKEN -- ``declare_alias`` below declares it -- so
+    an untitled ``enum`` branch with no D3 identity takes it anyway and the walk refuses
+    the document by name, "two nodes in this document derive the class name ..." at ``/``.
+    It named 2 documents, ``core/geo-place-system.json`` and ``core/geo-place-type.json``,
+    and deferred them for "a D3 rule for naming an untitled enum branch ... a decision for
+    the plan and not for this row".
+
+    **BOTH EMIT, and what closed them is ``lower.enum.resolves_no_name``**: §6 has the union
+    TELL its branches ``of_a_root_union``, and "an untitled BRANCH of a root union -> a
+    ``Literal`` of the members", so such a branch declares NOTHING and there is no second
+    name for the root's to collide with.  Measured over the patched 3.3 bundle, both
+    documents emit as ``Literal['geonames', ...] | HTTPSURL``.  The paragraph outlived its
+    defect, which is what a sentence recording a refusal does when another row removes the
+    refusal and not the sentence.
+
+    **SO THIS POSITION NEEDS NO ``the_union_is_named`` AND IS DELIBERATELY NOT GIVEN ONE**
+    (:func:`the_unions_own_name_is_bound`, whose docstring carries the reading).  A root
+    DOES bind its own word here, so the precondition is satisfied at ROOT and a disjunct
+    for it would be true -- and its population is zero, because :func:`_alias` is reached
+    only where no branch ``declares_a_class`` and the ``Literal`` rule takes the remaining
+    shape.  An arm with no population and a stale sentence behind it is how a later row
+    comes to delete a reachable one, so the fact is stated and the call is left alone.
     """
     decided = _arms(node, mod)
     if isinstance(decided, Refusal):
@@ -3126,7 +3134,7 @@ def nested(node: nodes.Union, mod: compiler.Module) -> ir.Decided | Refusal:
     # it, so the derivation adds no site and the emitted set is a function of the walk
     # and not of this question.  A refusal takes the document with it and there is
     # nothing to declare about a document nobody emits.
-    decided = _arms(node, mod)
+    decided = _arms(node, mod, the_union_is_named=the_unions_own_name_is_bound(node, mod))
     if isinstance(decided, Refusal):
         return decided
     _undetermined(node, mod)
@@ -3479,6 +3487,67 @@ def _undetermined(node: nodes.Union, mod: compiler.Module) -> None:
     )
 
 
+def the_unions_own_name_is_bound(node: nodes.Union, mod: compiler.Module) -> bool:
+    """Is the union's OWN derived name already BOUND at the union's own pointer?
+
+    This is the question :attr:`names.Branch.index` is set from, and it is a question about
+    the NAME's availability rather than about the branch's kind.  §4 gives a branch no
+    candidate of its own answers the union's own derived name -- ``names.candidate_names``'
+    ``or (parent,)``, which is what a member TYPE has always been spelled with -- and that
+    fallback needs the name to be FREE.  Where something binds it at the union's own
+    pointer the branch falling back to it is the SECOND node of the document deriving one
+    class name, and §4's collision rule refuses by name rather than picking.  So the
+    branch needs a word of its own, and §4's candidates 5 to 7 are the words it has.
+
+    **TWO THINGS BIND A NAME AT A UNION'S OWN POINTER AND THE FLAG USED TO READ ONE.**
+    That is the whole of ``adcp-client-python-lfir``'s successor defect:
+
+    * :func:`one_value_set` -- the merged enumeration is declared AT the pointer, whatever
+      the position.  :func:`lower` states this one itself, because the producer is the
+      MERGE and no reading of the node can see it.
+    * **a pointer a ``$ref`` NAMES**, which is this function and is what was missed.
+      ``compiler.lower_node``'s ``pointer in mod.named`` arm calls ``names.name_the_node``
+      for exactly these, because §2 makes a fragment reference resolve to a symbol the
+      target module DECLARES -- so a ``definitions`` entry that is a nested union binds its
+      own derived word as an ``Annotated`` ALIAS, and an alias is a name taken as surely as
+      a class is.  ``mod.named`` is a function of the BUNDLE (``bundle.named_nodes``) and
+      not of the run's document set, so this answer cannot vary with which other documents
+      an emission happened to name.
+
+    **ASKING THE MODULE IS WHAT MAKES IT ONE READING AND NOT A THIRD.**  The condition
+    below is the one ``compiler.lower_node`` already binds on, read here instead of
+    re-derived: nothing splits a pointer and nothing counts a position out of a path (§6),
+    so the two readers cannot come to disagree about one node.
+
+    **A ROOT IS NOT A THIRD PRODUCER, AND THE MEASUREMENT IS WHY RATHER THAN THE ARGUMENT.**
+    §4's D2 does bind a root's own word at the root's own pointer -- ``compiler.
+    declare_alias``, from :func:`_alias` -- so the sentence above is TRUE at ROOT and a
+    disjunct for it looks owed.  It is not, because no branch there has a name to collide:
+    :func:`_alias` is reached only where ``states_a_scalar_instance`` holds and NO branch
+    ``declares_a_class``, and ``lower.enum.resolves_no_name`` makes an untitled branch of a
+    ROOT union a ``Literal`` of its members rather than an enumeration -- so the branch
+    declares nothing, ``names.assign`` never spells it, and an index on it is inert.
+    Measured over the patched 3.3 bundle: ``core/geo-place-system.json`` and
+    ``core/geo-place-type.json`` are the shape :func:`_alias`' own paragraph named and both
+    EMIT, as ``Literal['geonames', ...] | HTTPSURL``.  A disjunct with a population of zero
+    and a stale sentence behind it is how a later row comes to delete a reachable arm, so
+    the root case is recorded there and not asserted here.
+
+    **IT IS NOT "THE BRANCH IS A CLASS", AND THE TWO COINCIDE ANYWAY** -- which is why this
+    predicate is about availability and the measurement says it must be.  ``names.assign``
+    ranges over ``mod.declarations``, so a branch that lowers to an ANNOTATION has no chain
+    in the collision set at all and an index on it is inert; the index is consequential
+    exactly where the branch DECLARES.  Read the other way round -- an index wherever the
+    branch is a class -- it renames the class branches whose union's name is FREE, which is
+    the measurement ``names.branch_candidates`` carries against ungating candidates 5 to 7:
+    ``FailureKind`` became ``FailureKindString``, ``Language`` became
+    ``LanguageSupportedSupportedLanguages`` and nine more good names were replaced by their
+    own members.  Those eleven are class branches of unions nothing else names, so the
+    fallback is available to them and taking it is correct.
+    """
+    return node.pointer in mod.named
+
+
 def _arms(
     node: nodes.Union, mod: compiler.Module, *, the_union_is_named: bool = False
 ) -> ir.Decided | Refusal:
@@ -3490,21 +3559,34 @@ def _arms(
     nowhere to go, which is what that screen is about.  One reading of the arms for both,
     so the two positions cannot come to disagree about one branch list.
 
-    **``the_union_is_named`` IS §4's FOURTH RUNG BECOMING REACHABLE, and the UNION is what
-    knows it** (§6: a child never reconstructs its parent).  :attr:`names.Branch.index`
-    carries the whole of the difference between the two positions a branch is named at --
-    "a NESTED union is a TYPE, and a branch that lowers to an annotation needs no name at
-    all ... the branch falls back to the union's own derived name" -- and that fallback has
-    one precondition the field's docstring leaves implicit: the union's own derived name
-    must be FREE.  :func:`one_value_set` declares AT the union's own pointer, so the name is
-    taken, and a branch falling back to it is the second node in the document deriving one
-    class name -- which §4's collision rule refuses by name rather than picking
-    (measured: ``media-buy/get-products-request.json`` refused on ``title`` at
+    **``the_union_is_named`` IS §4's LAST CANDIDATES BECOMING REACHABLE, and the UNION is
+    what knows it** (§6: a child never reconstructs its parent).
+    :attr:`names.Branch.index` carries the whole of the difference between the two
+    positions a branch is named at -- "a NESTED union is a TYPE, and a branch that lowers
+    to an annotation needs no name at all ... the branch falls back to the union's own
+    derived name" -- and that fallback has one precondition the field's docstring leaves
+    implicit: the union's own derived name must be FREE.  A branch falling back to a name
+    the union BOUND is the second node in the document deriving one class name, which §4's
+    collision rule refuses by name rather than picking (measured:
+    ``media-buy/get-products-request.json`` refused on ``title`` at
     ``/properties/fields/items/anyOf/1``, "two nodes in this document derive the class name
     'GetProductsRequestFieldsItem'").  So the caller that took the name says so, and the
-    rung §4 provides for exactly this -- the branch's index among its union's branches --
-    is the one that applies.  It is a FIELD the union hands down and never a reading of the
-    pointer, which is :attr:`names.Branch.index`'s own rule.
+    candidates §4 provides for exactly this -- the branch's own ``description``, its
+    ``properties`` keys, its ``type`` word -- are the ones that apply.  It is a FIELD the
+    union hands down and never a reading of the pointer, which is
+    :attr:`names.Branch.index`'s own rule.
+
+    **THE FLAG IS A PRECONDITION AND :func:`one_value_set` IS ONE PRODUCER OF IT, WHICH IS
+    THE CORRECTION** (``adcp-client-python-lfir``'s successor, 2026-12-08).  This docstring
+    read the precondition off its first producer and the call sites valued it that way, so
+    a union that bound its own word any OTHER way reported the collision instead of the
+    gap: measured, ``trust/v1/trust.json`` refused on ``title`` at ``/definitions/role``
+    with "two nodes in this document derive the class name 'TrustJsonRole'", because
+    ``#/definitions/role`` is a pointer a ``$ref`` NAMES and the annotation alias
+    ``compiler.lower_node`` binds there is just as much a name taken as an enumeration is.
+    :func:`the_unions_own_name_is_bound` is the predicate, stated once and asked of the
+    MODULE; this parameter is unchanged and the two callers that were answering it from one
+    producer now ask it.
     """
     kw, pointer = node.combinator, node.pointer
     if len(node.branches) < 2:  # a union of one is not a union
