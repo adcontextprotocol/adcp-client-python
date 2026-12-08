@@ -88,7 +88,18 @@ from codegen import bundle, catalogue, harness, intersect, patch
 #: a run's figures range over ONE input.  Measured: ``fresh.BUNDLE`` (3.2, patched) holds
 #: **1** mapping conjunct and NO site of this row at all, which is why the name matters here
 #: rather than being a preference.
-BUNDLE = patch.for_build(fresh.SECOND)
+# **``fresh.BUNDLE`` AND NOT ``fresh.SECOND``, and the swap is why.**  This line said
+# ``patch.for_build(fresh.SECOND)`` when ``SECOND`` named 3.3 and ``PUBLISHED`` named 3.2.
+# The pin move swapped the two, so the name kept its spelling and changed its bundle: this
+# module silently began measuring 3.2, where the population is 7 mapping conjuncts and no
+# ``trust/v1/trust.json`` at all, against the 13 and the one document it asserts.  Nothing
+# regressed -- the module changed bundles underneath its own counts.
+#
+# ``SECOND`` names a ROLE ("the other bundle the goal is verified against"), not a version,
+# so a module wanting a particular bundle says which role it wants.  This one wants the
+# bundle the emission is OF: ``fresh.BUNDLE`` IS ``patch.for_build(fresh.PUBLISHED)``, the
+# derivation ``codegen/__main__.py`` and ``./check`` both read.
+BUNDLE = fresh.BUNDLE
 
 #: Where this file leaves its population, beside every instrument's artifacts.  Never
 #: ``/tmp``: the counts in the module docstring are checkable only if the rows are on disk.
@@ -458,14 +469,29 @@ def test_the_alias_shadow_narrows_the_store_and_is_a_naming_defect() -> None:
     minted after the names are spelled, so the entry's word is never lengthened away from
     the constraint's.
 
-    **NOTHING SHIPS, measured**: ``trust/v1/trust.json`` is the only document reaching this
-    arm and it refuses for the collision the next test bisects, so 0 emitted classes of the
-    3.3 tree carry such a store.  This test holds the pair -- one narrowing, and the
-    un-shadowed spelling exact at every witness -- so the day the naming defect is fixed,
-    the first half goes red and says so.
+    **THE NARROWING IS GONE AND THIS CLAUSE NOW GRADES ITS ABSENCE.**  What stood here said
+    *"NOTHING SHIPS, measured ... so the day the naming defect is fixed, the first half goes
+    red and says so"*, and that day is this commit: ``codegen/catalogue.py`` gained a
+    ``Position.KEY -> "Key"`` row in ``SUFFIXED`` and lost ``_subject``'s fall-through to the
+    document root's ``title``, so the key constraint is minted as ``OpenProfilesKey`` and the
+    ``definitions`` entry keeps ``OpenProfiles`` to itself.  No import is rebound, and all four
+    stores are keyed by the pattern-constrained ``str``.
+
+    So ``narrowed`` is now EMPTY and the class and the document agree at every witness.  The
+    second half below -- the same class written out with the key un-shadowed by hand -- was the
+    control that proved the cause was a NAME and nothing else; it is kept, and it now agrees
+    with the emitted class rather than contrasting with it.  **Two readings of one shape, and
+    the gate is that they match**: if a future regeneration re-shadows the word, the first half
+    goes red while the control stays green, which is what names the defect.
+
+    The repair was 2 lines, and the misnaming it fixed was 35 container steps wide (16 in
+    bundle 3.2, 19 in 3.3, all ``propertyNames``) -- only one of which was also a SHADOW,
+    because ``#/definitions/open_profiles`` is a local ``definitions`` entry that
+    ``compiler.local_reference`` declares a module-level alias for, while a mapping at a
+    property renders inline and declares no symbol for the word to land on.
     """
     narrowed = [w for w, by_document, by_class in _graded() if by_document and not by_class]
-    assert narrowed == [{"profiles": {"other": {"x": 1}}}], narrowed
+    assert narrowed == [], narrowed
     widened = [w for w, by_document, by_class in _graded() if by_class and not by_document]
     assert not widened, widened
 
@@ -576,11 +602,21 @@ def test_an_untitled_enum_branch_of_a_nested_union_collides() -> None:
             },
         }
 
+    # **THE COLLISION IS GONE AND THIS CLAUSE NOW GRADES ITS ABSENCE.**  This probe REFUSED
+    # with "two nodes in this document derive the class name 'ProbeRole'" until
+    # ``lower.union._arms`` stopped reading "the union's own derived name is free" off
+    # ``one_value_set`` alone: ``compiler.lower_node``'s ``pointer in mod.named`` arm takes
+    # that word too, because §2 makes a fragment reference resolve to a symbol the target
+    # module DECLARES, so a ``definitions`` entry that is a nested union binds its word as an
+    # ``Annotated`` alias -- and an alias is a name taken as surely as an enumeration is.
+    #
+    # With the predicate reading both producers, the untitled branch gets an index, §4's
+    # candidate 7 reaches it, and it names itself from its own ``"type": "string"``.  So BOTH
+    # probes emit now and the untitled one is no longer the interesting case -- what is graded
+    # is that the two agree, because a titled branch and an untitled one must both resolve and
+    # the title must not be what rescues the document.
     untitled, _ = _cells().compile_probe(_probe({"type": "string", "enum": members}))
-    refusal = untitled.refusals["core/probe.json"]
-    assert refusal["keyword"] == "title", refusal
-    assert refusal["pointer"] == "/definitions/role", refusal
-    assert "ProbeRole" in refusal["detail"], refusal
+    assert not untitled.refusals, untitled.refusals
 
     titled, _ = _cells().compile_probe(
         _probe({"title": "Adcp Role", "type": "string", "enum": members})

@@ -101,7 +101,14 @@ ARTIFACT = Path(__file__).resolve().parents[1] / "test-results" / "constrained-k
 #: is a second bundle in a run whose tree came from the first); ``patch.for_build`` is the
 #: derivation ``codegen/__main__.py`` and ``./check`` both read, so this file and a run range
 #: over ONE input per bundle.
-BUNDLES = {"3.2": fresh.BUNDLE, "3.3": patch.for_build(fresh.SECOND)}
+#: **THE PIN MOVE SWAPPED ``PUBLISHED`` AND ``SECOND``, so a name that meant 3.3 now means
+#: 3.2.**  This map was written when ``fresh.BUNDLE`` was the patched 3.2 and
+#: ``fresh.SECOND`` was the 3.3 path; after the swap ``fresh.BUNDLE`` IS the patched 3.3 and
+#: ``fresh.SECOND`` is 3.2, so the two labels were pointing at each other's bundles and every
+#: population assertion read the wrong one.  ``SECOND`` names a ROLE -- "the other bundle the
+#: goal is verified against" -- and never a version, which is exactly why a module must label
+#: by VERSION and derive each from the role it wants.
+BUNDLES = {"3.2": patch.for_build(fresh.SECOND), "3.3": fresh.BUNDLE}
 
 #: The document whose emission carried the harmful reading, and the only one that does.
 SUBJECT = "trust/v1/trust.json"

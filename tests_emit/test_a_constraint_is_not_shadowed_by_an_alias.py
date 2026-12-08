@@ -95,15 +95,24 @@ CONSTRAINTS = constraint_names.MODULE
 #: private symbol under the domain's word and so is a second place a name can be bound.
 COMMITTED = (Path("src/adcp/types/_schemas"), Path("src/adcp/types/_surface"))
 
-#: **THE SECOND BUNDLE, PATCHED, because the harmful instance is 3.2's at no site and
-#: 3.3's at four.**  ``fresh.SECOND`` is the one declaration of the other bundle's path
-#: (``adcp-client-python-lzzj.11``: a test module naming a bundle path of its own is a second
-#: bundle in a run whose tree came from the first) and ``patch.for_build`` is the derivation
-#: ``codegen/__main__.py`` and ``./check`` both read, so this file and a run range over ONE
+#: **THE 3.3 BUNDLE, PATCHED, because the harmful instance is 3.2's at no site and 3.3's at
+#: four.**  ``fresh.BUNDLE`` is the one declaration of it (``adcp-client-python-lzzj.11``: a
+#: test module naming a bundle path of its own is a second bundle in a run whose tree came
+#: from the first) and it IS ``patch.for_build(fresh.PUBLISHED)``, the derivation
+#: ``codegen/__main__.py`` and ``./check`` both read -- so this file and a run range over ONE
 #: input.  Measured: the pinned 3.2 bundle states ``trust/v1/trust.json`` at NO path -- the
-#: document is ``x-added-in: 3.3.0`` -- so a gate reading the pinned tree alone could not see
-#: the thing it is for, however many trees it opened.
-SECOND = patch.for_build(fresh.SECOND)
+#: document is ``x-added-in: 3.3.0`` -- so a gate reading a 3.2 tree could not see the thing
+#: it is for, however many trees it opened.
+#:
+#: **THIS LINE SAID ``fresh.SECOND`` AND BROKE AT INTEGRATION, and the reason is worth the
+#: sentence.**  It was written when ``fresh.SECOND`` named 3.3 and ``PUBLISHED`` named 3.2.
+#: The pin move swapped them -- ``PUBLISHED`` is 3.3 now, ``SECOND`` is 3.2 -- so the name
+#: this gate held meant the opposite bundle and it died on
+#: ``FileNotFoundError: .../trust/v1/trust.json``.  Neither change was wrong alone; what the
+#: pair shows is that **``SECOND`` names a ROLE and not a version**, so a module that wants a
+#: particular bundle must say which role it wants and why.  This one wants the bundle the
+#: emission is OF, which is ``BUNDLE``.
+SECOND = fresh.BUNDLE
 
 #: The document whose emission carries the harmful shadow, and the only one that does.
 #: Compiled on its own rather than with the bundle, because the subject is ONE module's

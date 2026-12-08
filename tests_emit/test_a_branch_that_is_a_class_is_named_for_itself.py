@@ -99,7 +99,15 @@ THE_BRANCH_NEEDS_A_WORD_OF_ITS_OWN = (
 #: ``adcp-client-python-lzzj.11``). This file's population is 3.3's: bundle 3.2 does not hold
 #: ``trust/v1/trust.json`` at all, and holds the two ``geo-place`` documents this repair also
 #: clears.
-BUNDLE = fresh.patch.for_build(fresh.SECOND)
+#: **THE PIN MOVE SWAPPED ``PUBLISHED`` AND ``SECOND``, so a name that meant 3.3 now means
+#: 3.2.**  This map was written when ``fresh.BUNDLE`` was the patched 3.2 and
+#: ``fresh.SECOND`` was the 3.3 path; after the swap ``fresh.BUNDLE`` IS the patched 3.3 and
+#: ``fresh.SECOND`` is 3.2, so the two labels were pointing at each other's bundles and every
+#: population assertion read the wrong one.  ``SECOND`` names a ROLE -- "the other bundle the
+#: goal is verified against" -- and never a version, which is exactly why a module must label
+#: by VERSION and derive each from the role it wants.
+BUNDLE = fresh.patch.for_build(fresh.SECOND)  # the patched 3.2
+THREE_THREE = fresh.BUNDLE  # the patched 3.3, which fresh.PUBLISHED now names
 
 #: The document whose refusal this row closes, and the one that chained behind it.
 TRUST = "trust/v1/trust.json"
@@ -116,10 +124,30 @@ TRUST = "trust/v1/trust.json"
 #: None of the three branches states a ``title``, a ``const``, a ``required`` set or a
 #: ``description`` of its own -- the ``description`` sits on the PARENT ``definitions`` entry,
 #: which is why candidate 5 answers nothing here and candidate 7 does.
+#: **THE THREE NAMES AS THE BUILD EMITS THEM, which is WITH the title patch applied.**
+#:
+#: This lane's repair is what makes ``trust/v1/trust.json`` emit AT ALL: the predicate that
+#: decides whether a union's own derived word is free now reads both producers, so an untitled
+#: enum branch of a nested union gets an index, §4's candidate 7 reaches it, and it names
+#: itself.  Without any patch the three words are ``RoleString``, ``ScopeString`` and
+#: ``GrantSourceString`` -- candidate 7, each branch's own ``"type": "string"``.
+#:
+#: ``patches/trust-untitled-enum-branches`` is KEPT, by the owner's decision of 2026-12-08,
+#: and it is the only reason these are the DOCUMENT'S OWN WORDS instead: *"Tokens in the adcp
+#: namespace MUST be one of the AdCP agent types"*, *"...MUST be one of the AdCP scopes"*,
+#: *"...MUST be a grant source AdCP defines"*.  The patch no longer rescues the document --
+#: the predicate does -- so its justification is NAME QUALITY and nothing else, which its own
+#: manifest has to say or ``codegen/patch.py``'s expiry rule is being lied to.
+#:
+#: **SO THE PREDICATE AND THE PATCH ARE GRADED APART, deliberately.**  The probe clauses above
+#: compile a bundle with NO patch and assert the document emits anyway, which is the repair;
+#: this clause asserts the words the shipped build produces, which is the repair plus the
+#: patch.  If the patch is ever dropped, this map becomes the three ``*String`` words and the
+#: probes do not move.
 THE_THREE = {
-    "/definitions/role/anyOf/1": "RoleString",
-    "/definitions/scope/anyOf/2": "ScopeString",
-    "/definitions/grant_source/anyOf/1": "GrantSourceString",
+    "/definitions/role/anyOf/1": "AdCPAgentType",
+    "/definitions/scope/anyOf/2": "AdCPScope",
+    "/definitions/grant_source/anyOf/1": "AdCPGrantSource",
 }
 
 
@@ -396,7 +424,7 @@ def test_the_population_the_predicate_widens_is_pinned_over_both_bundles() -> No
     from codegen import bundle as bundle_mod
 
     out: dict[str, Any] = {"rule": THE_BRANCH_NEEDS_A_WORD_OF_ITS_OWN}
-    for label, directory in (("3.2", fresh.BUNDLE), ("3.3", BUNDLE)):
+    for label, directory in (("3.2", BUNDLE), ("3.3", THREE_THREE)):
         positions: dict[str, int] = {}
         for document, pointers in sorted(bundle_mod.named_nodes(directory).items()):
             read = bundle_mod.read(directory, document)
@@ -466,7 +494,9 @@ def test_the_three_trust_definitions_are_named_from_their_own_declarations() -> 
     """
     from tests_emit import compiled as compiled_module
 
-    out = compiled_module.compiled(BUNDLE, [TRUST])
+    # ``THREE_THREE`` and not ``BUNDLE``: ``trust/v1/trust.json`` is ``x-added-in: 3.3.0``
+    # and the patched 3.2 bundle states it at no path, so the 3.2 name reads nothing here.
+    out = compiled_module.compiled(THREE_THREE, [TRUST])
     assert TRUST not in out.refusals, out.refusals.get(TRUST)
 
     declared = out.declared[TRUST]
