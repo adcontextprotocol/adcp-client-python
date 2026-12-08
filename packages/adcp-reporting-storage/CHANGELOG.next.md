@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.14](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.13...adcp-reporting-storage-v0.2.0-beta.14) (2026-12-08)
+
+
+### Bug Fixes
+
+* **reporting:** skip existing table locks for status walk migration ([#2048](https://github.com/adcontextprotocol/adcp-client-python/issues/2048)) ([7aa6874](https://github.com/adcontextprotocol/adcp-client-python/commit/7aa68748a77ba75f003d9c37f969d98ff86ab11d))
+
 ## [0.2.0-beta.13](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.12...adcp-reporting-storage-v0.2.0-beta.13) (2026-12-08)
 
 
